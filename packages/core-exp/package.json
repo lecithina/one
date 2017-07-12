@@ -1,0 +1,32 @@
+{
+  "name": "One",
+  "version": "0.1.0",
+  "private": true,
+  "author": "Michael Hasenstein <hasenstein@yahoo.com>",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "scripts": {
+    "install": "node_modules/.bin/flow-node build.js node",
+    "test": "mocha test/*-test.js",
+    "build-node": "node build.js node",
+    "build-browser": "node build.js browser",
+    "build-react-native": "node build.js rn",
+    "make-docs": "node_modules/.bin/jsdoc --verbose -c jsdoc.json"
+  },
+  "dependencies": {
+    "js-sha256": "*",
+    "koa": "*",
+    "systemjs": "*",
+    "ws": "*"
+  },
+  "devDependencies": {
+    "babel-core": "*",
+    "babel-plugin-transform-flow-strip-types": "*",
+    "babel-preset-es2017": "*",
+    "chai": "*",
+    "flow-remove-types": "*",
+    "jsdoc": "*",
+    "jsdoc-babel": "*",
+    "jsdoc-strip-async-await": "*",
+    "sinon": "*"
+  }
+}

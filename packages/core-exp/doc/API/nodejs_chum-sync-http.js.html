@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: nodejs/chum-sync-http.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: nodejs/chum-sync-http.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * This is a module that is used with a Plan creation function.
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {ChumObj, LinkObj} from '../object-recipes';
+import type {VersionedObjectCreationResult, WriteStorageApiObj} from '../storage';
+
+const MessageBus = require('../message-bus.js').create('chum-sync');
+const ChumServer = require('./chum-server-http.js');
+const ChumClient = require('./chum-client-http.js');
+
+const clone = require('../clone-object.js').clone;
+
+/**
+ * This function executes a Chum synchronization between two ONE instances and when done stores
+ * a new Chum object with a log of what was exchanged.
+ * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {ChumObj} chumObj The Chum object to be used for the two-way synchronization.
+ * @param {string} instanceName The name of the current ONE instance
+ * @returns {Promise.&lt;VersionedObjectCreationResult>} Resolves with the result of storing the new Chum
+ * object.
+ */
+exports.createObjects = async function (
+    WriteStorage: WriteStorageApiObj,
+    chumObj: ChumObj,
+    instanceName: string
+): Promise&lt;VersionedObjectCreationResult&lt;ChumObj>> {
+    const serverIndex: number = instanceName === chumObj.instance[0] ?
+        0 :
+        1;
+
+    const clientIndex: number = 1 - serverIndex;
+
+    if (instanceName !== chumObj.instance[serverIndex]) {
+        throw new Error(`Unable to find our instance name ${instanceName} in the Chum object`);
+    }
+
+    // To ensure that a) the object doesn't ever change under our feet during the asynchronous
+    // part of this function, and b) that we don't change it either when we write the result at
+    // the end:
+    const newChumObj: ChumObj = clone(chumObj);
+
+    // NOTE: server and client are not "await"-ed but left as promises to be able to run in
+    // parallel. We "await" them both only after having started both.
+
+    const server: Promise&lt;Array&lt;LinkObj>> = ChumServer.runChumServer(
+        chumObj.host[serverIndex],
+        chumObj.port[serverIndex],
+        chumObj.person[serverIndex],
+        chumObj.password[serverIndex],
+        chumObj.instance[serverIndex]
+    );
+
+    const client: Promise&lt;LinkObj[]> = ChumClient.runChumClient(
+        WriteStorage,
+        chumObj.host[clientIndex],
+        chumObj.port[clientIndex],
+        chumObj.person[clientIndex],
+        chumObj.password[clientIndex],
+        chumObj.instance[clientIndex]
+    );
+
+    // Now that *both*(!) have been started we can wait for the results, and it's now okay to do
+    // so individually (two "await" statements vs. a single one plus Promise.all()). Both client
+    // and server return a list of all transferred objects for their direction.
+
+    const serverList: Array&lt;LinkObj> = await server;
+
+    // The client has a few "expected errors" that we simply ignore.
+    let clientList: Array&lt;LinkObj>;
+    try {
+        clientList = await client;
+    } catch (err) {
+        if (err.name === 'PersonNotFoundError') {
+            MessageBus.send('alert', `Server does not have a person ${err.personHash}`);
+            clientList = [];
+        } else if (err.name === 'LoginError') {
+            MessageBus.send('alert', `Could not login as person ${err.personHash}`);
+            clientList = [];
+        } else if (err.name === 'ConnectError') {
+            MessageBus.send('alert', `Could not connect to ${chumObj.host[clientIndex]}`);
+            clientList = [];
+        } else {
+            throw err;
+        }
+    }
+
+    // To get the same "atob" and "btoa" in both Chum objects created by the two
+    // communicating parties, define "atob" as from the first position to the second, and
+    // vice versa. That means the party in the first position always is "a" and the one in
+    // the second position always is "b".
+    if (serverIndex === 0) {
+        newChumObj.atob = serverList;
+        newChumObj.btoa = clientList;
+    } else {
+        newChumObj.atob = clientList;
+        newChumObj.btoa = serverList;
+    }
+
+    return WriteStorage.storeVersionedObject(newChumObj);
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

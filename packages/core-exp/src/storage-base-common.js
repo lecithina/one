@@ -1,0 +1,109 @@
+// @flow
+'use strict';
+
+/**
+ * This module contains functions and definitions for the base storage module functions that are
+ * shared across all platforms.
+ *
+ * @module
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {SHA256Hash} from './object-recipes';
+
+const CryptoHelpers = require('./system/crypto-helpers.js');
+
+// CIRCULAR DEPENDENCY: s-b imports this module for CREATION_STATUS and Error classes
+// This is unavoidable because they really are one thing - the extraction into two files is to
+// separate platform-dependent parts, logically it all belongs together.
+// Circular dependency means we cannot have shortcuts because during the first import phase the
+// exports object will be empty. No problem if we keep the pointer to the exports object itself.
+const StorageBase = require('./system/storage-base.js');
+
+const ObjectRecipes = require('./object-recipes.js');
+
+/**
+ * A regular expression that can be used to verify that a given string looks like a
+ * cryptographic hash string used to represent ONE objects. For SHA-256 it tests if there
+ * are 64 characters and that each one of them is between 0-9 or a-f.
+ * @type {RegExp}
+ */
+module.exports.CRYPTO_HASH_RE = new RegExp(`^[0-9a-f]{${64}}$`);
+
+/**
+ * @see {@link module:storage.CREATION_STATUS}
+ */
+module.exports.CREATION_STATUS = {
+    NEW: 'new',
+    EXISTS: 'exists',
+    APPENDED: 'appended'  // versioned object creation results only
+};
+
+/**
+ * @see {@link module:storage.VERSION_UPDATES}
+ */
+module.exports.VERSION_UPDATES = {
+    ALWAYS: 1,
+    NONE: 2,
+    NONE_IF_LATEST: 3,
+    NONE_IF_CREATED_BY_PLAN: 4,
+    NONE_IF_LATEST_AND_CREATED_BY_PLAN: 5
+};
+
+/**
+ * Creates a new FileNotFoundError based on an Error object received from a node.js error callback.
+ * @extends Error
+ * @property {"FileNotFoundError"} name
+ * @property {string} filename The name of the file that could not be found. It may or may not
+ * include the full path, whether it does depends on the context where this error is thrown.
+ */
+class FileNotFoundError extends Error {
+    filename: string;
+
+    constructor (err: string | Error, filename: string) {
+        super(err);
+        this.name = 'FileNotFoundError';
+        this.filename = filename;
+    }
+}
+
+module.exports.FileNotFoundError = FileNotFoundError;
+
+/**
+ * The name this function creates should be consistent with the name expected in cleanTempFiles()
+ * called for filesystem-based systems such as node.js in the init() function of the storage module.
+ * @returns {string} A randomly created temporary file name
+ */
+module.exports.createTempFileName = function (): string {
+    return 'tmp-' + CryptoHelpers.createRandomString();
+};
+
+const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
+
+/**
+ * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
+ * object it simply returns "BINARY".
+ * @param {SHA256Hash} hash Hash identifying a ONE object in storage
+ * @returns {Promise.<OneObjectTypeNames | 'BINARY'>} The type string of the given object
+ * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
+ * identifier for a recipe (that we know about)
+ */
+module.exports.getFileType = async function (
+    hash: SHA256Hash
+): Promise<OneObjectTypeNames | 'BINARY'> {
+    const firstChars: string = await StorageBase.getNCharacters(hash);
+
+    if (firstChars.startsWith(MICRODATA_START)) {
+        return ObjectRecipes.ensureValidType(
+            firstChars.slice(
+                MICRODATA_START.length,  // from
+                firstChars.indexOf('">', MICRODATA_START.length)  // to
+            )
+        );
+    }
+
+    return 'BINARY';
+};

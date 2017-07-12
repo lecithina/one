@@ -1,0 +1,135 @@
+// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {ReferenceObjUnion, SHA256Hash} from './object-recipes';
+import type {
+    FileCreationResult,
+    ReverseMapUpdateResult,
+    VersionedObjectCreationStatus
+} from './storage';
+
+const StorageBaseCommon = require('./storage-base-common.js');
+const ReverseMapUpdater = require('./reverse-map-updater.js');
+const ObjectHelpers = require('./object-helpers.js');
+
+/**
+ * Caching this imported property saves approximately half a femtosecond each time this property is
+ * accessed /s
+ * @private
+ * @see {@link module:storage-base-common.CREATION_STATUS}
+ * @type {ObjectCreationStatusEnum}
+ */
+const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
+
+/**
+ * Helper for referenceObjectsHandler() which does the actual write operation of the "ReverseMap"
+ * from the referenced object back to the object we just wrote.
+ * <b>NOTE:</b> This writes into maps that belong to <i>other objects</i>!
+ * @private
+ * @param {OneObjectTypes} fromType Type of the object that was written and is the target of the
+ * reverse map entries. From the point of view of the referenced object it is the "To" type though!
+ * @param {SHA256Hash} objHash Hash of the object that was written and is the target of the
+ * reverse map entries.
+ * @param {ReferenceObjUnion} refObj
+ * @returns {Promise.<ReverseMapUpdateResult>} Resolves with the key and value, and with status
+ * EXISTS or APPENDED if the ReverseMap exists and the new entry already exists or is appended,
+ * NEW if the ReverseMap has to be created
+ */
+const writeReverseIndex = async function (
+    fromType: OneObjectTypeNames,
+    objHash: SHA256Hash,
+    refObj: ReferenceObjUnion
+): Promise<ReverseMapUpdateResult> {
+    // The hash:
+    // - VERSIONED object reference: MANDATORY
+    // - UNVERSIONED object reference: MANDATORY
+    // - ID object reference: undefined
+    //
+    // The ID hash:
+    // - VERSIONED object reference: MANDATORY
+    // - UNVERSIONED object reference: undefined
+    // - ID object reference: MANDATORY
+    //
+    // If the hash exists the reference is for that particular concrete object. Only if it does
+    // not exist and the ID-hash does is the Reference to a virtual "ID object", i.e. to all
+    // versions of an object at once.
+
+    // NOTE: The hash that we want to use for the actual "from => to" map entry should be as
+    // concrete as possible: If we have an actual object hash we use it. The opposite is true
+    // below where we choose a hash to create the map hash: The more general the better! Because
+    // if there is an ID hash the Map can be used for all objects (versions) belonging to the ID
+    // hash (versioned objects). With a concrete object hash every single object gets its own
+    // ReverseMap (unversioned objects, each one stands alone).
+
+    // $FlowFixMe It is okay that "hash" and/or "id" may not exist
+    const refHash: ?SHA256Hash = refObj.hash || refObj.id;
+
+    if (!refHash) {
+        throw new TypeError('No hash in "Reference" object: ' + JSON.stringify(refObj));
+    }
+
+    // FROM: The concrete object the Reference object points to. Note that the entire map is for
+    // all versions of the object, so all hashes in that map will be for objects that have the
+    // same object-ID (hash).
+    // TO: The freshly created object that we just wrote.
+
+    // EXISTS or APPENDED if the ReverseMap exists, NEW if it has to be created
+    const writerResult: VersionedObjectCreationStatus = await ReverseMapUpdater.createMapOrAppendEntry(
+        // Opposite of what we write: Here the more general ID hash is preferred
+        // $FlowFixMe It is okay that "hash" and/or "id" may not exist
+        refObj.id ? refObj.id : refObj.hash,
+        fromType,  // the reference is "from" an object of this type...
+        refHash,   // to this object
+        objHash    // from this object
+    );
+
+    return [refHash, writerResult];
+};
+
+/**
+ * Helper for storeUnversionedObject() and storeVersionedObject() that takes care of creating
+ * ReverseMap entries for all "Reference" objects in the object being stored.
+ *
+ * For each object that contains "Reference" objects, i.e. hashes pointing to other
+ * versioned objects of this special type instead of just a hash treated like any other
+ * piece of data, create a reverse index on and for the referenced object.
+ *
+ * Background: We can easily find which objects we reference by looking at this object being
+ * written right here, but when we want to know from an object which other objects reference
+ * it we would have to look at every single object ever written and check if it references
+ * the object. So to make that reverse lookup easier we maintain reverse index maps for each
+ * file which are updated each time it is referenced.
+ *
+ * @param {OneObjectTypes} obj
+ * @param {FileCreationResult} writeResult
+ * @returns {Promise.<Array.<ReverseMapUpdateResult>>}
+ */
+module.exports.referenceObjectsHandler = function (
+    obj: OneObjectTypes,
+    writeResult: FileCreationResult
+): Promise<Array<ReverseMapUpdateResult>> {
+    if (writeResult.status === CREATION_STATUS.EXISTS) {
+        // There is no need to run the index updater if the exact same object already exists.
+        return Promise.resolve([]);
+    }
+
+    return Promise.all(
+        ObjectHelpers.findReferenceObjects(obj)
+        // Constant: current object; Do for each "Reference" object: update the reverse index
+        // belonging to the referenced object by adding an entry that points back to the
+        // current object => Result: Array<ReverseMapUpdateResult>
+        .map((refObj: ReferenceObjUnion) => writeReverseIndex(
+            obj.type,
+            writeResult.objHash,
+            refObj
+        ))
+    );
+};

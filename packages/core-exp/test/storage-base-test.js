@@ -1,0 +1,822 @@
+// @flow
+'use strict';
+
+const expect = require('chai').expect;
+
+// Load the logger module - it will listen on the MessageBus and log certain events
+//require('../lib/logger.js').start();
+
+const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
+const StorageBaseCommon = require('../lib/storage-base-common.js');
+const StorageBase = require('../lib/system/storage-base.js');
+const StorageRawFiles = require('../lib/system/storage-raw-files.js');
+const Storage = require('../lib/storage.js');
+const CryptoHelpers = require('../lib/system/crypto-helpers.js');
+const ObjectHelpers = require('../lib/object-helpers.js');
+const ObjectToMicrodata = require('../lib/object-to-microdata.js');
+const PromiseHelpers = require('../lib/promise-helpers.js');
+const VersionMapQuery = require('../lib/version-map-query.js');
+
+require('./_register-types.js');
+
+const StorageTestInit = require('./_storage-helpers.js');
+
+describe('Storage base test', () => {
+    before(StorageTestInit.init);
+
+    it('should create 2x4 FIRST-RUN bootstrap files', async () => {
+        const owner = {
+            type: 'Person',
+            email: 'test@test.com'
+        };
+
+        // 4 objects for Person (includes Plan, PlanEnd, and version map)
+        const ownerIdHash = ObjectHelpers.calculateIdHashOfObj(owner);
+        const ownerHash = ObjectHelpers.calculateHashOfObj(owner);
+
+        const instance = {
+            type: 'Instance',
+            ownerId: {
+                type: 'Reference',
+                id: ownerIdHash
+            },
+            name: 'test'
+        };
+
+        // 4 objects for Instance (includes Plan, PlanEnd, and version map)
+        const instanceIdHash = ObjectHelpers.calculateIdHashOfObj(instance);
+        const instanceHash = ObjectHelpers.calculateHashOfObj(instance);
+
+        const planHash = CryptoHelpers.createCryptoHash(
+            '<span itemscope itemtype="http://gecko.io/Plan">' +
+            '<span itemprop="parameters">' +
+            '[' +
+            '{"email":"test@test.com","type":"Person"},' +
+            '{"name":"test",' +
+            '"ownerId":{"id":"' + ownerIdHash + '","type":"Reference"},' +
+            '"type":"Instance"}' +
+            ']' +
+            '</span>' +
+            '<span itemprop="moduleName">lib/identity</span>' +
+            '</span>'
+        );
+
+        const planEndHash = CryptoHelpers.createCryptoHash(
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/PlanEnd">' +
+                '<span itemprop="plan">' + planHash + '</span>' +
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        );
+
+        // const allStartupFiles = await StorageBase.listAllHashes();
+        // const actualObjects = new Map(
+        //     (
+        //         await Promise.all(
+        //             allStartupFiles.map(file =>
+        //                 StorageBase.readUTF8TextFile(file, module.id)
+        //             )
+        //         )
+        //     )
+        //     .map((obj, index) => [allStartupFiles[index], obj])
+        // );
+
+        const ownerObjVersionMap = await VersionMapQuery.allEntries(ownerIdHash);
+        const instanceObjVersionMap = await VersionMapQuery.allEntries(instanceIdHash);
+        const ownerObj = await Storage.getObjectAsObjectWithType(ownerObjVersionMap[0][1],
+            'Person');
+        const instanceObj = await Storage.getObjectAsObjectWithType(
+            instanceObjVersionMap[0][1], 'Instance'
+        );
+        const planObj = await Storage.getObjectAsObjectWithType(planHash, 'Plan');
+        const planEndObj = await Storage.getObjectAsObjectWithType(planEndHash, 'PlanEnd');
+
+        expect(ownerObjVersionMap).to.deep.equal([[planHash, ownerHash]]);
+        expect(instanceObjVersionMap).to.deep.equal([[planHash, instanceHash]]);
+
+        expect(ownerObj).to.deep.equal({
+            type: 'Person',
+            email: 'test@test.com'
+        });
+        expect(instanceObj).to.deep.equal({
+            type: 'Instance',
+            ownerId: {
+                type: 'Reference',
+                id: ownerIdHash
+            },
+            name: 'test'
+        });
+        expect(planObj).to.deep.equal({
+            type: 'Plan',
+            parameters: '[{"email":"test@test.com","type":"Person"},' +
+            '{"name":"test",' +
+            '"ownerId":{"id":"13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0","type":"Reference"},' +
+            '"type":"Instance"}]',
+            moduleName: 'lib/identity'
+        });
+        // We don't know the exact timestamp, checking for "number" should be enough
+        expect(typeof planEndObj.startTime).to.equal('number');
+        expect(typeof planEndObj.endTime).to.equal('number');
+        expect(planEndObj).to.deep.equal({
+            type: 'PlanEnd',
+            plan: planHash,
+            startTime: planEndObj.startTime,
+            endTime: planEndObj.endTime,
+            objectVersioned: [
+                {
+                    object: {
+                        type: 'Reference',
+                        hash: instanceObjVersionMap[0][1],
+                        id: instanceIdHash
+                    },
+                    objType: 'Instance',
+                    status: 'new',
+                    type: 'VersionedCreationResult',
+                    versionMapUpdate: 'new',
+                    reverseMapUpdates: [
+                        [
+                            '13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0',
+                            'new'
+                        ]
+                    ]
+                },
+                {
+                    object: {
+                        type: 'Reference',
+                        hash: ownerObjVersionMap[0][1],
+                        id: ownerIdHash
+                    },
+                    objType: 'Person',
+                    status: 'new',
+                    type: 'VersionedCreationResult',
+                    versionMapUpdate: 'new',
+                    reverseMapUpdates: []
+                }
+            ],
+            returns: [
+                ownerObjVersionMap[0][1],
+                instanceObjVersionMap[0][1]
+            ]
+        });
+        // SYSTEM KeyValueMap and VersionMap and PlanEnd objects are FIXED HASH, so the
+        // unpredictable PlanEnd properties startTime, endTime don't matter
+        expect(
+            await StorageBase.listAllHashes()
+        ).to.deep.equal([
+            '0249bbddff51a457dad26293abd15c7fa4db6a785a3fa83dfab2ab7c1a83e815',
+            '13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0',
+            '2218542dd94c4ef55ce87c7f6fe42db9f5a12df19040ec22fb97bdb277aa995b',
+            '23baba94e88faa1b772ca7763ac38d256f20e13aece7ee0e2771d387819d13fe',
+            '6d56981ae1bf5c97a1416f6d2363437e7f885936f102044ffafe4caa19320bc0',
+            '6f647c278e260b6fe32819745257e7f0d551b21c548acca8dddfc66084b024d4',
+            'b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef',
+            'f9992e948323accb4d35bca91dde048b56e12316cff900dfe95fa633bd6b487e',
+            'fed5175918d99f209cfb4ed9b80213ac54a044b2228e911d5eae05e8a1004d28'
+        ]);
+    });
+
+    // ======================================================================================
+    // UNVERSIONED TESTS
+    // ======================================================================================
+
+    it('should detect file types of the startup files', async () => {
+        const files = await StorageBase.listAllHashes();
+
+        const types = await Promise.all(
+            files.map(StorageBaseCommon.getFileType)
+        );
+
+        expect(types).to.deep.equal([
+            'ReverseMap',
+            'VersionMap',
+            'Instance',
+            'PlanEnd',
+            'ReverseMap',
+            'Plan',
+            'Person',
+            'ReverseMap',
+            'VersionMap'
+        ]);
+    });
+
+    const unversionedTestObject = {
+        type: 'Plan',
+        parameters: '[42,1,23,"foo"]',
+        moduleHash: {
+            type: 'Reference',
+            hash: 'aa4125d04ba362790f5bf1b60115ab4a664891d7f67223445360f56e28c23122',
+            id: '331235d21aa39279fecbf1b415b5ab1a612811d7c6711a325361a16e18c5fa91'
+        }
+    };
+
+    const unversionedTestObjectHash = CryptoHelpers.createCryptoHash(
+        ObjectToMicrodata.convert(unversionedTestObject)
+    );
+
+    it('should store an unversioned object (INTERNAL API)', async () => {
+        expect(
+            await StorageUnversionedObjects.storeUnversionedObject(unversionedTestObject)
+            .then(o => o.objHash)
+        ).to.equal(unversionedTestObjectHash);
+    });
+
+    it('should read the microdata from the unversioned object it just stored', async () => {
+        expect(
+            await Storage.getObjectAsMicrodata(unversionedTestObjectHash)
+        ).to.equal(
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/Plan">' +
+                '<span itemprop="parameters">[42,1,23,"foo"]</span>' +
+                '<span itemprop="moduleHash" itemscope itemtype="http://gecko.io/Reference">' +
+                    '<a itemprop="hash" href="aa4125d04ba362790f5bf1b60115ab4a664891d7f67223445360f56e28c23122">' +
+                        'aa4125d04ba362790f5bf1b60115ab4a664891d7f67223445360f56e28c23122' +
+                    '</a>' +
+                    '<span itemprop="id">331235d21aa39279fecbf1b415b5ab1a612811d7c6711a325361a16e18c5fa91</span>' +
+                '</span>' +
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        );
+    });
+
+    it('should FAIL to store a versioned object unversioned (INTERNAL API)', async () => {
+        expect(
+            await StorageUnversionedObjects.storeUnversionedObject({
+                type: 'Person',
+                email: 'dummy-123.123@dummy.com'
+            })
+            .catch(err => ({isTypeError: err instanceof TypeError, message: err.message}))
+        )
+        .to.deep.equal({isTypeError: true, message: 'Object type "Person" is versioned'});
+    });
+
+    const planEndObj = {
+        type: 'PlanEnd',
+        plan: 'PLAN-HASH',
+        startTime: 1495478035283,
+        endTime: 1495478035323,
+        objectVersioned: [{
+            object: {
+                type: 'Reference',
+                hash: '2222222222222222222222222222222222222222222222222222222222222222',
+                id: '3332222222222222222222222222222222222222222222222222222222222222'
+            },
+            status: 'new',
+            type: 'VersionedCreationResult',
+            versionMapUpdate: 'new'
+        }],
+        returns: [
+            '2222222222222222222222222222222222222222222222222222222222222222'
+        ]
+    };
+
+    it('should store system objects using fixed hash (INTERNAL API)', async () => {
+        expect(
+            await StorageRawFiles.storeUTF8Clob(
+                ObjectToMicrodata.convert(planEndObj),
+                '1111111111111111111111111111111111111111111111111111111111111111'
+            )
+        )
+        .to.deep.equal({
+            objHash: '1111111111111111111111111111111111111111111111111111111111111111',
+            status: Storage.CREATION_STATUS.NEW
+        });
+    });
+
+    it('should load the system objects using fixed hash (INTERNAL API)', async () => {
+        expect(
+            await StorageUnversionedObjects.getObjectAsObjectWithType(
+                '1111111111111111111111111111111111111111111111111111111111111111',
+                'PlanEnd'
+            )
+        ).to.deep.equal(planEndObj);
+    });
+
+    it('should FAIL to load a non-existing object', async () => {
+        expect(
+            await Storage.getObjectAsObject('INVALID HASH')
+            .catch(err => ({isFileNotFoundError: err.name === 'FileNotFoundError'}))
+        )
+        .to.deep.equal({isFileNotFoundError: true});
+    });
+
+
+    // ======================================================================================
+    // VERSIONED TESTS
+    // ======================================================================================
+
+    it('should FAIL to load non-existing versioned object', async () => {
+        expect(
+            await Storage.getObjectByIdObj({
+                type: 'Email',
+                messageID: 'THIS OBJECT DOES NOT EXIST IN STORAGE'
+            })
+            .catch(err => ({isFileNotFoundError: err.name === 'FileNotFoundError'}))
+        )
+        .to.deep.equal({isFileNotFoundError: true});
+    });
+
+    it('should create 5 versions of a Person object and get objects by ID-object', async () => {
+        const /**OnePersonObject*/ testPersonIdObj = {
+            type: 'Person',
+            email: 'tester@demo.com'
+        };
+
+        /**
+         * All objects have the same ID object!
+         * @type {OnePersonObject[]}
+         */
+        const testObjects = [
+            testPersonIdObj,
+            Object.assign({}, testPersonIdObj),
+            Object.assign({}, testPersonIdObj),
+            Object.assign({}, testPersonIdObj),
+            Object.assign({}, testPersonIdObj)
+        ];
+
+        testObjects[1].name = 'Franz I: Xaver';
+        testObjects[2].name = 'Franz II. Xaver';
+        testObjects[3].name = 'Franz III. Xaver';
+        testObjects[4].name = 'Franz IV. Xaver';
+
+        await Promise.all(
+            testObjects.map(obj =>
+                // Without serialization the order would be random because it depends on I/O.
+                PromiseHelpers.serializeWithType(
+                    'storage-test',
+                    () => Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj)
+                )
+            )
+        );
+
+        const versions = await Storage.listVersionsByIdObj(testObjects[0]);
+        expect(versions.length).to.equal(5);
+
+        const get1stObject = await Storage.getObjectByIdObj(testObjects[0], 0);
+        expect(get1stObject.obj).to.deep.equal(testObjects[0]);
+
+        const get2ndObject = await Storage.getObjectByIdObj(testObjects[0], 1);
+        expect(get2ndObject.obj).to.deep.equal(testObjects[1]);
+
+        const get3rdObject = await Storage.getObjectByIdObj(testObjects[0], 2);
+        expect(get3rdObject.obj).to.deep.equal(testObjects[2]);
+
+        const get4thObject = await Storage.getObjectByIdObj(testObjects[0], 3);
+        expect(get4thObject.obj).to.deep.equal(testObjects[3]);
+
+        const get5thObject = await Storage.getObjectByIdObj(testObjects[0], 4);
+        expect(get5thObject.obj).to.deep.equal(testObjects[4]);
+
+        const getLastObject = await Storage.getObjectByIdObj(testObjects[0]);
+        expect(getLastObject.obj).to.deep.equal(testObjects[4]);
+    });
+
+    it('should handle the same Plan being started more than once simultaneously', async () => {
+        const obj = {
+            type: 'Person',
+            email: 'otherGuy@demo.com',
+            name: 'Other Guy'
+        };
+
+        await Promise.all([
+            Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj),
+            Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj),
+            Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj),
+            Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj),
+            Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj),
+            Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj)
+        ]);
+
+        const versions = await Storage.listVersionsByIdObj(obj);
+
+        // The implicit expectation is that there is no exception/rejected promise because of an
+        // "unfinished Plan" (Plan object without PlanEnd object). Checking that there is only
+        // one entry in the version table of the created object actually is secondary, even though
+        // it's part of the overall problem being tested.
+        expect(versions.length).to.equal(1);
+    });
+
+    // TEST all version map update policies
+
+    // Default - no options: "ALWAYS"
+    it('should create new version map entry when returning existing Plan', async () => {
+        const obj = {
+            type: 'Person',
+            email: 'different_guy@demo.com',
+            name: 'Different Guy'
+        };
+
+        await Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj);
+        await Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj);
+        await Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj);
+        await Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj);
+
+        const versions = await Storage.listVersionsByIdObj(obj);
+
+        // Total: 4 version entries...
+        expect(versions.length).to.equal(4);
+
+        // ...but those entries should all be the exact same key (Plan hash) and value (object hash)
+        // Take the first key/value pair and then use it to compare with all the others
+        const [planHash, objHash] = versions.shift();
+        // noinspection BadExpressionStatementJS
+        expect(
+            versions.reduce(
+                (prev, [planHash2, objHash2]) => planHash2 === planHash && objHash2 === objHash,
+                true
+            )
+        ).to.be.true;
+    });
+
+    it('should always create a version map entry for new objects even when the policy is "NONE"',
+        async () => {
+            // TEST 1: a completely new object (ID object is new)
+            const obj1 = {
+                type: 'Person',
+                email: 'very_different_guy@demo.com',
+                name: 'Very Different Guy'
+            };
+
+            const obj1Result = await Storage.createSingleObjectThroughPlan({
+                module: 'lib/identity',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            }, obj1);
+
+            // TEST 2: a new object for an existing ID object
+            const obj2 = {
+                type: 'Person',
+                email: 'very_different_guy@demo.com',
+                name: 'Different Name Same Guy'
+            };
+
+            const obj2Result = await Storage.createSingleObjectThroughPlan({
+                module: 'lib/identity',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            }, obj2);
+
+            const versions = await Storage.listVersionsByIdObj(obj1);
+
+            expect(versions.length).to.equal(2);
+            expect(versions[0][1]).to.equal(obj1Result.objHash);
+            expect(versions[1][1]).to.equal(obj2Result.objHash);
+        }
+    );
+
+    it('should test all version map policies using existing objects', async () => {
+        let versions;
+
+        // The two Plans used to create the objects will not be executed again, all subsequent
+        // calls retrieve existing Plan results.
+
+        // WE ONLY HAVE THE IDENTITY MODULE AS PLAN MODULE AND CANNOT PRODUCE THE SAME OBJECT(S)
+        // USING DIFFERENT PLANS
+
+        // PLAN #1
+        // Create a starting point for the tests so that the object already exists
+        const obj1 = {type: 'Person', email: 'versionMapPoliciesTest@demo.com', name: 'The Name'};
+        const obj1Result = await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/identity'}, obj1
+        );
+
+        // PLAN #2
+        // Create a second version so that there are two different versions so that the last
+        // version is not the only one
+        const obj2 = Object.assign({}, obj1, {name: 'The Other Name'});
+        const obj2Result = await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/identity'}, obj2
+        );
+
+        // Check the precondition
+        versions = await Storage.listVersionsByIdObj(obj1);
+        expect(versions.length).to.equal(2);
+        expect(versions[0][1]).to.equal(obj1Result.objHash);
+        expect(versions[1][1]).to.equal(obj2Result.objHash);
+
+        // Should NOT create a new entry
+        await Storage.createSingleObjectThroughPlan({
+            module: 'lib/identity',
+            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+        }, obj1);
+        versions = await Storage.listVersionsByIdObj(obj1);
+        expect(versions.length).to.equal(2);
+        expect(versions[0][1]).to.equal(obj1Result.objHash);
+        expect(versions[1][1]).to.equal(obj2Result.objHash);
+
+        // Should NOT create a new entry
+        await Storage.createSingleObjectThroughPlan({
+            module: 'lib/identity',
+            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+        }, obj2);
+        versions = await Storage.listVersionsByIdObj(obj1);
+        expect(versions.length).to.equal(2);
+        expect(versions[0][1]).to.equal(obj1Result.objHash);
+        expect(versions[1][1]).to.equal(obj2Result.objHash);
+
+        // Should create a new entry
+        await Storage.createSingleObjectThroughPlan({
+            module: 'lib/identity',
+            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+        }, obj1);
+        versions = await Storage.listVersionsByIdObj(obj1);
+        expect(versions.length).to.equal(3);
+        expect(versions[0][1]).to.equal(obj1Result.objHash);
+        expect(versions[1][1]).to.equal(obj2Result.objHash);
+        expect(versions[2][1]).to.equal(obj1Result.objHash);
+
+        // Should NOT create a new entry
+        await Storage.createSingleObjectThroughPlan({
+            module: 'lib/identity',
+            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN}
+        }, obj1);
+        versions = await Storage.listVersionsByIdObj(obj1);
+        expect(versions.length).to.equal(3);
+        expect(versions[0][1]).to.equal(obj1Result.objHash);
+        expect(versions[1][1]).to.equal(obj2Result.objHash);
+        expect(versions[2][1]).to.equal(obj1Result.objHash);
+
+        // Should NOT create a new entry
+        await Storage.createSingleObjectThroughPlan({
+            module: 'lib/identity',
+            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN}
+        }, obj2);
+        versions = await Storage.listVersionsByIdObj(obj1);
+        expect(versions.length).to.equal(3);
+        expect(versions[0][1]).to.equal(obj1Result.objHash);
+        expect(versions[1][1]).to.equal(obj2Result.objHash);
+        expect(versions[2][1]).to.equal(obj1Result.objHash);
+
+        // Should NOT create a new entry
+        await Storage.createSingleObjectThroughPlan({
+            module: 'lib/identity',
+            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN}
+        }, obj1);
+        versions = await Storage.listVersionsByIdObj(obj1);
+        expect(versions.length).to.equal(3);
+        expect(versions[0][1]).to.equal(obj1Result.objHash);
+        expect(versions[1][1]).to.equal(obj2Result.objHash);
+        expect(versions[2][1]).to.equal(obj1Result.objHash);
+
+        // Should create a new entry
+        await Storage.createSingleObjectThroughPlan({
+            module: 'lib/identity',
+            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN}
+        }, obj2);
+        versions = await Storage.listVersionsByIdObj(obj1);
+        expect(versions.length).to.equal(4);
+        expect(versions[0][1]).to.equal(obj1Result.objHash);
+        expect(versions[1][1]).to.equal(obj2Result.objHash);
+        expect(versions[2][1]).to.equal(obj1Result.objHash);
+        expect(versions[3][1]).to.equal(obj2Result.objHash);
+    });
+
+    const moduleCodeForRandomPersonObj = `
+'use strict;'
+
+const createRandomString = require('lib/system/crypto-helpers.js').createRandomString;
+
+module.exports.createObjects = function (WriteStorage, name) {
+    return WriteStorage.storeVersionedObject({
+        type: 'Person',
+        email: createRandomString(15) + '@' + createRandomString(15) + '.com',
+        name
+    });
+};
+`;
+
+    it('should create a Module object and code CLOB using Plan module "lib/module-importer"',
+        async () => {
+            const result = await StorageTestInit.createCodeModule(
+                'CreateRandomPerson', moduleCodeForRandomPersonObj
+            );
+
+            expect(result.obj.type).to.equal('Module');
+            expect(result.obj.name).to.equal('@module/CreateRandomPerson');
+            expect(result.obj.requires).to.deep.equal(['lib/system/crypto-helpers.js']);
+            expect(result.obj.code).to.equal(
+                CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)
+            );
+        }
+    );
+
+    // TEST forced:true rerunning of previous Plans (success and failure)
+    it('should re-run an already resolved Plan when force=true',
+        async () => {
+            let versions, objResult;
+
+            // Create a starting point for the tests so that the object already exists
+            const obj1 = {
+                type: 'Person',
+                email: 'force-test@demo.com',
+                name: 'The Name'
+            };
+
+            objResult = await Storage.createSingleObjectThroughPlan(
+                {module: 'lib/identity'}, obj1
+            );
+
+            // Check the precondition
+            versions = await Storage.listVersionsByIdObj(obj1);
+            expect(versions.length).to.equal(1);
+            expect(versions[0][1]).to.equal(objResult.objHash);
+
+            // TEST 1
+            objResult = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: 'lib/identity',
+                    // version map policy is ALWAYS by default
+                    force: true
+                }, obj1
+            );
+            versions = await Storage.listVersionsByIdObj(obj1);
+            expect(versions.length).to.equal(2);
+            expect(versions[0][1]).to.equal(objResult.objHash);
+            expect(versions[1][1]).to.equal(objResult.objHash);
+
+            // TEST 2
+            objResult = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: 'lib/identity',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE},
+                    force: true
+                }, obj1
+            );
+            versions = await Storage.listVersionsByIdObj(obj1);
+            expect(versions.length).to.equal(2);
+            expect(versions[0][1]).to.equal(objResult.objHash);
+            expect(versions[1][1]).to.equal(objResult.objHash);
+
+            // TEST 3
+            objResult = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: 'lib/identity',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.ALWAYS},
+                    force: true
+                }, obj1
+            );
+            versions = await Storage.listVersionsByIdObj(obj1);
+            expect(versions.length).to.equal(3);
+            expect(versions[0][1]).to.equal(objResult.objHash);
+            expect(versions[1][1]).to.equal(objResult.objHash);
+            expect(versions[2][1]).to.equal(objResult.objHash);
+
+            // TEST 4
+            await Storage.createManyObjectsThroughPlan(
+                {
+                    module: 'lib/identity',
+                    versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
+                },
+                obj1, obj1, obj1, obj1
+            );
+            versions = await Storage.listVersionsByIdObj(obj1);
+            expect(versions.length).to.equal(3);
+            expect(versions[0][1]).to.equal(objResult.objHash);
+            expect(versions[1][1]).to.equal(objResult.objHash);
+            expect(versions[2][1]).to.equal(objResult.objHash);
+
+            // Prepare for failures: Load a code module that stores a random Person object each
+            // time it is called.
+            const result = await StorageTestInit.createCodeModule(
+                'CreateRandomPerson', moduleCodeForRandomPersonObj
+            );
+
+            expect(result.obj.type).to.equal('Module');
+            expect(result.obj.name).to.equal('@module/CreateRandomPerson');
+            expect(result.obj.requires).to.deep.equal(['lib/system/crypto-helpers.js']);
+            expect(result.obj.code).to.equal(
+                CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)
+            );
+
+            // TEST 5 (FAILURE)
+            // A) SETUP
+            objResult = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: '@module/CreateRandomPerson',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+                }, 'FirstName LastName'
+            );
+            versions = await Storage.listVersionsByIdObj(objResult.obj);
+            expect(objResult.obj.name).to.equal('FirstName LastName');
+            expect(versions.length).to.equal(1);
+            // B) RE-RUN FAILURE
+            const failure = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: '@module/CreateRandomPerson',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE},
+                    force: true
+                }, 'FirstName LastName'
+            )
+            .then(() => ({isError: false, message: ''}))
+            .catch(err => ({isError: err instanceof Error, message: err.message}));
+            expect(failure.isError).to.equal(true);
+            expect(failure.message).to.have.string(
+                'Previous PlanEnd object different from new results for Plan ' +
+                '809db3a0a4754a76c16d5bb968d7c347921d504f4de7e17a43f359d16097ba3b\n\n' +
+                '"[objectVersioned]" item differs'
+            );
+        }
+    );
+
+    const moduleCodeForCrashingPlan = `
+'use strict;'
+
+module.exports.createObjects = async function (WriteStorage) {
+    const fromPersonResult = await WriteStorage.storeVersionedObject({
+        type: 'Person',
+        email: 'from@plan.com',
+        name: 'Mr. From'
+    });
+
+    const toPersonResult = await WriteStorage.storeVersionedObject({
+        type: 'Person',
+        email: 'to@plan.com',
+        name: 'Mr. To'
+    });
+
+    const emailResult = await WriteStorage.storeVersionedObject({
+        type: 'Email',
+        messageID: 'xyz123.123@plan.com',
+        from: {
+            type: 'Reference',
+            hash: fromPersonResult.objHash,
+            id: fromPersonResult.idHash
+        },
+        to: [{
+            type: 'Reference',
+            hash: toPersonResult.objHash,
+            id: toPersonResult.idHash
+        }],
+        subject: 'Rollback Plan',
+        date: 1438418318001 //,
+        // BLOB
+        //rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
+        // CLOB
+        //text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+    });
+
+    return Promise.reject(new Error('CRASH'));
+};
+`;
+
+    it('should rollback a Plan that crashes after creating versioned objects"',
+        async () => {
+            const result = await StorageTestInit.createCodeModule(
+                'CrashingPlan', moduleCodeForCrashingPlan
+            );
+
+            expect(result.obj.type).to.equal('Module');
+            expect(result.obj.name).to.equal('@module/CrashingPlan');
+            expect(result.obj.requires.length).to.equal(0);
+            expect(result.obj.code).to.equal(
+                CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)
+            );
+
+            // Let one of the Person objects in the test already exist, so that the rollback
+            // only removes the latest version but not all of them. This ensures that the new
+            // version map _entry_ is removed but not the entire map.
+            await Storage.createSingleObjectThroughPlan(
+                {module: 'lib/identity'}, {
+                    type: 'Person',
+                    email: 'from@plan.com',
+                    name: 'First Version of Mr. From'
+                }
+            );
+
+            const filesBeforePlan = new Set(
+                await StorageBase.listAllHashes()
+            );
+
+            // Creates
+            // - 2 Person objects
+            // - 1 Email object referencing the Person objects
+            // - 2 VersionMap objects (1 + 1, one Person object already exists)
+            // - 2 ReverseMap objects (for each Person object => Email)
+            const failure = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: '@module/CrashingPlan',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+                }
+            )
+            .then(() => ({isError: false, message: ''}))
+            .catch(err => ({isError: err instanceof Error, message: err.message}));
+            expect(failure.isError).to.equal(true);
+            expect(failure.message).to.equal('CRASH');
+
+            const filesAfterPlan = new Set(
+                await StorageBase.listAllHashes()
+            );
+
+            // Find the difference
+            filesBeforePlan.forEach(file => filesAfterPlan.delete(file));
+
+            // filesAfterPlan.forEach(async (file) =>
+            //     console.log(
+            //         file, '\n', await StorageBase.readUTF8TextFile(file, module.id), '\n\n'
+            //     )
+            // );
+
+            // TODO: bring down to 0 by rolling back all versioned object related writes
+            expect(filesAfterPlan.size).to.equal(8);
+        }
+    );
+
+    after(StorageTestInit.deleteTestDB);
+});

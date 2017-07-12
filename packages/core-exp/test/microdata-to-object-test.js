@@ -1,0 +1,481 @@
+// @flow
+'use strict';
+
+const expect = require('chai').expect;
+
+const MicrodataToObject = require('../lib/microdata-to-object.js');
+const ObjectHelpers = require('../lib/object-helpers.js');
+
+require('./_register-types.js');
+
+describe('Microdata to Object conversion tests', () => {
+    it('should convert microdata of type "Email" to a JS object', () => {
+        const obj = MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/Email">',
+                '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
+                '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                        'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+                    '</a>',
+                '</span>',
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                        '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+                    '</a>',
+                '</span>',
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
+                        'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
+                    '</a>',
+                '</span>',
+                '<span itemprop="date">1438418318011</span>',
+                '<span itemprop="subject">Zwei Anhänge</span>',
+                '<span itemprop="html">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</span>',
+                '<span itemprop="text">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="attachment">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</span>',
+                '<span itemprop="attachment">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</span>',
+                '<span itemprop="rawEmail">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(obj).to.deep.equal({
+            type: 'Email',
+            messageID: 'dummy-123.123@dummy.com',
+            from: [
+                {
+                    type: 'Reference',
+                    hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
+                }
+            ],
+            to: [
+                {
+                    type: 'Reference',
+                    hash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
+                },
+                {
+                    type: 'Reference',
+                    hash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
+                }
+            ],
+            subject: 'Zwei Anhänge',
+            date: 1438418318011,
+            rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
+            html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
+            text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+            attachment: [
+                '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
+                'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+            ]
+        });
+    });
+
+    it('should convert microdata of type "Person" to a JS object', () => {
+        const obj = MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/Person">',
+                '<span itemprop="email">winfried@mail.com</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(obj).to.deep.equal({
+            type: 'Person',
+            email: 'winfried@mail.com'
+        });
+    });
+
+    it('should convert imploded microdata with generic reference regardless of reference type',
+        () => {
+            const obj = MicrodataToObject.convert([
+                /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/Access">',
+                '<span itemprop="object" itemscope itemtype="http://gecko.io/Email">',
+                    '<span itemprop="messageID">3Mai1</span>',
+                    '<span itemprop="subject">Betreff</span>',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+            ].join(''));
+
+            expect(obj).to.deep.equal({
+                type: 'Access',
+                object: {
+                    type: 'Email',
+                    messageID: '3Mai1',
+                    subject: 'Betreff'
+                }
+            });
+        });
+
+    it('should convert imploded microdata with correct reference type', () => {
+        const obj = MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/Grant">',
+                '<span itemprop="accessIsGrantedTo" itemscope itemtype="http://gecko.io/Person">',
+                    '<span itemprop="email">michael@onehq.net</span>',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(obj).to.deep.equal({
+            type: 'Grant',
+            accessIsGrantedTo: {
+                type: 'Person',
+                email: 'michael@onehq.net'
+            }
+        });
+    });
+
+    it('should FAIL to convert imploded microdata with incorrect reference type', () => {
+        const objFn = () => MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/Grant">',
+                '<span itemprop="object" itemscope itemtype="http://gecko.io/Email">',
+                    '<span itemprop="messageID">3Mai1</span>',
+                    '<span itemprop="subject">Betreff</span>',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(objFn).to.throw(Error);
+    });
+
+    it('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
+        const objFn = () => MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/UNKNOWN">',
+                '<span itemprop="email">winfried@mail.com</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(objFn).to.throw(Error);
+    });
+
+    it('should FAIL to convert microdata with invalid JSON to a JS object', () => {
+        const objFn = () => MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/ImapAccount">',
+                '<span itemprop="email">winfried@mail.com</span>',
+                '<span itemprop="host">www.mail.com</span>',
+                '<span itemprop="user">mail</span>',
+                '<span itemprop="tlsOptions">{not a valid json string}</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(objFn).to.throw(SyntaxError);
+    });
+
+    it('should FAIL to convert broken HTML in a microdata "Email" object to a JS object', () => {
+        const objFn = () => MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/Email"',  // ERROR
+                '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
+                '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '<span itemprop="type">Person</span>',
+                '</span>',
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '<span itemprop="type">Person</span>',
+                '</span>',
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
+                    '<span itemprop="type">Person</span>',
+                '</span>',
+                '<span itemprop="date">1438418318000</span>',
+                '<span itemprop="subject">Zwei Anhänge</span>',
+                '<span itemprop="html">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</span>',
+                '<span itemprop="text">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="attachment">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</span>',
+                '<span itemprop="attachment">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</span>',
+                '<span itemprop="rawEmail">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(objFn).to.throw(Error);
+    });
+
+    it('should FAIL to convert an "Email" object with an unknown tag to a JS object', () => {
+        const objFn = () => MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/Email">',
+                '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
+                '<span itemprop="fake">UNKNOWN TAG</span>',
+                '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '<span itemprop="type">Person</span>',
+                '</span>',
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '<span itemprop="type">Person</span>',
+                '</span>',
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
+                    '<span itemprop="type">Person</span>',
+                '</span>',
+                '<span itemprop="date">1438418318000</span>',
+                '<span itemprop="subject">Zwei Anhänge</span>',
+                '<span itemprop="html">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</span>',
+                '<span itemprop="text">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="attachment">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</span>',
+                '<span itemprop="attachment">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</span>',
+                '<span itemprop="rawEmail">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(objFn).to.throw(Error);
+    });
+
+    it('should convert microdata with similar property names into JS object', () => {
+        const host = 'imap.gmail.com';
+        const user = 'foo.bar@gmail.com';
+
+        const /**SHA256Hash*/ imapAcctIdHash = ObjectHelpers.calculateIdHashOfObj({
+            type: 'ImapAccount',
+            host,
+            user
+        });
+
+        const /**SHA256Hash*/ inboxIdHash = ObjectHelpers.calculateIdHashOfObj({
+            type: 'Mailbox',
+            account: imapAcctIdHash,
+            name: 'INBOX'
+        });
+
+        const /**SHA256Hash*/ sentIdHash = ObjectHelpers.calculateIdHashOfObj({
+            type: 'Mailbox',
+            account: imapAcctIdHash,
+            name: 'Sent'
+        });
+
+        const obj = MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/ImapAccount">',
+                `<span itemprop="host">${host}</span>`,
+                `<span itemprop="user">${user}</span>`,
+                '<span itemprop="password">topsekret</span>',
+                '<span itemprop="port">993</span>',
+                '<span itemprop="tls">true</span>',
+                '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
+                '<span itemprop="delimiter">/</span>',
+                '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/Reference">',
+                    `<span itemprop="id">${inboxIdHash}</span>`,
+                '</span>',
+                '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/Reference">',
+                    `<span itemprop="id">${sentIdHash}</span>`,
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(obj).to.deep.equal({
+            type: 'ImapAccount',
+            host: 'imap.gmail.com',
+            user: 'foo.bar@gmail.com',
+            password: 'topsekret',
+            port: 993,
+            tls: true,
+            tlsOptions: {
+                rejectUnauthorized: false
+            },
+            delimiter: '/',
+            mailbox: [
+                {
+                    type: 'Reference',
+                    id: inboxIdHash
+                },
+                {
+                    type: 'Reference',
+                    id: sentIdHash
+                }
+            ]
+        });
+    });
+
+    it('should convert recursive microdata to a JS object', () => {
+        const obj = MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/KeyValueMap">',
+                '<span itemprop="name">Person =&gt; Email</span>',
+                '<span itemprop="valuesAreArrays">true</span>',
+                '<span itemprop="keyJsType">string</span>',
+                '<span itemprop="valueJsType">string</span>',
+                '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">',
+                    '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '</span>',
+                '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">',
+                    '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</span>',
+                    '<span itemprop="value">6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '</span>',
+                '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">',
+                    '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</span>',
+                    '<span itemprop="value">2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(obj).to.deep.equal({
+            type: 'KeyValueMap',
+            name: 'Person => Email',
+            valuesAreArrays: true,
+            keyJsType: 'string',
+            valueJsType: 'string',
+            item: [
+                {
+                    type: 'KeyValueMapItem',
+                    key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                    value: [
+                        '2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                    ]
+                },
+                {
+                    type: 'KeyValueMapItem',
+                    key: '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                    value: [
+                        '1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325',
+                        '6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                    ]
+                },
+                {
+                    type: 'KeyValueMapItem',
+                    key: '5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                    value: [
+                        '25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325',
+                        '2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                    ]
+                }
+            ]
+        });
+    });
+
+    it('should FAIL to convert recursive microdata if the subobject has the wrong type', () => {
+        const objFn = () => MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/KeyValueMap">',
+                '<span itemprop="name">Person =&gt; Email</span>',
+                '<span itemprop="valuesAreArrays">true</span>',
+                '<span itemprop="keyJsType">string</span>',
+                '<span itemprop="valueJsType">string</span>',
+                '<span itemprop="item" itemscope itemtype="http://gecko.io/Person">',
+                    '<span itemprop="email">winfried@mail.com</span>',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(objFn).to.throw(TypeError);
+    });
+
+    it('should FAIL to convert microdata if the object has the wrong type', () => {
+        const objFn = () => MicrodataToObject.convert(
+            [
+                /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/Person">',
+                '<span itemprop="email">winfried@mail.com</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+            ].join(''),
+            // We expect an Access object
+            'Access'
+        );
+
+        expect(objFn).to.throw(TypeError);
+    });
+
+    it('should FAIL to convert microdata with an invalid hash string in a link property', () => {
+        const objFn = () => MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/ImapAccount">',
+                '<span itemprop="host">foo.bar.com</span>',
+                '<span itemprop="user">foobar</span>',
+                '<span itemprop="password">topsekret</span>',
+                '<span itemprop="port">993</span>',
+                '<span itemprop="tls">true</span>',
+                '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
+                '<span itemprop="delimiter">/</span>',
+                '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/Reference">',
+                    '<span itemprop="id">NOT A HASH</span>',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(objFn).to.throw(TypeError);
+    });
+
+    it('should to convert microdata all three Reference types', () => {
+        const obj = MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/ReferenceTest">',
+                '<span itemprop="versionedRef" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544">',
+                        '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
+                    '</a>',
+                    '<span itemprop="id">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
+                '</span>',
+                '<span itemprop="unversionedRef" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e">',
+                        '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e',
+                    '</a>',
+                '</span>',
+                '<span itemprop="idRef" itemscope itemtype="http://gecko.io/Reference">',
+                    '<span itemprop="id">7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3</span>',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(obj).to.deep.equal({
+            type: 'ReferenceTest',
+            idRef: [
+                {
+                    type: 'Reference',
+                    id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
+                }
+            ],
+            unversionedRef: [
+                {
+                    type: 'Reference',
+                    hash: '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
+                }
+            ],
+            versionedRef: [
+                {
+                    type: 'Reference',
+                    hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
+                    id: '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                }
+            ]
+        });
+    });
+});

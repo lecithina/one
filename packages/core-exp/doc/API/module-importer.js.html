@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: module-importer.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: module-importer.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * This is a module that is used with a Plan creation function. It is used to import code
+ * modules into ONE storage.
+ *
+ * ### Assumptions
+ *
+ * &lt;b>Note&lt;/b> that it makes a few assumptions about the code. It extracts all imports from the
+ * code, and this is based on these assumptions:
+ *
+ * - The code uses CommonJS `require(moduleName)`
+ * - Core ONE library files imported by the code are located in
+ *   `&lt;PROJECT_HOME>/node_modules/One/lib/`
+ * - Other modules that during runtime will be loaded from ONE storage and used by the current
+ *   module being processed are either&lt;br>
+ *   a) located in the same directory, i.e their import filename is something like
+ *      `'./module.js'`, or&lt;br>
+ *   b) they are addressed generically using `'@module/namespace/module.js'`, which addresses
+ *      modules in ONE storage.
+ * - The importer assumes forward slashes in paths.
+ * - All files imported from the same directory (with `'./someModule.js'`) are going to be
+ *   versioned code ONE storage modules too.
+ *
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {ModuleObj} from './object-recipes';
+import type {
+    FileCreationResult,
+    VersionedObjectCreationResult,
+    WriteStorageApiObj
+} from './storage';
+
+const MessageBus = require('./message-bus.js').create('module-importer');
+const StorageBaseCommon = require('./storage-base-common.js');
+
+/**
+ * This function is used on modules about to be imported into ONE storage as a versioned code
+ * module. It maps real paths (used during development) to fixed strings independent of the
+ * implementation, but only for ONE library modules and for other ONE versioned code modules.
+ *
+ * We don't translate much,only two things:
+ *
+ * - Stripping the `node_modules` directory name for ONE library modules (loaded from filesystem)
+ * - Changing a dot (current directory) for "@module" for imports of modules that during
+ *   development are in the same directory (hence the dot), but during runtime will have to be
+ *   loaded from ONE storage as versioned code module.
+ *
+ * &lt;b>NOTE:&lt;/b> See the module description at the top for assumptions.
+ * @param {string} name
+ * @returns {string} Returns the translated path.
+ */
+module.exports.translateRealToVirtualPath = function (name: string): string {
+    if (name.startsWith('One/lib/')) {
+        // 'One/lib/...' is used to import core ONE files into an app that has ONE in
+        // node_modules/One/. We don't use that path component, we only deal with our own relative
+        // "directory space", i.e. "lib/".
+        return name.replace(/^One\//, '');
+    } else if (name.startsWith('./')) {
+        // Used between interacting ONE storage modules during development, in the source code,
+        // when they are all in directories and the IDE and static code analysis tools have to
+        // be able to find the referenced modules
+        return name.replace(/^\.\//, '@module/');
+    }
+
+    // Pass through unchanged - it is not a ONE module name, or it starts with "@module/",
+    // pointing to a versioned code module in ONE storage, in which case we don't have to change
+    // anything either.
+    return name;
+};
+
+const translateRealToVirtualPath = module.exports.translateRealToVirtualPath;
+
+/**
+ * Regular expression that matches the name inside require statements. The matched string is
+ * at index position 1 in the match object returned when using RegExp method exec().
+ * @private
+ * @example
+ * require("mailparser") => mailparser
+ * require (  "mailparser"  ) => mailparser
+ * require ('mailparser').MailParser => mailparser
+ * @type {RegExp}
+ */
+const REQUIRE_PLATFORM_REGEXP: RegExp = new RegExp(/require\s*\(\s*["']([^"']+)["']\s*\)/g);
+
+/**
+ * The paths include implementation detail and have to be translated.
+ *
+ * To let IDE and code checkers like Flow check the code during development in the actual
+ * source the paths to the modules are the actual filesystem paths. We will translate them
+ * to more generic implementation-independent strings before storing them in (immutable)
+ * Module files. When using this information to load the dependencies the reverse mechanism
+ * takes place in module-loader.js
+ *
+ * Possible module names examples (Note: we only examine JS code of modules that are to be
+ * stored in ONE as dynamic modules, so the paths are all relative to their original
+ * source code location):
+ *
+ * 1) `name`, `name.js` for node modules
+ * 2) `../lib/name`, `../lib/name.js` for core ONE modules
+ * 3) `./name`, `./name.js` for other dynamic modules
+ * @private
+ * @param {string} jsModuleCode Javascript source code for a module
+ * @returns {string[]} Returns an array of strings with names of modules imported by this module
+ */
+const extractRequires = function (jsModuleCode: string): string[] {
+    const results: string[] = [];
+
+    let match: {[index: number]: string, index: number, input: string};
+
+    // noinspection AssignmentResultUsedJS
+    while (match = REQUIRE_PLATFORM_REGEXP.exec(jsModuleCode)) {  // eslint-disable-line no-cond-assign
+        results.push(translateRealToVirtualPath(match[1]));
+    }
+
+    return results;
+};
+
+/**
+ * Take the code of exactly one module and some meta information for that module like name and
+ * version store the code as CLOB. and then create one new ONE "Module" object pointing to the
+ * code CLOB. Code stored inside ONE this way can be used 1) to create ONE objects through
+ * Plan-creating functions, 2) they can be called from other modules stored thus.
+ * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {Object} options
+ * @param {string} options.moduleName Name of the module (used by other modules and Plan creation
+ * to import it). &lt;b>It should create a namespace component path!&lt;/b>
+ * @param {string} [options.version="1.0"] Version of the module
+ * @param {string} options.code The entire Javascript code of the new module object (ready to run)
+ * @returns {Promise.&lt;VersionedObjectResult>}
+ */
+module.exports.createObjects = async function (
+    WriteStorage: WriteStorageApiObj,
+    {
+        moduleName,
+        version = '1.0',
+        code
+    }: {
+        moduleName: string,
+        version: string,
+        code: string
+    }
+): Promise&lt;VersionedObjectCreationResult&lt;ModuleObj>> {
+    // Note: We only use the hash. The status - "new" or "exists" - is of no consequence,
+    // because if the file already exists we cannot conclude that the exact same ONE module
+    // also exists....
+    const clobResult: FileCreationResult = await WriteStorage.storeUTF8Clob(code);
+
+    // ...Still, if the exact same code already exists, log it, for now.
+    if (clobResult.status === StorageBaseCommon.CREATION_STATUS.EXISTS) {
+        MessageBus.send('log', `Code CLOB ${clobResult.objHash} already exists`);
+    }
+
+    const module: ModuleObj = {
+        type: 'Module',
+        // Prefix "@module/" tells the module loader to load this from ONE storage. In the
+        // code use actual paths so that coding tools, especially the IDE, can check the
+        // code, and the path for modules to load other modules is "./". However, for module
+        // loading that is uncheckable by code tools anyway - Plan-creation and loading
+        // required modules - "./" would look strange and incomprehensible since the actual
+        // path is an implementation detail. So we hide the actual path in the ONE Module
+        // objects.
+        name: '@module/' + (
+            // We standardize on not having the .js ending in the Module object name property.
+            // Focus is on the name, not the type (which always is the same).
+            moduleName.replace(/\.js$/, '')
+        ),
+        provides: [],
+        requires: extractRequires(code),
+        version,
+        code: clobResult.objHash
+    };
+
+    // Note: Nothing is written if the object already exists and is the latest version of this
+    // module (by ID-hash).
+    return WriteStorage.storeVersionedObject(module);
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

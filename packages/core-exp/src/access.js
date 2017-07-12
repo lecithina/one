@@ -1,0 +1,126 @@
+// @flow
+'use strict';
+
+/**
+ * This is a module that is used with a Plan creation function.
+ * @module
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {AccessObj, GrantObj, IdReferenceObj, UnversionedReferenceObj} from './object-recipes';
+import type {
+    SetAccessParam,
+    UnversionedObjectCreationResult,
+    VersionedObjectCreationResult,
+    WriteStorageApiObj
+} from './storage';
+
+/**
+ * The function creates an Access object
+ * @private
+ * @param {WriteStorageApiObj} WriteStorage
+ * @param {SetAccessParam} accessRequest
+ * @returns {Promise.<void>}
+ */
+const setAccessForOneObject = async function (
+    WriteStorage: WriteStorageApiObj,
+    accessRequest: SetAccessParam
+): Promise<VersionedObjectCreationResult<AccessObj>> {
+    // One Grant object per Person
+    const grantObjectResults: Array<UnversionedObjectCreationResult<GrantObj>> =
+        await Promise.all(
+            accessRequest.personOrGroup.map(
+                ({id}: IdReferenceObj): Promise<UnversionedObjectCreationResult<GrantObj>> =>
+                    WriteStorage.storeUnversionedObject({
+                        type: 'Grant',
+                        accessIsGrantedTo: {
+                            type: 'Reference',
+                            id: id
+                        }
+                    })
+            )
+        );
+
+    return WriteStorage.storeVersionedObject({
+        type: 'Access',
+        // 'object' is the ID property of 'Access' objects, i.e. "grant" varies between versions
+        object: accessRequest.object,  // unversioned, versioned or ID reference
+        grant: grantObjectResults.map(
+            (grantObjResult: UnversionedObjectCreationResult<GrantObj>): UnversionedReferenceObj => ({
+                type: 'Reference',
+                hash: grantObjResult.objHash
+            })
+        )
+    });
+};
+
+/**
+ * Create one or more Grant objects and one Access object for a given versioned ONE object. Both
+ * Grant and Access objects have "references" and not just a simple SHA-256 hash for linkage to
+ * the target object because versioned objects should be linked through reference links, but more
+ * importantly that triggers the writing of reverse maps, which makes it possible to start from
+ * a given Person and find all Grant objects that reference it, and for a given Grant object all
+ * Access objects referencing it, or for any given versioned object find all Access objects
+ * referencing it (granting access to someone).
+ * @example
+ * // Set access right for two objects (Array of two SetAccessParam objects)
+ * // Result: Array with two VersionedObjectCreationResult<AccessObj> objects
+ * const accessObjectCreationResult = await Storage.createManyObjectsThroughPlan(
+ *     {
+ *         module: 'lib/access',
+ *         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+ *     },
+ *     [
+ *         {
+ *             // Reference to an unversioned object (no "id" property)
+ *             object: {
+ *                 type: 'Reference',
+ *                 hash: objectHash
+ *             },
+ *             personOrGroup: [
+ *                 {
+ *                     type: 'Reference',
+ *                     id: personObjectIdHash
+ *                 },
+ *                 {
+ *                     type: 'Reference',
+ *                     id: anotherPersonObjectIdHash
+ *                 }
+ *             ]
+ *         },
+ *         {
+ *             // Reference to a versioned object (has both "hash" and "id")
+ *             object: {
+ *                 type: 'Reference',
+ *                 hash: objectHash,
+ *                 id: objectIdHash
+ *             },
+ *             personOrGroup: [
+ *                 {
+ *                     type: 'Reference',
+ *                     id: personObjectIdHash
+ *                 }
+ *             ]
+ *         }
+ *     ]
+ * );
+ * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {Array.<SetAccessParam>} accessRequests An array of object/person-references Reference
+ * objects. For each object access rights are created for the corresponding Person objects.
+ * @returns {Promise.<Array.<VersionedObjectResult>>} Returns the result of writing the Access
+ * object. Note: The results of the Grant objects are not included since a) they are secondary,
+ * b) they are indirectly included through the references in the Access objects.
+ */
+module.exports.createObjects = function (
+    WriteStorage: WriteStorageApiObj,
+    accessRequests: Array<SetAccessParam>
+): Promise<Array<VersionedObjectCreationResult<AccessObj>>> {
+    return Promise.all(
+        accessRequests.map(
+            (accessRequest: SetAccessParam) => setAccessForOneObject(WriteStorage, accessRequest)
+        )
+    );
+};

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: microdata-imploder.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: microdata-imploder.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {SHA256Hash} from './object-recipes';
+
+const StorageBase = require('./system/storage-base.js');
+
+/**
+ * Helper function: In a given string of microdata it finds all hashes that are of type "Reference".
+ * @param {string} microdata
+ * @returns {SHA256Hash[]} Array of hashes
+ */
+const findAllReferenceHashes = function (microdata: string): Array&lt;SHA256Hash> {
+    // Between startStr and endStr is a crypto-hash. The string excludes the beginning
+    // &lt;span itemprop="[NAME]" because the name is not fixed (obviously) and it is not necessary
+    // for matching - this is not a check of validity of the microdata, which is checked by the
+    // microdata-to-object.js only. Note: having this inside the function vs. outside balances
+    // two extremely minor issues of memory vs. speed of variable access.
+    const startStr = ' itemscope itemtype="http://gecko.io/Reference">&lt;a itemprop="hash" href="';
+    const startStrLen = startStr.length + 66;  // + {hash}"> = 64 + 2
+    const endStr = '&lt;/a>&lt;/span>';
+
+    // Collect all hashes of included ONE microdata references
+    const hashes: SHA256Hash[] = [];
+
+    // Character search position within "microdata".
+    let position: number = 0;
+
+    // Position is set by string method indexOf() which returns -1 when it does not find the
+    // search string, which is our indication that there are no more included ONE microdata
+    // objects ahead.
+    while (position > -1) {
+        // Forward the position to the startStr - this is -1 if it is not found, which also is
+        // the signal to leave the loop, so the next step of advancing the position even further
+        // cannot be done here.
+        position = microdata.indexOf(startStr, position);
+
+        if (position > -1) {
+            // Shift the position to the end of startStr, because this is how far we have
+            // searched the string. For flexibility I don't make assumptions about the length of
+            // the crypto hash string.
+            position += startStrLen;
+            hashes.push(
+                microdata.substring(
+                    position,  // from
+                    microdata.indexOf(endStr, position)  // to
+                )
+            );
+        }
+    }
+
+    return hashes;
+};
+
+/**
+ * Takes microdata and returns microdata: Receives a ONE microdata object with (crypto-hash)
+ * references to other ONE microdata objects. It gets the referenced ONE microdata objects
+ * and replaces the references with the actual objects' microdata. It returns this version of
+ * the original ONE microdata object that now includes all referenced objects inside itself.
+ * Because it uses RECURSION and the recursion is based on returning microdata while the API for
+ * implode() is based on receiving and returning a hash this recursible part is its own function.
+ * @param {string} microdata ONE microdata object
+ * @returns {Promise.&lt;string>} Resolves with the imploded ONE microdata object
+ */
+const implodeMicrodata = async function (microdata: string): Promise&lt;string> {
+    // Sometimes this is better outside the promise - it depends on if such an error is
+    // "development only" or if it can legitimately happen in deployed code. I think the
+    // following check should never fail in production.
+    if (microdata === undefined) {
+        throw new TypeError('No microdata found to run implode()');
+    }
+
+    // Search for all occurrences (without whitespace!) of
+    //   &lt;span itemprop="to" itemscope itemtype="http://gecko.io/Reference">
+    //       &lt;span itemprop="hash">CRYPTO-HASH&lt;/span>
+    //   &lt;/span>
+    // Then load the ONE microdata objects for theses hashes, and then replace the references
+    // with the microdata they reference.
+
+    const hashes: SHA256Hash[] = findAllReferenceHashes(microdata);
+
+    // TODO: Reference objects have changed and are of variable length now
+    const matches: string[] = hashes.map(/**SHA256Hash*/ hash => [
+        // NOTE: The match string starts _after_ &lt;span itemprop="..."
+        'itemscope itemtype="http://gecko.io/Reference">',
+        `&lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>`,
+        '&lt;/span>'
+    ].join(''));
+
+    // Retrieve the ONE microdata objects for all hashes in parallel. The result is an array of
+    // all microdata objects in the same order as the hashes (this is guaranteed).
+    const microdataArray: string[] = await Promise.all(
+        hashes.map((hash: SHA256Hash): Promise&lt;string> => StorageBase.readUTF8TextFile(
+            hash, module.id + ':implodeMicrodata'
+        ))
+    );
+
+    // Recursion
+    const microdataArrayImploded: string[] = await Promise.all(
+        microdataArray.map(implodeMicrodata)
+    );
+
+    let implodedMicrodata: string = microdata;
+
+    // Repeatedly replace each reference - minus its start string of
+    // &lt;span itemprop="[SOME NAME]" - by the ONE microdata object that it references.
+    microdataArrayImploded.forEach((item: string, index: number): void => {
+        implodedMicrodata = implodedMicrodata.replace(
+            // The match string begins _after_ &lt;span itemprop="..."
+            matches[index],
+            // ...and the replacement string has the start of the span tag removed, so
+            // that the &lt;span itemprop="..." remain in place. Otherwise it would be
+            // deleted, or we would have to jump through hoops to insert the itemprop
+            // and its value into the replacement string.
+            microdataArray[index].substring('&lt;span '.length)
+        );
+    });
+
+    // If there were no references in the microdata the original string is returned.
+    return implodedMicrodata;
+};
+
+/**
+ * Takes a hash of a real object (i.e. not an ID-object!) and returns a string: Reads a ONE
+ * microdata file identified by its crypto-hash and then calls implode(). It writes the
+ * resulting ONE microdata object to storage and return just its crypto-hash.
+ * The imploded object is not written to storage! It would become the latest version of the
+ * object before implosion (same Object-ID, so it would just add a new entry Object map).
+ * Imploded microdata is not meant to be stored but for whatever processing and external
+ * communication an app wants to perform.
+ * @param {SHA256Hash} hash A crypto-hash of a ONE microdata file
+ * @returns {Promise.&lt;string>} Resolves with the imploded ONE microdata object. It will be the
+ * same as the input object's microdata, if no ONE objects are referenced in that object.
+ */
+exports.implode = function (hash: SHA256Hash): Promise&lt;string> {
+    return StorageBase.readUTF8TextFile(hash, module.id + ':implode')
+    .then(implodeMicrodata);
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

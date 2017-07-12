@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: react-native/storage-base.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: react-native/storage-base.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+  /**
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @author &lt;a href="wisgicklma@gmail.com">Maximilian Wisgickl&lt;/a>
+ * @copyright REFINIO GmbH 2017 and Maximilian Wisgickl 2017
+ * @license https://opensource.org/licenses/MIT
+ * Copyright (c) 2017 Michael Hasenstein and Maximilian Wisgickl
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ * @version 0.0.1
+ */
+
+
+import type {UnversionedObjectCreationStatus} from '../storage';
+
+// Yes that module is not available, it's okay...
+// noinspection NpmUsedModulesInstalled $FlowFixMe
+const RNFetchBlob = require('react-native-fetch-blob').default;
+
+// TODO: support fileStreams
+
+const SBC = require('../storage-base-common.js');
+
+// Initialize with a default value - will be overwritten by instance.js method init()
+module.exports.STORAGE_DIR = '';
+let STORAGE_DIR: string = module.exports.STORAGE_DIR;
+
+/**
+ * @private
+ * @param {string} directory
+ * @param {{force:boolean}} [options={force:false}] When 'force' is true EEXIST error codes are
+ * ignored - this can be set when all yo care about is that the directory exists after this
+ * function resolves, not if the directory has actually (just) been created
+ * @returns {Promise.&lt;string>} Resolves with the name of the directory.
+ */
+const mkDir = function (
+    directory: string,
+    options: {force: boolean} = {force: false}
+): Promise&lt;any> {
+    if (directory === undefined) {
+        return Promise.reject(new TypeError('No file name given'));
+    }
+
+    return RNFetchBlob.fs.mkdir(directory).catch(err => {
+        if (err) {
+            if (options.force &amp;&amp; err.message.includes('exists')) {
+                return directory;
+            } else {
+                return Promise.reject(err);
+            }
+        } else {
+            return directory;
+        }
+    });
+};
+
+/**
+ * The react-native specific storage initialization involves creation of the given directory
+ * if it does not exist yet (but this is not recursive so the parent directory has to already
+ * exist).
+ * @param {string} [directory='/storage/emulated/0/ONE/']
+ * @returns {Promise.&lt;undefined>}
+ */
+module.exports.init = function (directory: string = '/storage/emulated/0/ONE/'): Promise&lt;void> {
+    module.exports.STORAGE_DIR = directory;
+    STORAGE_DIR = directory;
+    return mkDir(directory, {force: true});
+};
+
+/**
+ * Interface to react-native-fetch-blob's method fs.readFile()
+ * @param {string} filename
+ * @param {string} caller Debug string
+ * @returns {Promise.&lt;(string|Buffer)>} Resolves with a string if an encoding is given, or a
+ * Buffer object if not. The promise is rejected if the file does not exist.
+ */
+module.exports.readUTF8TextFile = async function (
+    filename: string,
+    caller: string
+): Promise&lt;string> {
+    if (filename === undefined) {
+        throw new TypeError('No file name given (caller: ' + caller + ')');
+    }
+
+    let value: ?string = null;
+    try {
+        value = await RNFetchBlob.fs.readFile(STORAGE_DIR + filename, 'utf8');
+    } catch (err) {
+        if (err.code === 'ReadFile Error') {
+            throw new SBC.FileNotFoundError(
+                'File not found: ' + filename + ' (caller: ' + caller + ')', filename
+            );
+        } else {
+            throw err;
+        }
+    }
+
+    if (value === null) {
+        throw new SBC.FileNotFoundError('File not found (caller: ' + caller + ')', filename);
+    } else {
+        return value;
+    }
+};
+
+const readUTF8TextFile = module.exports.readUTF8TextFile;
+
+/**
+ * Interface to react-native-fetch-blob's method writeFile()
+ * &lt;b>NOTE: Unless "force" is true existing files will not be overwritten!&lt;/b> That is because this
+ * function is made for our special context, where all files are stored under their SHA-256 hash
+ * as name, so overwriting a file would make no sense. The "force:true" flag is for maps, which
+ * are stored under the fixed SHA-256 hash of their empty version regardless of what key/value
+ * entries they eventually may contain.
+ * @param {(string|Buffer)} contents
+ * @param {string} filename Plain file name without directory
+ * @param {{force:boolean}} [options={force:false}] When 'force' is true there will be no error
+ * if the file already exists. Instead, the existing file is silently overwritten.
+ * @returns {Promise.&lt;UnversionedObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new, exists). If "force" was true the status always is "new" because an
+ * existing file does not cause an EEXIST error.
+ */
+module.exports.writeUTF8TextFile = async function (
+    contents: string | Buffer,
+    filename: string,
+    options: {force: boolean} = {force: false}
+): Promise&lt;UnversionedObjectCreationStatus> {
+    if (filename === undefined) {
+        throw new TypeError('No file name given');
+    }
+    if (contents === undefined) {
+        throw new TypeError('No contents given');
+    }
+
+    // TODO serialize write operation to file - there could be another one in between try and catch!
+
+    const exists: boolean = await RNFetchBlob.fs.exists(filename);
+
+    if (exists &amp;&amp; !options.force) {
+        // "force=true" is set for files like system maps that are stored under one and the same
+        // hash (the hash of their empty version) and adding entries does not change their name
+        // (hash). If force is false we can assume if a file exists the new context would be
+        // exactly the same as the one that we already have, so that we can skip the write.
+        return SBC.CREATION_STATUS.EXISTS;
+    }
+
+    try {
+        await RNFetchBlob.fs.createFile(STORAGE_DIR + filename, contents, 'utf8');
+        return SBC.CREATION_STATUS.NEW;
+    } catch (err) {
+        if (String(err).includes('create file error')) {
+            try {
+                await RNFetchBlob.fs.writeFile(STORAGE_DIR + filename, contents, 'utf8');
+                return SBC.CREATION_STATUS.NEW;
+            } catch (err) {
+                throw err;
+            }
+        }
+        throw err;
+    }
+};
+
+/**
+ * Interface to react-native-fetch-blob method `appendFile()`, which synchronously appends data to a
+ * file, creating the file if it does not yet exist. This function is only used to append entries
+ * to system maps.
+ * @see {@link https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API#appendfilepathstring-contentstring--array-encodingstringpromise}
+ * @param {(string|Buffer)} contents
+ * @param {string} filename Plain file name without directory
+ * @returns {Promise.&lt;VersionedObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
+ * method
+ */
+module.exports.appendUTF8TextFile = async function (
+    contents: string,
+    filename: string
+): Promise&lt;UnversionedObjectCreationStatus> {
+    if (filename === undefined) {
+        throw new TypeError('No file name given');
+    }
+    if (contents === undefined) {
+        throw new TypeError('No contents given');
+    }
+
+    const exists: boolean = await RNFetchBlob.fs.exists(STORAGE_DIR + filename);
+
+    if (!exists) {
+        throw new SBC.FileNotFoundError(
+            `Cannot append to ${filename}: File does not exist`, filename
+        );
+    }
+
+    // Returns nr. of Bytes written
+    await RNFetchBlob.fs.appendFile(
+        STORAGE_DIR + filename, contents, 'utf8'
+    );
+
+    return SBC.CREATION_STATUS.NEW;
+};
+
+/**
+ * This function supports the higher-level storage function that determines a stored files type.
+ * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
+ * position as well as the number of bytes can be adjusted.
+ * @param {string} filename
+ * @param {number} [position=0]
+ * @param {number} [length=100]
+ * @returns {Promise.&lt;string>} Returns length characters of the contents of the given file.
+ */
+module.exports.getNCharacters = async function (
+    filename: string,
+    position?: number = 0,
+    length?: number = 100
+): Promise&lt;string> {
+    const value: string = await readUTF8TextFile(filename, module.id + ':getNCharacters');
+
+    return value.substr(position, length);
+};
+
+/**
+ * @param {string} filename With full path
+ * @returns {Promise.&lt;boolean>}
+ */
+module.exports.exists = function (filename: string): Promise&lt;boolean> {
+    if (filename === undefined) {
+        throw new TypeError('No file name given');
+    }
+
+    return RNFetchBlob.fs.exists(STORAGE_DIR + filename);
+};
+
+/**
+ * @returns {Promise.&lt;string[]>}
+ */
+module.exports.listAllHashes = function (): Promise&lt;string[]> {
+    return RNFetchBlob.fs.ls(STORAGE_DIR);
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

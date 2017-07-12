@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="One Tests" pattern="file[One]:test/*" />
+</component>

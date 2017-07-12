@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Module: microdata-to-object</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Module: microdata-to-object</h1>
+
+    
+
+
+
+
+<section>
+
+<header>
+    
+        
+            
+        
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+            <div class="description"><p>The modules provides the convert() function that parses ONE object microdata and returns a
+Javascript object representing the data. You can find examples in
+<code>&lt;PROJECT_HOME&gt;/test/microdata-to-object-test.js</code></p>
+<h2 id="main-export-function-convert-">Main export: Function ' convert'</h2>
+<p><b>The <code>convert</code> function is the main export of this module</b>, all other exports are for
+low-level performance optimizations that an application probably should not deal with.</p>
+<p>For example, this minimal Person object with just an email address is converted to the object
+below:</p>
+<pre class="prettyprint source lang-javascript"><code>const MicrodataToObject = require('One/lib/microdata-to-object.js');
+
+console.log(
+  MicrodataToObject.convert(
+    '&lt;span itemscope itemtype=&quot;http://gecko.io/Person&quot;>' +
+      '&lt;span itemprop=&quot;email&quot;>foo@bar.com&lt;/span>' +
+      '&lt;span itemprop=&quot;name&quot;>Foo Bar&lt;/span>' +
+    '&lt;/span>'
+   )
+ );</code></pre><p>Output:</p>
+<pre class="prettyprint source"><code>{
+  type: &quot;Person&quot;,
+  email: &quot;foo@bar.com&quot;,
+  name: &quot;Foo Bar&quot;
+}</code></pre><p>When parsing microdata the primary thing the parser looks at actually is not the microdata
+string - it is the rules in object-recipes.js. For example,
+the rules for the <code>Person</code> object above could look like in the example below. Rules are
+described in <a href="global.html#RecipeRuleObj">RecipeRuleObj</a>.</p>
+<pre class="prettyprint source lang-javascript"><code>Person: [
+  {
+    type: 'RecipeRule',
+    // &lt;span itemprop=&quot;email&quot;>foo@bar.com&lt;/span>
+    itemprop: 'email',
+    isId: true
+  },
+  {
+    type: 'RecipeRule',
+    // &lt;span itemprop=&quot;name&quot;>Foo Bar&lt;/span>
+    itemprop: 'name'
+  }
+],</code></pre><p>When parsing microdata the parser iterates over the (ordered) sequence of rules. This tells
+the parser exactly what character(s) it should expect, and if the input string cannot be
+matched to the expectation the conversion fails with an error. There also is no room for
+any additional white-space or line-breaks, since every single unexpected character would
+change the SHA-256 hash of the microdata.</p>
+<h2 id="other-exports">Other exports</h2>
+<p>In addition to the main conversion function the module also exports the converter's component
+function, each responsible for part of a microdata object, so that other modules can use them
+to parse sections of microdata without doing a full conversion of the entire object. A use
+case for this are the map search functions in <a href="module-map-query.html">map-query.js</a> that look
+for a single key and return the associated value.</p>
+<p>It is important to note that those functions were written first of all for this module, and
+that exposing them via exports was an afterthought - quite deliberately. You notice this in
+the list of parameters that they require, which are optimized for the beginning-to-end
+one-step parsing of an entire microdata ONE object without copying strings.</p>
+<p>Each component function is always given the full microdata string <i>plus a position
+(number)</i>. Each function expects to find what it is told to look for at the exact position
+that it was given! That means any outside function calling, for example, <code>parseValue</code> must
+first find the correct position on its own and only then call <code>parseValue</code>. This is not a
+disadvantage for performance, there is no way around searching through the microdata to find
+that location in any case, and you still bypass the full microdata-to-object converter which
+would parse every item up to that point. The <a href="module-map-query.html">map-query.js</a> module has
+examples how to use the component parsers.</p>
+<p>For example, this is how you could extract a single value in a long microdata object (this is
+actually implemented in <a href="module-map-query.html">map-query.js</a>):</p>
+<pre class="prettyprint source lang-javascript"><code>const MicrodataToObject = require('One/lib/microdata-to-object.js');
+
+// The parser requires the recipes used to construct the ONE objects
+const ObjectRecipes = require('./object-recipes.js');
+
+// We need the rule that constructed the property we want - note that this is
+// part of the inner KeyValueMapItem object, not the outer KeyValueMap
+const ValueRule = ObjectRecipes.getRecipeRules('KeyValueMapItem').find(
+    rule => rule.itemprop === 'value'
+);
+
+const microdata =
+'&lt;span itemscope itemtype=&quot;http://gecko.io/KeyValueMap&quot;>',
+  '&lt;span itemprop=&quot;name&quot;>MyKey =&gt; RandomText&lt;/span>' +
+  '&lt;span itemprop=&quot;valuesAreArrays&quot;>string&lt;/span>' +
+  '&lt;span itemprop=&quot;keyJsType&quot;>number&lt;/span>' +
+  '&lt;span itemprop=&quot;valueJsType&quot;>string&lt;/span>' +
+  '&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://gecko.io/KeyValueMapItem&quot;>' +
+    '&lt;span itemprop=&quot;key&quot;>someKey1&lt;/span>' +
+    '&lt;span itemprop=&quot;value&quot;>Foo text for key #1&lt;/span>' +
+  '&lt;/span>' +
+  '&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://gecko.io/KeyValueMapItem&quot;>' +
+    '&lt;span itemprop=&quot;key&quot;>someKey2&lt;/span>' +
+    '&lt;span itemprop=&quot;value&quot;>Why are there so many bananas in the pool?&lt;/span>' +
+  '&lt;/span>' +
+  '&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://gecko.io/KeyValueMapItem&quot;>' +
+    '&lt;span itemprop=&quot;key&quot;>someKey3&lt;/span>' +
+    '&lt;span itemprop=&quot;value&quot;>This man\'s name: Einstein&lt;/span>' +
+  '&lt;/span>' +
+'&lt;/span>';
+
+const searchKey = 'someKey2';
+const searchString = '&lt;span itemprop=&quot;key&quot;>' + searchKey + '&lt;/span>';
+
+// IMPORTANT: Position must be on the value following the key, because that is what we want!
+// The parse function will fail if the string at the given position does not start with
+// &lt;span itemprop=&quot;value&quot;>
+const position = microdata.indexOf(searchString) + searchString.length;
+
+const {value} = MicrodataToObject.parseValue(microdata, position, ValueRule);
+
+console.log(value);</code></pre><p>Output:</p>
+<pre class="prettyprint source"><code>Why are there so many bananas in the pool?</code></pre></div>
+        
+
+        
+            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+    <dt class="tag-version">Version:</dt>
+    <dd class="tag-version"><ul class="dummy"><li>0.0.1</li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-author">Author:</dt>
+    <dd class="tag-author">
+        <ul>
+            <li><a href="mailto:hasenstein@yahoo.com">Michael Hasenstein</a></li>
+        </ul>
+    </dd>
+    
+
+    
+    <dt class="tag-copyright">Copyright:</dt>
+    <dd class="tag-copyright"><ul class="dummy"><li>Michael Hasenstein 2017</li></ul></dd>
+    
+
+    
+    <dt class="tag-license">License:</dt>
+    <dd class="tag-license"><ul class="dummy"><li>MIT License</li></ul></dd>
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line3">line 3</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+    
+    </div>
+
+    
+
+    
+
+    
+
+     
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    <h4 class="name" id=".convertJsType"><span class="type-signature">(static) </span>convertJsType<span class="signature">(type, value)</span><span class="type-signature"> &rarr; {*}</span></h4>
+
+    
+
+
+
+<div class="description">
+    <p>The conversion function that allows us to have non-string types when working with data that
+is always saved as (microdata) string. Using type meta information stored in the rule-sets in
+object-recipes.js conversions from microdata (string) to the actual (Javascript) type are
+performed as part of the microdata-to-object conversion.
+The function is exported to be used by other modules. For example, the map-helper module uses
+it to convert dynamic types. Those are not set in the rule-sets but stored with the actual
+individual object (see map object definitions in the recipes).</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#JsTypeStrings">JsTypeStrings</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Default (if undefined): treat as string</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>value</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The value string extracted from the ONE microdata object before
+conversion to the target type</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line186">line 186</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">*</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id=".parseValue"><span class="type-signature">(static) </span>parseValue<span class="signature">(html, position, rule)</span><span class="type-signature"> &rarr; {<a href="global.html#ValueAndPosition">ValueAndPosition</a>}</span></h4>
+
+    
+
+
+
+<div class="description">
+    <p>This function starts parsing the given HTML string at the given position for a span tag with
+the given &quot;itemprop&quot; (name). It extracts the value and then matches the closing span tag. The
+value is returned, together with the position counter advanced to the character immediately
+preceding the last character parsed (matched) by this function.
+If this function cannot find a match it simply returns no value and the starting position.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>html</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The full original HTML string</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>position</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The position within the HTML where this function should start</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>rule</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#RecipeRuleObj">RecipeRuleObj</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A rule object from ONE object recipes</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line238">line 238</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+    <div class="param-desc">
+    
+        
+<span class="param-type">Error</span>
+
+
+    
+    </div>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>The type of the value depends on the value of the optional
+rule.jsType property, which if not present is assumed to be &quot;string&quot;.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#ValueAndPosition">ValueAndPosition</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id=".parseArrayOfValues"><span class="type-signature">(static) </span>parseArrayOfValues<span class="signature">(html, position, rule)</span><span class="type-signature"> &rarr; {<a href="global.html#ValueAndPosition">ValueAndPosition</a>}</span></h4>
+
+    
+
+
+
+<div class="description">
+    <p>This function starts parsing the given HTML string at the given position for a span tag with
+the given &quot;itemprop&quot; (name). It extracts the value and then matches the closing span tag. The
+value is returned, together with the position counter advanced to the character immediately
+preceding the last character parsed (matched) by this function.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>html</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The full original HTML string</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>position</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The position within the HTML where this function should start</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>rule</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#RecipeRuleObj">RecipeRuleObj</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A rule object from ONE object recipes</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line318">line 318</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>The type of the value depends on the value of the optional
+rule.jsType property, which if not present is assumed to be &quot;string&quot;.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#ValueAndPosition">ValueAndPosition</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id=".parseData"><span class="type-signature">(static) </span>parseData<span class="signature">(type, html, position, rules)</span><span class="type-signature"> &rarr; {<a href="global.html#ValueAndPosition">ValueAndPosition</a>}</span></h4>
+
+    
+
+
+
+<div class="description">
+    <p>Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening span
+tag has already been parsed and the HTML starting at the given position in  only contains
+span tags with actual data. This function continues until all rules are exhausted and the last
+rule ended up finding no matching string (i.e. no matching data value in a span tag with the
+expected itemprop name).</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The type was already found by the caller. This function
+expects it so that it can insert it into the returned object before any data properties so
+that in the iteration order of Javascript objects implicitly set (for non-numerical
+properties) through insertion order it gets the first spot. This is for human readers of raw
+data output, the code does not care.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>html</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The full original HTML string</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>position</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The position within the HTML where this function should start</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>rules</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#RecipeRuleObj">RecipeRuleObj</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>An array of rules corresponding to all rules for a given ONE
+object type from ONE object recipes</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line359">line 359</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+    <div class="param-desc">
+    
+        
+<span class="param-type">Error</span>
+
+
+    
+    </div>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#ValueAndPosition">ValueAndPosition</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id=".parseType"><span class="type-signature">(static) </span>parseType<span class="signature">(html, expectedType, position, itemprop<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {<a href="global.html#ValueAndPosition">ValueAndPosition</a>}</span></h4>
+
+    
+
+
+
+<div class="description">
+    <p>This function only parses the opening enclosing &quot;<code>itemscope</code>&quot; span tag, extracts the type
+string and optionally compares it to a given expected type, and advances the position counter
+to the next character after the tag it was responsible for parsing.</p>
+<p>Example</p>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Person&quot;></code></pre><p>leads to a return value of</p>
+<pre class="prettyprint source lang-javascript"><code>{value: 'Person', position: 51}</code></pre><p><b>Note</b> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
+to make it more flexible to accommodate <code>parseObject</code>, which also uses a <code>Set</code> that it in
+turn receives from the recipe used to parse a <i>sub-</i>object.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>html</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The full original HTML string</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>expectedType</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Set.&lt;(<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>|"*")></span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Expect certain type strings, or null if
+we should accept any ONE object type that we have a recipe for. For included sub-objects this
+is set to the Set object of the recipe rule, for top-level objects this is set by the caller.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>position</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The position within the HTML where this function should start</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>itemprop</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>This property is set for included objects assigned to a property
+of a higher-level object.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line419">line 419</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+    <div class="param-desc">
+    
+        
+<span class="param-type">Error</span>
+
+
+    
+    </div>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#ValueAndPosition">ValueAndPosition</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id=".parseObject"><span class="type-signature">(static) </span>parseObject<span class="signature">(html, expectedType, position, itemprop<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {<a href="global.html#ValueAndPosition">ValueAndPosition</a>}</span></h4>
+
+    
+
+
+
+<div class="description">
+    <p>Parses a complete html object including the outer frame that contains the type. There
+are two parts: First the opening outer span tag is parsed for the type information, then the
+html inside the outer frame is parsed for the data. The type string is used to find the
+rule-set to use for parsing - the order of rules determines the order data properties are
+expected. When the function is done there should be exactly the closing span tag of the outer
+frame left unparsed (of the current object - if this is an inner/included object).</p>
+<ul>
+<li>parseObject() it the top-level function to parse microdata into objects, determining the type
+and creating the object that is going to be returned.</li>
+<li>parseData() is the next-level function, parsing all the actual data of an object. It yields
+the object on the &quot;data&quot; property of the returned object.</li>
+<li>parseValue() is the third-level function, parsing individual values, which can also be
+arrays. It tries to apply a rule from ObjectRecipes.getRecipeRules(type) to the HTML until
+ithere either is no more HTML left or the remaining HTML does not fit the rule it is
+working on.</li>
+</ul>
+<p><b>Note</b> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
+because it needs to be more flexible: It uses the recipe rule's <code>type</code> property which is a
+<code>Set</code> object.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>html</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The full original HTML string</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>expectedType</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Set.&lt;(<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>|"*")></span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Expect certain type strings, or null if
+we should accept any ONE object type that we have a recipe for. For included sub-objects this
+is set to the Set object of the recipe rule, for top-level objects this is set by the caller.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>position</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The position within the HTML where this function should start</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>itemprop</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>This property is set for included objects assigned to a property
+of a higher-level object.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line503">line 503</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+    <div class="param-desc">
+    
+        
+<span class="param-type">Error</span>
+
+
+    
+    </div>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#ValueAndPosition">ValueAndPosition</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+            
+
+    
+
+    <h4 class="name" id=".convert"><span class="type-signature">(static) </span>convert<span class="signature">(html, expectedType<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {<a href="global.html#OneObjectTypes">OneObjectTypes</a>}</span></h4>
+
+    
+
+
+
+<div class="description">
+    <p>Convert the microdata representation of a ONE object to Javascript using the rules in
+object-recipes.js. An exception is thrown if there is a problem during the conversion.</p>
+<p>Parsing has been optimized to go through the microdata string only <i>once</i>. That means we
+will proceed only forward and never look ahead, for example look for an end-tag and then go
+back to parse what is in between.</p>
+<p>Another optimization is that the original HTML string is kept unaltered and no new strings
+containing parts of the original string are created. Instead we keep track of the
+ever-advancing position that our parsing has reached. Each sub-function returns 1) its result
+and 2) the new position within the original string that has been reached successfully.</p>
+<p>The only exception are - by necessity - the actual values gained from parsing the string.
+We have to use one of the high-level Javascript methods (here: String.prototype.slice)
+without knowing how it is implemented in the respective Javascript runtime (and version).</p>
+<p>While V8 (and probably other JS engines too) have an internal optimised representation of
+sub-strings using pointers we don't want to rely on that. For some background see:
+  http://mrale.ph/blog/2016/11/23/making-less-dart-faster.html</p>
+<p>If there is any discrepancy between what we expect and what we find the respective function
+throws an exception immediately. This means the exception-free code path does not need any
+checks, if the code continues to run we know everything is fine.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>html</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>One object in HTML (MicroData) representation</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>expectedType</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>An optional expected type which if not matched by the
+microdata leads to a failure (<code>TypeError</code>) to pass the object.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line574">line 574</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+    <div class="param-desc">
+    
+        
+<span class="param-type">Error</span>
+|
+
+<span class="param-type">TypeError</span>
+
+
+    
+    </div>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns the Javascript object version of the parsed microdata</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#OneObjectTypes">OneObjectTypes</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+        
+    
+
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

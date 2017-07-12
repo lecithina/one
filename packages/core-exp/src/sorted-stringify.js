@@ -1,0 +1,119 @@
+// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * A deterministic version of `JSON.stringify` that always creates the exact same string for the
+ * same data. It also handles Map and Set objects for which the native method returns an empty
+ * object "{}" by converting them to arrays.
+ *
+ * Circle detection is not implemented, you simply get a "`RangeError: Maximum call stack size
+ * exceeded`" exception. Reasons for not adding extra code for circle detection:
+ *
+ * - This is an error that should be caught during development (testing!) Why add code that will
+ *   *always* be run for something that should never happen, and if it does there is no graceful
+ *    exit possible anyway?
+ * - An error is an error. You get an exception in this function either way, and everybody will
+ *   know immediately that the "stack size exceeded" is mostly likely to be caused by a circular
+ *   object structure. Additional code would not add much useful information but its costs would be
+ *   there always. The only "advantage" would be that you get an error a few microseconds
+ *   sooner, before the stack is used up, only to crash anyway.
+ *
+ * Determinism is achieved by sorting object keys instead of using the natural Javascript
+ * iteration sequence determined by property insertion order.
+ *
+ * ### Performance
+ *
+ * Testing on node.js 7.10 showed this function takes about twice as long as the native method.
+ * On IE Edge and on Firefox 53 it took 10 times as long or worse. For comparison:
+ * - Package {@link https://github.com/Kikobeats/json-stringify-deterministic} took over five
+ *   times as long as this code.
+ * - Package {@link https://github.com/substack/json-stable-stringify} took more than twice as
+ *   long.
+ *
+ * @param {*} obj A value or an object.
+ * @returns {string} Returns a JSON string
+ */
+module.exports.stringify = function stringify (obj: any): string {
+    let jsonStr = '';
+
+    const escapeCharacters = {
+        '"': '\\"',
+        '\\': '\\\\'
+    };
+
+    switch (Object.prototype.toString.call(obj)) {
+
+        case '[object Array]':
+            jsonStr = '[';
+            // NOTE: Before converting to a more "fancy" loop make a performance comparison
+            for (let i = 0; i < obj.length; i++) {
+                jsonStr += obj[i] === undefined ?
+                    'null' :
+                    stringify(obj[i]);
+                if (i < obj.length - 1) {
+                    jsonStr += ',';
+                }
+            }
+            jsonStr += ']';
+            break;
+
+        case '[object Object]': {
+            const /**string[]*/ keys = Object.keys(obj);
+            keys.sort();
+            jsonStr = '{';
+            for (let i = 0; i < keys.length; i++) {
+                if (obj[keys[i]] !== undefined) {
+                    jsonStr += '"' + keys[i] + '":' + stringify(obj[keys[i]]);
+                    if (i < keys.length - 1) {
+                        jsonStr += ',';
+                    }
+                }
+            }
+            jsonStr += '}';
+            break;
+        }
+
+        case '[object Null]':
+            jsonStr = 'null';
+            break;
+
+        case '[object Number]':
+            jsonStr = obj.toString();
+            break;
+
+        case '[object Boolean]':
+            jsonStr = obj ? 'true' : 'false';
+            break;
+
+        case '[object Date]':
+            jsonStr = '"' + obj.toJSON() + '"';
+            break;
+
+        case '[object Set]':
+            jsonStr = stringify(Array.from(obj));
+            break;
+
+        case '[object Map]':
+            jsonStr = stringify(Array.from(obj));
+            break;
+
+        case '[object Undefined]':
+            // jsonStr remains undefined, but no .toString() error from the default below
+            break;
+
+        default:
+            jsonStr = '"' + obj.toString().replace(/["\\]/g,
+                    character => escapeCharacters[character]
+                ) + '"';
+    }
+
+    return jsonStr;
+};

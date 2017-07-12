@@ -1,0 +1,13 @@
+[ignore]
+#<PROJECT_ROOT>/lib/.*
+<PROJECT_ROOT>/doc/.*
+
+[include]
+./src/
+./test/
+
+[libs]
+
+[options]
+module.ignore_non_literal_requires=true
+

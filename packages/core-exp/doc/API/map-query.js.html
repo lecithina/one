@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: map-query.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: map-query.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * This module provides a query interface to application-created 1:1 and 1:N KeyValueMap objects.
+ *
+ * The map created in storage looks like this, example for a map from "Person" to "Email"
+ * objects (the latter kind of objects contain references to the former):
+ *
+ * ```html
+ * &lt;span itemscope itemtype="http://gecko.io/KeyValueMap">
+ *     &lt;span itemprop="name">Person => Email&lt;/span>
+ *     &lt;span itemprop="valuesAreArrays">true&lt;/span>
+ *     &lt;span itemprop="keyJsType">string&lt;/span>
+ *     &lt;span itemprop="valueJsType">string&lt;/span>
+ *     &lt;span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">
+ *         &lt;span itemprop="key">${hash}&lt;/span>
+ *         &lt;span itemprop="value">${hash}&lt;/span>
+ *         &lt;span itemprop="value">${hash}&lt;/span>
+ *         &lt;span itemprop="value">${hash}&lt;/span>
+ *         &lt;span itemprop="value">${hash}&lt;/span>
+ *     &lt;/span>
+ *     &lt;span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">
+ *         &lt;span itemprop="key">${hash}&lt;/span>
+ *         &lt;span itemprop="value">${hash}&lt;/span>
+ *         &lt;span itemprop="value">${hash}&lt;/span>
+ *     &lt;/span>
+ *     ...
+ * &lt;/span>
+ * ```
+ *
+ * The same as Javascript object literal:
+ *
+ * ```javascript
+ * {
+ *     type: 'KeyValueMap',
+ *     name: 'Person => Email',
+ *     valuesAreArrays: true,
+ *     keyJsType: 'string',
+ *     valueJsType: 'string',
+ *     item: [
+ *         {
+ *             type: 'KeyValueMapItem',
+ *             key: '${hash}',
+ *             value: [
+ *                 '${hash}',
+ *                 '${hash}',
+ *                 '${hash}',
+ *                 '${hash}'
+ *             ]
+ *         },
+ *         {
+ *             type: 'KeyValueMapItem',
+ *             key: '${hash}',
+ *             value: [
+ *                 '${hash}',
+ *                 '${hash}'
+ *             ]
+ *         },
+ *         ....
+ *     ]
+ * }
+ * ```
+ *
+ * Application maps like the one shown above are stored under their full content hash, so they
+ * don't need a namespace "object" property. They are found through the direct hash-link in the
+ * object that owns (links to) them.
+ *
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {
+    JsTypeStrings,
+    KeyValueMapObj,
+    KeyValueMapItemObj,
+    RecipeRuleObj,
+    SHA256Hash
+} from './object-recipes';
+
+const StorageBase = require('./system/storage-base.js');
+const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
+const MicrodataToObject = require('./microdata-to-object.js');
+
+const ObjectRecipes = require('./object-recipes.js');
+
+/**
+ * This function finds the rule for a given itemprop and a given ONE object type in the recipes.
+ * This function makes Flow happy, which does not like it if we simply assume the rule exists,
+ * and I don't want to hard-code too much, who knows who is going to edit object-recipes.js some
+ * day... so let's go with the Flow (ha-ha) and be verbose.
+ * @private
+ * @param {OneObjectTypeNames} type
+ * @param {string} itemprop
+ * @returns {RecipeRuleObj}
+ */
+const getKeyValueMapRule = (type: OneObjectTypeNames, itemprop: string): RecipeRuleObj => {
+    const rules: RecipeRuleObj[] = ObjectRecipes.getRecipeRules(type);
+
+    const rule: ?RecipeRuleObj = rules.find(
+        (rule: RecipeRuleObj): boolean => rule.itemprop === itemprop
+    );
+
+    if (rule) {
+        return rule;
+    } else {
+        throw new Error(`No rule for itemprop "${itemprop}" in KeyValueMap recipe`);
+    }
+};
+
+// For microdata parsing we will again and again need a pointer to these rules from the
+// KeyValueMap recipe:
+const KeyJsTypeRule: RecipeRuleObj = getKeyValueMapRule('KeyValueMap', 'keyJsType');
+const ValueJsTypeRule: RecipeRuleObj = getKeyValueMapRule('KeyValueMap', 'valueJsType');
+const KeyRule: RecipeRuleObj = getKeyValueMapRule('KeyValueMapItem', 'key');
+const ValueRule: RecipeRuleObj = getKeyValueMapRule('KeyValueMapItem', 'value');
+
+/**
+ * The microdata-to-object module's parse methods expect the ONE object property they are
+ * supposed to parse to start at the exact position given to them, which is part of the strict
+ * parsing necessary to ensure ONE microdata produces the same SHA-256 for the same data.
+ *
+ * This means that while a simple "string".indexOf("search-string") would find the key anywhere
+ * in the microdata as long as it exists we can call the parser only with the exact position
+ * already established.
+ *
+ * This function finds this exact position.
+ *
+ * There is no loss in efficiency, no section is parsed more than once. By searching ahead we
+ * save the work that the parser performs which parses each and every item, even if we are only
+ * interested in one key. This method here allows us to skip over the uninteresting section of
+ * the microdata, bypassing the parser.
+ *
+ * @private
+ * @param {string} microdata The full microdata of the KeyValueMap object.
+ * @param {string} itemprop
+ */
+const findItempropPosition = function (microdata: string, itemprop: string): number {
+    const searchStr: string = '&lt;span itemprop="' + itemprop + '">';
+
+    // When we are given a key we can skip the header section of the KeyValueMap
+    const position: number = microdata.indexOf(searchStr, 0);
+
+    if (position === -1) {
+        throw new Error(
+            `Itemprop "${itemprop}" not found in ${microdata}`
+        );
+    } else {
+        return position;
+    }
+};
+
+/**
+ * See {@link findItempropPosition}
+ * @private
+ * @param {string} microdata The full microdata of the KeyValueMap object.
+ * @param {string} key
+ */
+const findKeyPosition = function (microdata: string, key: string): number {
+    // We don't need the outer span (itemscope) &lt;span> frame
+    const searchStr: string = '&lt;span itemprop="key">' + key + '&lt;/span>';
+
+    // We can skip the header section of the KeyValueMap
+    const position: number = microdata.indexOf(searchStr);
+
+    if (position === -1) {
+        throw new Error(
+            `Itemprop key "${key}" not found in ${microdata}`
+        );
+    } else {
+        // Advance to the "value" starting immediately after the "key" &lt;span>
+        return position + searchStr.length;
+    }
+};
+
+/**
+ * The function performs a string search of the microdata and does not convert the entire map to
+ * a Javascript object. It only works wih 1:1 maps (each key has exactly one value).
+ * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {string} key The key to look for in the map - as &lt;b>string&lt;/b>, regardless of what the
+ * map's "keyJsType" property says, because we search directly in the microdata.
+ * @returns {Promise.&lt;*>} Returns the value stored for the given key, or undefined. The value is
+ * converted to the type stored in the map's `valueJsType` property.
+ */
+module.exports.getValueByKeyString = async function (
+    hash: SHA256Hash,
+    key: string
+): Promise&lt;*> {
+    const microdata: string = await StorageBase.readUTF8TextFile(
+        hash, module.id + ':getValueByKeyString'
+    );
+
+    if (microdata.indexOf('&lt;span itemprop="valuesAreArrays">true&lt;/span>') !== -1) {
+        throw new TypeError(`Map ${hash} is a 1:N map, use getArrayByKeyString()`);
+    }
+
+    const {value: jsValueType}: {value: JsTypeStrings} = MicrodataToObject.parseValue(
+        microdata,
+        findItempropPosition(microdata, 'valueJsType'),
+        ValueJsTypeRule
+    );
+
+    const itemStart: number = findKeyPosition(microdata, key);
+
+    const {value} = MicrodataToObject.parseValue(microdata, itemStart, ValueRule);
+
+    return MicrodataToObject.convertJsType(jsValueType, value);
+};
+
+/**
+ * The function performs a string search of the microdata and does not convert the entire map to
+ * a Javascript object. It only works wih 1:N maps (values are arrays).
+ * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {string} key The key to look for in the map - as &lt;b>string&lt;/b>, regardless of what the
+ * map's "keyJsType" property says, because we search directly in the microdata
+ * @returns {Promise.&lt;Array>} Returns the value stored for the given key, or undefined. The value
+ * is converted to the type stored in the map's `valueJsType` property.
+ */
+module.exports.getArrayByKeyString = async function (
+    hash: SHA256Hash,
+    key: string
+): Promise&lt;Array&lt;*>> {
+    const microdata: string = await StorageBase.readUTF8TextFile(
+        hash, module.id + ':getArrayByKeyString'
+    );
+
+    if (microdata.indexOf('&lt;span itemprop="valuesAreArrays">false&lt;/span>') !== -1) {
+        throw new TypeError(`Map ${hash} is a 1:1 map, use getValueByKeyString()`);
+    }
+
+    const {value: jsValueType}: {value: JsTypeStrings} = MicrodataToObject.parseValue(
+        microdata,
+        findItempropPosition(microdata, 'valueJsType'),
+        ValueJsTypeRule
+    );
+
+    const itemStart: number = findKeyPosition(microdata, key);
+
+    const {value: values}: {value: Array&lt;*>} = MicrodataToObject.parseArrayOfValues(
+        microdata, itemStart, ValueRule
+    );
+
+    return values.map(v => MicrodataToObject.convertJsType(jsValueType, v));
+};
+
+/**
+ * This function returns all keys and works on 1:1 or 1:N maps. The keys are converted to the
+ * type specified in the map's `keyJsType` property. The function performs a string search of the
+ * microdata and does not convert the entire map to a Javascript object.
+ * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @returns {Promise.&lt;Array.&lt;*>>} Returns an array of keys
+ */
+module.exports.allKeys = async function &lt;K> (hash: SHA256Hash): Promise&lt;Array&lt;K>> {
+    const microdata: string = await StorageBase.readUTF8TextFile(hash, module.id + ':allKeys');
+
+    const {value: jsKeyType}: {value: JsTypeStrings} = MicrodataToObject.parseValue(
+        microdata,
+        findItempropPosition(microdata, 'keyJsType'),
+        KeyJsTypeRule
+    );
+
+    const searchStr: string = '&lt;span itemprop="key">';
+
+    const keys = [];
+
+    let position: number = microdata.indexOf(searchStr);
+
+    while (position !== -1) {
+        const {value, position: newPosition} = MicrodataToObject.parseValue(
+            microdata, position, KeyRule
+        );
+        keys.push(MicrodataToObject.convertJsType(jsKeyType, value));
+        position = microdata.indexOf(searchStr, newPosition);
+    }
+
+    return keys;
+};
+
+/**
+ * This function converts the KeyValueMap to a Javascript object and then returns all values. The
+ * values are converted to the type specified in the map's `valueJsType` property. It only works
+ * wih 1:1 maps (each key has exactly one value).
+ * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @returns {Promise.&lt;Array.&lt;*>>} Returns an array of values
+ */
+module.exports.allValues = async function &lt;V> (hash: SHA256Hash): Promise&lt;Array&lt;V>> {
+    const obj: KeyValueMapObj&lt;string, string> =
+        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+
+    if (obj.valuesAreArrays) {
+        throw new TypeError(`Map ${hash} is a 1:N map, use allArrayValues()`);
+    }
+
+    return (obj.item || []).map(
+        (o: KeyValueMapItemObj&lt;string, string>): any =>
+            MicrodataToObject.convertJsType(obj.valueJsType, o.value)
+    );
+};
+
+/**
+ * This function converts the KeyValueMap to a Javascript object and then returns all values. The
+ * values are converted to the type specified in the map's `valueJsType` property. It only works
+ * wih 1:N maps (values are arrays).
+ * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @returns {Promise.&lt;Array.&lt;Array&lt;*>>>} Returns an array of values, and each value is an array
+ */
+module.exports.allArrayValues = async function &lt;V> (hash: SHA256Hash): Promise&lt;Array&lt;V>> {
+    const obj: KeyValueMapObj&lt;string, string> =
+        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+
+    if (!obj.valuesAreArrays) {
+        throw new TypeError(`Map ${hash} is a 1:1 map, use allValues()`);
+    }
+
+    return (obj.item || []).map(
+        // Flow gets confused when we tell it the 2nd type is "string[]" so we use "any"
+        (o: KeyValueMapItemObj&lt;string, any>): any =>
+            o.value.map(
+                (v: string): any => MicrodataToObject.convertJsType(obj.valueJsType, v)
+            )
+    );
+};
+
+/**
+ * This function converts the KeyValueMap to a Javascript object and then returns all keys and
+ * values. The keys and the values are converted to the types specified in the map's `keyJsType`
+ * and `valueJsType` property, respectively. It only works wih 1:1 maps (each key has exactly
+ * one value).
+ * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @returns {Promise.&lt;Array.&lt;Array>>} Returns an array of [key,value] pairs
+ */
+module.exports.allEntries = async function &lt;K, V> (hash: SHA256Hash): Promise&lt;Array&lt;[K, V]>> {
+    const obj: KeyValueMapObj&lt;string, any> =
+        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+
+    if (obj.valuesAreArrays) {
+        throw new TypeError(`Map ${hash} is a 1:N map, use allArrayValues()`);
+    }
+
+    return (obj.item || []).map(
+        (o: KeyValueMapItemObj&lt;string, any>): [*, any] => [
+            MicrodataToObject.convertJsType(obj.keyJsType, o.key),
+            MicrodataToObject.convertJsType(obj.valueJsType, o.value)
+        ]
+    );
+};
+
+/**
+ * This function converts the KeyValueMap to a Javascript object and then returns all keys and
+ * values. The keys and the values are converted to the types specified in the map's `keyJsType`
+ * and `valueJsType` property, respectively. It only works wih 1:N maps (values are arrays).
+ * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @returns {Promise.&lt;Array.&lt;Array>>} Returns an array of [key,value] pairs
+ */
+module.exports.allArrayEntries = async function &lt;K, V> (hash: SHA256Hash): Promise&lt;Array&lt;[K, V]>> {
+    const obj: KeyValueMapObj&lt;string, any> =
+        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+
+    if (!obj.valuesAreArrays) {
+        throw new TypeError(`Map ${hash} is a 1:1 map, use allValues()`);
+    }
+
+    return (obj.item || []).map(
+        (o: KeyValueMapItemObj&lt;string, any>): [*, any] => [
+            MicrodataToObject.convertJsType(obj.keyJsType, o.key),
+            o.value.map(v => MicrodataToObject.convertJsType(obj.valueJsType, v))
+        ]
+    );
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

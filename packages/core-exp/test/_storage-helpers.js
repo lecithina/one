@@ -1,0 +1,140 @@
+// @flow
+'use strict';
+
+const StorageBase = require('../lib/system/storage-base.js');
+const StorageBaseCommon = require('../lib/storage-base-common.js');
+const Storage = require('../lib/storage.js');
+const Instance = require('../lib/instance.js');
+
+require('./_register-types.js');
+
+const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
+
+// This is only used when the system is "browser". If the contents of lib/system/ is something
+// different from browser files Flwo will find that the "db" property is not defined. To prevent
+// that we use the inline Flow type annotation and to make the intention completely clear we
+// include the isBrowser switch to prevent loading any other storage-base module but the one for
+// the browser.
+const StorageBaseBrowser/*: Object*/ = isBrowser ? require('../lib/system/storage-base.js') : {};
+
+module.exports.deleteTestDB = isBrowser ?
+
+    () => {
+        return new Promise((resolve, reject) => {
+            // After tests the database still is open and must be closed. Before tests the value
+            // is "null".
+            StorageBaseBrowser.db.database && StorageBaseBrowser.db.database.close();
+            // Browser: Remove test object store from IndexedDB
+            const request = window.indexedDB.deleteDatabase('testDB');
+            request.onerror = event => {
+                reject(event);
+            };
+            request.onsuccess = event => {
+                resolve();
+            };
+        });
+    } :
+
+    () => {
+        // The require is inside the function so that it is not executed unless the function is
+        // executed. This way the file works in non-node.js environments too.
+        // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
+        // those modules when it looks for imported modules with static parsing.
+        const nodeModules = ['fs', 'path'];
+        const fs = require(nodeModules.shift());  // eslint-disable-line global-require
+        const path = require(nodeModules.shift());  // eslint-disable-line global-require
+
+        const deleteFile = (dir, file) => {
+            return new Promise((resolve, reject) => {
+                const filePath = path.join(dir, file);
+                fs.lstat(filePath, (err, stats) => {
+                    if (err) {
+                        return reject(err);
+                    }
+                    if (stats.isDirectory()) {
+                        resolve(deleteDirectory(filePath));
+                    } else {
+                        fs.unlink(filePath, err => {
+                            if (err) {
+                                return reject(err);
+                            }
+                            resolve();
+                        });
+                    }
+                });
+            });
+        };
+
+        const deleteDirectory = dir => {
+            return new Promise((resolve, reject) => {
+                fs.access(dir, err => {
+                    if (err && err.code === 'ENOENT') {
+                        resolve();
+                    } else if (err) {
+                        return reject(err);
+                    }
+                    fs.readdir(dir, (err, files) => {
+                        if (err) {
+                            return reject(err);
+                        }
+                        Promise.all(files.map(file => {
+                            return deleteFile(dir, file);
+                        })).then(() => {
+                            fs.rmdir(dir, err => {
+                                if (err) {
+                                    return reject(err);
+                                }
+                                resolve();
+                            });
+                        }).catch(reject);
+                    });
+                });
+            });
+        };
+
+        return deleteDirectory('test/testDB').catch(err => {
+            if (err.code === 'ENOENT') {
+                return 'All is fine.';
+            } else {
+                return Promise.reject(err);
+            }
+        });
+    };
+
+module.exports.createCodeModule = function (name/*: string */, code/*: string */) {
+    return Storage.createSingleObjectThroughPlan(
+        {
+            module: 'lib/module-importer',
+            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+        },
+        {
+            moduleName: name,
+            version: '1.0',
+            code
+        }
+    );
+};
+
+module.exports.init = function () {
+    return module.exports.deleteTestDB()
+    .then(() =>
+        Instance.init({
+            email: 'test@test.com',
+            instanceName: 'test',
+            directory: isBrowser ? 'testDB' : 'test/testDB',
+            createDirectoryIfMissing: true
+        })
+    );
+};
+
+module.exports.getAllFileHashesOfType = async function (
+    type/*: string*/
+)/*: Promise<Array<string>>*/ {
+    const hashes = await StorageBase.listAllHashes();
+
+    const types = await Promise.all(
+        hashes.map(StorageBaseCommon.getFileType)
+    );
+
+    return hashes.filter((hash, index) => types[index] === type);
+};

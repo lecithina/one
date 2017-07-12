@@ -1,0 +1,349 @@
+// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {JsTypeStrings, RecipeRuleObj} from './object-recipes';
+
+import type {ValueAndPosition} from './microdata-to-object';
+
+const ObjectRecipes = require('./object-recipes.js');
+
+/**
+ * Strings saved inside microdata had to have some special characters replaced (see
+ * {@link https://stackoverflow.com/a/7279035/544779}. JSON strings don't need that - but <b>they
+ * double-quote characters escaped.</b>
+ * @private
+ * @param {string} html
+ * @returns {string}
+ */
+const unescapeHtml = function (html: string): string {
+    return String(html)
+    .replace(/&gt;/g, '>')
+    .replace(/&lt;/g, '<')
+    .replace(/&amp;/g, '&')
+    .replace(/"/g, '\\"');  // ONLY HERE: Escape quote characters for JSON
+};
+
+/**
+ * To convert the strings we got from the microdata format to JSON format we need to wrap actual
+ * "string" types in quotes. Booleans and numbers are not wrapped according to the JSON format.
+ * @private
+ * @param {string} type Default (if undefined): treat as string
+ * @param {string} value
+ * @returns {string}
+ */
+const wrapStringValuesInQuotes = function (
+    type: JsTypeStrings = 'string',
+    value: string
+): string {
+    // See object-recipes: string, boolean, number, object, and the latter is a string too since
+    // it was saved in JSON-stringified form in the microdata.
+    if (type === 'string' || type === 'object') {
+        // TODO escape " inside?
+        return '"' + unescapeHtml(value) + '"';
+    } else {
+        return unescapeHtml(value);
+    }
+};
+
+/**
+ * This function starts parsing the given HTML string at the given position for a span tag with
+ * the given "itemprop" (name). It extracts the value and then matches the closing span tag. The
+ * value is returned, together with the position counter advanced to the character immediately
+ * preceding the last character parsed (matched) by this function.
+ * If this function cannot find a match it simply returns no value and the starting position.
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @returns {ValueAndPosition} The type of the value depends on the value of the optional
+ * rule.jsType property, which if not present is assumed to be "string".
+ * @throws {Error}
+ */
+module.exports.parseValue = function (
+    html: string,
+    position: number,
+    rule: RecipeRuleObj
+): ValueAndPosition {
+    let startStr: string,
+        endStr: string,
+        startStrLen: number;
+
+    if (rule.includedType instanceof Set) {
+        // An included object.
+        const {value, position: newPosition}: ValueAndPosition = parseObject(
+            html,
+            position,
+            rule.itemprop
+        );
+
+        return {
+            value,
+            position: newPosition
+        };
+    }
+
+    // A simple value. The exception is the value of a property "hash" in an
+    // included "Reference" sub-object, which uses a link tag with an href attribute.
+    // Examples:
+    // a) simple value <span itemprop="name">${value}</span>
+    // b) reference value <a itemprop="hash" href="${hash}">${hash}</a>
+    if (rule.makeHref) {
+        startStr = `<a itemprop="${rule.itemprop}" href="`;  // ..."> (64 + 2 characters)
+        endStr = '</a>';
+        startStrLen = startStr.length + 66;  // + {hash}"> = 64 + 2
+    } else {
+        startStr = `<span itemprop="${rule.itemprop}">`;
+        startStrLen = startStr.length;
+        endStr = '</span>';
+    }
+
+    if (html.startsWith(startStr, position)) {
+        // Slice between the end of the opening tag and the beginning of the closing tag.
+        // Example: <span itemprop="name">My Name</span> => returns "My Name"
+        const valueStr: string = html.slice(
+            position + startStrLen,  // from
+            // Don't match the entire end-tag because this would miss errors in the HTML, just
+            // look for the next "<" character that starts the next tag!
+            html.indexOf('<', position + startStrLen)  // to
+        );
+
+        if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
+            // This function does not throw an exception if it cannot find anything at all, but
+            // if it finds the start string then it is clear there must be the appropriate end tag.
+            throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
+        }
+
+        return {
+            value: wrapStringValuesInQuotes(rule.jsType, valueStr),
+            position: position + startStrLen + valueStr.length + endStr.length
+        };
+    } else {
+        return {
+            value: undefined,
+            position
+        };
+    }
+};
+
+const parseValue = module.exports.parseValue;
+
+/**
+ * This function starts parsing the given HTML string at the given position for a span tag with
+ * the given "itemprop" (name). It extracts the value and then matches the closing span tag. The
+ * value is returned, together with the position counter advanced to the character immediately
+ * preceding the last character parsed (matched) by this function.
+ * @private
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @returns {ValueAndPosition} The type of the value depends on the value of the optional
+ * rule.jsType property, which if not present is assumed to be "string".
+ */
+const parseArrayOfValues = function (
+    html: string,
+    position: number,
+    rule: RecipeRuleObj
+): ValueAndPosition {
+    let newPosition: number = position,
+        value: any;
+
+    let values = '';
+
+    // An old-fashioned loop to reduce even tiny overhead.
+    do {
+        ({value, position: newPosition} = parseValue(html, newPosition, rule));
+
+        if (value !== undefined) {
+            values += (values === '' ? '' : ',') + value;
+        }
+    } while (value !== undefined);
+
+    return {
+        value: values.length > 0 ?
+            '[' + values + ']' :
+            undefined,
+        position: newPosition
+    };
+};
+
+/**
+ * Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening and
+ * closing span tags have been removed and the HTML given to the function only contains span
+ * tags with actual data. This function continues until all rules are exhausted and the last
+ * rule ended up finding no matching string (i.e. no matching data value in a span tag with the
+ * expected itemprop name).
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * object type from ONE object recipes
+ * @returns {ValueAndPosition}
+ * @throws {Error}
+ */
+module.exports.parseData = function (
+    html: string,
+    position: number,
+    rules: RecipeRuleObj[]
+): ValueAndPosition {
+    // The object that hangs at the "data" property of a "OneObject" object, holding the actual
+    // values, here in JSON format.
+    let dataJSON: string = '';
+
+    let newPosition: number = position,
+        value: any;
+
+    // An old-fashioned loop to reduce overhead.
+    for (const rule: RecipeRuleObj of rules) {
+        // If there is no data for a rule "undefined" is returned and the position pointer
+        // remains unchanged. We ignore missing values.
+        ({value, position: newPosition} = rule.multiple ?
+            // Returns array of (string|number|boolean|Object)
+            parseArrayOfValues(html, newPosition, rule) :
+            // Returns one value (string|number|boolean|Object)
+            parseValue(html, newPosition, rule));
+
+        // Note: Right here we could check if mandatory properties like ID-properties are
+        // missing. At the moment we simply return what is in the microdata string, as long as
+        // it is well-formed.
+        if (value !== undefined) {
+            dataJSON += (dataJSON === '' ? '' : ',') + '"' + rule.itemprop + '":' + value;
+        }
+    }
+
+    return {
+        value: dataJSON,
+        position: newPosition
+    };
+};
+
+const parseData = module.exports.parseData;
+
+/**
+ * Parses a complete html object including the outer frame that contains the type. There
+ * are two parts: First the opening outer span tag is parsed for the type information, then the
+ * html inside the outer frame is parsed for the data. The type string is used to find the
+ * rule-set to use for parsing - the order of rules determines the order data properties are
+ * expected. When the function is done there should be exactly the closing span tag of the outer
+ * frame left unparsed (of the current object - if this is an inner/included object).
+ *
+ * - parseObject() it the top-level function to parse microdata into objects, determining the type
+ *   and creating the object that is going to be returned.
+ * - parseData() is the next-level function, parsing all the actual data of an object. It yields
+ *   the object on the "data" property of the returned object.
+ * - parseValue() is the third-level function, parsing individual values, which can also be
+ *   arrays. It tries to apply a rule from ObjectRecipes.getRecipeRules(type) to the HTML until
+ *   there either is no more HTML left or the remaining HTML does not fit the rule it is
+ *   working on.
+ *
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {string} [itemprop] This property is set for included objects assigned to a property
+ * of a higher-level object.
+ * @returns {ValueAndPosition}
+ * @throws {Error}
+ */
+module.exports.parseObject = function (
+    html: string,
+    position: number,
+    itemprop?: string
+): ValueAndPosition {
+    //The type is the last word in the URL value of attribute "itemtype":
+    //<span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
+    const startStr: string = `<span${
+        // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
+        // but an included object does have this attribute in its outer frame.
+        itemprop ?
+            ` itemprop="${itemprop}"` :
+            ''
+        } itemscope itemtype="http://gecko.io/`;  // +'">'
+
+    // Example: <span itemscope itemtype="http://gecko.io/Email">...inner html...</span> returns
+    // {type:'Email', html:[inner html]}
+    if (!html.startsWith(startStr, position)) {
+        // Only at the very beginning of an object do we make this distinction: If we expect an
+        // included object (i.e. "itemprop" is a string) not finding an object is okay. However,
+        // once we found the start of the expected object any further error truly is an exception.
+        if (itemprop === undefined) {
+            throw new Error('Found no start and/or end tag');
+        } else {
+            return {
+                value: undefined,
+                position
+            };
+        }
+    }
+
+    //Find the type string: between the end of startStr and "> completing the tag
+    const type: string = html.slice(
+        position + startStr.length,  // from
+        html.indexOf('">', position + startStr.length)  // to
+    );
+
+    // We get the data-object of the ONE object and the position in the HTML microdata string
+    // immediately after the last character of the last data item.
+    const {value: dataJSON, position: newPosition}: ValueAndPosition = parseData(
+        html,
+        // New position: Immediately after the end of the outer span tag which contains the data
+        // span tags.
+        position + startStr.length + type.length + 2,
+        ObjectRecipes.getRecipeRules(type)
+    );
+
+    //When the data parsing is done we should find the end-tag next and nothing else.
+    const endStr: string = '</span>';
+
+    if (!html.startsWith(endStr, newPosition)) {
+        throw new Error(
+            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
+        );
+    }
+
+    return {
+        value: '{"type":"' + type + '",' + dataJSON + '}',
+        // New position: Immediately after the closing </span> of the (sub?-)object we just
+        // finished parsing.
+        position: newPosition + endStr.length
+    };
+};
+
+const parseObject = module.exports.parseObject;
+
+/**
+ * Convert the microdata representation of a ONE object directly to a JSON string. This is the
+ * same parser as in microdata-to-object.js,
+ * @example
+ * const json = MicrodataToJSON.convert(
+ *   '<span itemscope itemtype="http://gecko.io/Person">' +
+ *     '<span itemprop="email">winfried@mail.com</span>' +
+ *   '</span>'
+ * );
+ * console.log(json);
+ * // {"type":"Person","data":{"email":"winfried@mail.com"}}
+ * @see {@link module:microdata-to-object.convert|microdata-to-object.convert}
+ * @param {string} html One object in HTML (MicroData) representation
+ * @returns {string} Returns the JSON string version of the parsed microdata
+ * @throws {(Error|TypeError)}
+ */
+module.exports.convert = function (html: string): string {
+    if (typeof html !== 'string') {
+        throw new TypeError('Mandatory string parameter (HTML) missing');
+    }
+
+    const {value: json, position: newPosition}: ValueAndPosition = parseObject(html, 0);
+
+    // The final step: If there is even a single character left that was not visited thus far
+    // the string is not valid ONE microdata. This might be a newline added by an editor
+    // automatically for whatever reason, but this would make the SHA-256 hash that the given
+    // type and data are expected to have invalid.
+    if (json === undefined || newPosition < html.length) {
+        throw new Error(`Failed to parse ${html.length - newPosition} characters`);
+    }
+
+    return json;
+};

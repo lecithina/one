@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: reverse-map-query.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: reverse-map-query.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * ```html
+ * &lt;span itemscope itemtype="http://gecko.io/ReverseMap">
+ * ${id-hash},${type}|targetObjHash,referencingObjHash;targetObjHash,referencingObjHash;...
+ * !!!NO ENDING TAG &lt;/span>!!!
+ * ```
+ *
+ * System-internal reverse maps for referenced objects will have an additional property (in
+ * first place) called "object". It contains the ID-hash of the object they belong to, and their
+ * name is not based on the entirety of the file, but on the &lt;i>empty&lt;/i> map file without any
+ * data items. The name (hash) remains the same independent of what data is added to those maps.
+ * These maps are found using
+ * 1) the ID-hash of the object they belong to, in combination with
+ * 2) their target type - the type of the object referencing one of the objects this map is for.
+ *
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {SHA256Hash} from './object-recipes';
+
+const StorageBase = require('./system/storage-base.js');
+
+/**
+ * @private
+ * @param {SHA256Hash} hash
+ * @param {string} mapData
+ * @throws {TypeError} Throws a TypeError if the given string does not start with a ONE
+ * VersionMap object preamble
+ */
+const throwIfNotReverseMap = (hash: SHA256Hash, mapData: string): void => {
+    if (!mapData.startsWith('&lt;span itemscope itemtype="http://gecko.io/ReverseMap">')) {
+        throw new TypeError(`File ${hash} is not a ONE ReverseMap object`);
+    }
+};
+
+/**
+ * Reads the given reverse map and returns only the &lt;i>values&lt;/i> as a flat array. It collects
+ * the fromHash,toHash pairs where fromHash can occur many times in versioned objects - but only
+ * once in unversioned ones. It collects all toHash values into a flat array (it concatenates
+ * the values for all versions of an object for a versioned object ReverseMap, for an
+ * unversioned one there is only one key to begin with).
+ * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @returns {Promise.&lt;Array.&lt;SHA256Hash>>} Returns an array of hashes of objects referencing the
+ * object(s) the ReverseMap is for.
+ */
+module.exports.allValues = async function (
+    hash: SHA256Hash
+): Promise&lt;Array&lt;SHA256Hash>> {
+    const mapData: string = await StorageBase.readUTF8TextFile(hash, module.id + ':allValues');
+
+    throwIfNotReverseMap(hash, mapData);
+
+    return mapData
+    .substr(mapData.indexOf('|') + 1)
+    .split(';')
+    .map((line: string) => line.substr(-64));
+};
+
+/**
+ * Reads the given reverse map and returns the data in a 1:N hash to hashes form. It collects
+ * the fromHash,toHash pairs where fromHash can occur many times. It puts all toHash values for
+ * the same fromHash keys into an array for that from Hash. An unversioned object's ReverseMap
+ * will contain only a single hash because there are no other versions.
+ * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @returns {Promise.&lt;Map.&lt;SHA256Hash, Array.&lt;SHA256Hash>>>} Returns a Map object where the
+ * keys are object hashes of object versions under the ID hash the given map is for and the
+ * values are arrays of hashes referencing the object the given ReverseMap is for.
+ */
+module.exports.allEntries = async function (
+    hash: SHA256Hash
+): Promise&lt;Map&lt;SHA256Hash, Array&lt;SHA256Hash>>> {
+    const mapData: string = await StorageBase.readUTF8TextFile(hash, module.id + ':allEntries');
+
+    throwIfNotReverseMap(hash, mapData);
+
+    const from1HashToNTargets: Map&lt;SHA256Hash, Array&lt;SHA256Hash>> = new Map();
+
+    mapData
+    .substr(mapData.indexOf('|') + 1)
+    .split(';')
+    .forEach((line: string) => {
+        const fromHash: SHA256Hash = line.substr(0, 64);
+        const toHash: SHA256Hash = line.substr(-64);
+
+        const targetsArray: ?SHA256Hash[] = from1HashToNTargets.get(fromHash);
+
+        if (targetsArray) {
+            targetsArray.push(toHash);
+        } else {
+            from1HashToNTargets.set(fromHash, [toHash]);
+        }
+    });
+
+    return from1HashToNTargets;
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

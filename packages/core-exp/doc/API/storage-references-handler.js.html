@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: storage-references-handler.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: storage-references-handler.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {ReferenceObjUnion, SHA256Hash} from './object-recipes';
+import type {
+    FileCreationResult,
+    ReverseMapUpdateResult,
+    VersionedObjectCreationStatus
+} from './storage';
+
+const StorageBaseCommon = require('./storage-base-common.js');
+const ReverseMapUpdater = require('./reverse-map-updater.js');
+const ObjectHelpers = require('./object-helpers.js');
+
+/**
+ * Caching this imported property saves approximately half a femtosecond each time this property is
+ * accessed /s
+ * @private
+ * @see {@link module:storage-base-common.CREATION_STATUS}
+ * @type {ObjectCreationStatusEnum}
+ */
+const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
+
+/**
+ * Helper for referenceObjectsHandler() which does the actual write operation of the "ReverseMap"
+ * from the referenced object back to the object we just wrote.
+ * &lt;b>NOTE:&lt;/b> This writes into maps that belong to &lt;i>other objects&lt;/i>!
+ * @private
+ * @param {OneObjectTypes} fromType Type of the object that was written and is the target of the
+ * reverse map entries. From the point of view of the referenced object it is the "To" type though!
+ * @param {SHA256Hash} objHash Hash of the object that was written and is the target of the
+ * reverse map entries.
+ * @param {ReferenceObjUnion} refObj
+ * @returns {Promise.&lt;ReverseMapUpdateResult>} Resolves with the key and value, and with status
+ * EXISTS or APPENDED if the ReverseMap exists and the new entry already exists or is appended,
+ * NEW if the ReverseMap has to be created
+ */
+const writeReverseIndex = async function (
+    fromType: OneObjectTypeNames,
+    objHash: SHA256Hash,
+    refObj: ReferenceObjUnion
+): Promise&lt;ReverseMapUpdateResult> {
+    // The hash:
+    // - VERSIONED object reference: MANDATORY
+    // - UNVERSIONED object reference: MANDATORY
+    // - ID object reference: undefined
+    //
+    // The ID hash:
+    // - VERSIONED object reference: MANDATORY
+    // - UNVERSIONED object reference: undefined
+    // - ID object reference: MANDATORY
+    //
+    // If the hash exists the reference is for that particular concrete object. Only if it does
+    // not exist and the ID-hash does is the Reference to a virtual "ID object", i.e. to all
+    // versions of an object at once.
+
+    // NOTE: The hash that we want to use for the actual "from => to" map entry should be as
+    // concrete as possible: If we have an actual object hash we use it. The opposite is true
+    // below where we choose a hash to create the map hash: The more general the better! Because
+    // if there is an ID hash the Map can be used for all objects (versions) belonging to the ID
+    // hash (versioned objects). With a concrete object hash every single object gets its own
+    // ReverseMap (unversioned objects, each one stands alone).
+
+    // $FlowFixMe It is okay that "hash" and/or "id" may not exist
+    const refHash: ?SHA256Hash = refObj.hash || refObj.id;
+
+    if (!refHash) {
+        throw new TypeError('No hash in "Reference" object: ' + JSON.stringify(refObj));
+    }
+
+    // FROM: The concrete object the Reference object points to. Note that the entire map is for
+    // all versions of the object, so all hashes in that map will be for objects that have the
+    // same object-ID (hash).
+    // TO: The freshly created object that we just wrote.
+
+    // EXISTS or APPENDED if the ReverseMap exists, NEW if it has to be created
+    const writerResult: VersionedObjectCreationStatus = await ReverseMapUpdater.createMapOrAppendEntry(
+        // Opposite of what we write: Here the more general ID hash is preferred
+        // $FlowFixMe It is okay that "hash" and/or "id" may not exist
+        refObj.id ? refObj.id : refObj.hash,
+        fromType,  // the reference is "from" an object of this type...
+        refHash,   // to this object
+        objHash    // from this object
+    );
+
+    return [refHash, writerResult];
+};
+
+/**
+ * Helper for storeUnversionedObject() and storeVersionedObject() that takes care of creating
+ * ReverseMap entries for all "Reference" objects in the object being stored.
+ *
+ * For each object that contains "Reference" objects, i.e. hashes pointing to other
+ * versioned objects of this special type instead of just a hash treated like any other
+ * piece of data, create a reverse index on and for the referenced object.
+ *
+ * Background: We can easily find which objects we reference by looking at this object being
+ * written right here, but when we want to know from an object which other objects reference
+ * it we would have to look at every single object ever written and check if it references
+ * the object. So to make that reverse lookup easier we maintain reverse index maps for each
+ * file which are updated each time it is referenced.
+ *
+ * @param {OneObjectTypes} obj
+ * @param {FileCreationResult} writeResult
+ * @returns {Promise.&lt;Array.&lt;ReverseMapUpdateResult>>}
+ */
+module.exports.referenceObjectsHandler = function (
+    obj: OneObjectTypes,
+    writeResult: FileCreationResult
+): Promise&lt;Array&lt;ReverseMapUpdateResult>> {
+    if (writeResult.status === CREATION_STATUS.EXISTS) {
+        // There is no need to run the index updater if the exact same object already exists.
+        return Promise.resolve([]);
+    }
+
+    return Promise.all(
+        ObjectHelpers.findReferenceObjects(obj)
+        // Constant: current object; Do for each "Reference" object: update the reverse index
+        // belonging to the referenced object by adding an entry that points back to the
+        // current object => Result: Array&lt;ReverseMapUpdateResult>
+        .map((refObj: ReferenceObjUnion) => writeReverseIndex(
+            obj.type,
+            writeResult.objHash,
+            refObj
+        ))
+    );
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

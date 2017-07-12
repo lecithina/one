@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: nodejs/storage-browser-http.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: nodejs/storage-browser-http.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/* eslint-disable no-console */
+// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {SHA256Hash} from '../object-recipes';
+
+type paramsT = {
+    user?: string,
+    password?: string,
+    object?: string,
+    path?: string,
+    token?: string
+};
+
+const koa = require('koa');
+
+const MessageBus = require('../message-bus.js').create('chum-server-http');
+const StorageBase = require('./storage-base.js');
+// const StorageBaseCommon = require('../storage-base-common.js');
+// const StorageUnversionedObjects = require('../storage-unversioned-objects.js');
+// const StorageRawFiles = require('./storage-raw-files.js');
+//
+// const CRYPTO_HASH_RE = require('../storage-base-common.js').CRYPTO_HASH_RE;
+
+/**
+ * The reason for using constants is 1) Easier editing of string constants used more than once,
+ * 2) JS minifiers can reduce the size of variables but not of static strings.
+ * Binary responses are for BLOB objects, plain text responses are for ONE microdata objects
+ * and for error messages, JSON responses is to return structured data to the client.
+ * @type {{BIN: 'application/octet-stream', PLAIN: 'text/plain', JSON: 'application/json'}}
+ */
+const CONTENT_TYPES = {
+    BIN: 'application/octet-stream',
+    PLAIN: 'text/plain; charset=utf-8',
+    JSON: 'application/json; charset=utf-8'
+};
+
+/**
+ * @type {{OK:number, BAD_REQUEST:number, UNAUTHORIZED:number, NOT_FOUND:number,
+ *     INTERNAL_ERROR:number}}
+ */
+const STATUS_CODES = {
+    OK: 200,
+    BAD_REQUEST: 400,
+    UNAUTHORIZED: 401,
+    NOT_FOUND: 404,
+    INTERNAL_ERROR: 500
+};
+
+const errorFn = function (error: Error): {status: number, body: string} {
+    return {
+        status: STATUS_CODES.INTERNAL_ERROR,
+        body: `Internal error: ${error.name} ${error.message}`
+    };
+};
+
+const listObjectsFn = async function (): Promise&lt;{status: number, body: string}> {
+    const allHashes: SHA256Hash[] = await StorageBase.listAllHashes();
+
+    return {
+        status: STATUS_CODES.OK,
+        body: JSON.stringify(allHashes)
+    };
+};
+
+/**
+ * The webserver listens on the given port for connections from a browser.
+ * @param {number} port The local port to listen on for connections from the client
+ * @returns {Promise.&lt;undefined>}
+ */
+module.exports.runWebServer = function (port: number): Promise&lt;void> {
+    return new Promise((resolve, reject) => {
+        /**
+         * @type {(Application|EventEmitter)}
+         */
+        const app = new koa();
+
+        app.on('error', (err: Error) => {
+            reject(err);
+        });
+
+        MessageBus.send('log', `Starting webserver on port ${port}`);
+
+        const server: net$Server = app.listen(port);
+
+        app.use(async (ctx, next) => {
+            const params: paramsT = ctx.request.query;
+
+            MessageBus.send('log', `HTTP ${ctx.request.path}, ${JSON.stringify(params)}`);
+
+            // request.query  Get parsed query-string, returning an empty object when no
+            //     query-string is present. Example: {"password":"pass","user":"myself"}
+            // request.path Example: "/foobar"
+            // response.body=  Set response body to one of the following:
+            //     string written
+            //     Buffer written
+            //     Stream piped
+            // response.type=      Set response Content-Type via mime string or file extension.
+            //     this.type = 'text/plain; charset=utf-8';
+            //     this.type = 'blob'
+
+            switch (ctx.request.path) {
+
+                case '/listObjects': {
+                    const {status, body} = await listObjectsFn().catch(errorFn);
+                    ctx.response.status = status;
+                    ctx.response.type = CONTENT_TYPES.JSON;
+                    ctx.response.body = body;
+                    break;
+                }
+
+                case '/getObject': {
+                    // const {status, body} = await getObjectFn(
+                    //     personHash, params.token, params.path
+                    // ).catch(errorFn);
+                    // ctx.response.status = status;
+                    // ctx.response.type = CONTENT_TYPES.PLAIN;
+                    // ctx.response.body = body;
+                    break;
+                }
+
+                case '/done': {
+                    // Set header field: By default connections are "keep-alive". We want to
+                    // close the connection after finishing this request though and shut down
+                    // the web server.
+                    ctx.set('Connection', 'close');
+
+                    ctx.response.status = STATUS_CODES.OK;
+                    ctx.response.type = CONTENT_TYPES.PLAIN;
+                    ctx.response.body = 'Connection closed, webserver is going to exit.';
+
+                    // Asynchronous - All currently open connections including the one we
+                    // are in here are finished before the server is actually shut down.
+                    server.close(() => {
+                        resolve();
+                    });
+
+                    break;
+                }
+
+                default:
+                    ctx.response.status = STATUS_CODES.NOT_FOUND;
+                    ctx.response.type = CONTENT_TYPES.PLAIN;
+                    ctx.response.body = 'BAD REQUEST';
+                    break;
+
+            }
+        });
+    });
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

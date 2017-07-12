@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: nodejs/storage-raw-files.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: nodejs/storage-raw-files.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {SHA256Hash} from '../object-recipes';
+import type {FileCreationResult, UnversionedObjectCreationStatus} from '../storage';
+
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+
+const StorageBase = require('./storage-base.js');
+const StorageBaseCommon = require('../storage-base-common.js');
+const CryptoHelpers = require('./crypto-helpers.js');
+
+/**
+ * Promisified version of node.js file rename method. This "rename" refuses to replace an
+ * already existing file - which is to support higher level code in recognizing that an object
+ * already exists. That prevents "new object" events, which usually lead to actions like adding
+ * the new object to one or more maps, and all that work is not necessary if a file with the
+ * same hash and therefore the same contents already exists.
+ * @private
+ * @param {string} oldName Old filename
+ * @param {string} newName New filename
+ * @returns {Promise.&lt;VersionedObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new, exists)
+ */
+const renameFile = function (
+    oldName: string,
+    newName: string
+): Promise&lt;UnversionedObjectCreationStatus> {
+    return new Promise((resolve, reject) => {
+        // Thrown inside the promise because this could legitimately happen outside of development.
+        if (oldName === undefined || newName === undefined) {
+            throw new TypeError('File name is missing (old, new, or both)');
+        }
+
+        const oldWithPath: string = path.join(StorageBase.STORAGE_DIR, oldName);
+        const newWithPath: string = path.join(StorageBase.STORAGE_DIR, newName);
+
+        // If renaming fails because the file already exists we delete the temporary file. If it
+        // fails for any other reason we keep it - "BUSINESS DECISION"! - in case the user wants
+        // to manually recover the file.
+        fs.stat(newWithPath, (err: ?ErrnoError, stats: Object) => {
+            if (err &amp;&amp; err.code === 'ENOENT') {
+                // "No such file or directory" - perfect, go ahead.
+                fs.rename(oldWithPath, newWithPath, (err: ?ErrnoError) => {
+                    // Create a new error (with stacktrace - albeit a limited one), because these
+                    // node.js functions don't send one. Then copy (only) the error code to the new
+                    // error.
+                    if (err &amp;&amp; err.code === 'ENOENT') {
+                        reject(new StorageBaseCommon.FileNotFoundError(err, oldName));
+                    } else if (err) {
+                        reject(err);
+                    } else {
+                        resolve(StorageBaseCommon.CREATION_STATUS.NEW);
+                    }
+                });
+            } else if (stats.isFile()) {
+                fs.unlink(path.join(StorageBase.STORAGE_DIR, oldName), (err: ?ErrnoError) => {
+                    if (err &amp;&amp; err.code === 'ENOENT') {
+                        // The file we were supposed to rename no longer exists. While this is
+                        // seemingly okay since the target already exists so that it seems we've
+                        // got what we wanted the disappearance of the file is unexpected.
+                        reject(new StorageBaseCommon.FileNotFoundError(err, oldName));
+                    } else if (err) {
+                        reject(err);
+                    } else {
+                        resolve(StorageBaseCommon.CREATION_STATUS.EXISTS);
+                    }
+                });
+            } else {
+                // Re-throw to get stack trace - only for these node.js functions
+                reject(err);
+            }
+        });
+    });
+};
+
+/**
+ * This method stores streams in binary format. While this is a very low-level function it still
+ * belongs here and not into low-level storage module. Direct access to (potentially large)
+ * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
+ * should not be imported by apps.
+ * @param {(Readable|EventEmitter)} stream
+ * @returns {Promise.&lt;FileCreationResult>} A promise with the result of the object creation
+ */
+module.exports.storeStream = function (stream: stream$Readable): Promise&lt;FileCreationResult> {
+    return new Promise((resolve, reject) => {
+        /*
+         * By definition ONE saves everything using the crypto-hash over the entire buffer (or
+         * string) as identifier. Which crypto hash function is used does not matter as long as
+         * it is consistent.
+         */
+        const cryptoHashObj: crypto$Hash = crypto.createHash('sha256');
+
+        /*
+         * Generate a random name for the temporary file by creating a random number sequence of
+         * bytes and converting it to a hex string (string length will be twice the number of
+         * bytes).
+         */
+        const tmpFile: string = StorageBaseCommon.createTempFileName();
+
+        /*
+         * Since we will only know the name for the blob to be stored after we have fully
+         * received it and have its crypto hash we store the stream under a temporary name, to
+         * be moved and renamed afterwards.
+         */
+        const fileStream: stream$Writable = fs.createWriteStream(
+            path.join(StorageBase.STORAGE_DIR, tmpFile)
+        );
+
+        // Each I/O operation can result in an error: the incoming stream, the write stream, and
+        // at the end the renaming of the file we have just written.
+        fileStream.once('error', (err: ErrnoError) => {
+            // Re-throw to get stack trace - only for these node.js functions
+            reject(err);
+        });
+
+        // Now we can determine the crypto-hash name for the blob (file):
+        fileStream.once('finish', () => {
+            const hash: SHA256Hash = cryptoHashObj.digest('hex');
+
+            // I saw EPERM errors on MS Windows when the storage area was a directory that is being
+            // synced by a background process. Wrapping the operation in PromiseHelpers.retry()
+            // helped.
+            renameFile(tmpFile, hash)
+            .then((status: UnversionedObjectCreationStatus) => resolve({
+                objHash: hash,
+                status
+            }));
+        });
+
+        // Second error possibility: the stream we read from.
+        stream.once('error', (err: ErrnoError) => {
+            reject(err);
+        });
+
+        // Create two consumers for the ReadableStream, either one switches the stream to
+        // "flowing mode":
+
+        // 1 - Calculate a crypto hash over the stream's data. I could also pipe the stream to
+        // the Hash object, but then I need to listen to the 'end' event and use read() and set
+        // another outer-scope variable because reading the Hash object anywhere but in the
+        // 'end' event handler didn't return anything in my experiments - so overall this more
+        // old-fashioned method here is simpler and safer.
+        stream.on('data', (data: Buffer) => {
+            cryptoHashObj.update(data);
+        });
+
+        // 2 - Pipe it to be written to disk
+        stream.pipe(fileStream);
+    });
+};
+
+/**
+ * This method provides a binary stream to access files in ONE storage. While this is a very
+ * low-level function it still belongs here and not into low-level storage module. Direct access to
+ * (potentially large) files is sometimes needed by apps, but the low-level storage module is for
+ * "internal use" and should not be imported by apps.
+ * @param {SHA256Hash} hash
+ * @returns {(Readable|EventEmitter)} Returns a readable stream.
+ */
+module.exports.getReadStream = function (hash: SHA256Hash): stream$Readable {
+    return fs.createReadStream(
+        path.join(StorageBase.STORAGE_DIR, hash)
+    );
+};
+
+/**
+ * The string will be stored under the name resulting from calculation of a crypto-hash over the
+ * string, unless a hash is given (for map files stored under a fixed hash/name).
+ * &lt;b>NOTE: Unless a hash is given to store the file under existing files will never be
+ * overwritten!&lt;/b> That is because this function is made for our special context, where all
+ * files are stored under their SHA-256 hash as name, so overwriting a file would make no sense.
+ * Instead, if no hash (filename) is given if a file exists a status of CREATION_STATUS.EXISTS
+ * is returned and we simply assume the already existing file has the exact same content.
+ * @param {string} str A UTF-8 string
+ * @param {SHA256Hash} [hash] System objects like system Map objects are stored under a fixed
+ * (hash) name derived from when they are empty.
+ * @returns {Promise.&lt;FileCreationResult>} A promise with the result of the object
+ * creation.
+ */
+module.exports.storeUTF8Clob = async function (
+    str: string,
+    hash?: SHA256Hash
+): Promise&lt;FileCreationResult> {
+    if (str === undefined || str.length === 0) {
+        throw new TypeError('String undefined or it has zero length');
+    }
+
+    // If we are given a hash it means that we are writing a system file with a filename that
+    // does not necessarily reflect its contents. This means that we want to overwrite whatever
+    // contents the file now has.
+
+    if (typeof hash === 'string' &amp;&amp; !StorageBaseCommon.CRYPTO_HASH_RE.test(hash)) {
+        throw new TypeError(`Invalid hash string "${hash}"`);
+    }
+
+    // The name for the microdata object is the crypto-hash over its text representation
+    const objHash: SHA256Hash = (hash === undefined) ?
+        CryptoHelpers.createCryptoHash(str) :
+        hash;
+
+    const status: UnversionedObjectCreationStatus = await StorageBase.writeUTF8TextFile(
+        str,
+        objHash,
+        {force: hash !== undefined}
+    );
+
+    return {
+        objHash,
+        status
+    };
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

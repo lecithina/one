@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: logger.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: logger.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/* eslint-disable no-console */
+
+/**
+ * This module attaches to the global MessageBus and after start attaches to all events of the types
+ * "debug", "info", "alert" and "error". It uses regular `console.log()` statements but adds
+ * colorization for each message type. It was made for node.js and browser console environments.
+ *
+ * Defines a static namespace object. By using this object the destination of the log can easily
+ * be changed. It also supports severity levels, and for production COLOR lower level calls to
+ * the log function can be stripped from the source COLOR entirely by grepping for severity
+ * level keywords. Development may prefer logs to the console while production COLOR would log via
+ * XHR calls to a server.
+ *
+ * @example
+ * const logger = require('One/lib/logger.js');
+ * logger.start();
+ *
+ * // Or more simply
+ * require('One/lib/logger.js').start();
+ *
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * @private
+ * @typedef {Object} Logger
+ * @property {Function} debug This function is used to write "debug" messages to the console.
+ * @property {Function} info This function is used to write "info" messages to the console.
+ * @property {Function} alert This function is used to write "alert" messages to the console.
+ * @property {Function} error This function is used to write "error" messages to the console.
+ */
+
+
+const MessageBus = require('./message-bus.js').create('logger');
+
+const isBrowser = typeof window !== 'undefined' &amp;&amp; {}.toString.call(window) === '[object Window]';
+
+// ANSI terminal codes to turn on certain font effects
+const COLOR = isBrowser ? {
+    OFF: '',
+    BOLD_ON: 'font-weight: bold;',
+    BOLD_OFF: 'font-weight: normal;',
+    INVERSE_ON: '',
+    FG_BLACK: 'color: black;',
+    FG_RED: 'color: red;',
+    FG_GREEN: 'color: green;',
+    FG_YELLOW: 'color: yellow;',
+    FG_BLUE: 'color: blue;',
+    FG_MAGENTA: 'color: magenta;',
+    FG_CYAN: 'color: cyan;',
+    FG_WHITE: 'color: white;',
+    BG_BLACK: 'background-color: black;',
+    BG_RED: 'background-color: red;',
+    BG_GREEN: 'background-color: green;',
+    BG_YELLOW: 'background-color: yellow;',
+    BG_BLUE: 'background-color: blue;',
+    BG_MAGENTA: 'background-color: magenta;',
+    BG_CYAN: 'background-color: cyan;',
+    BG_WHITE: 'background-color: white;'
+} : {
+    OFF: '\x1b[0m',
+    BOLD_ON: '\x1b[1m',
+    BOLD_OFF: '\x1b[22m',
+    INVERSE_ON: '\x1b[7m',
+    FG_BLACK: '\x1b[30m',
+    FG_RED: '\x1b[31m',
+    FG_GREEN: '\x1b[32m',
+    FG_YELLOW: '\x1b[33m',
+    FG_BLUE: '\x1b[34m',
+    FG_MAGENTA: '\x1b[35m',
+    FG_CYAN: '\x1b[36m',
+    FG_WHITE: '\x1b[37m',
+    BG_BLACK: '',
+    BG_RED: '\x1b[41m',
+    BG_GREEN: '\x1b[42m',
+    BG_YELLOW: '\x1b[43m',
+    BG_BLUE: '\x1b[44m',
+    BG_MAGENTA: '\x1b[45m',
+    BG_CYAN: '\x1b[46m',
+    BG_WHITE: '\x1b[47m'
+};
+
+// Assign ANSI effect codes to log levels
+const LEVEL_COLOR = isBrowser ? {
+    'debug': COLOR.FG_YELLOW + COLOR.BG_BLACK,
+    'info': COLOR.FG_GREEN,
+    'alert': COLOR.BG_WHITE + COLOR.FG_BLUE,
+    'error': COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
+} : {
+    'debug': COLOR.FG_YELLOW,
+    'info': COLOR.FG_GREEN,
+    'alert': COLOR.BG_WHITE + COLOR.FG_BLUE,
+    'error': COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
+};
+
+type LogLevels = 'debug' | 'info' | 'alert' | 'error';
+
+/**
+ * @private
+ * @type {Logger}
+ */
+const Log: {[key: LogLevels]: (id: string, txt: string) => void} = Object.create(null);
+
+// Create logging functions with the id of the module that is going to use them
+// already pre-filled, and ANSI color codes as well.
+['debug', 'info', 'alert', 'error']
+.forEach((level: LogLevels): void => {
+    Log[level] = (id: string, txt: string): void => {
+        // Use "+" to add the ANSI codes because when using commas the control
+        // sequences will get a space character.
+        isBrowser ?
+            console.log(`%c ${id} ${level} ${txt}`, LEVEL_COLOR[level]) :
+            console.log(...[LEVEL_COLOR[level] + id, level + COLOR.OFF].concat(txt));
+    };
+});
+
+/**
+ * @private
+ * @param {string} level
+ * @param {(Object|Array|string)} msg
+ * @param {string} src
+ * @returns {undefined}
+ */
+const log = function (level: LogLevels, msg: mixed, src: string): void {
+    if (Array.isArray(msg) &amp;&amp; msg.length > 0 &amp;&amp; typeof msg[0] === 'string') {
+        Log[level](src, msg.join('\n'));
+    } else if (typeof msg === 'object' &amp;&amp; msg !== null) {
+        Log[level](src, JSON.stringify(msg, null, 4));
+    } else {
+        Log[level](src, String(msg));
+    }
+};
+
+// ------------------------------------------------------------------------------------
+// LOG ANYTHING!
+// Attach to _any_ event, send to the desired log-level function.
+// ------------------------------------------------------------------------------------
+
+module.exports.start = function () {
+    MessageBus.on('debug', (msg, src): void => log('debug', msg, src));
+    MessageBus.on('log', (msg, src): void => log('info', msg, src));
+    MessageBus.on('alert', (msg, src): void => log('alert', msg, src));
+
+    MessageBus.on('error', (msg, src): void => {
+        if (typeof msg === 'object' &amp;&amp; msg !== null) {
+            Log.error(src, JSON.stringify(msg, Reflect.ownKeys(msg), 4));
+        } else {
+            Log.error(src, msg);
+        }
+    });
+
+    log('info', 'Logger started.', 'logger');
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

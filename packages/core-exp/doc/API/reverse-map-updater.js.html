@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: reverse-map-updater.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: reverse-map-updater.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * &lt;b>This module provides functions to other ONE core modules. It should not be used by
+ * applications.&lt;/b>
+ *
+ * ReverseMaps are key/value maps of SHA 256 hashes. Entries are separated by ';' and key and
+ * value are separated by ','.
+ *
+ * ReverseMaps are unordered and have no duplicates (they would be redundant).
+ *
+ * This is an example for how a ReverseMap looks like (64 character long hashes abridged
+ * and in reality without any newlines or spaces):
+ *
+ * ```
+ * &lt;span itemscope itemtype="http:* gecko.io/ReverseMap">
+ * 6599d500f100207....43090bf544ec3b,Email|
+ * d66c19e188b919a....e568952ae091af,661e8515225d427....401320556e19c4;
+ * f1c9d7ac0738a8d....76c3dcb3d114dc,c1b2a79e188b919....582768952ae09f
+ * ```
+ *
+ * The first entry of ID-hash,type-string (above "Email") is used when creating the hash of the
+ * ReverseMap. The ID hash is the versioned object the map is for (since it is the ID hash: for
+ * all versions of the meta-object), the type string is a ONE object type and says that the map
+ * points back to objects of this type.
+ *
+ * The keys always are hashes of concrete versions of the ID hash and the values always point to
+ * objects of the "type".
+ *
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ * @see {@link module:map-query|map-query}
+ */
+
+import type {SHA256Hash} from './object-recipes';
+import type {VersionedObjectCreationStatus} from './storage';
+
+/**
+ * For functions that use a reverse-map cache, for example storage-access and its "Person =>
+ * Grant" cache which caches the hashes of all Grant objects referencing a concrete (non-ID)
+ * Person object.
+ *
+ * Key: A reverse-map hash. When something is written to this exact map, call the update function.
+ *
+ * Value: A function that receives the referenced hash and the hash of the object referencing
+ * it. The referenced hashes for one and the same reverse-map hash all belong to the same ID-object.
+ * @global
+ * @typedef {Function} ReverseMapUpdateFn
+ * @param {SHA256Hash} hash A ONE ReverseMap object hash of a map whose contents is being
+ * cached by some module. This is the hash the callback was registered for, sending it back as a
+ * parameter makes it easier to use the exact same callback for different maps.
+ * @param {SHA256Hash} newKey The key that was added to the Map object
+ * @param {SHA256Hash} newValue The value that was added to the Map object
+ * @returns {undefined} A possible return value is ignored
+ */
+export type ReverseMapUpdateFn = (
+    // e.g. hash of the per-Person-ID "Person => Grant" reverse map
+    hash: SHA256Hash,
+    // e.g. Person hash belonging to to same (virtual) general Person-ID object
+    newKey: SHA256Hash,
+    // e.g Grant hash referencing the given (concrete) Person hash
+    newValue: SHA256Hash
+) => void;
+
+const CryptoHelpers = require('./system/crypto-helpers.js');
+const StorageBase = require('./system/storage-base.js');
+const StorageRawFiles = require('./system/storage-raw-files.js');
+const StorageBaseCommon = require('./storage-base-common.js');
+const PromiseHelpers = require('./promise-helpers.js');
+
+/**
+ * For functions that use a reverse-map cache, for example storage-access and its "Person =>
+ * Grant" cache which caches the hashes of all Grant objects referencing a concrete (non-ID)
+ * Person object.
+ *
+ * Key: A reverse-map hash. When something is written to this exact map, call the update function.
+ *
+ * Value: A function that receives the referenced hash and the hash of the object referencing
+ * it. The referenced hashes for one and the same reverse-map hash all belong to the same ID-object.
+ *
+ * @private
+ * @type {Map.&lt;SHA256Hash, function(SHA256Hash, ReverseMapObj): undefined>}
+ */
+const reverseMapCacheUpdates: Map&lt;SHA256Hash, ReverseMapUpdateFn> = new Map();
+
+/**
+ * This function is for other storage modules like storage-access.js to be able to access this
+ * map object. They can register a callback function that is called whenever the given map
+ * identified by its SHA-256 is updated (i.e. appended to).
+ * @param {SHA256Hash} mapHash The hash of a ONE Map object that should be updated
+ * @param {ReverseMapUpdateFn} fn A callback function that
+ * performs the update
+ * @returns {undefined}
+ */
+module.exports.onReverseMapUpdate = function (
+    mapHash: SHA256Hash,
+    fn: ReverseMapUpdateFn
+): void {
+    // Note: DON'T put a "return" in front of this line - this would expose the Map object.
+    reverseMapCacheUpdates.set(mapHash, fn);
+};
+
+/**
+ * @private
+ * @param {SHA256Hash} owningObjHash The concrete unversioned object hash or the ID hash of a
+ * versioned object to which this map belongs
+ * @param {OneObjectTypeNames} toType The ONE object type to which the values of the map
+ * (hashes) point to
+ * @returns {string} The header of the ReverseMap, which is also used to calculate the SHA-256
+ * the map is stored under
+ */
+const createMapHeader = function (owningObjHash: SHA256Hash, toType: OneObjectTypeNames): string {
+    return '&lt;span itemscope itemtype="http://gecko.io/ReverseMap">' +
+        owningObjHash + ',' + toType + '|';
+};
+
+/**
+ * This function calculates the hash used as filename for {@link ReverseMapObj|ReverseMap} objects.
+ * It maps FROM the type of `idHash` TO the type of `toType`, where objects of type `toType`
+ * contain references to versions of object `idHash`.
+ * @param {SHA256Hash} owningObjHash For namespacing: Including the hash of the object that owns
+ * this map object 1) ensures uniqueness of the calculated filename with regards to the owning
+ * object, and 2) makes it easy to get the hash the map is stored under simply by knowing the
+ * hash of the owning object, without having to store any references to it anywhere.
+ * @param {OneObjectTypeNames} toType The type of objects from which this map "collects"
+ * references. Whenever an object of this type is stored that has a
+ * {@link VersionedReferenceObj|Reference} object referencing an object belonging to the given ID
+ * hash (versioned object) or hash (unversioned object) an entry is made in this map.
+ * There is a different map for each type.
+ * @returns {string} Microdata string for the map object
+ */
+module.exports.calculateReverseMapHash = function (
+    owningObjHash: SHA256Hash,
+    toType: OneObjectTypeNames
+): SHA256Hash {
+    return CryptoHelpers.createCryptoHash(
+        createMapHeader(owningObjHash, toType)
+    );
+};
+
+/**
+ * @private
+ * @param {SHA256Hash} mapHash
+ * @param {SHA256Hash} fromHash
+ * @param {(SHA256Hash|SHA256Hash[])} toHash
+ * @returns {Promise.&lt;VersionedObjectCreationStatus>}
+ */
+const appendEntry = async function (
+    mapHash: SHA256Hash,
+    fromHash: SHA256Hash,
+    toHash: SHA256Hash
+): Promise&lt;VersionedObjectCreationStatus> {
+    // IMPORTANT: The ';' marking the end of an entry is only added with another entry. This way
+    // there is no ';' at the very last position. This is important because when reading the
+    // data we use data.split(';'), and if we had a ';' at the very end we would get an empty
+    // string as the last array element after slitting. So now we always have one ';' less than
+    // entries!
+    // The new entry is created without the leading ';' entry separator for the duplicate check,
+    // which would miss the very first entry if the semicolon was there.
+    const newEntry: string = fromHash + ',' + toHash;
+
+    const maoContents: string = await StorageBase.readUTF8TextFile(
+        mapHash, module.id + ':appendEntry'
+    );
+
+    // DUPLICATES ARE UNNECESSARY
+    if (maoContents.includes(newEntry)) {
+        return StorageBaseCommon.CREATION_STATUS.EXISTS;
+    }
+
+    // We can ignore the result of the write operation: The status returned will always be
+    // "NEW" and the hash is fixed. Store with the original hash as name: Map object file
+    // names are derived from a fixed object and not from their changing microdata.
+    if (StorageBase.appendUTF8TextFile === undefined) {
+        await StorageRawFiles.storeUTF8Clob(maoContents + ';' + newEntry, mapHash);
+    } else {
+        await StorageBase.appendUTF8TextFile(';' + newEntry, mapHash);
+    }
+
+    // Intermediate step before returning the result: If the map we just updated is being
+    // cached run a custom cache update function given to us by the code that did the
+    // caching somewhere. The cache update below will be skipped automatically because there
+    // will not be an entry for a brand new map.
+    const cacheUpdateFn: ?ReverseMapUpdateFn = reverseMapCacheUpdates.get(mapHash);
+
+    if (typeof cacheUpdateFn === 'function') {
+        cacheUpdateFn(mapHash, fromHash, toHash);
+    }
+
+    return StorageBaseCommon.CREATION_STATUS.APPENDED;
+};
+
+/**
+ * Note: No duplicates: Every fromHash,toHash pair needs to exist only once.
+ * @param {SHA256Hash} owningObjHash The concrete unversioned object hash or the ID hash of a
+ * versioned object to which this map belongs
+ * @param {OneObjectTypeNames} toType The ONE object type to which the values of the map
+ * (hashes) point to
+ * @param {SHA256Hash} fromHash New map entry: key
+ * @param {SHA256Hash} toHash New map entry: value
+ * @returns {Promise.&lt;VersionedObjectCreationStatus>} The returned status is
+ * CREATION_STATUS.APPENDED when there was a write and CREATION_STATUS.EXISTS when there was no
+ * write (all key/value pairs to be added were already present in the map).
+ */
+module.exports.createMapOrAppendEntry = function (
+    owningObjHash: SHA256Hash,
+    toType: OneObjectTypeNames,
+    fromHash: SHA256Hash,
+    toHash: SHA256Hash
+): Promise&lt;VersionedObjectCreationStatus> {
+    if (fromHash === undefined || toHash === undefined) {
+        throw new TypeError(
+            'Missing required parameters, ' +
+            `fromHash: ${fromHash}, toHash: ${toHash}`
+        );
+    }
+
+    const mapHeader: string = createMapHeader(owningObjHash, toType);
+    const mapHash: SHA256Hash = CryptoHelpers.createCryptoHash(mapHeader);
+
+    return PromiseHelpers.serializeWithType(
+        // It is sufficient to serialize only this operation, interference with versioned-object
+        // creation or retrieval does not matter. So we only guard against "lost writes": If
+        // there were two createMapOrAppendEntry() calls one might load the file, then the other, then
+        // one writes the new file, then the other. We can also limit serialization to
+        // operations on one and the same map file.
+        'Storage.write ' + mapHash,
+        (): Promise&lt;VersionedObjectCreationStatus> =>
+            appendEntry(mapHash, fromHash, toHash)
+            .catch((err: Error) =>
+
+                err.name === 'FileNotFoundError' ?
+
+                    // Create new version map, returns a status of CREATION_STATUS.NEW
+                    StorageBase.writeUTF8TextFile(
+                        mapHeader + fromHash + ',' + toHash,
+                        mapHash,  // Store under this hash (= filename)
+                        {force: true}
+                    ) :
+
+                    Promise.reject(err)
+            )
+    );
+};
+
+/**
+ * Keys ("from" hashes) are ignored to find (and remove) &lt;i>all&lt;/i> entries pointing to the given
+ * "to" hash.
+ * @private
+ * @param {SHA256Hash} mapHash
+ * @param {(SHA256Hash|SHA256Hash[])} toHash
+ * @returns {Promise.&lt;boolean>}
+ */
+const serializedRemoveEntry = async function (
+    mapHash: SHA256Hash,
+    toHash: SHA256Hash
+): Promise&lt;boolean> {
+    const mapContents: string = await StorageBase.readUTF8TextFile(
+        mapHash, module.id + ':serializedRemoveEntry'
+    );
+
+    const newMapContents: string = mapContents.replace(
+        // Match any SHA 256 hash + ',' separator plus the given "to" hash, plus entry separator
+        // ';' which is missing if the entry is the very last one.
+        // "global" flag: If there is more than one entry it means the same (versioned) object has
+        // "Reference" objects pointing to different versions of the same ID object. Probably
+        // exceedingly rare but certainly not impossible.
+        new RegExp('[0-9a-f]{64},' + toHash + ';?', 'g'),
+        // remove the match(es)
+        ''
+    );
+
+    if (mapContents.length !== newMapContents.length) {
+        await StorageRawFiles.storeUTF8Clob(newMapContents);
+        return true;
+    }
+
+    return false;
+};
+
+/**
+ * FOR PLAN ROLLBACK
+ *
+ * Remove all entries in the given map pointing to the given hash.
+ *
+ * When a versioned object is removed all entries in ReverseMaps pointing to it must be removed.
+ * It is the "value" part of the ReverseMap, the hash back to the referencing object, that we
+ * look for. The key does not matter, entries for _any_ key should be removed if they point to
+ * the object that is about to be removed.
+ *
+ * @param {SHA256Hash} mapHash
+ * @param {SHA256Hash} toHash
+ * @returns {Promise.&lt;boolean>} A promise that resolves with `true` if the given entry was
+ * removed and with `false` if it could not be found and therefore not be removed.
+ */
+module.exports.removeEntryTo = function (
+    mapHash: SHA256Hash,
+    toHash: SHA256Hash
+): Promise&lt;boolean> {
+    if (mapHash === undefined || toHash === undefined) {
+        throw new TypeError(
+            `MIssing required parameters, mapHash: ${mapHash}, toHash: ${toHash}`
+        );
+    }
+
+    return PromiseHelpers.serializeWithType(
+        // It is sufficient to serialize only this operation, interference with versioned-object
+        // creation or retrieval does not matter. So we only guard against "lost writes": If
+        // there were two createMapOrAppendEntry() calls one might load the file, then the other, then
+        // one writes the new file, then the other. We can also limit serialization to
+        // operations on one and the same map file.
+        'Storage.write ' + mapHash,
+        (): Promise&lt;boolean> => serializedRemoveEntry(mapHash, toHash)
+    );
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
