@@ -26,7 +26,6 @@
     "flow-remove-types": "*",
     "jsdoc": "*",
     "jsdoc-babel": "*",
-    "jsdoc-strip-async-await": "*",
     "sinon": "*"
   }
 }
