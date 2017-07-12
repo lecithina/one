@@ -18,7 +18,7 @@
     <orderEntry type="library" name="mocha-DefinitelyTyped" level="application" />
     <orderEntry type="library" name="chai-DefinitelyTyped" level="application" />
     <orderEntry type="library" name="mocha" level="application" />
-    <orderEntry type="library" name="sinon-2.3.5" level="application" />
     <orderEntry type="library" name="sinon-DefinitelyTyped" level="application" />
+    <orderEntry type="library" name="sinon-2.3.6" level="application" />
   </component>
 </module>
