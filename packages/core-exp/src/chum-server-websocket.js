@@ -3,309 +3,159 @@
 
 /**
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @author Maximilian Wisgickl <wisgicklma@gmail.com>
+ * @license {@link http://creativecommons.org/licenses/by-nc-sa/2.5/}
+ * All content on this website (including text, images, source code and any other original
+ * works), unless otherwise noted, is licensed under a Creative Commons License.
  * @version 0.0.1
  */
-
-import type {SHA256Hash, LinkObj} from './object-recipes';
-//import type {VersionedObjectResult} from './storage';
-
-export type WSChumServer = {|
-    nrConnected: () => number,
-    onerror: null | (err: Error) => void,
-    close: () => void
-|};
-
-// See https://github.com/uWebSockets/bindings/blob/master/nodejs/src/uws.js#L397
-type VerifyClientInfo = {|
-    origin: string,
-    secure: boolean,
-    req: http$IncomingMessage
-|};
-
-const WebSocketServer = require('ws');
-
-const MessageBus = require('./message-bus.js').create('chum-server-websocket');
-const StorageBaseCommon = require('./storage-base-common.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const StorageRawFiles = require('./system/storage-raw-files.js');
-const StorageAccess = require('./storage-access.js');
-
-const CRYPTO_HASH_RE = StorageBaseCommon.CRYPTO_HASH_RE;
-
-// Store a pointer to the WebSocketServer instance - there can be only one
-let WssGlobal;
-
-/**
- * @param {string} receivedPersonHash
- * @param {string} receivedPassword
- * @returns {Promise.<string>} The returned promise never rejects,
- * instead it resolves with an appropriate HTTP error code.
+//region types
+/* The message types used to indicate the state of the chum exchange.
+ * all _REQ originate from a client and go to a server
+ * all _RES originate from a server and go to a client.
  */
-const loginFn = async function (
-    receivedPersonHash: ?SHA256Hash,
-    receivedPassword: ?string
-): Promise<string> {
-    if (receivedPersonHash && CRYPTO_HASH_RE.test(receivedPersonHash)) {
-        try {
-            const obj: OneObjectTypes = await StorageUnversionedObjects.getObjectAsObject(
-                receivedPersonHash
-            );
-            if (obj.type !== 'Person') {
-                return 'NOT FOUND';
-            }
-        } catch (err) {
-            if (err.name === 'FileNotFoundError') {
-                return 'NOT FOUND';
-            } else {
-                MessageBus.send('error', err);
-                return 'INTERNAL ERROR';
-            }
-        }
+const MESSAGE_TYPES = {
+    REGISTER: 'registerAtCommunicationServer', //OneCommunication server. the rest is for ONE
+    // instance interaction.
+    LOGIN_REQ: 'loginReq', //Checks if the com. partner is know and if the passwords match.
+    LOGIN_RES: 'loginRes', //returns ok or error as data. Error example: password doesn't match,
+    // person not found.
+    IDENTITY_REQ: 'identityReq', //send on loginRes person not found
+    IDENTITY_RES: 'identityRes', //ok if person could be added.
 
-        if (receivedPassword === 'FIXME') {
-            return 'LOGGED IN';
-        }
-    }
+    ACCESS_LIST_REQ: 'accessListReq', //get the root "access" objects
+    ACCESS_LIST_RES: 'accessListRes', //returns the root "access" objects
+    //the getObject is a recursive process because it gets objects with linked objects and will
+    // have to request new objects till it arrives at the leaf objects which don't contain any
+    // links anymore.
+    GET_OBJECT_REQ: 'getObjectReq', //get object witch hash, path (path needed for the server to
+    // check if the access is legit.
+    GET_OBJECT_RES: 'getObjectRes', //returns the object if hasAccess is true
 
-    return 'UNAUTHORIZED';
+    BINARY_START_STREAM_REQ: 'binaryStartStreamReq', //start a binary stream
+    BINARY_CHUNK_RES: 'binaryChunkRes', // contains a binary chunk. (think of QoS maybe give a
+    // receipt
+    // for chunk).
+    BINARY_STOP_STREAM_RES: 'binaryStopStreamRes', //message for client state change so it knows the
+    // there aren't any chunks coming any more. (THIS COULD BE AN ATTACK SURFACE MAYBE SOMEONE
+    // MANGES TO INPUT DATA WHILE THE CLIENT IS IN STREAM MODE.) OK CLIENT JUST NEEDS TO
+    // VALIDATE THE HASH AGAIN BEFORE IT DOES ANYTHING WITH THE OBJECT:
+    DONE_REQ: 'done', //found all objects connection can be closed.
+    ERROR: 'error' //if the message type is error the msg property contains a error message
 };
 
-/**
- * @param {SHA256Hash} personIdHash
- * @returns {Promise.<{status:number, body:(SHA256Hash[]|string)}>} The returned promise never
- * rejects, instead it resolves with an appropriate HTTP error code.
- */
-const listObjectsFn = async function (
-    personIdHash: SHA256Hash
-): Promise<SHA256Hash[] | string> {
-    let accessibleHashes: SHA256Hash[];
-
-    try {
-        accessibleHashes = await StorageAccess.findAccessibleObjHashes(personIdHash);
-    } catch (err) {
-        MessageBus.send('error', err);
-        return 'INTERNAL ERROR';
-    }
-
-    return accessibleHashes;
+module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
+const STATUS_CODES = {
+    OK: 'OK',
+    BAD_REQUEST: 'BAD_REQUEST',
+    UNAUTHORIZED: 'UNAUTHORIZED',
+    NOT_FOUND: 'NOT_FOUND',
+    INTERNAL_ERROR: 'INTERNAL_ERROR'
+};
+module.exports.STATUS_CODES = STATUS_CODES;
+export type WsMessage = {
+    type: string,
+    msg?: any
 };
 
+//endregion
+
+let ServerInstanceInformation = {};
+let wsConnection;
 /**
- * @param {SHA256Hash} personIdHash
- * @param {string} [path=''] One or more SHA-256 hashes separated by "-"
- * @returns {Promise.<{status:number, body:string}>} The returned promise never rejects, instead
- * it resolves with an appropriate HTTP error code.
+ * checks the supplied person, password against the saved person, password.
+ * @param wsMsg contains a msg property with a personHash, personPassword properties.
+ * @returns {Promise.<void>}
  */
-const getObjectFn = async function (
-    personIdHash: SHA256Hash,
-    path: string = ''
-): Promise<string | stream$Readable> {
-    // Either one hash or a number of hashes separated by "-", with the access-granting
-    // object (hash) in first position and the dependent/linked object or file (hash) linked
-    // from the first object in last position, which is the one we are going to return.
-    const parts: SHA256Hash[] = path.split('-');
-
-    if (!parts.every((part: string) => CRYPTO_HASH_RE.test(part))) {
-        return 'BAD REQUEST: Invalid hash(es)';
-    }
-
-    // The actual object the client wants.
-    const objHash: SHA256Hash = parts[parts.length - 1];
-
-    let hasAccess: boolean;
-
-    try {
-        hasAccess = await StorageAccess.hasPathAccess(personIdHash, parts);
-    } catch (err) {
-        // Note: I used to send back FileNotFoundError if that occurred, but it reveals
-        // information. A legitimate Chum client should only ask for hashes it received
-        // through "/listObjects".
-        MessageBus.send('error', err);
-        return 'INTERNAL ERROR';
-    }
-
-    if (hasAccess) {
-        let type: OneObjectTypeNames | 'BINARY';
-
-        try {
-            type = await StorageBaseCommon.getFileType(objHash);
-        } catch (err) {
-            if (err.name === 'FileNotFoundError') {
-                return 'NOT FOUND';
-            } else {
-                MessageBus.send('error', err);
-                return 'INTERNAL ERROR';
-            }
-        }
-
-        // No try/catch: If that file does not exist the getFileType() operation will
-        // already have failed.
-        const readableStream: stream$Readable = StorageRawFiles.getReadStream(objHash);
-
-        if (type !== 'BINARY') {
-            readableStream.setEncoding('utf8');
-        }
-
-        return readableStream;
-    }
-
-    return 'UNAUTHORIZED';
-};
-
-/**
- * @param {Object} request
- * @returns {Promise.<{status:number, body:string, transferList:(OneObjectType[]|undefined)}>} The
- * returned
- * promise never rejects, instead it resolves with an appropriate HTTP error code.
- */
-const closeFn = function (
-    request: http$IncomingMessage
-): Promise<string | Array<LinkObj>> {
-    //noinspection FunctionWithInconsistentReturnsJS
-    return new Promise(resolve => {
-        // Receiving POST data: UTF-8 string with JSON encoded array of Link objects.
-
-        // Maximum POST data size : 64 MB (arbitrary, but better than not having a limit)
-        const MAX_SIZE = 67108864;
-
-        let rawPostData: string = '';
-
-        // This ensures the chunks are UTF-8 strings (instead of Buffers).
-        request.setEncoding('utf8');
-
-        request.on('data', (chunk: string) => {
-            if (rawPostData.length + chunk.length > MAX_SIZE) {
-                MessageBus.send('alert', `More than ${MAX_SIZE} data in POST data`);
-                resolve(`BAD REQUEST: More than ${MAX_SIZE} data in POST data`);
-            } else {
-                rawPostData += chunk;
-            }
-        });
-
-        request.on('error', (err: Error) => {
-            MessageBus.send('alert', `Error while receiving POST data: ${
-                JSON.stringify(err, Reflect.ownKeys(err), 4)
-                }`);
-            resolve('BAD REQUEST: Error while receiving POST data');
-        });
-
-        request.on('end', () => {
-            let data: Array<LinkObj>;
-
-            try {
-                data = JSON.parse(rawPostData);
-                resolve(data);
-            } catch (err) {
-                MessageBus.send('alert', `Error JSON.parsing transfer list ${
-                    JSON.stringify(err, Reflect.ownKeys(err), 4)
-                    }`);
-                resolve('BAD REQUEST : Invalid JSON POST data');
-            }
-        });
-    });
-};
-
-const getMessageFn = (ws: WebSocket, state: Object) => (ev: MessageEvent): void => {
-    const message: mixed = ev.data;
-
-    if (state.loggedIn) {
-        // We expect either
-        // 1) a string with a command or a ONE object as a UTF-8 microdata string, or
-        // 2) an ArrayBuffer as part of a binary stream that we need to assemble
-
-    } else if (typeof message === 'string') {
-        // Expect login data
-        const loginResult = loginFn(message);
-    } else {
-        state.invalidRequestsCount += 1;
-        ws.send('INVALID');
-        if (state.invalidRequestsCount > 3) {
-            // Enough is enough
-            ws.close();
-        }
-    }
-};
-
-/**
- * The Chum server listens on the given port for connections from Chum clients. Upon connecting
- * the client should supply the ID (hash) and the password for the user it is connecting as. The
- * Chum server is going to locate all objects that that user (ID) has been granted access to,
- * send this list to the client and send those files that the client actually requests. Those
- * requests will also be for files accessible <i>indirectly</i> through the top-level objects to
- * which they have access because they reference them (this is recursive, several levels of
- * indirection are possible). The server checks the access rights before sending files to the
- * client.
- * @param {number} port The local port to listen on for connections from the client
- * @param {string} localInstanceName
- * @returns {WSChumServer}
- */
-module.exports.startChumServer = function (
-    port: number,
-    localInstanceName: string
-): WSChumServer {
-    // EventEmitter plus broadcast(), close(), clients
-    // noinspection JSUnusedGlobalSymbols
-    WssGlobal = new WebSocketServer.Server({
-        verifyClient: (info: VerifyClientInfo): boolean => {
-            //console.log('VERIFY', JSON.stringify(info.req.headers), info.req.method,
-            // info.req.url);
-            return true;
-        },
-        maxPayload: Infinity,
-        port
-    });
-
-    // Just some statistics, in case the GUI wants to show this value. TODO We might want to add
-    // WHO is actually connected. The user can then decide if they want to force-close a
-    // connection, or if they want to shutdown the server depending on who and/or how many still
-    // are connected.
-    let connectionCount = 0;
-
-    // noinspection JSUnusedGlobalSymbols
-    const apiObj: WSChumServer = {
-        nrConnected: () => connectionCount,
-        onerror: null,  // Placeholder: The caller can attach a callback
-        close: () => WssGlobal.close()
+const loginFn = async (wsMsg: WsMessage) => {
+    console.log('loginFn');
+    //ToDo load personObj from ONE store
+    //ToDo error distinction: not found, others
+    //ToDo check passwords if successful response with OK
+    const loginRes = {
+        type: MESSAGE_TYPES.LOGIN_RES,
+        msg: STATUS_CODES.OK
     };
-
-    WssGlobal.on('connection', (ws: WebSocket) => {
-        connectionCount += 1;
-
-        // A per-connection-global object that is available to all the connection's callbacks.
-        // Through this Map we can maintain server-side state between the various requests
-        // belonging to this connection. The equivalent for an HTTP webserver could be a storage
-        // storing server-side state data for each connection cookie.
-        // Also set an initial logged-in state.
-        const state = {
-            loggedIn: false
-        };
-
-        // WS: external, onmessage, onclose, onping, onpong, onopen, onerror,
-        // OPEN, CLOSED, readyState, ping(), terminate(), send(), close()
-        ws.onclose = () => {
-            MessageBus.send('log', `Connection ${connectionCount} closed`);
-            connectionCount -= 1;
-        };
-        ws.onmessage = getMessageFn(ws, state);
-        ws.onerror = (err: Event): void => {
-            ws.close();
-            MessageBus.send('error', err);
-            if (typeof apiObj.onerror === 'function') {
-                // Flow workaround
-                apiObj.onerror(((err: any): Error));
+    wsConnection.send(JSON.stringify(loginRes));
+};
+/**
+ * checks if the connected instance has access to stored ONE objects.
+ * @param wsMsg contains a msg property with a personHash, personPassword properties.
+ * @returns {Promise.<void>}
+ */
+const accessListFn = async (wsMsg: WsMessage) => {
+    console.log('accessListFn');
+    //ToDo need to save com partner somewhere
+    //ToDo get accessible hashes.
+    //ToDo to test the ONE tree structure i need an example object with reference to other objects.
+    const accessListRes = {
+        type: MESSAGE_TYPES.ACCESS_LIST_RES,
+        msg: ['4b3f27826781c7c9c53a08a667bbff71bb827459e49996475827a8d5b6e34ec9']
+    };
+    wsConnection.send(JSON.stringify(accessListRes));
+};
+/**
+ *
+ * @param wsMsg
+ * @returns {Promise.<void>}
+ */
+const getObjectFn = async (wsMsg: WsMessage) => {
+    console.log('getObjectFn');
+    //ToDo get object from One and send it. to send it as microdata is more efficient
+    //ToDo send and receive streams.
+    //ToDo should probably be implemented for multiple objects which makes the streaming a bit
+    //more challenging.
+    console.log(wsMsg);
+    const exampleOneMicrodata = 'blablalbalbalblablabla';
+    const getObjectRes = {
+        type: MESSAGE_TYPES.GET_OBJECT_RES,
+        msg: exampleOneMicrodata
+    };
+    wsConnection.send(JSON.stringify(getObjectRes));
+};
+/**
+ * gets webSocket messages and does the client part.
+ * always listens on messages at messages ending on REQ and always answers with messages ending
+ * on RES.
+ * @param data a webSocket message
+ * @returns {Promise.<void>}
+ */
+const ServerMessageProcessing = async data => {
+    try {
+        data = JSON.parse(data);
+        switch (data.type) {
+            case MESSAGE_TYPES.LOGIN_REQ: {
+                await loginFn(data);
+                break;
             }
-        };
-    });
-
-    WssGlobal.on('error', (err: Error) => {
-        MessageBus.send('error', err);
-        if (typeof apiObj.onerror === 'function') {
-            apiObj.onerror(err);
+            case MESSAGE_TYPES.ACCESS_LIST_REQ: {
+                accessListFn(data);
+                break;
+            }
+            case MESSAGE_TYPES.GET_OBJECT_REQ: {
+                getObjectFn(data);
+                break;
+            }
+            default: {
+                //console.log('Unknows message type');
+            }
         }
-    });
+    } catch (err) {
+        const errorMsg = {
+            type: MESSAGE_TYPES.ERROR,
+            msg: err
+        };
+        wsConnection.send(JSON.stringify(errorMsg));
+    }
+};
+module.exports.startChumServer = function (
+    ws: WebSocket,
+    instanceInformation: Object
+) {
+    ServerInstanceInformation = instanceInformation;
+    wsConnection = ws;
 
-    return apiObj;
+    //$FlowFixMe
+    wsConnection.onMessage(ServerMessageProcessing);
+    //wsConnection.on('message', ServerMessageProcessing);
 };

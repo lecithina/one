@@ -1,264 +1,210 @@
 // @flow
 'use strict';
-
 /**
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @author Maximilian Wisgickl <wisgicklma@gmail.com>
+ * @license {@link http://creativecommons.org/licenses/by-nc-sa/2.5/}
+ * All content on this website (including text, images, source code and any other original
+ * works), unless otherwise noted, is licensed under a Creative Commons License.
  * @version 0.0.1
  */
+//ONE types
+import type {SHA256Hash, LinkObj} from './object-recipes';
+import type {WriteStorageApiObj} from './storage';
+//Chum types
+import type {WsMessage} from './chum-server-websocket';
 
-import type {SHA256Hash, LinkObj, ChumObj} from './object-recipes';
-
-const WebSocket = require('ws');
-const MessageBus = require('./message-bus.js').create('app');
-const Instance = require('./instance.js');
-const Storage = require('./storage.js');
-const ModuleImporter = require('./module-importer.js');
-const StorageAccess = require('./storage-access.js');
-const StorageBaseCommon = require('./storage-base-common.js');
-const StorageRawFiles = require('./system/storage-raw-files.js');
-const CryptoHelpers = require('./system/crypto-helpers.js');
-
-const CRYPTO_HASH_RE = StorageBaseCommon.CRYPTO_HASH_RE;
-
-// Store a reference to the connection - ToDo there can be multiple
-let Connection;
-const msg1 = {
-    command: 'REQ_PARTNER_DATA'
-};
-const msg2 = {
-    command: 'IND_PARTNER_DATA',
-    instanceName: 'someName',
-    password: 'someSaltedAndHashedPasswort',
-    personHash: 'someHash'
-};
-const msg3 = {
-    command: 'CONF_PARTNER_DATA',
-    instanceName: 'myName',
-    password: 'mySaltedAndHashedPasswort',
-    personHash: 'myHash'
-};
-const iAm = {};
-let myChumObj = {}; //one per connection
-let myFriend = {}; //com partner
+const WebSocket = require('./system/websocket-adapter');
+const ChumServer = require('./chum-server-websocket');
+const MESSAGE_TYPES = require('./chum-server-websocket').MESSAGE_TYPES;
+const STATUS_CODES = require('./chum-server-websocket').STATUS_CODES;
+const instanceInformation = {};
+let wsConnection;
 /**
- * @param {SHA256Hash} personIdHash
- * @returns {Promise.<{status:number, body:(SHA256Hash[]|string)}>} The returned promise never
- * rejects, instead it resolves with an appropriate HTTP error code.
+ * if the login is successful the accessList will be requested
+ * @param wsMsg
+ * @returns {Promise.<void>}
  */
-const listObjectsFn = async function (
-    personIdHash: SHA256Hash
-): Promise<SHA256Hash[] | string> {
-    let accessibleHashes: SHA256Hash[];
+const loginResFn = async (wsMsg: WsMessage) => {
+    console.log('loginResFn');
+    if (wsMsg.msg === STATUS_CODES.OK) {
+        instanceInformation.loggedIn = true;
+        const reqAccessList = {
+            type: MESSAGE_TYPES.ACCESS_LIST_REQ
+        };
+        wsConnection.send(JSON.stringify(reqAccessList));
 
-    try {
-        accessibleHashes = await StorageAccess.findAccessibleObjHashes(personIdHash);
-    } catch (err) {
-        MessageBus.send('error', err);
-        return 'INTERNAL ERROR';
+    } else if (wsMsg.msg === STATUS_CODES.NOT_FOUND) {
+        //Todo identity exchange.
     }
-
-    return accessibleHashes;
 };
-
 /**
- * @param {SHA256Hash} personIdHash
- * @param {string} [path=''] One or more SHA-256 hashes separated by "-"
- * @returns {Promise.<{status:number, body:string}>} The returned promise never rejects, instead
- * it resolves with an appropriate HTTP error code.
+ * if the accessList isn't empty the received hash need to be checked or requested from the server.
+ * @param wsMsg
+ * @returns {Promise.<void>}
  */
-const getObjectFn = async function (
-    personIdHash: SHA256Hash,
-    path: string = ''
-): Promise<string | stream$Readable> {
-    // Either one hash or a number of hashes separated by "-", with the access-granting
-    // object (hash) in first position and the dependent/linked object or file (hash) linked
-    // from the first object in last position, which is the one we are going to return.
-    const parts: SHA256Hash[] = path.split('-');
-
-    if (!parts.every((part: string) => CRYPTO_HASH_RE.test(part))) {
-        return 'BAD REQUEST: Invalid hash(es)';
+const accessListResFn = async (wsMsg: WsMessage) => {
+    console.log('accessListResFn');
+    if (wsMsg.msg !== undefined) {
+        if (wsMsg.msg.length !== 0) {
+            wsMsg.msg.forEach((objHash: SHA256Hash) => {
+                //ToDo try to get obj from One store if not found request the object
+                //ToDo from communication partner.
+                const reqGetObj = {
+                    type: MESSAGE_TYPES.GET_OBJECT_REQ,
+                    msg: objHash
+                };
+                wsConnection.send(JSON.stringify(reqGetObj));
+            });
+        } else {
+            //no accessible objects.
+        }
     }
-
-    // The actual object the client wants.
-    const objHash: SHA256Hash = parts[parts.length - 1];
-
-    let hasAccess: boolean;
-
+};
+const getObjResFn = async (wsMsg: WsMessage) => {
+    console.log('getObjResFn');
+    //ToDo check validity of the object, save it?
+    //ToDo check for containing links
+    //ToDo if it contains reference objects request them  and build the access path.
+    //if there aren't any more objects to request say that you are done and create the link obj
+    // list.
+    const reqDone = {
+        type: MESSAGE_TYPES.DONE_REQ
+    };
+    wsConnection.send(JSON.stringify(reqDone));
+};
+/**
+ * gets webSocket messages and does the client part.
+ * @param data a webSocket message
+ * @returns {Promise.<void>}
+ */
+const ClientMessageProcessing = async (data: string) => {
     try {
-        hasAccess = await StorageAccess.hasPathAccess(personIdHash, parts);
-    } catch (err) {
-        // Note: I used to send back FileNotFoundError if that occurred, but it reveals
-        // information. A legitimate Chum client should only ask for hashes it received
-        // through "/listObjects".
-        MessageBus.send('error', err);
-        return 'INTERNAL ERROR';
-    }
+        const wsMsg: WsMessage = JSON.parse(data);
+        console.log(wsMsg.type);
 
-    if (hasAccess) {
-        let type: OneObjectTypeNames | 'BINARY';
+        switch (wsMsg.type) {
+            case MESSAGE_TYPES.LOGIN_RES: {
+                loginResFn(wsMsg);
+                break;
+            }
+            case MESSAGE_TYPES.ACCESS_LIST_REQ: {
+                /** if this instance initiated the connection and there was no partner to
+                 *  request a login to the communication would be one sided.
+                 *  when this instance receives a ACCES_LIST_REQ it can be sure that there is a
+                 *  partner and that he was successfully authenticated. therefore send your
+                 *  login request again.
+                 *  todo just process messages if the authentication was successful.
+                 */
+                if (!instanceInformation.loggedIn) {
+                    const loginMsg:WsMessage = {
+                        type: MESSAGE_TYPES.LOGIN_REQ,
+                        msg: {
+                            personHash: instanceInformation.personHash,
+                            personPassword: instanceInformation.ownerPassword
+                        }
+                    };
+                    wsConnection.send(JSON.stringify(loginMsg));
+                }
+                break;
+            }
+            case MESSAGE_TYPES.ACCESS_LIST_RES: {
+                accessListResFn(wsMsg);
+                break;
 
-        try {
-            type = await StorageBaseCommon.getFileType(objHash);
-        } catch (err) {
-            if (err.name === 'FileNotFoundError') {
-                return 'NOT FOUND';
-            } else {
-                MessageBus.send('error', err);
-                return 'INTERNAL ERROR';
+            }
+            case MESSAGE_TYPES.GET_OBJECT_RES: {
+                getObjResFn(wsMsg);
+                break;
+            }
+            default: {
+                //console.log('Unknows message type');
             }
         }
-
-        // No try/catch: If that file does not exist the getFileType() operation will
-        // already have failed.
-        const readableStream: stream$Readable = StorageRawFiles.getReadStream(objHash);
-
-        if (type !== 'BINARY') {
-            readableStream.setEncoding('utf8');
-        }
-
-        return readableStream;
-    }
-
-    return 'UNAUTHORIZED';
-};
-
-const onMessage = async data => {
-    //some times we get buffers support later.
-    if (typeof data === 'string'){
-        data = JSON.parse(data);
-    }
-
-    if (data.type === 'utf8') {
-        console.log('Received: \'' + data.utf8Data + '\'');
-    }
-    if (data.command === msg1.command) {
-        console.log('received command to send data');
-        const tmpMe = Object.assign({}, iAm);
-        console.log(tmpMe);
-        tmpMe.command = msg2.command;
-        Connection.send(JSON.stringify(tmpMe));
-    }
-    if (data.command === msg2.command) {
-        console.log('received partner data');
-
-        myFriend = data;
-        // now build chum object
-        const initialChumObj: ChumObj = {
-            type: 'Chum',
-            name: iAm.chumName,
-            instance: [
-                iAm.instanceName,
-                myFriend.instanceName
-            ],
-            person: [
-                iAm.personHash,
-                myFriend.personHash
-            ],
-            password: [
-                iAm.personPassword,
-                myFriend.personPassword
-            ],
-            host: [
-                '127.0.0.1',
-                '127.0.0.1'
-            ],
-            port: [
-                8080,
-                8080
-            ]
+    } catch (err) {
+        const errorMsg = {
+            type: MESSAGE_TYPES.ERROR,
+            msg: err
         };
-        try {
-            const chumObjResult = await Storage.createSingleObjectThroughPlan({module: 'lib/identity'},
-                initialChumObj);
-            Connection.send(JSON.stringify(chumObjResult.obj));
-        } catch (err) {
-            console.log("one error");
-            console.log("error");
-        };
-        /*
-        const syncResult: VersionedObjectResult<ChumObj> = (await Storage.createSingleObjectThroughPlan(
-            {module: '@module/chum-sync'},
-            chumObjResult.obj,
-            iAm.instanceName,
-            // Dummy: We want a new object being written each time because a Chum object has an
-            // implicit dependency on the time when it is run.
-            Date.now()
-        ): VersionedObjectCreateResult<ChumObj>);
-
-        MessageBus.send('log', `New Chum object result: ${JSON.stringify(syncResult, null, 4)}`);
-        */
-
-    }
-
-    if (data.type === 'Chum') {
-        console.log('got chum object');
-        data.person.forEach(personHash => {
-            if(personHash !== iAm.personHash){
-                listObjectsFn(personHash)
-                .then(accessibleHashes => {
-                    console.log(accessibleHashes);
-                }).catch(err => console.log(err));
-            }
-        });
+        wsConnection.send(JSON.stringify(errorMsg));
     }
 };
 
-
-/**
- * The Chum-server listens on the given port for connections from a Chum-client. Upon connecting
- * the client should supply the ID (hash) and the password for the user it is connecting as. The
- * Chum server is going to locate all objects that that user (ID) has been granted access to.
- * 1) Login to server
- * 2) Get list of accessible objects
- * 3) For each object
- *    - Check if it already exists, if not
- *    - Retrieve the object
- *    - Retrieve all objects pointed to or referenced by this object
- *
- * <b>Coding Style:</b>
- * This function provides a lexical per-function scope for an entire Chum client (vs. module
- * scope, or no scope and everything is given to individual functions as parameters). Also see
- * comment "GLOBAL VARIABLE ALERT" inside the function.
- * @param {string} host The remote server to connect to
- * @param {number} port The remote port to connect to on the server
- * @param {SHA256Hash} personHash
- * @param {string} personPassword
- * @param {string} remoteInstanceName
- * @returns {Promise.<LinkObj[]>}
- */
-module.exports.runChumClient = function (
-    chumName: string,
+module.exports.runChumClient = async function (
+    WriteStorageApiObj: WriteStorageApiObj,
     host: string,
-    instanceName: string,
+    port: number,
     ownerPersonHash: SHA256Hash,
     ownerPassword: string,
-    port: number
-) {
-    iAm.chumName = chumName;
-    iAm.instanceName = instanceName;
-    iAm.personHash = ownerPersonHash;
-    iAm.personPassword = ownerPassword;
-    console.log('I am' + JSON.stringify(iAm));
-
-    const ws = new WebSocket(`ws://localhost:8080/One`);
-
-    ws.on('open', function open() {
+    instanceName: string,
+    chumName: string
+): Promise<Array<LinkObj>> {
+    instanceInformation.chumName = chumName;
+    instanceInformation.instanceName = instanceName;
+    instanceInformation.personHash = ownerPersonHash;
+    instanceInformation.personPassword = ownerPassword;
+    instanceInformation.loggedIn = false;
+    console.log('I am' + JSON.stringify(instanceInformation));
+    WebSocket.create(host, port);
+    //const ws = new WebSocket(`ws://${host}:${port}/One`);
+    WebSocket.connected(() => {
         console.log('WebSocket Client Connected');
-        Connection = ws;
+        wsConnection = WebSocket;
 
         //register at communication server
-        ws.send(chumName + ';' + ownerPersonHash);
+        const registerMsg = {
+            data: {
+                chumName: chumName,
+                ownerPersonHash: ownerPersonHash
+            }
+        };
+        WebSocket.send(JSON.stringify(registerMsg));
 
-        //request partner data.
-        ws.send(JSON.stringify(msg1));
+        ChumServer.startChumServer(wsConnection, instanceInformation);
+
+        const loginMsg:WsMessage = {
+            type: MESSAGE_TYPES.LOGIN_REQ,
+            msg: {
+                personHash: ownerPersonHash,
+                personPassword: ownerPassword
+            }
+        };
+        wsConnection.send(JSON.stringify(loginMsg));
     });
 
-    ws.on('close', function close() {
+    /*ws.on('open', () => {
+        console.log('WebSocket Client Connected');
+        wsConnection = ws;
+
+        //register at communication server
+        const registerMsg = {
+            data: {
+                chumName: chumName,
+                ownerPersonHash: ownerPersonHash
+            }
+        };
+        wsConnection.send(JSON.stringify(registerMsg));
+
+        ChumServer.startChumServer(wsConnection, instanceInformation);
+
+        const loginMsg:WsMessage = {
+            type: MESSAGE_TYPES.LOGIN_REQ,
+            msg: {
+                personHash: ownerPersonHash,
+                personPassword: ownerPassword
+            }
+        };
+        wsConnection.send(JSON.stringify(loginMsg));
+    });
+    */
+    WebSocket.close(() => {
         console.log('disconnected');
     });
 
-    ws.on('message', onMessage);
+    WebSocket.onMessage(ClientMessageProcessing);
+    //ws.on('message', ClientMessageProcessing);
+
+    //i have to return a promise here but what?
+    //because the chum sync waits for the communication result.
+    return [];
 };
