@@ -94,12 +94,12 @@ The <a href="module-logger.html"><code>logger</code></a> module is an example fo
 
     
     <dt class="tag-copyright">Copyright:</dt>
-    <dd class="tag-copyright"><ul class="dummy"><li>Michael Hasenstein 2017</li></ul></dd>
+    <dd class="tag-copyright"><ul class="dummy"><li>REFINIO GmbH 2017</li></ul></dd>
     
 
     
     <dt class="tag-license">License:</dt>
-    <dd class="tag-license"><ul class="dummy"><li>MIT License</li></ul></dd>
+    <dd class="tag-license"><ul class="dummy"><li>CC-BY-NC-SA-2.5; portions MIT License</li></ul></dd>
     
 
     
@@ -117,6 +117,8 @@ The <a href="module-logger.html"><code>logger</code></a> module is an example fo
 
     
 </dl>
+
+
 
 
 
@@ -157,7 +159,327 @@ The <a href="module-logger.html"><code>logger</code></a> module is an example fo
 
     
 
+    
+    <h4 class="name" id=".create"><span class="type-signature">(static) </span>create<span class="signature">(moduleId)</span><span class="type-signature"> &rarr; {<a href="global.html#MessageBusObj">MessageBusObj</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Creates a MessageBus object associated with the given ID string.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>moduleId</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A string used to identify the source of any messages sent through
+the returned MessageBus object's methods.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line207">line 207</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>An API object that makes several functions available.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#MessageBusObj">MessageBusObj</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".createWithRunningId"><span class="type-signature">(static) </span>createWithRunningId<span class="signature">(moduleId)</span><span class="type-signature"> &rarr; {<a href="global.html#MessageBusObj">MessageBusObj</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Frontend to the <a href="module-message-bus.html#.create">create</a> function which adds a number to the
+given <code>moduleId</code> string that increases by one each time the same <code>moduleId</code> string is used.
+This function is for creating <a href="global.html#MessageBusObj">MessageBusObj</a> instances for modules that are not
+singletons. The created moduleId that can be used to subscribe to messages from this
+component will be of the form <code>${moduleId}-${number}</code>, for example, if <code>moduleId</code> is
+<code>myModule</code> the actual ID associated with the <a href="global.html#MessageBusObj">MessageBusObj</a> API object will be
+<code>myModule-3</code> if this method is called three times with this same <code>moduleId</code>.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>moduleId</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A string used to identify the source of any messages sent through
+the returned MessageBus object's methods. Internally a counter is appended.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line245">line 245</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#MessageBusObj">MessageBusObj</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="~on"><span class="type-signature">(inner) </span>on<span class="signature">(type, fn, &hellip;args<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
+    
 
     
 
@@ -396,12 +718,16 @@ fn(event, ...args)</p></td>
 
 
 
+
+
         
             
 
     
 
+    
     <h4 class="name" id="~once"><span class="type-signature">(inner) </span>once<span class="signature">(type, fn, &hellip;args<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
+    
 
     
 
@@ -634,12 +960,16 @@ fn(event, ...args)</p></td>
 
 
 
+
+
         
             
 
     
 
+    
     <h4 class="name" id="~remove"><span class="type-signature">(inner) </span>remove<span class="signature">(type, fn)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
+    
 
     
 
@@ -807,12 +1137,16 @@ fn(event, ...args)</p></td>
 
 
 
+
+
         
             
 
     
 
+    
     <h4 class="name" id="~send"><span class="type-signature">(inner) </span>send<span class="signature">(src, type, msg<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
+    
 
     
 
@@ -1040,314 +1374,6 @@ handlers to be called regardless of the source are next.</p>
 
 
 
-        
-            
-
-    
-
-    <h4 class="name" id=".create"><span class="type-signature">(static) </span>create<span class="signature">(moduleId)</span><span class="type-signature"> &rarr; {<a href="global.html#MessageBusObj">MessageBusObj</a>}</span></h4>
-
-    
-
-
-
-<div class="description">
-    <p>Creates a MessageBus object associated with the given ID string.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>moduleId</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A string used to identify the source of any messages sent through
-the returned MessageBus object's methods.</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line207">line 207</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-<div class="param-desc">
-    <p>An API object that makes several functions available.</p>
-</div>
-
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type"><a href="global.html#MessageBusObj">MessageBusObj</a></span>
-
-
-    </dd>
-</dl>
-
-    
-
-
-
-        
-            
-
-    
-
-    <h4 class="name" id=".createWithRunningId"><span class="type-signature">(static) </span>createWithRunningId<span class="signature">(moduleId)</span><span class="type-signature"> &rarr; {<a href="global.html#MessageBusObj">MessageBusObj</a>}</span></h4>
-
-    
-
-
-
-<div class="description">
-    <p>Frontend to the <a href="module-message-bus.html#.create">create</a> function which adds a number to the
-given <code>moduleId</code> string that increases by one each time the same <code>moduleId</code> string is used.
-This function is for creating <a href="global.html#MessageBusObj">MessageBusObj</a> instances for modules that are not
-singletons. The created moduleId that can be used to subscribe to messages from this
-component will be of the form <code>${moduleId}-${number}</code>, for example, if <code>moduleId</code> is
-<code>myModule</code> the actual ID associated with the <a href="global.html#MessageBusObj">MessageBusObj</a> API object will be
-<code>myModule-3</code> if this method is called three times with this same <code>moduleId</code>.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>moduleId</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A string used to identify the source of any messages sent through
-the returned MessageBus object's methods. Internally a counter is appended.</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line245">line 245</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type"><a href="global.html#MessageBusObj">MessageBusObj</a></span>
-
-
-    </dd>
-</dl>
-
-    
-
 
 
         
@@ -1366,13 +1392,13 @@ the returned MessageBus object's methods. Internally a counter is appended.</p><
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.1</a>
 </footer>
 
 <script> prettyPrint(); </script>

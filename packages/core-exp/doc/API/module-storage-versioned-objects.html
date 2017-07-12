@@ -52,18 +52,12 @@
     
 
     
-
-    
-        <h3 class="subsection-title">Methods</h3>
+        <h3 class="subsection-title">Members</h3>
 
         
             
+<h4 class="name" id=".storeVersionedObject"><span class="type-signature">(static) </span>storeVersionedObject<span class="type-signature"></span></h4>
 
-    
-
-    <h4 class="name" id=".storeVersionedObject"><span class="type-signature">(static) </span>storeVersionedObject<span class="signature">(obj, planHash, versionMapUpdatePolicy<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#VersionedObjectCreationResult">VersionedObjectCreationResult</a>>}</span></h4>
-
-    
 
 
 
@@ -88,153 +82,6 @@ END</p>
 <p><b>Note:</b> This function is &quot;serialized&quot; by its caller (Plan) createPlanResult.</p>
 </div>
 
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-        <th>Attributes</th>
-        
-
-        
-        <th>Default</th>
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>obj</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#OneVersionedObjectTypes">OneVersionedObjectTypes</a></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                </td>
-            
-
-            <td class="description last"><p>A versioned ONE object</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>planHash</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                </td>
-            
-
-            <td class="description last"><p>The hash of the Plan this object was created with. If a Plan
-fails we don't need the then non-existing PlanEnd object and the reverse map pointing to it
-to be able to tell the Plan and we can roll the failed Plan back.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>versionMapUpdatePolicy</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#VersionUpdatePolicyValues">VersionUpdatePolicyValues</a></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                    1
-                
-                </td>
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-    </tbody>
-</table>
 
 
 
@@ -270,7 +117,7 @@ to be able to tell the Plan and we can roll the failed Plan back.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line75">line 75</a>
+        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line77">line 77</a>
     </li></ul></dd>
     
 
@@ -286,49 +133,20 @@ to be able to tell the Plan and we can roll the failed Plan back.</p></td>
 
 
 
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
         
-<div class="param-desc">
-    <p>Resolves with the crypto hashes of the object
-    and of the accompanying (virtual) ID- and (real) Object object. The &quot;status&quot; is
-    CREATION_STATUS.NEW if this is the first version of this object, CREATION_STATUS.EXISTS if
-    there is a (any) previous version and it is exactly the same as the new one, and
-    CREATION_STATUS.APPENDED if a previous version exists and the new version is different from
-    all previous versions.</p>
-</div>
-
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type">Promise.&lt;<a href="global.html#VersionedObjectCreationResult">VersionedObjectCreationResult</a>></span>
-
-
-    </dd>
-</dl>
-
     
 
-
+    
+        <h3 class="subsection-title">Methods</h3>
 
         
             
 
     
 
+    
     <h4 class="name" id=".getObjectByIdHash"><span class="type-signature">(static) </span>getObjectByIdHash<span class="signature">(objId, type, index<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#VersionedObjectResult">VersionedObjectResult</a>>}</span></h4>
+    
 
     
 
@@ -504,7 +322,7 @@ recipes for a versioned object</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line202">line 202</a>
+        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line216">line 216</a>
     </li></ul></dd>
     
 
@@ -552,12 +370,16 @@ recipes for a versioned object</p></td>
 
 
 
+
+
         
             
 
     
 
+    
     <h4 class="name" id=".getObjectByIdObj"><span class="type-signature">(static) </span>getObjectByIdObj<span class="signature">(obj, index<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#VersionedObjectResult">VersionedObjectResult</a>>}</span></h4>
+    
 
     
 
@@ -704,7 +526,7 @@ needed because we can use the <code>type</code> property of the given object.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line225">line 225</a>
+        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line239">line 239</a>
     </li></ul></dd>
     
 
@@ -752,12 +574,16 @@ needed because we can use the <code>type</code> property of the given object.</p
 
 
 
+
+
         
             
 
     
 
+    
     <h4 class="name" id=".getVersionedObjectByHash"><span class="type-signature">(static) </span>getVersionedObjectByHash<span class="signature">(hash)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#OneVersionedObjectTypes">OneVersionedObjectTypes</a>>}</span></h4>
+    
 
     
 
@@ -861,7 +687,7 @@ VersionedObjectResult structure.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line265">line 265</a>
+        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line279">line 279</a>
     </li></ul></dd>
     
 
@@ -918,12 +744,16 @@ object does not exist or if it is not a versioned ONE object type.</p>
 
 
 
+
+
         
             
 
     
 
+    
     <h4 class="name" id=".listVersionsByIdHash"><span class="type-signature">(static) </span>listVersionsByIdHash<span class="signature">(idHash)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;<a href="global.html#ListVersionsResult">ListVersionsResult</a>>>}</span></h4>
+    
 
     
 
@@ -1030,7 +860,7 @@ position in the version map with 0 denoting the very first object version.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line284">line 284</a>
+        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line298">line 298</a>
     </li></ul></dd>
     
 
@@ -1080,12 +910,16 @@ index 0, 1,...) can be used to retrieve a specific version.</p>
 
 
 
+
+
         
             
 
     
 
+    
     <h4 class="name" id=".listVersionsByIdObj"><span class="type-signature">(static) </span>listVersionsByIdObj<span class="signature">(obj)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;<a href="global.html#ListVersionsResult">ListVersionsResult</a>>>}</span></h4>
+    
 
     
 
@@ -1189,7 +1023,7 @@ one will be created from it</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line307">line 307</a>
+        <a href="storage-versioned-objects.js.html">storage-versioned-objects.js</a>, <a href="storage-versioned-objects.js.html#line321">line 321</a>
     </li></ul></dd>
     
 
@@ -1245,6 +1079,8 @@ created them and the hash of the specific version of the object represented by t
 
 
 
+
+
         
     
 
@@ -1261,13 +1097,13 @@ created them and the hash of the specific version of the object represented by t
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.4.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.1</a>
 </footer>
 
 <script> prettyPrint(); </script>
