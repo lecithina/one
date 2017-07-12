@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 // @flow
 'use strict';
 
@@ -175,9 +176,8 @@ const onMessage = async data => {
                 initialChumObj);
             Connection.send(JSON.stringify(chumObjResult.obj));
         } catch (err) {
-            console.log("one error");
-            console.log("error");
-        };
+            console.log('one error');
+        }
         /*
         const syncResult: VersionedObjectResult<ChumObj> = (await Storage.createSingleObjectThroughPlan(
             {module: '@module/chum-sync'},

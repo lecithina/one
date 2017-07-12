@@ -22,7 +22,7 @@ const directory = process.argv[2];
 
 if (!directory) {
     console.log(
-        '\nUsage: ./tools/storage-statistics.js <path>\n' +
+        '\nUsage: ./tools/storage-statistics.js [path]\n' +
         '\nExample: ./tools/storage-statistics.js /C/ONE/\n'
     );
     process.exit(0);
