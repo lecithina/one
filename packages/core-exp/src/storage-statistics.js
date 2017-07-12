@@ -84,7 +84,7 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
 
     // Find all PlanEnd objects for the Plans. "settleParallel" is a MUST since missing PlanEnd
     // objects (causing rejected promises) is exactly what we are looking for.
-    const planEndObjects: (PlanEndObj | Error)[] = await PromiseHelpers.settleParallel(
+    const planEndObjects: Array<PlanEndObj | Error> = await PromiseHelpers.settleParallel(
         planHashes.map(
             (planHash: SHA256Hash) =>
                 // Not using StorageBase.exists(planHash) to additionally check the validity of

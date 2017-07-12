@@ -6,6 +6,7 @@
       <w>autotls</w>
       <w>crypto</w>
       <w>debounce</w>
+      <w>debuggability</w>
       <w>eexist</w>
       <w>enoent</w>
       <w>enumerability</w>
@@ -31,9 +32,13 @@
       <w>namespaced</w>
       <w>namespacing</w>
       <w>noselect</w>
+      <w>parsable</w>
+      <w>parseable</w>
       <w>promisified</w>
       <w>promisifier</w>
       <w>recursible</w>
+      <w>recursing</w>
+      <w>refinio</w>
       <w>reinman</w>
       <w>seqno</w>
       <w>sequentialization</w>
