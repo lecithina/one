@@ -1,11 +1,12 @@
 // @flow
+/* eslint-disable no-console */
 'use strict';
 /**
  * @module
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
- * @license {@link http://creativecommons.org/licenses/by-nc-sa/2.5/}
- * All content on this website (including text, images, source code and any other original
- * works), unless otherwise noted, is licensed under a Creative Commons License.
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
