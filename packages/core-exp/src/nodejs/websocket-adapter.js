@@ -12,7 +12,7 @@
 
 const WebSocket = require('ws');
 let ws;
-module.exports.create = function (host: string, port: number): Promise<WebSocket> {
+module.exports.create = function (host: string, port: number) {
     ws = new WebSocket(`ws://${host}:${port}/One`);
 };
 

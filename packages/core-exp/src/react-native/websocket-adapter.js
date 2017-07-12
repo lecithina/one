@@ -13,6 +13,7 @@
 let ws;
 module.exports.create = function (host: string, port: number): Promise<WebSocket> {
     ws = new WebSocket(`ws://${host}:${port}/One`);
+    return new Promise(ws);
 };
 
 module.exports.close = function (fn: Function): void {
