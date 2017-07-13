@@ -5,7 +5,7 @@
     <title>Browser Tests</title>
     <link href="https://cdn.rawgit.com/mochajs/mocha/v3.4.2/mocha.css" rel="stylesheet"/>
     <script src="https://cdn.rawgit.com/mochajs/mocha/v3.4.2/mocha.js"></script>
-    <script src="http://sinonjs.org/releases/sinon-2.3.6.js"></script>
+    <script src="http://sinonjs.org/releases/sinon-2.3.8.js"></script>
     <script src="../node_modules/systemjs/dist/system.js"></script>
     <style>
         #errors pre {
@@ -26,7 +26,6 @@
         ignoreLeaks: false
     });
 
-    // noinspection ES6ModulesDependencies
     SystemJS.config({
         baseURL: '..',
         map: {
