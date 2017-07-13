@@ -36,12 +36,9 @@ module.exports.load = function (
         case './module-importer.js': {
             return require('../module-importer.js');
         }
-        /*
-        * add when implementation is finished
-        case './chum-sync.js': {
-            return require('../chum-sync.js');
+        case './chum-sync-websocket.js': {
+            return require('../chum-sync-websocket.js');
         }
-        */
         default: {
             throw new Error(`Core module with name ${name} not in switch case statment.`);
         }
