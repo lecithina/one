@@ -34,7 +34,7 @@ const loginResFn = (wsMsg: WsMessage) => {
         const reqAccessList = {
             type: MESSAGE_TYPES.ACCESS_LIST_REQ
         };
-        wsConnection.send(JSON.stringify(reqAccessList));
+        wsConnection.sendMessage(JSON.stringify(reqAccessList));
 
     } else if (wsMsg.msg === STATUS_CODES.NOT_FOUND) {
         //Todo identity exchange.
@@ -58,7 +58,7 @@ const accessListResFn = (wsMsg: WsMessage) => {
                     type: MESSAGE_TYPES.GET_OBJECT_REQ,
                     msg: objHash
                 };
-                wsConnection.send(JSON.stringify(reqGetObj));
+                wsConnection.sendMessage(JSON.stringify(reqGetObj));
             });
         }
     }
@@ -73,7 +73,7 @@ const getObjResFn = (wsMsg: WsMessage) => {
     const reqDone = {
         type: MESSAGE_TYPES.DONE_REQ
     };
-    wsConnection.send(JSON.stringify(reqDone));
+    wsConnection.sendMessage(JSON.stringify(reqDone));
 };
 /**
  * gets webSocket messages and does the client part.
@@ -107,7 +107,7 @@ const ClientMessageProcessing = (data: string) => {
                             personPassword: instanceInformation.ownerPassword
                         }
                     };
-                    wsConnection.send(JSON.stringify(loginMsg));
+                    wsConnection.sendMessage(JSON.stringify(loginMsg));
                 }
                 break;
             }
@@ -130,7 +130,7 @@ const ClientMessageProcessing = (data: string) => {
             type: MESSAGE_TYPES.ERROR,
             msg: err
         };
-        wsConnection.send(JSON.stringify(errorMsg));
+        wsConnection.sendMessage(JSON.stringify(errorMsg));
     }
 };
 
@@ -149,9 +149,10 @@ module.exports.runChumClient = function (
     instanceInformation.personPassword = ownerPassword;
     instanceInformation.loggedIn = false;
     console.log('I am' + JSON.stringify(instanceInformation));
-    const ws = WebSocket.create(host, port);
-    //const ws = new WebSocket(`ws://${host}:${port}/One`);
-    WebSocket.connected(() => {
+
+    wsConnection = WebSocket.create(host, port);
+
+    wsConnection.connected(() => {
         console.log('WebSocket Client Connected');
 
         //register at communication server
@@ -162,33 +163,7 @@ module.exports.runChumClient = function (
             }
         };
 
-        ws.send(JSON.stringify(registerMsg));
-
-        ChumServer.startChumServer(ws, instanceInformation);
-
-        const loginMsg:WsMessage = {
-            type: MESSAGE_TYPES.LOGIN_REQ,
-            msg: {
-                personHash: ownerPersonHash,
-                personPassword: ownerPassword
-            }
-        };
-
-        ws.send(JSON.stringify(loginMsg));
-    });
-
-    /*ws.on('open', () => {
-        console.log('WebSocket Client Connected');
-        wsConnection = ws;
-
-        //register at communication server
-        const registerMsg = {
-            data: {
-                chumName: chumName,
-                ownerPersonHash: ownerPersonHash
-            }
-        };
-        wsConnection.send(JSON.stringify(registerMsg));
+        wsConnection.sendMessage(JSON.stringify(registerMsg));
 
         ChumServer.startChumServer(wsConnection, instanceInformation);
 
@@ -199,15 +174,15 @@ module.exports.runChumClient = function (
                 personPassword: ownerPassword
             }
         };
-        wsConnection.send(JSON.stringify(loginMsg));
+
+        wsConnection.sendMessage(JSON.stringify(loginMsg));
     });
-    */
-    WebSocket.close(() => {
+
+    wsConnection.close(() => {
         console.log('disconnected');
     });
 
-    WebSocket.onMessage(ClientMessageProcessing);
-    //ws.on('message', ClientMessageProcessing);
+    wsConnection.onMessage(ClientMessageProcessing);
 
     //i have to return a promise here but what?
     //because the chum sync waits for the communication result.
