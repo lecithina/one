@@ -10,10 +10,12 @@
  * @version 0.0.1
  */
 
+// TODO (by MHA): This means you can only have a single websocket for the entire application!
 let ws;
-module.exports.create = function (host: string, port: number): Promise<WebSocket> {
+
+module.exports.create = function (host: string, port: number): WebSocket {
     ws = new WebSocket(`ws://${host}:${port}/One`);
-    return new Promise(ws);
+    return ws;
 };
 
 module.exports.close = function (fn: Function): void {

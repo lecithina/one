@@ -11,8 +11,8 @@
  */
 
 
-module.exports.create = function (host: string, port: number): Promise<WebSocket> {
-    return Promise.reject(new Error('dummy'));
+module.exports.create = function (host: string, port: number): WebSocket {
+    throw new Error('dummy');
 };
 
 module.exports.close = function (fn: Function): void {

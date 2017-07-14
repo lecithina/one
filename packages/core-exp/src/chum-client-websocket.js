@@ -27,7 +27,7 @@ let wsConnection;
  * @param wsMsg
  * @returns {Promise.<void>}
  */
-const loginResFn = async (wsMsg: WsMessage) => {
+const loginResFn = (wsMsg: WsMessage) => {
     console.log('loginResFn');
     if (wsMsg.msg === STATUS_CODES.OK) {
         instanceInformation.loggedIn = true;
@@ -45,10 +45,12 @@ const loginResFn = async (wsMsg: WsMessage) => {
  * @param wsMsg
  * @returns {Promise.<void>}
  */
-const accessListResFn = async (wsMsg: WsMessage) => {
+const accessListResFn = (wsMsg: WsMessage) => {
     console.log('accessListResFn');
     if (wsMsg.msg !== undefined) {
-        if (wsMsg.msg.length !== 0) {
+        if (wsMsg.msg.length === 0) {
+            //no accessible objects.
+        } else {
             wsMsg.msg.forEach((objHash: SHA256Hash) => {
                 //ToDo try to get obj from One store if not found request the object
                 //ToDo from communication partner.
@@ -58,12 +60,10 @@ const accessListResFn = async (wsMsg: WsMessage) => {
                 };
                 wsConnection.send(JSON.stringify(reqGetObj));
             });
-        } else {
-            //no accessible objects.
         }
     }
 };
-const getObjResFn = async (wsMsg: WsMessage) => {
+const getObjResFn = (wsMsg: WsMessage) => {
     console.log('getObjResFn');
     //ToDo check validity of the object, save it?
     //ToDo check for containing links
@@ -80,20 +80,21 @@ const getObjResFn = async (wsMsg: WsMessage) => {
  * @param data a webSocket message
  * @returns {Promise.<void>}
  */
-const ClientMessageProcessing = async (data: string) => {
+const ClientMessageProcessing = (data: string) => {
     try {
         const wsMsg: WsMessage = JSON.parse(data);
         console.log(wsMsg.type);
 
         switch (wsMsg.type) {
             case MESSAGE_TYPES.LOGIN_RES: {
+                // TODO returns a promise!
                 loginResFn(wsMsg);
                 break;
             }
             case MESSAGE_TYPES.ACCESS_LIST_REQ: {
                 /** if this instance initiated the connection and there was no partner to
                  *  request a login to the communication would be one sided.
-                 *  when this instance receives a ACCES_LIST_REQ it can be sure that there is a
+                 *  when this instance receives a ACCESS_LIST_REQ it can be sure that there is a
                  *  partner and that he was successfully authenticated. therefore send your
                  *  login request again.
                  *  todo just process messages if the authentication was successful.
@@ -111,6 +112,7 @@ const ClientMessageProcessing = async (data: string) => {
                 break;
             }
             case MESSAGE_TYPES.ACCESS_LIST_RES: {
+                // TODO returns a promise!
                 accessListResFn(wsMsg);
                 break;
 
@@ -120,7 +122,7 @@ const ClientMessageProcessing = async (data: string) => {
                 break;
             }
             default: {
-                //console.log('Unknows message type');
+                //console.log('Unknown message type');
             }
         }
     } catch (err) {
@@ -132,7 +134,7 @@ const ClientMessageProcessing = async (data: string) => {
     }
 };
 
-module.exports.runChumClient = async function (
+module.exports.runChumClient = function (
     WriteStorageApiObj: WriteStorageApiObj,
     host: string,
     port: number,
@@ -147,11 +149,10 @@ module.exports.runChumClient = async function (
     instanceInformation.personPassword = ownerPassword;
     instanceInformation.loggedIn = false;
     console.log('I am' + JSON.stringify(instanceInformation));
-    WebSocket.create(host, port);
+    const ws = WebSocket.create(host, port);
     //const ws = new WebSocket(`ws://${host}:${port}/One`);
     WebSocket.connected(() => {
         console.log('WebSocket Client Connected');
-        wsConnection = WebSocket;
 
         //register at communication server
         const registerMsg = {
@@ -160,9 +161,10 @@ module.exports.runChumClient = async function (
                 ownerPersonHash: ownerPersonHash
             }
         };
-        WebSocket.send(JSON.stringify(registerMsg));
 
-        ChumServer.startChumServer(wsConnection, instanceInformation);
+        ws.send(JSON.stringify(registerMsg));
+
+        ChumServer.startChumServer(ws, instanceInformation);
 
         const loginMsg:WsMessage = {
             type: MESSAGE_TYPES.LOGIN_REQ,
@@ -171,7 +173,8 @@ module.exports.runChumClient = async function (
                 personPassword: ownerPassword
             }
         };
-        wsConnection.send(JSON.stringify(loginMsg));
+
+        ws.send(JSON.stringify(loginMsg));
     });
 
     /*ws.on('open', () => {
@@ -208,5 +211,5 @@ module.exports.runChumClient = async function (
 
     //i have to return a promise here but what?
     //because the chum sync waits for the communication result.
-    return [];
+    return Promise.resolve([]);
 };
