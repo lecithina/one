@@ -20,7 +20,7 @@
  */
 
 module.exports.create = function (host: string, port: number): Object {
-    //TODO do it properly and to be able to typ check and predefine the methods, it would have
+    //TODO do it properly to be able to typ check and predefine the methods, it would have
     // to be a class... i think
 
     // this are the additional functions for now the names for them are hard to choose because each

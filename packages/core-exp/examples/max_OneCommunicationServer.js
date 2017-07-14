@@ -36,7 +36,7 @@ const getReceivers = (sendertId        , groupName        )                => {
  */
 const getMessageFn = (ws           , state        ) => (ev              ) => {
     const message        = ev.data;
-
+    console.log(message);
     if (state.loggedIn) {
         const receivers = getReceivers(state.clientId, state.groupName);
         if (receivers.length === 0) {
@@ -61,7 +61,15 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
 
     } else if (typeof message === 'string') {
         //extract groupname and client id from login message
-        const msg = JSON.parse(message);
+        let msg;
+        try {
+            msg = JSON.parse(message);
+        } catch (err) {
+            console.log("expected JSON");
+            ws.send("expected JSON");
+            return;
+        }
+        //const msg = JSON.parse(message);
         console.log(msg);
         const groupName = msg.data.chumName;
         const clientId = msg.data.ownerPersonHash;
@@ -115,7 +123,7 @@ const removeReceiver = (memberId        , groupName        )       => {
         }
     }
 };
-const run = async function (host         = '192.168.0.101', port         = 8080) {
+const run = async function (host         = '192.168.2.128', port         = 8080) {
     const wss = new WebSocketServer({host: host, port: port});
 
     // Just some statistics, in case the GUI wants to show this value. TODO We might want to add
