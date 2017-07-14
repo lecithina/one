@@ -18,11 +18,11 @@ module.exports.create = function (host: string, port: number): Object {
         ws.onclose = fn;
     };
     ws.connected = function (fn: Function): void {
-        ws.onopen = fn;
+        ws.onopen = fn();
     };
 
     ws.onMessage = function (fn: Function): void {
-        ws.on('message', fn);
+        ws.onmessage = fn;
     };
     ws.error = function (fn: Function): void {
         ws.onerror = fn;

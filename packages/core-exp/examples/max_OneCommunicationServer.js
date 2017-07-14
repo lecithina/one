@@ -115,8 +115,9 @@ const removeReceiver = (memberId        , groupName        )       => {
         }
     }
 };
-const run = async function (host         = 'localhost', port         = 8080) {
+const run = async function (host         = '192.168.0.101', port         = 8080) {
     const wss = new WebSocketServer({host: host, port: port});
+
     // Just some statistics, in case the GUI wants to show this value. TODO We might want to add
     // WHO is actually connected. The user can then decide if they want to force-close a
     // connection, or if they want to shutdown the server depending on who and/or how many still
