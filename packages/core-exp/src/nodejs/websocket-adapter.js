@@ -12,13 +12,26 @@
 
 const WebSocket = require('ws');
 
-let ws;
-module.exports.create = function (host: string, port: number): WebSocket {
-    ws = new WebSocket(`ws://${host}:${port}/One`);
+module.exports.create = function (host: string, port: number): Object {
+    const ws = new WebSocket(`ws://${host}:${port}/One`);
+    ws.close = function (fn: Function): void {
+        ws.on('close', fn);
+    };
+    ws.connected = function (fn: Function): void {
+        ws.on('open', fn);
+    };
+
+    ws.onMessage = function (fn: Function): void {
+        ws.on('message', fn);
+    };
+
+    ws.sendMessage = function (data: string): void {
+        ws.send(data);
+    };
     return ws;
 };
 
-module.exports.close = function (fn: Function): void {
+/*module.exports.close = function (fn: Function): void {
     ws.on('close', fn);
 };
 
@@ -32,4 +45,4 @@ module.exports.onMessage = function (fn: Function): void {
 
 module.exports.send = function (data: string): void {
     ws.send(data);
-};
+};*/
