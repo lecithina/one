@@ -105,6 +105,7 @@ const appendEntry = async function (
     // Note: Duplicate keys (Plan hashes) are okay! Even duplicate key/value entries.
 
     switch (versionMapUpdatePolicy) {
+
         case VERSION_UPDATES.NONE_IF_LATEST:
             // Which Plan created it does not matter, we only make sure this object(-hash) is the
             // last entry ("current version" for versions in time, not space).
@@ -112,6 +113,7 @@ const appendEntry = async function (
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
             break;
+
         case VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN:
             // Check if this entire map entry Plan-hash plus object-hash already exists somewhere in
             // the map. The position does not matter, only that there is an entry about this PLan
@@ -120,12 +122,14 @@ const appendEntry = async function (
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
             break;
+
         case VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN:
             // Combination of the two options above
             if (microdata.includes(planHash) && microdata.endsWith(objectHash)) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
             break;
+
     }
 
     // We can ignore the result:

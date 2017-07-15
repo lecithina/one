@@ -113,6 +113,7 @@ module.exports.stringify = function stringify (obj: any): string {
             jsonStr = '"' + obj.toString().replace(/["\\]/g,
                     character => escapeCharacters[character]
                 ) + '"';
+
     }
 
     return jsonStr;

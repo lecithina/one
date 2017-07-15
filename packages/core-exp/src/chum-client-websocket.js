@@ -108,11 +108,13 @@ module.exports.runChumClient = function (
                 console.log(wsMsg.type);
 
                 switch (wsMsg.type) {
+
                     case MESSAGE_TYPES.LOGIN_RES: {
                         // TODO returns a promise!
                         loginResFn(wsMsg);
                         break;
                     }
+
                     case MESSAGE_TYPES.ACCESS_LIST_REQ: {
                         /* if this instance initiated the connection and there was no partner to
                          *  request a login to the communication would be one sided.
@@ -133,19 +135,19 @@ module.exports.runChumClient = function (
                         }
                         break;
                     }
+
                     case MESSAGE_TYPES.ACCESS_LIST_RES: {
                         // TODO returns a promise!
                         accessListResFn(wsMsg);
                         break;
 
                     }
+
                     case MESSAGE_TYPES.GET_OBJECT_RES: {
                         getObjResFn(wsMsg);
                         break;
                     }
-                    default: {
-                        // console.log('Unknown message type');
-                    }
+
                 }
             } else {
                 //
