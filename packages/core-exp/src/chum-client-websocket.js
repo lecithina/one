@@ -16,11 +16,10 @@
 import type {LinkObj, SHA256Hash} from './object-recipes';
 import type {WriteStorageApiObj} from './storage';
 // Chum types
-import type {WsMessage} from './chum-server-websocket';
+import type {WsMessage} from './chum-sync-websocket';
 
-const ChumServer = require('./chum-server-websocket.js');
-const MESSAGE_TYPES = require('./chum-server-websocket.js').MESSAGE_TYPES;
-const STATUS_CODES = require('./chum-server-websocket.js').STATUS_CODES;
+const MESSAGE_TYPES = require('./chum-base-websocket.js').MESSAGE_TYPES;
+const STATUS_CODES = require('./chum-base-websocket.js').STATUS_CODES;
 
 const instanceInformation = {};
 
@@ -101,11 +100,10 @@ module.exports.runChumClient = function (
 
     /**
      * gets webSocket messages and does the client part.
-     * @private
      * @param {MessageEvent} msg A webSocket message
      * @returns {Promise.<void>}
      */
-    const ClientMessageProcessing = (msg: MessageEvent) => {
+    module.exports.clientMessageProcessing = (msg: MessageEvent) => {
         try {
             if (typeof msg.data === 'string') {
                 const wsMsg: WsMessage = JSON.parse(msg.data);
@@ -163,38 +161,6 @@ module.exports.runChumClient = function (
             ws.send(JSON.stringify(errorMsg));
         }
     };
-
-    ws.onopen = (ev: Event) => {
-        console.log('WebSocket Client Connected');
-
-        // Register at communication server
-        const registerMsg = {
-            data: {
-                chumName: chumName,
-                ownerPersonHash: ownerPersonHash
-            }
-        };
-
-        ws.send(JSON.stringify(registerMsg));
-
-        ChumServer.startChumServer(ws, instanceInformation);
-
-        const loginMsg: WsMessage = {
-            type: MESSAGE_TYPES.LOGIN_REQ,
-            msg: {
-                personHash: ownerPersonHash,
-                personPassword: ownerPassword
-            }
-        };
-
-        ws.send(JSON.stringify(loginMsg));
-    };
-
-    ws.onclose = (ev: CloseEvent) => {
-        console.log('disconnected');
-    };
-
-    ws.onmessage = ClientMessageProcessing;
 
     // I have to return a promise here but what?
     // because the chum sync waits for the communication result.
