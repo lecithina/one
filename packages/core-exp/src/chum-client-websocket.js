@@ -1,6 +1,5 @@
 // @flow
 'use strict';
-
 /**
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
@@ -9,9 +8,7 @@
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
-
 /* eslint-disable no-console */
-
 // ONE types
 import type {LinkObj, SHA256Hash} from './object-recipes';
 import type {WriteStorageApiObj} from './storage';
@@ -21,8 +18,6 @@ import type {WsMessage} from './chum-sync-websocket';
 const MESSAGE_TYPES = require('./chum-base-websocket.js').MESSAGE_TYPES;
 const STATUS_CODES = require('./chum-base-websocket.js').STATUS_CODES;
 
-const instanceInformation = {};
-
 module.exports.runChumClient = function (
     WriteStorageApiObj: WriteStorageApiObj,
     ws: WebSocket,
@@ -31,11 +26,13 @@ module.exports.runChumClient = function (
     instanceName: string,
     chumName: string
 ): Promise<Array<LinkObj>> {
-    instanceInformation.chumName = chumName;
-    instanceInformation.instanceName = instanceName;
-    instanceInformation.personHash = ownerPersonHash;
-    instanceInformation.personPassword = ownerPassword;
-    instanceInformation.loggedIn = false;
+    const instanceInformation = {
+        chumName: chumName,
+        instanceName: instanceName,
+        personHash: ownerPersonHash,
+        personPassword: ownerPassword,
+        loggedIn: false
+    };
 
     console.log('I am' + JSON.stringify(instanceInformation));
 
@@ -129,7 +126,7 @@ module.exports.runChumClient = function (
                                 type: MESSAGE_TYPES.LOGIN_REQ,
                                 msg: {
                                     personHash: instanceInformation.personHash,
-                                    personPassword: instanceInformation.ownerPassword
+                                    personPassword: instanceInformation.personPassword
                                 }
                             };
                             ws.send(JSON.stringify(loginMsg));

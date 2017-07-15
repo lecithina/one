@@ -25,11 +25,7 @@ export type WsMessage = {
  * The message types used to indicate the state of the chum exchange.
  * all _REQ originate from a client and go to a server
  * all _RES originate from a server and go to a client.
- * @access package
- * @type {{REGISTER: string, LOGIN_REQ: string, LOGIN_RES: string, IDENTITY_REQ: string,
- * IDENTITY_RES: string, ACCESS_LIST_REQ: string, ACCESS_LIST_RES: string, GET_OBJECT_REQ: string,
- * GET_OBJECT_RES: string, BINARY_START_STREAM_REQ: string, BINARY_CHUNK_RES: string,
- * BINARY_STOP_STREAM_RES: string, DONE_REQ: string, ERROR: string}}
+ * @type {Object}
  */
 module.exports.MESSAGE_TYPES = {
     // OneCommunication server. The rest is for ONE instance interaction.
@@ -71,9 +67,7 @@ module.exports.MESSAGE_TYPES = {
 };
 
 /**
- * @access package
- * @type {{OK: string, BAD_REQUEST: string, UNAUTHORIZED: string, NOT_FOUND: string,
- * INTERNAL_ERROR: string}}
+ * @type {Object}
  */
 module.exports.STATUS_CODES = {
     OK: 'OK',

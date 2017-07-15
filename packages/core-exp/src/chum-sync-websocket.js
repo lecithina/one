@@ -96,6 +96,11 @@ exports.createObjects = async function (
         console.log('disconnected');
     };
 
+    // TODO (by MHA) suggestion: Use FSM (state machine) table and generic function using it to use
+    // 1) last state, 2) input (incoming message type) to determine the next state and call the
+    // corresponding function. Code is generic, the logic will be in the FSM table
+    // https://en.wikipedia.org/wiki/State_transition_table
+
     ws.onmessage = ChumClient.clientMessageProcessing;
 
 
