@@ -1,5 +1,4 @@
 // @flow
-/* eslint-disable no-console */
 'use strict';
 
 /**
@@ -9,6 +8,9 @@
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
+
+/* eslint-disable no-console */
+
 //region types
 /* The message types used to indicate the state of the chum exchange.
  * all _REQ originate from a client and go to a server
@@ -57,104 +59,111 @@ export type WsMessage = {
     type: string,
     msg?: any
 };
-
 //endregion
 
-let ServerInstanceInformation = {};
-let wsConnection;
-/**
- * checks the supplied person, password against the saved person, password.
- * @param wsMsg contains a msg property with a personHash, personPassword properties.
- * @returns {Promise.<void>}
- */
-const loginFn = async (wsMsg: WsMessage) => {
-    console.log('loginFn');
-    //ToDo load personObj from ONE store
-    //ToDo error distinction: not found, others
-    //ToDo check passwords if successful response with OK
-    const loginRes = {
-        type: MESSAGE_TYPES.LOGIN_RES,
-        msg: STATUS_CODES.OK
-    };
-    wsConnection.send(JSON.stringify(loginRes));
-};
-/**
- * checks if the connected instance has access to stored ONE objects.
- * @param wsMsg contains a msg property with a personHash, personPassword properties.
- * @returns {Promise.<void>}
- */
-const accessListFn = async (wsMsg: WsMessage) => {
-    console.log('accessListFn');
-    //ToDo need to save com partner somewhere
-    //ToDo get accessible hashes.
-    //ToDo to test the ONE tree structure i need an example object with reference to other objects.
-    const accessListRes = {
-        type: MESSAGE_TYPES.ACCESS_LIST_RES,
-        msg: ['4b3f27826781c7c9c53a08a667bbff71bb827459e49996475827a8d5b6e34ec9']
-    };
-    wsConnection.send(JSON.stringify(accessListRes));
-};
-/**
- *
- * @param wsMsg
- * @returns {Promise.<void>}
- */
-const getObjectFn = async (wsMsg: WsMessage) => {
-    console.log('getObjectFn');
-    //ToDo get object from One and send it. to send it as microdata is more efficient
-    //ToDo send and receive streams.
-    //ToDo should probably be implemented for multiple objects which makes the streaming a bit
-    //more challenging.
-    console.log(wsMsg);
-    const exampleOneMicrodata = 'blablalbalbalblablabla';
-    const getObjectRes = {
-        type: MESSAGE_TYPES.GET_OBJECT_RES,
-        msg: exampleOneMicrodata
-    };
-    wsConnection.send(JSON.stringify(getObjectRes));
-};
-/**
- * gets webSocket messages and does the client part.
- * always listens on messages at messages ending on REQ and always answers with messages ending
- * on RES.
- * @param data a webSocket message
- * @returns {Promise.<void>}
- */
-const ServerMessageProcessing = async data => {
-    try {
-        data = JSON.parse(data);
-        switch (data.type) {
-            case MESSAGE_TYPES.LOGIN_REQ: {
-                await loginFn(data);
-                break;
-            }
-            case MESSAGE_TYPES.ACCESS_LIST_REQ: {
-                accessListFn(data);
-                break;
-            }
-            case MESSAGE_TYPES.GET_OBJECT_REQ: {
-                getObjectFn(data);
-                break;
-            }
-            default: {
-                //console.log('Unknows message type');
-            }
-        }
-    } catch (err) {
-        const errorMsg = {
-            type: MESSAGE_TYPES.ERROR,
-            msg: err
-        };
-        wsConnection.send(JSON.stringify(errorMsg));
-    }
-};
 module.exports.startChumServer = function (
     ws: WebSocket,
     instanceInformation: Object
 ) {
-    ServerInstanceInformation = instanceInformation;
-    wsConnection = ws;
+    //let ServerInstanceInformation = {};
 
-    //$FlowFixMe
-    wsConnection.onMessage(ServerMessageProcessing);
+    /**
+     * checks the supplied person, password against the saved person, password.
+     * @private
+     * @param wsMsg contains a msg property with a personHash, personPassword properties.
+     * @returns {Promise.<void>}
+     */
+    const loginFn = async (wsMsg: WsMessage) => {
+        console.log('loginFn');
+        //ToDo load personObj from ONE store
+        //ToDo error distinction: not found, others
+        //ToDo check passwords if successful response with OK
+        const loginRes = {
+            type: MESSAGE_TYPES.LOGIN_RES,
+            msg: STATUS_CODES.OK
+        };
+        ws.send(JSON.stringify(loginRes));
+    };
+
+    /**
+     * checks if the connected instance has access to stored ONE objects.
+     * @private
+     * @param wsMsg contains a msg property with a personHash, personPassword properties.
+     * @returns {Promise.<void>}
+     */
+    const accessListFn = async (wsMsg: WsMessage) => {
+        console.log('accessListFn');
+        //ToDo need to save com partner somewhere
+        //ToDo get accessible hashes.
+        //ToDo to test the ONE tree structure i need an example object with reference to other
+        // objects.
+        const accessListRes = {
+            type: MESSAGE_TYPES.ACCESS_LIST_RES,
+            msg: ['4b3f27826781c7c9c53a08a667bbff71bb827459e49996475827a8d5b6e34ec9']
+        };
+        ws.send(JSON.stringify(accessListRes));
+    };
+
+    /**
+     * @private
+     * @param wsMsg
+     * @returns {Promise.<void>}
+     */
+    const getObjectFn = async (wsMsg: WsMessage) => {
+        console.log('getObjectFn');
+        //ToDo get object from One and send it. to send it as microdata is more efficient
+        //ToDo send and receive streams.
+        //ToDo should probably be implemented for multiple objects which makes the streaming a bit
+        //more challenging.
+        console.log(wsMsg);
+        const exampleOneMicrodata = 'blablalbalbalblablabla';
+        const getObjectRes = {
+            type: MESSAGE_TYPES.GET_OBJECT_RES,
+            msg: exampleOneMicrodata
+        };
+        ws.send(JSON.stringify(getObjectRes));
+    };
+
+    /**
+     * gets webSocket messages and does the client part.
+     * always listens on messages at messages ending on REQ and always answers with messages ending
+     * on RES.
+     * @private
+     * @param {MessageEvent} msg A webSocket message
+     * @returns {Promise.<void>}
+     */
+    const ServerMessageProcessing = async (msg: MessageEvent) => {
+        try {
+            if (typeof msg.data === 'string') {
+                const data = JSON.parse(msg.data);
+                switch (data.type) {
+                    case MESSAGE_TYPES.LOGIN_REQ: {
+                        await loginFn(data);
+                        break;
+                    }
+                    case MESSAGE_TYPES.ACCESS_LIST_REQ: {
+                        accessListFn(data);
+                        break;
+                    }
+                    case MESSAGE_TYPES.GET_OBJECT_REQ: {
+                        getObjectFn(data);
+                        break;
+                    }
+                    default: {
+                        //console.log('Unknows message type');
+                    }
+                }
+            }
+        } catch (err) {
+            const errorMsg = {
+                type: MESSAGE_TYPES.ERROR,
+                msg: err
+            };
+            ws.send(JSON.stringify(errorMsg));
+        }
+    };
+
+    //ServerInstanceInformation = instanceInformation;
+
+    ws.onmessage = ServerMessageProcessing;
 };
