@@ -1,0 +1,18 @@
+<application>
+  <component name="ExternalResourceManagerImpl">
+    <ignored-resource url="http://gecko.io/Instance" />
+    <ignored-resource url="http://gecko.io/KeyArrayMap" />
+    <ignored-resource url="http://gecko.io/KeyArrayMapItem" />
+    <ignored-resource url="http://gecko.io/KeyValueMap" />
+    <ignored-resource url="http://gecko.io/KeyValueMapItem" />
+    <ignored-resource url="http://gecko.io/MyType" />
+    <ignored-resource url="http://gecko.io/Person" />
+    <ignored-resource url="http://gecko.io/Plan" />
+    <ignored-resource url="http://gecko.io/PlanEnd" />
+    <ignored-resource url="http://gecko.io/PlanReturn" />
+    <ignored-resource url="http://gecko.io/Reference" />
+    <ignored-resource url="http://gecko.io/ReverseMap" />
+    <ignored-resource url="http://gecko.io/VersionMap" />
+    <ignored-resource url="http://gecko.io/VersionedCreationResult" />
+  </component>
+</application>
