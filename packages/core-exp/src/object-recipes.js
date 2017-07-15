@@ -2590,6 +2590,7 @@ module.exports.getKnownTypes = function (): Array<OneObjectTypeNames> {
 
 
 /**
+ * TODO What about recursion (included types)
  * Get an array with all types whose rules allow Reference objects to the given type. References
  * can only be made from versioned to other versioned objects because only those objects have
  * ReverseMaps (i.e. they can be referenced) and only for those objects ReverseMaps are created and
@@ -2612,7 +2613,6 @@ module.exports.getTypesReferencingType = function (
 
     for (const [name, recipe] of RECIPES.entries()) {
         if (
-            isVersionedObjectType(name) &&
             recipe.rule.some((rule: RecipeRuleObj) => {
                 // Flow needs this because it is afraid the "has" function could mutate "rule" /s
                 const includedType = rule.includedType;
