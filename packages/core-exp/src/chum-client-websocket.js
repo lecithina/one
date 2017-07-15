@@ -34,7 +34,7 @@ const loginResFn = (wsMsg: WsMessage) => {
         const reqAccessList = {
             type: MESSAGE_TYPES.ACCESS_LIST_REQ
         };
-        wsConnection.sendMessage(JSON.stringify(reqAccessList));
+        wsConnection.send(JSON.stringify(reqAccessList));
 
     } else if (wsMsg.msg === STATUS_CODES.NOT_FOUND) {
         //Todo identity exchange.
@@ -58,7 +58,7 @@ const accessListResFn = (wsMsg: WsMessage) => {
                     type: MESSAGE_TYPES.GET_OBJECT_REQ,
                     msg: objHash
                 };
-                wsConnection.sendMessage(JSON.stringify(reqGetObj));
+                wsConnection.send(JSON.stringify(reqGetObj));
             });
         }
     }
@@ -73,7 +73,7 @@ const getObjResFn = (wsMsg: WsMessage) => {
     const reqDone = {
         type: MESSAGE_TYPES.DONE_REQ
     };
-    wsConnection.sendMessage(JSON.stringify(reqDone));
+    wsConnection.send(JSON.stringify(reqDone));
 };
 /**
  * gets webSocket messages and does the client part.
@@ -107,7 +107,7 @@ const ClientMessageProcessing = (data: string) => {
                             personPassword: instanceInformation.ownerPassword
                         }
                     };
-                    wsConnection.sendMessage(JSON.stringify(loginMsg));
+                    wsConnection.send(JSON.stringify(loginMsg));
                 }
                 break;
             }
@@ -130,7 +130,7 @@ const ClientMessageProcessing = (data: string) => {
             type: MESSAGE_TYPES.ERROR,
             msg: err
         };
-        wsConnection.sendMessage(JSON.stringify(errorMsg));
+        wsConnection.send(JSON.stringify(errorMsg));
     }
 };
 
@@ -152,7 +152,7 @@ module.exports.runChumClient = function (
 
     wsConnection = WebSocket.create(host, port);
 
-    wsConnection.connected(() => {
+    wsConnection.onopen(() => {
         console.log('WebSocket Client Connected');
 
         //register at communication server
@@ -163,7 +163,7 @@ module.exports.runChumClient = function (
             }
         };
 
-        wsConnection.sendMessage(JSON.stringify(registerMsg));
+        wsConnection.send(JSON.stringify(registerMsg));
 
         ChumServer.startChumServer(wsConnection, instanceInformation);
 
@@ -175,7 +175,7 @@ module.exports.runChumClient = function (
             }
         };
 
-        wsConnection.sendMessage(JSON.stringify(loginMsg));
+        wsConnection.send(JSON.stringify(loginMsg));
     });
 
     wsConnection.close(() => {

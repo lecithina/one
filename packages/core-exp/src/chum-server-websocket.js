@@ -76,7 +76,7 @@ const loginFn = async (wsMsg: WsMessage) => {
         type: MESSAGE_TYPES.LOGIN_RES,
         msg: STATUS_CODES.OK
     };
-    wsConnection.sendMessage(JSON.stringify(loginRes));
+    wsConnection.send(JSON.stringify(loginRes));
 };
 /**
  * checks if the connected instance has access to stored ONE objects.
@@ -92,7 +92,7 @@ const accessListFn = async (wsMsg: WsMessage) => {
         type: MESSAGE_TYPES.ACCESS_LIST_RES,
         msg: ['4b3f27826781c7c9c53a08a667bbff71bb827459e49996475827a8d5b6e34ec9']
     };
-    wsConnection.sendMessage(JSON.stringify(accessListRes));
+    wsConnection.send(JSON.stringify(accessListRes));
 };
 /**
  *
@@ -111,7 +111,7 @@ const getObjectFn = async (wsMsg: WsMessage) => {
         type: MESSAGE_TYPES.GET_OBJECT_RES,
         msg: exampleOneMicrodata
     };
-    wsConnection.sendMessage(JSON.stringify(getObjectRes));
+    wsConnection.send(JSON.stringify(getObjectRes));
 };
 /**
  * gets webSocket messages and does the client part.
@@ -145,7 +145,7 @@ const ServerMessageProcessing = async data => {
             type: MESSAGE_TYPES.ERROR,
             msg: err
         };
-        wsConnection.sendMessage(JSON.stringify(errorMsg));
+        wsConnection.send(JSON.stringify(errorMsg));
     }
 };
 module.exports.startChumServer = function (

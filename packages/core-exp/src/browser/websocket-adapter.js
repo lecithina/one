@@ -8,25 +8,27 @@
  * @version 0.0.1
  */
 
-const WebSocket = require('ws');
-
 module.exports.create = function (host: string, port: number): Object {
     const ws = new WebSocket(`ws://${host}:${port}/One`);
 
     return {
-        close: function (fn: Function): void {
-            ws.on('close', fn);
+        onclose: function (fn: Function): void {
+            ws.onclose = fn;
         },
 
-        connected: function (fn: Function): void {
-            ws.on('open', fn);
+        onopen: function (fn: Function): void {
+            ws.onopen = fn;
         },
 
         onMessage: function (fn: Function): void {
-            ws.on('message', fn);
+            ws.onmessage = fn;
         },
 
-        sendMessage: function (data: string): void {
+        onerror: function (fn: Function): void {
+            ws.onerror = fn;
+        },
+
+        send: function (data: string): void {
             ws.send(data);
         }
     };

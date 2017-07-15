@@ -14,11 +14,11 @@ module.exports.create = function (host: string, port: number): Object {
     const ws = new WebSocket(`ws://${host}:${port}/One`);
 
     return {
-        close: function (fn: Function): void {
+        onclose: function (fn: Function): void {
             ws.on('close', fn);
         },
 
-        connected: function (fn: Function): void {
+        onopen: function (fn: Function): void {
             ws.on('open', fn);
         },
 
@@ -26,7 +26,11 @@ module.exports.create = function (host: string, port: number): Object {
             ws.on('message', fn);
         },
 
-        sendMessage: function (data: string): void {
+        onerror: function (fn: Function): void {
+            ws.onerror = fn;
+        },
+
+        send: function (data: string): void {
             ws.send(data);
         }
     };
