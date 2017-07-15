@@ -107,7 +107,6 @@
     <inspection_tool class="DynamicallyGeneratedCodeJS" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="One Source and Tests" level="WARNING" enabled="true" />
     </inspection_tool>
-    <inspection_tool class="ES6MissingAwait" enabled="true" level="WARNING" enabled_by_default="true" />
     <inspection_tool class="ES6Validation" enabled="true" level="ERROR" enabled_by_default="false">
       <scope name="One Source and Tests" level="ERROR" enabled="true" />
     </inspection_tool>

@@ -53,7 +53,6 @@ const deleteFile = async (dir, file) => {
     const stats = await lstat(filePath);
 
     if (stats.isDirectory()) {
-        // noinspection ES6MissingAwait -- WS bug https://youtrack.jetbrains.com/issue/WEB-27555
         return deleteDirectory(filePath);
     } else {
         return unlink(filePath);
