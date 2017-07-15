@@ -72,7 +72,7 @@ module.exports.clone = function <O> (objectToBeCloned: O): O {
             case Array:
                 objectClone = new Constructor(obj.length);
                 break;
-            //case RegExp:
+            // case RegExp:
             //    objectClone = new Constructor(objectToBeCloned);
             //    break;
             case Date:

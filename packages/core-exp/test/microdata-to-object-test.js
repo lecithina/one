@@ -238,19 +238,19 @@ describe('Microdata to Object conversion tests', () => {
         const host = 'imap.gmail.com';
         const user = 'foo.bar@gmail.com';
 
-        const /**SHA256Hash*/ imapAcctIdHash = ObjectHelpers.calculateIdHashOfObj({
+        const imapAcctIdHash = ObjectHelpers.calculateIdHashOfObj({
             type: 'ImapAccount',
             host,
             user
         });
 
-        const /**SHA256Hash*/ inboxIdHash = ObjectHelpers.calculateIdHashOfObj({
+        const inboxIdHash = ObjectHelpers.calculateIdHashOfObj({
             type: 'Mailbox',
             account: imapAcctIdHash,
             name: 'INBOX'
         });
 
-        const /**SHA256Hash*/ sentIdHash = ObjectHelpers.calculateIdHashOfObj({
+        const sentIdHash = ObjectHelpers.calculateIdHashOfObj({
             type: 'Mailbox',
             account: imapAcctIdHash,
             name: 'Sent'

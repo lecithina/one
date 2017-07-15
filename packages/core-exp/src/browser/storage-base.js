@@ -110,7 +110,7 @@ module.exports.init = function (name: string = 'OneDB'): Promise<void> {
 
             // Now store is available to be populated
             // Unused because the onsuccess handler is automatically called.
-            //request.transaction.oncomplete = event => {};
+            // request.transaction.oncomplete = event => {};
 
             if (!db.objectStoreNames.contains(dbNameGlobal)) {
                 // We don't have keys (or structured data), nor indexes, so we do not need the
@@ -254,7 +254,7 @@ module.exports.writeUTF8TextFile = function (
         };
 
         // Unused, because the write is not final yet, only when the transaction is complete.
-        //request.onsuccess = () => {};
+        // request.onsuccess = () => {};
     });
 };
 

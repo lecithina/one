@@ -12,22 +12,21 @@
 
 /* eslint-disable no-console */
 
-//ONE types
+// ONE types
 import type {LinkObj, SHA256Hash} from './object-recipes';
 import type {WriteStorageApiObj} from './storage';
-//Chum types
+// Chum types
 import type {WsMessage} from './chum-server-websocket';
 
-const WebSocket = require('./system/websocket');
-const ChumServer = require('./chum-server-websocket');
-const MESSAGE_TYPES = require('./chum-server-websocket').MESSAGE_TYPES;
-const STATUS_CODES = require('./chum-server-websocket').STATUS_CODES;
+const ChumServer = require('./chum-server-websocket.js');
+const MESSAGE_TYPES = require('./chum-server-websocket.js').MESSAGE_TYPES;
+const STATUS_CODES = require('./chum-server-websocket.js').STATUS_CODES;
+
 const instanceInformation = {};
 
 module.exports.runChumClient = function (
     WriteStorageApiObj: WriteStorageApiObj,
-    host: string,
-    port: number,
+    ws: WebSocket,
     ownerPersonHash: SHA256Hash,
     ownerPassword: string,
     instanceName: string,
@@ -40,8 +39,6 @@ module.exports.runChumClient = function (
     instanceInformation.loggedIn = false;
 
     console.log('I am' + JSON.stringify(instanceInformation));
-
-    const ws = WebSocket.create(`ws://${host}:${port}/One`);
 
     /**
      * if the login is successful the accessList will be requested
@@ -59,7 +56,7 @@ module.exports.runChumClient = function (
             ws.send(JSON.stringify(reqAccessList));
 
         } else if (wsMsg.msg === STATUS_CODES.NOT_FOUND) {
-            //Todo identity exchange.
+            // TODO identity exchange
         }
     };
 
@@ -74,11 +71,11 @@ module.exports.runChumClient = function (
         console.log('accessListResFn');
         if (wsMsg.msg !== undefined) {
             if (wsMsg.msg.length === 0) {
-                //no accessible objects.
+                // No accessible objects
             } else {
                 wsMsg.msg.forEach((objHash: SHA256Hash) => {
-                    //ToDo try to get obj from One store if not found request the object
-                    //ToDo from communication partner.
+                    // TODO try to get obj from One store if not found request the object
+                    // TODO from communication partner.
                     const reqGetObj = {
                         type: MESSAGE_TYPES.GET_OBJECT_REQ,
                         msg: objHash
@@ -91,10 +88,10 @@ module.exports.runChumClient = function (
 
     const getObjResFn = (wsMsg: WsMessage) => {
         console.log('getObjResFn');
-        //ToDo check validity of the object, save it?
-        //ToDo check for containing links
-        //ToDo if it contains reference objects request them  and build the access path.
-        //if there aren't any more objects to request say that you are done and create the link obj
+        // TODO check validity of the object, save it?
+        // TODO check for containing links
+        // TODO if it contains reference objects request them  and build the access path.
+        // If there aren't any more objects to request say that you are done and create the link obj
         // list.
         const reqDone = {
             type: MESSAGE_TYPES.DONE_REQ
@@ -152,7 +149,7 @@ module.exports.runChumClient = function (
                         break;
                     }
                     default: {
-                        //console.log('Unknown message type');
+                        // console.log('Unknown message type');
                     }
                 }
             } else {
@@ -170,7 +167,7 @@ module.exports.runChumClient = function (
     ws.onopen = (ev: Event) => {
         console.log('WebSocket Client Connected');
 
-        //register at communication server
+        // Register at communication server
         const registerMsg = {
             data: {
                 chumName: chumName,
@@ -199,7 +196,7 @@ module.exports.runChumClient = function (
 
     ws.onmessage = ClientMessageProcessing;
 
-    //i have to return a promise here but what?
-    //because the chum sync waits for the communication result.
+    // I have to return a promise here but what?
+    // because the chum sync waits for the communication result.
     return Promise.resolve([]);
 };

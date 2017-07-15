@@ -17,33 +17,42 @@
  * all _RES originate from a server and go to a client.
  */
 const MESSAGE_TYPES = {
-    REGISTER: 'registerAtCommunicationServer', //OneCommunication server. the rest is for ONE
-    // instance interaction.
-    LOGIN_REQ: 'loginReq', //Checks if the com. partner is know and if the passwords match.
-    LOGIN_RES: 'loginRes', //returns ok or error as data. Error example: password doesn't match,
-    // person not found.
-    IDENTITY_REQ: 'identityReq', //send on loginRes person not found
-    IDENTITY_RES: 'identityRes', //ok if person could be added.
+    // OneCommunication server. The rest is for ONE instance interaction.
+    REGISTER: 'registerAtCommunicationServer',
+    // Checks if the com. partner is know and if the passwords match
+    LOGIN_REQ: 'loginReq',
+    // Returns ok or error as data. Error example: password doesn't match, person not found.
+    LOGIN_RES: 'loginRes',
+    // Send on loginRes person not found
+    IDENTITY_REQ: 'identityReq',
+    // Ok if person could be added.
+    IDENTITY_RES: 'identityRes',
 
-    ACCESS_LIST_REQ: 'accessListReq', //get the root "access" objects
-    ACCESS_LIST_RES: 'accessListRes', //returns the root "access" objects
-    //the getObject is a recursive process because it gets objects with linked objects and will
+    // Get the root "access" objects
+    ACCESS_LIST_REQ: 'accessListReq',
+    // Returns the root "access" objects
+    // the getObject is a recursive process because it gets objects with linked objects and will
     // have to request new objects till it arrives at the leaf objects which don't contain any
     // links anymore.
-    GET_OBJECT_REQ: 'getObjectReq', //get object witch hash, path (path needed for the server to
-    // check if the access is legit.
-    GET_OBJECT_RES: 'getObjectRes', //returns the object if hasAccess is true
+    ACCESS_LIST_RES: 'accessListRes',
+    // Get object witch hash, path (path needed for the server to check if the access is legit.
+    GET_OBJECT_REQ: 'getObjectReq',
+    // Returns the object if hasAccess is true
+    GET_OBJECT_RES: 'getObjectRes',
 
-    BINARY_START_STREAM_REQ: 'binaryStartStreamReq', //start a binary stream
-    BINARY_CHUNK_RES: 'binaryChunkRes', // contains a binary chunk. (think of QoS maybe give a
-    // receipt
-    // for chunk).
-    BINARY_STOP_STREAM_RES: 'binaryStopStreamRes', //message for client state change so it knows the
-    // there aren't any chunks coming any more. (THIS COULD BE AN ATTACK SURFACE MAYBE SOMEONE
-    // MANGES TO INPUT DATA WHILE THE CLIENT IS IN STREAM MODE.) OK CLIENT JUST NEEDS TO
-    // VALIDATE THE HASH AGAIN BEFORE IT DOES ANYTHING WITH THE OBJECT:
-    DONE_REQ: 'done', //found all objects connection can be closed.
-    ERROR: 'error' //if the message type is error the msg property contains a error message
+    // Start a binary stream
+    BINARY_START_STREAM_REQ: 'binaryStartStreamReq',
+    // Contains a binary chunk. (think of QoS maybe give a receipt for chunk).
+    BINARY_CHUNK_RES: 'binaryChunkRes',
+    // Message for client state change so it knows the there aren't any chunks coming any more.
+    // (THIS COULD BE AN ATTACK SURFACE MAYBE SOMEONE MANGES TO INPUT DATA WHILE THE CLIENT IS
+    // IN STREAM MODE.) OK CLIENT JUST NEEDS TO VALIDATE THE HASH AGAIN BEFORE IT DOES ANYTHING
+    // WITH THE OBJECT:
+    BINARY_STOP_STREAM_RES: 'binaryStopStreamRes',
+    // Found all objects connection can be closed.
+    DONE_REQ: 'done',
+    // If the message type is error the msg property contains a error message
+    ERROR: 'error'
 };
 
 module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
@@ -65,7 +74,7 @@ module.exports.startChumServer = function (
     ws: WebSocket,
     instanceInformation: Object
 ) {
-    //let ServerInstanceInformation = {};
+    // let ServerInstanceInformation = {};
 
     /**
      * checks the supplied person, password against the saved person, password.
@@ -73,11 +82,11 @@ module.exports.startChumServer = function (
      * @param wsMsg contains a msg property with a personHash, personPassword properties.
      * @returns {Promise.<void>}
      */
-    const loginFn = async (wsMsg: WsMessage) => {
+    const loginFn = (wsMsg: WsMessage) => {
         console.log('loginFn');
-        //ToDo load personObj from ONE store
-        //ToDo error distinction: not found, others
-        //ToDo check passwords if successful response with OK
+        // TODO load personObj from ONE store
+        // TODO error distinction: not found, others
+        // TODO check passwords if successful response with OK
         const loginRes = {
             type: MESSAGE_TYPES.LOGIN_RES,
             msg: STATUS_CODES.OK
@@ -91,11 +100,11 @@ module.exports.startChumServer = function (
      * @param wsMsg contains a msg property with a personHash, personPassword properties.
      * @returns {Promise.<void>}
      */
-    const accessListFn = async (wsMsg: WsMessage) => {
+    const accessListFn = (wsMsg: WsMessage) => {
         console.log('accessListFn');
-        //ToDo need to save com partner somewhere
-        //ToDo get accessible hashes.
-        //ToDo to test the ONE tree structure i need an example object with reference to other
+        // TODO need to save com partner somewhere
+        // TODO get accessible hashes.
+        // TODO to test the ONE tree structure i need an example object with reference to other
         // objects.
         const accessListRes = {
             type: MESSAGE_TYPES.ACCESS_LIST_RES,
@@ -109,12 +118,12 @@ module.exports.startChumServer = function (
      * @param wsMsg
      * @returns {Promise.<void>}
      */
-    const getObjectFn = async (wsMsg: WsMessage) => {
+    const getObjectFn = (wsMsg: WsMessage) => {
         console.log('getObjectFn');
-        //ToDo get object from One and send it. to send it as microdata is more efficient
-        //ToDo send and receive streams.
-        //ToDo should probably be implemented for multiple objects which makes the streaming a bit
-        //more challenging.
+        // TODO get object from One and send it. to send it as microdata is more efficient
+        // TODO send and receive streams.
+        // TODO should probably be implemented for multiple objects which makes the streaming a bit
+        // more challenging.
         console.log(wsMsg);
         const exampleOneMicrodata = 'blablalbalbalblablabla';
         const getObjectRes = {
@@ -149,9 +158,6 @@ module.exports.startChumServer = function (
                         getObjectFn(data);
                         break;
                     }
-                    default: {
-                        //console.log('Unknows message type');
-                    }
                 }
             }
         } catch (err) {
@@ -163,7 +169,7 @@ module.exports.startChumServer = function (
         }
     };
 
-    //ServerInstanceInformation = instanceInformation;
+    // ServerInstanceInformation = instanceInformation;
 
     ws.onmessage = ServerMessageProcessing;
 };

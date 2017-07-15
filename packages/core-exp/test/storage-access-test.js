@@ -4,7 +4,7 @@
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-//require('../lib/logger.js').start();
+// require('../lib/logger.js').start();
 
 require('./_register-types.js');
 
@@ -503,48 +503,48 @@ describe('Storage access test', () => {
         });
     });
 
-    it('should create a Access for a group', async () => {
-        const group = {
-            type: 'Group',
-            name: 'TestGroup1',
-            personId: [
-                {type: 'Reference', id: person1IdHash},
-                {type: 'Reference', id: person2IdHash}
-            ]
-        };
-
-        const groupResult = await Storage.createSingleObjectThroughPlan(
-            {
-                module: 'lib/identity',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            group
-        );
-
-        const accessResult = await Storage.createSingleObjectThroughPlan(
-            {
-                module: 'lib/access',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            [
-                {
-                    // Email 1
-                    object: {
-                        type: 'Reference',
-                        hash: email1Hash,
-                        id: email1IdHash
-                    },
-                    personOrGroup: [
-                        {
-                            type: 'Reference',
-                            id: groupResult.idHash
-                        }
-                    ]
-                }
-            ]
-        );
-
-    });
+    // it('should create a Access for a group', async () => {
+    //     const group = {
+    //         type: 'Group',
+    //         name: 'TestGroup1',
+    //         personId: [
+    //             {type: 'Reference', id: person1IdHash},
+    //             {type: 'Reference', id: person2IdHash}
+    //         ]
+    //     };
+    //
+    //     const groupResult = await Storage.createSingleObjectThroughPlan(
+    //         {
+    //             module: 'lib/identity',
+    //             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+    //         },
+    //         group
+    //     );
+    //
+    //     const accessResult = await Storage.createSingleObjectThroughPlan(
+    //         {
+    //             module: 'lib/access',
+    //             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+    //         },
+    //         [
+    //             {
+    //                 // Email 1
+    //                 object: {
+    //                     type: 'Reference',
+    //                     hash: email1Hash,
+    //                     id: email1IdHash
+    //                 },
+    //                 personOrGroup: [
+    //                     {
+    //                         type: 'Reference',
+    //                         id: groupResult.idHash
+    //                     }
+    //                 ]
+    //             }
+    //         ]
+    //     );
+    //
+    // });
 
     after(StorageTestInit.deleteTestDB);
 });

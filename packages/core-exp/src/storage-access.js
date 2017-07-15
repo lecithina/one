@@ -42,7 +42,7 @@ const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const ReverseMapQuery = require('./reverse-map-query.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');
-//const ObjectHelpers = require('./object-helpers.js');
+// const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 
 /**

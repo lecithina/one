@@ -14,8 +14,10 @@
 import type {ChumObj, LinkObj} from './object-recipes';
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
 
+const WebSocket = require('./system/websocket.js');
 const MessageBus = require('./message-bus.js');
-const ChumClient = require('./chum-client-websocket');
+const ChumClient = require('./chum-client-websocket.js');
+const ChumServer = require('./chum-server-websocket.js');
 
 const clone = require('./clone-object.js').clone;
 
@@ -25,8 +27,8 @@ const clone = require('./clone-object.js').clone;
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {ChumObj} chumObj The Chum object to be used for the two-way synchronization.
  * @param {string} instanceName The name of the current ONE instance
- * @returns {Promise.<VersionedObjectCreationResult>} Resolves with the result of storing the new Chum
- * object.
+ * @returns {Promise.<VersionedObjectCreationResult>} Resolves with the result of storing the new
+ * Chum object.
  */
 exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
@@ -44,6 +46,11 @@ exports.createObjects = async function (
         throw new Error(`Unable to find our instance name ${instanceName} in the Chum object`);
     }
 
+    // TODO
+    const url = 'communication-server';
+
+    const ws = WebSocket.create(url);
+
     // To ensure that a) the object doesn't ever change under our feet during the asynchronous
     // part of this function, and b) that we don't change it either when we write the result at
     // the end:
@@ -52,8 +59,7 @@ exports.createObjects = async function (
 
     const client: Promise<LinkObj[]> = ChumClient.runChumClient(
         WriteStorage,
-        chumObj.host[myInstanceIndex],
-        chumObj.port[myInstanceIndex],
+        ws,
         chumObj.person[myInstanceIndex],
         chumObj.password[myInstanceIndex],
         chumObj.instance[myInstanceIndex],

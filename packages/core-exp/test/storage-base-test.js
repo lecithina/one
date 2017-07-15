@@ -4,7 +4,7 @@
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-//require('../lib/logger.js').start();
+// require('../lib/logger.js').start();
 
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
@@ -316,7 +316,7 @@ describe('Storage base test', () => {
     });
 
     it('should create 5 versions of a Person object and get objects by ID-object', async () => {
-        const /**OnePersonObject*/ testPersonIdObj = {
+        const testPersonIdObj = {
             type: 'Person',
             email: 'tester@demo.com'
         };

@@ -1,9 +1,8 @@
 //
 'use strict';
-//region import types
 
+/* eslint-disable */
 
-//endregion
 //region Imports
 // The hash of the ID object for the given user is needed for the PictureList object (see
 

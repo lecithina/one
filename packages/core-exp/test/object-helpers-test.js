@@ -27,11 +27,11 @@ describe('Object helpers tests', () => {
         sinon
         .stub(StorageUnversionedObjects, 'getObjectAsObject')
         .callsFake(
-            /**SHA256Hash*/ hash => Promise.resolve(MicrodataToObject.convert(files[hash]))
+            hash => Promise.resolve(MicrodataToObject.convert(files[hash]))
         );
     });
 
-    const /**OneObject*/ obj = {
+    const obj = {
         type: 'ImapAccount',
         'DUMMY': 42,
         'email': 'hasenstein@yahoo.com',
@@ -39,11 +39,11 @@ describe('Object helpers tests', () => {
         'user': 'testuser'
     };
 
-    const /**SHA256Hash*/ idHash = CryptoHelpers.createCryptoHash(
+    const idHash = CryptoHelpers.createCryptoHash(
         ObjectToMicrodata.convert(obj, true)
     );
 
-    const /**string*/ testMicrodata = [
+    const testMicrodata = [
         /*eslint-disable indent*/ // @formatter:off
         '<span itemscope itemtype="http://gecko.io/Email">',
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
@@ -76,7 +76,7 @@ describe('Object helpers tests', () => {
         /*eslint-enabled indent*/ // @formatter:on
     ].join('');
 
-    const /**SHA256Hash*/ testMicrodataHash = CryptoHelpers.createCryptoHash(testMicrodata);
+    const testMicrodataHash = CryptoHelpers.createCryptoHash(testMicrodata);
 
     files[testMicrodataHash] = testMicrodata;
 
@@ -159,7 +159,7 @@ describe('Object helpers tests', () => {
     });
 
     after(() => {
-        // $FlowFixMe Flow does not know about sinon - that's okay
+        // $FlowFixMe Flow does not know about restore() - that's okay
         StorageUnversionedObjects.getObjectAsObject.restore();
     });
 });

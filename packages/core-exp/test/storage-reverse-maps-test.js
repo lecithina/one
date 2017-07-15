@@ -4,7 +4,7 @@
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-//require('../lib/logger.js').start();
+// require('../lib/logger.js').start();
 
 require('./_register-types.js');
 
@@ -127,7 +127,7 @@ module.exports.createObjects = async function (WriteStorage) {
             // =============================================================================
 
             // eslint-disable-next-line no-console
-            //console.log(actualObjects);
+            // console.log(actualObjects);
 
             // =============================================================================
             // 1 Plan

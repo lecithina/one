@@ -462,8 +462,8 @@ module.exports.parseType = function (
     position: number,
     itemprop?: string
 ): ValueAndPosition {
-    //The type is the last word in the URL value of attribute "itemtype":
-    //<span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
+    // The type is the last word in the URL value of attribute "itemtype":
+    // <span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
     const startStr: string = `<span${
         // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
         // but an included object does have this attribute in its outer frame.
@@ -491,7 +491,7 @@ module.exports.parseType = function (
 
     const newPosition: number = position + startStr.length;
 
-    //Find the type string: between the end of startStr and "> completing the tag
+    // Find the type string: between the end of startStr and "> completing the tag
     const type: string = html.slice(
         newPosition,  // from
         html.indexOf('">', newPosition)  // to
@@ -534,7 +534,7 @@ const parseType = module.exports.parseType;
  *   the object on the "data" property of the returned object.
  * - parseValue() is the third-level function, parsing individual values, which can also be
  *   arrays. It tries to apply a rule from ObjectRecipes.getRecipeRules(type) to the HTML until
- *   ithere either is no more HTML left or the remaining HTML does not fit the rule it is
+ *   there either is no more HTML left or the remaining HTML does not fit the rule it is
  *   working on.
  *
  * <b>Note</b> that while `convert` takes a single string this function expects a `Set` object
@@ -583,7 +583,7 @@ module.exports.parseObject = function (
         ObjectRecipes.getRecipeRules(type)
     );
 
-    //When the data parsing is done we should find the end-tag next and nothing else.
+    // When the data parsing is done we should find the end-tag next and nothing else.
     const endStr: string = '</span>';
 
     if (!html.startsWith(endStr, newPosition)) {

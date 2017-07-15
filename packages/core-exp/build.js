@@ -105,7 +105,7 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
     const fileWithPath = path.join(__dirname, 'lib', dest, file);
 
     if (code) {
-        //await deleteFile(path.join(__dirname, 'lib', dest), file);
+        // await deleteFile(path.join(__dirname, 'lib', dest), file);
         await writeFile(fileWithPath, flowRemoveTypes(code), {flag: 'w'});
         await writeFile(fileWithPath + '.flow', code, {flag: 'w'});
     } else {
