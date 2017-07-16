@@ -22,6 +22,7 @@ const MESSAGE_TYPES = require('./chum-server-websocket').MESSAGE_TYPES;
 const STATUS_CODES = require('./chum-server-websocket').STATUS_CODES;
 const instanceInformation = {};
 let wsConnection;
+
 /**
  * if the login is successful the accessList will be requested
  * @param wsMsg
@@ -40,6 +41,7 @@ const loginResFn = (wsMsg: WsMessage) => {
         //Todo identity exchange.
     }
 };
+
 /**
  * if the accessList isn't empty the received hash need to be checked or requested from the server.
  * @param wsMsg
@@ -52,8 +54,8 @@ const accessListResFn = (wsMsg: WsMessage) => {
             //no accessible objects.
         } else {
             wsMsg.msg.forEach((objHash: SHA256Hash) => {
-                //ToDo try to get obj from One store if not found request the object
-                //ToDo from communication partner.
+                //ToDo try to get obj from One store if not found request the object from
+                // communication partner.
                 const reqGetObj = {
                     type: MESSAGE_TYPES.GET_OBJECT_REQ,
                     msg: objHash
@@ -63,6 +65,7 @@ const accessListResFn = (wsMsg: WsMessage) => {
         }
     }
 };
+
 const getObjResFn = (wsMsg: WsMessage) => {
     console.log('getObjResFn');
     //ToDo check validity of the object, save it?
@@ -75,6 +78,7 @@ const getObjResFn = (wsMsg: WsMessage) => {
     };
     wsConnection.sendMessage(JSON.stringify(reqDone));
 };
+
 /**
  * gets webSocket messages and does the client part.
  * @param data a webSocket message
@@ -92,12 +96,12 @@ const ClientMessageProcessing = (data: string) => {
                 break;
             }
             case MESSAGE_TYPES.ACCESS_LIST_REQ: {
-                /** if this instance initiated the connection and there was no partner to
-                 *  request a login to the communication would be one sided.
-                 *  when this instance receives a ACCESS_LIST_REQ it can be sure that there is a
-                 *  partner and that he was successfully authenticated. therefore send your
-                 *  login request again.
-                 *  todo just process messages if the authentication was successful.
+                /* if this instance initiated the connection and there was no partner to
+                 * request a login to the communication would be one sided.
+                 * when this instance receives a ACCESS_LIST_REQ it can be sure that there is a
+                 * partner and that he was successfully authenticated. therefore send your
+                 * login request again.
+                 * todo just process messages if the authentication was successful.
                  */
                 if (!instanceInformation.loggedIn) {
                     const loginMsg:WsMessage = {

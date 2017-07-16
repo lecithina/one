@@ -15,33 +15,34 @@
  * all _RES originate from a server and go to a client.
  */
 const MESSAGE_TYPES = {
-    REGISTER: 'registerAtCommunicationServer', //OneCommunication server. the rest is for ONE
+    REGISTER: 'registerAtCommunicationServer', // OneCommunication server. the rest is for ONE
     // instance interaction.
-    LOGIN_REQ: 'loginReq', //Checks if the com. partner is know and if the passwords match.
-    LOGIN_RES: 'loginRes', //returns ok or error as data. Error example: password doesn't match,
+    LOGIN_REQ: 'loginReq', // Checks if the com. partner is know and if the passwords match.
+    LOGIN_RES: 'loginRes', // returns ok or error as data. Error example: password doesn't match,
     // person not found.
-    IDENTITY_REQ: 'identityReq', //send on loginRes person not found
-    IDENTITY_RES: 'identityRes', //ok if person could be added.
+    IDENTITY_REQ: 'identityReq', // send on loginRes person not found
+    IDENTITY_RES: 'identityRes', // ok if person could be added.
 
-    ACCESS_LIST_REQ: 'accessListReq', //get the root "access" objects
-    ACCESS_LIST_RES: 'accessListRes', //returns the root "access" objects
-    //the getObject is a recursive process because it gets objects with linked objects and will
+    ACCESS_LIST_REQ: 'accessListReq', // get the root "access" objects
+    ACCESS_LIST_RES: 'accessListRes', // returns the root "access" objects
+    // the getObject is a recursive process because it gets objects with linked objects and will
     // have to request new objects till it arrives at the leaf objects which don't contain any
     // links anymore.
-    GET_OBJECT_REQ: 'getObjectReq', //get object witch hash, path (path needed for the server to
+    GET_OBJECT_REQ: 'getObjectReq', // get object witch hash, path (path needed for the server to
     // check if the access is legit.
-    GET_OBJECT_RES: 'getObjectRes', //returns the object if hasAccess is true
+    GET_OBJECT_RES: 'getObjectRes', // returns the object if hasAccess is true
 
-    BINARY_START_STREAM_REQ: 'binaryStartStreamReq', //start a binary stream
+    BINARY_START_STREAM_REQ: 'binaryStartStreamReq', // start a binary stream
     BINARY_CHUNK_RES: 'binaryChunkRes', // contains a binary chunk. (think of QoS maybe give a
     // receipt
     // for chunk).
-    BINARY_STOP_STREAM_RES: 'binaryStopStreamRes', //message for client state change so it knows the
+    BINARY_STOP_STREAM_RES: 'binaryStopStreamRes', // message for client state change so it
+    // knows the
     // there aren't any chunks coming any more. (THIS COULD BE AN ATTACK SURFACE MAYBE SOMEONE
     // MANGES TO INPUT DATA WHILE THE CLIENT IS IN STREAM MODE.) OK CLIENT JUST NEEDS TO
     // VALIDATE THE HASH AGAIN BEFORE IT DOES ANYTHING WITH THE OBJECT:
-    DONE_REQ: 'done', //found all objects connection can be closed.
-    ERROR: 'error' //if the message type is error the msg property contains a error message
+    DONE_REQ: 'done', // found all objects connection can be closed.
+    ERROR: 'error' // if the message type is error the msg property contains a error message
 };
 
 module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
@@ -62,6 +63,7 @@ export type WsMessage = {
 
 let ServerInstanceInformation = {};
 let wsConnection;
+
 /**
  * checks the supplied person, password against the saved person, password.
  * @param wsMsg contains a msg property with a personHash, personPassword properties.
@@ -78,6 +80,7 @@ const loginFn = async (wsMsg: WsMessage) => {
     };
     wsConnection.sendMessage(JSON.stringify(loginRes));
 };
+
 /**
  * checks if the connected instance has access to stored ONE objects.
  * @param wsMsg contains a msg property with a personHash, personPassword properties.
@@ -94,6 +97,7 @@ const accessListFn = async (wsMsg: WsMessage) => {
     };
     wsConnection.sendMessage(JSON.stringify(accessListRes));
 };
+
 /**
  *
  * @param wsMsg
@@ -113,6 +117,7 @@ const getObjectFn = async (wsMsg: WsMessage) => {
     };
     wsConnection.sendMessage(JSON.stringify(getObjectRes));
 };
+
 /**
  * gets webSocket messages and does the client part.
  * always listens on messages at messages ending on REQ and always answers with messages ending
@@ -137,7 +142,7 @@ const ServerMessageProcessing = async data => {
                 break;
             }
             default: {
-                //console.log('Unknows message type');
+                //console.log('Unknown message type');
             }
         }
     } catch (err) {
@@ -148,6 +153,12 @@ const ServerMessageProcessing = async data => {
         wsConnection.sendMessage(JSON.stringify(errorMsg));
     }
 };
+
+/**
+ * fill.
+ * @param ws
+ * @param instanceInformation
+ */
 module.exports.startChumServer = function (
     ws: WebSocket,
     instanceInformation: Object

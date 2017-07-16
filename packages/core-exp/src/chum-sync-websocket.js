@@ -28,7 +28,7 @@ const clone = require('./clone-object.js').clone;
  * @returns {Promise.<VersionedObjectCreationResult>} Resolves with the result of storing the new Chum
  * object.
  */
-exports.createObjects = async function (
+module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
     chumObj: ChumObj,
     instanceName: string
