@@ -114,7 +114,7 @@ const loginFn = async function (
 
     if (receivedPersonHash === personHash && receivedPassword === personPassword) {
         // Assign to an "instance variable" for persistence.
-        originalToken = CryptoHelpers.createRandomString();
+        originalToken = CryptoHelpers.createRandomHexString();
 
         return {
             status: STATUS_CODES.OK,

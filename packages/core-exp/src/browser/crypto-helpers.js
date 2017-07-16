@@ -32,7 +32,7 @@ module.exports.createCryptoHash = function (s: string): SHA256Hash {
  * @returns {string} A random string consisting of hexadecimal characters of the given length or 64
  * characters long
  */
-module.exports.createRandomString = function (length: number = 80): string {
+module.exports.createRandomHexString = function (length: number = 80): string {
     return window.crypto
     .getRandomValues(new Uint8Array(Math.floor(length / 2)))
     .reduce(

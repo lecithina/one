@@ -35,6 +35,6 @@ module.exports.createCryptoHash = function (s: string): SHA256Hash {
  * @returns {string} A random string consisting of hexadecimal characters of the given length or 80
  * characters long
  */
-module.exports.createRandomString = function (length: number = 80): string {
+module.exports.createRandomHexString = function (length: number = 80): string {
     return crypto.randomBytes(Math.floor(length / 2)).toString('hex');
 };

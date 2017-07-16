@@ -78,7 +78,7 @@ module.exports.FileNotFoundError = FileNotFoundError;
  * @returns {string} A randomly created temporary file name
  */
 module.exports.createTempFileName = function (): string {
-    return 'tmp-' + CryptoHelpers.createRandomString();
+    return 'tmp-' + CryptoHelpers.createRandomHexString();
 };
 
 const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';

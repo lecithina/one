@@ -32,7 +32,7 @@ module.exports.createCryptoHash = function (s: string): SHA256Hash {
  * @returns {string} A random string consisting of hexadecimal characters of the given length or 80
  * characters long
  */
-module.exports.createRandomString = function (length: number = 80): string {
+module.exports.createRandomHexString = function (length: number = 80): string {
     // HACK: quick and not all that dirty random string creation that works anywhere.
     // We don't have any requirements for security, we don't use these for encryption, so no
     // need to use a great source of randomness. All we want is a quick random string.

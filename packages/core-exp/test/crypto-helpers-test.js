@@ -55,10 +55,10 @@ describe('Crypto-helpers tests', () => {
     it('should create random hexaddecimal strings of the desired length', () => {
         expect(
             CRYPTO_HASH_RE.test(
-                CryptoHelpers.createRandomString(64)
+                CryptoHelpers.createRandomHexString(64)
             )
         ).to.equal(true);
-        expect(CryptoHelpers.createRandomString(32).length).to.equal(32);
-        expect(CryptoHelpers.createRandomString(32)).to.not.equal(CryptoHelpers.createRandomString(32));
+        expect(CryptoHelpers.createRandomHexString(32).length).to.equal(32);
+        expect(CryptoHelpers.createRandomHexString(32)).to.not.equal(CryptoHelpers.createRandomHexString(32));
     });
 });
