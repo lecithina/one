@@ -44,14 +44,18 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
                 type: 'Warn',
                 msg: `Group: ${state.groupName} is empty`
             };
+            console.log(`send message ${tmpMsg}`);
             ws.send(JSON.stringify(tmpMsg));
         } else {
             console.log(ConnectedClients.keys());
             console.log(Groups);
             console.log(message);
             receivers.forEach(clientId => {
+                console.log("send to receivers");
+                console.log(clientId);
                 const wsConnection = ConnectedClients.get(clientId);
                 if (wsConnection) {
+                    console.log(`send message ${message}`);
                     wsConnection.send(message);
                 } else {
                     throw new Error('Something went wrong with saving the ws connection');
@@ -61,8 +65,6 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
 
     } else if (typeof message === 'string') {
         // extract groupname and client id from login message
-        const msg = JSON.parse(message);
-        //extract groupname and client id from login message
         let msg;
         try {
             msg = JSON.parse(message);
