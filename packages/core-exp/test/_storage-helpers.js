@@ -93,9 +93,7 @@ module.exports.deleteTestDB = isBrowser ?
         };
 
         return deleteDirectory('test/testDB').catch(err => {
-            if (err.code === 'ENOENT') {
-                return 'All is fine.';
-            } else {
+            if (err.code !== 'ENOENT') {
                 return Promise.reject(err);
             }
         });
