@@ -6,7 +6,7 @@
 
 const path = require('path');
 
-require('../lib/logger.js').start();
+//require('../lib/logger.js').start();
 
 //require('../lib/register-recipes-helper.js');
 
