@@ -62,20 +62,19 @@ module.exports.createObjects = async function (
     }
 
     // TODO
-    const url = 'communication-server';
+    const url = 'ws://192.168.2.128:8080/communication-server';
     const ws = WebSocket.create(url);
 
     // TODO (by MHA): This must happen here!
     // Reason: There can be only one function assigned to onopen, onmessage, onerror, onclose
-
     ws.onopen = (ev: Event) => {
         MessageBus.send('log', 'WebSocket Client Connected');
 
         // Register at communication server
         const registerMsg = {
             data: {
-                chumName: 'chumName',
-                ownerPersonHash: 'ownerPersonHash'
+                chumName: chumObj.name,
+                ownerPersonHash: chumObj.person[myInstanceIndex]
             }
         };
 
@@ -84,8 +83,8 @@ module.exports.createObjects = async function (
         const loginMsg: WsMessage = {
             type: MESSAGE_TYPES.LOGIN_REQ,
             msg: {
-                personHash: 'ownerPersonHash',
-                personPassword: 'ownerPassword'
+                personHash: chumObj.person[myInstanceIndex],
+                personPassword: chumObj.password[myInstanceIndex]
             }
         };
 
@@ -102,8 +101,6 @@ module.exports.createObjects = async function (
     // https://en.wikipedia.org/wiki/State_transition_table
 
     ws.onmessage = ChumClient.clientMessageProcessing;
-
-
 
 
     // AFTER ALL IS DONE
