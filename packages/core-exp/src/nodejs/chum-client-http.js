@@ -421,35 +421,11 @@ module.exports.runChumClient = async function (
                 // though
                 getAndStoreLinkedObjs
             ])
-            .then(([obj, links]: [OneObjectTypes, LinkedObjectsTreeObj]) => {
-                // We look at the object itself to find out if it's versioned, and not how it is
-                // linked (by Reference object, suitable only for versioned objects, or by simple
-                // hash-link). This allows us to accept mere hash-links to versioned objects
-                // (instead of insisting they are always linked through Reference object). The
-                // other possible mismatch, a reference to an unversioned object, is caught in
-                // checkObject above.
-                switch (obj.type) {
-                    case 'Access':
-                    case 'Chum':
-                    case 'EGaitEventLabels':
-                    case 'EGaitFullSensorData':
-                    case 'EGaitSegmentation':
-                    case 'EGaitTrajectory3D':
-                    case 'EGaitFeatures':
-                    case 'Email':
-                    case 'Grant':
-                    case 'ImapAccount':
-                    case 'Instance':
-                    case 'Mailbox':
-                    case 'Module':
-                    case 'Person':
-                    case 'Picture':
-                    case 'PictureList':
-                        return WriteStorageApiObj.storeVersionedObject(obj);
-                    default:
-                        return WriteStorageApiObj.storeUnversionedObject(obj);
-                }
-            });
+            .then(([obj, links]: [OneObjectTypes, LinkedObjectsTreeObj]) =>
+                ObjectRecipes.isVersionedObjectType(obj.type) ?
+                    WriteStorageApiObj.storeVersionedObject(obj) :
+                    WriteStorageApiObj.storeUnversionedObject(obj)
+            );
 
         const result: Promise<LinkObj> =
             Promise.all([storeObj, getAndStoreLinkedObjs])
@@ -459,7 +435,7 @@ module.exports.runChumClient = async function (
                     type: 'Reference',
                     // maybe undefined for ID objects
                     hash: objResult.objHash,
-                    // $FlowFixMe maybe undefined for unversioned objects
+                    // $FlowFixMe maybe undefined for unversioned objects and that's okay!
                     id: objResult.id
                 },
                 referenceLink: links.refs,

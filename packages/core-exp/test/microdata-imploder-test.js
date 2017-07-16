@@ -36,7 +36,7 @@ const OBJECTS = {
             '<span itemprop="email">yetanother@somewhereelse.com</span>',
         '</span>'
     ].join(''),
-    /*'e9a287f8871b059289fffa253826b7608e6183a944eeb61c59e7f174e463043c': [
+    /* 'e9a287f8871b059289fffa253826b7608e6183a944eeb61c59e7f174e463043c': [
         '<span itemscope itemtype="http://gecko.io/Person">',
             '<span itemprop="altemail" itemscope itemtype="http://gecko.io/Reference">',
                 `<a itemprop="hash" href="3cb6815291af975b7b2d13dbee5d5c68aea935062adaaf38863657a5cc10fc6c">3cb6815291af975b7b2d13dbee5d5c68aea935062adaaf38863657a5cc10fc6c</a>`,
@@ -73,7 +73,6 @@ const OBJECTS = {
             '</span>',
         '</span>'
     ].join(''),
-    //'5020d967b67cca724b0e8e851026c1cad80d7b34e8032c7f7d3d65c285f9e168': [
     'b6e8a94cd770c225ba358a0762c9ffa9023aa261e76e9ed297b6c9cbe5dcc4ac': [
         '<span itemscope itemtype="http://gecko.io/Email">',
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
@@ -227,7 +226,7 @@ describe('Microdata Imploder tests', () => {
     });
 
     after(() => {
-        // $FlowFixMe Flow does not know about sinon - that's okay
+        // $FlowFixMe Flow does not know about restore() - that's okay
         StorageBase.readUTF8TextFile.restore();
     });
 });

@@ -1,7 +1,7 @@
 //
 'use strict';
 
-/* eslint-disable no-console */
+/* eslint-disable */
 
 const WebSocketServer = require('ws').Server;
 /** @member {Object} Groups this contains all communication groups and ther participants ID's. */
@@ -19,7 +19,7 @@ const getReceivers = (sendertId        , groupName        )                => {
     const allMembers = Groups.get(groupName);
     let members = [];
     if (allMembers) {
-        members = Array.from(allMembers);//clone array
+        members = Array.from(allMembers); // clone array
         const senderIndex = members.indexOf(sendertId);
         if (senderIndex === -1) {
             console.log('Sender is not in the group anymore');
@@ -36,7 +36,7 @@ const getReceivers = (sendertId        , groupName        )                => {
  */
 const getMessageFn = (ws           , state        ) => (ev              ) => {
     const message        = ev.data;
-    console.log(message);
+
     if (state.loggedIn) {
         const receivers = getReceivers(state.clientId, state.groupName);
         if (receivers.length === 0) {
@@ -60,6 +60,8 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
         }
 
     } else if (typeof message === 'string') {
+        // extract groupname and client id from login message
+        const msg = JSON.parse(message);
         //extract groupname and client id from login message
         let msg;
         try {
@@ -74,14 +76,14 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
         const groupName = msg.data.chumName;
         const clientId = msg.data.ownerPersonHash;
 
-        //save client to connacted clients and adjust the state
+        // save client to connacted clients and adjust the state
         ConnectedClients.set(clientId, ws);
         state.clientId = clientId;
         state.groupName = groupName;
         state.loggedIn = true;
 
         if (Groups.get(groupName)) {
-            //add to existing group
+            // add to existing group
             const currentParticipants = Groups.get(groupName);
             if (currentParticipants) {
                 currentParticipants.push(clientId);
@@ -90,7 +92,7 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
               throw new Error('currentParticipants is empty that can not be.');
             }
         } else {
-            //create new group
+            // create new group
             Groups.set(groupName, [clientId]);
         }
 
@@ -146,9 +148,9 @@ const run = async function (host         = '192.168.2.128', port         = 8080)
         ws.onclose = () => {
             console.log(`Connection ${connectionCount} closed`);
             connectionCount -= 1;
-            //remove from communication group
+            // remove from communication group
             removeReceiver(state.clientId, state.groupName);
-            //remove from connected clients
+            // remove from connected clients
             ConnectedClients.delete(state.clientId);
         };
         ws.onmessage = getMessageFn(ws, state);

@@ -66,7 +66,7 @@ module.exports.stringify = function stringify (obj: any): string {
             break;
 
         case '[object Object]': {
-            const /**string[]*/ keys = Object.keys(obj);
+            const keys: string[] = Object.keys(obj);
             keys.sort();
             jsonStr = '{';
             for (let i = 0; i < keys.length; i++) {
@@ -113,6 +113,7 @@ module.exports.stringify = function stringify (obj: any): string {
             jsonStr = '"' + obj.toString().replace(/["\\]/g,
                     character => escapeCharacters[character]
                 ) + '"';
+
     }
 
     return jsonStr;

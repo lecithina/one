@@ -334,6 +334,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
             const moduleExports = await SystemModuleLoader.load(moduleName);
             loadedModulesExports.set(name, moduleExports);
         }
+
     }
 
     loadedModulesHashes.set(name, result);

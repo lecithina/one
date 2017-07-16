@@ -25,8 +25,9 @@ declare type OneObjectTypeNames = 'Access' | 'BlobCreationResult' | 'Chum' | 'Cl
  * @global
  * @typedef {AccessObj | BlobCreationResultObj | ChumObj | ClobCreationResultObj | GrantObj |
  *   GroupObj | InstanceObj | KeyValueMapObj | KeyValueMapItemObj | LinkObj | ModuleObj |
- *   PersonObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj | Reference |
- *   UnversionedCreationResultObj | VersionedCreationResultObj | VersionMapObj}
+ *   PersonObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj | UnversionedReferenceObj |
+ *   VersionedReferenceObj | IdReferenceObj | UnversionedCreationResultObj |
+ *   VersionedCreationResultObj | VersionMapObj}
  *   OneObjectTypes
  */
 declare type OneObjectTypes = AccessObj | BlobCreationResultObj | ChumObj | ClobCreationResultObj

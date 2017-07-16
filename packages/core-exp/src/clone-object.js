@@ -68,19 +68,24 @@ module.exports.clone = function <O> (objectToBeCloned: O): O {
         const Constructor: (arg: any) => T = obj.constructor;
 
         switch (Constructor) {
+
             // Implement other special objects here.
             case Array:
                 objectClone = new Constructor(obj.length);
                 break;
-            //case RegExp:
+
+            // case RegExp:
             //    objectClone = new Constructor(objectToBeCloned);
             //    break;
+
             case Date:
                 objectClone = new Constructor(obj.getTime());
                 break;
+
             default:
                 // Object
                 objectClone = new Constructor();
+
         }
 
         // For cycle detection: When we detect one, recreate it in the new object by using the

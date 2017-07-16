@@ -10,7 +10,7 @@
     "build-node": "node build.js node",
     "build-browser": "node build.js browser",
     "build-react-native": "node build.js rn",
-    "make-docs": "node_modules/.bin/jsdoc --verbose -c jsdoc.json"
+    "make-docs": "node_modules/.bin/jsdoc --verbose -a undefined -a public -c jsdoc.json"
   },
   "dependencies": {
     "js-sha256": "*",

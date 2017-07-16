@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: chum-base-websocket.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: chum-base-websocket.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @author Maximilian Wisgickl &lt;wisgicklma@gmail.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * @private
+ * @typedef {Object} WsMessage
+ * @property {string} type
+ * @property {*} [msg]
+ */
+export type WsMessage = {
+    type: string,
+    msg?: any
+};
+
+/**
+ * The message types used to indicate the state of the chum exchange.
+ * all _REQ originate from a client and go to a server
+ * all _RES originate from a server and go to a client.
+ * @type {{REGISTER: string, LOGIN_REQ: string, LOGIN_RES: string, IDENTITY_REQ: string,
+ * IDENTITY_RES: string, ACCESS_LIST_REQ: string, ACCESS_LIST_RES: string, GET_OBJECT_REQ: string,
+ * GET_OBJECT_RES: string, BINARY_START_STREAM_REQ: string, BINARY_CHUNK_RES: string,
+ * BINARY_STOP_STREAM_RES: string, DONE_REQ: string, ERROR: string}}
+ */
+module.exports.MESSAGE_TYPES = {
+    // OneCommunication server. The rest is for ONE instance interaction.
+    REGISTER: 'registerAtCommunicationServer',
+    // Checks if the com. partner is know and if the passwords match
+    LOGIN_REQ: 'loginReq',
+    // Returns ok or error as data. Error example: password doesn't match, person not found.
+    LOGIN_RES: 'loginRes',
+    // Send on loginRes person not found
+    IDENTITY_REQ: 'identityReq',
+    // Ok if person could be added.
+    IDENTITY_RES: 'identityRes',
+
+    // Get the root "access" objects
+    ACCESS_LIST_REQ: 'accessListReq',
+    // Returns the root "access" objects
+    // the getObject is a recursive process because it gets objects with linked objects and will
+    // have to request new objects till it arrives at the leaf objects which don't contain any
+    // links anymore.
+    ACCESS_LIST_RES: 'accessListRes',
+    // Get object witch hash, path (path needed for the server to check if the access is legit.
+    GET_OBJECT_REQ: 'getObjectReq',
+    // Returns the object if hasAccess is true
+    GET_OBJECT_RES: 'getObjectRes',
+
+    // Start a binary stream
+    BINARY_START_STREAM_REQ: 'binaryStartStreamReq',
+    // Contains a binary chunk. (think of QoS maybe give a receipt for chunk).
+    BINARY_CHUNK_RES: 'binaryChunkRes',
+    // Message for client state change so it knows the there aren't any chunks coming any more.
+    // (THIS COULD BE AN ATTACK SURFACE MAYBE SOMEONE MANGES TO INPUT DATA WHILE THE CLIENT IS
+    // IN STREAM MODE.) OK CLIENT JUST NEEDS TO VALIDATE THE HASH AGAIN BEFORE IT DOES ANYTHING
+    // WITH THE OBJECT:
+    BINARY_STOP_STREAM_RES: 'binaryStopStreamRes',
+    // Found all objects connection can be closed.
+    DONE_REQ: 'done',
+    // If the message type is error the msg property contains a error message
+    ERROR: 'error'
+};
+
+/**
+ * @type {{OK: string, BAD_REQUEST: string, UNAUTHORIZED: string, NOT_FOUND: string,
+ * INTERNAL_ERROR: string}}
+ */
+module.exports.STATUS_CODES = {
+    OK: 'OK',
+    BAD_REQUEST: 'BAD_REQUEST',
+    UNAUTHORIZED: 'UNAUTHORIZED',
+    NOT_FOUND: 'NOT_FOUND',
+    INTERNAL_ERROR: 'INTERNAL_ERROR'
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base-websocket.html">chum-base-websocket</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-chum-sync-websocket.html">chum-sync-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.3</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

@@ -253,8 +253,8 @@ module.exports.parseObject = function (
     position: number,
     itemprop?: string
 ): ValueAndPosition {
-    //The type is the last word in the URL value of attribute "itemtype":
-    //<span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
+    // The type is the last word in the URL value of attribute "itemtype":
+    // <span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
     const startStr: string = `<span${
         // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
         // but an included object does have this attribute in its outer frame.
@@ -279,7 +279,7 @@ module.exports.parseObject = function (
         }
     }
 
-    //Find the type string: between the end of startStr and "> completing the tag
+    // Find the type string: between the end of startStr and "> completing the tag
     const type: string = html.slice(
         position + startStr.length,  // from
         html.indexOf('">', position + startStr.length)  // to
@@ -295,7 +295,7 @@ module.exports.parseObject = function (
         ObjectRecipes.getRecipeRules(type)
     );
 
-    //When the data parsing is done we should find the end-tag next and nothing else.
+    // When the data parsing is done we should find the end-tag next and nothing else.
     const endStr: string = '</span>';
 
     if (!html.startsWith(endStr, newPosition)) {

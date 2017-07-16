@@ -4,7 +4,8 @@
 /* eslint-disable no-console */
 
 /**
- * @file Build project files for node.js or for browser, and strip Flow type annotations.
+ * @file Build project files for node.js, React-Native or for browsers, and strip Flow type
+ * annotations.
  */
 
 const path = require('path');
@@ -48,19 +49,18 @@ const readDir = promisify(fs.readdir);
 const readFile = promisify(fs.readFile);
 const writeFile = promisify(fs.writeFile);
 
-const deleteFile = async (dir, file) => {
+const deleteFile = async (dir/*: string*/, file/*: string*/) => {
     const filePath = path.join(dir, file);
     const stats = await lstat(filePath);
 
     if (stats.isDirectory()) {
-        // noinspection ES6MissingAwait -- WS bug https://youtrack.jetbrains.com/issue/WEB-27555
         return deleteDirectory(filePath);
     } else {
         return unlink(filePath);
     }
 };
 
-const deleteDirectory = async dir => {
+const deleteDirectory = async dir/*: string*/ => {
     let files;
     try {
         files = await readDir(dir);
@@ -98,14 +98,14 @@ console.log(`
 ----------------------------
 `);
 
-const processOneJsFile = async (folder, file) => {
+const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
     const dest = folder === '.' ? '' : 'system';
     const code = await readFile(path.join(__dirname, 'src', folder, file), 'utf8');
 
     const fileWithPath = path.join(__dirname, 'lib', dest, file);
 
     if (code) {
-        //await deleteFile(path.join(__dirname, 'lib', dest), file);
+        // await deleteFile(path.join(__dirname, 'lib', dest), file);
         await writeFile(fileWithPath, flowRemoveTypes(code), {flag: 'w'});
         await writeFile(fileWithPath + '.flow', code, {flag: 'w'});
     } else {
@@ -115,7 +115,7 @@ const processOneJsFile = async (folder, file) => {
     console.log(`Wrote ${path.join('lib', dest, file)}[.flow]`);
 };
 
-const processOneFile = async oneFile => {
+const processOneFile = async oneFile/*: string*/ => {
     try {
         await mkDir(path.join(__dirname, 'lib'));
         await mkDir(path.join(__dirname, 'lib', 'system'));

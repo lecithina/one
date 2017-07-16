@@ -61,6 +61,6 @@ module.exports.deleteFile = function (
         };
 
         // Unused, because the delete is not final yet, only when the transaction is complete.
-        //request.onsuccess = event => {};
+        // request.onsuccess = event => {};
     });
 };

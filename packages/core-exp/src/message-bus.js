@@ -230,7 +230,7 @@ module.exports.create = function (moduleId: string): MessageBusObj {
         once,
         remove,
         send: (type, msg): void => send(id, type, msg)
-        //request
+        // request
     };
 };
 
