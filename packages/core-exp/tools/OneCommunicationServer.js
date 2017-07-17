@@ -44,7 +44,7 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
                 type: 'Warn',
                 msg: `Group: ${state.groupName} is empty`
             };
-            console.log('send message: ', tmpMsg);
+            console.log('send message:', tmpMsg);
             ws.send(JSON.stringify(tmpMsg));
         } else {
             receivers.forEach(clientId => {

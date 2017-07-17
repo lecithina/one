@@ -101,7 +101,8 @@ module.exports.runChumClient = function (
      * @param {MessageEvent} msg A webSocket message
      * @returns {Promise.<void>}
      */
-    module.exports.clientMessageProcessing = (msg: MessageEvent) => {
+    const clientMessageProcessing = (msg: MessageEvent) => {
+        console.log('clientMessageProcessing');
         try {
             if (typeof msg.data === 'string') {
                 const wsMsg: WsMessage = JSON.parse(msg.data);
@@ -160,6 +161,10 @@ module.exports.runChumClient = function (
             };
             ws.send(JSON.stringify(errorMsg));
         }
+    };
+
+    ws.onmessage = (ev) => {
+        clientMessageProcessing(ev);
     };
 
     // I have to return a promise here but what?

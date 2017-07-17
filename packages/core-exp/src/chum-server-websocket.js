@@ -18,11 +18,8 @@ const MESSAGE_TYPES = require('./chum-base-websocket.js').MESSAGE_TYPES;
 const STATUS_CODES = require('./chum-base-websocket.js').STATUS_CODES;
 
 module.exports.startChumServer = function (
-    ws: WebSocket,
-    instanceInformation: Object
+    ws: WebSocket
 ) {
-    // let ServerInstanceInformation = {};
-
     /**
      * checks the supplied person, password against the saved person, password.
      * @private
@@ -38,6 +35,7 @@ module.exports.startChumServer = function (
             type: MESSAGE_TYPES.LOGIN_RES,
             msg: STATUS_CODES.OK
         };
+        console.log("send: ", loginRes);
         ws.send(JSON.stringify(loginRes));
     };
 
@@ -87,7 +85,8 @@ module.exports.startChumServer = function (
      * @param {MessageEvent} msg A webSocket message
      * @returns {Promise.<void>}
      */
-    module.exports.ServerMessageProcessing = async (msg: MessageEvent) => {
+    const serverMessageProcessing = async (msg: MessageEvent) => {
+        console.log('serverMessageProcessing');
         try {
             if (typeof msg.data === 'string') {
                 const data = JSON.parse(msg.data);
@@ -115,5 +114,7 @@ module.exports.startChumServer = function (
         }
     };
 
-    // ServerInstanceInformation = instanceInformation;
+    ws.onmessage = (ev) => {
+        serverMessageProcessing(ev);
+    };
 };

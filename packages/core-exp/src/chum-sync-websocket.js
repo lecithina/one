@@ -61,7 +61,7 @@ module.exports.createObjects = async function (
         throw new Error(`Unable to find our instance name ${instanceName} in the Chum object`);
     }
 
-    // TODO
+    // TODO ?
     const url = `ws://${chumObj.host[myInstanceIndex]}:${chumObj.port[myInstanceIndex]}/communication-server`;
     const ws = WebSocket.create(url);
 
@@ -100,8 +100,24 @@ module.exports.createObjects = async function (
     // corresponding function. Code is generic, the logic will be in the FSM table
     // https://en.wikipedia.org/wiki/State_transition_table
 
-    ws.onmessage = ChumClient.clientMessageProcessing;
 
+    //ws.onmessage = ChumClient.clientMessageProcessing;
+    //ws.onmessage = (e) => {console.log(e.data);};
+    /*
+    ownerPersonHash: SHA256Hash,
+    ownerPassword: string,
+    instanceName: string,
+    chumName: string
+     */
+    ChumClient.runChumClient(
+        WriteStorage,
+        ws,
+        chumObj.person[myInstanceIndex],
+        chumObj.password[myInstanceIndex],
+        chumObj.instance[myInstanceIndex],
+        chumObj.name
+    );
+    ChumServer.startChumServer(ws);
 
     // AFTER ALL IS DONE
 
