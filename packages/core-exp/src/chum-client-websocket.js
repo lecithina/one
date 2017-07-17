@@ -1,11 +1,12 @@
 // @flow
+/* eslint-disable no-console */
 'use strict';
 /**
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @copyright REFINIO GmbH & Maximilian Wisgickl 2017
+ * @license MIT License
  * @version 0.0.1
  */
 /* eslint-disable no-console */
@@ -100,7 +101,8 @@ module.exports.runChumClient = function (
      * @param {MessageEvent} msg A webSocket message
      * @returns {Promise.<void>}
      */
-    module.exports.clientMessageProcessing = (msg: MessageEvent) => {
+    const clientMessageProcessing = (msg: MessageEvent) => {
+        console.log('clientMessageProcessing');
         try {
             if (typeof msg.data === 'string') {
                 const wsMsg: WsMessage = JSON.parse(msg.data);
@@ -159,6 +161,10 @@ module.exports.runChumClient = function (
             };
             ws.send(JSON.stringify(errorMsg));
         }
+    };
+
+    ws.onmessage = (ev) => {
+        clientMessageProcessing(ev);
     };
 
     // I have to return a promise here but what?

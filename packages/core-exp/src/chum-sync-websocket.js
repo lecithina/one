@@ -5,8 +5,8 @@
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @copyright REFINIO GmbH & Maximilian Wisgickl 2017
+ * @license MIT License
  * @version 0.0.1
  */
 
@@ -45,7 +45,7 @@ const STATUS_CODES = require('./chum-base-websocket.js').STATUS_CODES;
  * @returns {Promise.<VersionedObjectCreationResult>} Resolves with the result of storing the new
  * Chum object.
  */
-exports.createObjects = async function (
+module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
     chumObj: ChumObj,
     instanceName: string
@@ -61,21 +61,20 @@ exports.createObjects = async function (
         throw new Error(`Unable to find our instance name ${instanceName} in the Chum object`);
     }
 
-    // TODO
-    const url = 'communication-server';
+    // TODO ?
+    const url = `ws://${chumObj.host[myInstanceIndex]}:${chumObj.port[myInstanceIndex]}/communication-server`;
     const ws = WebSocket.create(url);
 
     // TODO (by MHA): This must happen here!
     // Reason: There can be only one function assigned to onopen, onmessage, onerror, onclose
-
     ws.onopen = (ev: Event) => {
         MessageBus.send('log', 'WebSocket Client Connected');
 
         // Register at communication server
         const registerMsg = {
             data: {
-                chumName: 'chumName',
-                ownerPersonHash: 'ownerPersonHash'
+                chumName: chumObj.name,
+                ownerPersonHash: chumObj.person[myInstanceIndex]
             }
         };
 
@@ -84,8 +83,8 @@ exports.createObjects = async function (
         const loginMsg: WsMessage = {
             type: MESSAGE_TYPES.LOGIN_REQ,
             msg: {
-                personHash: 'ownerPersonHash',
-                personPassword: 'ownerPassword'
+                personHash: chumObj.person[myInstanceIndex],
+                personPassword: chumObj.password[myInstanceIndex]
             }
         };
 
@@ -101,10 +100,24 @@ exports.createObjects = async function (
     // corresponding function. Code is generic, the logic will be in the FSM table
     // https://en.wikipedia.org/wiki/State_transition_table
 
-    ws.onmessage = ChumClient.clientMessageProcessing;
 
-
-
+    //ws.onmessage = ChumClient.clientMessageProcessing;
+    //ws.onmessage = (e) => {console.log(e.data);};
+    /*
+    ownerPersonHash: SHA256Hash,
+    ownerPassword: string,
+    instanceName: string,
+    chumName: string
+     */
+    ChumClient.runChumClient(
+        WriteStorage,
+        ws,
+        chumObj.person[myInstanceIndex],
+        chumObj.password[myInstanceIndex],
+        chumObj.instance[myInstanceIndex],
+        chumObj.name
+    );
+    ChumServer.startChumServer(ws);
 
     // AFTER ALL IS DONE
 

@@ -6,7 +6,7 @@
 
 const path = require('path');
 
-require('../lib/logger.js').start();
+//require('../lib/logger.js').start();
 
 //require('../lib/register-recipes-helper.js');
 
@@ -23,6 +23,10 @@ process.on('unhandledRejection', reason => {
     process.exit(1);
 });
 const Conf = {
+    testConnection: {
+        host: 'localhost',
+        port: 8080
+    },
     juergen: {
         person: {
             type: 'Person',
@@ -150,12 +154,12 @@ const run = async function () {
                 Conf.juergen.person.secret
             ],
             host: [
-                '127.0.0.1',
-                '127.0.0.1'
+                Conf.testConnection.host,
+                Conf.testConnection.host
             ],
             port: [
-                8080,
-                8080
+                Conf.testConnection.port,
+                Conf.testConnection.port
             ]
         };
         let chumObjResult                                ;
@@ -215,12 +219,12 @@ const run = async function () {
                 Conf.michael.person.secret
             ],
             host: [
-                '127.0.0.1',
-                '127.0.0.1'
+                Conf.testConnection.host,
+                Conf.testConnection.host
             ],
             port: [
-                8080,
-                8080
+                Conf.testConnection.port,
+                Conf.testConnection.port
             ]
         };
         let chumObjResult                                ;

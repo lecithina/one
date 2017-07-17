@@ -1,4 +1,3 @@
-/* eslint-disable no-multi-spaces */
 //
 'use strict';
 
@@ -45,14 +44,18 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
                 type: 'Warn',
                 msg: `Group: ${state.groupName} is empty`
             };
+            console.log(`send message ${tmpMsg}`);
             ws.send(JSON.stringify(tmpMsg));
         } else {
             console.log(ConnectedClients.keys());
             console.log(Groups);
             console.log(message);
             receivers.forEach(clientId => {
+                console.log("send to receivers");
+                console.log(clientId);
                 const wsConnection = ConnectedClients.get(clientId);
                 if (wsConnection) {
+                    console.log(`send message ${message}`);
                     wsConnection.send(message);
                 } else {
                     throw new Error('Something went wrong with saving the ws connection');
@@ -62,7 +65,15 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
 
     } else if (typeof message === 'string') {
         // extract groupname and client id from login message
-        const msg = JSON.parse(message);
+        let msg;
+        try {
+            msg = JSON.parse(message);
+        } catch (err) {
+            console.log("expected JSON");
+            ws.send("expected JSON");
+            return;
+        }
+        //const msg = JSON.parse(message);
         console.log(msg);
         const groupName = msg.data.chumName;
         const clientId = msg.data.ownerPersonHash;
@@ -118,6 +129,7 @@ const removeReceiver = (memberId        , groupName        )       => {
 };
 const run = async function (host         = 'localhost', port         = 8080) {
     const wss = new WebSocketServer({host: host, port: port});
+
     // Just some statistics, in case the GUI wants to show this value. TODO We might want to add
     // WHO is actually connected. The user can then decide if they want to force-close a
     // connection, or if they want to shutdown the server depending on who and/or how many still
