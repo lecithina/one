@@ -62,7 +62,7 @@ module.exports.createObjects = async function (
     }
 
     // TODO
-    const url = 'ws://192.168.2.128:8080/communication-server';
+    const url = `ws://${chumObj.host[myInstanceIndex]}:${chumObj.port[myInstanceIndex]}/communication-server`;
     const ws = WebSocket.create(url);
 
     // TODO (by MHA): This must happen here!

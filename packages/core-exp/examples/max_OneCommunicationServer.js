@@ -127,7 +127,7 @@ const removeReceiver = (memberId        , groupName        )       => {
         }
     }
 };
-const run = async function (host         = '192.168.2.128', port         = 8080) {
+const run = async function (host         = 'localhost', port         = 8080) {
     const wss = new WebSocketServer({host: host, port: port});
 
     // Just some statistics, in case the GUI wants to show this value. TODO We might want to add

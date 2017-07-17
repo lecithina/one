@@ -24,7 +24,7 @@ process.on('unhandledRejection', reason => {
 });
 const Conf = {
     testConnection: {
-        host: '192.168.2.128',
+        host: 'localhost',
         port: 8080
     },
     juergen: {

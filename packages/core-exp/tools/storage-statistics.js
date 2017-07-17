@@ -1,5 +1,5 @@
 #!/usr/bin/env flow-node
-// @flow
+//      
 'use strict';
 
 /* eslint-disable no-console */
@@ -12,8 +12,8 @@
  *   flow-node ./tools/storage-statistics.js
  */
 
-import type {SHA256Hash} from '../src/object-recipes';
-import type {StorageObjectsOverview} from '../src/storage-statistics';
+                                                      
+                                                                      
 
 const Instance = require('../lib/instance.js');
 const StorageStatistics = require('../lib/storage-statistics.js');
@@ -36,18 +36,18 @@ const run = async function () {
         createDirectoryIfMissing: false
     });
 
-    const result: StorageObjectsOverview = await StorageStatistics.storageObjectsOverview();
+    const result                         = await StorageStatistics.storageObjectsOverview();
 
-    const unfinished: Array<SHA256Hash> = result.nrUnfinishedPlans;
+    const unfinished                    = result.nrUnfinishedPlans;
 
-    let output: string = `
+    let output         = `
 Total nr. of files: ${result.nrFiles}
 
 Nr. of objects by type:
 
-${(Object.keys(result.typeCounts): any)
+${(Object.keys(result.typeCounts)     )
     .sort()
-    .map((type: OneObjectTypeNames) => '  ' + type + ': ' + result.typeCounts[type])
+    .map((type                    ) => '  ' + type + ': ' + result.typeCounts[type])
     .join('\n')}
 
 Nr. of unfinished Plans: ${unfinished.length}
