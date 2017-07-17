@@ -19,7 +19,7 @@ const getReceivers = (sendertId        , groupName        )                => {
     const allMembers = Groups.get(groupName);
     let members = [];
     if (allMembers) {
-        members = Array.from(allMembers);//clone array
+        members = Array.from(allMembers);// clone array
         const senderIndex = members.indexOf(sendertId);
         if (senderIndex === -1) {
             console.log('Sender is not in the group anymore');
@@ -44,7 +44,7 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
                 type: 'Warn',
                 msg: `Group: ${state.groupName} is empty`
             };
-            console.log(`send message ${tmpMsg}`);
+            console.log('send message: ', tmpMsg);
             ws.send(JSON.stringify(tmpMsg));
         } else {
             receivers.forEach(clientId => {
@@ -62,22 +62,22 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
         try {
             msg = JSON.parse(message);
         } catch (err) {
-            ws.send("expected JSON", err);
+            ws.send('expected JSON' + err);
             return;
         }
-        //extract groupname and client id from login message
+        // extract groupname and client id from login message
         console.log(msg);
         const groupName = msg.data.chumName;
         const clientId = msg.data.ownerPersonHash;
 
-        //save client to connacted clients and adjust the state
+        // save client to connacted clients and adjust the state
         ConnectedClients.set(clientId, ws);
         state.clientId = clientId;
         state.groupName = groupName;
         state.loggedIn = true;
 
         if (Groups.get(groupName)) {
-            //add to existing group
+            // add to existing group
             const currentParticipants = Groups.get(groupName);
             if (currentParticipants) {
                 currentParticipants.push(clientId);
@@ -86,7 +86,7 @@ const getMessageFn = (ws           , state        ) => (ev              ) => {
               throw new Error('currentParticipants is empty that can not be.');
             }
         } else {
-            //create new group
+            // create new group
             Groups.set(groupName, [clientId]);
         }
 
@@ -141,9 +141,9 @@ const run = async function (host         = 'localhost', port         = 8080) {
         ws.onclose = () => {
             console.log(`Connection ${connectionCount} closed`);
             connectionCount -= 1;
-            //remove from communication group
+            // remove from communication group
             removeReceiver(state.clientId, state.groupName);
-            //remove from connected clients
+            // remove from connected clients
             ConnectedClients.delete(state.clientId);
         };
         ws.onmessage = getMessageFn(ws, state);
