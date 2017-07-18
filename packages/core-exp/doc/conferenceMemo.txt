@@ -1,3 +1,12 @@
+2017/07/17
+State machine
+
+registerd logged inpending
+
+states in both sides querys from com partner and from one store
+
+
+2017/07/14
 connection code in chum sync
 
 write whole words res = response, req = request
@@ -11,9 +20,3 @@ run chum client, chum server functions in lexical scope to allow multiple ws con
 - if i call clientMessageProcessing each time i get a message what should it return?
   same for the server.
 the sync would need to know when it doesn't need to call the onmessage function anymore.
-
-State machine 
-
-registerd logged inpending 
-
-states in both sides querys from com partner and from one store
