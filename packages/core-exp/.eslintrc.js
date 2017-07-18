@@ -249,7 +249,7 @@ module.exports = {
                 },
                 'block': {
                     'exceptions': ['*'],
-                    'markers': ['eslint-disable', 'eslint-enabled', ':']
+                    'markers': ['eslint-disable', 'eslint-enabled', ':', '::']
                 }
             }
         ],
