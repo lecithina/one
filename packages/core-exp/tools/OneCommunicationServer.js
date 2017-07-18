@@ -4,156 +4,139 @@
 /* eslint-disable no-console */
 
 const WebSocketServer = require('ws').Server;
-/** @member {Object} Groups this contains all communication groups and ther participants ID's. */
-const Groups = new Map();
-/** @member {Object} ConnectedClients this contains all client ID's and their WebSocket objects. */
-const ConnectedClients = new Map();
 
 /**
- * This gets all participants of a communication group except the message sender.
- * @param sendertId
- * @param groupName
- * @returns {Array<string>} an array of clientId's to send messages to.
+ * Keys are the names of the communication groups and values are their respective members'
+ * WebSocket objects.
+ * @type {Map.<string, Set.<WebSocket>>}
  */
-const getReceivers = (sendertId        , groupName        )                => {
-    const allMembers = Groups.get(groupName);
-    let members = [];
-    if (allMembers) {
-        members = Array.from(allMembers);// clone array
-        const senderIndex = members.indexOf(sendertId);
-        if (senderIndex === -1) {
-            console.log('Sender is not in the group anymore');
-        } else {
-            members.splice(senderIndex, 1);
-        }
+const Groups                              = new Map();
+
+/**
+ * @private
+ * @param {WebSocket} ws
+ * @param {*} msg
+ * @returns {?string} Returns the group name or undefined
+ */
+const registerNewClient = function (ws           , msg       )          {
+    const sendErrorAndClose = (ws           ) => {
+        ws.send(
+            JSON.stringify({
+                type: 'Error',
+                msg: 'Invalid request'
+            })
+        );
+
+        ws.close();
+    };
+
+    if (typeof msg !== 'string') {
+        return sendErrorAndClose(ws);
     }
-    return members;
-};
-/**
- * Deals with messages arriving from wss clients.
- * @param ws A clients websocket object
- * @param state A clients state
- */
-const getMessageFn = (ws           , state        ) => (ev              ) => {
-    const message        = ev.data;
 
-    if (state.loggedIn) {
-        const receivers = getReceivers(state.clientId, state.groupName);
-        if (receivers.length === 0) {
-            const tmpMsg = {
-                type: 'Warn',
-                msg: `Group: ${state.groupName} is empty`
-            };
-            console.log('send message:', tmpMsg);
-            ws.send(JSON.stringify(tmpMsg));
-        } else {
-            receivers.forEach(clientId => {
-                const wsConnection = ConnectedClients.get(clientId);
-                if (wsConnection) {
-                    wsConnection.send(message);
-                } else {
-                    throw new Error('Something went wrong with saving the ws connection');
-                }
-            });
-        }
+    try {
+        msg = JSON.parse(msg);
+    } catch (err) {
+        return sendErrorAndClose(ws);
+    }
 
-    } else if (typeof message === 'string') {
-        let msg;
-        try {
-            msg = JSON.parse(message);
-        } catch (err) {
-            ws.send('expected JSON' + err);
-            return;
-        }
-        // extract groupname and client id from login message
-        console.log(msg);
-        const groupName = msg.data.chumName;
-        const clientId = msg.data.ownerPersonHash;
+    const groupName         = msg.data.chumName;
 
-        // save client to connacted clients and adjust the state
-        ConnectedClients.set(clientId, ws);
-        state.clientId = clientId;
-        state.groupName = groupName;
-        state.loggedIn = true;
+    if (typeof groupName !== 'string') {
+        return sendErrorAndClose(ws);
+    }
 
-        if (Groups.get(groupName)) {
-            // add to existing group
-            const currentParticipants = Groups.get(groupName);
-            if (currentParticipants) {
-                currentParticipants.push(clientId);
-                Groups.set(groupName, currentParticipants);
-            } else {
-              throw new Error('currentParticipants is empty that can not be.');
-            }
-        } else {
-            // create new group
-            Groups.set(groupName, [clientId]);
-        }
+    const currentMembers                  = Groups.get(groupName);
 
+    if (currentMembers) {
+        currentMembers.add(ws);
     } else {
-        state.invalidRequestsCount += 1;
-        const tmpMsg = {
-            type: 'Error',
-            msg: 'invalid request'
-        };
-        ws.send(JSON.stringify(tmpMsg));
-        if (state.invalidRequestsCount > 3) {
-            // Enough is enough
-            ws.close();
-        }
+        Groups.set(groupName, new Set([ws]));
     }
+
+    return groupName;
 };
+
 /**
- * Removes a receiver from a communication group sender.
- * @param memberId
- * @param groupName
+ * @private
+ * @param {WebSocket} ws
+ * @param {string} groupName
+ * @param {*} message
+ * @returns {undefined}
  */
-const removeReceiver = (memberId        , groupName        )       => {
-    const allMembers = Groups.get(groupName);
-    if (allMembers) {
-        const senderIndex = allMembers.indexOf(memberId);
-        if (senderIndex === -1) {
-            console.log('Sender is not in the group anymore');
-        } else {
-            allMembers.splice(senderIndex, 1);
+const broadcastMessageToGroup = function (ws           , groupName        , message       )       {
+    const recipients                  = Groups.get(groupName);
+
+    if (!recipients) {
+        throw new Error(`No recipient Set object for group ${groupName}`);
+    }
+
+    // At least the client sending this message should be in the group, but if there are no
+    // others send a warning back to the sender.
+    if (recipients.size <= 1) {
+        return ws.send(
+            JSON.stringify({
+                type: 'Warn',
+                msg: `Group "${groupName}" contains no communication partner(s)`
+            })
+        );
+    }
+
+    for (const memberWs            of recipients.values()) {
+        // Don't send the message to the client that sent it in the first place.
+        if (memberWs !== ws) {
+            memberWs.send(message);
         }
     }
 };
-const run = async function (host         = 'localhost', port         = 8080) {
-    const wss = new WebSocketServer({host: host, port: port});
-    // Just some statistics, in case the GUI wants to show this value. TODO We might want to add
-    // WHO is actually connected. The user can then decide if they want to force-close a
-    // connection, or if they want to shutdown the server depending on who and/or how many still
-    // are connected.
-    let connectionCount = 0;
-    wss.on('connection', (ws           ) => {
-        connectionCount += 1;
-        console.log(`Client ${connectionCount} connected`);
 
-        const state = {
-            clientId: '', // will be supplyed in the first/connecting message
-            groupName: '', // will be supplyed in the first/connecting message
-            loggedIn: false
-        };
+/**
+ * Removes a recipient from a communication group sender.
+ * @private
+ * @param {WebSocket} memberWs
+ * @param {string} groupName
+ * @returns {undefined}
+ */
+const removeRecipient = (memberWs           , groupName        )       => {
+    const allMemberWs                  = Groups.get(groupName);
 
-        // WS: external, onmessage, onclose, onping, onpong, onopen, onerror,
-        // OPEN, CLOSED, readyState, ping(), terminate(), send(), close()
-        ws.onclose = () => {
-            console.log(`Connection ${connectionCount} closed`);
-            connectionCount -= 1;
-            // remove from communication group
-            removeReceiver(state.clientId, state.groupName);
-            // remove from connected clients
-            ConnectedClients.delete(state.clientId);
-        };
-        ws.onmessage = getMessageFn(ws, state);
-        ws.onerror = (err       )       => {
-
-            ws.close();
-            console.error(err);
-        };
-    });
-
+    if (allMemberWs) {
+        allMemberWs.delete(memberWs);
+    }
 };
 
-run().catch(err => console.log(err));
+console.log('Starting WebSocket server');
+
+const wss = new WebSocketServer({host: 'localhost', port: 8000});
+
+wss.on('connection', (ws           )       => {
+    console.log('A client connected.');
+
+    // This variable is also used as "isConnected?" flag
+    let groupName         ;
+
+    ws.onclose = () => {
+        if (groupName) {
+            console.log(`Client in group "${groupName}" disconnected.`);
+            removeRecipient(ws, groupName);
+        }
+    };
+
+    ws.onmessage = (ev              ) => {
+        const message        = ev.data;
+
+        if (groupName) {
+            broadcastMessageToGroup(ws, groupName, message);
+        } else {
+            groupName = registerNewClient(ws, message);
+        }
+    };
+
+    ws.onerror = (ev       )       => {
+        console.error('Client error:', ev);
+        ws.close();
+    };
+});
+
+// TODO Shut server down. This will probably be in an API object given to a caller.
+// wss.close()
