@@ -1,6 +1,12 @@
 // @flow
 'use strict';
 
+/* eslint-disable no-unused-vars */
+
+/*::
+import type {KeyValueMapObj} from '../lib/object-recipes.js.flow';
+ */
+
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -9,6 +15,7 @@ const expect = require('chai').expect;
 require('./_register-types.js');
 
 const Storage = require('../lib/storage.js');
+const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 const StorageAccess = require('../lib/storage-access.js');
 
@@ -98,6 +105,88 @@ const email3 = {
 const email3Hash = ObjectHelpers.calculateHashOfObj(email3);
 const email3IdHash = ObjectHelpers.calculateIdHashOfObj(email3);
 
+const udiEmailBlobMapObj/*: KeyValueMapObj<number, string>*/ = {
+    type: 'KeyValueMap',
+    name: 'UID => EmailBlob',
+    valuesAreArrays: false,
+    keyJsType: 'number',
+    valueJsType: 'string',
+    item: [
+        {
+            type: 'KeyValueMapItem',
+            key: 1,
+            value: '1111111111111111111111111111111111111111111111111111111111111111'
+        },
+        {
+            type: 'KeyValueMapItem',
+            key: 2,
+            value: '2222222222222222222222222222222222222222222222222222222222222222'
+        },
+        {
+            type: 'KeyValueMapItem',
+            key: 3,
+            value: '3333333333333333333333333333333333333333333333333333333333333333'
+        }
+    ]
+};
+
+const udiEmailMapObj/*: KeyValueMapObj<number, string>*/ = {
+    type: 'KeyValueMap',
+    name: 'UID => Email',
+    valuesAreArrays: false,
+    keyJsType: 'number',
+    valueJsType: 'string',
+    item: [
+        {
+            type: 'KeyValueMapItem',
+            key: 1,
+            value: '1111111111111111111111111111111111111111111111111111111111111111'
+        },
+        {
+            type: 'KeyValueMapItem',
+            key: 2,
+            value: '2222222222222222222222222222222222222222222222222222222222222222'
+        },
+        {
+            type: 'KeyValueMapItem',
+            key: 3,
+            value: '3333333333333333333333333333333333333333333333333333333333333333'
+        }
+    ]
+};
+
+const mailboxObj = {
+    type: 'Mailbox',
+    account: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    name: 'INBOX',
+    uidValidity: 123,
+    uidEmailBlobMap: {
+        type: 'Reference',
+        hash: ''
+    },
+    uidEmailMap: {
+        type: 'Reference',
+        hash: ''
+    }
+};
+
+const unversionedObj = {
+    type: 'Recipe',
+    name: 'Demo',
+    rule: [
+        {
+            type: 'RecipeRule',
+            itemprop: 'demo'
+        }
+    ]
+};
+const unversionedObjHash = ObjectHelpers.calculateHashOfObj(unversionedObj);
+
+const clobHash1 = CryptoHelpers.createRandomHexString(64);
+const clobHash2 = CryptoHelpers.createRandomHexString(64);
+const blobHash1 = CryptoHelpers.createRandomHexString(64);
+const blobHash2 = CryptoHelpers.createRandomHexString(64);
+
 let refObjHash;
 
 describe('Storage access test', () => {
@@ -113,7 +202,8 @@ describe('Storage access test', () => {
             person2,
             email1,
             email2,
-            email3
+            email3,
+            unversionedObj
         );
 
         const refObjResult = await Storage.createSingleObjectThroughPlan(
@@ -129,11 +219,24 @@ describe('Storage access test', () => {
                     [email1Hash, email1IdHash],
                     [email2Hash, email2IdHash],
                     [email3Hash, email3IdHash]
-                ].map(([objHash, idHash]) => ({type: 'Reference', hash: objHash, id: idHash})),
-                unversionedRef: [],
-                idRef: [],
-                clob: [],
-                blob: []
+                ].map(([objHash, idHash]) => ({
+                    type: 'Reference',
+                    hash: objHash, id: idHash
+                })),
+                unversionedRef: [
+                    {
+                        type: 'Reference',
+                        hash: unversionedObjHash
+                    }
+                ],
+                idRef: [
+                    {
+                        type: 'Reference',
+                        id: email3IdHash
+                    }
+                ],
+                clob: [clobHash1, clobHash2],
+                blob: [blobHash1, blobHash2]
             }
         );
 
@@ -210,11 +313,25 @@ describe('Storage access test', () => {
                             id: person1IdHash
                         }
                     ]
+                },
+                {
+                    // ReferenceTest object (UNVERSIONED)
+                    object: {
+                        type: 'Reference',
+                        hash: unversionedObjHash
+                    },
+                    personOrGroup: [
+                        {
+                            // Person 2: foo@test.com
+                            type: 'Reference',
+                            id: person2IdHash
+                        }
+                    ]
                 }
             ]
         );
 
-        expect(accessResult.length).to.equal(4);
+        expect(accessResult.length).to.equal(5);
 
         const grantObjectHashes = await StorageTestInit.getAllFileHashesOfType('Grant');
         const grantObjects = await Promise.all(
@@ -329,14 +446,33 @@ describe('Storage access test', () => {
                 }
             ]
         });
+
+        // ReferenceTest <= Recipe
+        expect(accessResult[4].obj).to.deep.equal({
+            'type': 'Access',
+            'object': {
+                'type': 'Reference',
+                'hash': unversionedObjHash
+            },
+            'grant': [
+                {
+                    type: 'Reference',
+                    hash: grantObjectHashes[1]
+                }
+            ]
+        });
     });
 
-    it('should find accessible ONE object hashes', async () => {
+    it('should find accessible top-level ONE object hashes', async () => {
         const accessibleHashes1 = await StorageAccess.findAccessibleObjHashes(person1IdHash);
         const accessibleHashes2 = await StorageAccess.findAccessibleObjHashes(person2IdHash);
 
-        expect(accessibleHashes1.sort()).to.deep.equal([email1Hash, email2Hash, refObjHash].sort());
-        expect(accessibleHashes2.sort()).to.deep.equal([email1Hash, email3Hash].sort());
+        expect(accessibleHashes1.sort()).to.deep.equal(
+            [email1Hash, email2Hash, refObjHash].sort()
+        );
+        expect(accessibleHashes2.sort()).to.deep.equal(
+            [email1Hash, email3Hash, unversionedObjHash].sort()
+        );
     });
 
     it('should correctly report hasAccess', async () => {
@@ -352,11 +488,15 @@ describe('Storage access test', () => {
         const hasAccessPerson1RefObj = await StorageAccess.hasAccess(
             person1IdHash, refObjHash
         );
+        const hasAccessPerson1RecipeObj = await StorageAccess.hasAccess(
+            person1IdHash, unversionedObjHash
+        );
 
         expect(hasAccessPerson1Email1).to.be.true;
         expect(hasAccessPerson1Email2).to.be.true;
         expect(hasAccessPerson1Email3).to.be.false;
         expect(hasAccessPerson1RefObj).to.be.true;
+        expect(hasAccessPerson1RecipeObj).to.be.false;
 
         const hasAccessPerson2Email1 = await StorageAccess.hasAccess(
             person2IdHash, email1Hash, email1IdHash
@@ -367,12 +507,18 @@ describe('Storage access test', () => {
         const hasAccessPerson2Email3 = await StorageAccess.hasAccess(
             person2IdHash, email3Hash, email3IdHash
         );
-        const hasAccessPerson2RefObj = await StorageAccess.hasAccess(person2IdHash, refObjHash);
+        const hasAccessPerson2RefObj = await StorageAccess.hasAccess(
+            person2IdHash, refObjHash
+        );
+        const hasAccessPerson2RecipeObj = await StorageAccess.hasAccess(
+            person2IdHash, unversionedObjHash
+        );
 
         expect(hasAccessPerson2Email1).to.be.true;
         expect(hasAccessPerson2Email2).to.be.false;
         expect(hasAccessPerson2Email3).to.be.true;
         expect(hasAccessPerson2RefObj).to.be.false;
+        expect(hasAccessPerson2RecipeObj).to.be.true;
     });
 
     it('should correctly report hasPathAccess', async () => {
@@ -390,6 +536,9 @@ describe('Storage access test', () => {
         expect(
             await StorageAccess.hasPathAccess(person1IdHash, [refObjHash])
         ).to.be.true;
+        expect(
+            await StorageAccess.hasPathAccess(person1IdHash, [unversionedObjHash])
+        ).to.be.false;
 
         expect(
             await StorageAccess.hasPathAccess(
@@ -427,6 +576,9 @@ describe('Storage access test', () => {
         expect(
             await StorageAccess.hasPathAccess(person2IdHash, [refObjHash])
         ).to.be.false;
+        expect(
+            await StorageAccess.hasPathAccess(person2IdHash, [unversionedObjHash])
+        ).to.be.true;
 
         expect(
             await StorageAccess.hasPathAccess(

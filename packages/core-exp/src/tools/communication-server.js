@@ -1,3 +1,4 @@
+#!/usr/bin/env flow-node
 // @flow
 'use strict';
 

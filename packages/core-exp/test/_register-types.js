@@ -183,8 +183,10 @@ if (!ObjectRecipes.hasType('Mailbox')) {
             },
             {
                 type: 'RecipeRule',
-                itemprop: 'uidEmailMap',
-                includedType: new Set(['Reference', 'KeyValueMap'])
+                itemprop: 'email',
+                // $FlowFixMe "Email" is not in OneObjectTypeNames which is okay
+                includedType: new Set(['Reference', 'Email']),
+                multiple: true
             }
         ]
     });

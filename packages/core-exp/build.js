@@ -49,6 +49,12 @@ const readDir = promisify(fs.readdir);
 const readFile = promisify(fs.readFile);
 const writeFile = promisify(fs.writeFile);
 
+const mkDirExistOkay = dir => mkDir(dir).catch(err => {
+    if (err.code !== 'EEXIST') {
+        throw err;
+    }
+});
+
 const deleteFile = async (dir/*: string*/, file/*: string*/) => {
     const filePath = path.join(dir, file);
     const stats = await lstat(filePath);
@@ -99,75 +105,65 @@ console.log(`
 `);
 
 const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
-    let dest = folder === '.' ? '' : 'system';
-
     const code = await readFile(path.join(__dirname, 'src', folder, file), 'utf8');
 
-    let fileWithPath;
-    let dstParentFolder = '';
+    let destination;
 
-    if (folder === 'tools/') {
-        dest = folder;
-        fileWithPath = path.join(__dirname, '', dest, file);
-        dstParentFolder = 'one';
-    } else {
-        fileWithPath = path.join(__dirname, 'lib', dest, file);
-        dstParentFolder = 'one\\lib';
+    if (folder === 'tools') {
+        destination = path.join(folder, file);
+    } else if (folder === '.') {
+        destination = path.join('lib', file);
+    } else {  // 'browser', 'nodejs', 'react-native'
+        destination = path.join('lib', 'system', file);
     }
 
-
     if (code) {
-        await writeFile(fileWithPath, flowRemoveTypes(code), {flag: 'w'});
-        await writeFile(fileWithPath + '.flow', code, {flag: 'w'});
+        if (folder === 'tools') {
+            // TODO fix require() paths
+        }
+        await writeFile(path.join(__dirname, destination), flowRemoveTypes(code), {flag: 'w'});
+        if (folder !== 'tools') {
+            await writeFile(path.join(__dirname, destination) + '.flow', code, {flag: 'w'});
+        }
     } else {
         console.warn(`WARNING: empty file ${file}`);
     }
 
-    console.log(`Wrote ${path.join(dstParentFolder, dest, file)}[.flow]`);
+    console.log(`Wrote ${destination}[.flow]`);
 };
 
+// This is used when called with a single file as argument (e.g. by directory watcher process)
 const processOneFile = async oneFile/*: string*/ => {
-    console.log('processOneFile');
-    try {
-        await mkDir(path.join(__dirname, 'lib'));
-        await mkDir(path.join(__dirname, 'lib', 'system'));
-    } catch (err) {
-        if (err.code !== 'EEXIST') {
-            throw err;
-        }
-    }
-    console.log('oneFile' + oneFile);
+    await mkDirExistOkay(path.join(__dirname, 'lib'));
+    await mkDirExistOkay(path.join(__dirname, 'lib', 'system'));
+
     if (oneFile.startsWith('src/')) {
         const path = oneFile.split('/');
-        console.log(path);
 
         if (path.length === 2) {
             // [ 'src', 'storage-plan-rollback.js' ]
             await processOneJsFile('.', path[1]);
         } else if (path.length === 3) {
-            // [ 'src', 'nodejs', 'storage-base.js' ]
-            await processOneJsFile(system, path[2]);
+            if (path[1] === 'tools') {
+                // [ 'src', 'tools', 'storage-statistics.js' ]
+                await processOneJsFile(path[1], path[2]);
+            } else {
+                // [ 'src', 'nodejs', 'storage-base.js' ]
+                await processOneJsFile(system, path[2]);
+            }
         }
     }
 };
 
 const processAllFiles = async () => {
     const files = await readDir(path.join(__dirname, 'src'));
-    const dir = path.join(__dirname, 'lib');
-    await deleteDirectory(dir);
+    const toolFiles = await readDir(path.join(__dirname, 'src', 'tools'));
 
-    const toolFiles = await readDir(path.join(__dirname, 'src/tools'));
-    const toolDir = path.join(__dirname, 'tools');
-    await deleteDirectory(toolDir);
+    await deleteDirectory(path.join(__dirname, 'lib'));
+    await deleteDirectory(path.join(__dirname, 'tools'));
 
-    try {
-        await mkDir(path.join(__dirname, 'lib'));
-        await mkDir(path.join(__dirname, 'tools'));
-    } catch (err) {
-        if (err.code !== 'EEXIST') {
-            throw err;
-        }
-    }
+    await mkDirExistOkay(path.join(__dirname, 'lib'));
+    await mkDirExistOkay(path.join(__dirname, 'tools'));
 
     await Promise.all(
         files
@@ -178,8 +174,9 @@ const processAllFiles = async () => {
     await Promise.all(
         toolFiles
         .filter(file => file.endsWith('.js'))
-        .map(file => processOneJsFile('tools/', file))
+        .map(file => processOneJsFile('tools', file))
     );
+
     // Only remove Flow types, nothing will be replaced because those files don't have any
     // './nodejs/...' includes - the node.js specific files themselves just use '.' for the
     // directory and the browser- or react-native files have no reason to include anything from
@@ -187,13 +184,7 @@ const processAllFiles = async () => {
     // happens).
     const systemFiles = await readDir(path.join(__dirname, 'src', system));
 
-    try {
-        await mkDir(path.join(__dirname, 'lib', 'system'));
-    } catch (err) {
-        if (err.code !== 'EEXIST') {
-            throw err;
-        }
-    }
+    await mkDirExistOkay(path.join(__dirname, 'lib', 'system'));
 
     await Promise.all(
         systemFiles

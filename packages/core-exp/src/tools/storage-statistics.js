@@ -12,11 +12,11 @@
  *   flow-node ./tools/storage-statistics.js
  */
 
-import type {SHA256Hash} from '../src/object-recipes';
-import type {StorageObjectsOverview} from '../src/storage-statistics';
+import type {SHA256Hash} from '../object-recipes';
+import type {StorageObjectsOverview} from '../storage-statistics';
 
-const Instance = require('../lib/instance.js');
-const StorageStatistics = require('../lib/storage-statistics.js');
+const Instance = require('../instance.js');
+const StorageStatistics = require('../storage-statistics.js');
 
 const directory = process.argv[2];
 
