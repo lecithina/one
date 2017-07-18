@@ -19,7 +19,7 @@ const Groups: Map<string, Set<WebSocket>> = new Map();
  * @returns {?string} Returns the group name or undefined
  */
 const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
-    const sendErrorAndClose = (ws: WebSocket) => {
+    const sendErrorAndClose = () => {
         ws.send(
             JSON.stringify({
                 type: 'Error',
@@ -31,19 +31,19 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
     };
 
     if (typeof msg !== 'string') {
-        return sendErrorAndClose(ws);
+        return sendErrorAndClose();
     }
 
     try {
         msg = JSON.parse(msg);
     } catch (err) {
-        return sendErrorAndClose(ws);
+        return sendErrorAndClose();
     }
 
     const groupName: string = msg.data.chumName;
 
     if (typeof groupName !== 'string') {
-        return sendErrorAndClose(ws);
+        return sendErrorAndClose();
     }
 
     const currentMembers: ?Set<WebSocket> = Groups.get(groupName);
