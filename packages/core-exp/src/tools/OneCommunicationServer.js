@@ -54,6 +54,10 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
         Groups.set(groupName, new Set([ws]));
     }
 
+    // TODO Send a message to the client telling it how many members the group now has. This
+    // allows the client to see if they should wait (first, group-founding member) or if they
+    // can start broadcasting.
+
     return groupName;
 };
 
