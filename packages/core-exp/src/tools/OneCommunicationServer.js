@@ -75,6 +75,7 @@ const broadcastMessageToGroup = function (ws: WebSocket, groupName: string, mess
         throw new Error(`No recipient Set object for group ${groupName}`);
     }
 
+    // TODO THIS SHOULD BE REMOVED - instead see the TODO in new-client registration
     // At least the client sending this message should be in the group, but if there are no
     // others send a warning back to the sender.
     if (recipients.size <= 1) {
