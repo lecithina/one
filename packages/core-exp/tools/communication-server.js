@@ -32,8 +32,6 @@ const registerNewClient = function (ws           , msg       )          {
         ws.close();
     };
 
-    // TODO FIX THE GIANT GAPING SECURITY HOLE
-
     if (typeof msg !== 'string') {
         return sendErrorAndClose();
     }
