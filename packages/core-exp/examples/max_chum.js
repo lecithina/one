@@ -25,7 +25,7 @@ process.on('unhandledRejection', reason => {
 const Conf = {
     testConnection: {
         host: 'localhost',
-        port: 8080
+        port: 8000
     },
     juergen: {
         person: {
@@ -58,6 +58,23 @@ const Conf = {
         initialDataObj: {
             email: 'hasenstein@yahoo.com',
             instanceName: 'MainMichael',
+            directory: 'D:/ONE'
+        }
+    },
+    hasan: {
+        person: {
+            type: 'Person',
+            email: 'canozkan91@gmail.com',
+            name: 'Hasan can Özkan',
+            secret: 'hashedAndSaltedPassword'
+        },
+        instance: {
+            type: 'Instance',
+            name: 'MainHasan'
+        },
+        initialDataObj: {
+            email: 'canozkan91@gmail.com',
+            instanceName: 'MainHasan',
             directory: 'D:/ONE'
         }
     }
@@ -186,6 +203,75 @@ const run = async function () {
 
         MessageBus.send('log', `New Chum object result: ${JSON.stringify(syncResult, null, 4)}`);
 
+    }
+    else if (userSelect === 'h'){
+        const instanceObjResult              = await Instance.init(Conf.hasan.initialDataObj);
+        await addAll();
+
+        /*const modulesResults                                                  =
+            await ModuleImporter.importJsModulesFromFs(
+                path.join(__dirname, '..', 'lib', 'modules')
+            );
+*/
+        const j = await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/identity'},
+            Conf.juergen.person
+        );
+        const m = await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/identity'},
+            Conf.michael.person
+        );
+        const h = await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/identity'},
+            Conf.hasan.person
+        );
+        const initialChumObj          = {
+            type: 'Chum',
+            name: 'Katzenfotos',
+            instance: [
+                Conf.hasan.instance.name,
+                Conf.michael.instance.name
+            ],
+            person: [
+                h.idHash,
+                m.idHash
+            ],
+            password: [
+                Conf.hasan.person.secret,
+                Conf.michael.person.secret
+            ],
+            host: [
+                Conf.testConnection.host,
+                Conf.testConnection.host
+            ],
+            port: [
+                Conf.testConnection.port,
+                Conf.testConnection.port
+            ]
+        };
+        let chumObjResult                                ;
+        try {
+            chumObjResult = await Storage.getObjectByIdObj(initialChumObj);
+        } catch (err) {
+            if (err instanceof Storage.FileNotFoundError) {
+                chumObjResult = await Storage.createSingleObjectThroughPlan(
+                    {module: 'lib/identity'},
+                    initialChumObj
+                );
+            } else {
+                throw err;
+            }
+        }
+        const syncResult                                 = (await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/chum-sync-websocket'},
+            chumObjResult.obj,
+            Conf.hasan.instance.name,
+            // Dummy: We want a new object being written each time because a Chum object has an
+            // implicit dependency on the time when it is run.
+            Date.now()
+        )                                );
+
+        MessageBus.send('log', `New Chum object result: ${JSON.stringify(syncResult, null, 4)}`);
     } else {
         const instanceObjResult              = await Instance.init(Conf.juergen.initialDataObj);
         await addAll();

@@ -72,6 +72,7 @@ module.exports.createObjects = async function (
 
         // Register at communication server
         const registerMsg = {
+            type: MESSAGE_TYPES.REGISTER,
             data: {
                 chumName: chumObj.name,
                 ownerPersonHash: chumObj.person[myInstanceIndex]

@@ -5,6 +5,7 @@
 /* eslint-disable no-console */
 
 const WebSocketServer = require('ws').Server;
+const MESSAGE_TYPES = require('../chum-base-websocket.js').MESSAGE_TYPES;
 
 /**
  * Keys are the names of the communication groups and values are their respective members'
@@ -52,7 +53,18 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
     const currentMembers: ?Set<WebSocket> = Groups.get(groupName);
 
     if (currentMembers) {
-        currentMembers.add(ws);
+        if (currentMembers.size === 2) {
+            //Todo long term fix of the giant gaping security hole
+            ws.send(
+                JSON.stringify({
+                    type: 'Error',
+                    msg: 'Group is full'
+                })
+            );
+            ws.close();
+        } else {
+            currentMembers.add(ws);
+        }
     } else {
         Groups.set(groupName, new Set([ws]));
     }
@@ -136,7 +148,11 @@ wss.on('connection', (ws: WebSocket): void => {
         if (groupName) {
             broadcastMessageToGroup(ws, groupName, message);
         } else {
-            groupName = registerNewClient(ws, message);
+            // $FlowFixMe
+            const msgData = JSON.parse(message);
+            if (msgData.type === MESSAGE_TYPES.REGISTER) {
+                groupName = registerNewClient(ws, message);
+            }
         }
     };
 
