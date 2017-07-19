@@ -105,7 +105,7 @@ console.log(`
 `);
 
 const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
-    const code = await readFile(path.join(__dirname, 'src', folder, file), 'utf8');
+    let code = await readFile(path.join(__dirname, 'src', folder, file), 'utf8');
 
     let destination;
 
@@ -119,7 +119,7 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
 
     if (code) {
         if (folder === 'tools') {
-            // TODO fix require() paths
+            code = code.replace(/require\('\.\./g, 'require(\'../lib');
         }
         await writeFile(path.join(__dirname, destination), flowRemoveTypes(code), {flag: 'w'});
         if (folder !== 'tools') {
