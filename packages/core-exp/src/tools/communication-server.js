@@ -38,9 +38,14 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
         return sendErrorAndClose();
     }
 
+    let msgObj: Object;
     try {
-        msg = JSON.parse(msg);
+        msgObj = JSON.parse(msg);
     } catch (err) {
+        return sendErrorAndClose();
+    }
+
+    if (msgObj.type !== MESSAGE_TYPES.REGISTER) {
         return sendErrorAndClose();
     }
 
@@ -54,7 +59,7 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
 
     if (currentMembers) {
         if (currentMembers.size === 2) {
-            //Todo long term fix of the giant gaping security hole
+            // TODO long term fix of the giant gaping security hole
             ws.send(
                 JSON.stringify({
                     type: 'Error',
@@ -148,11 +153,7 @@ wss.on('connection', (ws: WebSocket): void => {
         if (groupName) {
             broadcastMessageToGroup(ws, groupName, message);
         } else {
-            // $FlowFixMe
-            const msgData = JSON.parse(message);
-            if (msgData.type === MESSAGE_TYPES.REGISTER) {
-                groupName = registerNewClient(ws, message);
-            }
+            groupName = registerNewClient(ws, message);
         }
     };
 
