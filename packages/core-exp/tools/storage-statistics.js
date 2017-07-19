@@ -15,8 +15,8 @@
                                                   
                                                                   
 
-const Instance = require('../instance.js');
-const StorageStatistics = require('../storage-statistics.js');
+const Instance = require('../lib/instance.js');
+const StorageStatistics = require('../lib/storage-statistics.js');
 
 const directory = process.argv[2];
 
