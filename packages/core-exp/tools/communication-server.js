@@ -49,7 +49,7 @@ const registerNewClient = function (ws           , msg       )          {
         return sendErrorAndClose();
     }
 
-    const groupName         = msg.data.chumName;
+    const groupName         = msgObj.data.chumName;
 
     if (typeof groupName !== 'string') {
         return sendErrorAndClose();

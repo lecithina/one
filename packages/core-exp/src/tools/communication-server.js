@@ -49,7 +49,7 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
         return sendErrorAndClose();
     }
 
-    const groupName: string = msg.data.chumName;
+    const groupName: string = msgObj.data.chumName;
 
     if (typeof groupName !== 'string') {
         return sendErrorAndClose();
