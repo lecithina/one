@@ -21,11 +21,11 @@ const Groups                              = new Map();
  * @returns {?string} Returns the group name or undefined
  */
 const registerNewClient = function (ws           , msg       )          {
-    const sendErrorAndClose = () => {
+    const sendErrorAndClose = (msg         = 'Invalid request')       => {
         ws.send(
             JSON.stringify({
                 type: 'Error',
-                msg: 'Invalid request'
+                msg
             })
         );
 
@@ -60,13 +60,7 @@ const registerNewClient = function (ws           , msg       )          {
     if (currentMembers) {
         if (currentMembers.size === 2) {
             // TODO long term fix of the giant gaping security hole
-            ws.send(
-                JSON.stringify({
-                    type: 'Error',
-                    msg: 'Group is full'
-                })
-            );
-            ws.close();
+            return sendErrorAndClose('Group is full');
         } else {
             currentMembers.add(ws);
         }

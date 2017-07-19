@@ -21,11 +21,11 @@ const Groups: Map<string, Set<WebSocket>> = new Map();
  * @returns {?string} Returns the group name or undefined
  */
 const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
-    const sendErrorAndClose = () => {
+    const sendErrorAndClose = (msg: string = 'Invalid request'): void => {
         ws.send(
             JSON.stringify({
                 type: 'Error',
-                msg: 'Invalid request'
+                msg
             })
         );
 
@@ -60,13 +60,7 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
     if (currentMembers) {
         if (currentMembers.size === 2) {
             // TODO long term fix of the giant gaping security hole
-            ws.send(
-                JSON.stringify({
-                    type: 'Error',
-                    msg: 'Group is full'
-                })
-            );
-            ws.close();
+            return sendErrorAndClose('Group is full');
         } else {
             currentMembers.add(ws);
         }
