@@ -104,18 +104,6 @@ const broadcastMessageToGroup = function (
         throw new Error(`No recipient Set object for group ${groupName}`);
     }
 
-    // TODO THIS SHOULD BE REMOVED - instead see the TODO in new-client registration
-    // At least the client sending this message should be in the group, but if there are no
-    // others send a warning back to the sender.
-    if (recipients.size <= 1) {
-        return ws.send(
-            JSON.stringify({
-                type: 'Warn',
-                msg: `Group "${groupName}" contains no communication partner(s)`
-            })
-        );
-    }
-
     for (const memberWs            of recipients.values()) {
         // Don't send the message to the client that sent it in the first place - unless
         // "excludeWs" is false, in which case the broadcast goes to all group members.
