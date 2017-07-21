@@ -34,7 +34,6 @@ const ChumServer = require('./chum-server-websocket.js');
 const clone = require('./clone-object.js').clone;
 
 const MESSAGE_TYPES = require('./chum-base-websocket.js').MESSAGE_TYPES;
-const STATUS_CODES = require('./chum-base-websocket.js').STATUS_CODES;
 
 /**
  * This function executes a Chum synchronization between two ONE instances and when done stores
@@ -102,8 +101,8 @@ module.exports.createObjects = async function (
     // https://en.wikipedia.org/wiki/State_transition_table
 
 
-    //ws.onmessage = ChumClient.clientMessageProcessing;
-    //ws.onmessage = (e) => {console.log(e.data);};
+    // ws.onmessage = ChumClient.clientMessageProcessing;
+    // ws.onmessage = (e) => {console.log(e.data);};
     /*
     ownerPersonHash: SHA256Hash,
     ownerPassword: string,
