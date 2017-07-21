@@ -57,18 +57,29 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
 
     if (currentMembers) {
         if (currentMembers.size === 2) {
-            // TODO long term fix of the giant gaping security hole
+            // TODO long term security fixes
+            // - Authenticate new clients through the group owner (the 1st client)
+            // - Group opening client can set size restriction in its group-creating message
             return sendErrorAndClose('Group is full');
         } else {
             currentMembers.add(ws);
+
+            // For ONE WebsocketAbstractor that wraps websocket request/response type of
+            // websocket traffic in promises:
+            // Send a message back - to the group! - when the second client connects. Setting the
+            // responseId to the requestId causes the promise opened by the request to resolve.
+            if (currentMembers.size === 2) {
+                broadcastMessageToGroup(ws, groupName, {
+                    responseId: msgObj.requestId,
+                    data: {
+                        groupSize: currentMembers.size
+                    }
+                });
+            }
         }
     } else {
         Groups.set(groupName, new Set([ws]));
     }
-
-    // TODO Send a message to the client telling it how many members the group now has. This
-    // allows the client to see if they should wait (first, group-founding member) or if they
-    // can start broadcasting.
 
     return groupName;
 };
