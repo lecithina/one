@@ -19,8 +19,8 @@ export type WebsocketAbstractor = {|
     send: (type: string, ...args: Array<mixed>) => Promise<any>
 |};
 
-const WebSocket = require('./system/websocket');
-const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
+const WebSocketfactory = require('./system/websocket');
+const MessageBus = require('./message-bus.js').create('websocket-asbtractor');
 
 /**
  *
@@ -30,7 +30,7 @@ const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
  * from the communication partner. The promise rejects if there is a communication error.
  */
 const send = function (type: string, ...args: Array<mixed>): Promise<any> {
-    return Promise.reject('TODO');
+    return Promise.reject(new Error('TODO'));
 };
 
 /**
@@ -47,6 +47,20 @@ module.exports.connectAndRegisterServices = function (
     url: string,
     services: {[string]: Function}
 ): WebsocketAbstractor {
+    MessageBus.send('log', 'Connect to ' + url);
+
+    const ws: WebSocket = new WebSocketfactory.create(url);
+
+    // Without this we get a Buffer for binary messages from ws (always ArrayBuffer from uws)
+    ws.binaryType = 'arraybuffer';
+
+    ws.onopen = () => {};
+
+    ws.onerror = () => {};
+
+    ws.onclose = () => {};
+
+    ws.onmessage = () => {};
 
     return {
         send
