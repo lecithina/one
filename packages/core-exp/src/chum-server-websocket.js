@@ -1,5 +1,4 @@
 // @flow
-/* eslint-disable no-console */
 'use strict';
 
 /**
@@ -9,9 +8,25 @@
  * @license MIT License
  * @version 0.0.1
  */
+const MESSAGE_TYPES = require('./chum-sync-websocket').MESSAGE_TYPES;
+
+const Services = {};
+
+
+Services[MESSAGE_TYPES.LOGIN] = function (personHash: SHA256Hash, personPassword: string): boolean | string {/* code*/};
+
+Services[MESSAGE_TYPES.IDENTITY_EXCHANGE] = function (person: personObj): personObj {/* code*/};
+
+Services[MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS] = function (personHash: SHA256Hash): [SHA256Hash] {/* code*/};
+
+Services[MESSAGE_TYPES.GET_OBJECT] = function (objectHash: SHA256Hash, path: string): OneObjectTypes {/* code*/};
+
+Services[MESSAGE_TYPES.DONE] = function (): boolean | string {/* code*/};
+
+module.exports.Services = Services;
 
 /* eslint-disable no-console */
-
+/*
 import type {WsMessage} from './chum-sync-websocket';
 
 const MESSAGE_TYPES = require('./chum-base-websocket.js').MESSAGE_TYPES;
@@ -20,12 +35,12 @@ const STATUS_CODES = require('./chum-base-websocket.js').STATUS_CODES;
 module.exports.startChumServer = function (
     ws: WebSocket
 ) {
-    /**
+    /!**
      * checks the supplied person, password against the saved person, password.
      * @private
      * @param wsMsg contains a msg property with a personHash, personPassword properties.
      * @returns {Promise.<void>}
-     */
+     *!/
     const loginFn = (wsMsg: WsMessage) => {
         console.log('loginFn');
         // TODO load personObj from ONE store
@@ -39,12 +54,12 @@ module.exports.startChumServer = function (
         ws.send(JSON.stringify(loginRes));
     };
 
-    /**
+    /!**
      * checks if the connected instance has access to stored ONE objects.
      * @private
      * @param wsMsg contains a msg property with a personHash, personPassword properties.
      * @returns {Promise.<void>}
-     */
+     *!/
     const accessListFn = (wsMsg: WsMessage) => {
         console.log('accessListFn');
         // TODO need to save com partner somewhere
@@ -58,11 +73,11 @@ module.exports.startChumServer = function (
         ws.send(JSON.stringify(accessListRes));
     };
 
-    /**
+    /!**
      * @private
      * @param wsMsg
      * @returns {Promise.<void>}
-     */
+     *!/
     const getObjectFn = (wsMsg: WsMessage) => {
         console.log('getObjectFn');
         // TODO get object from One and send it. to send it as microdata is more efficient
@@ -78,13 +93,13 @@ module.exports.startChumServer = function (
         ws.send(JSON.stringify(getObjectRes));
     };
 
-    /**
+    /!**
      * gets webSocket messages and does the client part.
      * always listens on messages at messages ending on REQ and always answers with messages ending
      * on RES.
      * @param {MessageEvent} msg A webSocket message
      * @returns {Promise.<void>}
-     */
+     *!/
     const serverMessageProcessing = async (msg: MessageEvent) => {
         console.log('serverMessageProcessing');
         try {
@@ -117,4 +132,4 @@ module.exports.startChumServer = function (
     ws.onmessage = (ev) => {
         serverMessageProcessing(ev);
     };
-};
+};*/

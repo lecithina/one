@@ -12,29 +12,42 @@
 
 /* eslint-disable no-console */
 
-import type {ChumObj} from './object-recipes';
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
+import {WebsocketAbstractor} from './websocket-abstractor';
+import {SHA256Hash} from './object-recipes';
 
-/**
- * @private
- * @typedef {Object} WsMessage
- * @property {string} type
- * @property {*} [msg]
- */
-export type WsMessage = {
-    type: string,
-    msg?: any
-};
-
-const WebSocket = require('./system/websocket.js');
 const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
-const ChumClient = require('./chum-client-websocket.js');
 const ChumServer = require('./chum-server-websocket.js');
 
 const clone = require('./clone-object.js').clone;
 
-const MESSAGE_TYPES = require('./chum-base-websocket.js').MESSAGE_TYPES;
+const MESSAGE_TYPES = {
+    // OneCommunication server. The rest is for ONE instance interaction.
+    REGISTER: 'registerAtCommunicationServer',
 
+    // Checks if the com. partner is know and if the passwords match. Returns true or error as
+    // string. Error example: password doesn't match, person not found.
+    LOGIN: 'login',
+
+    // Send your personObj and receive com. partner personObj.
+    IDENTITY_EXCHANGE: 'identityExchange',
+
+    // Returns the root "access" objects
+    LIST_ACCESSIBLE_OBJECTS: 'listAccessibleObjects',
+
+    // Get object with hash, path (path needed for the server to check if the access is legit.
+    GET_OBJECT: 'getObject',
+
+    // Signal the partner that there won't be any more request form this side.
+    DONE: 'done'
+};
+module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
+
+const loginSuccessful = async (loginResult): boolean => {
+
+};
+const neededObjects = async (accessibleObjects): SHA256Hash => {
+};
 /**
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
@@ -54,70 +67,30 @@ module.exports.createObjects = async function (
         0 :
         1;
 
-    // const partnerInstanceIndex: number = 1 - myInstanceIndex;
-
     if (instanceName !== chumObj.instance[myInstanceIndex]) {
         throw new Error(`Unable to find our instance name ${instanceName} in the Chum object`);
     }
 
-    // TODO ?
     const url = `ws://${chumObj.host[myInstanceIndex]}:${chumObj.port[myInstanceIndex]}/communication-server`;
-    const ws = WebSocket.create(url);
+    const ws = WebsocketAbstractor.connectAndRegisterServices(url, ChumServer.Services);
 
-    // TODO (by MHA): This must happen here!
-    // Reason: There can be only one function assigned to onopen, onmessage, onerror, onclose
-    ws.onopen = (ev: Event) => {
-        MessageBus.send('log', 'WebSocket Client Connected');
+    // TODO: how do i send the register at communication server message?
+    //await ws.send(MESSAGE_TYPES.REGISTER, ...)
 
-        // Register at communication server
-        const registerMsg = {
-            type: MESSAGE_TYPES.REGISTER,
-            data: {
-                chumName: chumObj.name,
-                ownerPersonHash: chumObj.person[myInstanceIndex]
-            }
-        };
+    const loginResult = await ws.send(MESSAGE_TYPES.LOGIN, chumObj.person[myInstanceIndex], chumObj.password[myInstanceIndex]);
+    // dummy code
+    const loggedIn = await loginSuccessful(loginResult);
+    if (loggedIn) {
+        const accessibleObjects = await ws.send(MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS, chumObj.person[myInstanceIndex]);
+        const objectsToGet = await neededObjects(accessibleObjects);
+        if (objectsToGet.length > 0) {
+            // and so on. and save in chumObj
+            // TODO answer question: will there be a ping pong of ChumObjects ?
+        }
 
-        ws.send(JSON.stringify(registerMsg));
-
-        const loginMsg: WsMessage = {
-            type: MESSAGE_TYPES.LOGIN_REQ,
-            msg: {
-                personHash: chumObj.person[myInstanceIndex],
-                personPassword: chumObj.password[myInstanceIndex]
-            }
-        };
-
-        ws.send(JSON.stringify(loginMsg));
-    };
-
-    ws.onclose = (ev: CloseEvent) => {
-        console.log('disconnected');
-    };
-
-    // TODO (by MHA) suggestion: Use FSM (state machine) table and generic function using it to use
-    // 1) last state, 2) input (incoming message type) to determine the next state and call the
-    // corresponding function. Code is generic, the logic will be in the FSM table
-    // https://en.wikipedia.org/wiki/State_transition_table
-
-
-    // ws.onmessage = ChumClient.clientMessageProcessing;
-    // ws.onmessage = (e) => {console.log(e.data);};
-    /*
-    ownerPersonHash: SHA256Hash,
-    ownerPassword: string,
-    instanceName: string,
-    chumName: string
-     */
-    ChumClient.runChumClient(
-        WriteStorage,
-        ws,
-        chumObj.person[myInstanceIndex],
-        chumObj.password[myInstanceIndex],
-        chumObj.instance[myInstanceIndex],
-        chumObj.name
-    );
-    ChumServer.startChumServer(ws);
+    } else {
+        // couldn't login
+    }
 
     // AFTER ALL IS DONE
 
