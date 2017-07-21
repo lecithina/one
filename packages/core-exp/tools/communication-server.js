@@ -68,14 +68,12 @@ const registerNewClient = function (ws           , msg       )          {
             // websocket traffic in promises:
             // Send a message back - to the group! - when the second client connects. Setting the
             // responseId to the requestId causes the promise opened by the request to resolve.
-            if (currentMembers.size === 2) {
-                broadcastMessageToGroup(ws, groupName, {
-                    responseId: msgObj.requestId,
-                    data: {
-                        groupSize: currentMembers.size
-                    }
-                });
-            }
+            broadcastMessageToGroup(ws, groupName, {
+                responseId: msgObj.requestId,
+                data: {
+                    groupSize: currentMembers.size
+                }
+            });
         }
     } else {
         Groups.set(groupName, new Set([ws]));
