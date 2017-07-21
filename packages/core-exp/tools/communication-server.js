@@ -73,7 +73,7 @@ const registerNewClient = function (ws           , msg       )          {
                 data: {
                     groupSize: currentMembers.size
                 }
-            });
+            }, false);
         }
     } else {
         Groups.set(groupName, new Set([ws]));
@@ -87,9 +87,17 @@ const registerNewClient = function (ws           , msg       )          {
  * @param {WebSocket} ws
  * @param {string} groupName
  * @param {*} message
+ * @param {boolean} [excludeWs=true] If true the "ws" websocket (first parameter) is excluded
+ * from the broadcast. Purpose: Messages sent by the comm.server itself should go to all,
+ * messages from a client to all other should exclude the sending client.
  * @returns {undefined}
  */
-const broadcastMessageToGroup = function (ws           , groupName        , message       )       {
+const broadcastMessageToGroup = function (
+    ws           ,
+    groupName        ,
+    message       ,
+    excludeWs          = true
+)       {
     const recipients                  = Groups.get(groupName);
 
     if (!recipients) {
@@ -109,8 +117,9 @@ const broadcastMessageToGroup = function (ws           , groupName        , mess
     }
 
     for (const memberWs            of recipients.values()) {
-        // Don't send the message to the client that sent it in the first place.
-        if (memberWs !== ws) {
+        // Don't send the message to the client that sent it in the first place - unless
+        // "excludeWs" is false, in which case the broadcast goes to all group members.
+        if (memberWs !== ws || !excludeWs) {
             memberWs.send(message);
         }
     }
