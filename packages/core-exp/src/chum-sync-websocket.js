@@ -13,8 +13,8 @@
 /* eslint-disable no-console */
 
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
-import {WebsocketAbstractor} from './websocket-abstractor';
-import {SHA256Hash} from './object-recipes';
+import type {WebsocketAbstractor} from './websocket-abstractor';
+import type {SHA256Hash} from './object-recipes';
 
 const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
 const ChumServer = require('./chum-server-websocket.js');
