@@ -35,7 +35,7 @@ module.exports.startChumServer = function (
             type: MESSAGE_TYPES.LOGIN_RES,
             msg: STATUS_CODES.OK
         };
-        console.log("send: ", loginRes);
+        console.log('send: ', loginRes);
         ws.send(JSON.stringify(loginRes));
     };
 
