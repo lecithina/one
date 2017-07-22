@@ -95,7 +95,9 @@ const loadedModulesExports: Map<string, Object | Function> = new Map();
 module.exports.requireModule = function (name: string): Object {
     const translatedPath: string = translateRealToVirtualPath(name);
 
-    // The function uses the 2nd cache
+    // The function uses the 2nd cache. We used the js-ending-stripped version of the name when
+    // filling the cache so we do the same here - this takes care of code that loads the same
+    // module sometimes with, sometimes without .js ending.
     const exports: ?Object = loadedModulesExports.get(translatedPath.replace(/\.js$/, ''));
 
     if (exports) {
