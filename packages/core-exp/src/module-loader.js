@@ -96,12 +96,12 @@ module.exports.requireModule = function (name: string): Object {
     const translatedPath: string = translateRealToVirtualPath(name);
 
     // The function uses the 2nd cache
-    const exports: ?Object = loadedModulesExports.get(translatedPath);
+    const exports: ?Object = loadedModulesExports.get(translatedPath.replace(/\.js$/, ''));
 
     if (exports) {
         return exports;
     } else {
-        throw new Error(`No exports for ${name} found.`);
+        throw new Error(`No exports for ${name} (${translatedPath}) found.`);
     }
 };
 
