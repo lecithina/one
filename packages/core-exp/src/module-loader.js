@@ -207,14 +207,16 @@ const loadedModulesHashes: Map<string, LoadModuleResult> = new Map();
  * called asynchronously <i>before</i> a module is actually being used. The actual import through
  * "require" will be a synchronous step.
  * @private
- * @param {string} name
+ * @param {string} name A module name <b>WITHOUT ".js" ENDING</b>
  * @returns {Promise.<LoadModuleResult>} The function resolves with the names of
  * non-ONE-object modules and hashes of the ONE Module objects that were loaded lead by the main
  * module itself, and its hash if it was a versioned ONE module.
  */
 const doTheWork = async function (name: string): Promise<LoadModuleResult> {
+    const nameWithoutJsEnding = name.replace(/\.js$/, '');
+
     // Only for versioned ONE modules (name starts with "@module/")
-    const cached: ?LoadModuleResult = loadedModulesHashes.get(name);
+    const cached: ?LoadModuleResult = loadedModulesHashes.get(nameWithoutJsEnding);
 
     if (cached instanceof Promise) {
         return cached;
@@ -223,14 +225,14 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
     // "name" and "hash" (if available): the current module, the two lists collect all the
     // modules it imports directly or indirectly
     const result: LoadModuleResult = {
-        name,
+        name: nameWithoutJsEnding,
         hash: undefined,    // the concrete Module (and with it the code CLOB) for the name
         idHash: undefined,  // the concrete Module's ID hash
         moduleDependencies: [],
         namedDependencies: []
     };
 
-    const path: string[] = name.split('/');  // Here still with the name...
+    const path: string[] = nameWithoutJsEnding.split('/');  // Here still with the name...
 
     const moduleName: string = path.pop();   // ...which is taken off here.
 
@@ -250,7 +252,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                 // not find the module without the ".js" ending
                 (moduleName.endsWith('.js') ? moduleName : moduleName + '.js')
             );
-            loadedModulesExports.set(name, moduleExports);
+            loadedModulesExports.set(nameWithoutJsEnding, moduleExports);
             break;
         }
 
@@ -261,7 +263,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
             const moduleObj: VersionedObjectResult<ModuleObj> = await StorageVersionedObjects
             .getObjectByIdObj({
                 type: 'Module',
-                name: name.replace(/\.js$/, '')  // All module names are without .js ending
+                name: nameWithoutJsEnding
             });
 
             // Before running the module to set its exports we need to make sure all its
@@ -302,7 +304,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                             // If there is a hash don't include the "@module/..." name since the
                             // hash is the much more concrete piece of data for the same module.
                             curr.hash === undefined ?
-                                prev.concat(curr.name, curr.namedDependencies) :
+                                prev.concat(curr.nameWithoutJsEnding, curr.namedDependencies) :
                                 prev.concat(curr.namedDependencies),
                         []
                     )
@@ -321,9 +323,9 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
             }
 
             // The cache for exports "loadedModulesExports" is set there
-            await loadScript(moduleObj.obj.code, name);
+            await loadScript(moduleObj.obj.code, nameWithoutJsEnding);
 
-            MessageBus.send('log', `Loaded module ${name}, data ${JSON.stringify(result)}`);
+            MessageBus.send('log', 'Loaded module ' + JSON.stringify(result));
             break;
         }
 
@@ -332,12 +334,12 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
             // "await" because on SOME platforms this is asynchronous, and it works with
             // synchronous results too
             const moduleExports = await SystemModuleLoader.load(moduleName);
-            loadedModulesExports.set(name, moduleExports);
+            loadedModulesExports.set(nameWithoutJsEnding, moduleExports);
         }
 
     }
 
-    loadedModulesHashes.set(name, result);
+    loadedModulesHashes.set(nameWithoutJsEnding, result);
 
     return result;
 };
