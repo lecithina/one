@@ -304,7 +304,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                             // If there is a hash don't include the "@module/..." name since the
                             // hash is the much more concrete piece of data for the same module.
                             curr.hash === undefined ?
-                                prev.concat(curr.nameWithoutJsEnding, curr.namedDependencies) :
+                                prev.concat(curr.name, curr.namedDependencies) :
                                 prev.concat(curr.namedDependencies),
                         []
                     )
