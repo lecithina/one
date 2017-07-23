@@ -13,11 +13,11 @@
 /* eslint-disable no-console */
 
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
-import type {WebsocketAbstractor} from './websocket-abstractor';
 import type {ChumObj, PersonObj, SHA256Hash} from './object-recipes';
 
 const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
 const ChumServer = require('./chum-server-websocket.js');
+const WebsocketAbstractor = require('./websocket-abstractor');
 
 const clone = require('./clone-object.js').clone;
 
@@ -68,7 +68,8 @@ module.exports.createObjects = async function (
     const url = `ws://${chumObj.host[myInstanceIndex]}:${chumObj.port[myInstanceIndex]}/communication-server`;
 
     const register = async function (personHash: SHA256Hash) {
-        const registerResult = await ws.send(MESSAGE_TYPES.REGISTER, personHash);
+
+        const registerResult = await ws.send(MESSAGE_TYPES.REGISTER , personHash);
         if (registerResult === true) {
             return true;
         } else {
@@ -76,6 +77,7 @@ module.exports.createObjects = async function (
             MessageBus.send('alert', 'Received error on login: ' + registerResult);
         }
     };
+
     const ChumServerServices = {};
     ChumServerServices[MESSAGE_TYPES.REGISTER] = register;
     ChumServerServices[MESSAGE_TYPES.LOGIN] = ChumServer.login;
@@ -85,7 +87,6 @@ module.exports.createObjects = async function (
     ChumServerServices[MESSAGE_TYPES.DONE] = ChumServer.done;
 
     const ws = await WebsocketAbstractor.connectAndRegisterServices(url, ChumServerServices);
-
 
     const login = async function (personHash: SHA256Hash, personPassword: string) {
         const loginResult: boolean | string = await ws.send(MESSAGE_TYPES.LOGIN, chumObj.person[myInstanceIndex], chumObj.password[myInstanceIndex]);
@@ -98,13 +99,13 @@ module.exports.createObjects = async function (
         }
     };
 
-    const identityExchange = function (person: PersonObj): PersonObj {/* code*/};
+    const identityExchange = function (person: PersonObj): PersonObj {};
 
-    const listAccessibleObjects = function (personHash: SHA256Hash): [SHA256Hash] {/* code*/};
+    const listAccessibleObjects = function (personHash: SHA256Hash): [SHA256Hash] {};
 
-    const getObject = function (objectHash: SHA256Hash, path: string): OneObjectTypes {/* code*/};
+    const getObject = function (objectHash: SHA256Hash, path: string): OneObjectTypes {};
 
-    const done = function (): boolean | string {/* code*/};
+    const done = function (): boolean | string {};
 
     register(chumObj.person[myInstanceIndex]);
 
@@ -114,7 +115,6 @@ module.exports.createObjects = async function (
     // part of this function, and b) that we don't change it either when we write the result at
     // the end:
     const newChumObj: ChumObj = clone(chumObj);
-    console.log(chumObj);
 
     // ...
 

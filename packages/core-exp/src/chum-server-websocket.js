@@ -1,10 +1,10 @@
 // @flow
 'use strict';
 import type {PersonObj, SHA256Hash} from './object-recipes';
-import * as StorageUnversionedObjects from './storage';
 
 const MessageBus = require('./message-bus.js').create('chum-server-websocket'),
       StorageAccess = require('./storage-access.js'),
+      StorageUnversionedObjects = require('./storage'),
       StorageBaseCommon = require('./storage-base-common.js'),
       StorageRawFiles = require('./system/storage-raw-files.js'),
       CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;

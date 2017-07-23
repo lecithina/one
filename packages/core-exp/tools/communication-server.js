@@ -127,10 +127,11 @@ const removeRecipient = (memberWs           , groupName        )       => {
         allMemberWs.delete(memberWs);
     }
 };
+const debugHost = '192.168.2.128';
+const debugPort = 8000;
+console.log(`Starting WebSocket server at ${debugHost}:${debugPort}`);
 
-console.log('Starting WebSocket server');
-
-const wss = new WebSocketServer({host: 'localhost', port: 8000});
+const wss = new WebSocketServer({host: debugHost, port: debugPort});
 
 wss.on('connection', (ws           )       => {
     console.log('A client connected.');
