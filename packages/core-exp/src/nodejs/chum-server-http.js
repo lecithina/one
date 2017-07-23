@@ -91,6 +91,7 @@ const loginFn = async function (
 ): Promise<{status: number, body: Object | string}> {
     try {
         const obj: OneObjectTypes = await StorageUnversionedObjects.getObjectAsObject(personHash);
+
         if (obj.type !== 'Person') {
             return {
                 status: STATUS_CODES.NOT_FOUND,

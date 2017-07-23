@@ -85,6 +85,7 @@ module.exports.init = function (name: string = 'OneDB'): Promise<void> {
     return new Promise((resolve, reject): void => {
         // Remember throughout the lifetime of this module instance.
         dbNameGlobal = name;
+
         module.exports.db.name = name;
 
         const request: IDBOpenDBRequest = window.indexedDB.open(dbNameGlobal, 1);
@@ -123,6 +124,7 @@ module.exports.init = function (name: string = 'OneDB'): Promise<void> {
 
         request.onsuccess = (): void => {
             dbGlobal = request.result;
+
             module.exports.db.database = request.result;
 
             dbGlobal.onerror = function (event) {
@@ -210,6 +212,7 @@ module.exports.writeUTF8TextFile = function (
         if (filename === undefined) {
             throw new TypeError('No file name given');
         }
+
         if (contents === undefined) {
             throw new TypeError('No contents given');
         }

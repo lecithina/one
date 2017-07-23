@@ -335,41 +335,53 @@ const getArrayByKeyStringNEW = function (microdata, key) {
 const N = 25000;
 
 console.time('Old map-query');
+
 for (let i = 0; i < N; i++) {
     const v = getValueByKeyOLD(valueMap, '14FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF');
+
     if (v !== '48bb67bf7dbbccbeb97e77ef34591779a43eadd0e8ca5baef') {
         console.log(v);
         throw new Error();
     }
 }
+
 console.timeEnd('Old map-query');
 
 console.time('New map-query single value');
+
 for (let i = 0; i < N; i++) {
     const v = getValueByKeyStringNEW(valueMap, '14FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF');
+
     if (v !== '48bb67bf7dbbccbeb97e77ef34591779a43eadd0e8ca5baef') {
         console.log(v);
         throw new Error();
     }
 }
+
 console.timeEnd('New map-query single value');
 
 console.time('Old map-query array');
+
 for (let i = 0; i < N; i++) {
     const v = getValueByKeyOLD(arrayMap, '11556d9bfc4a8bdb1f6b7e741ae08096a41ebe9c7356f325a');
+
     if (v.length !== 12) {
         console.log(v);
         throw new Error();
     }
 }
+
 console.timeEnd('Old map-query array');
 
 console.time('New map-query array value');
+
 for (let i = 0; i < N; i++) {
     const v = getArrayByKeyStringNEW(arrayMap, '11556d9bfc4a8bdb1f6b7e741ae08096a41ebe9c7356f325a');
+
     if (v.length !== 12) {
         console.log(v);
         throw new Error();
     }
 }
+
 console.timeEnd('New map-query array value');

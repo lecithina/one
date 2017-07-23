@@ -66,6 +66,7 @@ const cleanTempFiles = function (): Promise<void> {
                 tempFiles.forEach((file: string): void => {
                     fs.unlink(path.join(STORAGE_DIR, file), (err: ?ErrnoError): void => {
                         counter -= 1;
+
                         if (err) {
                             reject(err);
                         } else if (counter === 0) {
@@ -134,6 +135,7 @@ module.exports.init = async function (
     }
 
     module.exports.STORAGE_DIR = directory;
+
     STORAGE_DIR = directory;
 
     const directoryExists: boolean = await exists('');
@@ -216,6 +218,7 @@ module.exports.writeUTF8TextFile = function (
         if (filename === undefined) {
             throw new TypeError('No file name given');
         }
+
         if (contents === undefined) {
             throw new TypeError('No contents given');
         }
@@ -266,6 +269,7 @@ module.exports.appendUTF8TextFile = function (
         if (filename === undefined) {
             throw new TypeError('No file name given');
         }
+
         if (contents === undefined) {
             throw new TypeError('No contents given');
         }

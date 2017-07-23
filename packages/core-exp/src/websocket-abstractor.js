@@ -12,8 +12,7 @@
 /**
  * @global
  * @typedef {Object} WebsocketAbstractor
- * @property {Function} send Function to send requests to the communication
- * partner
+ * @property {Function} send Function: `(type: string, ...args: Array<mixed>) => Promise<any>`
  */
 export type WebsocketAbstractor = {|
     send: (type: string, ...args: Array<mixed>) => Promise<any>
@@ -21,6 +20,61 @@ export type WebsocketAbstractor = {|
 
 const WebSocketfactory = require('./system/websocket');
 const MessageBus = require('./message-bus.js').create('websocket-asbtractor');
+const StorageRawFiles = require('./system/storage-raw-files.js');
+
+const createBinaryMessageHandler = (
+    requests: Map<number, [Function, Function]>,
+    streams: Map<number, [string, stream$Writable]>
+) => (
+    data: ArrayBuffer
+) => {
+    // The request ID is expected to be in the first 8 bytes.
+    // Check in "streams" for the ID:
+    //   Exists:
+    //     - Send received chunk to the existing write stream
+    //   New:
+    //     - Create a new write stream with a temporary filename,
+    //     - Add the stream to Map "streams"
+    //     - Send the chunk to the stream
+
+};
+
+const createJSONMessageHandler = (
+    requests: Map<number, [Function, Function]>
+) => (
+    data: string
+) => {
+    let msg: mixed;
+
+    try {
+        msg = JSON.parse(data);
+    } catch (err) {
+        MessageBus.send('alert', 'Received unparsable message: ' + data);
+    }
+
+    if (typeof msg === 'object' && msg !== null) {
+        const responseId = msg.responseId;
+
+        if (typeof responseId === 'number') {
+            // TODO: handle final message of binary streams
+
+            const pendingRequest = requests.get(responseId);
+
+            if (pendingRequest) {
+                // Resolve the pending request promise
+                pendingRequest[0](msg.response);
+                requests.delete(responseId);
+            } else {
+                MessageBus.send(
+                    'alert',
+                    'Received response for non-pexistent request:' + data
+                );
+            }
+        }
+    } else {
+        MessageBus.send('alert', 'Received message should be an object: ' + data);
+    }
+};
 
 /**
  *
@@ -47,20 +101,20 @@ module.exports.connectAndRegisterServices = function (
         // because it is shut down, so that we don't leave promises hanging.
         const requests: Map<number, [Function, Function]> = new Map();
 
-        let requestId = 0;
-
         // Binary messages always are (are should be) responses to requests we sent (instead of
         // requests we receive). The request ID is expected to be encoded as a 64 bit Javascript
-        // number (IEEE 754) in the first 8 bytes of the binary chunk, using LE endianness.
-        // Binary streams may come in chunks and need to be assembled. If there isn't an entry and
-        // therefore an existing write stream for a previously received chunk a new one is created
-        // and added to this map. When a (non-binary, JSON-encoded) message arrives for the same
-        // request ID telling us that we received all chunks (websocket messages arrive here
-        // in-order, regardless of network order) we can end the write stream and remove the entry
-        // from the Map.
-        const streams: Map<number, stream$Writable> = new Map();
+        // number (IEEE 754 Double-precision floating-point format) in the first 8 bytes of the
+        // binary chunk, using LE endianness. Binary streams may come in chunks and need to be
+        // assembled. If there isn't an entry and therefore an existing write stream for a
+        // previously received chunk a new one is created and added to this map. When a
+        // (non-binary, JSON-encoded) message arrives for the same request ID telling us that we
+        // received all chunks (websocket messages arrive here in-order, regardless of network
+        // order) we can end the write stream and remove the entry from the Map.
+        const streams: Map<number, [string, stream$Writable]> = new Map();
 
         const ws: WebSocket = new WebSocketfactory.create(url);
+
+        let requestId = 0;
 
         // Without this we get a Buffer for binary messages from ws (always ArrayBuffer from uws)
         ws.binaryType = 'arraybuffer';
@@ -68,11 +122,11 @@ module.exports.connectAndRegisterServices = function (
         const API: WebsocketAbstractor = {
             send: (type: string, ...args: Array<mixed>): Promise<any> => {
                 return new Promise((resolve, reject): void => {
-                    ws.send([
+                    ws.send({
                         requestId,
                         type,
                         args
-                    ]);
+                    });
 
                     // The promise is resolved when the onmessage handler receives a message (a
                     // response) with this ID. It is rejected if there is a communication error,
@@ -91,58 +145,36 @@ module.exports.connectAndRegisterServices = function (
             resolve(API);
         };
 
-        ws.onerror = (ev: Event) => {
+        ws.onerror = async (ev: Event) => {
+            Array.from(requests.values()).forEach(
+                ([resolve, reject]: [Function, Function]): void => reject()
+            );
+
+            await Promise.all(
+                Array.from(streams.values())
+                .map(([filename, stream]: [string, stream$Writable]): Promise<void> =>
+                    StorageRawFiles.cancelWriteStream(stream)
+                )
+            );
+
+            reject(ev);
+        };
+
+        ws.onclose = (ev: CloseEvent) => {
             // TODO Cancel all open write streams in "streams"
             // TODO Reject all open request promises in "requests"
         };
 
-        ws.onclose = () => {
-            // TODO Cancel all open write streams in "streams"
-            // TODO Reject all open request promises in "requests"
-        };
+        const handleBinaryMessage = createBinaryMessageHandler(requests, streams);
+        const handleJSONMessage = createJSONMessageHandler(requests);
 
         ws.onmessage = (ev: MessageEvent): void => {
             const data = ev.data;
 
             if (data instanceof ArrayBuffer) {
-                // The request ID is expected to be in the first 8 bytes.
-                // Check in "streams" for the ID:
-                //   Exists:
-                //     - Send received chunk to the existing write stream
-                //   New:
-                //     - Create a new write stream with a temporary filename,
-                //     - Add the stream to Map "streams"
-                //     - Send the chunk to the stream
-
+                handleBinaryMessage(data);
             } else if (typeof data === 'string') { // string
-                let msg: mixed;
-                try {
-                    msg = JSON.parse(data);
-                } catch (err) {
-                    MessageBus.send('alert', 'Received unparsable message: ' + data);
-                }
-
-                if (typeof msg === 'object' && msg !== null) {
-                    if (typeof msg.responseId === 'number') {
-                        // TODO: handle final message of binary streams
-
-                        const pendingRequest = requests.get(msg.responseId);
-
-                        if (pendingRequest) {
-                            // Resolve the pending request promise
-                            pendingRequest[0](msg.response);
-                        } else {
-                            MessageBus.send(
-                                'alert',
-                                'Received response for non-pexistent request:' + data
-                            );
-                        }
-                    }
-                } else {
-                    MessageBus.send('alert', 'Received message should be an object: ' + data);
-                }
-            } else {
-                MessageBus.send('alert', 'Received unepxected message type: ' + typeof data);
+                handleJSONMessage(data);
             }
         };
     });

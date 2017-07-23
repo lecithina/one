@@ -696,6 +696,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             versions = await Storage.listVersionsByIdObj(objResult.obj);
             expect(objResult.obj.name).to.equal('FirstName LastName');
             expect(versions.length).to.equal(1);
+
             // B) RE-RUN FAILURE
             const failure = await Storage.createSingleObjectThroughPlan(
                 {

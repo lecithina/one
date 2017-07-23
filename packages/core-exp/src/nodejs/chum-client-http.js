@@ -144,6 +144,7 @@ module.exports.runChumClient = async function (
      */
     const pingUntilConnectedFn = async function (retries: number): Promise<void> {
         let requestResult: string;
+
         try {
             requestResult = await HttpPromisifier.request({
                 hostname: host,
@@ -175,6 +176,7 @@ module.exports.runChumClient = async function (
     const loginFn = async function (): Promise<string> {
         // We expect the server to return an object through a JSON string (decoding is automatic)
         let requestResult;
+
         try {
             // This returns an object in an automatically parsed JSON string.
             requestResult = await HttpPromisifier.request({

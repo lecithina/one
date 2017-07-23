@@ -94,25 +94,19 @@ const renameFile = function (
  */
 module.exports.storeStream = function (stream: stream$Readable): Promise<FileCreationResult> {
     return new Promise((resolve, reject) => {
-        /*
-         * By definition ONE saves everything using the crypto-hash over the entire buffer (or
-         * string) as identifier. Which crypto hash function is used does not matter as long as
-         * it is consistent.
-         */
+        // By definition ONE saves everything using the crypto-hash over the entire buffer (or
+        // string) as identifier. Which crypto hash function is used does not matter as long as
+        // it is consistent.
         const cryptoHashObj: crypto$Hash = crypto.createHash('sha256');
 
-        /*
-         * Generate a random name for the temporary file by creating a random number sequence of
-         * bytes and converting it to a hex string (string length will be twice the number of
-         * bytes).
-         */
+        // Generate a random name for the temporary file by creating a random number sequence of
+        // bytes and converting it to a hex string (string length will be twice the number of
+        // bytes).
         const tmpFile: string = StorageBaseCommon.createTempFileName();
 
-        /*
-         * Since we will only know the name for the blob to be stored after we have fully
-         * received it and have its crypto hash we store the stream under a temporary name, to
-         * be moved and renamed afterwards.
-         */
+        // Since we will only know the name for the blob to be stored after we have fully
+        // received it and have its crypto hash we store the stream under a temporary name, to
+        // be moved and renamed afterwards.
         const fileStream: stream$Writable = fs.createWriteStream(
             path.join(StorageBase.STORAGE_DIR, tmpFile)
         );

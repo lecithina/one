@@ -76,6 +76,7 @@ exports.createObjects = async function (
 
     // The client has a few "expected errors" that we simply ignore.
     let clientList: Array<LinkObj>;
+
     try {
         clientList = await client;
     } catch (err) {

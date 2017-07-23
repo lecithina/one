@@ -87,7 +87,9 @@ const setup = async function () {
 
 const runTest1 = function () {
     const promises = [];
+
     console.time('With replacement');
+
     for (let i = 0; i < N; i++) {
         promises.push(
             MapAppend1.appendWithChecks(
@@ -102,6 +104,7 @@ const runTest1 = function () {
             )
         );
     }
+
     return Promise.all(promises).then(
         () => console.timeEnd('With replacement')
     );
@@ -109,7 +112,9 @@ const runTest1 = function () {
 
 const runTest2 = function () {
     const promises = [];
+
     console.time('Pure append with checks');
+
     for (let i = 0; i < N; i++) {
         promises.push(
             MapAppend2.appendWithChecks(
@@ -124,6 +129,7 @@ const runTest2 = function () {
             )
         );
     }
+
     return Promise.all(promises).then(
         () => console.timeEnd('Pure append with checks')
     );
@@ -131,7 +137,9 @@ const runTest2 = function () {
 
 const runTest3 = function () {
     const promises = [];
+
     console.time('Pure append');
+
     for (let i = 0; i < N; i++) {
         promises.push(
             MapAppend2.appendWithoutChecks(
@@ -141,6 +149,7 @@ const runTest3 = function () {
             )
         );
     }
+
     return Promise.all(promises).then(
         () => console.timeEnd('Pure append')
     );

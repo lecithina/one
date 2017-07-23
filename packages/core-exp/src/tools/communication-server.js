@@ -37,6 +37,7 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
     }
 
     let msgObj: Object;
+
     try {
         msgObj = JSON.parse(msg);
     } catch (err) {

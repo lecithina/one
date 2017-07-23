@@ -11,7 +11,7 @@ require('./_register-types.js');
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
 
 // This is only used when the system is "browser". If the contents of lib/system/ is something
-// different from browser files Flwo will find that the "db" property is not defined. To prevent
+// different from browser files Flow will find that the "db" property is not defined. To prevent
 // that we use the inline Flow type annotation and to make the intention completely clear we
 // include the isBrowser switch to prevent loading any other storage-base module but the one for
 // the browser.
@@ -24,11 +24,14 @@ module.exports.deleteTestDB = isBrowser ?
             // After tests the database still is open and must be closed. Before tests the value
             // is "null".
             StorageBaseBrowser.db.database && StorageBaseBrowser.db.database.close();
+
             // Browser: Remove test object store from IndexedDB
             const request = window.indexedDB.deleteDatabase('testDB');
+
             request.onerror = event => {
                 reject(event);
             };
+
             request.onsuccess = event => {
                 resolve();
             };
@@ -51,6 +54,7 @@ module.exports.deleteTestDB = isBrowser ?
                     if (err) {
                         return reject(err);
                     }
+
                     if (stats.isDirectory()) {
                         resolve(deleteDirectory(filePath));
                     } else {

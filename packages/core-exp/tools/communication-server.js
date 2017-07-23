@@ -37,6 +37,7 @@ const registerNewClient = function (ws           , msg       )          {
     }
 
     let msgObj        ;
+
     try {
         msgObj = JSON.parse(msg);
     } catch (err) {

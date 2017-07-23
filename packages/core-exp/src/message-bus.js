@@ -135,6 +135,7 @@ const once = function once (type: string, fn: Function, ...args: any[]) {
  */
 const remove = function (type: string, fn: Function): void {
     const handler: ?Map<Function, Array<*>> = handlers.get(type);
+
     if (handler instanceof Map) {
         handler.delete(fn);
     }
@@ -160,12 +161,14 @@ const send = function (src: string, type: string, msg?: mixed): void {
     const entries = [];
 
     const srcAndTypeHandler: ?Map<Function, Array<*>> = handlers.get(srcAndType);
+
     if (srcAndTypeHandler instanceof Map) {
         entries.push(...srcAndTypeHandler.entries());
     }
 
     // Now notify all listeners that want to be notified regardless of the source of the event.
     const typeHandler: ?Map<Function, Array<*>> = handlers.get(type);
+
     if (typeHandler instanceof Map) {
         entries.push(...typeHandler.entries());
     }

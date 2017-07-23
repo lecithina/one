@@ -159,6 +159,7 @@ describe('Map query tests', () => {
             if (type !== 'KeyValueMap') {
                 throw new TypeError(`Parameter "type" should be "KeyValueMap" but is "${type}"`);
             }
+
             return Promise.resolve(
                 MicrodataToObject.convert(maps[hash])
             );

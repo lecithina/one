@@ -153,7 +153,9 @@ const OBJECTS = {
 Object.keys(OBJECTS).forEach(key => {
     // Run the conversion to check the microdata is valid, it will throw an Error if it isn't
     MicrodataToObject.convert(OBJECTS[key]);
+
     const hash = CryptoHelpers.createCryptoHash(OBJECTS[key]);
+
     if (key !== hash) {
         throw new Error(`Crypto key ${key} expected but actual hash is ${hash}`);
     }

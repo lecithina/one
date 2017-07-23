@@ -33,6 +33,7 @@ module.exports.deleteFile = function (
         if (filename === undefined) {
             throw new TypeError('No file name given');
         }
+
         if (!DB.database || !DB.name) {
             throw new Error('IndexedDB database has not been initialized');
         }

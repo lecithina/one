@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-  /**
+/**
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @author <a href="wisgicklma@gmail.com">Maximilian Wisgickl</a>
@@ -42,6 +42,7 @@ const SBC = require('../storage-base-common.js');
 
 // Initialize with a default value - will be overwritten by instance.js method init()
 module.exports.STORAGE_DIR = '';
+
 let STORAGE_DIR: string = module.exports.STORAGE_DIR;
 
 /**
@@ -82,7 +83,9 @@ const mkDir = function (
  */
 module.exports.init = function (directory: string = '/storage/emulated/0/ONE/'): Promise<void> {
     module.exports.STORAGE_DIR = directory;
+
     STORAGE_DIR = directory;
+
     return mkDir(directory, {force: true});
 };
 
@@ -102,6 +105,7 @@ module.exports.readUTF8TextFile = async function (
     }
 
     let value: ?string = null;
+
     try {
         value = await RNFetchBlob.fs.readFile(STORAGE_DIR + filename, 'utf8');
     } catch (err) {
@@ -146,6 +150,7 @@ module.exports.writeUTF8TextFile = async function (
     if (filename === undefined) {
         throw new TypeError('No file name given');
     }
+
     if (contents === undefined) {
         throw new TypeError('No contents given');
     }
@@ -179,8 +184,8 @@ module.exports.writeUTF8TextFile = async function (
 };
 
 /**
- * Interface to react-native-fetch-blob method `appendFile()`, which synchronously appends data to a
- * file, creating the file if it does not yet exist. This function is only used to append entries
+ * Interface to react-native-fetch-blob method `appendFile()`, which synchronously appends data to
+ * a file, creating the file if it does not yet exist. This function is only used to append entries
  * to system maps.
  * @see {@link https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API#appendfilepathstring-contentstring--array-encodingstringpromise}
  * @param {(string|Buffer)} contents
@@ -196,6 +201,7 @@ module.exports.appendUTF8TextFile = async function (
     if (filename === undefined) {
         throw new TypeError('No file name given');
     }
+
     if (contents === undefined) {
         throw new TypeError('No contents given');
     }

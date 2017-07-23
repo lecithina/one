@@ -53,15 +53,18 @@ module.exports.stringify = function stringify (obj: any): string {
 
         case '[object Array]':
             jsonStr = '[';
+
             // NOTE: Before converting to a more "fancy" loop make a performance comparison
             for (let i = 0; i < obj.length; i++) {
                 jsonStr += obj[i] === undefined ?
                     'null' :
                     stringify(obj[i]);
+
                 if (i < obj.length - 1) {
                     jsonStr += ',';
                 }
             }
+
             jsonStr += ']';
             break;
 
@@ -69,14 +72,17 @@ module.exports.stringify = function stringify (obj: any): string {
             const keys: string[] = Object.keys(obj);
             keys.sort();
             jsonStr = '{';
+
             for (let i = 0; i < keys.length; i++) {
                 if (obj[keys[i]] !== undefined) {
                     jsonStr += '"' + keys[i] + '":' + stringify(obj[keys[i]]);
+
                     if (i < keys.length - 1) {
                         jsonStr += ',';
                     }
                 }
             }
+
             jsonStr += '}';
             break;
         }

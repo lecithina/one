@@ -92,11 +92,13 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     if (typeof obj !== 'object' || obj === null) {
         throw new TypeError('Parameter must be a (ONE) object, but is a ' + typeof obj);
     }
+
     if (!ObjectRecipes.hasType(obj.type)) {
         throw new TypeError(
             'Parameter is not a known ONE object type: ' + JSON.stringify(obj)
         );
     }
+
     if (!ObjectRecipes.isVersionedObjectType(obj.type)) {
         throw new TypeError(`Object type "${obj.type}" is not versioned`);
     }
@@ -206,6 +208,7 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
     // If no planHash is provided find the latest object. Since we only append to the Object
     // map we can just take the last entry.
     let objHash: any;
+
     if (index === undefined) {
         objHash = await SystemMapQuery.getMostCurrentObjHash(idHash);
     } else {

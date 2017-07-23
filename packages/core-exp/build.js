@@ -68,6 +68,7 @@ const deleteFile = async (dir/*: string*/, file/*: string*/) => {
 
 const deleteDirectory = async dir/*: string*/ => {
     let files;
+
     try {
         files = await readDir(dir);
     } catch (err) {
@@ -121,7 +122,9 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
         if (folder === 'tools') {
             code = code.replace(/require\('\.\./g, 'require(\'../lib');
         }
+
         await writeFile(path.join(__dirname, destination), flowRemoveTypes(code), {flag: 'w'});
+
         if (folder !== 'tools') {
             await writeFile(path.join(__dirname, destination) + '.flow', code, {flag: 'w'});
         }
@@ -199,6 +202,7 @@ const index = process.argv.findIndex(arg => arg.startsWith('-f'));
 
 if (index >= 0) {
     const oneFile = process.argv[index + 1];
+
     if (typeof oneFile === 'string') {
         processOneFile(oneFile)
         .catch(console.log);

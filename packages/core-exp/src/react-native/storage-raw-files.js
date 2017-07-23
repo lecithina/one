@@ -12,8 +12,12 @@
 import type {SHA256Hash} from '../object-recipes';
 import type {FileCreationResult, UnversionedObjectCreationStatus} from '../storage';
 
-// react-native specific
+// Yes that module is not available, it's okay...
+// noinspection NpmUsedModulesInstalled $FlowFix Me
+// const RNFetchBlob = require('react-native-fetch-blob').default;
+
 const StorageBase = require('./storage-base.js');
+// const StorageBaseCommon = require('../storage-base-common.js');
 const CryptoHelpers = require('./crypto-helpers.js');
 
 const CRYPTO_HASH_RE = require('../storage-base-common.js').CRYPTO_HASH_RE;
@@ -25,8 +29,8 @@ const CRYPTO_HASH_RE = require('../storage-base-common.js').CRYPTO_HASH_RE;
  * should not be imported by apps.
  * @returns {Promise}
  */
-module.exports.storeStream = function (): Promise<FileCreationResult> {
-    return Promise.reject(new Error('Not yet implemented'));
+module.exports.storeStream = function (stream: stream$Readable): Promise<FileCreationResult> {
+    return Promise.reject(new Error('dummy'));
 };
 
 /**
@@ -39,6 +43,19 @@ module.exports.storeStream = function (): Promise<FileCreationResult> {
  */
 module.exports.getReadStream = function (hash: SHA256Hash): void {
     throw new Error('Not yet implemented');
+};
+
+/**
+ * Sometimes a write stream has to be canceled because it cannot be completed. For example, the
+ * network connection feeding into the stream is gone, or the source for the stream in general.
+ * This function calls end() on the stream and when it is closed deletes the (incomplete) file
+ * created by the stream.
+ * @param {stream$Writable} stream
+ * @returns {Promise.<undefined>} Returns a promise that resolves when the stream has ended and
+ * the file has been removed.
+ */
+module.exports.cancelWriteStream = function (stream: stream$Writable): Promise<void> {
+    return Promise.reject(new Error('dummy'));
 };
 
 /**

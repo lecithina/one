@@ -36,6 +36,19 @@ module.exports.getReadStream = function (hash: SHA256Hash): stream$Readable {
 };
 
 /**
+ * Sometimes a write stream has to be canceled because it cannot be completed. For example, the
+ * network connection feeding into the stream is gone, or the source for the stream in general.
+ * This function calls end() on the stream and when it is closed deletes the (incomplete) file
+ * created by the stream.
+ * @param {stream$Writable} stream
+ * @returns {Promise.<undefined>} Returns a promise that resolves when the stream has ended and
+ * the file has been removed.
+ */
+module.exports.cancelWriteStream = function (stream: stream$Writable): Promise<void> {
+    return Promise.reject(new Error('dummy'));
+};
+
+/**
  * The string will be stored under the name resulting from calculation of a crypto-hash over the
  * string, unless a hash is given (for map files stored under a fixed hash/name).
  * <b>NOTE: Unless a hash is given to store the file under existing files will never be

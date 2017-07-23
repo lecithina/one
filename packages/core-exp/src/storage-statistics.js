@@ -59,6 +59,7 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
                 type = detectedType;
             } else {
                 const match = detectedType.message.match(/[^"]*"([^"]+).*/);
+
                 if (match) {
                     type = match[1];
                 }
@@ -69,6 +70,7 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
             } else {
                 counts[type] = 1;
             }
+
             return counts;
         },
         {}

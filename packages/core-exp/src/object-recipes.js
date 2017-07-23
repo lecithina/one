@@ -2356,10 +2356,12 @@ module.exports.getRecipeRules = function (type: string): Array<RecipeRuleObj> {
 };
 
 const recipeRuleObj: ?RecipeObj = RECIPES.get('RecipeRule');
+
 // "type" is the ONE object type name constant "RecipeRule". The "if" is for Flow.
 if (!recipeRuleObj) {
     throw new Error('No "RecipeRule" recipe');
 }
+
 const knownRuleProps: string[] = ['type'].concat(
     recipeRuleObj.rule.map((o: RecipeRuleObj) => o.itemprop)
 );
@@ -2521,10 +2523,12 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
     if (RECIPES.has(recipe.name)) {
         throw new Error(`A recipe for type "${recipe.name}" already exists`);
     }
+
     if (/[<>\s]+/.test(recipe.name)) {
         // Very basic check: We only guard against HTML-breaking characters "<", ">" and whitespace
         throw new TypeError(`Type "${recipe.name}" must not contain <, > or whitespace`);
     }
+
     if (!Array.isArray(recipe.rule)) {
         throw new TypeError(`The recipe for "${recipe.name}" must be an array of RecipeRuleObj objects`);
     }

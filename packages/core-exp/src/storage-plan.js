@@ -813,6 +813,7 @@ const createObjectsWithPlan = async function (
         const planEndHash: SHA256Hash = calculatePlanEndHash(storePlan.objHash);
 
         let planEndObj;
+
         try {
             // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
             // ran and is finished.

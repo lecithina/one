@@ -218,6 +218,19 @@ module.exports = {
         'no-whitespace-before-property': 'error',
         'operator-linebreak': ['error', 'after'],
         'padded-blocks': ['off', 'never'],
+        'padding-line-between-statements': [
+            'error',
+            { 'blankLine': 'always', 'prev': 'directive', 'next': 'import' },
+            { 'blankLine': 'always', 'prev': 'import', 'next': '*' },
+            { 'blankLine': 'any', 'prev': 'import', 'next': 'import' },
+            { 'blankLine': 'always', 'prev': '*', 'next': ['export', 'cjs-export'] },
+            { 'blankLine': 'always', 'prev': ['export', 'cjs-export'], 'next': '*' },
+            { 'blankLine': 'always', 'prev': '*', 'next': ['while', 'switch', 'for'] },
+            { 'blankLine': 'always', 'prev': '*', 'next': ['block','block-like'] },
+            { 'blankLine': 'always', 'prev': ['block','block-like'], 'next': 'return' },
+            { 'blankLine': 'always', 'prev': '*', 'next': ['const', 'let'] },
+            { 'blankLine': 'any', 'prev': ['const', 'let'], 'next': ['const', 'let'] }
+        ],
         // Suggest using arrow functions as callbacks
         'prefer-arrow-callback': 'error',
         // Prefer "const" over "let" for constant variables
