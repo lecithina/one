@@ -95,17 +95,17 @@ module.exports.createObjects = async function (
             return true;
         } else {
             // is string -> is error
-            MessageBus.send('alert', 'Received error on login: ' + (loginResult: string));
+            MessageBus.send('alert', 'Received error on login');
         }
     };
 
-    const identityExchange = function (person: PersonObj): PersonObj {};
+    //const identityExchange = function (person: PersonObj): PersonObj {};
 
-    const listAccessibleObjects = function (personHash: SHA256Hash): [SHA256Hash] {};
+    //const listAccessibleObjects = function (personHash: SHA256Hash): [SHA256Hash] {};
 
-    const getObject = function (objectHash: SHA256Hash, path: string): OneObjectTypes {};
+    //const getObject = function (objectHash: SHA256Hash, path: string): OneObjectTypes {};
 
-    const done = function (): boolean | string {};
+    //const done = function (): boolean | string {};
 
     register(chumObj.person[myInstanceIndex]);
 

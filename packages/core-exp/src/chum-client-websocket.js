@@ -14,7 +14,8 @@
 import type {LinkObj, SHA256Hash} from './object-recipes';
 import type {WriteStorageApiObj} from './storage';
 // Chum types
-import type {WsMessage} from './chum-sync-websocket';
+
+import type {WsMessage} from './chum-base-websocket';
 
 const MESSAGE_TYPES = require('./chum-base-websocket.js').MESSAGE_TYPES;
 const STATUS_CODES = require('./chum-base-websocket.js').STATUS_CODES;

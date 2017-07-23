@@ -51,11 +51,19 @@ module.exports.login = async function (personHash: SHA256Hash, personPassword: s
  *  I would like to response with the server instance identity/person but how do i get it?
  * @param person: PersonObj the client identity.
  */
-module.exports.identityExchange = function (person: PersonObj): PersonObj {/* code*/};
+module.exports.identityExchange = function (person: PersonObj): PersonObj {
+    const satisfyFlowPerson: PersonObj = {
+        type: 'Person',
+        email: 'juergen.geck@googlemail.com',
+        name: 'Juergen Geck',
+        secret: 'hashedAndSaltedPassword'
+    };
+    return satisfyFlowPerson;
+};
 
 module.exports.listAccessibleObjects = async function (personIdHash: SHA256Hash): Promise<SHA256Hash[]> {
 
-    let accessibleHashes: SHA256Hash[];
+    let accessibleHashes: SHA256Hash[] = [];
 
     try {
         accessibleHashes = await StorageAccess.findAccessibleObjHashes(personIdHash);
@@ -120,4 +128,7 @@ module.exports.getObject = async function (personHash: SHA256Hash, path: string)
     return 'Unauthorized';
 };
 
-module.exports.done = function (): boolean | string {/* code*/};
+module.exports.done = function (): boolean | string {
+    const satisfyFlowBoolean = true;
+    return satisfyFlowBoolean;
+};
