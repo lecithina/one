@@ -68,11 +68,11 @@ module.exports.connectAndRegisterServices = function (
         const API: WebsocketAbstractor = {
             send: (type: string, ...args: Array<mixed>): Promise<any> => {
                 return new Promise((resolve, reject): void => {
-                    ws.send({
+                    ws.send([
                         requestId,
                         type,
                         args
-                    });
+                    ]);
 
                     // The promise is resolved when the onmessage handler receives a message (a
                     // response) with this ID. It is rejected if there is a communication error,
