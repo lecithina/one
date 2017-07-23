@@ -14,7 +14,7 @@
 
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
 import type {WebsocketAbstractor} from './websocket-abstractor';
-import type {SHA256Hash} from './object-recipes';
+import type {ChumObj, PersonObj, SHA256Hash} from './object-recipes';
 
 const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
 const ChumServer = require('./chum-server-websocket.js');
@@ -41,13 +41,7 @@ const MESSAGE_TYPES = {
     // Signal the partner that there won't be any more request form this side.
     DONE: 'done'
 };
-module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
 
-const loginSuccessful = async (loginResult): boolean => {
-
-};
-const neededObjects = async (accessibleObjects): SHA256Hash => {
-};
 /**
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
@@ -72,25 +66,47 @@ module.exports.createObjects = async function (
     }
 
     const url = `ws://${chumObj.host[myInstanceIndex]}:${chumObj.port[myInstanceIndex]}/communication-server`;
-    const ws = WebsocketAbstractor.connectAndRegisterServices(url, ChumServer.Services);
 
-    // TODO: how do i send the register at communication server message?
-    //await ws.send(MESSAGE_TYPES.REGISTER, ...)
-
-    const loginResult = await ws.send(MESSAGE_TYPES.LOGIN, chumObj.person[myInstanceIndex], chumObj.password[myInstanceIndex]);
-    // dummy code
-    const loggedIn = await loginSuccessful(loginResult);
-    if (loggedIn) {
-        const accessibleObjects = await ws.send(MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS, chumObj.person[myInstanceIndex]);
-        const objectsToGet = await neededObjects(accessibleObjects);
-        if (objectsToGet.length > 0) {
-            // and so on. and save in chumObj
-            // TODO answer question: will there be a ping pong of ChumObjects ?
+    const register = async function (personHash: SHA256Hash) {
+        const registerResult = await ws.send(MESSAGE_TYPES.REGISTER, personHash);
+        if (registerResult === true) {
+            return true;
+        } else {
+            // is string -> is error
+            MessageBus.send('alert', 'Received error on login: ' + registerResult);
         }
+    };
+    const ChumServerServices = {};
+    ChumServerServices[MESSAGE_TYPES.REGISTER] = register;
+    ChumServerServices[MESSAGE_TYPES.LOGIN] = ChumServer.login;
+    ChumServerServices[MESSAGE_TYPES.IDENTITY_EXCHANGE] = ChumServer.identityExchange;
+    ChumServerServices[MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS] = ChumServer.listAccessibleObjects;
+    ChumServerServices[MESSAGE_TYPES.GET_OBJECT] = ChumServer.getObject;
+    ChumServerServices[MESSAGE_TYPES.DONE] = ChumServer.done;
 
-    } else {
-        // couldn't login
-    }
+    const ws = await WebsocketAbstractor.connectAndRegisterServices(url, ChumServerServices);
+
+
+    const login = async function (personHash: SHA256Hash, personPassword: string) {
+        const loginResult: boolean | string = await ws.send(MESSAGE_TYPES.LOGIN, chumObj.person[myInstanceIndex], chumObj.password[myInstanceIndex]);
+
+        if (loginResult === true) {
+            return true;
+        } else {
+            // is string -> is error
+            MessageBus.send('alert', 'Received error on login: ' + (loginResult: string));
+        }
+    };
+
+    const identityExchange = function (person: PersonObj): PersonObj {/* code*/};
+
+    const listAccessibleObjects = function (personHash: SHA256Hash): [SHA256Hash] {/* code*/};
+
+    const getObject = function (objectHash: SHA256Hash, path: string): OneObjectTypes {/* code*/};
+
+    const done = function (): boolean | string {/* code*/};
+
+    register(chumObj.person[myInstanceIndex]);
 
     // AFTER ALL IS DONE
 
