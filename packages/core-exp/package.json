@@ -24,8 +24,8 @@
     "babel-preset-es2017": "*",
     "chai": "*",
     "flow-remove-types": "*",
-    "jsdoc": "^3.5.3",
+    "jsdoc": "*",
     "jsdoc-babel": "*",
-    "sinon": "^2.3.8"
+    "sinon": "*"
   }
 }
