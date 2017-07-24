@@ -63,13 +63,13 @@ declare type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | Instance
 // Fix internal Flow type library (overwrite their erroneous definitions)
 
 declare class ReadStream extends stream$Readable {
-    close(): void,
+    close(() => {}): void,
     bytesRead: number,
     path: string
 }
 
 declare class WriteStream extends stream$Writable {
-    close(): void,
+    close(() => {}): void,
     bytesWritten: number,
     path: string
 }

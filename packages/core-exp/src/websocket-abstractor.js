@@ -165,6 +165,8 @@ module.exports.connectAndRegisterServices = function (
             await Promise.all(
                 Array.from(streams.values())
                 .map(([filename, stream]: [string, WriteStream]): Promise<void> =>
+                    // TODO this is not cross-system
+                    // The filename is taken from stream.path (node.js case )
                     StorageRawFiles.cancelWriteStream(stream)
                 )
             );
