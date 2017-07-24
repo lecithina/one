@@ -36,26 +36,18 @@ const OBJECTS = {
             '<span itemprop="email">yetanother@somewhereelse.com</span>',
         '</span>'
     ].join(''),
-    /* 'e9a287f8871b059289fffa253826b7608e6183a944eeb61c59e7f174e463043c': [
-        '<span itemscope itemtype="http://gecko.io/Person">',
-            '<span itemprop="altemail" itemscope itemtype="http://gecko.io/Reference">',
-                `<a itemprop="hash" href="3cb6815291af975b7b2d13dbee5d5c68aea935062adaaf38863657a5cc10fc6c">3cb6815291af975b7b2d13dbee5d5c68aea935062adaaf38863657a5cc10fc6c</a>`,
-            '</span>',
-            '<span itemprop="email">yetanother@somewhereelse.com</span>',
-        '</span>'
-    ].join(''),*/
     'b67835c9de01e7d8068e12cec81680dff0f561349f7d9299b5c9c0c758f2b412': [
-        '<span itemscope itemtype="http://gecko.io/Matrjoschka">',
+        '<span itemscope itemtype="http://gecko.io/Matryoschka">',
             '<span itemprop="name">Mascha</span>',
         '</span>'
     ].join(''),
     'f1a8c638bee0648f9d08c83ad61f48302bde5ce4f513042456ea234606d42699': [
-        '<span itemscope itemtype="http://gecko.io/Matrjoschka">',
+        '<span itemscope itemtype="http://gecko.io/Matryoschka">',
             '<span itemprop="name">Wascha</span>',
         '</span>'
     ].join(''),
     '7975f98d495c923f1f10c6962b0f24569ad56baf29d6b13c1c90a21b18d7c1c5': [
-        '<span itemscope itemtype="http://gecko.io/Matrjoschka">',
+        '<span itemscope itemtype="http://gecko.io/Matryoschka">',
             '<span itemprop="name">Sascha</span>',
             '<span itemprop="child" itemscope itemtype="http://gecko.io/Reference">',
                 '<a itemprop="hash" href="b67835c9de01e7d8068e12cec81680dff0f561349f7d9299b5c9c0c758f2b412">b67835c9de01e7d8068e12cec81680dff0f561349f7d9299b5c9c0c758f2b412</a>',
@@ -66,7 +58,7 @@ const OBJECTS = {
         '</span>'
     ].join(''),
     '14312c51b896800c07e235c79eee669ac4311503c45ba5092a71b121db7c21c5': [
-        '<span itemscope itemtype="http://gecko.io/Matrjoschka">',
+        '<span itemscope itemtype="http://gecko.io/Matryoschka">',
             '<span itemprop="name">Tascha</span>',
             '<span itemprop="child" itemscope itemtype="http://gecko.io/Reference">',
                 '<a itemprop="hash" href="7975f98d495c923f1f10c6962b0f24569ad56baf29d6b13c1c90a21b18d7c1c5">7975f98d495c923f1f10c6962b0f24569ad56baf29d6b13c1c90a21b18d7c1c5</a>',
@@ -122,7 +114,7 @@ const OBJECTS = {
         '</span>'
     ].join(''),
     '08c439b1fb8123171228a5883776515d95efe5cb7408f27ac87b1d6b75e6a5ae': [
-        '<span itemscope itemtype="http://gecko.io/Matrjoschka">',
+        '<span itemscope itemtype="http://gecko.io/Matryoschka">',
             '<span itemprop="name">Nascha</span>',
             '<span itemprop="child" itemscope itemtype="http://gecko.io/Reference">',
                 '<a itemprop="hash" href="14312c51b896800c07e235c79eee669ac4311503c45ba5092a71b121db7c21c5">14312c51b896800c07e235c79eee669ac4311503c45ba5092a71b121db7c21c5</a>',
@@ -130,16 +122,16 @@ const OBJECTS = {
         '</span>'
     ].join(''),
     '32da60b80be0f6ffa9a3ad2622a3381a1ee92bed324ba363318a2eb3fc896378': [
-        '<span itemscope itemtype="http://gecko.io/Matrjoschka">',
+        '<span itemscope itemtype="http://gecko.io/Matryoschka">',
             '<span itemprop="name">Nascha</span>',
-            '<span itemprop="child" itemscope itemtype="http://gecko.io/Matrjoschka">',
+            '<span itemprop="child" itemscope itemtype="http://gecko.io/Matryoschka">',
                 '<span itemprop="name">Tascha</span>',
-                '<span itemprop="child" itemscope itemtype="http://gecko.io/Matrjoschka">',
+                '<span itemprop="child" itemscope itemtype="http://gecko.io/Matryoschka">',
                     '<span itemprop="name">Sascha</span>',
-                    '<span itemprop="child" itemscope itemtype="http://gecko.io/Matrjoschka">',
+                    '<span itemprop="child" itemscope itemtype="http://gecko.io/Matryoschka">',
                         '<span itemprop="name">Mascha</span>',
                     '</span>',
-                    '<span itemprop="child" itemscope itemtype="http://gecko.io/Matrjoschka">',
+                    '<span itemprop="child" itemscope itemtype="http://gecko.io/Matryoschka">',
                         '<span itemprop="name">Wascha</span>',
                     '</span>',
                 '</span>',

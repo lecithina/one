@@ -396,7 +396,7 @@ export type GrantObj = {|
  * <span itemprop="item" itemscope itemtype="http://gecko.io/Group">
  *   <span itemprop="name">${name}</span>
  *   <span itemprop="personId" itemscope itemtype="http://gecko.io/Reference">
- *     <span itemprop="id">${Person1-idJash}</span>
+ *     <span itemprop="id">${Person1-idHash}</span>
  *   </span>
  *   <span itemprop="personId" itemscope itemtype="http://gecko.io/Reference">
  *     <span itemprop="id">${Person2-idHash}</span>

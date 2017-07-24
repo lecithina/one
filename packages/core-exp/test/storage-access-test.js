@@ -105,7 +105,7 @@ const email3 = {
 const email3Hash = ObjectHelpers.calculateHashOfObj(email3);
 const email3IdHash = ObjectHelpers.calculateIdHashOfObj(email3);
 
-const udiEmailBlobMapObj/*: KeyValueMapObj<number, string>*/ = {
+const uidEmailBlobMapObj/*: KeyValueMapObj<number, string>*/ = {
     type: 'KeyValueMap',
     name: 'UID => EmailBlob',
     valuesAreArrays: false,
@@ -130,7 +130,7 @@ const udiEmailBlobMapObj/*: KeyValueMapObj<number, string>*/ = {
     ]
 };
 
-const udiEmailMapObj/*: KeyValueMapObj<number, string>*/ = {
+const uidEmailMapObj/*: KeyValueMapObj<number, string>*/ = {
     type: 'KeyValueMap',
     name: 'UID => Email',
     valuesAreArrays: false,

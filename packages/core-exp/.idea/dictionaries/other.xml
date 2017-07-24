@@ -2,6 +2,7 @@
   <dictionary name="other">
     <words>
       <w>abstractor</w>
+      <w>arraybuffer</w>
       <w>attribs</w>
       <w>attrs</w>
       <w>autotls</w>
@@ -21,6 +22,7 @@
       <w>gmail</w>
       <w>hasenstein</w>
       <w>hoodiecrow</w>
+      <w>ieee</w>
       <w>imap</w>
       <w>imploder</w>
       <w>itemprop</w>
@@ -29,11 +31,19 @@
       <w>keepalive</w>
       <w>lookups</w>
       <w>mailparser</w>
+      <w>matryoschka</w>
       <w>microdata</w>
       <w>minifiers</w>
       <w>namespaced</w>
       <w>namespacing</w>
       <w>noselect</w>
+      <w>objs</w>
+      <w>onclose</w>
+      <w>oncomplete</w>
+      <w>onerror</w>
+      <w>onmessage</w>
+      <w>onopen</w>
+      <w>onsuccess</w>
       <w>parsable</w>
       <w>parseable</w>
       <w>promisified</w>
@@ -44,6 +54,7 @@
       <w>reinman</w>
       <w>seqno</w>
       <w>sequentialization</w>
+      <w>sinon</w>
       <w>starttls</w>
       <w>stringified</w>
       <w>stringifies</w>

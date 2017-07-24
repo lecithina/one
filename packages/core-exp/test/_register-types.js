@@ -231,10 +231,10 @@ if (!ObjectRecipes.hasType('ReferenceTest')) {
     });
 }
 
-if (!ObjectRecipes.hasType('Matrjoschka')) {
+if (!ObjectRecipes.hasType('Matryoschka')) {
     ObjectRecipes.addRecipe({
         type: 'Recipe',
-        name: 'Matrjoschka',
+        name: 'Matryoschka',
         rule: [
             {
                 type: 'RecipeRule',
@@ -243,8 +243,8 @@ if (!ObjectRecipes.hasType('Matrjoschka')) {
             {
                 type: 'RecipeRule',
                 itemprop: 'child',
-                // $FlowFixMe 'Matrjoschka" is not in OneObjectTypeNames - ignore.
-                includedType: new Set(['Reference', 'Matrjoschka']),
+                // $FlowFixMe 'Matryoschka" is not in OneObjectTypeNames - ignore.
+                includedType: new Set(['Reference', 'Matryoschka']),
                 multiple: true
             }
         ]
