@@ -48,13 +48,15 @@ const MESSAGE_TYPES = {
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {ChumObj} chumObj The Chum object to be used for the two-way synchronization.
  * @param {string} instanceName The name of the current ONE instance
+ * @param {string} groupSecret The secret needed to join a chum exchange group
  * @returns {Promise.<VersionedObjectCreationResult>} Resolves with the result of storing the new
  * Chum object.
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
     chumObj: ChumObj,
-    instanceName: string
+    instanceName: string,
+    groupSecret: string
 ): Promise<VersionedObjectCreationResult<ChumObj>> {
 
     const myInstanceIndex: number = instanceName === chumObj.instance[0] ?
@@ -69,7 +71,8 @@ module.exports.createObjects = async function (
 
     const register = async function (personHash: SHA256Hash) {
 
-        const registerResult = await ws.send(MESSAGE_TYPES.REGISTER , personHash);
+        const registerResult = await ws.send(MESSAGE_TYPES.REGISTER , {chumName: chumObj.name}, {groupSecret: groupSecret});
+
         if (registerResult === true) {
             return true;
         } else {
@@ -99,13 +102,13 @@ module.exports.createObjects = async function (
         }
     };
 
-    //const identityExchange = function (person: PersonObj): PersonObj {};
+    // const identityExchange = function (person: PersonObj): PersonObj {};
 
-    //const listAccessibleObjects = function (personHash: SHA256Hash): [SHA256Hash] {};
+    // const listAccessibleObjects = function (personHash: SHA256Hash): [SHA256Hash] {};
 
-    //const getObject = function (objectHash: SHA256Hash, path: string): OneObjectTypes {};
+    // const getObject = function (objectHash: SHA256Hash, path: string): OneObjectTypes {};
 
-    //const done = function (): boolean | string {};
+    // const done = function (): boolean | string {};
 
     register(chumObj.person[myInstanceIndex]);
 

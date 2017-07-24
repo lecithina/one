@@ -47,8 +47,9 @@ const registerNewClient = function (ws           , msg       )          {
     if (msgObj.type !== MESSAGE_TYPES.REGISTER) {
         return sendErrorAndClose();
     }
+    console.log(msgObj);
 
-    const groupName         = msgObj.data.chumName;
+    const groupName         = msgObj.args[0].chumName;
 
     if (typeof groupName !== 'string') {
         return sendErrorAndClose();

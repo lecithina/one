@@ -48,7 +48,8 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
         return sendErrorAndClose();
     }
 
-    const groupName: string = msgObj.data.chumName;
+    // TODO process and use the groupSecret accessible at: msgObj.args[1].groupSecret
+    const groupName: string = msgObj.args[0].chumName;
 
     if (typeof groupName !== 'string') {
         return sendErrorAndClose();
