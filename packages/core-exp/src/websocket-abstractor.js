@@ -31,7 +31,7 @@ const createBinaryMessageHandler = (
     streams: Map<number, [string, WriteStream]>
 ) => (
     data: ArrayBuffer
-) => {
+): void => {
     // The request ID is expected to be in the first 8 bytes.
     // Check in "streams" for the ID:
     //   Exists:
@@ -44,10 +44,15 @@ const createBinaryMessageHandler = (
 };
 
 const createJSONMessageHandler = (
-    requests: Map<number, [Function, Function]>
+    requests: Map<number, [Function, Function]>,
+    streams: Map<number, [string, WriteStream]>
 ) => (
     data: string
-) => {
+): void => {
+    // In the error cases below there is no way to find which request may have lead to the
+    // response, so we can only make a note, but we cannot find a specific request whose promise
+    // we could reject as failed. Such an error always is an error of the connection as a whole.
+
     let msg: mixed;
 
     try {
@@ -56,27 +61,33 @@ const createJSONMessageHandler = (
         MessageBus.send('alert', 'Received unparsable message: ' + data);
     }
 
-    if (typeof msg === 'object' && msg !== null) {
-        const responseId = msg.responseId;
+    if (typeof msg !== 'object' || msg === null || typeof msg.responseId !== 'number') {
+        return MessageBus.send('alert', 'Received message is invalid: ' + data);
+    }
 
-        if (typeof responseId === 'number') {
-            // TODO: handle final message of binary streams
+    const responseId: number = msg.responseId;
 
-            const pendingRequest = requests.get(responseId);
+    const pendingRequest = requests.get(responseId);
 
-            if (pendingRequest) {
-                // Resolve the pending request promise
-                pendingRequest[0](msg.response);
-                requests.delete(responseId);
-            } else {
-                MessageBus.send(
-                    'alert',
-                    'Received response for non-pexistent request:' + data
-                );
+    if (pendingRequest) {
+        if (msg.type === 'STREAM END') {
+            const pendingStream: ?[string, WriteStream] = streams.get(responseId);
+
+            if (pendingStream) {
+                // TODO async: we need to wait
+                pendingStream[1].end();
+                // then (possibly check the hash):
+                streams.delete(responseId);
             }
+
+            // TODO What is the appropriate msg.response?
         }
+
+        // Resolve the pending request promise
+        pendingRequest[0](msg.response);
+        requests.delete(responseId);
     } else {
-        MessageBus.send('alert', 'Received message should be an object: ' + data);
+        MessageBus.send('alert', 'Received response for non-existent request: ' + data);
     }
 };
 
@@ -157,7 +168,15 @@ module.exports.connectAndRegisterServices = function (
             resolve(API);
         };
 
-        ws.onerror = async (ev: Event) => {
+        ws.onerror = (ev: Event) => {
+            ws.close();
+
+            // Promise-rejection is a pointless NOOP after the "onopen" event, of course. This
+            // is meaningful only for errors occurring before the "onopen" event fires.
+            reject(ev);
+        };
+
+        ws.onclose = async (ev: CloseEvent) => {
             Array.from(requests.values()).forEach(
                 ([resolve, reject]: [Function, Function]): void => reject()
             );
@@ -166,24 +185,18 @@ module.exports.connectAndRegisterServices = function (
                 Array.from(streams.values())
                 .map(([filename, stream]: [string, WriteStream]): Promise<void> =>
                     // TODO this is not cross-system
-                    // The filename is taken from stream.path (node.js case )
+                    // The filename is taken from stream.path (node.js case)
                     StorageRawFiles.cancelWriteStream(stream)
                 )
             );
 
-            reject(ev);
-        };
-
-        ws.onclose = (ev: CloseEvent) => {
-            // TODO Cancel all open write streams in "streams"
-            // TODO Reject all open request promises in "requests"
             if (typeof API.onclose === 'function') {
                 API.onclose(ev.code, ev.reason);
             }
         };
 
         const handleBinaryMessage = createBinaryMessageHandler(requests, streams);
-        const handleJSONMessage = createJSONMessageHandler(requests);
+        const handleJSONMessage = createJSONMessageHandler(requests, streams);
 
         ws.onmessage = (ev: MessageEvent): void => {
             const data = ev.data;
