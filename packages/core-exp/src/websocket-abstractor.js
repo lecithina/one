@@ -117,7 +117,7 @@ module.exports.connectAndRegisterServices = function (
         let requestId: number = 0;
 
         // This works on node.js (both ws and uws) and browser when receiving a binary message.
-        // - ws on node knows "nodebuffer", "arraybuffer" or "fragments"
+        // - ws on node knows "nodebuffer" (Buffer), "arraybuffer" or "fragments"
         // - uws on node only knows "arraybuffer"
         // - browsers know "arraybuffer" and "blob"
         // - react-native knows...? TODO
