@@ -180,7 +180,7 @@ module.exports.getReadStream = function (hash: SHA256Hash): ReadStream {
 module.exports.cancelWriteStream = function (stream: WriteStream): Promise<void> {
     return new Promise((resolve, reject) => {
         stream.end(() => {
-            fs.unlink(path.join(StorageBase.STORAGE_DIR, stream.path), (err: ?ErrnoError) => {
+            fs.unlink(path.join(stream.path), (err: ?ErrnoError) => {
                 if (err && err.code === 'ENOENT') {
                     resolve();
                 } else if (err) {
