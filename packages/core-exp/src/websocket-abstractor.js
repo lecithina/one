@@ -114,9 +114,13 @@ module.exports.connectAndRegisterServices = function (
 
         const ws: WebSocket = new WebSocketfactory.create(url);
 
-        let requestId = 0;
+        let requestId: number = 0;
 
-        // Without this we get a Buffer for binary messages from ws (always ArrayBuffer from uws)
+        // This works on node.js (both ws and uws) and browser when receiving a binary message.
+        // - ws on node knows "nodebuffer", "arraybuffer" or "fragments"
+        // - uws on node only knows "arraybuffer"
+        // - browsers know "arraybuffer" and "blob"
+        // - react-native knows...? TODO
         ws.binaryType = 'arraybuffer';
 
         const API: WebsocketAbstractor = {
