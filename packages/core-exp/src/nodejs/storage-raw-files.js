@@ -92,7 +92,7 @@ const renameFile = function (
  * @param {(Readable|EventEmitter)} stream
  * @returns {Promise.<FileCreationResult>} A promise with the result of the object creation
  */
-module.exports.storeStream = function (stream: stream$Readable): Promise<FileCreationResult> {
+module.exports.storeStream = function (stream: ReadStream): Promise<FileCreationResult> {
     return new Promise((resolve, reject) => {
         // By definition ONE saves everything using the crypto-hash over the entire buffer (or
         // string) as identifier. Which crypto hash function is used does not matter as long as
@@ -107,7 +107,7 @@ module.exports.storeStream = function (stream: stream$Readable): Promise<FileCre
         // Since we will only know the name for the blob to be stored after we have fully
         // received it and have its crypto hash we store the stream under a temporary name, to
         // be moved and renamed afterwards.
-        const fileStream: stream$Writable = fs.createWriteStream(
+        const fileStream: WriteStream = fs.createWriteStream(
             path.join(StorageBase.STORAGE_DIR, tmpFile)
         );
 
@@ -162,10 +162,35 @@ module.exports.storeStream = function (stream: stream$Readable): Promise<FileCre
  * @param {SHA256Hash} hash
  * @returns {(Readable|EventEmitter)} Returns a readable stream.
  */
-module.exports.getReadStream = function (hash: SHA256Hash): stream$Readable {
+module.exports.getReadStream = function (hash: SHA256Hash): ReadStream {
     return fs.createReadStream(
         path.join(StorageBase.STORAGE_DIR, hash)
     );
+};
+
+/**
+ * Sometimes a write stream has to be canceled because it cannot be completed. For example, the
+ * network connection feeding into the stream is gone, or the source for the stream in general.
+ * This function calls end() on the stream and when it is closed deletes the (incomplete) file
+ * created by the stream.
+ * @param {WriteStream} stream
+ * @returns {Promise.<undefined>} Returns a promise that resolves when the stream has ended and
+ * the file has been removed.
+ */
+module.exports.cancelWriteStream = function (stream: WriteStream): Promise<void> {
+    return new Promise((resolve, reject) => {
+        stream.end(() => {
+            fs.unlink(path.join(StorageBase.STORAGE_DIR, stream.path), (err: ?ErrnoError) => {
+                if (err && err.code === 'ENOENT') {
+                    resolve();
+                } else if (err) {
+                    reject(err);
+                } else {
+                    resolve();
+                }
+            });
+        });
+    });
 };
 
 /**

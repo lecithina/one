@@ -19,7 +19,7 @@ import type {FileCreationResult} from '../storage';
  * should not be imported by apps.
  * @returns {Promise}
  */
-module.exports.storeStream = function (stream: stream$Readable): Promise<FileCreationResult> {
+module.exports.storeStream = function (stream: ReadStream): Promise<FileCreationResult> {
     return Promise.reject(new Error('dummy'));
 };
 
@@ -31,7 +31,7 @@ module.exports.storeStream = function (stream: stream$Readable): Promise<FileCre
  * @param {SHA256Hash} hash
  * @returns {(Readable|EventEmitter)} Returns a readable stream.
  */
-module.exports.getReadStream = function (hash: SHA256Hash): stream$Readable {
+module.exports.getReadStream = function (hash: SHA256Hash): ReadStream {
     throw new Error('dummy');
 };
 
@@ -40,11 +40,11 @@ module.exports.getReadStream = function (hash: SHA256Hash): stream$Readable {
  * network connection feeding into the stream is gone, or the source for the stream in general.
  * This function calls end() on the stream and when it is closed deletes the (incomplete) file
  * created by the stream.
- * @param {stream$Writable} stream
+ * @param {WriteStream} stream
  * @returns {Promise.<undefined>} Returns a promise that resolves when the stream has ended and
  * the file has been removed.
  */
-module.exports.cancelWriteStream = function (stream: stream$Writable): Promise<void> {
+module.exports.cancelWriteStream = function (stream: WriteStream): Promise<void> {
     return Promise.reject(new Error('dummy'));
 };
 

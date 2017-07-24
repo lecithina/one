@@ -10,12 +10,16 @@
  */
 
 /**
+ * Use `send` to send requests. Assign a callback function to `onclose` that gets called when
+ * the connection has been terminated.
  * @global
  * @typedef {Object} WebsocketAbstractor
  * @property {Function} send Function: `(type: string, ...args: Array<mixed>) => Promise<any>`
+ * @property {Function} [onclose] Function: `(code: number, reason: string) => void`
  */
 export type WebsocketAbstractor = {|
-    send: (type: string, ...args: Array<mixed>) => Promise<any>
+    send: (type: string, ...args: Array<mixed>) => Promise<any>,
+    onclose: null | (code: number, reason: string) => {}
 |};
 
 const WebSocketfactory = require('./system/websocket');
@@ -24,7 +28,7 @@ const StorageRawFiles = require('./system/storage-raw-files.js');
 
 const createBinaryMessageHandler = (
     requests: Map<number, [Function, Function]>,
-    streams: Map<number, [string, stream$Writable]>
+    streams: Map<number, [string, WriteStream]>
 ) => (
     data: ArrayBuffer
 ) => {
@@ -110,10 +114,12 @@ module.exports.connectAndRegisterServices = function (
         // (non-binary, JSON-encoded) message arrives for the same request ID telling us that we
         // received all chunks (websocket messages arrive here in-order, regardless of network
         // order) we can end the write stream and remove the entry from the Map.
-        const streams: Map<number, [string, stream$Writable]> = new Map();
+        const streams: Map<number, [string, WriteStream]> = new Map();
 
         const ws: WebSocket = new WebSocketfactory.create(url);
 
+        // Increased by 1 for each new message (= request) being sent (not for responses!). The
+        // response should (i.e. will, unless improperly implemented) include this ID.
         let requestId: number = 0;
 
         // This works on node.js (both ws and uws) and browser when receiving a binary message.
@@ -142,7 +148,9 @@ module.exports.connectAndRegisterServices = function (
                     // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
                     requestId += 1;
                 });
-            }
+            },
+
+            onclose: null
         };
 
         ws.onopen = () => {
@@ -156,7 +164,7 @@ module.exports.connectAndRegisterServices = function (
 
             await Promise.all(
                 Array.from(streams.values())
-                .map(([filename, stream]: [string, stream$Writable]): Promise<void> =>
+                .map(([filename, stream]: [string, WriteStream]): Promise<void> =>
                     StorageRawFiles.cancelWriteStream(stream)
                 )
             );
@@ -167,6 +175,9 @@ module.exports.connectAndRegisterServices = function (
         ws.onclose = (ev: CloseEvent) => {
             // TODO Cancel all open write streams in "streams"
             // TODO Reject all open request promises in "requests"
+            if (typeof API.onclose === 'function') {
+                API.onclose(ev.code, ev.reason);
+            }
         };
 
         const handleBinaryMessage = createBinaryMessageHandler(requests, streams);

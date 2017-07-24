@@ -107,7 +107,7 @@ module.exports.runJSONServer = function (
      */
     const getObjectFn = async function (
         objHash: SHA256Hash = ''
-    ): Promise<{status: number, body: string | stream$Readable}> {
+    ): Promise<{status: number, body: string | ReadStream}> {
         let type: OneObjectTypeNames | 'BINARY';
 
         try {

@@ -181,7 +181,7 @@ const getObjectFn = async function (
     personHash: SHA256Hash,
     token: ?string,
     path: string = ''
-): Promise<{status: number, body: string | stream$Readable}> {
+): Promise<{status: number, body: string | ReadStream}> {
     if (token === undefined || token !== originalToken) {
         return {
             status: STATUS_CODES.UNAUTHORIZED,
@@ -241,7 +241,7 @@ const getObjectFn = async function (
 
         // No try/catch: If that file does not exist the getFileType() operation will
         // already have failed.
-        const readableStream: stream$Readable = StorageRawFiles.getReadStream(objHash);
+        const readableStream: ReadStream = StorageRawFiles.getReadStream(objHash);
 
         if (type !== 'BINARY') {
             readableStream.setEncoding('utf8');

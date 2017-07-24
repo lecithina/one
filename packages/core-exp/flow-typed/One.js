@@ -58,3 +58,18 @@ declare type OneVersionedObjectTypeNames = 'Access' | 'Chum' | 'Group' |'Instanc
 declare type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | InstanceObj | ModuleObj |
     PersonObj;
 
+
+
+// Fix internal Flow type library (overwrite their erroneous definitions)
+
+declare class ReadStream extends stream$Readable {
+    close(): void,
+    bytesRead: number,
+    path: string
+}
+
+declare class WriteStream extends stream$Writable {
+    close(): void,
+    bytesWritten: number,
+    path: string
+}

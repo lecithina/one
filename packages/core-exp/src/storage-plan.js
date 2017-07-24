@@ -245,7 +245,7 @@ const createPlanStorageApiObj = function (
 
             return writer;
         },
-        storeStream: function (stream: stream$Readable): Promise<FileCreationResult> {
+        storeStream: function (stream: ReadStream): Promise<FileCreationResult> {
             const writer: Promise<FileCreationResult> = StorageRawFiles.storeStream(stream);
 
             writers.blobs.push(writer);

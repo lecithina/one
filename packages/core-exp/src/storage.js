@@ -576,7 +576,7 @@ export type SetAccessParam = {|
  * @property {Function} storeUTF8Clob
  * `(str:string, hash?:SHA256Hash) => Promise<FileCreationResult>`
  * @property {Function} storeStream `(
- *   stream:stream$Readable
+ *   stream:ReadStream
  * ) => Promise<FileCreationResult>`
  * @property {Function} storeUnversionedObject
  * `(obj:OneObjectTypes) => Promise<UnversionedObjectCreationResult>`
@@ -591,7 +591,7 @@ export type SetAccessParam = {|
  */
 export type WriteStorageApiObj = {
     storeUTF8Clob: (str: string, hash?: SHA256Hash) => Promise<FileCreationResult>,
-    storeStream: (stream: stream$Readable) => Promise<FileCreationResult>,
+    storeStream: (stream: ReadStream) => Promise<FileCreationResult>,
     storeUnversionedObject: <T: OneObjectTypes> (
         obj: T
     ) => Promise<UnversionedObjectCreationResult<T>>,

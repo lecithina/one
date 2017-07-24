@@ -185,6 +185,7 @@ module.exports.download = function (options: RequestOptions): Promise<FileCreati
             // 404 NOT FOUND
             // 500 INTERNAL SERVER ERROR
             if (res.statusCode === 200) {
+                // $FlowFixMe (stream type)
                 const writer: Promise<FileCreationResult> = StorageRawFiles.storeStream(res);
 
                 res.on('end', (): void => {

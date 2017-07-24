@@ -74,7 +74,7 @@ module.exports.listAccessibleObjects = async function (personIdHash: SHA256Hash)
     return accessibleHashes;
 };
 
-module.exports.getObject = async function (personHash: SHA256Hash, path: string): Promise<string | stream$Readable> {
+module.exports.getObject = async function (personHash: SHA256Hash, path: string): Promise<string | ReadStream> {
 
     // Either one hash or a number of hashes separated by "-", with the access-granting
     // object (hash) in first position and the dependent/linked object or file (hash) linked
@@ -116,7 +116,7 @@ module.exports.getObject = async function (personHash: SHA256Hash, path: string)
 
         // No try/catch: If that file does not exist the getFileType() operation will
         // already have failed.
-        const readableStream: stream$Readable = StorageRawFiles.getReadStream(objHash);
+        const readableStream: ReadStream = StorageRawFiles.getReadStream(objHash);
 
         if (type !== 'BINARY') {
             readableStream.setEncoding('utf8');
