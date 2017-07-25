@@ -25,8 +25,7 @@ process.on('unhandledRejection', reason => {
 const Conf = {
     testConnection: {
         host: '192.168.2.128',
-        port: 8000,
-        groupSecret: 'entropi_is_over_9000!'
+        port: 8000
     },
     juergen: {
         person: {
@@ -197,7 +196,6 @@ const run = async function () {
             {module: 'lib/chum-sync-websocket'},
             chumObjResult.obj,
             Conf.michael.instance.name,
-            Conf.testConnection.groupSecret,
             // Dummy: We want a new object being written each time because a Chum object has an
             // implicit dependency on the time when it is run.
             Date.now()
@@ -268,7 +266,6 @@ const run = async function () {
             {module: 'lib/chum-sync-websocket'},
             chumObjResult.obj,
             Conf.hasan.instance.name,
-            Conf.testConnection.groupSecret,
             // Dummy: We want a new object being written each time because a Chum object has an
             // implicit dependency on the time when it is run.
             Date.now()
@@ -333,7 +330,6 @@ const run = async function () {
             {module: 'lib/chum-sync-websocket'},
             chumObjResult.obj,
             Conf.juergen.instance.name,
-            Conf.testConnection.groupSecret,
             // Dummy: We want a new object being written each time because a Chum object has an
             // implicit dependency on the time when it is run.
             Date.now()
