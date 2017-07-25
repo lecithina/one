@@ -109,7 +109,12 @@ const broadcastMessageToGroup = function (
         // Don't send the message to the client that sent it in the first place - unless
         // "excludeWs" is false, in which case the broadcast goes to all group members.
         if (memberWs !== ws || !excludeWs) {
-            memberWs.send(message);
+            if (typeof message === 'object') {
+                memberWs.send(JSON.stringify(message));
+            } else {
+                // if its a stream?
+                memberWs.send(message);
+            }
         }
     }
 };
