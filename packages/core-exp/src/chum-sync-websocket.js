@@ -14,11 +14,11 @@
 
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
 import type {ChumObj, SHA256Hash} from './object-recipes';
-import type {WebsocketAbstractor} from './websocket-abstractor';
+import type {WebsocketAbstractor} from './websocket-promisifier';
 
 const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
 const ChumServer = require('./chum-server-websocket.js');
-const WsAbstractor = require('./websocket-abstractor');
+const WsAbstractor = require('./websocket-promisifier');
 
 const clone = require('./clone-object.js').clone;
 
