@@ -13,11 +13,12 @@
 /* eslint-disable no-console */
 
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
-import type {ChumObj, PersonObj, SHA256Hash} from './object-recipes';
+import type {ChumObj, SHA256Hash} from './object-recipes';
+import type {WebsocketAbstractor} from './websocket-abstractor';
 
 const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
 const ChumServer = require('./chum-server-websocket.js');
-const WebsocketAbstractor = require('./websocket-abstractor');
+const WsAbstractor = require('./websocket-abstractor');
 
 const clone = require('./clone-object.js').clone;
 
@@ -41,6 +42,8 @@ const MESSAGE_TYPES = {
     // Signal the partner that there won't be any more request form this side.
     DONE: 'done'
 };
+
+module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
 
 /**
  * This function executes a Chum synchronization between two ONE instances and when done stores
@@ -69,13 +72,18 @@ module.exports.createObjects = async function (
 
     const register = async function (personHash: SHA256Hash) {
 
-        const registerResult = await ws.send(MESSAGE_TYPES.REGISTER , {chumName: chumObj.name});
+        const registerResult = await wsApi.send(MESSAGE_TYPES.REGISTER , {chumName: chumObj.name});
+
+        console.log('########################');
+        console.log(registerResult);
+        console.log('########################');
 
         if (registerResult === true) {
             return true;
         } else {
             // is string -> is error
-            MessageBus.send('alert', 'Received error on login: ' + registerResult);
+            MessageBus.send('debug', 'Received error on login: ' + registerResult);
+            return false;
         }
     };
 
@@ -87,18 +95,8 @@ module.exports.createObjects = async function (
     ChumServerServices[MESSAGE_TYPES.GET_OBJECT] = ChumServer.getObject;
     ChumServerServices[MESSAGE_TYPES.DONE] = ChumServer.done;
 
-    const ws = await WebsocketAbstractor.connectAndRegisterServices(url, ChumServerServices);
+    const wsApi: WebsocketAbstractor = await WsAbstractor.connectAndRegisterServices(url, ChumServerServices);
 
-    const login = async function (personHash: SHA256Hash, personPassword: string) {
-        const loginResult: boolean | string = await ws.send(MESSAGE_TYPES.LOGIN, chumObj.person[myInstanceIndex], chumObj.password[myInstanceIndex]);
-
-        if (loginResult === true) {
-            return true;
-        } else {
-            // is string -> is error
-            MessageBus.send('alert', 'Received error on login');
-        }
-    };
 
     // const identityExchange = function (person: PersonObj): PersonObj {};
 
@@ -107,8 +105,15 @@ module.exports.createObjects = async function (
     // const getObject = function (objectHash: SHA256Hash, path: string): OneObjectTypes {};
 
     // const done = function (): boolean | string {};
+    const registerd = await register(chumObj.person[myInstanceIndex]);
 
-    register(chumObj.person[myInstanceIndex]);
+    if (registerd) {
+        const loggedIn = await login(wsApi, chumObj.person[myInstanceIndex], chumObj.password[myInstanceIndex]);
+
+        if (loggedIn) {
+            await listAccessibleObjects(wsApi, chumObj.person[myInstanceIndex]);
+        }
+    }
 
     // AFTER ALL IS DONE
 
@@ -120,4 +125,67 @@ module.exports.createObjects = async function (
     // ...
 
     return WriteStorage.storeVersionedObject(newChumObj);
+};
+
+/**
+ * checks if a string is a possible SHA 256.
+ * @param hash
+ * @return {boolean}
+ */
+const isSHA256 = function (hash: string): boolean {
+    // {64} checks if its 64 chars long
+    // contains these characters 0-9 A-F a-f
+    return /^[0-9A-Fa-f]{64}$/.test(hash);
+};
+
+const listAccessibleObjects = async function (
+    wsApi: WebsocketAbstractor,
+    personHash: SHA256Hash
+): Promise<SHA256Hash[]> {
+    const accessibleObjects = await wsApi.send(
+        MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS,
+        personHash
+    );
+
+    if (Array.isArray(accessibleObjects)) {
+        if (accessibleObjects.length > 0) {
+            accessibleObjects.forEach(hash => {
+                if (!isSHA256(hash)) {
+                    throw new Error(
+                        'Error got unvalid SHA256from sync partner: ' +
+                        JSON.stringify(accessibleObjects)
+                    );
+                }
+            });
+
+        }
+        MessageBus.send('log', `Accessible objects: ${accessibleObjects.toString()}`);
+        return accessibleObjects;
+
+    } else {
+        throw new Error(
+            'Error getting list of accessible objects from sync partner: ' +
+            JSON.stringify(accessibleObjects)
+        );
+    }
+};
+
+const login = async function (
+    wsApi: WebsocketAbstractor,
+    personHash: SHA256Hash,
+    personPassword: string
+): Promise<boolean> {
+    const loginResult: boolean | string = await wsApi.send(
+        MESSAGE_TYPES.LOGIN,
+        personHash,
+        personPassword
+    );
+
+    if (loginResult === true) {
+        return true;
+    } else {
+        // is string -> is error
+        MessageBus.send('alert', 'Received error on login');
+        return false;
+    }
 };

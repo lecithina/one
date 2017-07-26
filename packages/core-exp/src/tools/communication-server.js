@@ -5,7 +5,7 @@
 /* eslint-disable no-console */
 
 const WebSocketServer = require('ws').Server;
-const MESSAGE_TYPES = require('../chum-base-websocket.js').MESSAGE_TYPES;
+const MESSAGE_TYPES = require('../chum-sync-websocket.js').MESSAGE_TYPES;
 
 /**
  * Keys are the names of the communication groups and values are their respective members'

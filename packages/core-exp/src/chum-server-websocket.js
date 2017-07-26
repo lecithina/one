@@ -1,5 +1,6 @@
 // @flow
 'use strict';
+
 import type {PersonObj, SHA256Hash} from './object-recipes';
 
 const MessageBus = require('./message-bus.js').create('chum-server-websocket'),
@@ -24,8 +25,10 @@ const MessageBus = require('./message-bus.js').create('chum-server-websocket'),
  */
 module.exports.login = async function (personHash: SHA256Hash, personPassword: string): mixed {
     let storedPerson: OneObjectTypes;
+
     try {
         storedPerson = await StorageUnversionedObjects.getObjectAsObject(personHash);
+
         if (storedPerson.type !== 'Person') {
             return 'Supplyed personHash didn\'t lead to a person object.';
         }
@@ -52,13 +55,12 @@ module.exports.login = async function (personHash: SHA256Hash, personPassword: s
  * @param person: PersonObj the client identity.
  */
 module.exports.identityExchange = function (person: PersonObj): PersonObj {
-    const satisfyFlowPerson: PersonObj = {
+    return {
         type: 'Person',
         email: 'juergen.geck@googlemail.com',
         name: 'Juergen Geck',
         secret: 'hashedAndSaltedPassword'
     };
-    return satisfyFlowPerson;
 };
 
 module.exports.listAccessibleObjects = async function (personIdHash: SHA256Hash): Promise<SHA256Hash[]> {
@@ -129,6 +131,5 @@ module.exports.getObject = async function (personHash: SHA256Hash, path: string)
 };
 
 module.exports.done = function (): boolean | string {
-    const satisfyFlowBoolean = true;
-    return satisfyFlowBoolean;
+    return true;
 };
