@@ -95,6 +95,8 @@ const createRequestHandler = (
     try {
         const result = await fn(...msg.args);
 
+        // TODO: result is a binary stream
+
         ws.send(
             JSON.stringify({
                 responseId: msg.requestId,
@@ -121,7 +123,9 @@ const createRequestHandler = (
  * @function
  * @param {Object} msg Message object received from the communication partner with the response
  * to a request we sent
- * @returns {undefined} Returns nothing
+ * @returns {undefined} Returns nothing. The actual "return" value is the received response
+ * (data or error), which is use dto resolve (or reject) the promise for the given responseId
+ * (a.k.a request ID when we sent it).
  */
 
 /**
