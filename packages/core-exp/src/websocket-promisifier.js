@@ -292,6 +292,8 @@ module.exports.connectAndRegisterServices = function (
         const API: WebsocketPromisifierAPI = {
             send: (type: string, ...args: Array<mixed>): Promise<any> => {
                 return new Promise((resolve, reject): void => {
+                    // These messages will be passed on to the actual communication partner even
+                    // though we send it to the communication server
                     ws.send(
                         JSON.stringify({
                             requestId,
@@ -315,7 +317,15 @@ module.exports.connectAndRegisterServices = function (
             onclose: null
         };
 
+        // Connected to the communication server but not yet to another ONE instance
         ws.onopen = () => {
+            // Same as the send() API object method - except that we don't create a new promise
+            // because we use the existing one that creates this entire lexical scope, and we
+            // resolve with the API object and not with something returned from the
+            // communication server that sends the response.
+
+            // SPECIAL: This request is to the communication server - there is no communication
+            // partner until the comm.server connects us to them.
             ws.send(
                 JSON.stringify({
                     requestId: requestId,
