@@ -14,7 +14,7 @@
 
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
 import type {ChumObj, SHA256Hash} from './object-recipes';
-import type {WebsocketAbstractor} from './websocket-promisifier';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
 const ChumServer = require('./chum-server-websocket.js');
@@ -95,8 +95,11 @@ module.exports.createObjects = async function (
     ChumServerServices[MESSAGE_TYPES.GET_OBJECT] = ChumServer.getObject;
     ChumServerServices[MESSAGE_TYPES.DONE] = ChumServer.done;
 
-    const wsApi: WebsocketAbstractor = await WsAbstractor.connectAndRegisterServices(url, ChumServerServices);
-
+    const wsApi: WebsocketPromisifierAPI = await WsAbstractor.connectAndRegisterServices(
+        url,
+        'GROUP NAME FOR COMM.SERVER', // TODO
+        ChumServerServices
+    );
 
     // const identityExchange = function (person: PersonObj): PersonObj {};
 
@@ -139,7 +142,7 @@ const isSHA256 = function (hash: string): boolean {
 };
 
 const listAccessibleObjects = async function (
-    wsApi: WebsocketAbstractor,
+    wsApi: WebsocketPromisifierAPI,
     personHash: SHA256Hash
 ): Promise<SHA256Hash[]> {
     const accessibleObjects = await wsApi.send(
@@ -171,7 +174,7 @@ const listAccessibleObjects = async function (
 };
 
 const login = async function (
-    wsApi: WebsocketAbstractor,
+    wsApi: WebsocketPromisifierAPI,
     personHash: SHA256Hash,
     personPassword: string
 ): Promise<boolean> {
