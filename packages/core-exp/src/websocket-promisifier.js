@@ -137,9 +137,9 @@ const createResponseHandler = (
 ) => (msg: Object): void => {
     const responseId: number = msg.responseId;
 
-    const pendingRequest: ?[Function, Function] = requests.get(responseId);
+    const [resolve, reject] = requests.get(responseId) || [];
 
-    if (!pendingRequest) {
+    if (!resolve || !reject) {
         return MessageBus.send(
             'alert', 'Received response for non-existent request: ' + JSON.stringify(msg)
         );
@@ -156,16 +156,20 @@ const createResponseHandler = (
         }
 
         // TODO get the hash
-        return pendingRequest[0]({
+        return resolve({
             objHash: '',
             status: 'new'
         });
     }
 
-    // Resolve the pending request promise with the response we got - the type is unknown to us,
-    // we cannot do any checks here. The communicating parties must do their checks in the code
-    // that calls this low-level communications module.
-    pendingRequest[0](msg.data);
+    if (msg.error) {
+        reject(msg.error);
+    } else {
+        // Resolve the pending request promise with the response we got - the type is unknown to us,
+        // we cannot do any checks here. The communicating parties must do their checks in the code
+        // that calls this low-level communications module.
+        resolve(msg.data);
+    }
 
     // Once fulfilled, there is no need to keep this entry
     requests.delete(responseId);
