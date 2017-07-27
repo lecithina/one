@@ -13,14 +13,17 @@
 /* eslint-disable no-console */
 
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
-import type {ChumObj, SHA256Hash} from './object-recipes';
+import type {ChumObj, SHA256Hash, LinkObj} from './object-recipes';
+import type {LinkedObjectsTreeObj, LinkedObjectsTypes} from './object-helpers';
 import type {WebsocketAbstractor} from './websocket-abstractor';
 
-const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
-const ChumServer = require('./chum-server-websocket.js');
-const WsAbstractor = require('./websocket-abstractor');
-
-const clone = require('./clone-object.js').clone;
+const MessageBus = require('./message-bus.js').create('chum-sync-websocket'),
+    ChumServer = require('./chum-server-websocket.js'),
+    WsAbstractor = require('./websocket-abstractor'),
+    StorageBase = require('./system/storage-base.js'),
+    ObjectRecipes = require('./object-recipes.js'),
+    ObjectHelpers = require('./object-helpers.js'),
+    clone = require('./clone-object.js').clone;
 
 const MESSAGE_TYPES = {
     // OneCommunication server. The rest is for ONE instance interaction.
@@ -111,7 +114,8 @@ module.exports.createObjects = async function (
         const loggedIn = await login(wsApi, chumObj.person[myInstanceIndex], chumObj.password[myInstanceIndex]);
 
         if (loggedIn) {
-            await listAccessibleObjects(wsApi, chumObj.person[myInstanceIndex]);
+            const accessibleObjects = await listAccessibleObjects(wsApi, chumObj.person[myInstanceIndex]);
+            await getAllObjects(wsApi, accessibleObjects);
         }
     }
 
@@ -125,6 +129,114 @@ module.exports.createObjects = async function (
     // ...
 
     return WriteStorage.storeVersionedObject(newChumObj);
+};
+
+const getAllObjects = function (
+    wsApi: WebsocketAbstractor,
+    accessibleObjects: SHA256Hash[]
+): Array<LinkObj | Error> {
+    return [new Error('dummy')];
+    // Prevent multiple requests for the same object: Before starting a request we can check
+    // this map if there already is a request for this same object (identified by hash). Objects
+    // can be
+    //  - a versioned object (VersionedObjectCreationResult),
+    //  - an unversioned object (UnversionedObjectCreationResult), or
+    //  - a UTF-8 CLOB or BLOB (FileCreationResult).
+    // Key: Hash of an object to be retrieved from the server
+    // Value: Promise of the request retrieving the object
+
+    // const linkObjTransferRequestCache: Map<SHA256Hash, Promise<LinkObj>> = new Map();
+    // const blobTransferRequestCache: Map<SHA256Hash, Promise<SHA256Hash>> = new Map();
+
+
+
+
+};
+
+/**
+ * Finds all hashes linking to another object (Link object), UTF-8 CLOB (hash), BLOB (hash).
+ * Uses recursion when it finds an included (not just linked!) object.
+ * @param {OneObjectTypes} obj A ONE object.
+ * @param {SHA256Hash[]} path
+ * @returns {Promise.<LinkedObjectsTreeObj>}
+ */
+const getLinkedObjects = async function (
+    obj: OneObjectTypes,
+    path: SHA256Hash[] = [],
+    wsApi: WebsocketAbstractor
+): Promise<LinkedObjectsTreeObj> {
+    // If we have a recipe for such a type we accept it. We check the string against RECIPES as
+    // a more complete test: The type string can be anything at this point given how we still
+    // have to look for the two characters ">
+    if (!ObjectRecipes.hasType(obj.type)) {
+        throw new Error(`Object type "${obj.type}" not found in recipes`);
+    }
+
+    const linkLists: {[LinkedObjectsTypes]: SHA256Hash[]} = ObjectHelpers.findLinks(obj);
+
+    // We will filter out and ignore any objects that we already have.
+    // NOTE: We deliberately don't "await" any promises for I/O parallelism.
+    const existsChecks: {[LinkedObjectsTypes]: Promise<boolean[]>} =
+        Object.keys(linkLists).reduce(
+            (obj, prop: LinkedObjectsTypes) => {
+                obj[prop] = Promise.all(
+                    linkLists[prop].map(StorageBase.exists)
+                );
+                return obj;
+            },
+            {}  // This is the starter-object being filled.
+        );
+
+    // Map helper to select the right function to request objects:
+    // Versioned-object, Versioned-or-unversioned-object, CLOB and BLOB.
+    const FN_MAP: {[LinkedObjectsTypes]: Function} = {
+        // Objects linked through a Reference object *must* be versioned objects. Tell
+        // getObject() to check if it is (if not the recipes both sides use may be
+        // different), by setting the 2nd parameter "mustBeVersioned" to true.
+        'refs': getVersionedObject,
+        // Simple hash-links can point to versioned or unversioned objects, this function
+        // accepts either and stores as either versioned or unversioned according to our
+        // recipes.
+        'objs': getObject,
+        // Everything else:
+        'clobs': getBLOB,
+        'blobs': getBLOB
+    };
+
+    // NOTE: We deliberately don't "await" any promises for I/O parallelism (now for the
+    // getVersionedObjectByHash() calls).
+    const transfers: {[LinkedObjectsTypes]: Promise<*>} = Object.keys(linkLists).reduce(
+        (obj, prop: LinkedObjectsTypes) => {
+            // THE CORE PART, called once for each component (refs, objs, clobs, blobs)
+            obj[prop] = existsChecks[prop].then((exist: boolean[]) =>
+                Promise.all(
+                    linkLists[prop]
+                    .filter((hash: SHA256Hash, index: number) => !exist[index])
+                    .map(
+                        (hash: SHA256Hash) => FN_MAP[prop](wsApi, path.concat(hash))
+                    )
+                )
+            );
+            // END OF THE CORE PART
+            return obj;
+        },
+        {}  // This is the starter-object being filled.
+    );
+
+    // If - and only if! - all transfers of linked objects and (CLOB, BLOB) items succeeded
+    // return the lists of their respective hashes. A single failure will result in a
+    // rejected promise, which will cause the linking parent object not to be written. This
+    // will leave the successfully transferred files as orphans though.
+    const [refs, objs, clobs, blobs] = await Promise.all(
+        [transfers.refs, transfers.objs, transfers.clobs, transfers.blobs]
+    );
+
+    return {
+        refs: refs,
+        objs: objs,
+        clobs: clobs,
+        blobs: blobs
+    };
 };
 
 /**
