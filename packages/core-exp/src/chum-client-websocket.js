@@ -17,7 +17,7 @@ import type {
     WriteStorageApiObj
 } from './storage';
 import type {LinkedObjectsTreeObj, LinkedObjectsTypes} from './object-helpers';
-import type {WebsocketAbstractor} from './websocket-abstractor';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = require('./message-bus.js').create('chum-client-websocket'),
       StorageBase = require('./system/storage-base.js'),
@@ -88,14 +88,14 @@ const isSHA256 = function (hash: string): boolean {
  * scope, or no scope and everything is given to individual functions as parameters). Also see
  * comment "GLOBAL VARIABLE ALERT" inside the function.
  * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
- * @param {WebsocketAbstractor} WsApi the websocket abstractor api (later WsPromisifier)
+ * @param {WebsocketPromisifierAPI} WsApi the websocket abstractor api (later WsPromisifier)
  * @param {SHA256Hash} personHash
  * @param {string} personPassword
  * @returns {Promise.<LinkObj[]>}
  */
 module.exports.runChumClient = async function (
     WriteStorageApiObj: WriteStorageApiObj,
-    WsApi: WebsocketAbstractor,
+    WsApi: WebsocketPromisifierAPI,
     personHash: SHA256Hash,
     personPassword: string
 ): Promise<Array<LinkObj>> {

@@ -134,7 +134,7 @@ const removeRecipient = (memberWs: WebSocket, groupName: string): void => {
         allMemberWs.delete(memberWs);
     }
 };
-const debugHost = '192.168.2.128';
+const debugHost = '192.168.56.1';
 const debugPort = 8000;
 console.log(`Starting WebSocket server at ${debugHost}:${debugPort}`);
 

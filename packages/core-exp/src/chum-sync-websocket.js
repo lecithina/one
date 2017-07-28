@@ -13,12 +13,13 @@
 /* eslint-disable no-console */
 
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
-import type {ChumObj, SHA256Hash} from './object-recipes';
+import type {ChumObj, SHA256Hash, LinkObj} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
-const ChumServer = require('./chum-server-websocket.js');
-const WsAbstractor = require('./websocket-promisifier');
+const MessageBus = require('./message-bus.js').create('chum-sync-websocket'),
+      ChumClient = require('./chum-client-websocket'),
+      ChumServer = require('./chum-server-websocket.js'),
+      WsAbstractor = require('./websocket-promisifier');
 
 const clone = require('./clone-object.js').clone;
 
@@ -77,7 +78,7 @@ module.exports.createObjects = async function (
 
     const register = async function (personHash: SHA256Hash) {
 
-        const registerResult = await wsApi.send(MESSAGE_TYPES.REGISTER , {chumName: chumObj.name});
+        const registerResult = await WsApi.send(MESSAGE_TYPES.REGISTER , {chumName: chumObj.name});
 
         if (registerResult === true) {
             return true;
@@ -97,7 +98,7 @@ module.exports.createObjects = async function (
     ChumServerServices[MESSAGE_TYPES.GET_OBJECT] = ChumServer.getObject;
     ChumServerServices[MESSAGE_TYPES.DONE] = ChumServer.done;
 
-    const wsApi: WebsocketPromisifierAPI = await WsAbstractor.connectAndRegisterServices(
+    const WsApi: WebsocketPromisifierAPI = await WsAbstractor.connectAndRegisterServices(
         url,
         'GROUP NAME FOR COMM.SERVER', // TODO
         ChumServerServices
@@ -109,7 +110,7 @@ module.exports.createObjects = async function (
     if (registerd) {
         const client: Promise<LinkObj[]> = ChumClient.runChumClient(
             WriteStorage,
-            wsApi,
+            WsApi,
             chumObj.person[myInstanceIndex],
             chumObj.password[myInstanceIndex]
         );
@@ -138,6 +139,7 @@ module.exports.createObjects = async function (
 
         return WriteStorage.storeVersionedObject(newChumObj);
     } else {
+        MessageBus.send('error', 'Couldn\'t register at server');
         return WriteStorage.storeVersionedObject(newChumObj);
     }
 };

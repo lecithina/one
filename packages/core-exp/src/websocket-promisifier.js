@@ -255,6 +255,9 @@ module.exports.connectAndRegisterServices = function (
     commServerGroupName: string,
     services: {[string]: Function}
 ): Promise<WebsocketPromisifierAPI> {
+    console.log('11111111111111111111111111111111111111111111111111111111111');
+    console.log(MESSAGE_TYPES);
+    console.log('11111111111111111111111111111111111111111111111111111111111');
     return new Promise((resolve, reject): void => {
         MessageBus.send('log', 'Connect to ' + commServerUrl);
 
@@ -316,6 +319,9 @@ module.exports.connectAndRegisterServices = function (
 
             onclose: null
         };
+        console.log('22222222222222222222222222222222222222222222222222222222222');
+        console.log(MESSAGE_TYPES);
+        console.log('22222222222222222222222222222222222222222222222222222222222');
 
         // Connected to the communication server but not yet to another ONE instance
         ws.onopen = () => {
@@ -326,6 +332,9 @@ module.exports.connectAndRegisterServices = function (
 
             // SPECIAL: This request is to the communication server - there is no communication
             // partner until the comm.server connects us to them.
+            console.log('33333333333333333333333333333333333333333333333333333333333');
+            console.log(MESSAGE_TYPES);
+            console.log('33333333333333333333333333333333333333333333333333333333333');
             ws.send(
                 JSON.stringify({
                     requestId: requestId,
