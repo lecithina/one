@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-import type {PersonObj, SHA256Hash} from './object-recipes';
+import type {PersonObj, SHA256Hash, LinkObj} from './object-recipes';
 
 const MessageBus = require('./message-bus.js').create('chum-server-websocket'),
       StorageAccess = require('./storage-access.js'),
@@ -130,6 +130,11 @@ module.exports.getObject = async function (personHash: SHA256Hash, path: string)
     return 'Unauthorized';
 };
 
-module.exports.done = function (): boolean | string {
-    return true;
+module.exports.done = function (clientTransferList: Array<LinkObj>): Array<LinkObj> {
+    if (Array.isArray(clientTransferList)) {
+        return clientTransferList;
+    } else {
+        MessageBus.send('error','No transfer-list (or not an array)');
+        return [];
+    }
 };
