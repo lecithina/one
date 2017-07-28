@@ -17,6 +17,7 @@ const MessageBus = require('./message-bus.js').create('chum-server-websocket'),
  * @license MIT License
  * @version 0.0.1
  */
+
 /**
  *
  * @param personHash
@@ -47,7 +48,6 @@ module.exports.login = async function (personHash: SHA256Hash, personPassword: s
 
     return 'Unauthorized';
 };
-
 
 /**
  *  The client sends a identity exchanged request and supplies its PersonObj as data.

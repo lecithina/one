@@ -5,6 +5,7 @@
 /* eslint-disable no-console */
 
 const WebSocketServer = require('ws').Server;
+
 const MESSAGE_TYPES = require('../chum-sync-websocket.js').MESSAGE_TYPES;
 
 /**
@@ -48,7 +49,7 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
         return sendErrorAndClose();
     }
 
-    const groupName: string = msgObj.args[0].chumName;
+    const groupName: string = msgObj.args[0];
 
     if (typeof groupName !== 'string') {
         return sendErrorAndClose();
@@ -65,7 +66,7 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
         } else {
             currentMembers.add(ws);
 
-            // For ONE WebsocketAbstractor that wraps websocket request/response type of
+            // For ONE WebsocketPromisifierAPI that wraps websocket request/response type of
             // websocket traffic in promises:
             // Send a message back - to the group! - when the second client connects. Setting the
             // responseId to the requestId causes the promise opened by the request to resolve.

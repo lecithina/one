@@ -13,14 +13,14 @@
 /* eslint-disable no-console */
 
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
-import type {ChumObj, SHA256Hash, LinkObj} from './object-recipes';
-import type {WebsocketAbstractor} from './websocket-abstractor';
+import type {ChumObj, SHA256Hash} from './object-recipes';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-const MessageBus = require('./message-bus.js').create('chum-sync-websocket'),
-      ChumServer = require('./chum-server-websocket.js'),
-      ChumClient = require('./chum-client-websocket.js'),
-      WsAbstractor = require('./websocket-abstractor'),
-      clone = require('./clone-object.js').clone;
+const MessageBus = require('./message-bus.js').create('chum-sync-websocket');
+const ChumServer = require('./chum-server-websocket.js');
+const WsAbstractor = require('./websocket-promisifier');
+
+const clone = require('./clone-object.js').clone;
 
 const MESSAGE_TYPES = {
     // OneCommunication server. The rest is for ONE instance interaction.
@@ -97,7 +97,11 @@ module.exports.createObjects = async function (
     ChumServerServices[MESSAGE_TYPES.GET_OBJECT] = ChumServer.getObject;
     ChumServerServices[MESSAGE_TYPES.DONE] = ChumServer.done;
 
-    const wsApi: WebsocketAbstractor = await WsAbstractor.connectAndRegisterServices(url, ChumServerServices);
+    const wsApi: WebsocketPromisifierAPI = await WsAbstractor.connectAndRegisterServices(
+        url,
+        'GROUP NAME FOR COMM.SERVER', // TODO
+        ChumServerServices
+    );
 
     const registerd = await register(chumObj.person[myInstanceIndex]);
     console.log(registerd);
