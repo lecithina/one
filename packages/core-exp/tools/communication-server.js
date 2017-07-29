@@ -6,8 +6,6 @@
 
 const WebSocketServer = require('ws').Server;
 
-const MESSAGE_TYPES = require('../lib/chum-sync-websocket.js').MESSAGE_TYPES;
-
 /**
  * Keys are the names of the communication groups and values are their respective members'
  * WebSocket objects.
@@ -45,11 +43,11 @@ const registerNewClient = function (ws           , msg       )          {
         return sendErrorAndClose();
     }
 
-    if (msgObj.type !== MESSAGE_TYPES.REGISTER) {
+    if (msgObj.type !== 'REGISTER') {
         return sendErrorAndClose();
     }
 
-    const groupName         = msgObj.args[0];
+    const groupName         = msgObj.groupName;
 
     if (typeof groupName !== 'string') {
         return sendErrorAndClose();
