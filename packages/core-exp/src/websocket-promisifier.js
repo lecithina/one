@@ -243,10 +243,10 @@ const createJSONMessageHandler = (
 
     // Asynchronous - but no use "await"-ing the result because there is nobody there waiting for
     // it apart from the communication partner that sent the request
-    if (msg.requestId) {
+    if (msg.requestId !== undefined) {
         // Requests to us
         requestHandler(msg);
-    } else if (msg.responseId) {
+    } else if (msg.responseId !== undefined) {
         // Responses to requests we sent
         responseHandler(msg);
     }
