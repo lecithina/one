@@ -69,15 +69,13 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
             // Send a message back - to the group! - when the second client connects. Setting the
             // responseId to the requestId causes the promise opened by the request to resolve.
             broadcastMessageToGroup(
-                ws,
                 groupName,
                 JSON.stringify({
                     responseId: msgObj.requestId,
                     data: {
                         groupSize: currentMembers.size
                     }
-                }),
-                false
+                })
             );
         }
     } else {
@@ -89,51 +87,54 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
 
 /**
  * @private
- * @param {WebSocket} ws
  * @param {string} groupName
  * @param {*} message
- * @param {boolean} [excludeWs=true] If true the "ws" websocket (first parameter) is excluded
- * from the broadcast. Purpose: Messages sent by the comm.server itself should go to all,
- * messages from a client to all other should exclude the sending client.
+ * @param {WebSocket} [msgOriginWs] The WebSocket connection through which we received the
+ * message, or undefined if we ourselves are the sende
  * @returns {undefined}
  */
 const broadcastMessageToGroup = function (
-    ws: WebSocket,
     groupName: string,
     message: mixed,
-    excludeWs: boolean = true
+    msgOriginWs?: WebSocket
 ): void {
-    const recipients: ?Set<WebSocket> = Groups.get(groupName);
+    const allMemberWs: ?Set<WebSocket> = Groups.get(groupName);
 
-    if (!recipients) {
-        throw new Error(`No recipient Set object for group ${groupName}`);
+    if (!allMemberWs) {
+        throw new Error(`No member Set object for group ${groupName}`);
     }
 
-    for (const memberWs: WebSocket of recipients.values()) {
+    for (const memberWs: WebSocket of allMemberWs.values()) {
         // Don't send the message to the client that sent it in the first place - unless
         // "excludeWs" is false, in which case the broadcast goes to all group members.
-        if (memberWs !== ws || !excludeWs) {
+        if (memberWs !== msgOriginWs) {
             memberWs.send(message);
         }
     }
 };
 
 /**
- * Removes a recipient from a communication group sender.
+ * Removes a member from a communication group.
  * @private
  * @param {WebSocket} memberWs
  * @param {string} groupName
- * @returns {undefined}
+ * @returns {number} Returns the number of members remaining in the group
  */
-const removeRecipient = (memberWs: WebSocket, groupName: string): void => {
+const removeRecipient = (memberWs: WebSocket, groupName: string): number => {
     const allMemberWs: ?Set<WebSocket> = Groups.get(groupName);
 
-    if (allMemberWs) {
-        allMemberWs.delete(memberWs);
+    if (!allMemberWs) {
+        throw new Error(`No member Set object for group ${groupName}`);
     }
+
+    allMemberWs.delete(memberWs);
+
+    return allMemberWs.size;
 };
+
 const debugHost = '192.168.56.1';
 const debugPort = 8000;
+
 console.log(`Starting WebSocket server at ${debugHost}:${debugPort}`);
 
 const wss = new WebSocketServer({host: debugHost, port: debugPort});
@@ -147,7 +148,17 @@ wss.on('connection', (ws: WebSocket): void => {
     ws.onclose = () => {
         if (groupName) {
             console.log(`Client in group "${groupName}" disconnected.`);
-            removeRecipient(ws, groupName);
+
+            const nr: number = removeRecipient(ws, groupName);
+
+            // Inform the remaining clients, if any
+            broadcastMessageToGroup(
+                groupName,
+                JSON.stringify({
+                    msg: 'Client disconnected',
+                    groupSize: nr
+                })
+            );
         }
     };
 
@@ -155,7 +166,7 @@ wss.on('connection', (ws: WebSocket): void => {
         const message: mixed = ev.data;
 
         if (groupName) {
-            broadcastMessageToGroup(ws, groupName, message);
+            broadcastMessageToGroup(groupName, message, ws);
         } else {
             groupName = registerNewClient(ws, message);
         }
