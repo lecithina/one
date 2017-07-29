@@ -68,12 +68,17 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
             // websocket traffic in promises:
             // Send a message back - to the group! - when the second client connects. Setting the
             // responseId to the requestId causes the promise opened by the request to resolve.
-            broadcastMessageToGroup(ws, groupName, {
-                responseId: msgObj.requestId,
-                data: {
-                    groupSize: currentMembers.size
-                }
-            }, false);
+            broadcastMessageToGroup(
+                ws,
+                groupName,
+                JSON.stringify({
+                    responseId: msgObj.requestId,
+                    data: {
+                        groupSize: currentMembers.size
+                    }
+                }),
+                false
+            );
         }
     } else {
         Groups.set(groupName, new Set([ws]));
@@ -108,12 +113,7 @@ const broadcastMessageToGroup = function (
         // Don't send the message to the client that sent it in the first place - unless
         // "excludeWs" is false, in which case the broadcast goes to all group members.
         if (memberWs !== ws || !excludeWs) {
-            if (typeof message === 'object') {
-                memberWs.send(JSON.stringify(message));
-            } else {
-                // if its a stream?
-                memberWs.send(message);
-            }
+            memberWs.send(message);
         }
     }
 };
