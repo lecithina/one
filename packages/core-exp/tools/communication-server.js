@@ -155,7 +155,7 @@ wss.on('connection', (ws           )       => {
             broadcastMessageToGroup(
                 groupName,
                 JSON.stringify({
-                    msg: 'Client disconnected',
+                    commServerMsg: 'DISCONNECT',
                     groupSize: nr
                 })
             );
