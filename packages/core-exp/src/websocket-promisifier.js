@@ -316,7 +316,7 @@ module.exports.connectAndRegisterServices = function (
 
             onclose: null
         };
-       
+
         // Connected to the communication server but not yet to another ONE instance
         ws.onopen = () => {
             // Same as the send() API object method - except that we don't create a new promise
