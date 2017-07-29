@@ -1,3 +1,3 @@
 <component name="DependencyValidationManager">
-  <scope name="One Source and Tests" pattern="file[One]:test//*||file[One]:src//*||file[One]:tools//*" />
+  <scope name="One Source and Tests" pattern="file[One]:src//*||file[One]:test//*" />
 </component>
