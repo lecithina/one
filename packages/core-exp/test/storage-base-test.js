@@ -709,7 +709,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             .catch(err => ({isError: err instanceof Error, message: err.message}));
 
             const expectedPlanHash = 'f817e0b94a6db9d725c6c04bbc0f2347c7d64e9d1dac8a9155f3b68dcee7d47f';
-            const planMicrodata = await StorageBase.readUTF8TextFile(expectedPlanHash);
+            const planMicrodata = await StorageBase.readUTF8TextFile(expectedPlanHash, module.id);
 
             expect(planMicrodata).to.equal(
                 /*eslint-disable indent*/ // @formatter:off
