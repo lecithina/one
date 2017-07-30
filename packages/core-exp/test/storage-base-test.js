@@ -697,7 +697,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             expect(objResult.obj.name).to.equal('FirstName LastName');
             expect(versions.length).to.equal(1);
 
-            // B) RE-RUN FAILURE
+            // B) RE-RUN FAILURE (exact same Plan as in (A) - different result)
             const failure = await Storage.createSingleObjectThroughPlan(
                 {
                     module: '@module/CreateRandomPerson',
@@ -707,11 +707,31 @@ module.exports.createObjects = function (WriteStorage, name) {
             )
             .then(() => ({isError: false, message: ''}))
             .catch(err => ({isError: err instanceof Error, message: err.message}));
+
+            const expectedPlanHash = 'f817e0b94a6db9d725c6c04bbc0f2347c7d64e9d1dac8a9155f3b68dcee7d47f';
+            const planMicrodata = await StorageBase.readUTF8TextFile(expectedPlanHash);
+
+            expect(planMicrodata).to.equal(
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://gecko.io/Plan">' +
+                    '<span itemprop="parameters">["FirstName LastName"]</span>' +
+                    '<span itemprop="moduleName">@module/CreateRandomPerson</span>' +
+                    '<span itemprop="moduleHash" itemscope itemtype="http://gecko.io/Reference">' +
+                        '<a itemprop="hash" href="d3631ba2a8347af430edf6fe286297f98557ad80a3a99129a0c11afdb5e3fc6a">' +
+                            'd3631ba2a8347af430edf6fe286297f98557ad80a3a99129a0c11afdb5e3fc6a' +
+                        '</a>' +
+                        '<span itemprop="id">' +
+                            'ba4c440a2c0191854efd3ecd2ca4114fce10d13c40eee56832a6f024b60e04a9' +
+                        '</span>' +
+                    '</span>' +
+                    '<span itemprop="namedDependency">lib/system/crypto-helpers</span>' +
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            );
             expect(failure.isError).to.equal(true);
             expect(failure.message).to.have.string(
                 'Previous PlanEnd object different from new results for Plan ' +
-                '4f2ae2a2ee9385b8623cc6274a605c52553033daaf8ee1561f3d2fe50b9ae395\n\n' +
-                '"[objectVersioned]" item differs'
+                expectedPlanHash + '\n\n"[objectVersioned]" item differs'
             );
         }
     );
