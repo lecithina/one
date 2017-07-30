@@ -710,7 +710,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             expect(failure.isError).to.equal(true);
             expect(failure.message).to.have.string(
                 'Previous PlanEnd object different from new results for Plan ' +
-                '4f2ae2a2ee9385b8623cc6274a605c52553033daaf8ee1561f3d2fe50b9ae395\n\n' +
+                'f817e0b94a6db9d725c6c04bbc0f2347c7d64e9d1dac8a9155f3b68dcee7d47f\n\n' +
                 '"[objectVersioned]" item differs'
             );
         }
