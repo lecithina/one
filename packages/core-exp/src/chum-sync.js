@@ -26,19 +26,19 @@ const clone = require('./clone-object.js').clone;
 const MESSAGE_TYPES = {
     // Checks if the com. partner is know and if the passwords match. Returns true or error as
     // string. Error example: password doesn't match, person not found.
-    LOGIN: 'login',
+    LOGIN: 0x00,
 
     // Send your personObj and receive com. partner personObj.
-    IDENTITY_EXCHANGE: 'identityExchange',
+    IDENTITY_EXCHANGE: 0x04,
 
     // Returns the root "access" objects
-    LIST_ACCESSIBLE_OBJECTS: 'listAccessibleObjects',
+    LIST_ACCESSIBLE_OBJECTS: 0x08,
 
     // Get object with hash, path (path needed for the server to check if the access is legit.
-    GET_OBJECT: 'getObject',
+    GET_OBJECT: 0x0c,
 
     // Signal the partner that there won't be any more request form this side.
-    DONE: 'done'
+    DONE: 0x10
 };
 
 module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
@@ -74,12 +74,12 @@ module.exports.createObjects = async function (
     const url = `ws://${chumObj.host[myInstanceIndex]}:${chumObj.port[myInstanceIndex]}/communication-server`;
 
     // Reference Server functions
-    const ChumServerServices = {};
-    ChumServerServices[MESSAGE_TYPES.LOGIN] = ChumServer.login;
-    ChumServerServices[MESSAGE_TYPES.IDENTITY_EXCHANGE] = ChumServer.identityExchange;
-    ChumServerServices[MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS] = ChumServer.listAccessibleObjects;
-    ChumServerServices[MESSAGE_TYPES.GET_OBJECT] = ChumServer.getObject;
-    ChumServerServices[MESSAGE_TYPES.DONE] = ChumServer.done;
+    const ChumServerServices = new Map();
+    ChumServerServices.set(MESSAGE_TYPES.LOGIN, ChumServer.login);
+    ChumServerServices.set(MESSAGE_TYPES.IDENTITY_EXCHANGE, ChumServer.identityExchange);
+    ChumServerServices.set(MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS, ChumServer.listAccessibleObjects);
+    ChumServerServices.set(MESSAGE_TYPES.GET_OBJECT, ChumServer.getObject);
+    ChumServerServices.set(MESSAGE_TYPES.DONE, ChumServer.done);
 
     const CommunicationApi: WebsocketPromisifierAPI = await WebsocketPromisifier.connectAndRegisterServices(
         url,
