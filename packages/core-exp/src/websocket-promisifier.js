@@ -226,7 +226,7 @@ const createCommServerHandler = (ws: WebSocket): CommServerHandlerFn => (msg: Ob
         // We are the only one left in the group. We have no mechanism to handle this more
         // gracefully, we just exit too. This in turn rejects all still open request promises,
         // which is a good thing because the higher level code now knows something is wrong.
-        if (ws.readyState === WebSocket.OPEN) {
+        if (ws.readyState === ws.OPEN) {
             ws.close();
         }
     }
