@@ -19,6 +19,7 @@
  */
 export type WebsocketPromisifierAPI = {|
     send: (type: string, ...args: Array<mixed>) => Promise<any>,
+    close: () => void,
     onclose: null | (code: number, reason: string) => {}
 |};
 
@@ -65,7 +66,7 @@ const createBinaryMessageHandler = (
  * a given type plus the arguments for the request.
  * @returns {undefined} Returns nothing
  */
-type RequestHandlerFn = (msg: Object) => Promise<any>;
+type RequestHandlerFn = (msg: Object) => void;
 
 /**
  * @private
@@ -76,7 +77,7 @@ type RequestHandlerFn = (msg: Object) => Promise<any>;
 const createRequestHandler = (
     services: {[string]: Function},
     ws: WebSocket
-): RequestHandlerFn => async (msg: Object): Promise<any> => {
+): RequestHandlerFn => (msg: Object): void => {
     const fn = services.get(msg.type);
 
     if (!fn) {
@@ -88,10 +89,15 @@ const createRequestHandler = (
         );
     }
 
-    try {
-        const result = await fn(...msg.args);
+    // Wrap in a promise to ensure that it always is a promise (NOOP if it already is one)
+    const result: Promise<any> = Promise.resolve(fn(...msg.args));
 
-        // TODO: result is a stream
+    // We must handle both promise fulfillment and rejection here - this event handler function
+    // cannot return anything (or if it did it would be ignored). For this reason we don't make
+    // this event handler an "async" function, so we cannot use "await" either.
+    result
+    .then(data => {
+        // We interpret this to mean that this is a stream
         if (typeof result.on === 'function') {
             // 1) TEMPORARY (until we are able to create hashes of binary files on react-native)
             //    announce the stream response (JSON)
@@ -117,11 +123,12 @@ const createRequestHandler = (
             ws.send(
                 JSON.stringify({
                     responseId: msg.requestId,
-                    result
+                    data
                 })
             );
         }
-    } catch (err) {
+    })
+    .catch((err: Error) => {
         MessageBus.send('error', err);
 
         ws.send(
@@ -130,7 +137,7 @@ const createRequestHandler = (
                 error: 'ERROR SERVING REQUEST'
             })
         );
-    }
+    });
 };
 
 /**
@@ -251,7 +258,7 @@ const createJSONMessageHandler = (
     requests: Map<number, [Function, Function]>,
     streams: Map<number, [string, WriteStream]>,
     services: {[string]: Function},
-    requestHandler: (msg: Object) => Promise<any>,
+    requestHandler: (msg: Object) => void,
     responseHandler: (msg: Object) => void,
     commServerHandler: (msg: Object) => void
 ) => (data: string): void => {
@@ -367,6 +374,8 @@ module.exports.connectAndRegisterServices = function (
                     requestId += 1;
                 });
             },
+
+            close: (): void => ws.close(),
 
             onclose: null
         };
