@@ -14,11 +14,11 @@
  * the connection has been terminated.
  * @global
  * @typedef {Object} WebsocketPromisifierAPI
- * @property {Function} send Function: `(type: string, ...args: Array<mixed>) => Promise<any>`
+ * @property {Function} send Function: `(type: number, ...args: Array<mixed>) => Promise<any>`
  * @property {Function} [onclose] Function: `(code: number, reason: string) => void`
  */
 export type WebsocketPromisifierAPI = {|
-    send: (type: string, ...args: Array<mixed>) => Promise<any>,
+    send: (type: number, ...args: Array<mixed>) => Promise<any>,
     close: () => void,
     onclose: null | (code: number, reason: string) => {}
 |};
@@ -70,14 +70,15 @@ type RequestHandlerFn = (msg: Object) => void;
 
 /**
  * @private
- * @param {Object.<string,Function>} services The locally available services and their functions
+ * @param {Object.<number,Function>} services The locally available services and their functions
  * @param {WebSocket} ws The connection to send results to
  * @returns {RequestHandlerFn} Returns a {@link RequestHandlerFn} function
  */
 const createRequestHandler = (
-    services: {[string]: Function},
+    services: {[number]: Function},
     ws: WebSocket
 ): RequestHandlerFn => (msg: Object): void => {
+    // $FlowFixMe
     const fn = services.get(msg.type);
 
     if (!fn) {
@@ -248,7 +249,7 @@ type JsonMessageHandlerFn = (data: string) => void;
  * @param {Map.<number,Array.<Function>>} requests Map: Request ID => [resolve,reject]
  * function for the promise for the given request
  * @param {Map.<number,Array.<*>>} streams
- * @param {Object.<string,Function>} services
+ * @param {Object.<number,Function>} services
  * @param {RequestHandlerFn} requestHandler
  * @param {ResponseHandlerFn} responseHandler
  * @param {CommServerMessageHandlerFn} commServerHandler
@@ -257,7 +258,7 @@ type JsonMessageHandlerFn = (data: string) => void;
 const createJSONMessageHandler = (
     requests: Map<number, [Function, Function]>,
     streams: Map<number, [string, WriteStream]>,
-    services: {[string]: Function},
+    services: {[number]: Function},
     requestHandler: (msg: Object) => void,
     responseHandler: (msg: Object) => void,
     commServerHandler: (msg: Object) => void
@@ -304,7 +305,7 @@ const createJSONMessageHandler = (
  * @param {string} commServerUrl The URL of the WebSocket communication server that allows two
  * WebSocket clients to talk to each other.
  * @param {string} commServerGroupName The group name for the communication server intermediary
- * @param {Object.<string,Function>} services List of service functions available to the
+ * @param {Object.<number,Function>} services List of service functions available to the
  * communication partner by sending requests for the given service type string (the keys in this
  * object). The registered services are used only for this particular connection, not globally.
  * That means it is possible to offer different services to different communication partners.
@@ -314,7 +315,7 @@ const createJSONMessageHandler = (
 module.exports.connectAndRegisterServices = function (
     commServerUrl: string,
     commServerGroupName: string,
-    services: {[string]: Function}
+    services: {[number]: Function}
 ): Promise<WebsocketPromisifierAPI> {
     return new Promise((resolve, reject): void => {
         MessageBus.send('log', 'Connect to ' + commServerUrl + ' , group: ' + commServerGroupName);
@@ -352,7 +353,7 @@ module.exports.connectAndRegisterServices = function (
         ws.binaryType = 'arraybuffer';
 
         const API: WebsocketPromisifierAPI = {
-            send: (type: string, ...args: Array<mixed>): Promise<any> => {
+            send: (type: number, ...args: Array<mixed>): Promise<any> => {
                 return new Promise((resolve, reject): void => {
                     if (ws.readyState !== ws.OPEN) {
                         return reject(new Error('Connection is not open'));
