@@ -26,19 +26,19 @@ const clone = require('./clone-object.js').clone;
 const MESSAGE_TYPES = {
     // Checks if the com. partner is know and if the passwords match. Returns true or error as
     // string. Error example: password doesn't match, person not found.
-    LOGIN: 0x00,
+    LOGIN: 1,
 
     // Send your personObj and receive com. partner personObj.
-    IDENTITY_EXCHANGE: 0x04,
+    IDENTITY_EXCHANGE: 2,
 
     // Returns the root "access" objects
-    LIST_ACCESSIBLE_OBJECTS: 0x08,
+    LIST_ACCESSIBLE_OBJECTS: 3,
 
     // Get object with hash, path (path needed for the server to check if the access is legit.
-    GET_OBJECT: 0x0c,
+    GET_OBJECT: 4,
 
     // Signal the partner that there won't be any more request form this side.
-    DONE: 0x10
+    DONE: 5
 };
 
 module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
