@@ -348,7 +348,7 @@ module.exports.connectAndRegisterServices = function (
         const API: WebsocketPromisifierAPI = {
             send: (type: string, ...args: Array<mixed>): Promise<any> => {
                 return new Promise((resolve, reject): void => {
-                    if (ws.readyState !== WebSocket.OPEN) {
+                    if (ws.readyState !== ws.OPEN) {
                         return reject(new Error('Connection is not open'));
                     }
 
