@@ -24,10 +24,11 @@ const MessageBus = require('./message-bus.js').create('chum-client'),
       StorageBaseCommon = require('./storage-base-common.js'),
       MicrodataToObject = require('./microdata-to-object.js'),
       CryptoHelpers = require('./system/crypto-helpers.js'),
-      ChumSync = require('./chum-sync.js'),
       PromiseHelpers = require('./promise-helpers.js'),
       ObjectRecipes = require('./object-recipes.js'),
       ObjectHelpers = require('./object-helpers.js');
+
+const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 /**
  * @extends Error
@@ -135,7 +136,6 @@ module.exports.runChumClient = async function (
     // ==========================================================================================
     //   DEFINE FUNCTIONS IN THIS LEXICAL SCOPE
     // ==========================================================================================
-    const MESSAGE_TYPES = ChumSync.MESSAGE_TYPES;
     //noinspection FunctionWithInconsistentReturnsJS
 
     /**

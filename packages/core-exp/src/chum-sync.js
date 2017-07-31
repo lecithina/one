@@ -22,26 +22,7 @@ const MessageBus = require('./message-bus.js').create('chum-sync'),
       WebsocketPromisifier = require('./websocket-promisifier');
 
 const clone = require('./clone-object.js').clone;
-
-const MESSAGE_TYPES = {
-    // Checks if the com. partner is know and if the passwords match. Returns true or error as
-    // string. Error example: password doesn't match, person not found.
-    LOGIN: 1,
-
-    // Send your personObj and receive com. partner personObj.
-    IDENTITY_EXCHANGE: 2,
-
-    // Returns the root "access" objects
-    LIST_ACCESSIBLE_OBJECTS: 3,
-
-    // Get object with hash, path (path needed for the server to check if the access is legit.
-    GET_OBJECT: 4,
-
-    // Signal the partner that there won't be any more request form this side.
-    DONE: 5
-};
-
-module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
+const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 /**
  * This function executes a Chum synchronization between two ONE instances and when done stores
