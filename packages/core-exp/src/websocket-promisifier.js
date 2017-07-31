@@ -274,17 +274,23 @@ const createJSONMessageHandler = (
         MessageBus.send('alert', 'Received unparsable message: ' + data);
     }
 
-    if (typeof msg !== 'object' || msg === null || typeof msg.responseId !== 'number') {
-        return MessageBus.send('alert', 'Received message is invalid: ' + data);
+    if (typeof msg !== 'object' || msg === null) {
+        return MessageBus.send('alert', 'Received message is invalid:' + data);
     }
 
     // Asynchronous - but no use "await"-ing the result because there is nobody there waiting for
     // it apart from the communication partner that sent the request
     if (msg.requestId !== undefined) {
         // Requests to us
+        if (typeof msg.requestId !== 'number') {
+            return MessageBus.send('alert', 'RequestId is NaN:' + data);
+        }
         requestHandler(msg);
     } else if (msg.responseId !== undefined) {
         // Responses to requests we sent
+        if (typeof msg.responseId !== 'number') {
+            return MessageBus.send('alert', 'ResponseId is NaN:' + data);
+        }
         responseHandler(msg);
     } else if (msg.commServerMsg !== undefined) {
         // Messages from the communication server, for example informing us when the connection
