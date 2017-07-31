@@ -21,6 +21,7 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = require('./message-bus.js').create('chum-client-websocket'),
       StorageBase = require('./system/storage-base.js'),
+      StorageBaseCommon = require('./storage-base-common.js'),
       MicrodataToObject = require('./microdata-to-object.js'),
       CryptoHelpers = require('./system/crypto-helpers.js'),
       ChumSync = require('./chum-sync-websocket.js'),
@@ -66,9 +67,7 @@ module.exports.LoginError = LoginError;
  * @return {boolean}
  */
 const isSHA256 = function (hash: string): boolean {
-    // {64} checks if its 64 chars long
-    // contains these characters 0-9 A-F a-f
-    return /^[0-9A-Fa-f]{64}$/.test(hash);
+    return StorageBaseCommon.CRYPTO_HASH_RE.test(hash);
 };
 
 /**
