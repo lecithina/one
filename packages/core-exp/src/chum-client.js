@@ -19,12 +19,12 @@ import type {
 import type {LinkedObjectsTreeObj, LinkedObjectsTypes} from './object-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-const MessageBus = require('./message-bus.js').create('chum-client-websocket'),
+const MessageBus = require('./message-bus.js').create('chum-client'),
       StorageBase = require('./system/storage-base.js'),
       StorageBaseCommon = require('./storage-base-common.js'),
       MicrodataToObject = require('./microdata-to-object.js'),
       CryptoHelpers = require('./system/crypto-helpers.js'),
-      ChumSync = require('./chum-sync-websocket.js'),
+      ChumSync = require('./chum-sync.js'),
       PromiseHelpers = require('./promise-helpers.js'),
       ObjectRecipes = require('./object-recipes.js'),
       ObjectHelpers = require('./object-helpers.js');
@@ -86,14 +86,14 @@ const isSHA256 = function (hash: string): boolean {
  * scope, or no scope and everything is given to individual functions as parameters). Also see
  * comment "GLOBAL VARIABLE ALERT" inside the function.
  * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
- * @param {WebsocketPromisifierAPI} WsApi the websocket abstractor api (later WsPromisifier)
+ * @param {WebsocketPromisifierAPI} CommunicationApi
  * @param {SHA256Hash} personHash
  * @param {string} personPassword
  * @returns {Promise.<LinkObj[]>}
  */
 module.exports.runChumClient = async function (
     WriteStorageApiObj: WriteStorageApiObj,
-    WsApi: WebsocketPromisifierAPI,
+    CommunicationApi: WebsocketPromisifierAPI,
     personHash: SHA256Hash,
     personPassword: string
 ): Promise<Array<LinkObj>> {
@@ -147,7 +147,7 @@ module.exports.runChumClient = async function (
         let loginResult: boolean | string;
 
         try {
-            loginResult = await WsApi.send(
+            loginResult = await CommunicationApi.send(
                 MESSAGE_TYPES.LOGIN,
                 personHash,
                 personPassword
@@ -175,7 +175,7 @@ module.exports.runChumClient = async function (
      */
     const listAccessibleObjectsFn = async function (): Promise<SHA256Hash[]> {
         // This returns an array in an automatically parsed JSON string.
-        const requestResult = await WsApi.send(
+        const requestResult = await CommunicationApi.send(
             MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS,
             personHash
         );
@@ -311,7 +311,7 @@ module.exports.runChumClient = async function (
 
         // A ONE object in microdata format - at least it should be, we need to check it
         // before we can safe it.
-        const getObject: Promise<*> = WsApi.send(
+        const getObject: Promise<*> = CommunicationApi.send(
             MESSAGE_TYPES.GET_OBJECT,
             personHash,
             path.join('-')
@@ -429,7 +429,7 @@ module.exports.runChumClient = async function (
             return cached;
         }
 
-        const getBlob: Promise<FileCreationResult> = WsApi.send(
+        const getBlob: Promise<FileCreationResult> = CommunicationApi.send(
             MESSAGE_TYPES.GET_OBJECT,
             personHash,
             path.join('-')
@@ -506,7 +506,7 @@ module.exports.runChumClient = async function (
         // it is a string only to make the protocol more human-readable for developers looking at
         // the GET requests. The code only uses the HTTP status code (bad ones lead to a rejected
         // error throwing promise).
-        await WsApi.send(
+        await CommunicationApi.send(
             MESSAGE_TYPES.DONE,
             missingObjectsResults
         );

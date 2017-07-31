@@ -3,7 +3,7 @@
 
 import type {PersonObj, SHA256Hash, LinkObj} from './object-recipes';
 
-const MessageBus = require('./message-bus.js').create('chum-server-websocket'),
+const MessageBus = require('./message-bus.js').create('chum-server'),
       StorageAccess = require('./storage-access.js'),
       StorageUnversionedObjects = require('./storage'),
       StorageBaseCommon = require('./storage-base-common.js'),

@@ -13,13 +13,13 @@
 /* eslint-disable no-console */
 
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
-import type {ChumObj, SHA256Hash, LinkObj} from './object-recipes';
+import type {ChumObj, LinkObj} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-const MessageBus = require('./message-bus.js').create('chum-sync-websocket'),
-      ChumClient = require('./chum-client-websocket'),
-      ChumServer = require('./chum-server-websocket.js'),
-      WsAbstractor = require('./websocket-promisifier');
+const MessageBus = require('./message-bus.js').create('chum-sync'),
+      ChumClient = require('./chum-client'),
+      ChumServer = require('./chum-server.js'),
+      WebsocketPromisifier = require('./websocket-promisifier');
 
 const clone = require('./clone-object.js').clone;
 
@@ -81,7 +81,7 @@ module.exports.createObjects = async function (
     ChumServerServices[MESSAGE_TYPES.GET_OBJECT] = ChumServer.getObject;
     ChumServerServices[MESSAGE_TYPES.DONE] = ChumServer.done;
 
-    const WsApi: WebsocketPromisifierAPI = await WsAbstractor.connectAndRegisterServices(
+    const CommunicationApi: WebsocketPromisifierAPI = await WebsocketPromisifier.connectAndRegisterServices(
         url,
         'GROUP NAME FOR COMM.SERVER', // TODO
         ChumServerServices
@@ -89,7 +89,7 @@ module.exports.createObjects = async function (
 
     const client: Promise<LinkObj[]> = ChumClient.runChumClient(
         WriteStorage,
-        WsApi,
+        CommunicationApi,
         chumObj.person[myInstanceIndex],
         chumObj.password[myInstanceIndex]
     );

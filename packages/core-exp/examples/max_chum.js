@@ -193,7 +193,7 @@ const run = async function () {
             }
         }
         const syncResult                                 = (await Storage.createSingleObjectThroughPlan(
-            {module: 'lib/chum-sync-websocket'},
+            {module: 'lib/chum-sync'},
             chumObjResult.obj,
             Conf.michael.instance.name,
             // Dummy: We want a new object being written each time because a Chum object has an
@@ -263,7 +263,7 @@ const run = async function () {
             }
         }
         const syncResult                                 = (await Storage.createSingleObjectThroughPlan(
-            {module: 'lib/chum-sync-websocket'},
+            {module: 'lib/chum-sync'},
             chumObjResult.obj,
             Conf.hasan.instance.name,
             // Dummy: We want a new object being written each time because a Chum object has an
@@ -327,7 +327,7 @@ const run = async function () {
             }
         }
         const syncResult                                 = (await Storage.createSingleObjectThroughPlan(
-            {module: 'lib/chum-sync-websocket'},
+            {module: 'lib/chum-sync'},
             chumObjResult.obj,
             Conf.juergen.instance.name,
             // Dummy: We want a new object being written each time because a Chum object has an

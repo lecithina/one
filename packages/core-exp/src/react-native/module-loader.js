@@ -37,8 +37,8 @@ module.exports.load = function (
             return require('../module-importer.js');
         }
 
-        case './chum-sync-websocket.js': {
-            return require('../chum-sync-websocket.js');
+        case './chum-sync.js': {
+            return require('../chum-sync.js');
         }
 
         default: {
