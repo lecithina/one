@@ -50,19 +50,32 @@ const wait = module.exports.wait;
  * @param {string} [txt=''] Text to include in the Error message after a timeout
  * @returns {Promise} The given promise
  */
-module.exports.timeout = function <T> (
+module.exports.timeout = async function <T> (
     delay: number = 0,
     promise: Promise<T>,
     txt?: string = ''
 ): Promise<T> {
-    return delay === 0 ?
+    if (delay === 0) {
+        return promise;
+    } else {
+        const errorMsg: string = `Timeout: ${txt}`;
 
-        promise :
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            return await Promise.race([
+                promise,
+                wait(delay).then(() => Promise.reject(new Error(errorMsg)))
+            ]);
+        } catch (err) {
+            // If it's a timeout error the stack already has this location.
+            if (err.message !== errorMsg) {
+                // A method to get a full stack trace from async. function calls.
+                err.stack += (new Error()).stack;
+            }
 
-        Promise.race([
-            promise,
-            wait(delay).then(() => Promise.reject(new Error(`Timeout: ${txt}`)))
-        ]);
+            throw err;
+        }
+    }
 };
 
 /**
@@ -132,6 +145,8 @@ module.exports.timeout = function <T> (
 const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>>): Promise<T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
     // a promise the returned value will be turned into one below.
+    // No try/catch plus "await" here even though we expect this to be an async function: This
+    // function is only called by "serializeWithType" so the call hierarchy is clear anyway.
     let p = functions.shift()();
 
     // If the function did not produce a "thenable", convert its result to a promise. Checking for
@@ -160,7 +175,11 @@ const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>
     // If I add a type and write (err: Error) Flow thinks the Error object can be returned to
     // the caller simply because temporarily the variable "p" has such a value. But the code
     // ensures this never happens.
-    p = p.catch((err: Error) => err);
+    p = p.catch((err: Error) => {
+        // A method to get a full stack trace from async. function calls (add each step)
+        err.stack += (new Error()).stack;
+        return err;
+    });
 
     while (functions.length > 0) {
         p = p.then(functions.shift());
@@ -168,7 +187,11 @@ const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>
         // See the comment above the same statement just above the while-loop for the same
         // statements.
         lastPromise = p;
-        p = p.catch((err: Error) => err);
+        p = p.catch((err: Error) => {
+            // A method to get a full stack trace from async. function calls (add each step)
+            err.stack += (new Error()).stack;
+            return err;
+        });
     }
 
     return lastPromise;
@@ -200,7 +223,7 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  * @returns {Promise.<*>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after the chain is completed.
  */
-module.exports.serializeWithType = function <T> (
+module.exports.serializeWithType = async function <T> (
     type: string,
     ...functions: Array<(...args: any) => Promise<T>>
 ): Promise<T> {
@@ -222,7 +245,14 @@ module.exports.serializeWithType = function <T> (
     // Remember the last promise in the chain
     promiseTypes.set(type, p);
 
-    return p;
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await p;
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**
@@ -238,11 +268,18 @@ module.exports.serializeWithType = function <T> (
  * object.
  */
 module.exports.settleParallel = function <T> (promises: Promise<T>[]): Promise<Array<T | Error>> {
+    // Note that this promise never rejects (so, no try/catch and "await" to add to the async.
+    // stack trace is necessary or useful - for the whole thing)
     return Promise.all(
         // Resolving promises remain unchanged, rejecting promises are turned into ones resolving
         // with the rejection value - which should be an object that is an instance of "Error".
         promises.map(
-            p => p.catch((err: Error) => err)
+            p => p.catch((err: Error) => {
+                // A method to get a full stack trace from async. function calls. This will show
+                // that the respective function creating the error was run through "settleParallel".
+                err.stack += (new Error()).stack;
+                return err;
+            })
         )
     );
 };
@@ -292,6 +329,8 @@ module.exports.retry = function <T> (
                         delay
                     );
                 } else {
+                    // A method to get a full stack trace from async. function calls (add each step)
+                    err.stack += (new Error()).stack;
                     reject(err);
                 }
             });

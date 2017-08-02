@@ -243,19 +243,26 @@ module.exports.createMapOrAppendEntry = function (
         'Storage.write ' + mapHash,
         (): Promise<VersionedObjectCreationStatus> =>
             appendEntry(mapHash, fromHash, toHash)
-            .catch((err: Error) =>
-
-                err.name === 'FileNotFoundError' ?
-
+            .catch(async (err: Error) => {
+                if (err.name === 'FileNotFoundError') {
                     // Create new version map, returns a status of CREATION_STATUS.NEW
-                    StorageBase.writeUTF8TextFile(
-                        mapHeader + fromHash + ',' + toHash,
-                        mapHash,  // Store under this hash (= filename)
-                        {force: true}
-                    ) :
-
-                    Promise.reject(err)
-            )
+                    try {
+                        return await StorageBase.writeUTF8TextFile(
+                            mapHeader + fromHash + ',' + toHash,
+                            mapHash,  // Store under this hash (= filename)
+                            {force: true}
+                        );
+                    } catch (err) {
+                        // A method to get a full stack trace from async. function calls
+                        err.stack += (new Error()).stack;
+                        throw err;
+                    }
+                } else {
+                    // A method to get a full stack trace from async. function calls (add each step)
+                    err.stack += (new Error()).stack;
+                    throw err;
+                }
+            })
     );
 };
 

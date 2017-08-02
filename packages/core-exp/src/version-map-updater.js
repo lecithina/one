@@ -196,21 +196,28 @@ module.exports.createMapOrAppendEntry = function (
         'Storage.write ' + mapHash,
         (): Promise<VersionedObjectCreationStatus> =>
             appendEntry(mapHash, planHash, objectHash, versionMapUpdatePolicy)
-            .catch((err: Error) =>
-
-                err.name === 'FileNotFoundError' ?
-
-                    // Create new version map, returns a status of CREATION_STATUS.NEW
-                    StorageBase.writeUTF8TextFile(
-                        // Without </span> tag so that we can append values easily
-                        '<span itemscope itemtype="http://gecko.io/VersionMap">' +
-                        planHash + ',' + objectHash,
-                        mapHash,
-                        {force: true}
-                    ) :
-
-                    Promise.reject(err)
-            )
+            .catch(async (err: Error) => {
+                if (err.name === 'FileNotFoundError') {
+                    try {
+                        // Create new version map, returns a status of CREATION_STATUS.NEW
+                        return await StorageBase.writeUTF8TextFile(
+                            // Without </span> tag so that we can append values easily
+                            '<span itemscope itemtype="http://gecko.io/VersionMap">' +
+                            planHash + ',' + objectHash,
+                            mapHash,
+                            {force: true}
+                        );
+                    } catch (err) {
+                        // A method to get a full stack trace from async. function calls
+                        err.stack += (new Error()).stack;
+                        throw err;
+                    }
+                } else {
+                    // A method to get a full stack trace from async. function calls
+                    err.stack += (new Error()).stack;
+                    throw err;
+                }
+            })
     );
 };
 

@@ -129,6 +129,9 @@ const createRequestHandler = (
         }
     })
     .catch((err: Error) => {
+        // A method to get a full stack trace from async. function calls (add each step)
+        err.stack += (new Error()).stack;
+
         MessageBus.send('error', err);
 
         ws.send(
@@ -440,7 +443,11 @@ module.exports.connectAndRegisterServices = function (
                     API.onclose(ev.code, ev.reason);
                 }
             })
-            .catch((err: Error) => MessageBus.send('error', err));
+            .catch((err: Error): void => {
+                // A method to get a full stack trace from async. function calls (add each step)
+                err.stack += (new Error()).stack;
+                MessageBus.send('error', err);
+            });
         };
 
         const handleBinaryMessage: BinaryMessageHandlerFn = createBinaryMessageHandler(

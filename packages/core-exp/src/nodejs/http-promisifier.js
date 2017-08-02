@@ -191,7 +191,12 @@ module.exports.download = function (options: RequestOptions): Promise<FileCreati
                 res.on('end', (): void => {
                     writer
                     .then(resolve)
-                    .catch((err: Error): void => reject(err));
+                    .catch((err: Error): void => {
+                        // A method to get a full stack trace from async. function calls (add each step)
+                        err.stack += (new Error()).stack;
+
+                        reject(err);
+                    });
                 });
             } else {
                 // Consume response data to free up memory
@@ -209,6 +214,9 @@ module.exports.download = function (options: RequestOptions): Promise<FileCreati
                 // node.js specific error object properties and/or values.
                 return reject(new ConnectError(err));
             } else {
+                // A method to get a full stack trace from async. function calls (add each step)
+                err.stack += (new Error()).stack;
+
                 // Any other errors including all those that can occur once the connection has
                 // been established in the first place are just passed through. These errors
                 // remain node.js specific, so the caller should not try to get any more out of

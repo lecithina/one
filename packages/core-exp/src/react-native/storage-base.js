@@ -66,6 +66,8 @@ const mkDir = function (
             if (options.force && err.message.includes('exists')) {
                 return directory;
             } else {
+                // A method to get a full stack trace from async. function calls (add each step)
+                err.stack += (new Error()).stack;
                 return Promise.reject(err);
             }
         } else {
@@ -81,12 +83,19 @@ const mkDir = function (
  * @param {string} [directory='/storage/emulated/0/ONE/']
  * @returns {Promise.<undefined>}
  */
-module.exports.init = function (directory: string = '/storage/emulated/0/ONE/'): Promise<void> {
+module.exports.init = async function (directory: string = '/storage/emulated/0/ONE/'): Promise<void> {
     module.exports.STORAGE_DIR = directory;
 
     STORAGE_DIR = directory;
 
-    return mkDir(directory, {force: true});
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await mkDir(directory, {force: true});
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**

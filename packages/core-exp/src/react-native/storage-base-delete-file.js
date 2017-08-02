@@ -45,10 +45,17 @@ const SB = require('./storage-base');
  * @param {string} filename Plain file name without directory
  * @returns {Promise.<undefined>} A promise resolving with `undefined`
  */
-module.exports.deleteFile = function (filename: string): Promise<void> {
+module.exports.deleteFile = async function (filename: string): Promise<void> {
     if (filename === undefined) {
         throw new TypeError('No file name given');
     }
 
-    return RNFetchBlob.fs.unlink(SB.STORAGE_DIR + filename, 'utf8');
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await RNFetchBlob.fs.unlink(SB.STORAGE_DIR + filename, 'utf8');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
