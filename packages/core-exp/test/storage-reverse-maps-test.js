@@ -334,8 +334,6 @@ module.exports.createObjects = async function (WriteStorage) {
                         '</span>' +
                         '<span itemprop="objType">Person</span>' +
                         '<span itemprop="status">new</span>' +
-                        '<span itemprop="reverseMapUpdates">[]</span>' +
-                        '<span itemprop="versionMapUpdate">new</span>' +
                     '</span>' +
                     '<span itemprop="objectUnversioned" itemscope itemtype="http://gecko.io/UnversionedCreationResult">' +
                         '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
@@ -345,7 +343,6 @@ module.exports.createObjects = async function (WriteStorage) {
                         '</span>' +
                         '<span itemprop="objType">KeyValueMap</span>' +
                         '<span itemprop="status">new</span>' +
-                        '<span itemprop="reverseMapUpdates">[]</span>' +
                     '</span>' +
                     '<span itemprop="objectUnversioned" itemscope itemtype="http://gecko.io/UnversionedCreationResult">' +
                         '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
@@ -355,11 +352,6 @@ module.exports.createObjects = async function (WriteStorage) {
                         '</span>' +
                         '<span itemprop="objType">ReferenceTest</span>' +
                         '<span itemprop="status">new</span>' +
-                        '<span itemprop="reverseMapUpdates">[' +
-                            '["' + expectedPersonObjHash + '","new"],' +
-                            '["' + expectedKeyValueMapObjHash + '","new"],' +
-                            '["' + expectedPersonIdHash + '","appended"]' +
-                        ']</span>' +
                     '</span>' +
                     '<span itemprop="returns">' + expectedPersonObjHash + '</span>' +
                 '</span>';

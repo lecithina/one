@@ -131,14 +131,7 @@ describe('Storage base test', () => {
                     },
                     objType: 'Instance',
                     status: 'new',
-                    type: 'VersionedCreationResult',
-                    versionMapUpdate: 'new',
-                    reverseMapUpdates: [
-                        [
-                            '13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0',
-                            'new'
-                        ]
-                    ]
+                    type: 'VersionedCreationResult'
                 },
                 {
                     object: {
@@ -148,9 +141,7 @@ describe('Storage base test', () => {
                     },
                     objType: 'Person',
                     status: 'new',
-                    type: 'VersionedCreationResult',
-                    versionMapUpdate: 'new',
-                    reverseMapUpdates: []
+                    type: 'VersionedCreationResult'
                 }
             ],
             returns: [
@@ -261,8 +252,7 @@ describe('Storage base test', () => {
                 id: '3332222222222222222222222222222222222222222222222222222222222222'
             },
             status: 'new',
-            type: 'VersionedCreationResult',
-            versionMapUpdate: 'new'
+            type: 'VersionedCreationResult'
         }],
         returns: [
             '2222222222222222222222222222222222222222222222222222222222222222'

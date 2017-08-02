@@ -25,6 +25,7 @@ import type {
     UnversionedObjectCreationResult,
     VersionedObjectCreationResult,
     VersionedObjectCreationStatus,
+    VersionMapUpdatePolicy,
     WriteStorageApiObj
 } from './storage';
 import type {WritersResults} from './storage-plan-rollback';
@@ -123,6 +124,87 @@ module.exports.calculatePlanEndHash = function (planHash: SHA256Hash): SHA256Has
 const calculatePlanEndHash = module.exports.calculatePlanEndHash;
 
 /**
+ * @private
+ * @param {UnversionedCreationResultObj} previousResult The previous result with a reference to
+ * the object instead of the object itself
+ * @returns {Promise.<UnversionedObjectCreationResult>}
+ */
+const createPreviousUnversionedObjectCreationResult = async (
+    previousResult: UnversionedCreationResultObj
+): Promise<UnversionedObjectCreationResult<*>> => {
+    let obj: OneObjectTypes;
+
+    try {
+        obj = await StorageUnversionedObjects.getObjectAsObject(previousResult.object.hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return {
+        obj,
+        objHash: previousResult.object.hash,
+        // DIFFERENT: The object (obviously) already exists this time around
+        status: StorageBaseCommon.CREATION_STATUS.EXISTS,
+        // DIFFERENT: No reverse map updates - those happened when the object was created. That
+        // means that this time no reverse maps needed to be updated.
+        reverseMapUpdates: []
+    };
+};
+
+/**
+ * @private
+ * @param {VersionedCreationResultObj} previousResult The previous result with a reference to
+ * the object instead of the object itself
+ * @param {PlanEndObj} planEndObj
+ * @param {VersionMapUpdatePolicy} versionMapPolicy
+ * @returns {Promise.<VersionedObjectCreationResult>}
+ */
+const createPreviousVersionedObjectCreationResult = async (
+    previousResult: VersionedCreationResultObj,
+    planEndObj: PlanEndObj,
+    versionMapPolicy: VersionMapUpdatePolicy
+): Promise<VersionedObjectCreationResult<*>> => {
+    let versionMapUpdateResult: VersionedObjectCreationStatus;
+    let obj: OneVersionedObjectTypes;
+
+    try {
+        // Returning previous Plan results should still update the version map - depending on
+        // the given policy (default is to always update it).
+        versionMapUpdateResult = await VersionMapUpdater.createMapOrAppendEntry(
+            previousResult.object.id,
+            planEndObj.plan,
+            previousResult.object.hash,
+            (
+                versionMapPolicy[previousResult.objType] ||
+                versionMapPolicy['*'] ||
+                VERSION_UPDATES.ALWAYS
+            )
+        );
+
+        obj = await StorageVersionedObjects.getVersionedObjectByHash(previousResult.object.hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return {
+        obj,
+        objHash: previousResult.object.hash,
+        idHash: previousResult.object.id,
+        // DIFFERENT: The object (obviously) already exists this time around
+        status: StorageBaseCommon.CREATION_STATUS.EXISTS,
+        // DIFFERENT: No reverse map updates - those happened when the object was created. That
+        // means that this time no reverse maps needed to be updated.
+        reverseMapUpdates: [],
+        // DIFFERENT: Return latest version map update result, not the previous one
+        versionMapUpdate: versionMapUpdateResult
+    };
+};
+
+/**
  * WE ALREADY HAVE THIS PLAN'S RESULT(S):
  * This function is used by createObjectsWithPlan() when it is found the same Plan has already been
  * executed at some point and we already have its results. It retrieves objects from storage
@@ -145,73 +227,50 @@ const getExistingPlanResult = async function (
     }: PlanOptions,
     planEndObj: PlanEndObj
 ): Promise<PlanResult> {
-    // Yes I _could_ extract ever smaller functions, and at first glance this function becomes
-    // more readable. HOWEVER, would it really be easier to _comprehend_ and not just to read?
-    // Pointing somewhere else and shoving what is actually happening under the rug only helps
-    // to a point. I assume anyone reading this function came here to understand what "get
-    // existing results" actually does.
-
     let results: Array<UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<*>>;
 
     try {
         results = await Promise.all(
-            planEndObj.returns
-            .map(async (hash: SHA256Hash): Promise<UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<*>> => {
-                // MULTIPLE RETURN POINTS
-                // The hashes in "returns" can be of versioned or of unversioned objects. Since we
-                // kept separate records for those types we may have to look in two places. If the
-                // returned object is versioned the version map may need to be updated (for
-                // objects "versioned in time" running a Plan, existing or not, may have to put the
-                // object into the last - i.e. "current" - position).
+            planEndObj.returns.map(
+                (hash: SHA256Hash) => {
+                    // MULTIPLE RETURN POINTS
+                    // The hashes in "returns" can be of versioned or of unversioned objects. Since
+                    // we kept separate records for those types we may have to look in two places.
+                    // If the returned object is versioned the version map may need to be updated
+                    // (for objects "versioned in time" running a Plan, existing or not, may have
+                    // to put the object into the last - i.e. "current" - position).
 
-                const versionedObjCreationResult: ?VersionedCreationResultObj = planEndObj.objectVersioned.find(
-                    (r: VersionedCreationResultObj) => r.object.hash === hash
-                );
+                    // POSSIBILITY #1 - versioned object
 
-                if (versionedObjCreationResult) {
-                    // Returning previous Plan results should still update the version map -
-                    // depending on the given policy (default is to always update it).
-                    const versionMapUpdateResult: VersionedObjectCreationStatus =
-                        await VersionMapUpdater.createMapOrAppendEntry(
-                            versionedObjCreationResult.object.id,
-                            planEndObj.plan,
-                            hash,
-                            (
-                                versionMapPolicy[versionedObjCreationResult.objType] ||
-                                versionMapPolicy['*'] ||
-                                VERSION_UPDATES.ALWAYS
-                            )
+                    const versionedObjCreationResult: ?VersionedCreationResultObj = planEndObj.objectVersioned.find(
+                        (r: VersionedCreationResultObj) => r.object.hash === hash
+                    );
+
+                    if (versionedObjCreationResult) {
+                        return createPreviousVersionedObjectCreationResult(
+                            versionedObjCreationResult, planEndObj, versionMapPolicy
                         );
+                    }
 
-                    return {
-                        obj: await StorageVersionedObjects.getVersionedObjectByHash(hash),
-                        objHash: hash,
-                        idHash: versionedObjCreationResult.object.id,
-                        status: versionedObjCreationResult.status,
-                        reverseMapUpdates: versionedObjCreationResult.reverseMapUpdates,
-                        // DIFFERENT: Return latest version map update result, not the previous one
-                        versionMapUpdate: versionMapUpdateResult
-                    };
+                    // POSSIBILITY #2 - unversioned object
+
+                    const unversionedObjCreationResult: ?UnversionedCreationResultObj = planEndObj.objectUnversioned.find(
+                        (r: UnversionedCreationResultObj) => r.object.hash === hash
+                    );
+
+                    if (unversionedObjCreationResult) {
+                        return createPreviousUnversionedObjectCreationResult(
+                            unversionedObjCreationResult);
+                    }
+
+                    // POSSIBILITY #3
+
+                    throw new Error(
+                        `While recreating Plan result ${planEndObj.plan}: ` +
+                        `hash ${hash} not found in ONE object results of the PlanEnd object`
+                    );
                 }
-
-                const unversionedObjCreationResult: ?UnversionedCreationResultObj = planEndObj.objectUnversioned.find(
-                    (r: UnversionedCreationResultObj) => r.object.hash === hash
-                );
-
-                if (unversionedObjCreationResult) {
-                    return {
-                        obj: await StorageUnversionedObjects.getObjectAsObject(hash),
-                        objHash: hash,
-                        status: unversionedObjCreationResult.status,
-                        reverseMapUpdates: unversionedObjCreationResult.reverseMapUpdates
-                    };
-                }
-
-                throw new Error(
-                    `While recreating Plan result ${planEndObj.plan}: ` +
-                    `hash ${hash} not found in ONE object results of the PlanEnd object`
-                );
-            })
+            )
         );
     } catch (err) {
         // A method to get a full stack trace from async. function calls
@@ -221,6 +280,7 @@ const getExistingPlanResult = async function (
 
     return {
         planEnd: planEndObj,
+        // The silly-looking "await" enables the try/catch for this promise
         results
     };
 };
@@ -243,24 +303,40 @@ const createPlanStorageApiObj = function (
     planHash: SHA256Hash
 ): WriteStorageApiObj {
     return {
-        storeUTF8Clob: function (
+        storeUTF8Clob: async function (
             str: string,
             hash?: SHA256Hash
         ): Promise<FileCreationResult> {
-            const writer: Promise<FileCreationResult> = StorageRawFiles.storeUTF8Clob(str, hash);
+            const writerPromise: Promise<FileCreationResult> = StorageRawFiles.storeUTF8Clob(
+                str, hash
+            );
 
-            writers.clobs.push(writer);
+            writers.clobs.push(writerPromise);
 
-            return writer;
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await writerPromise;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         },
-        storeStream: function (stream: ReadStream): Promise<FileCreationResult> {
-            const writer: Promise<FileCreationResult> = StorageRawFiles.storeStream(stream);
+        storeStream: async function (stream: ReadStream): Promise<FileCreationResult> {
+            const writerPromise: Promise<FileCreationResult> = StorageRawFiles.storeStream(stream);
 
-            writers.blobs.push(writer);
+            writers.blobs.push(writerPromise);
 
-            return writer;
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await writerPromise;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         },
-        storeUnversionedObject: function <T: OneObjectTypes> (
+        storeUnversionedObject: async function <T: OneObjectTypes> (
             obj: T
         ): Promise<UnversionedObjectCreationResult<T>> {
             // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
@@ -268,14 +344,21 @@ const createPlanStorageApiObj = function (
             // is a feature reserved for writing certain internal ONE objects like system maps
             // or PlanEnd objects that are stored under a fixed hash different from the one of
             // their actual content.
-            const writer: Promise<UnversionedObjectCreationResult<T>> =
+            const writerPromise: Promise<UnversionedObjectCreationResult<T>> =
                 StorageUnversionedObjects.storeUnversionedObject(obj);
 
-            writers.unversionedObjs.push(writer);
+            writers.unversionedObjs.push(writerPromise);
 
-            return writer;
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await writerPromise;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         },
-        storeVersionedObject: function <T: OneVersionedObjectTypes> (
+        storeVersionedObject: async function <T: OneVersionedObjectTypes> (
             obj: T
         ): Promise<VersionedObjectCreationResult<T>> {
             // Note on SERIALIZATION: There is exactly one storage module for the app for
@@ -286,7 +369,7 @@ const createPlanStorageApiObj = function (
             // same for the write and for read functions so that they don't interrupt one
             // another either. This is necessary because reading and writing versioned objects
             // is a process consisting of multiple asynchronous steps.
-            const writer: Promise<VersionedObjectCreationResult<T>> = PromiseHelpers.serializeWithType(
+            const writerPromise: Promise<VersionedObjectCreationResult<T>> = PromiseHelpers.serializeWithType(
                 'Storage.versioned-objects',
                 (): Promise<VersionedObjectCreationResult<T>> =>
                     StorageVersionedObjects.storeVersionedObject(
@@ -297,11 +380,18 @@ const createPlanStorageApiObj = function (
                     )
             );
 
-            writers.versionedObjs.push(writer);
+            writers.versionedObjs.push(writerPromise);
 
-            return writer;
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await writerPromise;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         },
-        createSingleObjectThroughSubPlan: function (
+        createSingleObjectThroughSubPlan: async function (
             planOptions: PlanOptions,
             ...args: Array<any>
         ): Promise<any> {
@@ -309,17 +399,25 @@ const createPlanStorageApiObj = function (
 
             writers.subPlans.push(plan);
 
-            return plan.then((planResult: PlanResult): UnversionedObjectCreationResult<any> | VersionedObjectCreationResult<any> => {
-                if (planResult.results.length === 1) {
-                    return planResult.results[0];
-                } else {
-                    throw Error(
-                        `The Plan returned ${planResult.results.length} objects instead of 1`
-                    );
-                }
-            });
+            let planResult: PlanResult;
+
+            try {
+                planResult = await plan;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+
+            if (planResult.results.length === 1) {
+                return planResult.results[0];
+            } else {
+                throw Error(
+                    `The Plan returned ${planResult.results.length} objects instead of 1`
+                );
+            }
         },
-        createManyObjectsThroughSubPlan: function (
+        createManyObjectsThroughSubPlan: async function (
             planOptions: PlanOptions,
             ...args: Array<any>
         ): Promise<Array<any>> {
@@ -327,9 +425,17 @@ const createPlanStorageApiObj = function (
 
             writers.subPlans.push(plan);
 
-            return plan.then(
-                (planResult: PlanResult): Array<UnversionedObjectCreationResult<any> | VersionedObjectCreationResult<any>> => planResult.results
-            );
+            let planResult: PlanResult;
+
+            try {
+                planResult = await plan;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+
+            return planResult.results;
         }
     };
 };
@@ -489,9 +595,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
                             id: o.idHash
                         },
                         objType: o.obj.type,
-                        status: o.status,
-                        reverseMapUpdates: o.reverseMapUpdates,
-                        versionMapUpdate: o.versionMapUpdate
+                        status: o.status
                     })
             ),
             unversionedObjs: (await Promise.all(writers.unversionedObjs)).map(
@@ -502,8 +606,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
                         hash: o.objHash
                     },
                     objType: o.obj.type,
-                    status: o.status,
-                    reverseMapUpdates: o.reverseMapUpdates
+                    status: o.status
                 })
             ),
             clobs: (await Promise.all(writers.clobs)).map(

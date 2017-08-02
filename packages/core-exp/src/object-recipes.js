@@ -842,8 +842,6 @@ export type PlanObj = {|
  *     </span>
  *     <span itemprop="objType">Email</span>
  *     <span itemprop="status">new</span>
- *     <span itemprop="reverseMapUpdates">[["${hash}","appended"],["${hash}","appended"]]</span>
- *     <span itemprop="versionMapUpdate">new</span>
  *   </span>
  *   <span itemprop="objectVersioned" itemscope itemtype="http://gecko.io/VersionedCreationResult">
  *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
@@ -852,8 +850,6 @@ export type PlanObj = {|
  *     </span>
  *     <span itemprop="objType">Person</span>
  *     <span itemprop="status">exists</span>
- *     <span itemprop="reverseMapUpdates">[]</span>
- *     <span itemprop="versionMapUpdate">exists</span>
  *   </span>
  *   <span itemprop="objectVersioned" itemscope itemtype="http://gecko.io/VersionedCreationResult">
  *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
@@ -862,8 +858,6 @@ export type PlanObj = {|
  *     </span>
  *     <span itemprop="objType">Person</span>
  *     <span itemprop="status">exists</span>
- *     <span itemprop="reverseMapUpdates">[]</span>
- *     <span itemprop="versionMapUpdate">exists</span>
  *   </span>
  *   <span itemprop="clob" itemscope itemtype="http://gecko.io/ClobCreationResult">
  *     <span itemprop="objHash">${hash}</span>
@@ -1362,8 +1356,7 @@ export type ReverseMapObj = {|
  *         hash: hash
  *     },
  *     objType: 'KeyValueMap',
- *     status: 'exists',
- *     reverseMapUpdates: [["${hash-of-a-referenced-object}","appended"]]
+ *     status: 'exists'
  * };
  * ```
  *
@@ -1376,7 +1369,6 @@ export type ReverseMapObj = {|
  *   </span>
  *   <span itemprop="objType">KeyValueMap</span>
  *   <span itemprop="status">exists</span>
- *   <span itemprop="reverseMapUpdates">[["${hash-of-a-referenced-object}","appended"]]</span>
  * </span>
  * ```
  * @global
@@ -1386,16 +1378,12 @@ export type ReverseMapObj = {|
  * {@link VersionedObjectCreationResult} here we have a versioned object reference with the hash
  * @property {OneObjectTypeNames} objType The ONE type name of the created object
  * @property {VersionedObjectCreationStatus} status The object is new or it already existed
- * @property {Array.<ReverseMapUpdateResult>} reverseMapUpdates If the object had any
- * {@link "Reference"|ReferenceObj} objects the {@link ReverseMap}s of the referenced objects
- * pointing back to this object needed to be updated
  */
 export type UnversionedCreationResultObj = {|
     type: 'UnversionedCreationResult',
     object: UnversionedReferenceObj,
     objType: OneObjectTypeNames,
-    status: UnversionedObjectCreationStatus,
-    reverseMapUpdates: Array<ReverseMapUpdateResult>
+    status: UnversionedObjectCreationStatus
 |};
 
 /**
@@ -1419,9 +1407,7 @@ export type UnversionedCreationResultObj = {|
  *         idHash: idHash
  *     },
  *     objType: 'Mailbox',
- *     status: 'new',
- *     reverseMapUpdates: [["${hash-of-a-referenced-object}","appended"]],
- *     versionMapUpdate: ['new']
+ *     status: 'new'
  * };
  * ```
  *
@@ -1435,8 +1421,6 @@ export type UnversionedCreationResultObj = {|
  *   </span>
  *   <span itemprop="objType">Mailbox</span>
  *   <span itemprop="status">'new'</span>
- *   <span itemprop="reverseMapUpdates">[["${hash-of-a-referenced-object}","appended"]]</span>
- *   <span itemprop="versionMapUpdate">new</span>
  * </span>
  * ```
  * @global
@@ -1450,21 +1434,12 @@ export type UnversionedCreationResultObj = {|
  * object type name of the created object is stored in this property
  * @property {VersionedObjectCreationStatus} status The object is completely new (no previous
  * version either), a new version was created (appended), or the exact same version already existed
- * @property {Array.<ReverseMapUpdateResult>} reverseMapUpdates If the object had any
- * {@link "Reference"|ReferenceObj} objects the {@link ReverseMap}s of the referenced objects
- * pointing back to this object needed to be updated. This array is stored in (deterministic)
- * JSON-stringified form.
- * @property {VersionedObjectCreationStatus} versionMapUpdate The map keeping track of the
- * versions was updated depending on if the object was new and depending on the
- * {@link VersionMapUpdatePolicy} settings of the Plan.
  */
 export type VersionedCreationResultObj = {|
     type: 'VersionedCreationResult',
     object: VersionedReferenceObj,
     objType: OneVersionedObjectTypeNames,
-    status: VersionedObjectCreationStatus,
-    reverseMapUpdates: Array<ReverseMapUpdateResult>,
-    versionMapUpdate: VersionedObjectCreationStatus
+    status: VersionedObjectCreationStatus
 |};
 
 /**
@@ -2204,14 +2179,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // well.
                 // <span itemprop="status">${"new"|"exists"}</span>
                 itemprop: 'status'
-            },
-            {
-                type: 'RecipeRule',
-                // Array of array-pairs Array<[SHA256Hash, VersionedObjectCreationStatus]> in
-                // JSON.sorted-stringified form
-                // <span itemprop="reverseMapUpdates">${...}</span>
-                itemprop: 'reverseMapUpdates',
-                jsType: 'object'
             }
         ]
     },
@@ -2246,19 +2213,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // stored as well.
                 // <span itemprop="status">${"new"|"exists"|"appended"}</span>
                 itemprop: 'status'
-            },
-            {
-                type: 'RecipeRule',
-                // Array of array-pairs Array<[SHA256Hash, VersionedObjectCreationStatus]> in
-                // JSON.sorted-stringified form
-                // <span itemprop="reverseMapUpdates">${...}</span>
-                itemprop: 'reverseMapUpdates',
-                jsType: 'object'
-            },
-            {
-                type: 'RecipeRule',
-                // <span itemprop="versionMapUpdate">${new|exists|appended}</span>
-                itemprop: 'versionMapUpdate'
             }
         ]
     },
