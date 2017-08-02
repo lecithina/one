@@ -38,7 +38,6 @@ module.exports.createObjects = async function (
     chumObj: ChumObj,
     instanceName: string
 ): Promise<VersionedObjectCreationResult<ChumObj>> {
-
     const myInstanceIndex: number = instanceName === chumObj.instance[0] ?
         0 :
         1;
@@ -62,24 +61,30 @@ module.exports.createObjects = async function (
     ChumServerServices.set(MESSAGE_TYPES.GET_OBJECT, ChumServer.getObject);
     ChumServerServices.set(MESSAGE_TYPES.DONE, ChumServer.done);
 
-    const CommunicationApi: WebsocketPromisifierAPI = await WebsocketPromisifier.connectAndRegisterServices(
-        url,
-        'GROUP NAME FOR COMM.SERVER', // TODO
-        ChumServerServices
-    );
+    let CommunicationApi: WebsocketPromisifierAPI;
 
-    const client: Promise<LinkObj[]> = ChumClient.runChumClient(
-        WriteStorage,
-        CommunicationApi,
-        chumObj.person[myInstanceIndex],
-        chumObj.password[myInstanceIndex]
-    );
+    try {
+        CommunicationApi = await WebsocketPromisifier.connectAndRegisterServices(
+            url,
+            'GROUP NAME FOR COMM.SERVER', // TODO
+            ChumServerServices
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // The client has a few "expected errors" that we simply ignore.
     let clientList: Array<LinkObj>;
 
     try {
-        clientList = await client;
+        clientList = await ChumClient.runChumClient(
+            WriteStorage,
+            CommunicationApi,
+            chumObj.person[myInstanceIndex],
+            chumObj.password[myInstanceIndex]
+        );
     } catch (err) {
         if (err.name === 'PersonNotFoundError') {
             MessageBus.send('alert', `Server does not have a person ${err.personHash}`);
@@ -99,5 +104,12 @@ module.exports.createObjects = async function (
 
     newChumObj.atob = clientList;
 
-    return WriteStorage.storeVersionedObject(newChumObj);
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await WriteStorage.storeVersionedObject(newChumObj);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
