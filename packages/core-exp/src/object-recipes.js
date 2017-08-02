@@ -21,7 +21,6 @@
 
 import type {
     FileCreationStatus,
-    ReverseMapUpdateResult,
     UnversionedObjectCreationStatus,
     VersionedObjectCreationStatus
 } from './storage';
