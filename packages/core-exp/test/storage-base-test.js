@@ -74,7 +74,7 @@ describe('Storage base test', () => {
         //     (
         //         await Promise.all(
         //             allStartupFiles.map(file =>
-        //                 StorageBase.readUTF8TextFile(file, module.id)
+        //                 StorageBase.readUTF8TextFile(file)
         //             )
         //         )
         //     )
@@ -709,7 +709,16 @@ module.exports.createObjects = function (WriteStorage, name) {
             .catch(err => ({isError: err instanceof Error, message: err.message}));
 
             const expectedPlanHash = 'f817e0b94a6db9d725c6c04bbc0f2347c7d64e9d1dac8a9155f3b68dcee7d47f';
-            const planMicrodata = await StorageBase.readUTF8TextFile(expectedPlanHash, module.id);
+
+            let planMicrodata;
+
+            try {
+                planMicrodata = await StorageBase.readUTF8TextFile(expectedPlanHash);
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
 
             expect(planMicrodata).to.equal(
                 /*eslint-disable indent*/ // @formatter:off
@@ -830,7 +839,7 @@ module.exports.createObjects = async function (WriteStorage) {
 
             // filesAfterPlan.forEach(async (file) =>
             //     console.log(
-            //         file, '\n', await StorageBase.readUTF8TextFile(file, module.id), '\n\n'
+            //         file, '\n', await StorageBase.readUTF8TextFile(file), '\n\n'
             //     )
             // );
 

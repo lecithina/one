@@ -113,14 +113,22 @@ module.exports.createObjects = async function (WriteStorage) {
                 return Array.from(s);
             })();
 
-            const actualObjects = new Map(
-                (
-                    await Promise.all(
-                        filesAfterPlan.map(file => StorageBase.readUTF8TextFile(file, module.id))
+            let actualObjects;
+
+            try {
+                actualObjects = new Map(
+                    (
+                        await Promise.all(
+                            filesAfterPlan.map(file => StorageBase.readUTF8TextFile(file))
+                        )
                     )
-                )
-                .map((obj, index) => [filesAfterPlan[index], obj])
-            );
+                    .map((obj, index) => [filesAfterPlan[index], obj])
+                );
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
 
             // =============================================================================
             // Checking the results

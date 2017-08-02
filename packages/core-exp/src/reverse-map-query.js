@@ -53,7 +53,15 @@ const throwIfNotReverseMap = (hash: SHA256Hash, mapData: string): void => {
 module.exports.allValues = async function (
     hash: SHA256Hash
 ): Promise<Array<SHA256Hash>> {
-    const mapData: string = await StorageBase.readUTF8TextFile(hash, module.id + ':allValues');
+    let mapData: string;
+
+    try {
+        mapData = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     throwIfNotReverseMap(hash, mapData);
 
@@ -76,7 +84,15 @@ module.exports.allValues = async function (
 module.exports.allEntries = async function (
     hash: SHA256Hash
 ): Promise<Map<SHA256Hash, Array<SHA256Hash>>> {
-    const mapData: string = await StorageBase.readUTF8TextFile(hash, module.id + ':allEntries');
+    let mapData: string;
+
+    try {
+        mapData = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     throwIfNotReverseMap(hash, mapData);
 

@@ -138,16 +138,15 @@ module.exports.init = function (name: string = 'OneDB'): Promise<void> {
 
 /**
  * @param {string} filename
- * @param {string} caller Debug string
  * @returns {Promise.<(string|Buffer)>} Resolves with a string if an encoding is given, or a
  * Buffer object if not. The promise is rejected if the file does not exist.
  */
-module.exports.readUTF8TextFile = function (filename: string, caller: string): Promise<string> {
+module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
     return new Promise((resolve, reject): void => {
         if (filename === undefined) {
             // NOTE: throw synchronous errors (also prevents any further execution of the
             // function), reject() is used for ASYNCHRONOUS errors.
-            throw new TypeError('No file name given (caller: ' + caller + ')');
+            throw new TypeError('No file name given');
         }
 
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
@@ -171,9 +170,7 @@ module.exports.readUTF8TextFile = function (filename: string, caller: string): P
         request.onsuccess = (): void => {
             if (request.result === undefined) {
                 reject(
-                    new SBC.FileNotFoundError(
-                        'File not found: ' + filename + ' (caller: ' + caller + ')', filename
-                    )
+                    new SBC.FileNotFoundError('File not found: ' + filename, filename)
                 );
             } else {
                 // For a read task we can resolve from the request's success handler, no need to
@@ -281,7 +278,7 @@ module.exports.getNCharacters = async function (
     position?: number = 0,
     length?: number = 100
 ): Promise<string> {
-    const value: string = await readUTF8TextFile(filename, module.id + ':getNCharacters');
+    const value: string = await readUTF8TextFile(filename);
 
     return value.substr(position, length);
 };

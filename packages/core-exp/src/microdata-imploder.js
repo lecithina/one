@@ -97,11 +97,17 @@ const implodeMicrodata = async function (microdata: string): Promise<string> {
 
     // Retrieve the ONE microdata objects for all hashes in parallel. The result is an array of
     // all microdata objects in the same order as the hashes (this is guaranteed).
-    const microdataArray: string[] = await Promise.all(
-        hashes.map((hash: SHA256Hash): Promise<string> => StorageBase.readUTF8TextFile(
-            hash, module.id + ':implodeMicrodata'
-        ))
-    );
+    let microdataArray: string[];
+
+    try {
+        microdataArray = await Promise.all(
+            hashes.map((hash: SHA256Hash): Promise<string> => StorageBase.readUTF8TextFile(hash))
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // Recursion
     const microdataArrayImploded: string[] = await Promise.all(
@@ -140,7 +146,17 @@ const implodeMicrodata = async function (microdata: string): Promise<string> {
  * @returns {Promise.<string>} Resolves with the imploded ONE microdata object. It will be the
  * same as the input object's microdata, if no ONE objects are referenced in that object.
  */
-exports.implode = function (hash: SHA256Hash): Promise<string> {
-    return StorageBase.readUTF8TextFile(hash, module.id + ':implode')
-    .then(implodeMicrodata);
+exports.implode = async function (hash: SHA256Hash): Promise<string> {
+    let microdata: string;
+
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+
+        // The silly-looking "await" enables the try/catch for "implodeMicrodata()"
+        return await implodeMicrodata(microdata);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };

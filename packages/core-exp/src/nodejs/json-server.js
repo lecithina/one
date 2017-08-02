@@ -33,8 +33,9 @@
  * );
  * ```
  *
- * This module implements a <a href="http://koajs.com/">koa</a> based node.js server that responds to requests
- * for ONE objects addressed by their SHA-256 by converting the microdata of the object to JSON
+ * This module implements a <a href="http://koajs.com/">koa</a> based node.js server that responds
+ * to requests for ONE objects addressed by their SHA-256 by converting the microdata of the object
+ * to JSON
  * (a direct string-to-string conversion) and returning this as response.
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
@@ -113,11 +114,9 @@ module.exports.runJSONServer = function (
         try {
             type = await StorageBaseCommon.getFileType(objHash);
         } catch (err) {
-            MessageBus.send('error', err);
-            return {
-                status: STATUS_CODES.INTERNAL_ERROR,
-                body: MESSAGES.INTERNAL_ERROR
-            };
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
         }
 
         if (type === 'BINARY') {
@@ -127,9 +126,15 @@ module.exports.runJSONServer = function (
                 body: StorageRawFiles.getReadStream(objHash)
             };
         } else {
-            const microdata: string = await StorageBase.readUTF8TextFile(
-                objHash, module.id + ':runJSONServer'
-            );
+            let microdata: string;
+
+            try {
+                microdata = await StorageBase.readUTF8TextFile(objHash);
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
 
             return {
                 status: STATUS_CODES.OK,
@@ -173,13 +178,20 @@ module.exports.runJSONServer = function (
 
             switch (ctx.request.path) {
 
-                case '/getObject.json': {
-                    const {status, body} = await getObjectFn(params.path);
-                    ctx.response.status = status;
-                    ctx.response.type = CONTENT_TYPES.JSON;
-                    ctx.response.body = body;
+                case '/getObject.json':
+                    try {
+                        const {status, body} = await getObjectFn(params.path);
+                        ctx.response.status = status;
+                        ctx.response.type = CONTENT_TYPES.JSON;
+                        ctx.response.body = body;
+                    } catch (err) {
+                        MessageBus.send('error', err);
+                        ctx.response.status = STATUS_CODES.INTERNAL_ERROR;
+                        ctx.response.type = CONTENT_TYPES.JSON;
+                        ctx.response.body = MESSAGES.INTERNAL_ERROR;
+                    }
+
                     break;
-                }
 
                 case '/done': {
                     // Set header field: By default connections are "keep-alive". We want to
@@ -195,6 +207,7 @@ module.exports.runJSONServer = function (
                     server.close((): void => {
                         resolve();
                     });
+
                     break;
                 }
 
@@ -202,6 +215,7 @@ module.exports.runJSONServer = function (
                     ctx.response.status = STATUS_CODES.NOT_FOUND;
                     ctx.response.type = CONTENT_TYPES.PLAIN;
                     ctx.response.body = MESSAGES.BAD_REQUEST;
+
                     break;
 
             }

@@ -94,13 +94,26 @@ const appendEntry = async function (
         // Our default fallback policy or a new object (or explicitly set PLan policy)
         versionMapUpdatePolicy === VERSION_UPDATES.ALWAYS
     ) {
-        await StorageBase.appendUTF8TextFile(newEntry, mapHash);
+        try {
+            await StorageBase.appendUTF8TextFile(newEntry, mapHash);
+        } catch (err) {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
         return StorageBaseCommon.CREATION_STATUS.APPENDED;
     }
 
-    const microdata: string = await StorageBase.readUTF8TextFile(
-        mapHash, module.id + ':appendEntry'
-    );
+    let mapData: string;
+
+    try {
+        mapData = await StorageBase.readUTF8TextFile(mapHash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // Note: Duplicate keys (Plan hashes) are okay! Even duplicate key/value entries.
 
@@ -109,7 +122,7 @@ const appendEntry = async function (
         case VERSION_UPDATES.NONE_IF_LATEST:
             // Which Plan created it does not matter, we only make sure this object(-hash) is the
             // last entry ("current version" for versions in time, not space).
-            if (microdata.endsWith(objectHash)) {
+            if (mapData.endsWith(objectHash)) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
             break;
@@ -118,28 +131,33 @@ const appendEntry = async function (
             // Check if this entire map entry Plan-hash plus object-hash already exists somewhere in
             // the map. The position does not matter, only that there is an entry about this PLan
             // creating this object (the same object could be created by different Plans).
-            if (microdata.includes(newEntry)) {
+            if (mapData.includes(newEntry)) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
             break;
 
         case VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN:
             // Combination of the two options above
-            if (microdata.includes(planHash) && microdata.endsWith(objectHash)) {
+            if (mapData.includes(planHash) && mapData.endsWith(objectHash)) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
             break;
 
     }
 
-    // We can ignore the result:
-    // The status returned will always be "NEW" and the hash is fixed. Store with the original
-    // hash as name: Map object file names are derived from a fixed object and not from their
-    // changing microdata.
-    if (StorageBase.appendUTF8TextFile === undefined) {
-        await StorageRawFiles.storeUTF8Clob(microdata + newEntry, mapHash);
-    } else {
-        await StorageBase.appendUTF8TextFile(newEntry, mapHash);
+    // We can ignore the result: The status returned will always be "NEW" and the hash is fixed.
+    // Store with the original hash as name: Map object file names are derived from a fixed
+    // object and not from their changing contents.
+    try {
+        if (StorageBase.appendUTF8TextFile === undefined) {
+            await StorageRawFiles.storeUTF8Clob(mapData + newEntry, mapHash);
+        } else {
+            await StorageBase.appendUTF8TextFile(newEntry, mapHash);
+        }
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
     return StorageBaseCommon.CREATION_STATUS.APPENDED;
@@ -208,11 +226,17 @@ const serializedRemoveEntry = async function (
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): Promise<boolean> {
-    const mapContents: string = await StorageBase.readUTF8TextFile(
-        mapHash, module.id + ':serializedRemoveEntry'
-    );
+    let mapData: string;
 
-    const newMapContents: string = mapContents.replace(
+    try {
+        mapData = await StorageBase.readUTF8TextFile(mapHash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    const newMapData: string = mapData.replace(
         // Match the given Plan hash + ',' separator plus the given object hash, plus entry
         // separator ';' which is missing if the entry is the very last one.
         // "global" flag: Duplicates are possible depending on the version map strategy option
@@ -222,8 +246,15 @@ const serializedRemoveEntry = async function (
         ''
     );
 
-    if (mapContents.length !== newMapContents.length) {
-        await StorageRawFiles.storeUTF8Clob(newMapContents);
+    if (mapData.length !== newMapData.length) {
+        try {
+            await StorageRawFiles.storeUTF8Clob(newMapData);
+        } catch (err) {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
         return true;
     }
 

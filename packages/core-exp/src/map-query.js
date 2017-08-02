@@ -189,9 +189,15 @@ module.exports.getValueByKeyString = async function (
     hash: SHA256Hash,
     key: string
 ): Promise<*> {
-    const microdata: string = await StorageBase.readUTF8TextFile(
-        hash, module.id + ':getValueByKeyString'
-    );
+    let microdata: string;
+
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (microdata.indexOf('<span itemprop="valuesAreArrays">true</span>') !== -1) {
         throw new TypeError(`Map ${hash} is a 1:N map, use getArrayByKeyString()`);
@@ -223,9 +229,15 @@ module.exports.getArrayByKeyString = async function (
     hash: SHA256Hash,
     key: string
 ): Promise<Array<*>> {
-    const microdata: string = await StorageBase.readUTF8TextFile(
-        hash, module.id + ':getArrayByKeyString'
-    );
+    let microdata: string;
+
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (microdata.indexOf('<span itemprop="valuesAreArrays">false</span>') !== -1) {
         throw new TypeError(`Map ${hash} is a 1:1 map, use getValueByKeyString()`);
@@ -254,7 +266,15 @@ module.exports.getArrayByKeyString = async function (
  * @returns {Promise.<Array.<*>>} Returns an array of keys
  */
 module.exports.allKeys = async function <K> (hash: SHA256Hash): Promise<Array<K>> {
-    const microdata: string = await StorageBase.readUTF8TextFile(hash, module.id + ':allKeys');
+    let microdata: string;
+
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     const {value: jsKeyType}: {value: JsTypeStrings} = MicrodataToObject.parseValue(
         microdata,

@@ -163,12 +163,18 @@ const appendEntry = async function (
     // which would miss the very first entry if the semicolon was there.
     const newEntry: string = fromHash + ',' + toHash;
 
-    const maoContents: string = await StorageBase.readUTF8TextFile(
-        mapHash, module.id + ':appendEntry'
-    );
+    let mapContents: string;
+
+    try {
+        mapContents = await StorageBase.readUTF8TextFile(mapHash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // DUPLICATES ARE UNNECESSARY
-    if (maoContents.includes(newEntry)) {
+    if (mapContents.includes(newEntry)) {
         return StorageBaseCommon.CREATION_STATUS.EXISTS;
     }
 
@@ -176,7 +182,7 @@ const appendEntry = async function (
     // "NEW" and the hash is fixed. Store with the original hash as name: Map object file
     // names are derived from a fixed object and not from their changing microdata.
     if (StorageBase.appendUTF8TextFile === undefined) {
-        await StorageRawFiles.storeUTF8Clob(maoContents + ';' + newEntry, mapHash);
+        await StorageRawFiles.storeUTF8Clob(mapContents + ';' + newEntry, mapHash);
     } else {
         await StorageBase.appendUTF8TextFile(';' + newEntry, mapHash);
     }
@@ -259,9 +265,15 @@ const serializedRemoveEntry = async function (
     mapHash: SHA256Hash,
     toHash: SHA256Hash
 ): Promise<boolean> {
-    const mapContents: string = await StorageBase.readUTF8TextFile(
-        mapHash, module.id + ':serializedRemoveEntry'
-    );
+    let mapContents: string;
+
+    try {
+        mapContents = await StorageBase.readUTF8TextFile(mapHash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     const newMapContents: string = mapContents.replace(
         // Match any SHA 256 hash + ',' separator plus the given "to" hash, plus entry separator

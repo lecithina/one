@@ -707,7 +707,15 @@ module.exports.FileNotFoundError = StorageBaseCommon.FileNotFoundError;
  * @returns {Promise.<string>} The content of the text file with the given hash
  */
 module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> {
-    const contents: string = await StorageBase.readUTF8TextFile(hash, module.id + ':getTextFile');
+    let contents: string;
+
+    try {
+        contents = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (contents.startsWith('<span itemscope itemtype="http://gecko.io/')) {
         throw new TypeError(`File ${hash} seems to be ONE object microdata`);
@@ -727,9 +735,15 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> 
  * @returns {Promise.<string>} The microdata of the ONE object with the given hash
  */
 module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise<string> {
-    const contents: string = await StorageBase.readUTF8TextFile(
-        hash, module.id + ':getObjectAsMicrodata'
-    );
+    let contents: string;
+
+    try {
+        contents = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (contents.startsWith('<span itemscope itemtype="http://gecko.io/')) {
         return contents;

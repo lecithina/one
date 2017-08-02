@@ -41,22 +41,38 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
         throw new TypeError(`Object type "${obj.type}" is versioned`);
     }
 
-    const objFileWriteResult: FileCreationResult = await StorageRawFiles.storeUTF8Clob(
-        ObjectToMicrodata.convert(obj)
-    );
+    // We have an extra variable to keep this outside the try/catch below because this
+    // synchronous method already produces a full stacktrace if/when it throws, and we don't
+    // want to add anything in that case.
+    const objMicrodata: string = ObjectToMicrodata.convert(obj);
 
-    // IMPORTANT: WE DELIBERATELY DON'T USE "await" on this promise object because we want all of
-    // these to run in parallel with the version map update instead of having that operation
-    // wait for the ReverseMap updates for no reasons (they are completely independent).
-    const reverseMapUpdaters: Promise<Array<ReverseMapUpdateResult>> = StorageReferencesHandler.referenceObjectsHandler(
-        obj, objFileWriteResult
-    );
+    let objFileWriteResult: FileCreationResult;
+
+    try {
+        objFileWriteResult = await StorageRawFiles.storeUTF8Clob(objMicrodata);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    let reverseMapUpdaters: Array<ReverseMapUpdateResult>;
+
+    try {
+        reverseMapUpdaters = await StorageReferencesHandler.referenceObjectsHandler(
+            obj, objFileWriteResult
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     return {
         obj,
         objHash: objFileWriteResult.objHash,
         status: objFileWriteResult.status,
-        reverseMapUpdates: await reverseMapUpdaters
+        reverseMapUpdates: reverseMapUpdaters
     };
 };
 
@@ -67,9 +83,21 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
  * @returns {Promise.<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected if the object does not exist.
  */
-module.exports.getObjectAsObject = function (hash: SHA256Hash): Promise<OneObjectTypes> {
-    return StorageBase.readUTF8TextFile(hash, module.id + ':getObjectAsObject')
-    .then(MicrodataToObject.convert);
+module.exports.getObjectAsObject = async function (hash: SHA256Hash): Promise<OneObjectTypes> {
+    let microdata: string;
+
+    // Only the asynchronous function is inside the try block, MicrodataToObject.convert() is
+    // not because it is synchronous and if function throws it already produces a full stack
+    // trace that we don't want to add anything to.
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return MicrodataToObject.convert(microdata);
 };
 
 /**
@@ -88,12 +116,22 @@ module.exports.getObjectAsObject = function (hash: SHA256Hash): Promise<OneObjec
  * file referenced by "hash" - if possible. The promise is rejected if the object does not exist
  * or is of the wrong type.
  */
-module.exports.getObjectAsObjectWithType = function <T: OneObjectTypes> (
+module.exports.getObjectAsObjectWithType = async function <T: OneObjectTypes> (
     hash: SHA256Hash,
     type: $PropertyType<T, 'type'>
 ): Promise<T> {
-    return StorageBase.readUTF8TextFile(hash, module.id + ':getObjectAsObjectWithType')
-    .then(
-        (microdata: string) => MicrodataToObject.convert(microdata, type)
-    );
+    let microdata: string;
+
+    // Only the asynchronous function is inside the try block, MicrodataToObject.convert() is
+    // not because it is synchronous and if function throws it already produces a full stack
+    // trace that we don't want to add anything to.
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return MicrodataToObject.convert(microdata, type);
 };

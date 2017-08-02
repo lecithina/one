@@ -26,7 +26,14 @@ const innerAppendWithChecks = async function (
         skipIfValueExistsAsLatest = false
     } = {}
 ) {
-    const microdata = await StorageBase.readUTF8TextFile(hash);
+    let microdata;
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     const CONTENT_START = 380;
 

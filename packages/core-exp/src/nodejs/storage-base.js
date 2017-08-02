@@ -153,18 +153,14 @@ module.exports.init = async function (
 /**
  * Promisified version of node.js method fs.readFile()
  * @param {string} filename
- * @param {string} caller Debug string
  * @returns {Promise.<(string|Buffer)>} Resolves with a string if an encoding is given, or a
  * Buffer object if not. The promise is rejected if the file does not exist.
  */
-module.exports.readUTF8TextFile = function (
-    filename: string,
-    caller: string
-): Promise<string> {
+module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
     return new Promise((resolve, reject): void => {
         // Thrown inside the promise because this could legitimately happen outside of development.
         if (filename === undefined) {
-            throw new TypeError('No file name given (caller: ' + caller + ')');
+            throw new TypeError('No file name given');
         }
 
         // By specifying an encoding I get a UTF8 string instead of a raw buffer.
@@ -177,13 +173,9 @@ module.exports.readUTF8TextFile = function (
                 // error.
                 if (err && err.code === 'ENOENT') {
                     reject(
-                        new SBC.FileNotFoundError(
-                            'File not found: ' + filename + ' (caller: ' + caller + ')',
-                            filename
-                        )
+                        new SBC.FileNotFoundError('File not found: ' + filename, filename)
                     );
                 } else if (err) {
-                    err.message += ' (caller: ' + caller + ')';
                     reject(err);
                 } else {
                     resolve(contents);

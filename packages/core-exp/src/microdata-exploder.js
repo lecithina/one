@@ -213,8 +213,18 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
  * from the one identified by the hash received at the start. Same as the input has if no ONE
  * objects are included in that object.
  */
-exports.explode = function (hash: SHA256Hash): Promise<OneObjectTypes> {
-    return StorageBase.readUTF8TextFile(hash, module.id + ':explode')
-    .then(explodeMicrodata)
-    .then(MicrodataToObject.convert);
+exports.explode = async function (hash: SHA256Hash): Promise<OneObjectTypes> {
+    let microdata: string;
+    let exploded: string;
+
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+        exploded = await explodeMicrodata(microdata);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return MicrodataToObject.convert(exploded);
 };

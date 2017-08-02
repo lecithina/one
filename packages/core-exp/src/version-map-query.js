@@ -57,9 +57,15 @@ const throwIfNotVersionMap = (hash: SHA256Hash, mapData: string): void => {
  * value is converted to the type stored in the map's `valueJsType` property.
  */
 module.exports.getMostCurrentObjHash = async function (hash: SHA256Hash): Promise<*> {
-    const mapData: string = await StorageBase.readUTF8TextFile(
-        hash, module.id + ':getMostCurrentObjHash'
-    );
+    let mapData: string;
+
+    try {
+        mapData = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     throwIfNotVersionMap(hash, mapData);
 
@@ -87,7 +93,15 @@ module.exports.getNthObjHash = async function (
     hash: SHA256Hash,
     index: number
 ): Promise<SHA256Hash> {
-    const mapData: string = await StorageBase.readUTF8TextFile(hash, module.id + ':getNthObjHash');
+    let mapData: string;
+
+    try {
+        mapData = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     throwIfNotVersionMap(hash, mapData);
 
@@ -114,7 +128,15 @@ module.exports.getNthObjHash = async function (
 module.exports.allEntries = async function (
     hash: SHA256Hash
 ): Promise<Array<[SHA256Hash, SHA256Hash]>> {
-    const mapData: string = await StorageBase.readUTF8TextFile(hash, module.id + ':allEntries');
+    let mapData: string;
+
+    try {
+        mapData = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     throwIfNotVersionMap(hash, mapData);
 

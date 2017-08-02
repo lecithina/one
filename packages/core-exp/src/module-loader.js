@@ -180,24 +180,34 @@ const compileModuleCode = (script: string, moduleName: string): void => {
  * @param {string} moduleName
  * @returns {Promise.<undefined>}
  */
-const loadScript = function (moduleIdHash: SHA256Hash, moduleName: string): Promise<void> {
+const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string): Promise<void> {
     const cached: ?Promise<void> = scriptLoaderCache.get(moduleIdHash);
 
     if (cached instanceof Promise) {
         return cached;
     }
 
-    // DO NOT CONVERT TO async/await: We really want the Promise object. We would be unable to
-    // use the caching mechanism and avoid double-calls otherwise. Also, that promise must
-    // return the result of the then() callback function below so it must remain attached.
-    const loader: Promise<void> = StorageBase.readUTF8TextFile(
-        moduleIdHash, module.id + ':loadScript'
-    )
+
+    // This MUST remain one promise - the scriptLoaderCache needs to be set right away, not
+    // after an asynchronous "await"!
+    // It remains outside the try/catch because without an "await" this is fully synchronous. Only
+    // the promise is created, we get errors happening in that step with stacktrace already
+    // anyway. Errors happening _inside_ the created promise will be caught by the try/catch below.
+    const loader: Promise<void> = StorageBase
+    .readUTF8TextFile(moduleIdHash)
     .then((code: string) => compileModuleCode(code, moduleName));
 
     scriptLoaderCache.set(moduleIdHash, loader);
 
-    return loader;
+    try {
+        // The silly-looking "await" enables the try/catch for the loader promise. It is
+        // important that we wait AFTER putting the loader promise into the cache.
+        return await loader;
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 // This is the cache for function (serialized)LoadModule: A map of module-name to the crypto-hashes

@@ -110,20 +110,31 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // hash.
     const objId: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
 
+    // We have an extra variable to keep this outside the try/catch below because this
+    // synchronous method already produces a full stacktrace if/when it throws, and we don't
+    // want to add anything in that case.
+    const objMicrodata: string = ObjectToMicrodata.convert(obj);
+
     // THE MAIN STEP. If this object already exists the promise will be <i>rejected</i> with an
     // error, so subsequent "then()" steps chained to this one below are not executed. We don't
     // check for existence of the object because we subscribe to the node.js philosophy of not
     // adding a useless I/O call when we get the exact same information when we try to write to
     // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
     // already exists we don't want to update the version map, but we simply do nothing.
-    const objFileWriteResult: FileCreationResult = await StorageRawFiles.storeUTF8Clob(
-        ObjectToMicrodata.convert(obj)
-    );
+    let objFileWriteResult: FileCreationResult;
+
+    try {
+        objFileWriteResult = await StorageRawFiles.storeUTF8Clob(objMicrodata);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // IMPORTANT: WE DELIBERATELY DON'T USE "await" on this promise object because we want all of
     // these to run in parallel with the version map update instead of having that operation
     // wait for the ReverseMap updates for no reasons (they are completely independent).
-    const reverseMapUpdaters: Promise<Array<ReverseMapUpdateResult>> = StorageReferencesHandler.referenceObjectsHandler(
+    const reverseMapUpdatersPromises: Promise<Array<ReverseMapUpdateResult>> = StorageReferencesHandler.referenceObjectsHandler(
         obj, objFileWriteResult
     );
 
@@ -137,17 +148,37 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // additional unnecessary I/O.
     // The returned status is APPENDED or EXISTS depending on values were added or not, NEW if
     // the map did not exist.
-    const versionMapStatus: VersionedObjectCreationStatus = await VersionMapUpdater.createMapOrAppendEntry(
-        objId,              // map file name
-        planHash,           // key
-        objFileWriteResult.objHash,  // value
-        // To ensure every object has at least one entry for its creation in the version map
-        // (otherwise we would not be able to find it using the ID object): Overwrite the
-        // version map policy and set to ALWAYS if the object is new
-        objFileWriteResult.status === CREATION_STATUS.NEW ?
-            VERSION_UPDATES.ALWAYS :
-            versionMapUpdatePolicy
-    );
+    let versionMapStatus: VersionedObjectCreationStatus;
+
+    try {
+        versionMapStatus = await VersionMapUpdater.createMapOrAppendEntry(
+            objId,              // map file name
+            planHash,           // key
+            objFileWriteResult.objHash,  // value
+            // To ensure every object has at least one entry for its creation in the version map
+            // (otherwise we would not be able to find it using the ID object): Overwrite the
+            // version map policy and set to ALWAYS if the object is new
+            objFileWriteResult.status === CREATION_STATUS.NEW ?
+                VERSION_UPDATES.ALWAYS :
+                versionMapUpdatePolicy
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    // Now that the version map update is through we can pause to collect the results of the
+    // reverse map updates
+    let reverseMapUpdaters: Array<ReverseMapUpdateResult>;
+
+    try {
+        reverseMapUpdaters = await reverseMapUpdatersPromises;
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     let status: VersionedObjectCreationStatus;
 
@@ -174,7 +205,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         idHash: objId,
         objHash: objFileWriteResult.objHash,
         status,
-        reverseMapUpdates: await reverseMapUpdaters,
+        reverseMapUpdates: reverseMapUpdaters,
         versionMapUpdate: versionMapStatus
     };
 };

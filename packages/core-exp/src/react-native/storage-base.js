@@ -92,16 +92,12 @@ module.exports.init = function (directory: string = '/storage/emulated/0/ONE/'):
 /**
  * Interface to react-native-fetch-blob's method fs.readFile()
  * @param {string} filename
- * @param {string} caller Debug string
  * @returns {Promise.<(string|Buffer)>} Resolves with a string if an encoding is given, or a
  * Buffer object if not. The promise is rejected if the file does not exist.
  */
-module.exports.readUTF8TextFile = async function (
-    filename: string,
-    caller: string
-): Promise<string> {
+module.exports.readUTF8TextFile = async function (filename: string): Promise<string> {
     if (filename === undefined) {
-        throw new TypeError('No file name given (caller: ' + caller + ')');
+        throw new TypeError('No file name given');
     }
 
     let value: ?string = null;
@@ -110,16 +106,14 @@ module.exports.readUTF8TextFile = async function (
         value = await RNFetchBlob.fs.readFile(STORAGE_DIR + filename, 'utf8');
     } catch (err) {
         if (err.code === 'ReadFile Error') {
-            throw new SBC.FileNotFoundError(
-                'File not found: ' + filename + ' (caller: ' + caller + ')', filename
-            );
+            throw new SBC.FileNotFoundError('File not found: ' + filename, filename);
         } else {
             throw err;
         }
     }
 
     if (value === null) {
-        throw new SBC.FileNotFoundError('File not found (caller: ' + caller + ')', filename);
+        throw new SBC.FileNotFoundError('File not found', filename);
     } else {
         return value;
     }
@@ -236,7 +230,7 @@ module.exports.getNCharacters = async function (
     position?: number = 0,
     length?: number = 100
 ): Promise<string> {
-    const value: string = await readUTF8TextFile(filename, module.id + ':getNCharacters');
+    const value: string = await readUTF8TextFile(filename);
 
     return value.substr(position, length);
 };

@@ -22,15 +22,8 @@ module.exports.init = function (...optionalArgs: any): Promise<void> {
 /**
  * Promisified version of node.js method fs.readFile()
  * @param {string} filename
- * @param {string} caller Debug string: Errors in asynchronous methods don't have stacktrace
- * information showing the function that called them. For some errors like "File not found" that
- * are not as rare as others we improve "debuggability" by sending the caller to the function to
- * include in error messages.
  */
-module.exports.readUTF8TextFile = function (
-    filename: string,
-    caller: string
-): Promise<string> {
+module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
     return Promise.reject(new Error('dummy'));
 };
 
