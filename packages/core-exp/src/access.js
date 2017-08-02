@@ -29,32 +29,39 @@ const setAccessForOneObject = async function (
     WriteStorage: WriteStorageApiObj,
     accessRequest: SetAccessParam
 ): Promise<VersionedObjectCreationResult<AccessObj>> {
-    // One Grant object per Person
-    const grantObjectResults: Array<UnversionedObjectCreationResult<GrantObj>> =
-        await Promise.all(
-            accessRequest.personOrGroup.map(
-                ({id}: IdReferenceObj): Promise<UnversionedObjectCreationResult<GrantObj>> =>
-                    WriteStorage.storeUnversionedObject({
-                        type: 'Grant',
-                        accessIsGrantedTo: {
-                            type: 'Reference',
-                            id: id
-                        }
-                    })
-            )
-        );
+    try {
+        // One Grant object per Person
+        const grantObjectResults: Array<UnversionedObjectCreationResult<GrantObj>> =
+            await Promise.all(
+                accessRequest.personOrGroup.map(
+                    ({id}: IdReferenceObj): Promise<UnversionedObjectCreationResult<GrantObj>> =>
+                        WriteStorage.storeUnversionedObject({
+                            type: 'Grant',
+                            accessIsGrantedTo: {
+                                type: 'Reference',
+                                id: id
+                            }
+                        })
+                )
+            );
 
-    return WriteStorage.storeVersionedObject({
-        type: 'Access',
-        // 'object' is the ID property of 'Access' objects, i.e. "grant" varies between versions
-        object: accessRequest.object,  // unversioned, versioned or ID reference
-        grant: grantObjectResults.map(
-            (grantObjResult: UnversionedObjectCreationResult<GrantObj>): UnversionedReferenceObj => ({
-                type: 'Reference',
-                hash: grantObjResult.objHash
-            })
-        )
-    });
+        // The silly-looking "await" enables the try/catch for this promise
+        return await WriteStorage.storeVersionedObject({
+            type: 'Access',
+            // 'object' is the ID property of 'Access' objects, i.e. "grant" varies between versions
+            object: accessRequest.object,  // unversioned, versioned or ID reference
+            grant: grantObjectResults.map(
+                (grantObjResult: UnversionedObjectCreationResult<GrantObj>): UnversionedReferenceObj => ({
+                    type: 'Reference',
+                    hash: grantObjResult.objHash
+                })
+            )
+        });
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**
@@ -114,13 +121,21 @@ const setAccessForOneObject = async function (
  * object. Note: The results of the Grant objects are not included since a) they are secondary,
  * b) they are indirectly included through the references in the Access objects.
  */
-module.exports.createObjects = function (
+module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
     accessRequests: Array<SetAccessParam>
 ): Promise<Array<VersionedObjectCreationResult<AccessObj>>> {
-    return Promise.all(
-        accessRequests.map(
-            (accessRequest: SetAccessParam) => setAccessForOneObject(WriteStorage, accessRequest)
-        )
-    );
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await Promise.all(
+            accessRequests.map(
+                (accessRequest: SetAccessParam) =>
+                    setAccessForOneObject(WriteStorage, accessRequest)
+            )
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };

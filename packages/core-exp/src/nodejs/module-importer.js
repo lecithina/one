@@ -15,29 +15,13 @@ import type {VersionedObjectCreationResult} from '../storage';
 const path = require('path');
 const fs = require('fs');
 
-// $FlowFixMe Flow 0.49.1 does not know about this method
+// $FlowFixMe Flow 0.51.1 does not know about this method
 const promisify = require('util').promisify;
 
 const readFile = promisify(fs.readFile);
+const readDir = promisify(fs.readdir);
 
 const StoragePlan = require('../storage-plan.js');
-
-/**
- * @param {string} directoryWithPath
- * @returns {Promise.<string[]>} Returns an array of the names of the files in the directory
- * excluding '.' and '..'.
- */
-const readDir = function (directoryWithPath: string): Promise<string[]> {
-    return new Promise((resolve, reject): void => {
-        fs.readdir(path.join(directoryWithPath), (err, files: string[]): void => {
-            if (err === null) {
-                resolve(files);
-            } else {
-                reject(err);
-            }
-        });
-    });
-};
 
 /**
  * Look at the JS files in the given directory, or under ../modules/ of none is given, and
@@ -51,26 +35,34 @@ const readDir = function (directoryWithPath: string): Promise<string[]> {
 module.exports.importJsModulesFromFs = async function (
     directory: string = 'modules'
 ): Promise<Array<VersionedObjectCreationResult<ModuleObj>>> {
-    const files: string[] = await readDir(directory);
+    try {
+        const files = await readDir(directory);
 
-    return Promise.all(
-        files
-        .filter((filename: string): boolean => filename.endsWith('.js'))
-        .map(
-            async (filename: string): Promise<VersionedObjectCreationResult<ModuleObj>> => {
-                const code: string = await readFile(path.join(directory, filename), 'utf8');
+        // The silly-looking "await" enables the try/catch for "Promise.all()"
+        return await Promise.all(
+            files
+            .filter((filename: string): boolean => filename.endsWith('.js'))
+            .map(
+                async (filename: string): Promise<VersionedObjectCreationResult<ModuleObj>> => {
+                    const code = await readFile(path.join(directory, filename), 'utf8');
 
-                return StoragePlan.createSingleObject(
-                    {
-                        module: 'lib/module-importer'
-                    },
-                    {
-                        moduleName: filename,
-                        version: '1.0',
-                        code
-                    }
-                );
-            }
-        )
-    );
+                    // The silly-looking "await" enables the try/catch for "createSingleObject"
+                    return StoragePlan.createSingleObject(
+                        {
+                            module: 'lib/module-importer'
+                        },
+                        {
+                            moduleName: filename,
+                            version: '1.0',
+                            code
+                        }
+                    );
+                }
+            )
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };

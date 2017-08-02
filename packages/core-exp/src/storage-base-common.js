@@ -94,7 +94,15 @@ const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
 module.exports.getFileType = async function (
     hash: SHA256Hash
 ): Promise<OneObjectTypeNames | 'BINARY'> {
-    const firstChars: string = await StorageBase.getNCharacters(hash);
+    let firstChars: string;
+
+    try {
+        firstChars = await StorageBase.getNCharacters(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (firstChars.startsWith(MICRODATA_START)) {
         return ObjectRecipes.ensureValidType(

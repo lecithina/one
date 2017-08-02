@@ -178,15 +178,13 @@ const createResponseHandler = (
         const pendingStream: ?[string, WriteStream] = streams.get(responseId);
 
         if (pendingStream) {
-            // TODO async: we need to wait
+            // TODO async: we need to wait (also check the hash)
             pendingStream[1].end();
-            // then (possibly check the hash):
             streams.delete(responseId);
         }
 
-        // TODO get the hash
         return resolve({
-            objHash: '',
+            objHash: '',  // TODO
             status: 'new'
         });
     }

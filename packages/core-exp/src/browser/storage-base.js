@@ -278,7 +278,15 @@ module.exports.getNCharacters = async function (
     position?: number = 0,
     length?: number = 100
 ): Promise<string> {
-    const value: string = await readUTF8TextFile(filename);
+    let value: string;
+
+    try {
+        value = await readUTF8TextFile(filename);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     return value.substr(position, length);
 };

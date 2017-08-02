@@ -132,23 +132,29 @@ const rollbackVersionedObject = async function (
     // contents in the map. If there is a FileNotFoundError remove the hash from the map. We end
     // up with both hash and contents of those ReverseMaps that exist for the object that we
     // want to rollback (remove).
-    await Promise.all(
-        potentialReverseMapHashes.map(
-            async (hash: SHA256Hash) => {
-                try {
-                    reverseMaps.set(
-                        hash,
-                        await ReverseMapQuery.allEntries(hash)
-                    );
-                } catch (err) {
-                    // Ignore non-existent ReverseMaps
-                    if (err.name !== 'FileNotFoundError') {
-                        throw err;
+    try {
+        await Promise.all(
+            potentialReverseMapHashes.map(
+                async (hash: SHA256Hash) => {
+                    try {
+                        reverseMaps.set(
+                            hash,
+                            await ReverseMapQuery.allEntries(hash)
+                        );
+                    } catch (err) {
+                        // Ignore non-existent ReverseMaps
+                        if (err.name !== 'FileNotFoundError') {
+                            throw err;
+                        }
                     }
                 }
-            }
-        )
-    );
+            )
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // Iterate over "writeResult.reverseMapUpdates" and remove all entries made for this object
     // in the ReverseMaps belonging to objects referenced by this object.
@@ -191,13 +197,19 @@ module.exports.rollback = async function (
     // because there is nothing we can do anyway - this already _is_ an error handling method.
     // If something goes wrong there we get an exception and that is just as it should be.
 
-    // At the very least remove the Plan file...
-    await StorageBaseDeleteFile.deleteFile(planHash);
+    try {
+        // At the very least remove the Plan file...
+        await StorageBaseDeleteFile.deleteFile(planHash);
 
-    // ...and the corresponding PlanEnd file if it exists (aborted Plans don't have one).
-    await StorageBaseDeleteFile.deleteFile(
-        StoragePlan.calculatePlanEndHash(planHash)
-    );
+        // ...and the corresponding PlanEnd file if it exists (aborted Plans don't have one).
+        await StorageBaseDeleteFile.deleteFile(
+            StoragePlan.calculatePlanEndHash(planHash)
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // Versioned objects can be rolled back easily because through their ReverseMaps we know if
     // they are referenced from somewhere else. THE OBJECTS MAY POINT TO EACH OTHER! The objects
@@ -222,19 +234,25 @@ module.exports.rollback = async function (
         );
     });
 
-    await Promise.all(
-        Array.from(versionedObjectsRollbackJobsMap.values())
-    );
+    try {
+        await Promise.all(
+            Array.from(versionedObjectsRollbackJobsMap.values())
+        );
 
-    // We cannot easily rollback objects for which we have no "reference count", i.e. the
-    // number of (remaining) objects - versioned or unversioned ONE objects - containing the
-    // hash of this object as a pointer. We leave this to a "garbage collection" activity that
-    // scans the entire storage to determine unused objects.
+        // We cannot easily rollback objects for which we have no "reference count", i.e. the
+        // number of (remaining) objects - versioned or unversioned ONE objects - containing the
+        // hash of this object as a pointer. We leave this to a "garbage collection" activity that
+        // scans the entire storage to determine unused objects.
 
-    // Recursion
-    await Promise.all(
-        writersResults.subPlans.map(rollbackFinishedPlan)
-    );
+        // Recursion
+        await Promise.all(
+            writersResults.subPlans.map(rollbackFinishedPlan)
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // Leftovers: unversioned objects, CLOBs, BLOBs. Removing them requires a full scan of the
     // storage to see if they are being linked to from somewhere else.
@@ -288,9 +306,17 @@ const rollback = module.exports.rollback;
  * If it does not the promise is rejected with the error.
  */
 module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Promise<void> {
-    const planEndObj: PlanEndObj = await StorageUnversionedObjects.getObjectAsObjectWithType(
-        StoragePlan.calculatePlanEndHash(planHash), 'PlanEnd'
-    );
+    let planEndObj: PlanEndObj;
+
+    try {
+        planEndObj = await StorageUnversionedObjects.getObjectAsObjectWithType(
+            StoragePlan.calculatePlanEndHash(planHash), 'PlanEnd'
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // This call can now use exactly the same API as the one for aborted Plans from the function
     // that runs Plans in storage-plan.

@@ -161,9 +161,17 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
     // Those lower level extracted objects are written in a deeper recursion level in the
     // 2nd step written here below, because the first Promise.all resolves with an empty
     // array if no deeper recursion level is found.
-    const microdataArray: string[] = await Promise.all(
-        sections.map((section: MicrodataExploderSection) => section.exploded)
-    );
+    let microdataArray: string[];
+
+    try {
+        microdataArray = await Promise.all(
+            sections.map((section: MicrodataExploderSection) => section.exploded)
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     const microdataAsObjects = microdataArray.map(MicrodataToObject.convert);
 

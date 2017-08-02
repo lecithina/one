@@ -130,9 +130,17 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
     // Load the 1:n ReverseMap object with key/value pairs where the keys are hashes of instances
     // of the Person identified by the ID hash. The respective values point to all Grant objects
     // referencing that (concrete) person.
-    const personToGrantMap: Map<SHA256Hash, SHA256Hash[]> = await ReverseMapQuery.allEntries(
-        personGrantReverseMapHash
-    );
+    let personToGrantMap: Map<SHA256Hash, SHA256Hash[]>;
+
+    try {
+        personToGrantMap = await ReverseMapQuery.allEntries(
+            personGrantReverseMapHash
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     const grantHashesForPerson: Set<SHA256Hash> = new Set(
         Array.from(personToGrantMap.values())
@@ -162,80 +170,87 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
 module.exports.findAccessibleObjHashes = async function (
     personIdHash: SHA256Hash
 ): Promise<SHA256Hash[]> {
-    // There is one unversioned Grant object for a given concrete Person object and type of
-    // grant (limitations).
-    const grantHashes: Set<SHA256Hash> = await findGrantObjHashes(personIdHash);
+    try {
+        // There is one unversioned Grant object for a given concrete Person object and type of
+        // grant (limitations).
+        const grantHashes: Set<SHA256Hash> = await findGrantObjHashes(personIdHash);
 
-    // For each Grant object:
-    // - Find the hash (filename) for the Grant => Access ReverseMap
-    // - Load the Grant => Access reverse 1:n map created and updated whenever the Grant object
-    //   is referenced by an Access object.
-    const accessHashesReferecingGrants: Array<Array<SHA256Hash>> =
-        await Promise.all(
-            Array.from(grantHashes).map(
-                (grantHash: SHA256Hash): Promise<Array<SHA256Hash>> =>
-                    ReverseMapQuery.allValues(
-                        ReverseMapUpdater.calculateReverseMapHash(grantHash, 'Access')
-                    )
+        // For each Grant object:
+        // - Find the hash (filename) for the Grant => Access ReverseMap
+        // - Load the Grant => Access reverse 1:n map created and updated whenever the Grant object
+        //   is referenced by an Access object.
+        const accessHashesReferecingGrants: Array<Array<SHA256Hash>> =
+            await Promise.all(
+                Array.from(grantHashes).map(
+                    (grantHash: SHA256Hash): Promise<Array<SHA256Hash>> =>
+                        ReverseMapQuery.allValues(
+                            ReverseMapUpdater.calculateReverseMapHash(grantHash, 'Access')
+                        )
+                )
+            );
+
+        // Create a (flat) list of all Access objects from the access-(reverse-)maps from the Grant
+        // objects.
+        const accessObjs: AccessObj[] = await Promise.all(
+            accessHashesReferecingGrants
+            // Flatten: SHA256Hash[][] => SHA256Hash[]
+            .reduce((prev, curr): SHA256Hash[] => prev.concat(curr))
+            .map(
+                (hash: SHA256Hash): Promise<AccessObj> =>
+                    StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'Access')
             )
         );
 
-    // Create a (flat) list of all Access objects from the access-(reverse-)maps from the Grant
-    // objects.
-    const accessObjs: AccessObj[] = await Promise.all(
-        accessHashesReferecingGrants
-        // Flatten: SHA256Hash[][] => SHA256Hash[]
-        .reduce((prev, curr): SHA256Hash[] => prev.concat(curr))
+        // For each Access object
+        // - Find the ID-hash
+        // - Get the latest version of the Access object
+        const latestAccessObjs: Array<VersionedObjectResult<AccessObj>> = await Promise.all(
+            accessObjs.map(
+                (obj: AccessObj): Promise<VersionedObjectResult<AccessObj>> =>
+                    StorageVersionedObjects.getObjectByIdObj(obj)
+            )
+        );
+
+        return latestAccessObjs
+        // It is not enough that we found an Access object, because since those are versioned a
+        // newer version could have removed access by removing the reference to the Grant. We need
+        // to test if any of the Grant objects of the Person are referenced by the latest Access
+        // object version. We test each (latest) Access object against the list of all Grant object
+        // hashes.
+        .filter(
+            ({obj}: {obj: AccessObj}): boolean => {
+                if (Array.isArray(obj.grant)) {
+                    // Is any of the Grant hashes for the given person listed in the Grant
+                    // references of the latest Access object for the given object? If yes, access
+                    // is granted.
+                    return obj.grant.some(
+                        (grantReference: UnversionedReferenceObj): boolean =>
+                            grantHashes.has(grantReference.hash)
+                    );
+                } else {
+                    // There are no references to Grant objects.
+                    return false;
+                }
+            }
+        )
+        // Return only the hash of the object that the Access object is for.
+        // THESE ARE ALL SHA-256 HASHES THE GIVEN PERSON HAS ACCESS TO *RIGHT NOW*.
         .map(
-            (hash: SHA256Hash): Promise<AccessObj> =>
-                StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'Access')
-        )
-    );
-
-    // For each Access object
-    // - Find the ID-hash
-    // - Get the latest version of the Access object
-    const latestAccessObjs: Array<VersionedObjectResult<AccessObj>> = await Promise.all(
-        accessObjs.map(
-            (obj: AccessObj): Promise<VersionedObjectResult<AccessObj>> =>
-                StorageVersionedObjects.getObjectByIdObj(obj)
-        )
-    );
-
-    return latestAccessObjs
-    // It is not enough that we found an Access object, because since those are versioned a
-    // newer version could have removed access by removing the reference to the Grant. We need
-    // to test if any of the Grant objects of the Person are referenced by the latest Access
-    // object version. We test each (latest) Access object against the list of all Grant object
-    // hashes.
-    .filter(
-        ({obj}: {obj: AccessObj}): boolean => {
-            if (Array.isArray(obj.grant)) {
-                // Is any of the Grant hashes for the given person listed in the Grant references
-                // of the latest Access object for the given object? If yes, access is granted.
-                return obj.grant.some(
-                    (grantReference: UnversionedReferenceObj): boolean =>
-                        grantHashes.has(grantReference.hash)
-                );
-            } else {
-                // There are no references to Grant objects.
-                return false;
+            ({obj}: {obj: AccessObj}): SHA256Hash => {
+                // Flow forces us to be verbose and specific, in pure Javascript this could be a
+                // single line: obj.object.hash || obj.object.id
+                if (obj.object.hash === undefined) {
+                    return obj.object.id;
+                } else {
+                    return obj.object.hash;
+                }
             }
-        }
-    )
-    // Return only the hash of the object that the Access object is for.
-    // THESE ARE ALL SHA-256 HASHES THE GIVEN PERSON HAS ACCESS TO *RIGHT NOW*.
-    .map(
-        ({obj}: {obj: AccessObj}): SHA256Hash => {
-            // Flow forces us to be verbose and specific, in pure Javascript this could be a
-            // single line: obj.object.hash || obj.object.id
-            if (obj.object.hash === undefined) {
-                return obj.object.id;
-            } else {
-                return obj.object.hash;
-            }
-        }
-    );
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**
@@ -257,11 +272,13 @@ module.exports.hasAccess = async function (
 ): Promise<boolean> {
     // There is exactly one Grant object for a Person object. An Access object has to include a
     // reference to that Grant object to grant access.
-    const grantHashes: Set<SHA256Hash> = await findGrantObjHashes(personIdHash);
+    let grantHashes: Set<SHA256Hash>;
 
     let accessObjResult: VersionedObjectResult<AccessObj>;
 
     try {
+        grantHashes = await findGrantObjHashes(personIdHash);
+
         accessObjResult = await StorageVersionedObjects.getObjectByIdObj({
             type: 'Access',
             object: {
@@ -274,6 +291,8 @@ module.exports.hasAccess = async function (
         if (err.name === 'FileNotFoundError') {
             return false;
         } else {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
             throw err;
         }
     }
@@ -356,7 +375,15 @@ module.exports.hasPathAccess = async function (
 ): Promise<boolean> {
     // Access rights for the last element in path[] are derived from the first element - so that
     // is the only one that we need to check for rights based on Access and Grant objects.
-    const hasRootElementAccess: boolean = await hasAccess(personIdHash, path[0], objIdHash);
+    let hasRootElementAccess: boolean;
+
+    try {
+        hasRootElementAccess = await hasAccess(personIdHash, path[0], objIdHash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (!hasRootElementAccess) {
         // We can stop right here since access rights derive from the root element
@@ -376,28 +403,36 @@ module.exports.hasPathAccess = async function (
     // OPTIMISTIC CHECKS: We expect the vast majority of requests, or even all of them, to
     // return true. Therefore we optimistically check all path elements at once (which has an
     // I/O cost, but in the "true" result case we need to check them all anyway).
-    const pathElementExistence: boolean[] = await Promise.all(
-        path.map(
-            (hash: SHA256Hash, index: number): Promise<boolean> | boolean => {
-                if (index < path.length - 1) {
-                    // n-1 checks: Does the object identified by the current hash contain a
-                    // link to the next hash in the list? Note: The asynchronous step is
-                    // deliberately not in the hashes-checking function so that it can be both
-                    // recursive and synchronous without having to deal with the I/O step at
-                    // the beginning.
-                    return StorageUnversionedObjects
-                    .getObjectAsObject(hash)
-                    .then((obj: OneObjectTypes): boolean =>
-                        isHashLinkedByObject(obj, path[index + 1])
-                    );
-                } else {
-                    // We only have n-1 checks. By making the n-th item "true" it does not
-                    // influence the final result which sums up all results with logical AND.
-                    return true;
+    let pathElementExistence: boolean[];
+
+    try {
+        pathElementExistence = await Promise.all(
+            path.map(
+                (hash: SHA256Hash, index: number): Promise<boolean> | boolean => {
+                    if (index < path.length - 1) {
+                        // n-1 checks: Does the object identified by the current hash contain a
+                        // link to the next hash in the list? Note: The asynchronous step is
+                        // deliberately not in the hashes-checking function so that it can be both
+                        // recursive and synchronous without having to deal with the I/O step at
+                        // the beginning.
+                        return StorageUnversionedObjects
+                        .getObjectAsObject(hash)
+                        .then((obj: OneObjectTypes): boolean =>
+                            isHashLinkedByObject(obj, path[index + 1])
+                        );
+                    } else {
+                        // We only have n-1 checks. By making the n-th item "true" it does not
+                        // influence the final result which sums up all results with logical AND.
+                        return true;
+                    }
                 }
-            }
-        )
-    );
+            )
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // True if every single link in the path to the root element at index [0] exists
     return pathElementExistence.every((linkExists: boolean): boolean => linkExists);

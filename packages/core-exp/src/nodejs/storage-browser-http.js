@@ -63,7 +63,15 @@ const errorFn = function (error: Error): {status: number, body: string} {
 };
 
 const listObjectsFn = async function (): Promise<{status: number, body: string}> {
-    const allHashes: SHA256Hash[] = await StorageBase.listAllHashes();
+    let allHashes: SHA256Hash[];
+
+    try {
+        allHashes = await StorageBase.listAllHashes();
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     return {
         status: STATUS_CODES.OK,

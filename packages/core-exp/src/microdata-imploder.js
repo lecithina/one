@@ -98,21 +98,22 @@ const implodeMicrodata = async function (microdata: string): Promise<string> {
     // Retrieve the ONE microdata objects for all hashes in parallel. The result is an array of
     // all microdata objects in the same order as the hashes (this is guaranteed).
     let microdataArray: string[];
+    let microdataArrayImploded: string[];
 
     try {
         microdataArray = await Promise.all(
             hashes.map((hash: SHA256Hash): Promise<string> => StorageBase.readUTF8TextFile(hash))
+        );
+
+        // Recursion
+        microdataArrayImploded = await Promise.all(
+            microdataArray.map(implodeMicrodata)
         );
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
-
-    // Recursion
-    const microdataArrayImploded: string[] = await Promise.all(
-        microdataArray.map(implodeMicrodata)
-    );
 
     let implodedMicrodata: string = microdata;
 

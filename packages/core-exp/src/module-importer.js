@@ -150,7 +150,15 @@ module.exports.createObjects = async function (
     // Note: We only use the hash. The status - "new" or "exists" - is of no consequence,
     // because if the file already exists we cannot conclude that the exact same ONE module
     // also exists....
-    const clobResult: FileCreationResult = await WriteStorage.storeUTF8Clob(code);
+    let clobResult: FileCreationResult;
+
+    try {
+        clobResult = await WriteStorage.storeUTF8Clob(code);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // ...Still, if the exact same code already exists, log it, for now.
     if (clobResult.status === StorageBaseCommon.CREATION_STATUS.EXISTS) {

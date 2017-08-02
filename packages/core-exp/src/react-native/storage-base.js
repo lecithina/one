@@ -106,8 +106,13 @@ module.exports.readUTF8TextFile = async function (filename: string): Promise<str
         value = await RNFetchBlob.fs.readFile(STORAGE_DIR + filename, 'utf8');
     } catch (err) {
         if (err.code === 'ReadFile Error') {
-            throw new SBC.FileNotFoundError('File not found: ' + filename, filename);
+            const newError = new SBC.FileNotFoundError('File not found: ' + filename, filename);
+            // A method to get a full stack trace from async. function calls
+            newError.stack = err.stack + newError.stack;
+            throw newError;
         } else {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
             throw err;
         }
     }
@@ -151,7 +156,15 @@ module.exports.writeUTF8TextFile = async function (
 
     // TODO serialize write operation to file - there could be another one in between try and catch!
 
-    const exists: boolean = await RNFetchBlob.fs.exists(filename);
+    let exists: boolean;
+
+    try {
+        exists = await RNFetchBlob.fs.exists(filename);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (exists && !options.force) {
         // "force=true" is set for files like system maps that are stored under one and the same
@@ -163,18 +176,23 @@ module.exports.writeUTF8TextFile = async function (
 
     try {
         await RNFetchBlob.fs.createFile(STORAGE_DIR + filename, contents, 'utf8');
-        return SBC.CREATION_STATUS.NEW;
     } catch (err) {
         if (String(err).includes('create file error')) {
             try {
                 await RNFetchBlob.fs.writeFile(STORAGE_DIR + filename, contents, 'utf8');
-                return SBC.CREATION_STATUS.NEW;
             } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
                 throw err;
             }
+        } else {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
         }
-        throw err;
     }
+
+    return SBC.CREATION_STATUS.NEW;
 };
 
 /**
@@ -200,7 +218,15 @@ module.exports.appendUTF8TextFile = async function (
         throw new TypeError('No contents given');
     }
 
-    const exists: boolean = await RNFetchBlob.fs.exists(STORAGE_DIR + filename);
+    let exists: boolean;
+
+    try {
+        exists = await RNFetchBlob.fs.exists(STORAGE_DIR + filename);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (!exists) {
         throw new SBC.FileNotFoundError(
@@ -208,10 +234,16 @@ module.exports.appendUTF8TextFile = async function (
         );
     }
 
-    // Returns nr. of Bytes written
-    await RNFetchBlob.fs.appendFile(
-        STORAGE_DIR + filename, contents, 'utf8'
-    );
+    try {
+        // Returns nr. of Bytes written
+        await RNFetchBlob.fs.appendFile(
+            STORAGE_DIR + filename, contents, 'utf8'
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     return SBC.CREATION_STATUS.NEW;
 };
@@ -230,7 +262,15 @@ module.exports.getNCharacters = async function (
     position?: number = 0,
     length?: number = 100
 ): Promise<string> {
-    const value: string = await readUTF8TextFile(filename);
+    let value: string;
+
+    try {
+        value = await readUTF8TextFile(filename);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     return value.substr(position, length);
 };
@@ -239,17 +279,31 @@ module.exports.getNCharacters = async function (
  * @param {string} filename With full path
  * @returns {Promise.<boolean>}
  */
-module.exports.exists = function (filename: string): Promise<boolean> {
+module.exports.exists = async function (filename: string): Promise<boolean> {
     if (filename === undefined) {
         throw new TypeError('No file name given');
     }
 
-    return RNFetchBlob.fs.exists(STORAGE_DIR + filename);
+    try {
+        // The silly-looking "await" enables the try/catch for "RNFetchBlob.fs.exists()"
+        return await RNFetchBlob.fs.exists(STORAGE_DIR + filename);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**
  * @returns {Promise.<string[]>}
  */
-module.exports.listAllHashes = function (): Promise<string[]> {
-    return RNFetchBlob.fs.ls(STORAGE_DIR);
+module.exports.listAllHashes = async function (): Promise<string[]> {
+    try {
+        // The silly-looking "await" enables the try/catch for "RNFetchBlob.fs.ls()"
+        return await RNFetchBlob.fs.ls(STORAGE_DIR);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };

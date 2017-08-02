@@ -82,14 +82,22 @@ const writeReverseIndex = async function (
     // TO: The freshly created object that we just wrote.
 
     // EXISTS or APPENDED if the ReverseMap exists, NEW if it has to be created
-    const writerResult: VersionedObjectCreationStatus = await ReverseMapUpdater.createMapOrAppendEntry(
-        // Opposite of what we write: Here the more general ID hash is preferred
-        // $FlowFixMe It is okay that "hash" and/or "id" may not exist
-        refObj.id ? refObj.id : refObj.hash,
-        fromType,  // the reference is "from" an object of this type...
-        refHash,   // to this object
-        objHash    // from this object
-    );
+    let writerResult: VersionedObjectCreationStatus;
+
+    try {
+        writerResult = await ReverseMapUpdater.createMapOrAppendEntry(
+            // Opposite of what we write: Here the more general ID hash is preferred
+            // $FlowFixMe It is okay that "hash" and/or "id" may not exist
+            refObj.id ? refObj.id : refObj.hash,
+            fromType,  // the reference is "from" an object of this type...
+            refHash,   // to this object
+            objHash    // from this object
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     return [refHash, writerResult];
 };

@@ -91,6 +91,8 @@ module.exports.createObjects = async function (
             MessageBus.send('alert', `Could not connect to ${chumObj.host[myInstanceIndex]}`);
             clientList = [];
         } else {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
             throw err;
         }
     }

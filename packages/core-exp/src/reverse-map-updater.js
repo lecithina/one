@@ -181,10 +181,16 @@ const appendEntry = async function (
     // We can ignore the result of the write operation: The status returned will always be
     // "NEW" and the hash is fixed. Store with the original hash as name: Map object file
     // names are derived from a fixed object and not from their changing microdata.
-    if (StorageBase.appendUTF8TextFile === undefined) {
-        await StorageRawFiles.storeUTF8Clob(mapContents + ';' + newEntry, mapHash);
-    } else {
-        await StorageBase.appendUTF8TextFile(';' + newEntry, mapHash);
+    try {
+        if (StorageBase.appendUTF8TextFile === undefined) {
+            await StorageRawFiles.storeUTF8Clob(mapContents + ';' + newEntry, mapHash);
+        } else {
+            await StorageBase.appendUTF8TextFile(';' + newEntry, mapHash);
+        }
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
     // Intermediate step before returning the result: If the map we just updated is being
@@ -287,7 +293,14 @@ const serializedRemoveEntry = async function (
     );
 
     if (mapContents.length !== newMapContents.length) {
-        await StorageRawFiles.storeUTF8Clob(newMapContents);
+        try {
+            await StorageRawFiles.storeUTF8Clob(newMapContents);
+        } catch (err) {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
         return true;
     }
 

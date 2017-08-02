@@ -138,9 +138,19 @@ module.exports.init = async function (
 
     STORAGE_DIR = directory;
 
-    const directoryExists: boolean = await exists('');
+    let directoryExists: boolean;
+
+    try {
+        directoryExists = await exists('');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (!directoryExists && createDirectoryIfMissing) {
+        // No try/catch for these two async. functions because it should be clear who called those
+        // functions even without a full stacktrace
         await mkDir(directory, {force: true});
         return cleanTempFiles();
     }

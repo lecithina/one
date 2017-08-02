@@ -260,17 +260,27 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
         case 'lib': {
             // "await" because on SOME platforms this is asynchronous, and it works with
             // synchronous results too
-            const moduleExports = await SystemModuleLoader.load(
-                // The leading './' is needed to prevent single words like "identity", which on
-                // node.js at least would not find './identity.js'.
-                './' +
-                // 'system' for platform-dependent modules, or 'nodejs', 'browser', 'react-native'
-                (path[1] ? path[1] + '/' : '') +
-                // Platforms like the browser, which may have to download a module via HTTP, may
-                // not find the module without the ".js" ending
-                (moduleName.endsWith('.js') ? moduleName : moduleName + '.js')
-            );
+            let moduleExports;
+
+            try {
+                moduleExports = await SystemModuleLoader.load(
+                    // The leading './' is needed to prevent single words like "identity", which on
+                    // node.js at least would not find './identity.js'.
+                    './' +
+                    // 'system' for platform-dependent modules, or 'nodejs', 'browser', 'react-native'
+                    (path[1] ? path[1] + '/' : '') +
+                    // Platforms like the browser, which may have to download a module via HTTP, may
+                    // not find the module without the ".js" ending
+                    (moduleName.endsWith('.js') ? moduleName : moduleName + '.js')
+                );
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+
             loadedModulesExports.set(nameWithoutJsEnding, moduleExports);
+
             break;
         }
 
@@ -278,19 +288,34 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
         case '@module': {
             // c) ONE application modules stored as ONE objects. Here we use the full name.
 
-            const moduleObj: VersionedObjectResult<ModuleObj> = await StorageVersionedObjects
-            .getObjectByIdObj({
-                type: 'Module',
-                name: nameWithoutJsEnding
-            });
+            let moduleObj: VersionedObjectResult<ModuleObj>;
+
+            try {
+                moduleObj = await StorageVersionedObjects.getObjectByIdObj({
+                    type: 'Module',
+                    name: nameWithoutJsEnding
+                });
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
 
             // Before running the module to set its exports we need to make sure all its
             // dependencies are loaded, and we also need to collect the exact versions
             // (crypto-hashes) of the dependencies.
             // Recursion: All dependencies on other modules are listed in the Module object.
-            const dependencies: LoadModuleResult[] = await Promise.all(
-                (moduleObj.obj.requires || []).map(doTheWork)
-            );
+            let dependencies: LoadModuleResult[];
+
+            try {
+                dependencies = await Promise.all(
+                    (moduleObj.obj.requires || []).map(doTheWork)
+                );
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
 
             // Collect names and/or hashes of modules the current module depends on. Merge the
             // results, they are all requirements and we just need all the hashes in a single
@@ -340,8 +365,14 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                 throw new Error(`"code" is undefined in Module ${moduleObj.objHash}`);
             }
 
-            // The cache for exports "loadedModulesExports" is set there
-            await loadScript(moduleObj.obj.code, nameWithoutJsEnding);
+            try {
+                // The cache for exports "loadedModulesExports" is set there
+                await loadScript(moduleObj.obj.code, nameWithoutJsEnding);
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
 
             MessageBus.send('log', 'Loaded module ' + JSON.stringify(result));
             break;
@@ -351,7 +382,16 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
         default: {
             // "await" because on SOME platforms this is asynchronous, and it works with
             // synchronous results too
-            const moduleExports = await SystemModuleLoader.load(moduleName);
+            let moduleExports;
+
+            try {
+                moduleExports = await SystemModuleLoader.load(moduleName);
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+
             loadedModulesExports.set(nameWithoutJsEnding, moduleExports);
         }
 

@@ -71,23 +71,29 @@ module.exports.init = async function (
         name: options.instanceName
     };
 
-    await StorageBase.init(options.directory, options.createDirectoryIfMissing);
+    let objects: Array<OneObjectTypes>;
 
-    // NOTE: If those objects already exist nothing will be written.
+    try {
+        await StorageBase.init(options.directory, options.createDirectoryIfMissing);
 
-    const [, instanceObjResult] = await StoragePlan
-    .createManyObjects(
-        {
-            module: 'lib/identity',
-            versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
-        },
-        ownerObj,
-        instanceObj
-    );
+        // NOTE: If those objects already exist nothing will be written.
+        objects = await StoragePlan.createManyObjects(
+            {
+                module: 'lib/identity',
+                versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
+            },
+            ownerObj,
+            instanceObj
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // TODO load object recipes for this instance from storage
 
     MessageBus.send('storage-ready');
 
-    return instanceObjResult.obj;
+    return objects[1].obj;
 };

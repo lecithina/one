@@ -307,8 +307,15 @@ module.exports.allKeys = async function <K> (hash: SHA256Hash): Promise<Array<K>
  * @returns {Promise.<Array.<*>>} Returns an array of values
  */
 module.exports.allValues = async function <V> (hash: SHA256Hash): Promise<Array<V>> {
-    const obj: KeyValueMapObj<string, string> =
-        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    let obj: KeyValueMapObj<string, string>;
+
+    try {
+        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (obj.valuesAreArrays) {
         throw new TypeError(`Map ${hash} is a 1:N map, use allArrayValues()`);
@@ -328,8 +335,15 @@ module.exports.allValues = async function <V> (hash: SHA256Hash): Promise<Array<
  * @returns {Promise.<Array.<Array<*>>>} Returns an array of values, and each value is an array
  */
 module.exports.allArrayValues = async function <V> (hash: SHA256Hash): Promise<Array<V>> {
-    const obj: KeyValueMapObj<string, string> =
-        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    let obj: KeyValueMapObj<string, string>;
+
+    try {
+        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (!obj.valuesAreArrays) {
         throw new TypeError(`Map ${hash} is a 1:1 map, use allValues()`);
@@ -353,8 +367,15 @@ module.exports.allArrayValues = async function <V> (hash: SHA256Hash): Promise<A
  * @returns {Promise.<Array.<Array>>} Returns an array of [key,value] pairs
  */
 module.exports.allEntries = async function <K, V> (hash: SHA256Hash): Promise<Array<[K, V]>> {
-    const obj: KeyValueMapObj<string, any> =
-        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    let obj: KeyValueMapObj<string, any>;
+
+    try {
+        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (obj.valuesAreArrays) {
         throw new TypeError(`Map ${hash} is a 1:N map, use allArrayValues()`);
@@ -376,8 +397,15 @@ module.exports.allEntries = async function <K, V> (hash: SHA256Hash): Promise<Ar
  * @returns {Promise.<Array.<Array>>} Returns an array of [key,value] pairs
  */
 module.exports.allArrayEntries = async function <K, V> (hash: SHA256Hash): Promise<Array<[K, V]>> {
-    const obj: KeyValueMapObj<string, any> =
-        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    let obj: KeyValueMapObj<string, any>;
+
+    try {
+        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (!obj.valuesAreArrays) {
         throw new TypeError(`Map ${hash} is a 1:1 map, use allValues()`);

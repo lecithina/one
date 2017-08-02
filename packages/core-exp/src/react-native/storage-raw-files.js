@@ -93,11 +93,19 @@ module.exports.storeUTF8Clob = async function (
         CryptoHelpers.createCryptoHash(str) :
         hash;
 
-    const status: UnversionedObjectCreationStatus = await StorageBase.writeUTF8TextFile(
-        str,
-        objHash,
-        {force: hash !== undefined}
-    );
+    let status: UnversionedObjectCreationStatus;
+
+    try {
+        status = await StorageBase.writeUTF8TextFile(
+            str,
+            objHash,
+            {force: hash !== undefined}
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     return {
         objHash,
