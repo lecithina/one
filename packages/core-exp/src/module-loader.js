@@ -420,26 +420,20 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
  * non-ONE-object modules and hashes of the ONE Module objects that were loaded lead by the main
  * module itself, and its hash if it was a versioned ONE module.
  */
-module.exports.load = function (name: string): Promise<LoadModuleResult> {
+module.exports.load = async function (name: string): Promise<LoadModuleResult> {
     if (typeof name !== 'string') {
         throw new TypeError('Mandatory parameter "name" must be a string');
     }
 
-    return PromiseHelpers.serializeWithType(
-        'module-loader.load',
-        (): Promise<LoadModuleResult> => doTheWork(name)
-    )
-    .catch((err: Error) => {
-        // Add a clear debug message for clarity: While the rejected promise propagates it may
-        // propagate so far through different promises that at that higher-level code point an
-        // error message that says "file some-long-hash not found". That is why we improve the
-        // error message so that it will be clear that that hash stands for a module, and for
-        // which module.
-        err.message += ' (while attempting to load module ' + name + ')';
-
-        // A method to get a full stack trace from async. function calls (add each step)
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await PromiseHelpers.serializeWithType(
+            'module-loader.load',
+            (): Promise<LoadModuleResult> => doTheWork(name)
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
-
         throw err;
-    });
+    }
 };
