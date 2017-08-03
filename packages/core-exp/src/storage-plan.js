@@ -241,6 +241,9 @@ const getExistingPlanResult = async function (
 ): Promise<PlanResult> {
     let results: Array<UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<*>>;
 
+    const versionedResults: Array<VersionedCreationResultObj> = planEndObj.objectVersioned;
+    const unversionedResults: Array<UnversionedCreationResultObj> = planEndObj.objectUnversioned;
+
     try {
         results = await Promise.all(
             planEndObj.returns.map(
@@ -248,31 +251,29 @@ const getExistingPlanResult = async function (
                     // MULTIPLE RETURN POINTS
                     // The hashes in "returns" can be of versioned or of unversioned objects. Since
                     // we kept separate records for those types we may have to look in two places.
-                    // If the returned object is versioned the version map may need to be updated
-                    // (for objects "versioned in time" running a Plan, existing or not, may have
-                    // to put the object into the last - i.e. "current" - position).
 
                     // POSSIBILITY #1 - versioned object
 
-                    const versionedObjCreationResult: ?VersionedCreationResultObj = planEndObj.objectVersioned.find(
+                    const versionedResult: ?VersionedCreationResultObj = unversionedResults.find(
                         (r: VersionedCreationResultObj) => r.object.hash === hash
                     );
 
-                    if (versionedObjCreationResult) {
+                    if (versionedResult) {
+                        // The additional two parameters are used to update the version map
                         return createPreviousVersionedObjectCreationResult(
-                            versionedObjCreationResult, planEndObj, versionMapPolicy
+                            versionedResult, planEndObj, versionMapPolicy
                         );
                     }
 
                     // POSSIBILITY #2 - unversioned object
 
-                    const unversionedObjCreationResult: ?UnversionedCreationResultObj = planEndObj.objectUnversioned.find(
+                    const unversionedResult: ?UnversionedCreationResultObj = versionedResults.find(
                         (r: UnversionedCreationResultObj) => r.object.hash === hash
                     );
 
-                    if (unversionedObjCreationResult) {
+                    if (unversionedResult) {
                         return createPreviousUnversionedObjectCreationResult(
-                            unversionedObjCreationResult);
+                            unversionedResult);
                     }
 
                     // POSSIBILITY #3
