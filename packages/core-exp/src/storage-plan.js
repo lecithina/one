@@ -832,26 +832,24 @@ const createPlanResult = async function (
         compareTwoPlanEndResults(previousPlanEndObj, planEndObj);
     }
 
+    // PlanEnd objects are stored under a fixed hash depending only on the Plan hash
     const planEndHash: SHA256Hash = calculatePlanEndHash(planHash);
+
+    // Keep this synchronous call out of the try/catch for the asynchronous function calls
+    const planEndObjMicrodata: string = ObjectToMicrodata.convert(planEndObj);
 
     try {
         // Create the PlanEnd object to mark the end of the Plan (transaction). We already have the
         // object and we don't need the details of the result of storing it apart from if it
-        // succeeded or not, which we get for free because failure an error is thrown. Store the
-        // file under a fixed hash that only depends on the Plan hash but not the contents.
-        await StorageRawFiles.storeUTF8Clob(
-            ObjectToMicrodata.convert(planEndObj),
-            planEndHash
-        );
+        // succeeded or not, which we get for free because in case of failure an error is thrown.
+        // The PlanEnd object is stored under a fixed hash that only depends on the Plan hash but
+        // not the contents.
+        await StorageRawFiles.storeUTF8Clob(planEndObjMicrodata, planEndHash);
 
         // Since the PlanEnd object contains Reference objects we need to call the handler that
         // writes or updates the ReverseMaps for the target objects to point to the PlanEnd object,
         // something the regular object storing functions for both versioned and unversioned objects
         // does too but not the low-level storage function that we used above.
-        // NOTE: The storeUnversionedObject function does not have the option to store an object
-        // under a fixed hash but always stores the object under the hash of its contents. We don't
-        // want such an option in a function exposed as official API, this is a feature reserved for
-        // internal objects.
         await StorageReferencesHandler.referenceObjectsHandler(
             planEndObj,
             {
@@ -897,22 +895,18 @@ const createObjectsWithPlan = async function (
     // written into the PlanEnd object.
     const planStartTime: number = Date.now();
 
-    // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
-    // it does not hurt. The result of this first phase is the Plan object and it's hash.
     let moduleLoader: LoadModuleResult;
+    let storePlan: UnversionedObjectCreationResult<PlanObj>;
 
     try {
+        // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
+        // it does not hurt. The result of this first phase is the Plan object and it's hash.
         moduleLoader = await ModuleLoader.load(planOptions.module);
-    } catch (err) {
-        // A method to get a full stack trace from async. function calls
-        err.stack += (new Error()).stack;
-        throw err;
-    }
 
-    // If the Plan object already exists the "status" property of the creation result will be
-    // StorageUnversionedObjects.CREATION_STATUS.EXISTS, meaning the exact same Plan already ran.
-    const storePlan: UnversionedObjectCreationResult<PlanObj> =
-        await StorageUnversionedObjects.storeUnversionedObject({
+        // If the Plan object already exists the "status" property of the creation result will be
+        // StorageUnversionedObjects.CREATION_STATUS.EXISTS, meaning the exact same Plan already
+        // ran.
+        storePlan = await StorageUnversionedObjects.storeUnversionedObject({
             type: 'Plan',
             // The native JSON.stringify()" results for unordered types like Object depends
             // on insertion order, so the same object can result in different strings. It
@@ -956,6 +950,11 @@ const createObjectsWithPlan = async function (
             // npm package but also a ONE core library module.
             namedDependency: moduleLoader.namedDependencies
         });
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (storePlan.status === StorageBaseCommon.CREATION_STATUS.EXISTS) {
         // At this point the exact same Plan either
@@ -971,8 +970,7 @@ const createObjectsWithPlan = async function (
             // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
             // ran and is finished.
             planEndObj = await StorageUnversionedObjects.getObjectAsObjectWithType(
-                planEndHash,
-                'PlanEnd'
+                planEndHash, 'PlanEnd'
             );
         } catch (err) {
             if (err.name === 'FileNotFoundError') {
@@ -1000,26 +998,50 @@ const createObjectsWithPlan = async function (
                 'debug',
                 'Force-Run Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
             );
-            return createPlanResult(
-                planOptions, storePlan.objHash, planStartTime, args, planEndObj
-            );
+
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await createPlanResult(
+                    planOptions, storePlan.objHash, planStartTime, args, planEndObj
+                );
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         } else {
             MessageBus.send(
                 'debug',
                 'Get existing Plan from [' + planOptions.module + '] ' + sArgs.substr(0, 420)
             );
-            return getExistingPlanResult(planOptions, planEndObj);
+
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await getExistingPlanResult(planOptions, planEndObj);
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         }
     } else {
         MessageBus.send(
             'debug',
             'Run Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
         );
+
         // status is StorageUnversionedObjects.CREATION_STATUS.NEW - This particular Plan does not
         // exist yet and needs to be run.
-        return createPlanResult(
-            planOptions, storePlan.objHash, planStartTime, args
-        );
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            return await createPlanResult(
+                planOptions, storePlan.objHash, planStartTime, args
+            );
+        } catch (err) {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
+        }
     }
 };
 
@@ -1029,7 +1051,7 @@ const createObjectsWithPlan = async function (
  * @param {*} args Arguments for the createObjects() function of the module.
  * @returns {Promise.<PlanResult>} Resolves with the results of the Plan and the PlanEnd object
  */
-const callPlan = function (
+const callPlan = async function (
     planOptions: PlanOptions,
     args: Array<any>
 ): Promise<PlanResult> {
@@ -1093,7 +1115,14 @@ const callPlan = function (
     .catch(() => null)  // Ignore and convert to a success
     .then(() => runningPlans.delete(stringPlanId));
 
-    return planPromise;
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await planPromise;
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**
@@ -1149,7 +1178,15 @@ module.exports.createManyObjects = async function (
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<Array<any>> {
-    const planResult: PlanResult = await callPlan(planOptions, args);
+    let planResult: PlanResult;
+
+    try {
+        planResult = await callPlan(planOptions, args);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // Throw away the PlanEnd object which is there for internal uses.
     return planResult.results;
@@ -1189,7 +1226,15 @@ module.exports.createSingleObject = async function (
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<any> {
-    const planResult: PlanResult = await callPlan(planOptions, args);
+    let planResult: PlanResult;
+
+    try {
+        planResult = await callPlan(planOptions, args);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (planResult.results.length === 1) {
         // Throw away the PlanEnd object which is there for internal uses.
