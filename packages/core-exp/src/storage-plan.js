@@ -183,7 +183,7 @@ const createPreviousVersionedObjectCreationResult = async (
 
     try {
         // Returning previous Plan results should still update the version map - depending on
-        // the given policy (default is to always update it).
+        // the given version map policy (default is to always update it).
         versionMapUpdateResult = await VersionMapUpdater.createMapOrAppendEntry(
             previousResult.object.id,
             planEndObj.plan,
@@ -254,7 +254,7 @@ const getExistingPlanResult = async function (
 
                     // POSSIBILITY #1 - versioned object
 
-                    const versionedResult: ?VersionedCreationResultObj = unversionedResults.find(
+                    const versionedResult: ?VersionedCreationResultObj = versionedResults.find(
                         (r: VersionedCreationResultObj) => r.object.hash === hash
                     );
 
@@ -267,7 +267,7 @@ const getExistingPlanResult = async function (
 
                     // POSSIBILITY #2 - unversioned object
 
-                    const unversionedResult: ?UnversionedCreationResultObj = versionedResults.find(
+                    const unversionedResult: ?UnversionedCreationResultObj = unversionedResults.find(
                         (r: UnversionedCreationResultObj) => r.object.hash === hash
                     );
 
@@ -709,18 +709,17 @@ const createPlanResult = async function (
         throw new Error(`Module ${planOptions.module} has no createObjects() function`);
     }
 
-    const objectCreatingPromise: Promise<*> = moduleExports.createObjects(
-        writeStorageApi, ...args
-    );
-
     // THE MAIN WORK-FUNCTION - This is where the actual work of creating one or more ONE
-    // objects occurs. NOTE: The createObjects function may return a promise or a value, both
-    // are okay since "await" does not require the function to return a promise.
+    // objects occurs. NOTE: The createObjects function may return a promise or a value.
     // The function may create more objects (including versioned ones) than it returns! Example:
     // When creating Email objects you may also want to create missing Person objects, but only
     // the Email objects matter to the function that called the Email-objects creating Plan and
     // it would have to filter the results in an extra step.
     // Note: Duplicates are allowed, we only check that all returns are versioned ONE objects.
+    const objectCreatingPromise: Promise<*> = moduleExports.createObjects(
+        writeStorageApi, ...args
+    );
+
     let returnedObjResults: Array<UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<*>>;
 
     // This returns the promise if there is no timeout
@@ -802,7 +801,7 @@ const createPlanResult = async function (
         // unsorted, the ONE to-microdata converter will sort the resulting subset of microdata
         // <span> tags for the given property, which may differ from the order here in the
         // arrays (which we cannot rely on).
-        child: writerResults.subPlans.map(child => ({
+        child: writerResults.subPlans.map((child: SHA256Hash) => ({
             type: 'Reference',
             hash: child
         })),
