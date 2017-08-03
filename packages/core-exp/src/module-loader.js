@@ -184,25 +184,31 @@ const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string)
     const cached: ?Promise<void> = scriptLoaderCache.get(moduleIdHash);
 
     if (cached instanceof Promise) {
-        return cached;
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            return await cached;
+        } catch (err) {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
+        }
     }
-
 
     // This MUST remain one promise - the scriptLoaderCache needs to be set right away, not
     // after an asynchronous "await"!
     // It remains outside the try/catch because without an "await" this is fully synchronous. Only
     // the promise is created, we get errors happening in that step with stacktrace already
     // anyway. Errors happening _inside_ the created promise will be caught by the try/catch below.
-    const loader: Promise<void> = StorageBase
+    const loaderPromise: Promise<void> = StorageBase
     .readUTF8TextFile(moduleIdHash)
     .then((code: string) => compileModuleCode(code, moduleName));
 
-    scriptLoaderCache.set(moduleIdHash, loader);
+    scriptLoaderCache.set(moduleIdHash, loaderPromise);
 
     try {
         // The silly-looking "await" enables the try/catch for the loader promise. It is
         // important that we wait AFTER putting the loader promise into the cache.
-        return await loader;
+        return await loaderPromise;
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -237,7 +243,14 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
     const cached: ?LoadModuleResult = loadedModulesHashes.get(nameWithoutJsEnding);
 
     if (cached instanceof Promise) {
-        return cached;
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            return await cached;
+        } catch (err) {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
+        }
     }
 
     // "name" and "hash" (if available): the current module, the two lists collect all the
@@ -289,25 +302,18 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
             // c) ONE application modules stored as ONE objects. Here we use the full name.
 
             let moduleObj: VersionedObjectResult<ModuleObj>;
+            let dependencies: LoadModuleResult[];
 
             try {
                 moduleObj = await StorageVersionedObjects.getObjectByIdObj({
                     type: 'Module',
                     name: nameWithoutJsEnding
                 });
-            } catch (err) {
-                // A method to get a full stack trace from async. function calls
-                err.stack += (new Error()).stack;
-                throw err;
-            }
 
-            // Before running the module to set its exports we need to make sure all its
-            // dependencies are loaded, and we also need to collect the exact versions
-            // (crypto-hashes) of the dependencies.
-            // Recursion: All dependencies on other modules are listed in the Module object.
-            let dependencies: LoadModuleResult[];
-
-            try {
+                // Before running the module to set its exports we need to make sure all its
+                // dependencies are loaded, and we also need to collect the exact versions
+                // (crypto-hashes) of the dependencies.
+                // Recursion: All dependencies on other modules are listed in the Module object.
                 dependencies = await Promise.all(
                     (moduleObj.obj.requires || []).map(doTheWork)
                 );
@@ -375,6 +381,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
             }
 
             MessageBus.send('log', 'Loaded module ' + JSON.stringify(result));
+
             break;
         }
 
