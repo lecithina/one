@@ -51,16 +51,23 @@ const ObjectRecipes = require('./object-recipes.js');
  * @param {...OneObjectType} objects One or more ONE objects
  * @returns {Promise.<VersionedObjectCreationResult[]>}
  */
-module.exports.createObjects = function (
+module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
     ...objects: Array<OneVersionedObjectTypes>
 ): Promise<Array<UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<OneVersionedObjectTypes>>> {
-    return Promise.all(
-        objects.map(
-            (o: OneVersionedObjectTypes): Promise<UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<*>> =>
-                ObjectRecipes.isVersionedObjectType(o.type) ?
-                    WriteStorage.storeVersionedObject(o) :
-                    WriteStorage.storeUnversionedObject(o)
-        )
-    );
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await Promise.all(
+            objects.map(
+                (o: OneVersionedObjectTypes): Promise<UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<*>> =>
+                    ObjectRecipes.isVersionedObjectType(o.type) ?
+                        WriteStorage.storeVersionedObject(o) :
+                        WriteStorage.storeUnversionedObject(o)
+            )
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
