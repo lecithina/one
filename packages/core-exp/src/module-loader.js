@@ -387,11 +387,11 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
 
         // node.js and ./node_modules/ modules or whatever the respective platform can find
         default: {
-            // "await" because on SOME platforms this is asynchronous, and it works with
-            // synchronous results too
             let moduleExports;
 
             try {
+                // "await" because on SOME platforms this is asynchronous, and it works with
+                // synchronous results too
                 moduleExports = await SystemModuleLoader.load(moduleName);
             } catch (err) {
                 // A method to get a full stack trace from async. function calls
