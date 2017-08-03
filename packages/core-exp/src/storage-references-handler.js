@@ -120,16 +120,17 @@ const writeReverseIndex = async function (
  * @param {FileCreationResult} writeResult
  * @returns {Promise.<Array.<ReverseMapUpdateResult>>}
  */
-module.exports.referenceObjectsHandler = function (
+module.exports.referenceObjectsHandler = async function (
     obj: OneObjectTypes,
     writeResult: FileCreationResult
 ): Promise<Array<ReverseMapUpdateResult>> {
     if (writeResult.status === CREATION_STATUS.EXISTS) {
         // There is no need to run the index updater if the exact same object already exists.
-        return Promise.resolve([]);
+        return [];
     }
 
-    return Promise.all(
+    // We want the synchronous promise creation itself outside the try/catch
+    const reverseIndexWriterPromises: Promise<Array<ReverseMapUpdateResult>> = Promise.all(
         ObjectHelpers.findReferenceObjects(obj)
         // Constant: current object; Do for each "Reference" object: update the reverse index
         // belonging to the referenced object by adding an entry that points back to the
@@ -140,4 +141,13 @@ module.exports.referenceObjectsHandler = function (
             refObj
         ))
     );
+
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await reverseIndexWriterPromises;
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };

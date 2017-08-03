@@ -312,24 +312,26 @@ module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Pro
         planEndObj = await StorageUnversionedObjects.getObjectAsObjectWithType(
             StoragePlan.calculatePlanEndHash(planHash), 'PlanEnd'
         );
+
+        // This call can now use exactly the same API as the one for aborted Plans from the function
+        // that runs Plans in storage-plan.
+
+        // The silly-looking "await" enables the try/catch for this promise
+        return await rollback(
+            planHash,
+            {
+                versionedObjs: planEndObj.objectVersioned,
+                unversionedObjs: planEndObj.objectUnversioned || [],
+                clobs: planEndObj.clob || [],
+                blobs: planEndObj.blob || [],
+                subPlans: (planEndObj.child || []).map((child: UnversionedReferenceObj) => child.hash)
+            }
+        );
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
-
-    // This call can now use exactly the same API as the one for aborted Plans from the function
-    // that runs Plans in storage-plan.
-    return rollback(
-        planHash,
-        {
-            versionedObjs: planEndObj.objectVersioned,
-            unversionedObjs: planEndObj.objectUnversioned || [],
-            clobs: planEndObj.clob || [],
-            blobs: planEndObj.blob || [],
-            subPlans: (planEndObj.child || []).map((child: UnversionedReferenceObj) => child.hash)
-        }
-    );
 };
 
 const rollbackFinishedPlan = module.exports.rollbackFinishedPlan;

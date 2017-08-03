@@ -153,7 +153,7 @@ exports.implode = async function (hash: SHA256Hash): Promise<string> {
     try {
         microdata = await StorageBase.readUTF8TextFile(hash);
 
-        // The silly-looking "await" enables the try/catch for "implodeMicrodata()"
+        // The silly-looking "await" enables the try/catch for the promise
         return await implodeMicrodata(microdata);
     } catch (err) {
         // A method to get a full stack trace from async. function calls

@@ -125,6 +125,7 @@ const appendEntry = async function (
             if (mapData.endsWith(objectHash)) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
+
             break;
 
         case VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN:
@@ -134,6 +135,7 @@ const appendEntry = async function (
             if (mapData.includes(newEntry)) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
+
             break;
 
         case VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN:
@@ -141,6 +143,7 @@ const appendEntry = async function (
             if (mapData.includes(planHash) && mapData.endsWith(objectHash)) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
+
             break;
 
     }
@@ -194,9 +197,11 @@ module.exports.createMapOrAppendEntry = function (
         // then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
         'Storage.write ' + mapHash,
-        (): Promise<VersionedObjectCreationStatus> =>
-            appendEntry(mapHash, planHash, objectHash, versionMapUpdatePolicy)
-            .catch(async (err: Error) => {
+        async (): Promise<VersionedObjectCreationStatus> => {
+            try {
+                // The silly-looking "await" enables the try/catch for the promise
+                return await appendEntry(mapHash, planHash, objectHash, versionMapUpdatePolicy);
+            } catch (err) {
                 if (err.name === 'FileNotFoundError') {
                     try {
                         // Create new version map, returns a status of CREATION_STATUS.NEW
@@ -217,7 +222,8 @@ module.exports.createMapOrAppendEntry = function (
                     err.stack += (new Error()).stack;
                     throw err;
                 }
-            })
+            }
+        }
     );
 };
 
@@ -302,6 +308,15 @@ module.exports.removeEntry = function (
         // then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
         'Storage.write ' + mapHash,
-        (): Promise<boolean> => serializedRemoveEntry(mapHash, planHash, objectHash)
+        async (): Promise<boolean> => {
+            try {
+                // The silly-looking "await" enables the try/catch for the promise
+                return await serializedRemoveEntry(mapHash, planHash, objectHash);
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        }
     );
 };

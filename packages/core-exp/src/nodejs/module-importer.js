@@ -46,7 +46,7 @@ module.exports.importJsModulesFromFs = async function (
                 async (filename: string): Promise<VersionedObjectCreationResult<ModuleObj>> => {
                     const code = await readFile(path.join(directory, filename), 'utf8');
 
-                    // The silly-looking "await" enables the try/catch for "createSingleObject"
+                    // Async. error stacktrace creation is handled by the outer function
                     return StoragePlan.createSingleObject(
                         {
                             module: 'lib/module-importer'

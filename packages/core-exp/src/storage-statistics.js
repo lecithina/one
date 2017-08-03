@@ -38,27 +38,27 @@ const StoragePlan = require('./storage-plan.js');
  */
 module.exports.storageObjectsOverview = async function (): Promise<StorageObjectsOverview> {
     let allHashes: SHA256Hash[];
-    let types: Array<OneObjectTypeNames | 'BINARY' | Error>;
 
     try {
         allHashes = await StorageBase.listAllHashes();
-
-        // "settleParallel" because there may be unknown types for which we don't know the recipes,
-        // which is okay because we only care about Plan/PlanEnd objects but they cause a rejected
-        // promise.
-        types = await PromiseHelpers.settleParallel(
-            // We assume it's okay to start a huge amount of I/O requests in parallel, that the
-            // OS is going to make sense of it. If it's not okay just wrap getFileType in
-            // PromiseHelpers.serializeWithType(
-            //   'getFileType', () => StorageBaseCommon.getFileType(hash)
-            // )
-            allHashes.map((hash: SHA256Hash) => StorageBaseCommon.getFileType(hash))
-        );
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
+
+    // "settleParallel" because there may be unknown types for which we don't know the recipes,
+    // which is okay because we only care about Plan/PlanEnd objects but they cause a rejected
+    // promise.
+    // NO try/catch BECAUSE settleParallel() NEVER REJECTS
+    const types: Array<OneObjectTypeNames | 'BINARY' | Error> = await PromiseHelpers.settleParallel(
+        // We assume it's okay to start a huge amount of I/O requests in parallel, that the
+        // OS is going to make sense of it. If it's not okay just wrap getFileType in
+        // PromiseHelpers.serializeWithType(
+        //   'getFileType', () => StorageBaseCommon.getFileType(hash)
+        // )
+        allHashes.map((hash: SHA256Hash) => StorageBaseCommon.getFileType(hash))
+    );
 
     const typeCounts: {[OneObjectTypeNames]: number} = types.reduce(
         (counts: Object, detectedType: OneObjectTypeNames | 'BINARY' | Error) => {
@@ -95,26 +95,19 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
 
     // Find all PlanEnd objects for the Plans. "settleParallel" is a MUST since missing PlanEnd
     // objects (causing rejected promises) is exactly what we are looking for.
-    let planEndObjects: Array<PlanEndObj | Error>;
-
-    try {
-        planEndObjects = await PromiseHelpers.settleParallel(
-            planHashes.map(
-                (planHash: SHA256Hash) =>
-                    // Not using StorageBase.exists(planHash) to additionally check the validity of
-                    // the PlanEnd objects by reading and sending them through the parser and also
-                    // checking the type string
-                    StorageUnversionedObjects.getObjectAsObjectWithType(
-                        StoragePlan.calculatePlanEndHash(planHash),
-                        'PlanEnd'
-                    )
-            )
-        );
-    } catch (err) {
-        // A method to get a full stack trace from async. function calls
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // NO try/catch BECAUSE settleParallel() NEVER REJECTS
+    const planEndObjects: Array<PlanEndObj | Error> = await PromiseHelpers.settleParallel(
+        planHashes.map(
+            (planHash: SHA256Hash) =>
+                // Not using StorageBase.exists(planHash) to additionally check the validity of
+                // the PlanEnd objects by reading and sending them through the parser and also
+                // checking the type string
+                StorageUnversionedObjects.getObjectAsObjectWithType(
+                    StoragePlan.calculatePlanEndHash(planHash),
+                    'PlanEnd'
+                )
+        )
+    );
 
     // Find all Plan hashes for which there is no PlanEnd object
     const nrUnfinishedPlans: SHA256Hash[] = planEndObjects.reduce(

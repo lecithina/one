@@ -237,13 +237,14 @@ module.exports.createMapOrAppendEntry = function (
     return PromiseHelpers.serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createMapOrAppendEntry() calls one might load the file, then the other, then
-        // one writes the new file, then the other. We can also limit serialization to
-        // operations on one and the same map file.
+        // there were two createMapOrAppendEntry() calls one might load the file, then the
+        // other, then one writes the new file, then the other. We can also limit serialization
+        // to operations on one and the same map file.
         'Storage.write ' + mapHash,
-        (): Promise<VersionedObjectCreationStatus> =>
-            appendEntry(mapHash, fromHash, toHash)
-            .catch(async (err: Error) => {
+        async (): Promise<VersionedObjectCreationStatus> => {
+            try {
+                return await appendEntry(mapHash, fromHash, toHash);
+            } catch (err) {
                 if (err.name === 'FileNotFoundError') {
                     // Create new version map, returns a status of CREATION_STATUS.NEW
                     try {
@@ -258,11 +259,12 @@ module.exports.createMapOrAppendEntry = function (
                         throw err;
                     }
                 } else {
-                    // A method to get a full stack trace from async. function calls (add each step)
+                    // A method to get a full stack trace from async. function calls
                     err.stack += (new Error()).stack;
                     throw err;
                 }
-            })
+            }
+        }
     );
 };
 
@@ -342,10 +344,19 @@ module.exports.removeEntryTo = function (
     return PromiseHelpers.serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createMapOrAppendEntry() calls one might load the file, then the other, then
-        // one writes the new file, then the other. We can also limit serialization to
+        // there were two createMapOrAppendEntry() calls one might load the file, then the other,
+        // then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
         'Storage.write ' + mapHash,
-        (): Promise<boolean> => serializedRemoveEntry(mapHash, toHash)
+        async (): Promise<boolean> => {
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await serializedRemoveEntry(mapHash, toHash);
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        }
     );
 };

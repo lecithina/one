@@ -294,7 +294,7 @@ module.exports.exists = async function (filename: string): Promise<boolean> {
     }
 
     try {
-        // The silly-looking "await" enables the try/catch for "RNFetchBlob.fs.exists()"
+        // The silly-looking "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.exists(STORAGE_DIR + filename);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
@@ -308,7 +308,7 @@ module.exports.exists = async function (filename: string): Promise<boolean> {
  */
 module.exports.listAllHashes = async function (): Promise<string[]> {
     try {
-        // The silly-looking "await" enables the try/catch for "RNFetchBlob.fs.ls()"
+        // The silly-looking "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR);
     } catch (err) {
         // A method to get a full stack trace from async. function calls

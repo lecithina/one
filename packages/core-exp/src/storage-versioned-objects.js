@@ -134,9 +134,10 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // IMPORTANT: WE DELIBERATELY DON'T USE "await" on this promise object because we want all of
     // these to run in parallel with the version map update instead of having that operation
     // wait for the ReverseMap updates for no reasons (they are completely independent).
-    const reverseMapUpdatersPromises: Promise<Array<ReverseMapUpdateResult>> = StorageReferencesHandler.referenceObjectsHandler(
-        obj, objFileWriteResult
-    );
+    const reverseMapUpdatersPromises: Promise<Array<ReverseMapUpdateResult>> =
+        StorageReferencesHandler.referenceObjectsHandler(
+            obj, objFileWriteResult
+        );
 
     // Attempt to update the version map. If this succeeds we know the map and therefore
     // previous version(s) of the object exist.
@@ -150,6 +151,8 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // the map did not exist.
     let versionMapStatus: VersionedObjectCreationStatus;
 
+    let reverseMapUpdaters: Array<ReverseMapUpdateResult>;
+
     try {
         versionMapStatus = await VersionMapUpdater.createMapOrAppendEntry(
             objId,              // map file name
@@ -162,17 +165,9 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
                 VERSION_UPDATES.ALWAYS :
                 versionMapUpdatePolicy
         );
-    } catch (err) {
-        // A method to get a full stack trace from async. function calls
-        err.stack += (new Error()).stack;
-        throw err;
-    }
 
-    // Now that the version map update is through we can pause to collect the results of the
-    // reverse map updates
-    let reverseMapUpdaters: Array<ReverseMapUpdateResult>;
-
-    try {
+        // Now that the version map update is through we can pause to collect the results of the
+        // reverse map updates that ran in parallel
         reverseMapUpdaters = await reverseMapUpdatersPromises;
     } catch (err) {
         // A method to get a full stack trace from async. function calls
@@ -275,29 +270,27 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
  * @param {number} [index] An optional number to select a specific version of an object
  * @returns {Promise.<VersionedObjectResult>} If no object is found a rejected promise is returned.
  */
-module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
+module.exports.getObjectByIdHash = function <T: OneVersionedObjectTypes> (
     objId: SHA256Hash,
     type: $PropertyType<T, 'type'>,
     index?: number
 ): Promise<VersionedObjectResult<T>> {
-    try {
-        // There is exactly one storage module for the app so using a static string for the
-        // serialization ID works fine - we want ALL requests of the app to this function to be
-        // serialized.
-        // The silly-looking "await" enables the try/catch for "PromiseHelpers.serializeWithType()"
-        return await PromiseHelpers.serializeWithType(
-            // If a promise rejects that won't prevent others in the sequence to execute - that's
-            // what the 2nd parameter "true" is for. The "type" string is the same for the write and
-            // for read function for versioned objects, so that they also don't interrupt one another!
-            'Storage.versioned-objects',
-            (): Promise<VersionedObjectResult<T>> =>
-                serializedFindVersionedObjByIdHash(objId, type, index)
-        );
-    } catch (err) {
-        // A method to get a full stack trace from async. function calls
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // There is exactly one storage module for the app so using a static string for the
+    // serialization ID works fine - we want ALL requests of the app to this function to be
+    // serialized.
+    return PromiseHelpers.serializeWithType(
+        'Storage.versioned-objects',
+        async (): Promise<VersionedObjectResult<T>> => {
+            // The silly-looking "await" enables the try/catch for the promise
+            try {
+                return await serializedFindVersionedObjByIdHash(objId, type, index);
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        }
+    );
 };
 
 const getObjectByIdHash = module.exports.getObjectByIdHash;
@@ -316,40 +309,15 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
     obj: T,
     index?: number
 ): Promise<VersionedObjectResult<T>> {
+    const hash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+
     try {
-        // "calculateIdHashOfObj" can throw errors, for consistency we need to make sure when it
-        // happens it does so within a promise, or the calling code would need two different
-        // exception handling schemes.
-        // The silly-looking "await" enables the try/catch for "PromiseHelpers.serializeWithType()"
-        return await getObjectByIdHash(
-            ObjectHelpers.calculateIdHashOfObj(obj),
-            obj.type,
-            index
-        );
+        // The silly-looking "await" enables the try/catch for the promise
+        return await getObjectByIdHash(hash, obj.type, index);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
-    }
-};
-
-/**
- * The Flow type checker only accepts "===" and switch/case as valid type checks for disjoint
- * union types. This type check ensures that a given object is a "versioned object". Is is in
- * object-recipes.js because if new versioned types are added this function has to be updated too.
- * This function is used in
- * {@link module:storage-plan~getExistingPlanResult|storage-plan~getExistingPlanResult}.
- * @private
- * @param {OneObjectTypes} obj A ONE object in Javascript object representation
- * @returns {OneVersionedObjectTypes} Returns the object if it is a versioned ONE object,
- * otherwise a TypeError is thrown
- * @throws {TypeError} An error is thrown if the given object is not a versioned ONE object
- */
-const ensureVersionedObj = function (obj: OneObjectTypes): OneVersionedObjectTypes {
-    if (ObjectRecipes.isVersionedObjectType(obj.type)) {
-        return ((obj: any): OneVersionedObjectTypes);
-    } else {
-        throw new TypeError(`Obj. of type ${obj.type} is not a versioned object`);
     }
 };
 
@@ -369,15 +337,21 @@ const ensureVersionedObj = function (obj: OneObjectTypes): OneVersionedObjectTyp
 module.exports.getVersionedObjectByHash = async function (
     hash: SHA256Hash
 ): Promise<OneVersionedObjectTypes> {
+    let obj: OneObjectTypes;
+
     try {
-        // The silly-looking "await" enables the try/catch for this promise
-        return await StorageUnversionedObjects
-        .getObjectAsObject(hash)
-        .then(ensureVersionedObj);
+        obj = await StorageUnversionedObjects.getObjectAsObject(hash);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
+    }
+
+    if (ObjectRecipes.isVersionedObjectType(obj.type)) {
+        // Force a Flow type cast: We KNOW now for sure that this is a versioned ONE object
+        return ((obj: any): OneVersionedObjectTypes);
+    } else {
+        throw new TypeError(`Obj. of type ${obj.type} is not a versioned object`);
     }
 };
 
@@ -396,23 +370,22 @@ module.exports.getVersionedObjectByHash = async function (
  * hashes of the Plans that created the respective object. The position in the array (numeric
  * index 0, 1,...) can be used to retrieve a specific version.
  */
-module.exports.listVersionsByIdHash = async function (idHash: SHA256Hash): Promise<ListVersionsResult[]> {
-    try {
-        // There is exactly one storage module for the app so using a static string for the
-        // serialization ID works fine - we want ALL requests of the app to this function to be
-        // serialized.
-        // The silly-looking "await" enables the try/catch for this promise
-        return await PromiseHelpers.serializeWithType(
-            // The "type" string is the same for the write and for read function for versioned
-            // objects, so that they also don't interrupt one another.
-            'Storage.versioned-objects',
-            (): Promise<ListVersionsResult[]> => SystemMapQuery.allEntries(idHash)
-        );
-    } catch (err) {
-        // A method to get a full stack trace from async. function calls
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+module.exports.listVersionsByIdHash = function (idHash: SHA256Hash): Promise<ListVersionsResult[]> {
+    return PromiseHelpers.serializeWithType(
+        // The "type" string is the same for the write and for read function for versioned
+        // objects, so that they also don't interrupt one another.
+        'Storage.versioned-objects',
+        async (): Promise<ListVersionsResult[]> => {
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await SystemMapQuery.allEntries(idHash);
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        }
+    );
 };
 
 const listVersionsByIdHash = module.exports.listVersionsByIdHash;
@@ -431,11 +404,11 @@ const listVersionsByIdHash = module.exports.listVersionsByIdHash;
 module.exports.listVersionsByIdObj = async function (
     obj: OneVersionedObjectTypes
 ): Promise<ListVersionsResult[]> {
+    const hash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+
     try {
         // The silly-looking "await" enables the try/catch for this promise
-        return await listVersionsByIdHash(
-            ObjectHelpers.calculateIdHashOfObj(obj)
-        );
+        return await listVersionsByIdHash(hash);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
