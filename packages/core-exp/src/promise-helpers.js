@@ -274,13 +274,17 @@ module.exports.settleParallel = function <T> (promises: Promise<T>[]): Promise<A
         // Resolving promises remain unchanged, rejecting promises are turned into ones resolving
         // with the rejection value - which should be an object that is an instance of "Error".
         promises.map(
-            p => p.catch((err: Error) => {
-                // A method to get a full stack trace from async. function calls. This will show
-                // that the respective function creating the error was run through "settleParallel".
-                err.stack += (new Error()).stack;
-                return err;
+            async p => {
+                try {
+                    return await p;
+                } catch (err) {
+                    // A method to get a full stack trace from async. function calls. This will
+                    // show that the respective function creating the error was run through
+                    // "settleParallel".
+                    err.stack += (new Error()).stack;
+                    return err;
+                }
             })
-        )
     );
 };
 
@@ -293,7 +297,7 @@ module.exports.settleParallel = function <T> (promises: Promise<T>[]): Promise<A
  * @param {number} [delayMultiplier = 2] The delay is multiplied by this number at each attempt
  * @returns {Promise.<*>} Resolves with whatever the given function fn returns
  */
-module.exports.retry = function <T> (
+module.exports.retry = async function <T> (
     fn: (...args: any) => Promise<T>,
     {
         delay = 600,
@@ -308,34 +312,35 @@ module.exports.retry = function <T> (
         throw new TypeError(`Parameter must be a function but is ${typeof fn}`);
     }
 
-    return new Promise((resolve, reject): void => {
-        const retryFn = (delay: number, retries: number): void => {
-            fn()
-            .then(resolve)
-            .catch((err: Error): void => {
-                if (retries > 0) {
-                    MessageBus.send(
-                        'debug',
-                        `Retries left: ${retries}: ${
-                            err ?
-                                JSON.stringify(err, Reflect.ownKeys(err), 4) :
-                                String(err)
-                            }`
-                    );
-                    setTimeout(
-                        (): void => {
-                            retryFn(delay * delayMultiplier, retries - 1);
-                        },
-                        delay
-                    );
-                } else {
-                    // A method to get a full stack trace from async. function calls (add each step)
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                }
-            });
-        };
+    const retryFn = async (delay: number, retries: number): Promise<T> => {
+        try {
+            return await fn();
+        } catch (err) {
+            if (retries > 0) {
+                MessageBus.send(
+                    'debug',
+                    `Retries left: ${retries}: ${
+                        err ?
+                            JSON.stringify(err, Reflect.ownKeys(err), 4) :
+                            String(err)
+                        }`
+                );
 
-        retryFn(delay, retries);
-    });
+                await wait(delay * delayMultiplier);
+
+                return retryFn(delay * delayMultiplier, retries - 1);
+            } else {
+                // Async. stack trace info is added in the outer "retry" function
+                throw err;
+            }
+        }
+    };
+
+    try {
+        return await retryFn(delay, retries);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls (add each step)
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
