@@ -124,6 +124,10 @@ module.exports.calculatePlanEndHash = function (planHash: SHA256Hash): SHA256Has
 const calculatePlanEndHash = module.exports.calculatePlanEndHash;
 
 /**
+ * From the previous results of a Plan stored in the PlanEnd object this function recreates the
+ * original {@link UnversionedObjectCreationResult} object originally returned by the Plan
+ * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
+ * object creation results.
  * @private
  * @param {UnversionedCreationResultObj} previousResult The previous result with a reference to
  * the object instead of the object itself
@@ -154,6 +158,14 @@ const createPreviousUnversionedObjectCreationResult = async (
 };
 
 /**
+ * From the previous results of a Plan stored in the PlanEnd object this function recreates the
+ * original {@link VersionedObjectCreationResult} object originally returned by the Plan
+ * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
+ * object creation results.
+ * This function does that for versioned objects. Since versioned objects have a version map and
+ * since running a previous Plan should probably have consequences for "versions in time",
+ * usually to make the respective object the most current version, here we also update the
+ * {@link VersionMapObj|VersionMap}.
  * @private
  * @param {VersionedCreationResultObj} previousResult The previous result with a reference to
  * the object instead of the object itself
