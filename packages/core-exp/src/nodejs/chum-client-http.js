@@ -9,10 +9,10 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash, LinkObj} from '../object-recipes';
+import type {LinkObj, SHA256Hash} from '../object-recipes';
 import type {
-    UnversionedObjectCreationResult,
     FileCreationResult,
+    UnversionedObjectCreationResult,
     VersionedObjectCreationResult,
     WriteStorageApiObj
 } from '../storage';
@@ -379,30 +379,25 @@ module.exports.runChumClient = async function (
         // We also check that we were told the correct hash. We don't use the hash that we could
         // get back from the storeObjFn(obj) function because if the hash doesn't match we don't
         // want to write the object in the first place!
-        const checkObject: Promise<OneObjectTypes> =
-            getObject.then((microdata: string) => {
-                // This operation throws an Error (object) if it cannot completely parse the
-                // microdata to the last character, which leads to a rejected promise - so we don't
-                // need to add any additional "if"-checks.
-                const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
+        const checkObject: Promise<OneObjectTypes> = getObject.then((microdata: string) => {
+            // This operation throws an Error (object) if it cannot completely parse the
+            // microdata to the last character, which leads to a rejected promise - so we don't
+            // need to add any additional "if"-checks.
+            const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
 
-                const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
+            const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
 
-                if (mustBeVersioned && !ObjectRecipes.isVersionedObjectType(obj.type)) {
-                    return Promise.reject(
-                        new Error(`Expected referenced object to be versioned: ${microdata}`)
-                    );
-                }
+            if (mustBeVersioned && !ObjectRecipes.isVersionedObjectType(obj.type)) {
+                throw new Error(`Expected referenced object to be versioned: ${microdata}`);
+            }
 
-                if (calculatedHash !== objHash) {
-                    return Promise.reject(
-                        new Error(`Hash mismatch, as told: ${objHash}, actual: ${calculatedHash}`)
-                    );
-                }
+            if (calculatedHash !== objHash) {
+                throw new Error(`Hash mismatch, as told: ${objHash}, actual: ${calculatedHash}`);
+            }
 
-                // Checks passed: Microdata correct, hash correct.
-                return obj;
-            });
+            // Checks passed: Microdata correct, hash correct.
+            return obj;
+        });
 
         // IMPORTANT: Before saving the object we retrieve and store any objects and/or
         // files it links to - recursively. This ensures that objects that all files an object
@@ -496,9 +491,7 @@ module.exports.runChumClient = async function (
                 return blobHash;
             } else {
                 MessageBus.send('error', `BLOB ${blobResult.objHash}`);
-                return Promise.reject(
-                    new Error(`Hash mismatch, as told: ${blobHash}, actual: ${blobResult.objHash}`)
-                );
+                throw new Error(`Hash mismatch, as told: ${blobHash}, actual: ${blobResult.objHash}`);
             }
         });
 

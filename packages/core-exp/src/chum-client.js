@@ -9,10 +9,10 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash, LinkObj} from './object-recipes';
+import type {LinkObj, SHA256Hash} from './object-recipes';
 import type {
-    UnversionedObjectCreationResult,
     FileCreationResult,
+    UnversionedObjectCreationResult,
     VersionedObjectCreationResult,
     WriteStorageApiObj
 } from './storage';
@@ -20,13 +20,13 @@ import type {LinkedObjectsTreeObj, LinkedObjectsTypes} from './object-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = require('./message-bus.js').create('chum-client'),
-      StorageBase = require('./system/storage-base.js'),
-      StorageBaseCommon = require('./storage-base-common.js'),
-      MicrodataToObject = require('./microdata-to-object.js'),
-      CryptoHelpers = require('./system/crypto-helpers.js'),
-      PromiseHelpers = require('./promise-helpers.js'),
-      ObjectRecipes = require('./object-recipes.js'),
-      ObjectHelpers = require('./object-helpers.js');
+    StorageBase = require('./system/storage-base.js'),
+    StorageBaseCommon = require('./storage-base-common.js'),
+    MicrodataToObject = require('./microdata-to-object.js'),
+    CryptoHelpers = require('./system/crypto-helpers.js'),
+    PromiseHelpers = require('./promise-helpers.js'),
+    ObjectRecipes = require('./object-recipes.js'),
+    ObjectHelpers = require('./object-helpers.js');
 
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
@@ -325,30 +325,25 @@ module.exports.runChumClient = async function (
         // We also check that we were told the correct hash. We don't use the hash that we could
         // get back from the storeObjFn(obj) function because if the hash doesn't match we don't
         // want to write the object in the first place!
-        const checkObject: Promise<OneObjectTypes> =
-            getObject.then((microdata: string) => {
-                // This operation throws an Error (object) if it cannot completely parse the
-                // microdata to the last character, which leads to a rejected promise - so we don't
-                // need to add any additional "if"-checks.
-                const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
+        const checkObject: Promise<OneObjectTypes> = getObject.then((microdata: string) => {
+            // This operation throws an Error (object) if it cannot completely parse the
+            // microdata to the last character, which leads to a rejected promise - so we don't
+            // need to add any additional "if"-checks.
+            const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
 
-                const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
+            const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
 
-                if (mustBeVersioned && !ObjectRecipes.isVersionedObjectType(obj.type)) {
-                    return Promise.reject(
-                        new Error(`Expected referenced object to be versioned: ${microdata}`)
-                    );
-                }
+            if (mustBeVersioned && !ObjectRecipes.isVersionedObjectType(obj.type)) {
+                throw new Error(`Expected referenced object to be versioned: ${microdata}`);
+            }
 
-                if (calculatedHash !== objHash) {
-                    return Promise.reject(
-                        new Error(`Hash mismatch, as told: ${objHash}, actual: ${calculatedHash}`)
-                    );
-                }
+            if (calculatedHash !== objHash) {
+                throw new Error(`Hash mismatch, as told: ${objHash}, actual: ${calculatedHash}`);
+            }
 
-                // Checks passed: Microdata correct, hash correct.
-                return obj;
-            });
+            // Checks passed: Microdata correct, hash correct.
+            return obj;
+        });
 
         // IMPORTANT: Before saving the object we retrieve and store any objects and/or
         // files it links to - recursively. This ensures that objects that all files an object
@@ -442,9 +437,7 @@ module.exports.runChumClient = async function (
                 return blobHash;
             } else {
                 MessageBus.send('error', `BLOB ${blobResult.objHash}`);
-                return Promise.reject(
-                    new Error(`Hash mismatch, as told: ${blobHash}, actual: ${blobResult.objHash}`)
-                );
+                throw new Error(`Hash mismatch, as told: ${blobHash}, actual: ${blobResult.objHash}`);
             }
         });
 
@@ -492,8 +485,8 @@ module.exports.runChumClient = async function (
         const goodResults: Array<LinkObj> = [];
 
         missingObjectsResults.forEach((result: LinkObj | Error) => {
-            // NOTE: We only need to look at the top level because any errors in lower level objects are
-            // escalated upwards.
+            // NOTE: We only need to look at the top level because any errors in lower level
+            // objects are escalated upwards.
             if (result instanceof Error) {
                 MessageBus.send('log', 'Error while retrieving object:');
                 MessageBus.send('error', result);

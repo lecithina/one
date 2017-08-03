@@ -433,6 +433,6 @@ module.exports.load = function (name: string): Promise<LoadModuleResult> {
         // A method to get a full stack trace from async. function calls (add each step)
         err.stack += (new Error()).stack;
 
-        return Promise.reject(err);
+        throw err;
     });
 };
