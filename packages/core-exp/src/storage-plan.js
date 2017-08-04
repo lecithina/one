@@ -987,43 +987,35 @@ const createObjectsWithPlan = async function (
             }
         }
 
-        // Implicit if-condition: We found a PlanEnd object, because if not an Error would be
-        // thrown; "force:true" is useless if a Plan has no previous PlanEnd object.
-        // NOTE: Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        if (planOptions.force === true) {
-            // We already have previous results but force=true tells us to re-run the Plan.
-            // Including the PlanEnd object as last parameter tells the function to compare
-            // the new PlanEnd object with the previous one before saving it. It will throw
-            // an error if there is any difference.
-            MessageBus.send(
-                'debug',
-                'Force-Run Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
-            );
+        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        MessageBus.send(
+            'debug',
+            planOptions.force === true ?
+                'Force-Run Plan [' :
+                'Get existing Plan from [' +
+                planOptions.module + '] ' + sArgs.substr(0, 420)
+        );
 
-            try {
-                // The silly-looking "await" enables the try/catch for this promise
-                return await createPlanResult(
+        // We found a PlanEnd object, because if not an Error would be thrown; "force:true" is
+        // useless if a Plan has no previous PlanEnd object.
+
+        try {
+            // The silly-looking "await" statements enable the try/catch for these promises
+            return planOptions.force === true ?
+
+                // We already have previous results but force=true tells us to re-run the Plan.
+                // Including the PlanEnd object as last parameter tells the function to compare
+                // the new PlanEnd object with the previous one before saving it. It will throw
+                // an error if there is any difference.
+                await createPlanResult(
                     planOptions, storePlan.objHash, planStartTime, args, planEndObj
-                );
-            } catch (err) {
-                // A method to get a full stack trace from async. function calls
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        } else {
-            MessageBus.send(
-                'debug',
-                'Get existing Plan from [' + planOptions.module + '] ' + sArgs.substr(0, 420)
-            );
+                ) :
 
-            try {
-                // The silly-looking "await" enables the try/catch for this promise
-                return await getExistingPlanResult(planOptions, planEndObj);
-            } catch (err) {
-                // A method to get a full stack trace from async. function calls
-                err.stack += (new Error()).stack;
-                throw err;
-            }
+                await getExistingPlanResult(planOptions, planEndObj);
+        } catch (err) {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
         }
     } else {
         MessageBus.send(
