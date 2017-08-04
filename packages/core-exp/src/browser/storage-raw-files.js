@@ -70,7 +70,9 @@ module.exports.storeUTF8Clob = async function (
     }
 
     // The name for the microdata object is the crypto-hash over its text representation
-    const objHash: SHA256Hash = hash || CryptoHelpers.createCryptoHash(str);
+    const objHash: SHA256Hash = hash === undefined ?
+        CryptoHelpers.createCryptoHash(str) :
+        hash;
 
     let status: UnversionedObjectCreationStatus;
 

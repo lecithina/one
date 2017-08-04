@@ -922,7 +922,7 @@ const createObjectsWithPlan = async function (
             // separate entry for the main module so that we know what the entry point was.
             // THIS IS ONLY SET if the Plan-module is a versioned ONE module. Core ONE library
             // modules like "lib/identity.js" don't have a hash because they are not in ONE storage.
-            moduleHash: moduleLoader.hash && moduleLoader.idHash ?
+            moduleHash: moduleLoader.hash !== undefined && moduleLoader.idHash !== undefined ?
                 {
                     type: 'Reference',
                     hash: moduleLoader.hash,
@@ -989,7 +989,8 @@ const createObjectsWithPlan = async function (
 
         // Implicit if-condition: We found a PlanEnd object, because if not an Error would be
         // thrown; "force:true" is useless if a Plan has no previous PlanEnd object.
-        if (planOptions.force) {
+        // NOTE: Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        if (planOptions.force === true) {
             // We already have previous results but force=true tells us to re-run the Plan.
             // Including the PlanEnd object as last parameter tells the function to compare
             // the new PlanEnd object with the previous one before saving it. It will throw

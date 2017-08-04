@@ -116,15 +116,16 @@ module.exports.findLinks = function findLinks (
                     }
                 };
 
-                if (rule.multiple) {
+                // Flow forces me to be very specific and not rely on "truthy" values for booleans
+                if (rule.multiple === true) {
                     obj[rule.itemprop].forEach(searchSubObj);
                 } else {
                     searchSubObj(obj[rule.itemprop]);
                 }
-            } else if (rule.clobLink) {
+            } else if (rule.clobLink === true) {
                 // A hash pointing to a CLOB
                 linkLists.clobs.push(obj[rule.itemprop]);
-            } else if (rule.blobLink) {
+            } else if (rule.blobLink === true) {
                 // A hash pointing to a BLOB
                 linkLists.blobs.push(obj[rule.itemprop]);
             }

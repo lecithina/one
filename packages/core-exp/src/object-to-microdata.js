@@ -193,7 +193,13 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
             // trying to read such an object, because the microdata-to-object parser expects these
             // links to be of exactly the fixed size of a hash (64 characters for SHA-256).
             if (
-                (rule.hashLink || rule.idLink || rule.clobLink || rule.blobLink) &&
+                (
+                    // NOTE: Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+                    rule.hashLink === true ||
+                    rule.idLink === true ||
+                    rule.clobLink === true ||
+                    rule.blobLink === true
+                ) &&
                 !CRYPTO_HASH_RE.test(v)
             ) {
                 throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${v}"`);
@@ -204,7 +210,8 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
             }
 
             // Example: property "hash" in a Reference object should become a link
-            return rule.makeHref ?
+            // NOTE: Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+            return rule.makeHref === true ?
                 `<a itemprop="${rule.itemprop}" href="${v}">${v}</a>` :
                 `<span itemprop="${rule.itemprop}">${v}</span>`;
         }),
@@ -224,7 +231,8 @@ const convertValue = function (rule: RecipeRuleObj, value: any): string {
     // rule - missing value on the input is reflected in the output. If this is an ID property a
     // missing value is an error.
     if (value === undefined || value === null) {
-        if (rule.isId) {
+        // NOTE: Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        if (rule.isId === true) {
             throw new Error(`mandatory property "${rule.itemprop}" missing`);
         } else {
             return '';
@@ -240,7 +248,8 @@ const convertValue = function (rule: RecipeRuleObj, value: any): string {
 
     // The opposite of "missing value": there are too many. Type coercion: a missing "multiple"
     // rule property is "falsy". If "jsType" is "object" the array is JSON-sorted-stringified.
-    if (!rule.multiple && value.length > 1 && rule.jsType !== 'object') {
+    // NOTE: Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+    if (rule.multiple === false && value.length > 1 && rule.jsType !== 'object') {
         throw new Error(`property "${rule.itemprop}" should be a single value`);
     }
 

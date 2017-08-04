@@ -146,7 +146,7 @@ wss.on('connection', (ws           )       => {
     let groupName         ;
 
     ws.onclose = () => {
-        if (groupName) {
+        if (typeof groupName === 'string') {
             console.log(`Client in group "${groupName}" disconnected.`);
 
             const nr         = removeRecipient(ws, groupName);
@@ -165,7 +165,7 @@ wss.on('connection', (ws           )       => {
     ws.onmessage = (ev              ) => {
         const message        = ev.data;
 
-        if (groupName) {
+        if (typeof groupName === 'string') {
             broadcastMessageToGroup(groupName, message, ws);
         } else {
             groupName = registerNewClient(ws, message);

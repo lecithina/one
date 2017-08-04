@@ -344,14 +344,21 @@ const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): b
 
         if (rule.includedType instanceof Set) {
             // One or more included objects: Recursion
-            return rule.multiple ?
+            // NOTE: Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+            return rule.multiple === true ?
                 obj[rule.itemprop].some((o: OneObjectTypes) => isHashLinkedByObject(o, hash)) :
                 isHashLinkedByObject(obj[rule.itemprop], hash);
         }
 
         // THE ONLY WAY TO RETURN TRUE: Finding 1) a link property and 2) with a matching hash
-        if (rule.hashLink || rule.idLink || rule.clobLink || rule.blobLink) {
-            return rule.multiple ?
+        if (
+            // NOTE: Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+            rule.hashLink === true ||
+            rule.idLink === true ||
+            rule.clobLink === true ||
+            rule.blobLink === true
+        ) {
+            return rule.multiple === true ?
                 obj[rule.itemprop].some((h: SHA256Hash) => h === hash) :
                 obj[rule.itemprop] === hash;
         }

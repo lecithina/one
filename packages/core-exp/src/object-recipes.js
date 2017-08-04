@@ -2356,7 +2356,8 @@ const checkRecipeRuleObj = function (rule: RecipeRuleObj, index: number): void {
         );
     }
 
-    if (rule.hashLink || rule.idLink) {
+    // Flow forces me to be very specific and not rely on "truthy" values for booleans
+    if (rule.hashLink === true || rule.idLink === true) {
         throw new TypeError(
             '"hashLink" and/or "idLink" is used, but links to ONE objects - versioned or' +
             ' unversioned - must be done using the builtin "Reference" object type. Use a rule' +

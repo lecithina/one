@@ -158,6 +158,7 @@ module.exports.runChumClient = async function (
             throw err;
         }
 
+        // Flow forces me to be very specific and not rely on "truthy" values for booleans
         if (loginResult === true) {
             return true;
         } else {

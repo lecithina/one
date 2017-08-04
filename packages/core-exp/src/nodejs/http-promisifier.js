@@ -96,7 +96,7 @@ const keepAliveAgent: http$Agent = new http.Agent({
  */
 module.exports.request = function (options: RequestOptions, postData?: *): Promise<*> {
     return new Promise((resolve, reject): void => {
-        options.timeout = options.timeout || 4000;
+        options.timeout = options.timeout === undefined ? 4000 : options.timeout;
         options.agent = keepAliveAgent;
 
         if (postData !== undefined) {
@@ -174,7 +174,7 @@ module.exports.request = function (options: RequestOptions, postData?: *): Promi
  */
 module.exports.download = function (options: RequestOptions): Promise<FileCreationResult> {
     return new Promise((resolve, reject): void => {
-        options.timeout = options.timeout || 4000;
+        options.timeout = options.timeout === undefined ? 4000 : options.timeout;
         options.agent = keepAliveAgent;
 
         const req: http$ClientRequest = http.request(options, (res: http$IncomingMessage): void => {
