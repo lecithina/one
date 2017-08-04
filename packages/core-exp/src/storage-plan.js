@@ -896,60 +896,69 @@ const createObjectsWithPlan = async function (
     const planStartTime: number = Date.now();
 
     let moduleLoader: LoadModuleResult;
-    let storePlan: UnversionedObjectCreationResult<PlanObj>;
 
     try {
         // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
         // it does not hurt. The result of this first phase is the Plan object and it's hash.
         moduleLoader = await ModuleLoader.load(planOptions.module);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
+    const planObj: PlanObj = {
+        type: 'Plan',
+        // The native JSON.stringify()" results for unordered types like Object depends
+        // on insertion order, so the same object can result in different strings. It
+        // doesn't even convert Map and Set objects at all, they would just end up as '{}'.
+        // Therefore we need a different method, which a) is deterministic (creates the
+        // exact same JSON for similar objects that only differ in property insertion
+        // order), and b) also handles Map and Set objects.
+        parameters: sArgs,
+        // Modules loaded from ONE storage will have both name and hash, system modules and
+        // core ONE library modules will only have a name and no code hash.
+        moduleName: moduleLoader.name,
+        // The hash points to a Module object that points to the source code. There is a
+        // separate entry for the main module so that we know what the entry point was.
+        // THIS IS ONLY SET if the Plan-module is a versioned ONE module. Core ONE library
+        // modules like "lib/identity.js" don't have a hash because they are not in ONE storage.
+        moduleHash: moduleLoader.hash !== undefined && moduleLoader.idHash !== undefined ?
+            {
+                type: 'Reference',
+                hash: moduleLoader.hash,
+                id: moduleLoader.idHash
+            } :
+            undefined,
+        // The dependencies need to be saved for two reasons: A) To include <i>all</i>
+        // code in the Plan(-hash), not just the main module, and B) to be able to
+        // replay the Plan using the exact same code, since code modules could have been
+        // updated. When this is turned into microdata "dependency" entries are
+        // automatically sorted after having been turned into microdata sub-strings, since
+        // this property is not declared with "sequenceMatters". This ensures that a
+        // random change in sequence still leads to the same crypto-hash of the Plan
+        // object. So there is no need to sort here.
+        // A) Versioned code modules in ONE storage: these are hashes pointing to "Module"
+        // objects which point to code identified by a hash.
+        moduleDependency: moduleLoader.moduleDependencies.map(
+            (o: {hash: SHA256Hash, idHash: SHA256Hash}) => ({
+                type: 'Reference',
+                hash: o.hash,
+                id: o.idHash
+            })
+        ),
+        // B) All other dependencies for which we only have a name, which may be a 3rd party
+        // npm package but also a ONE core library module.
+        namedDependency: moduleLoader.namedDependencies
+    };
+
+    let storePlan: UnversionedObjectCreationResult<PlanObj>;
+
+    try {
         // If the Plan object already exists the "status" property of the creation result will be
         // StorageUnversionedObjects.CREATION_STATUS.EXISTS, meaning the exact same Plan already
         // ran.
-        storePlan = await StorageUnversionedObjects.storeUnversionedObject({
-            type: 'Plan',
-            // The native JSON.stringify()" results for unordered types like Object depends
-            // on insertion order, so the same object can result in different strings. It
-            // doesn't even convert Map and Set objects at all, they would just end up as '{}'.
-            // Therefore we need a different method, which a) is deterministic (creates the
-            // exact same JSON for similar objects that only differ in property insertion
-            // order), and b) also handles Map and Set objects.
-            parameters: sArgs,
-            // Modules loaded from ONE storage will have both name and hash, system modules and
-            // core ONE library modules will only have a name and no code hash.
-            moduleName: moduleLoader.name,
-            // The hash points to a Module object that points to the source code. There is a
-            // separate entry for the main module so that we know what the entry point was.
-            // THIS IS ONLY SET if the Plan-module is a versioned ONE module. Core ONE library
-            // modules like "lib/identity.js" don't have a hash because they are not in ONE storage.
-            moduleHash: moduleLoader.hash !== undefined && moduleLoader.idHash !== undefined ?
-                {
-                    type: 'Reference',
-                    hash: moduleLoader.hash,
-                    id: moduleLoader.idHash
-                } :
-                undefined,
-            // The dependencies need to be saved for two reasons: A) To include <i>all</i>
-            // code in the Plan(-hash), not just the main module, and B) to be able to
-            // replay the Plan using the exact same code, since code modules could have been
-            // updated. When this is turned into microdata "dependency" entries are
-            // automatically sorted after having been turned into microdata sub-strings, since
-            // this property is not declared with "sequenceMatters". This ensures that a
-            // random change in sequence still leads to the same crypto-hash of the Plan
-            // object. So there is no need to sort here.
-            // A) Versioned code modules in ONE storage: these are hashes pointing to "Module"
-            // objects which point to code identified by a hash.
-            moduleDependency: moduleLoader.moduleDependencies.map(
-                (o: {hash: SHA256Hash, idHash: SHA256Hash}) => ({
-                    type: 'Reference',
-                    hash: o.hash,
-                    id: o.idHash
-                })
-            ),
-            // B) All other dependencies for which we only have a name, which may be a 3rd party
-            // npm package but also a ONE core library module.
-            namedDependency: moduleLoader.namedDependencies
-        });
+        storePlan = await StorageUnversionedObjects.storeUnversionedObject(planObj);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
