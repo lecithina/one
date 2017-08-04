@@ -964,7 +964,7 @@ const createObjectsWithPlan = async function (
 
         const planEndHash: SHA256Hash = calculatePlanEndHash(storePlan.objHash);
 
-        let planEndObj;
+        let planEndObj: PlanEndObj;
 
         try {
             // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
