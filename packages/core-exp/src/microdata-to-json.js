@@ -94,7 +94,7 @@ module.exports.parseValue = function (
     // Examples:
     // a) simple value <span itemprop="name">${value}</span>
     // b) reference value <a itemprop="hash" href="${hash}">${hash}</a>
-    // NOTE: Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+    // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
     if (rule.makeHref === true) {
         startStr = `<a itemprop="${rule.itemprop}" href="`;  // ..."> (64 + 2 characters)
         endStr = '</a>';
@@ -203,7 +203,7 @@ module.exports.parseData = function (
     for (const rule: RecipeRuleObj of rules) {
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        // NOTE: Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         ({value, position: newPosition} = rule.multiple === true ?
             // Returns array of (string|number|boolean|Object)
             parseArrayOfValues(html, newPosition, rule) :
