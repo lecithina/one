@@ -173,6 +173,8 @@ const send = function (src: string, type: string, msg?: mixed): void {
         entries.push(...typeHandler.entries());
     }
 
+    // NOTE: We deliberately don't catch errors. If one of the subscriber functions throws an
+    // error we let it crash.
     for (const [fn, args] of entries) {
         fn(msg, src, ...args);
     }
