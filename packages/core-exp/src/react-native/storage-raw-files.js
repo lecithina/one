@@ -13,12 +13,14 @@ import type {SHA256Hash} from '../object-recipes';
 import type {FileCreationResult, UnversionedObjectCreationStatus} from '../storage';
 
 // Yes that module is not available, it's okay...
-// noinspection NpmUsedModulesInstalled $FlowFix Me
-// const RNFetchBlob = require('react-native-fetch-blob').default;
+// noinspection NpmUsedModulesInstalled $FlowFixMe
+const RNFetchBlob = require('react-native-fetch-blob').default;
 
 const StorageBase = require('./storage-base.js');
 // const StorageBaseCommon = require('../storage-base-common.js');
 const CryptoHelpers = require('./crypto-helpers.js');
+
+const SBC = require('../storage-base-common.js');
 
 const CRYPTO_HASH_RE = require('../storage-base-common.js').CRYPTO_HASH_RE;
 
@@ -39,10 +41,47 @@ module.exports.storeStream = function (stream: ReadStream): Promise<FileCreation
  * (potentially large) files is sometimes needed by apps, but the low-level storage module is for
  * "internal use" and should not be imported by apps.
  * @param {SHA256Hash} hash
- * @returns {(Readable|EventEmitter)} Returns a readable stream.
+ * @param {Function} onData `(data: Buffer | ArrayBuffer | string) => void` The format of the
+ * data will be a Buffer or a string on node.js, an ArrayBuffer or a string on the browser, or a
+ * string on react-native (using react-native-fetch-blob package)
+ * @returns {Promise.<undefined>} Returns a promise that resolves with "undefined" when the read
+ * stream ends
  */
-module.exports.getReadStream = function (hash: SHA256Hash): void {
-    throw new Error('Not yet implemented');
+module.exports.getReadStream = function (
+    hash: SHA256Hash,
+    onData: (data: Buffer | ArrayBuffer | string) => void
+): Promise<void> {
+    // We need a new outer promise because we resolve at a very different point than the inner one
+    return new Promise((resolve, reject) => {
+        let stream;
+
+        try {
+            stream = RNFetchBlob.fs.readStream(StorageBase.STORAGE_DIR + hash, 'utf8');
+        } catch (err) {
+            if (err.code === 'ReadFile Error') {
+                const newError = new SBC.FileNotFoundError('File not found: ' + hash, hash);
+                // A method to get a full stack trace from async. function calls
+                newError.stack = err.stack + newError.stack;
+                throw newError;
+            } else {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        }
+
+        stream.open();
+
+        stream.onData((chunk: string) => {
+            onData(chunk);
+        });
+
+        stream.onEnd(() => {
+            resolve();
+        });
+
+        stream.catch(err => reject(err));
+    });
 };
 
 /**

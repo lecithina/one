@@ -160,12 +160,25 @@ module.exports.storeStream = function (stream: ReadStream): Promise<FileCreation
  * (potentially large) files is sometimes needed by apps, but the low-level storage module is for
  * "internal use" and should not be imported by apps.
  * @param {SHA256Hash} hash
- * @returns {(Readable|EventEmitter)} Returns a readable stream.
+ * @param {Function} onData `(data: Buffer | ArrayBuffer | string) => void` The format of the
+ * data will be a Buffer or a string on node.js, an ArrayBuffer or a string on the browser, or a
+ * string on react-native (using react-native-fetch-blob package)
+ * @returns {Promise.<undefined>} Returns a promise that resolves with "undefined" when the read
+ * stream ends
  */
-module.exports.getReadStream = function (hash: SHA256Hash): ReadStream {
-    return fs.createReadStream(
-        path.join(StorageBase.STORAGE_DIR, hash)
-    );
+module.exports.getReadStream = function (
+    hash: SHA256Hash,
+    onData: (data: Buffer | ArrayBuffer | string) => void
+): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const stream: ReadStream = fs.createReadStream(
+            path.join(StorageBase.STORAGE_DIR, hash)
+        );
+
+        stream.on('data', onData);
+        stream.on('error', reject);
+        stream.on('end', resolve);
+    });
 };
 
 /**

@@ -46,11 +46,16 @@
 
 import type {SHA256Hash} from '../object-recipes';
 
+const fs = require('fs');
+
+// Direct import of the used function because "path" already is a local variable at the location
+// where this is used.
+const pathJoin = require('path').join;
+
 const koa = require('koa');
 
 const MessageBus = require('../message-bus.js').create('json-server');
 const StorageBaseCommon = require('../storage-base-common.js');
-const StorageRawFiles = require('./storage-raw-files.js');
 const StorageBase = require('./storage-base.js');
 const MicrodataToJSON = require('../microdata-to-json.js');
 
@@ -123,7 +128,9 @@ module.exports.runJSONServer = function (
             return {
                 status: STATUS_CODES.OK,
                 type: CONTENT_TYPES.BIN,
-                body: StorageRawFiles.getReadStream(objHash)
+                body: fs.createReadStream(
+                    pathJoin(StorageBase.STORAGE_DIR, objHash)
+                )
             };
         } else {
             let microdata: string;

@@ -20,13 +20,19 @@ type paramsT = {
     token?: string
 };
 
+const fs = require('fs');
+
+// Direct import of the used function because "path" already is a local variable at the location
+// where this is used.
+const pathJoin = require('path').join;
+
 const koa = require('koa');
 
 const MessageBus = require('../message-bus.js').create('chum-server-http');
 const CryptoHelpers = require('./crypto-helpers.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 const StorageUnversionedObjects = require('../storage-unversioned-objects.js');
-const StorageRawFiles = require('./storage-raw-files.js');
+const StorageBase = require('./storage-base.js');
 const StorageAccess = require('../storage-access.js');
 
 const CRYPTO_HASH_RE = require('../storage-base-common.js').CRYPTO_HASH_RE;
@@ -241,7 +247,9 @@ const getObjectFn = async function (
 
         // No try/catch: If that file does not exist the getFileType() operation will
         // already have failed.
-        const readableStream: ReadStream = StorageRawFiles.getReadStream(objHash);
+        const readableStream: ReadStream = fs.createReadStream(
+            pathJoin(StorageBase.STORAGE_DIR, objHash)
+        );
 
         if (type !== 'BINARY') {
             readableStream.setEncoding('utf8');
