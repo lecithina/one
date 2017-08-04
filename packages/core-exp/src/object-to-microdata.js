@@ -249,7 +249,7 @@ const convertValue = function (rule: RecipeRuleObj, value: any): string {
     // The opposite of "missing value": there are too many. Type coercion: a missing "multiple"
     // rule property is "falsy". If "jsType" is "object" the array is JSON-sorted-stringified.
     // NOTE: Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-    if (rule.multiple === false && value.length > 1 && rule.jsType !== 'object') {
+    if (rule.multiple !== true && value.length > 1 && rule.jsType !== 'object') {
         throw new Error(`property "${rule.itemprop}" should be a single value`);
     }
 
