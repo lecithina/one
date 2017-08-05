@@ -52,7 +52,7 @@ module.exports.deleteFile = async function (filename: string): Promise<void> {
 
     try {
         // The silly-looking "await" enables the try/catch for this promise
-        return await RNFetchBlob.fs.unlink(SB.STORAGE_DIR + filename, 'utf8');
+        return await RNFetchBlob.fs.unlink(SB.STORAGE_DIR + filename);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
