@@ -2,10 +2,11 @@
 'use strict';
 
 import type {PersonObj, SHA256Hash, LinkObj} from './object-recipes';
+import type {VersionedObjectResult} from './storage';
 
 const MessageBus = require('./message-bus.js').create('chum-server'),
+      Storage = require('./storage'),
       StorageAccess = require('./storage-access.js'),
-      StorageUnversionedObjects = require('./storage'),
       StorageBaseCommon = require('./storage-base-common.js'),
       StorageRawFiles = require('./system/storage-raw-files.js'),
       CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
@@ -25,12 +26,12 @@ const MessageBus = require('./message-bus.js').create('chum-server'),
  * @return {Promise.<*>}
  */
 module.exports.login = async function (personHash: SHA256Hash, personPassword: string): mixed {
-    let storedPerson: OneObjectTypes;
+    let storedPerson: VersionedObjectResult<PersonObj>;
 
     try {
-        storedPerson = await StorageUnversionedObjects.getObjectAsObject(personHash);
+        storedPerson = await Storage.getObjectByIdHash(personHash);
 
-        if (storedPerson.type !== 'Person') {
+        if (storedPerson.obj.type !== 'Person') {
             return 'Supplyed personHash didn\'t lead to a person object.';
         }
     } catch (err) {
@@ -42,7 +43,7 @@ module.exports.login = async function (personHash: SHA256Hash, personPassword: s
         }
     }
 
-    if (personPassword === storedPerson.secret) {
+    if (personPassword === storedPerson.obj.secret) {
         return true;
     }
 
@@ -70,7 +71,11 @@ module.exports.listAccessibleObjects = async function (personIdHash: SHA256Hash)
     try {
         accessibleHashes = await StorageAccess.findAccessibleObjHashes(personIdHash);
     } catch (err) {
-        MessageBus.send('error', err);
+        if (err.name === 'FileNotFoundError') {
+            MessageBus.send('info', 'No accessible objects found.');
+        } else {
+            MessageBus.send('error', err);
+        }
     }
 
     return accessibleHashes;
