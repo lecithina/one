@@ -26,6 +26,7 @@
     "flow-remove-types": "*",
     "jsdoc": "*",
     "jsdoc-babel": "*",
+    "react-native-fetch-blob": "*",
     "sinon": "*"
   }
 }
