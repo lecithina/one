@@ -106,7 +106,10 @@ module.exports.createObjects = async function (
 
     try {
         // The silly-looking "await" enables the try/catch for this promise
-        return await WriteStorage.storeVersionedObject(newChumObj);
+        const newChumResult = await WriteStorage.storeVersionedObject(newChumObj);
+        CommunicationApi.close();
+
+        return newChumResult;
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
