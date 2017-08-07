@@ -157,6 +157,7 @@ module.exports.runChumClient = async function (
             err.stack += (new Error()).stack;
             throw err;
         }
+        console.log(loginResult);
 
         // Flow forces me to be very specific and not rely on "truthy" values for booleans
         if (loginResult === true) {
@@ -184,6 +185,7 @@ module.exports.runChumClient = async function (
         );
 
         if (Array.isArray(requestResult)) {
+
             MessageBus.send('log', `Accessible objects: ${requestResult.toString()}`);
             return requestResult;
         } else {
@@ -457,6 +459,11 @@ module.exports.runChumClient = async function (
     if (loginRes) {
 
         const accessibleHashes: SHA256Hash[] = await listAccessibleObjectsFn();
+
+        if (accessibleHashes.length === 0) {
+            MessageBus.send('log', 'No Accessible Objects');
+            return [];
+        }
 
         const exists: boolean[] = await Promise.all(
             accessibleHashes.map((hash: SHA256Hash) => StorageBase.exists(hash))
