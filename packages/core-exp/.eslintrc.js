@@ -2,8 +2,8 @@ module.exports = {
     'root': true,
     // eslint recommended defaults can be found in [INSTALL_DIR]/eslint/conf/eslint.json
     'extends': [
-        'eslint:recommended'//,
-        //"plugin:flowtype/recommended"
+        'eslint:recommended',
+        "plugin:flowtype/recommended"
     ],
     'parser': 'babel-eslint',
     'parserOptions': {
