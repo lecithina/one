@@ -13,6 +13,7 @@
  */
 
 import type {SHA256Hash} from './object-recipes';
+import type {FileCreationResult, UnversionedObjectCreationStatus} from './storage';
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
 
@@ -114,4 +115,44 @@ module.exports.getFileType = async function (
     }
 
     return 'BINARY';
+};
+
+/**
+ * <b>Parallelism-save function:</b> This function only writes to files using their contents'
+ * SHA-256 as filename. That means even if, as part of a parent function, we have a pattern of
+ * 1) read file, 2) process, 3) write file it is not possible to lose anything.
+ *
+ * The string will be stored under the name resulting from calculation of a crypto-hash over the
+ * string, unless a hash is given (for map files stored under a fixed hash/name).
+ * <b>NOTE: Unless a hash is given to store the file under existing files will never be
+ * overwritten!</b> That is because this function is made for our special context, where all
+ * files are stored under their SHA-256 hash as name, so overwriting a file would make no sense.
+ * Instead, if no hash (filename) is given if a file exists a status of CREATION_STATUS.EXISTS
+ * is returned and we simply assume the already existing file has the exact same content.
+ * @param {string} str A UTF-8 string
+ * @returns {Promise.<FileCreationResult>} A promise with the result of the object
+ * creation.
+ */
+module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreationResult> {
+    if (str === undefined || str.length === 0) {
+        throw new TypeError('String undefined or it has zero length');
+    }
+
+    // The name for the microdata object is the crypto-hash over its text representation
+    const objHash: SHA256Hash = CryptoHelpers.createCryptoHash(str);
+
+    let status: UnversionedObjectCreationStatus;
+
+    try {
+        status = await StorageBase.writeUTF8TextFile(str, objHash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return {
+        objHash,
+        status
+    };
 };
