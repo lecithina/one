@@ -266,10 +266,7 @@ describe('Storage base test', () => {
                 {force: true}
             )
         )
-        .to.deep.equal({
-            objHash: '1111111111111111111111111111111111111111111111111111111111111111',
-            status: Storage.CREATION_STATUS.NEW
-        });
+        .to.deep.equal(Storage.CREATION_STATUS.NEW);
     });
 
     it('should load the system objects using fixed hash (INTERNAL API)', async () => {
