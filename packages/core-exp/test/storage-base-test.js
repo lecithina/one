@@ -9,7 +9,6 @@ const expect = require('chai').expect;
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const StorageBase = require('../lib/system/storage-base.js');
-const StorageRawFiles = require('../lib/system/storage-raw-files.js');
 const Storage = require('../lib/storage.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
@@ -261,9 +260,10 @@ describe('Storage base test', () => {
 
     it('should store system objects using fixed hash (INTERNAL API)', async () => {
         expect(
-            await StorageRawFiles.storeUTF8Clob(
+            await StorageBase.writeUTF8TextFile(
                 ObjectToMicrodata.convert(planEndObj),
-                '1111111111111111111111111111111111111111111111111111111111111111'
+                '1111111111111111111111111111111111111111111111111111111111111111',
+                {force: true}
             )
         )
         .to.deep.equal({

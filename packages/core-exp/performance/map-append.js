@@ -52,7 +52,7 @@ happens when it is the same file being appended to over and over.
 
 */
 
-const StorageRawFiles = require('../lib/nodejs/storage-raw-files.js');
+const StorageBase = require('../lib/nodejs/storage-base.js');
 const StorageBaseNodeJS = require('../lib/nodejs/storage-base.js');
 
 const MapAppend1 = require('./map-append-1.js');
@@ -77,12 +77,13 @@ const newMapContent =
 // SETUP: create empty map files for (A) and for (B)
 const setup = async function () {
     await StorageBaseNodeJS.init(__dirname);
-    await StorageRawFiles.storeUTF8Clob(
+    await StorageBase.writeUTF8TextFile(
         '<span itemscope itemtype="http://gecko.io/KeyValueMap">' + newMapContent + '</span>',
-        hash1
+        hash1,
+        {force: true}
     );
-    await StorageRawFiles.storeUTF8Clob(newMapContent, hash2);
-    await StorageRawFiles.storeUTF8Clob(newMapContent, hash3);
+    await StorageBase.writeUTF8TextFile(newMapContent, hash2, {force: true});
+    await StorageBase.writeUTF8TextFile(newMapContent, hash3, {force: true});
 };
 
 const runTest1 = function () {

@@ -2,7 +2,7 @@
 'use strict';
 
 const StorageBase = require('../lib/nodejs/storage-base.js');
-const StorageRawFiles = require('../lib/nodejs/storage-raw-files.js');
+const StorageRawFiles = require('../lib/nodejs/storage-streams.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const PromiseHelpers = require('../lib/promise-helpers.js');
@@ -68,9 +68,10 @@ const innerAppendWithChecks = async function (
         }
     }
 
-    await StorageRawFiles.storeUTF8Clob(
+    await StorageBase.writeUTF8TextFile(
         microdata.slice(0, -7) + newEntry + '</span>',
-        hash
+        hash,
+        {force: true}
     );
 
     return {
