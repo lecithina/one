@@ -386,11 +386,6 @@ module.exports.hasPathAccess = async function (
     path: SHA256Hash[],  // Element [0] is the parent object from which access rights are derived
     objIdHash?: SHA256Hash
 ): Promise<boolean> {
-    if (path.length === 1) {
-        // is the root element we just supplied because the client had access.
-        return true;
-    }
-
     // Access rights for the last element in path[] are derived from the first element - so that
     // is the only one that we need to check for rights based on Access and Grant objects.
     let hasRootElementAccess: boolean;
@@ -406,6 +401,13 @@ module.exports.hasPathAccess = async function (
     if (!hasRootElementAccess) {
         // We can stop right here since access rights derive from the root element
         return false;
+    }
+
+    if (path.length === 1) {
+        // SPECIAL CASE: hasPathAccess() could be replaced by hasAccess()
+        // Just a shortcut saving a microsecond because the Promise.all and its "await" and the
+        // array iteration are skipped. The same result would be returned either way though.
+        return hasRootElementAccess;
     }
 
     // If the parent object is accessible to the Person ID-hash check the given path from left to
