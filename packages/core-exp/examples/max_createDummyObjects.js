@@ -18,8 +18,8 @@ const ObjectRecipes = require('../lib/object-recipes');
 //endregion
 //region Globals
 
-const FriendReferences                              = new Map();
-const Friends                         = new Map();
+const FriendReferences = new Map();
+const Friends = new Map();
 
 /**
  * Removes a ReferenceObject from FriendReferences
@@ -43,6 +43,10 @@ const EXAMPLE_IMAGE_OBJECT = {
 
 };
 const Conf = {
+    testConnection: {
+        host: '192.168.178.35',
+        port: 8000
+    },
     juergen: {
         person: {
             type: 'Person',
@@ -57,7 +61,7 @@ const Conf = {
         initialDataObj: {
             email: 'juergen.geck@googlemail.com',
             instanceName: 'MainJuergen',
-            directory: 'D:/ONE'
+            directory: 'D:/ONE_Splited/Juergen'
         }
     },
     michael: {
@@ -74,7 +78,24 @@ const Conf = {
         initialDataObj: {
             email: 'hasenstein@yahoo.com',
             instanceName: 'MainMichael',
-            directory: 'D:/ONE'
+            directory: 'D:/ONE_Splited/Michael'
+        }
+    },
+    hasan: {
+        person: {
+            type: 'Person',
+            email: 'canozkan91@gmail.com',
+            name: 'Hasan can Özkan',
+            secret: 'hashedAndSaltedPassword'
+        },
+        instance: {
+            type: 'Instance',
+            name: 'MainHasan'
+        },
+        initialDataObj: {
+            email: 'canozkan91@gmail.com',
+            instanceName: 'MainHasan',
+            directory: 'D:/ONE_Splited/Hasan'
         }
     }
 };
@@ -136,8 +157,8 @@ const addAll = () => {
  * Adds a PersonObj to Friends.
  * @param friend
  */
-const addFriend = (friend        ) => {
-    const friendObj            = {
+const addFriend = (friend) => {
+    const friendObj = {
         type: 'Person',
         email: friend.email,
         name: friend.name,
@@ -154,30 +175,30 @@ const addFriend = (friend        ) => {
  * Adds a ReferenceObject to FriendReferences
  * @param {PersonObj} friend
  */
-const addFriendRef = (friend           ) => {
-    const personIdReference                 = {
+const addFriendRef = (friend) => {
+    const personIdReference = {
         type: 'Reference',
         id: ObjectHelpers.calculateIdHashOfObj(friend)
     };
     FriendReferences.set(personIdReference.id, personIdReference);
 };
-const createAccessFor = async (image            , friendRef                ) => {
+const createAccessFor = async (image, friendRef) => {
 
-    const imageReference                        = {
+    const imageReference = {
         type: 'Reference',
         hash: ObjectHelpers.calculateHashOfObj(image, false),
         id: ObjectHelpers.calculateIdHashOfObj(image)
     };
-    const accessArray                        = [{
+    const accessArray = [{
         object: imageReference,
         personOrGroup: [friendRef]
     }];
     console.log(accessArray);
     console.log(accessArray[0].personOrGroup);
-    const setAccessResults                                                  = await (Storage.createManyObjectsThroughPlan(
+    const setAccessResults = await (Storage.createManyObjectsThroughPlan(
         {module: 'lib/access'},
         accessArray
-    )                                                          );
+    ));
 
 };
 const run = async function () {
@@ -186,10 +207,10 @@ const run = async function () {
 
 
     if (userSelect === 'm') {
-        const instanceObjResult              = await Instance.init(Conf.michael.initialDataObj);
+        const instanceObjResult = await Instance.init(Conf.michael.initialDataObj);
 
         /*
-        const modulesResults                                                  =
+        const modulesResults =
             await ModuleImporter.importJsModulesFromFs(
                 path.join(__dirname, '..', 'lib', 'modules')
             );
@@ -202,19 +223,21 @@ const run = async function () {
 
         await addAll();
 
-        const imageRes = await saveImage(EXAMPLE_IMAGE_OBJECT).catch((err) => {console.log('here');});
+        const imageRes = await saveImage(EXAMPLE_IMAGE_OBJECT).catch((err) => {
+            console.log('here');
+        });
 
         if (imageRes !== undefined) {
-            const friendIdReference                 = {
+            const friendIdReference = {
                 type: 'Reference',
                 id: ObjectHelpers.calculateIdHashOfObj(Conf.juergen.person)
             };
             createAccessFor(imageRes.obj, friendIdReference);
         }
     } else {
-        const instanceObjResult              = await Instance.init(Conf.juergen.initialDataObj);
+        const instanceObjResult = await Instance.init(Conf.juergen.initialDataObj);
 
-        /*const modulesResults                                                  =
+        /*const modulesResults  =
             await ModuleImporter.importJsModulesFromFs(
                 path.join(__dirname, '..', 'lib', 'modules')
             );*/
@@ -229,10 +252,12 @@ const run = async function () {
         );
         await addAll();
 
-        const imageRes = await saveImage(EXAMPLE_IMAGE_OBJECT).catch((err) => {console.log('here');});
+        const imageRes = await saveImage(EXAMPLE_IMAGE_OBJECT).catch((err) => {
+            console.log('here');
+        });
 
         if (imageRes !== undefined) {
-            const friendIdReference                 = {
+            const friendIdReference = {
                 type: 'Reference',
                 id: ObjectHelpers.calculateIdHashOfObj(Conf.michael.person)
             };
@@ -251,9 +276,9 @@ run()
  * @param image
  * @returns {Promise.<VersionedObjectResult.<PictureObj>>}
  */
-async function saveImage (image        ) {
+async function saveImage (image) {
 
-    const OneImage             = {
+    const OneImage = {
         type: 'Picture',
         base64ImageData: image.base64ImageData,
         creationTime: image.creationTime,
@@ -263,16 +288,17 @@ async function saveImage (image        ) {
         width: image.width
     };
 
-    const imageResult                                    = (await Storage.createSingleObjectThroughPlan(
+    const imageResult = (await Storage.createSingleObjectThroughPlan(
         {
             module: 'lib/identity'
         },
         OneImage
-    )                                   );
+    ));
 
     return imageResult;
 }
-const saveToOne = async (oneObj                ) => {
+
+const saveToOne = async (oneObj) => {
     try {
         await Storage.createSingleObjectThroughPlan(
             {
@@ -283,7 +309,6 @@ const saveToOne = async (oneObj                ) => {
     } catch (err) {
         console.log(err);
     }
-
 
 
 };
