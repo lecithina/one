@@ -51,6 +51,8 @@ const cleanTempFiles = function (): Promise<void> {
             if (err && err.code === 'ENOENT') {
                 reject(new SBC.FileNotFoundError(err, STORAGE_DIR));
             } else if (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
                 reject(err);
             } else {
                 // Temp. file names start with "tmp-", see
@@ -68,6 +70,8 @@ const cleanTempFiles = function (): Promise<void> {
                         counter -= 1;
 
                         if (err) {
+                            // A method to get a full stack trace from async. function calls
+                            err.stack += (new Error()).stack;
                             reject(err);
                         } else if (counter === 0) {
                             resolve();
@@ -102,6 +106,8 @@ const mkDir = function (
                 if (options.force && err.code === 'EEXIST') {
                     resolve(directory);
                 } else {
+                    // A method to get a full stack trace from async. function calls
+                    err.stack += (new Error()).stack;
                     reject(err);
                 }
             } else {
@@ -186,6 +192,8 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
                         new SBC.FileNotFoundError('File not found: ' + filename, filename)
                     );
                 } else if (err) {
+                    // A method to get a full stack trace from async. function calls
+                    err.stack += (new Error()).stack;
                     reject(err);
                 } else {
                     resolve(contents);
@@ -201,17 +209,25 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
  * as name, so overwriting a file would make no sense. The "force:true" flag is for maps, which
  * are stored under the fixed SHA-256 hash of their empty version regardless of what key/value
  * entries they eventually may contain.
+ *
+ * <b>IMPORTANT:</b> If parameter `force` is `true` this function is <i>unsafe</i> to use in
+ * multi-step asynchronous operations without serialization (for the given filename). For example,
+ * a pattern of 1) read file "X", 2) process, 3) write file "X" could lead to data loss!
+ *
+ * <b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!</b>
+ *
  * @param {(string|Buffer)} contents
- * @param {string} filename Plain file name without directory
+ * @param {string} filename Plain file name relative to STORAGE_DIR
  * @param {{force:boolean}} [options={force:false}] When 'force' is true there will be no error
  * if the file already exists. Instead, the existing file is silently overwritten.
  * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists). If "force" was true the status always is "new" because
- * in that case an existing file does not cause an EEXIST error and we are unable to find out if
+ * in that case an existing file does not cause an EEXIST error, and we are unable to find out if
  * a file already exists.
  */
 module.exports.writeUTF8TextFile = function (
-    contents: string | Buffer,
+    contents: string,
     filename: string,
     options: {force: boolean} = {force: false}
 ): Promise<UnversionedObjectCreationStatus> {
@@ -243,6 +259,8 @@ module.exports.writeUTF8TextFile = function (
                 if (err && err.code === 'EEXIST') {
                     resolve(SBC.CREATION_STATUS.EXISTS);
                 } else if (err) {
+                    // A method to get a full stack trace from async. function calls
+                    err.stack += (new Error()).stack;
                     reject(err);
                 } else {
                     resolve(SBC.CREATION_STATUS.NEW);
@@ -256,14 +274,14 @@ module.exports.writeUTF8TextFile = function (
  * file, creating the file if it does not yet exist. This function is only used to append entries
  * to system maps.
  * @see {@link module:system/storage-base.writeUTF8TextFile}
- * @param {(string|Buffer)} contents
+ * @param {string} contents
  * @param {string} filename Plain file name without directory
  * @returns {Promise.<VersionedObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  */
 module.exports.appendUTF8TextFile = function (
-    contents: string | Buffer,
+    contents: string,
     filename: string
 ): Promise<UnversionedObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
@@ -276,26 +294,41 @@ module.exports.appendUTF8TextFile = function (
             throw new TypeError('No contents given');
         }
 
-        fs.access(path.join(STORAGE_DIR, filename),
-            fs.constants.F_OK,
-            (err: ?ErrnoError): void => {
-                if (err && err.code === 'ENOENT') {
-                    reject(new SBC.FileNotFoundError(err, filename));
-                } else if (err) {
+        const onWritten = (fd: number) => (err: ?ErrnoError): void => {
+            fs.close(fd, (err: ?ErrnoError): void => {
+                if (err) {
+                    // A method to get a full stack trace from async. function calls
+                    err.stack += (new Error()).stack;
                     reject(err);
                 } else {
-                    fs.appendFile(
-                        path.join(STORAGE_DIR, filename),
-                        contents,
-                        (err: ?ErrnoError): void => {
-                            if (err) {
-                                reject(err);
-                            } else {
-                                resolve(SBC.CREATION_STATUS.NEW);
-                            }
-                        });
+                    resolve(SBC.CREATION_STATUS.NEW);
                 }
             });
+        };
+
+        const onOpen = (err: ?ErrnoError, fd: number): void => {
+            // Only one of "err" or "fd" is set
+            if (err && err.code === 'ENOENT') {
+                reject(new SBC.FileNotFoundError(err, filename));
+            } else if (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                reject(err);
+            } else {
+                // $FlowFixMe
+                fs.write(fd, contents, null, 'utf8', onWritten(fd));
+            }
+        };
+
+        // noinspection NonShortCircuitBooleanExpressionJS
+        fs.open(
+            path.join(STORAGE_DIR, filename),
+            // Throw an error if file does not exist, see
+            // https://nodejs.org/dist/latest-v8.x/docs/api/fs.html#fs_file_open_constants
+            fs.constants.O_WRONLY | fs.constants.O_APPEND,
+            0o666,
+            onOpen
+        );
     });
 };
 
@@ -314,10 +347,25 @@ module.exports.getNCharacters = function (
     length?: number = 100
 ): Promise<string> {
     return new Promise((resolve, reject): void => {
-        fs.open(path.join(STORAGE_DIR, filename), 'r', 0o666, (err: ?ErrnoError, fd): void => {
+        const onRead = (fd: number) => (err: ?ErrnoError, read: number, buf: Buffer): void => {
+            fs.close(fd, (err: ?ErrnoError): void => {
+                if (err) {
+                    // A method to get a full stack trace from async. function calls
+                    err.stack += (new Error()).stack;
+                    reject(err);
+                } else {
+                    resolve(buf.toString('utf8'));
+                }
+            });
+        };
+
+        const onOpen = (err: ?ErrnoError, fd): void => {
+            // Only one of "err" or "fd" is set
             if (err && err.code === 'EEXIST') {
                 reject(new SBC.FileNotFoundError(err, filename));
             } else if (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
                 reject(err);
             } else {
                 fs.read(
@@ -326,18 +374,12 @@ module.exports.getNCharacters = function (
                     0,  // the offset in the buffer to start writing at
                     length,  // an integer specifying the number of bytes to read.
                     position,  // an integer specifying where to begin reading from in the file
-                    (err: ?ErrnoError, bytesRead: number, buffer: Buffer): void => {
-
-                        fs.close(fd, (err: ?ErrnoError): void => {
-                            if (err) {
-                                reject(err);
-                            } else {
-                                resolve(buffer.toString('utf8'));
-                            }
-                        });
-                    });
+                    onRead(fd)
+                );
             }
-        });
+        };
+
+        fs.open(path.join(STORAGE_DIR, filename), 'r', 0o666, onOpen);
     });
 };
 
@@ -358,6 +400,8 @@ module.exports.exists = function (filename: string): Promise<boolean> {
                 if (err && err.code === 'ENOENT') {
                     resolve(false);
                 } else if (err) {
+                    // A method to get a full stack trace from async. function calls
+                    err.stack += (new Error()).stack;
                     reject(err);
                 } else {
                     resolve(true);
@@ -378,6 +422,8 @@ module.exports.listAllHashes = function (): Promise<SHA256Hash[]> {
             if (err && err.code === 'ENOENT') {
                 reject(new SBC.FileNotFoundError(err, STORAGE_DIR));
             } else if (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
                 reject(err);
             } else {
                 resolve(files);
