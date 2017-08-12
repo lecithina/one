@@ -74,7 +74,6 @@ module.exports.db = {
 };
 
 let dbGlobal: IDBDatabase;
-
 let dbNameGlobal: string;
 
 /**
@@ -90,17 +89,11 @@ module.exports.init = function (name: string = 'OneDB'): Promise<void> {
 
         const request: IDBOpenDBRequest = window.indexedDB.open(dbNameGlobal, 1);
 
-        request.onerror = (): void => {
-            reject(request.error);
-        };
+        request.onerror = (): void => reject(request.error);
 
-        request.onblocked = (): void => {
-            reject(
-                new Error(
-                    `Upgrade of database "${dbNameGlobal}" is blocked by open connections`
-                )
-            );
-        };
+        request.onblocked = (): void => reject(
+            new Error(`Upgrade of database "${dbNameGlobal}" blocked by open connections`)
+        );
 
         // Create the ObjectStore. If the event handler exits successfully, the success-handler
         // of the "open database" request will then be triggered.
@@ -127,9 +120,7 @@ module.exports.init = function (name: string = 'OneDB'): Promise<void> {
 
             module.exports.db.database = request.result;
 
-            dbGlobal.onerror = function (event) {
-                reject(new Error(`Error in database "${dbNameGlobal}"`));
-            };
+            dbGlobal.onerror = () => reject(new Error(`Error in database "${dbNameGlobal}"`));
 
             resolve();
         };
@@ -151,27 +142,21 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
 
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
 
-        transaction.onerror = (): void => {
-            reject(transaction.error);
-        };
+        transaction.onerror = (): void => reject(transaction.error);
 
         const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
-
         const request: IDBRequest = objectStore.get(filename);
 
-        request.onerror = (): void => {
-            reject(request.error);
-        };
+        request.onerror = (): void => reject(request.error);
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
         //   "This method produces the same result if a record with the given key doesn't exist
         //    as when a record exists, but has undefined as value."
+        // We should not have any "undefined" values for any key in the database.
         request.onsuccess = (): void => {
             if (request.result === undefined) {
-                reject(
-                    new SBC.FileNotFoundError('File not found: ' + filename, filename)
-                );
+                reject(new SBC.FileNotFoundError('File not found: ' + filename, filename));
             } else {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
@@ -189,16 +174,25 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
  * as name, so overwriting a file would make no sense. The "force:true" flag is for maps, which
  * are stored under the fixed SHA-256 hash of their empty version regardless of what key/value
  * entries they eventually may contain.
- * @param {(string|Buffer)} contents
- * @param {string} filename Plain file name without directory
+ *
+ * <b>IMPORTANT:</b> If parameter `force` is `true` this function is <i>unsafe</i> to use in
+ * multi-step asynchronous operations without serialization (for the given filename). For example,
+ * a pattern of 1) read file "X", 2) process, 3) write file "X" could lead to data loss!
+ *
+ * <b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!</b>
+ *
+ * @param {string} contents
+ * @param {string} filename Plain file name relative to STORAGE_DIR
  * @param {{force:boolean}} [options={force:false}] When 'force' is true there will be no error
  * if the file already exists. Instead, the existing file is silently overwritten.
  * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists). If "force" was true the status always is "new" because an
- * existing file does not cause an EEXIST error.
+ * existing file does not cause an "File exists" error, and we are unable to find out if a file
+ * already exists.
  */
 module.exports.writeUTF8TextFile = function (
-    contents: string | Buffer,
+    contents: string,
     filename: string,
     options: {force: boolean} = {force: false}
 ): Promise<UnversionedObjectCreationStatus> {
@@ -219,18 +213,11 @@ module.exports.writeUTF8TextFile = function (
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => {
-            resolve(SBC.CREATION_STATUS.NEW);
-        };
+        transaction.oncomplete = (): void => resolve(SBC.CREATION_STATUS.NEW);
 
-        transaction.onerror = (): void => {
-            reject(transaction.error);
-        };
+        transaction.onerror = (): void => reject(transaction.error);
 
         const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
-
-        // If force=false we use add() to get an error if the object already exists, so that we
-        // can send back the creation-status "exists".
         const request: IDBRequest = options.force ?
             // From (green box just ABOVE!) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
             //   "If put() is used, any existing record with the key will be replaced. If add() is
@@ -244,7 +231,7 @@ module.exports.writeUTF8TextFile = function (
         // from the request event.
         request.onerror = (event: Event): void => {
             if (request.error.name === 'ConstraintError') {
-                // Key already exists in the object store.
+                // Key already exists in the object store. This error only occurs with force:false
                 event.preventDefault();
                 event.stopPropagation();
                 resolve(SBC.CREATION_STATUS.EXISTS);
@@ -259,10 +246,58 @@ module.exports.writeUTF8TextFile = function (
 };
 
 /**
- * This function is not available on this platform.
- * @type {undefined}
+ * <b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!</b>
+ *
+ * @param {(string|Buffer)} contents
+ * @param {string} filename Plain file name
+ * @returns {Promise.<VersionedObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
+ * method
  */
-module.exports.appendUTF8TextFile = undefined;
+module.exports.appendUTF8TextFile = function (
+    contents: string,
+    filename: string
+): Promise<UnversionedObjectCreationStatus> {
+    return new Promise((resolve, reject): void => {
+        if (filename === undefined) {
+            throw new TypeError('No file name given');
+        }
+
+        if (contents === undefined) {
+            throw new TypeError('No contents given');
+        }
+
+        // Transaction for a read followed by a write operation
+        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal, 'readwrite');
+
+        transaction.onerror = (): void => reject(transaction.error);
+
+        // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
+        // may not be on the disk yet. At this point the browser told the OS to write the data
+        // but there is no guarantee it actually happened.
+        transaction.oncomplete = (): void => resolve(SBC.CREATION_STATUS.NEW);
+
+        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const readRequest: IDBRequest = objectStore.get(filename);
+
+        readRequest.onerror = (): void => reject(readRequest.error);
+
+        // If "filename" does not exist:
+        // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
+        //   "This method produces the same result if a record with the given key doesn't exist
+        //    as when a record exists, but has undefined as value."
+        readRequest.onsuccess = (): void => {
+            if (readRequest.result === undefined) {
+                reject(new SBC.FileNotFoundError('File not found: ' + filename, filename));
+            } else {
+                const writeRequest = objectStore.put(readRequest.result + contents, filename);
+                writeRequest.onerror = (event: Event): void => reject(writeRequest.error);
+                // writeRequest.onsuccess is unused because success is reported from the transaction
+            }
+        };
+    });
+};
 
 /**
  * This function supports the higher-level storage function that determines a stored files type.
@@ -278,6 +313,10 @@ module.exports.getNCharacters = async function (
     position?: number = 0,
     length?: number = 100
 ): Promise<string> {
+    if (filename === undefined) {
+        throw new TypeError('No file name given');
+    }
+
     let value: string;
 
     try {
@@ -298,30 +337,21 @@ module.exports.getNCharacters = async function (
 module.exports.exists = function (filename: string): Promise<boolean> {
     return new Promise((resolve, reject): void => {
         if (filename === undefined) {
-            // NOTE: throw synchronous errors (also prevents any further execution of the
-            // function), reject() is used for ASYNCHRONOUS errors.
             throw new TypeError('No file name given');
         }
 
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
 
-        transaction.onerror = (): void => {
-            reject(transaction.error);
-        };
+        transaction.onerror = (): void => reject(transaction.error);
 
         const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
-
         const request: IDBRequest = objectStore.count(filename);
 
-        request.onerror = (): void => {
-            reject(request.error);
-        };
+        request.onerror = (): void => reject(request.error);
 
-        request.onsuccess = (): void => {
-            // For a read task we can resolve from the request's success handler, no need to
-            // wait for the transaction's "oncomplete" handler.
-            resolve(request.result !== 0);
-        };
+        // For a read task we can resolve from the request's success handler, no need to wait
+        // for the transaction's "oncomplete" handler.
+        request.onsuccess = (): void => resolve(request.result !== 0);
     });
 };
 
@@ -333,22 +363,15 @@ module.exports.listAllHashes = function (): Promise<string[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
 
-        transaction.onerror = (): void => {
-            reject(transaction.error);
-        };
+        transaction.onerror = (): void => reject(transaction.error);
 
         const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
-
         const request: IDBRequest = objectStore.getAllKeys();
 
-        request.onerror = (): void => {
-            reject(request.error);
-        };
+        request.onerror = (): void => reject(request.error);
 
-        request.onsuccess = (): void => {
-            // For a read task we can resolve from the request's success handler, no need to
-            // wait for the transaction's "oncomplete" handler.
-            resolve(request.result);
-        };
+        // For a read task we can resolve from the request's success handler, no need to wait
+        // for the transaction's "oncomplete" handler.
+        request.onsuccess = (): void => resolve(request.result);
     });
 };
