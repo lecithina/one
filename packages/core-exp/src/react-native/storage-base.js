@@ -193,22 +193,22 @@ module.exports.writeUTF8TextFile = async function (
         // This code is from package react-native-fetch-blob's (>0.10.9) function createFile(),
         // files android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
         // ios/RNFetchBlob/RNFetchBlob.m
-        if (err.code === 'EEXIST') {
-            if (!force) {
-                return SBC.CREATION_STATUS.EXISTS;
-            }
+        if (err.code !== 'EEXIST') {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
+        }
 
-            // Creating a new file did not work because there already is a file. When "force" is
-            // true this is a ReverseMap or VersionMap file and we overwrite the old contents
-            // when appendFile is not available or when an entry is removed (e.g. Plan rollback).
-            try {
-                await RNFetchBlob.fs.writeFile(STORAGE_DIR + filename, contents, 'utf8');
-            } catch (err) {
-                // A method to get a full stack trace from async. function calls
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        } else {
+        if (!force) {
+            return SBC.CREATION_STATUS.EXISTS;
+        }
+
+        // Creating a new file did not work because there already is a file. When "force" is
+        // true this is a ReverseMap or VersionMap file and we overwrite the old contents when
+        // appendFile is not available or when an entry is removed (e.g. Plan rollback).
+        try {
+            await RNFetchBlob.fs.writeFile(STORAGE_DIR + filename, contents, 'utf8');
+        } catch (err) {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
