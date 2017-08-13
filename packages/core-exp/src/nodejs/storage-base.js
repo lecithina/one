@@ -315,7 +315,7 @@ module.exports.appendUTF8TextFile = function (
         };
 
         const onOpen = (err: ?ErrnoError, fd: number): void => {
-            // Only one of "err" or "fd" is set
+            // Only one of "err" or "fd" is set (i.e. no need to fd.close() when there is an error)
             if (err && err.code === 'ENOENT') {
                 reject(new SBC.FileNotFoundError(filename));
             } else if (err) {
