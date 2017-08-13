@@ -246,7 +246,7 @@ module.exports.createMapOrAppendEntry = function (
                         return await StorageBase.writeUTF8TextFile(
                             mapHeader + fromHash + ',' + toHash,
                             mapHash  // Store under this hash (= filename)
-                            // no {force: true} because we just found there is no file
+                            // No force:true because we just found there is no file yet
                         );
                     } catch (err) {
                         // A method to get a full stack trace from async. function calls
@@ -298,7 +298,7 @@ const serializedRemoveEntry = async function (
 
     if (mapContents.length !== newMapContents.length) {
         try {
-            await StorageBase.writeUTF8TextFile(newMapContents, mapHash, {force: true});
+            await StorageBase.writeUTF8TextFile(newMapContents, mapHash, true);
         } catch (err) {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;

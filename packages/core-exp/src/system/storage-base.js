@@ -43,8 +43,8 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
  *
  * @param {(string|Buffer)} contents
  * @param {string} filename Plain file name relative to STORAGE_DIR
- * @param {{force:boolean}} [options={force:false}] When 'force' is true there will be no error
- * if the file already exists. Instead, the existing file is silently overwritten.
+ * @param {boolean} [force=false] When 'force' is true there will be no error if the file
+ * already exists. Instead, the existing file is silently overwritten.
  * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists). If "force" was true the status always is "new" because an
  * existing file does not cause an "File exists" error, and we are unable to find out if a file
@@ -53,7 +53,7 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
 module.exports.writeUTF8TextFile = function (
     contents: string,
     filename: string,
-    options: {force: boolean} = {force: false}
+    force: boolean = false
 ): Promise<UnversionedObjectCreationStatus> {
     return Promise.reject(new Error('dummy'));
 };

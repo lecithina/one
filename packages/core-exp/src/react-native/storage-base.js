@@ -32,6 +32,17 @@
 
 import type {UnversionedObjectCreationStatus} from '../storage';
 
+/*
+ * NOTE ABOUT ERRORS
+ *
+ * Low-level functions for file-access don't throw standard Javascript errors, they throw SYSTEM
+ * errors: see https://nodejs.org/api/errors.html#errors_system_errors for details.
+ *
+ * General errors are just passed through as-is with the current function added to the stacktrace.
+ * Some errors, at this point FileNotFoundError, are "normalized" - created new and they will be
+ * platform-independent.
+ */
+
 // Yes that module is not available, it's okay...
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
@@ -113,10 +124,7 @@ module.exports.readUTF8TextFile = async function (filename: string): Promise<str
         // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
         // ios/RNFetchBlob/RNFetchBlob.m
         if (err.code === 'ENOENT') {
-            const newError = new SBC.FileNotFoundError(filename);
-            // A method to get a full stack trace from async. function calls
-            newError.stack = err.stack + newError.stack;
-            throw newError;
+            throw new SBC.FileNotFoundError(filename);
         } else {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
@@ -146,8 +154,8 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
  *
  * @param {string} contents
  * @param {string} filename Plain file name relative to STORAGE_DIR
- * @param {{force:boolean}} [options={force:false}] When 'force' is true there will be no error
- * if the file already exists. Instead, the existing file is silently overwritten.
+ * @param {boolean} [force=false] When 'force' is true there will be no error if the file
+ * already exists. Instead, the existing file is silently overwritten.
  * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists). If "force" was true the status always is "new" because an
  * existing file does not cause an "File exists" error, and we are unable to find out if a file
@@ -156,7 +164,7 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
 module.exports.writeUTF8TextFile = async function (
     contents: string,
     filename: string,
-    options: {force: boolean} = {force: false}
+    force: boolean = false
 ): Promise<UnversionedObjectCreationStatus> {
     if (filename === undefined) {
         throw new TypeError('No file name given');
@@ -166,30 +174,39 @@ module.exports.writeUTF8TextFile = async function (
         throw new TypeError('No contents given');
     }
 
-    // Whether "force" is true or false, trying to create a new file is a good starting point
+    if (
+        force &&
+        !contents.startsWith('<span itemscope itemtype="http://gecko.io/VersionMap">') &&
+        !contents.startsWith('<span itemscope itemtype="http://gecko.io/ReverseMap">')
+    ) {
+        throw new TypeError(
+            'Only ReverseMap and VersionMap files can be written using force=true'
+        );
+    }
+
+    // Whether "force" is true or false, trying to create a new file is a good starting point -
+    // better than an extra I/O operation that checks for existence (we want to write in any
+    // case).
     try {
         await RNFetchBlob.fs.createFile(STORAGE_DIR + filename, contents, 'utf8');
-        return SBC.CREATION_STATUS.NEW;
     } catch (err) {
-        // This string is from package react-native-fetch-blob's function createFile(), files
-        // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
+        // This code is from package react-native-fetch-blob's (>0.10.9) function createFile(),
+        // files android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
         // ios/RNFetchBlob/RNFetchBlob.m
         if (err.code === 'EEXIST') {
-            if (options.force) {
-                // Creating a new file did not work because there already is a file. When "force"
-                // is true this is a ReverseMap or VersionMap file where we overwrite the old
-                // contents when appendFile is not available or when an entry is removed (e.g. Plan
-                // rollback).
-                try {
-                    await RNFetchBlob.fs.writeFile(STORAGE_DIR + filename, contents, 'utf8');
-                    return SBC.CREATION_STATUS.NEW;
-                } catch (err) {
-                    // A method to get a full stack trace from async. function calls
-                    err.stack += (new Error()).stack;
-                    throw err;
-                }
-            } else {
+            if (!force) {
                 return SBC.CREATION_STATUS.EXISTS;
+            }
+
+            // Creating a new file did not work because there already is a file. When "force" is
+            // true this is a ReverseMap or VersionMap file and we overwrite the old contents
+            // when appendFile is not available or when an entry is removed (e.g. Plan rollback).
+            try {
+                await RNFetchBlob.fs.writeFile(STORAGE_DIR + filename, contents, 'utf8');
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
             }
         } else {
             // A method to get a full stack trace from async. function calls
@@ -197,6 +214,8 @@ module.exports.writeUTF8TextFile = async function (
             throw err;
         }
     }
+
+    return SBC.CREATION_STATUS.NEW;
 };
 
 /**

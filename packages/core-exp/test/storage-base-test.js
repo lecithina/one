@@ -262,8 +262,7 @@ describe('Storage base test', () => {
         expect(
             await StorageBase.writeUTF8TextFile(
                 ObjectToMicrodata.convert(planEndObj),
-                '1111111111111111111111111111111111111111111111111111111111111111',
-                {force: true}
+                '1111111111111111111111111111111111111111111111111111111111111111'
             )
         )
         .to.deep.equal(Storage.CREATION_STATUS.NEW);

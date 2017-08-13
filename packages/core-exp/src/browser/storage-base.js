@@ -63,6 +63,17 @@
 
 import type {UnversionedObjectCreationStatus} from '../storage';
 
+/*
+ * NOTE ABOUT ERRORS
+ *
+ * Low-level functions for file-access don't throw standard Javascript errors, they throw SYSTEM
+ * errors: see https://nodejs.org/api/errors.html#errors_system_errors for details.
+ *
+ * General errors are just passed through as-is with the current function added to the stacktrace.
+ * Some errors, at this point FileNotFoundError, are "normalized" - created new and they will be
+ * platform-independent.
+ */
+
 const SBC = require('../storage-base-common.js');
 
 // For the delete() function in ./storage-base-delete.js and for the browser test runner
@@ -184,8 +195,8 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
  *
  * @param {string} contents
  * @param {string} filename Plain file name relative to STORAGE_DIR
- * @param {{force:boolean}} [options={force:false}] When 'force' is true there will be no error
- * if the file already exists. Instead, the existing file is silently overwritten.
+ * @param {boolean} [force=false] When 'force' is true there will be no error if the file
+ * already exists. Instead, the existing file is silently overwritten.
  * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists). If "force" was true the status always is "new" because an
  * existing file does not cause an "File exists" error, and we are unable to find out if a file
@@ -194,7 +205,7 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
 module.exports.writeUTF8TextFile = function (
     contents: string,
     filename: string,
-    options: {force: boolean} = {force: false}
+    force: boolean = false
 ): Promise<UnversionedObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
@@ -208,6 +219,16 @@ module.exports.writeUTF8TextFile = function (
             throw new TypeError('No contents given');
         }
 
+        if (
+            force &&
+            !contents.startsWith('<span itemscope itemtype="http://gecko.io/VersionMap">') &&
+            !contents.startsWith('<span itemscope itemtype="http://gecko.io/ReverseMap">')
+        ) {
+            throw new TypeError(
+                'Only ReverseMap and VersionMap files can be written using force=true'
+            );
+        }
+
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal, 'readwrite');
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
@@ -218,7 +239,7 @@ module.exports.writeUTF8TextFile = function (
         transaction.onerror = (): void => reject(transaction.error);
 
         const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
-        const request: IDBRequest = options.force ?
+        const request: IDBRequest = force ?
             // From (green box just ABOVE!) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
             //   "If put() is used, any existing record with the key will be replaced. If add() is
             //    used, and if a record with the key already exists the request will fail, with

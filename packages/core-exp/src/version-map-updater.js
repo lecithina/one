@@ -204,7 +204,7 @@ module.exports.createMapOrAppendEntry = function (
                             '<span itemscope itemtype="http://gecko.io/VersionMap">' +
                             planHash + ',' + objectHash,
                             mapHash
-                            // no {force: true} because we just found there is no file
+                            // No force:true because we just found there is no file yet
                         );
                     } catch (err) {
                         // A method to get a full stack trace from async. function calls
@@ -255,7 +255,7 @@ const serializedRemoveEntry = async function (
 
     if (mapData.length !== newMapData.length) {
         try {
-            await StorageBase.writeUTF8TextFile(newMapData, mapHash, {force: true});
+            await StorageBase.writeUTF8TextFile(newMapData, mapHash, true);
         } catch (err) {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;

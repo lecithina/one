@@ -215,8 +215,8 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
  *
  * @param {(string|Buffer)} contents
  * @param {string} filename Plain file name relative to STORAGE_DIR
- * @param {{force:boolean}} [options={force:false}] When 'force' is true there will be no error
- * if the file already exists. Instead, the existing file is silently overwritten.
+ * @param {boolean} [force=false] When 'force' is true there will be no error if the file
+ * already exists. Instead, the existing file is silently overwritten.
  * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists). If "force" was true the status always is "new" because
  * in that case an existing file does not cause an EEXIST error, and we are unable to find out if
@@ -225,7 +225,7 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
 module.exports.writeUTF8TextFile = function (
     contents: string,
     filename: string,
-    options: {force: boolean} = {force: false}
+    force: boolean = false
 ): Promise<UnversionedObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
@@ -237,15 +237,23 @@ module.exports.writeUTF8TextFile = function (
             throw new TypeError('No contents given');
         }
 
+        if (
+            force &&
+            !contents.startsWith('<span itemscope itemtype="http://gecko.io/VersionMap">') &&
+            !contents.startsWith('<span itemscope itemtype="http://gecko.io/ReverseMap">')
+        ) {
+            throw new TypeError(
+                'Only ReverseMap and VersionMap files can be written using force=true'
+            );
+        }
+
         /**
          * 'w' - Open file for writing. The file is created (if it does not exist) or truncated
          *       (if it exists).
          * 'wx' - Like 'w' but fails if path exists.
          * @type {string}
          */
-        const flag = options.force ?
-            'w' :
-            'wx';
+        const flag: string = force ? 'w' : 'wx';
 
         fs.writeFile(
             path.join(STORAGE_DIR, filename),
