@@ -87,15 +87,9 @@ const cleanTempFiles = function (): Promise<void> {
 /**
  * @private
  * @param {string} directory
- * @param {{force:boolean}} [options={force:false}] When 'force' is true EEXIST error codes are
- * ignored - this can be set when all yo care about is that the directory exists after this
- * function resolves, not if the directory has actually (just) been created
  * @returns {Promise.<string>} Resolves with the name of the directory.
  */
-const mkDir = function (
-    directory: string,
-    options: {force: boolean} = {force: false}
-): Promise<string> {
+const mkDir = function (directory: string): Promise<string> {
     return new Promise((resolve, reject): void => {
         // Thrown inside the promise because this could legitimately happen outside of development.
         if (directory === undefined) {
@@ -105,7 +99,7 @@ const mkDir = function (
         // $FlowFixMe Flow wrongly insists on the optional "mode" parameter
         fs.mkdir(directory, (err: ?ErrnoError): void => {
             if (err) {
-                if (options.force && err.code === 'EEXIST') {
+                if (err.code === 'EEXIST') {
                     resolve(directory);
                 } else {
                     // A method to get a full stack trace from async. function calls
@@ -159,7 +153,7 @@ module.exports.init = async function (
     if (!directoryExists && createDirectoryIfMissing) {
         // No try/catch for these two async. functions because it should be clear who called those
         // functions even without a full stacktrace
-        await mkDir(directory, {force: true});
+        await mkDir(directory);
         return cleanTempFiles();
     }
 
