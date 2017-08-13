@@ -58,16 +58,16 @@ module.exports.VERSION_UPDATES = {
  * Creates a new FileNotFoundError based on an Error object received from a node.js error callback.
  * @extends Error
  * @property {"FileNotFoundError"} name
- * @property {string} filename The name of the file that could not be found. It may or may not
+ * @property {string} file The name of the file that could not be found. It may or may not
  * include the full path, whether it does depends on the context where this error is thrown.
  */
 class FileNotFoundError extends Error {
-    filename: string;
+    file: string;
 
-    constructor (err: string | Error, filename: string) {
+    constructor (err: string | Error, file: string) {
         super(err);
         this.name = 'FileNotFoundError';
-        this.filename = filename;
+        this.file = file;
     }
 }
 
