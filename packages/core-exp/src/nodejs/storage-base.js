@@ -101,7 +101,8 @@ const mkDir = function (
             throw new TypeError('No file name given');
         }
 
-        fs.mkdir(directory, 0o777, (err: ?ErrnoError): void => {
+        // $FlowFixMe Flow wrongly insists on the optional "mode" parameter
+        fs.mkdir(directory, (err: ?ErrnoError): void => {
             if (err) {
                 if (options.force && err.code === 'EEXIST') {
                     resolve(directory);
@@ -330,7 +331,7 @@ module.exports.appendUTF8TextFile = function (
             // Throw an error if file does not exist, see
             // https://nodejs.org/dist/latest-v8.x/docs/api/fs.html#fs_file_open_constants
             fs.constants.O_WRONLY | fs.constants.O_APPEND,
-            0o666,
+            // $FlowFixMe Flow wrongly insists on the optional "mode" parameter
             onOpen
         );
     });
@@ -383,7 +384,8 @@ module.exports.getNCharacters = function (
             }
         };
 
-        fs.open(path.join(STORAGE_DIR, filename), 'r', 0o666, onOpen);
+        // $FlowFixMe Flow wrongly insists on the optional "mode" parameter
+        fs.open(path.join(STORAGE_DIR, filename), 'r', onOpen);
     });
 };
 
