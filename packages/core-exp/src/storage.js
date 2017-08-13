@@ -573,9 +573,8 @@ export type SetAccessParam = {|
  * and store ONE objects, the actual storage functions are then available inside those modules only.
  * @global
  * @typedef {Object} WriteStorageApiObj
- * @property {Function} storeUTF8Clob
- * `(str:string, hash?:SHA256Hash) => Promise<FileCreationResult>`
- * @property {Function} storeStream `(
+ * @property {Function} storeUTF8Clob `(str:string) => Promise<FileCreationResult>`
+ * @property {Function} storeReadStreamToFile `(
  *   stream:ReadStream
  * ) => Promise<FileCreationResult>`
  * @property {Function} storeUnversionedObject
@@ -590,8 +589,8 @@ export type SetAccessParam = {|
  * `(planOptions:PlanOptions, ...args:Array<any>) => Promise<Array<VersionedObjectCreationResult>>`
  */
 export type WriteStorageApiObj = {
-    storeUTF8Clob: (str: string, hash?: SHA256Hash) => Promise<FileCreationResult>,
-    storeStream: (stream: ReadStream) => Promise<FileCreationResult>,
+    storeUTF8Clob: (str: string) => Promise<FileCreationResult>,
+    storeReadStreamToFile: (stream: ReadStream) => Promise<FileCreationResult>,
     storeUnversionedObject: <T: OneObjectTypes> (
         obj: T
     ) => Promise<UnversionedObjectCreationResult<T>>,
@@ -609,6 +608,29 @@ export type WriteStorageApiObj = {
     ) => Promise<Array<VersionedObjectCreationResult<any>>>,
 };
 
+/**
+ * `SystemReadStream` is a special kind of type representing a value whose details the application
+ * is expected to remain ignorant about. You get this value returned by a system-dependent
+ * storage function, and you can then take this value and use it as function argument where this
+ * kind of type is expected, but the value itself remains a "black box".
+ *
+ * This type is used for <i>streams</i>, whose implementation differs between platforms, and
+ * sometimes even between packages on the same platform. You get values of this type from
+ * functions that create a stream and you can give it to functions expecting one. On the
+ * specific platforms our system-dependent code (node.js, browser, react-native) knows how to
+ * handle the specifics, but the platform-independent code should never attempt to access
+ * properties or call methods of a stream.
+ *
+ * The value behind this type basically is the "native" system-dependent stream type. On
+ * enode.js, for example, this might be a
+ * {@link https://nodejs.org/dist/latest-v8.x/docs/api/fs.html#fs_class_fs_readstream|`fs.ReadStream`}
+ * object, while on React Native using the `react-native-fetch-blob` plugin it would be a
+ * {@link https://github.com/wkh237/react-native-fetch-blob/wiki/Classes#user-content-rnfetchblobreadstream|`RNFetchBlobReadStream`} object.
+ *
+ * @global
+ * @typedef {Object} SystemReadStream
+ */
+export type SystemReadStream = Object;
 
 // Those two belong together, the platform-independent code was put into a separate file to
 // avoid duplication. They import one another (circular dependency) which has no impact here.
@@ -616,7 +638,7 @@ const StorageBaseCommon = require('./storage-base-common.js');
 const StorageBase = require('./system/storage-base.js');
 
 // Stream and binary file methods
-const StorageRawFiles = require('./system/storage-raw-files.js');
+const StorageStreams = require('./system/storage-streams.js');
 
 // Accessing individual ONE object files
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
@@ -767,10 +789,10 @@ module.exports.getObjectAsObjectWithType = StorageUnversionedObjects.getObjectAs
 // Read a BLOB as stream
 
 /**
- * @see {@link module:system/storage-raw-files.getReadStream|storage-raw-files.getReadStream}
+ * @see {@link module:system/storage-raw-files.createReadStream|storage-raw-files.createReadStream}
  * @method
  */
-module.exports.getReadStream = StorageRawFiles.getReadStream;
+module.exports.createReadStream = StorageStreams.createReadStream;
 
 // Read versioned objects (storing only through a Plan!)
 

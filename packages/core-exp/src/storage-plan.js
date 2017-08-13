@@ -61,8 +61,9 @@ type WritersPromises = {|
 |};
 
 const MessageBus = require('./message-bus.js').create('storage-plan');
+const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
-const StorageRawFiles = require('./system/storage-raw-files.js');
+const StorageStreams = require('./system/storage-streams.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StoragePlanRollback = require('./storage-plan-rollback.js');
@@ -317,12 +318,9 @@ const createPlanStorageApiObj = function (
 ): WriteStorageApiObj {
     return {
         storeUTF8Clob: async function (
-            str: string,
-            hash?: SHA256Hash
+            str: string
         ): Promise<FileCreationResult> {
-            const writerPromise: Promise<FileCreationResult> = StorageRawFiles.storeUTF8Clob(
-                str, hash
-            );
+            const writerPromise: Promise<FileCreationResult> = StorageBaseCommon.storeUTF8Clob(str);
 
             writers.clobs.push(writerPromise);
 
@@ -335,8 +333,10 @@ const createPlanStorageApiObj = function (
                 throw err;
             }
         },
-        storeStream: async function (stream: ReadStream): Promise<FileCreationResult> {
-            const writerPromise: Promise<FileCreationResult> = StorageRawFiles.storeStream(stream);
+        storeReadStreamToFile: async function (stream: ReadStream): Promise<FileCreationResult> {
+            const writerPromise: Promise<FileCreationResult> = StorageStreams.storeReadStreamToFile(
+                stream
+            );
 
             writers.blobs.push(writerPromise);
 
@@ -844,7 +844,7 @@ const createPlanResult = async function (
         // succeeded or not, which we get for free because in case of failure an error is thrown.
         // The PlanEnd object is stored under a fixed hash that only depends on the Plan hash but
         // not the contents.
-        await StorageRawFiles.storeUTF8Clob(planEndObjMicrodata, planEndHash);
+        await StorageBase.writeUTF8TextFile(planEndObjMicrodata, planEndHash);
 
         // Since the PlanEnd object contains Reference objects we need to call the handler that
         // writes or updates the ReverseMaps for the target objects to point to the PlanEnd object,

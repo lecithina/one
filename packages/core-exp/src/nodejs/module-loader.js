@@ -34,5 +34,5 @@ module.exports.load = function (
         name.includes('/') ?
             path.join('..', name) :  // ONE module
             name  // node.js module
-        );
+    );
 };

@@ -30,7 +30,6 @@
  */
 
 // Yes that module is not available, it's okay...
-// $FlowFixMe
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
 // WARNING: NO DIRECT IMPORT!!!
@@ -42,6 +41,12 @@ const SB = require('./storage-base');
  * {@link https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API#unlinkpathstringpromise}
  * This method removes an entry from storage. If the key does not exist nothing happens, no
  * error is thrown.
+ *
+ * <b>Note:</b> There will be no error if the file to be deleted does not exist to begin with.
+ * In package react-native-fetch-blob (last checked: version 0.10.9) the Android code uses the Java
+ * File classes `delete()` function which won't complain, and the iOS code contains an explicit
+ * check to return silently without error if the file does not exist.
+ *
  * @param {string} filename Plain file name without directory
  * @returns {Promise.<undefined>} A promise resolving with `undefined`
  */

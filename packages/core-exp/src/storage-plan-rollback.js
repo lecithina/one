@@ -160,7 +160,7 @@ const rollbackVersionedObject = async function (
     // in the ReverseMaps belonging to objects referenced by this object.
     // await Promise.all(
     //     writeResult.reverseMapUpdates.map(async ([hash, status]) => {
-    //         await ReverseMapUpdater.removeEntryTo(hash, writeResult.object.hash);
+    //         await ReverseMapUpdater.removeEntry(hash, writeResult.object.hash);
     //     })
     // );
 

@@ -43,7 +43,6 @@ import type {SHA256Hash} from './object-recipes';
 import type {VersionedObjectCreationStatus, VersionUpdatePolicyValues} from './storage';
 
 const StorageBase = require('./system/storage-base.js');
-const StorageRawFiles = require('./system/storage-raw-files.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const PromiseHelpers = require('./promise-helpers.js');
 
@@ -89,11 +88,8 @@ const appendEntry = async function (
 
     // The FAST path and early exit - no reading of the map file plus we append instead of
     // writing the whole file
-    if (
-        StorageBase.appendUTF8TextFile !== undefined &&
-        // Our default fallback policy or a new object (or explicitly set PLan policy)
-        versionMapUpdatePolicy === VERSION_UPDATES.ALWAYS
-    ) {
+    // ALWAYS: Our default policy when none is set, or a new object - or explicitly set PLan policy
+    if (versionMapUpdatePolicy === VERSION_UPDATES.ALWAYS) {
         try {
             await StorageBase.appendUTF8TextFile(newEntry, mapHash);
         } catch (err) {
@@ -106,6 +102,8 @@ const appendEntry = async function (
     }
 
     let mapData: string;
+
+    // No fast way to do this, we actually have to read the whole file
 
     try {
         mapData = await StorageBase.readUTF8TextFile(mapHash);
@@ -152,11 +150,7 @@ const appendEntry = async function (
     // Store with the original hash as name: Map object file names are derived from a fixed
     // object and not from their changing contents.
     try {
-        if (StorageBase.appendUTF8TextFile === undefined) {
-            await StorageRawFiles.storeUTF8Clob(mapData + newEntry, mapHash);
-        } else {
-            await StorageBase.appendUTF8TextFile(newEntry, mapHash);
-        }
+        await StorageBase.appendUTF8TextFile(newEntry, mapHash);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -209,8 +203,8 @@ module.exports.createMapOrAppendEntry = function (
                             // Without </span> tag so that we can append values easily
                             '<span itemscope itemtype="http://gecko.io/VersionMap">' +
                             planHash + ',' + objectHash,
-                            mapHash,
-                            {force: true}
+                            mapHash
+                            // no {force: true} because we just found there is no file
                         );
                     } catch (err) {
                         // A method to get a full stack trace from async. function calls
@@ -261,7 +255,7 @@ const serializedRemoveEntry = async function (
 
     if (mapData.length !== newMapData.length) {
         try {
-            await StorageRawFiles.storeUTF8Clob(newMapData);
+            await StorageBase.writeUTF8TextFile(newMapData, mapHash, {force: true});
         } catch (err) {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;

@@ -2,13 +2,13 @@
 'use strict';
 
 import type {PersonObj, SHA256Hash, LinkObj} from './object-recipes';
-import type {VersionedObjectResult} from './storage';
+import type {SystemReadStream, VersionedObjectResult} from './storage';
 
 const MessageBus = require('./message-bus.js').create('chum-server'),
       Storage = require('./storage'),
       StorageAccess = require('./storage-access.js'),
       StorageBaseCommon = require('./storage-base-common.js'),
-      StorageRawFiles = require('./system/storage-raw-files.js'),
+      StorageStreams = require('./system/storage-streams.js'),
       CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
 
 /**
@@ -123,7 +123,7 @@ module.exports.getObject = async function (personHash: SHA256Hash, path: string)
 
         // No try/catch: If that file does not exist the getFileType() operation will
         // already have failed.
-        const readableStream: ReadStream = StorageRawFiles.getReadStream(objHash);
+        const readableStream: SystemReadStream = StorageStreams.createReadStream(objHash);
 
         if (type !== 'BINARY') {
             readableStream.setEncoding('utf8');

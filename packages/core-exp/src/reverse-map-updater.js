@@ -68,7 +68,6 @@ export type ReverseMapUpdateFn = (
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const StorageBase = require('./system/storage-base.js');
-const StorageRawFiles = require('./system/storage-raw-files.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const PromiseHelpers = require('./promise-helpers.js');
 
@@ -182,11 +181,7 @@ const appendEntry = async function (
     // "NEW" and the hash is fixed. Store with the original hash as name: Map object file
     // names are derived from a fixed object and not from their changing microdata.
     try {
-        if (StorageBase.appendUTF8TextFile === undefined) {
-            await StorageRawFiles.storeUTF8Clob(mapContents + ';' + newEntry, mapHash);
-        } else {
-            await StorageBase.appendUTF8TextFile(';' + newEntry, mapHash);
-        }
+        await StorageBase.appendUTF8TextFile(';' + newEntry, mapHash);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -250,8 +245,8 @@ module.exports.createMapOrAppendEntry = function (
                     try {
                         return await StorageBase.writeUTF8TextFile(
                             mapHeader + fromHash + ',' + toHash,
-                            mapHash,  // Store under this hash (= filename)
-                            {force: true}
+                            mapHash  // Store under this hash (= filename)
+                            // no {force: true} because we just found there is no file
                         );
                     } catch (err) {
                         // A method to get a full stack trace from async. function calls
@@ -303,7 +298,7 @@ const serializedRemoveEntry = async function (
 
     if (mapContents.length !== newMapContents.length) {
         try {
-            await StorageRawFiles.storeUTF8Clob(newMapContents);
+            await StorageBase.writeUTF8TextFile(newMapContents, mapHash, {force: true});
         } catch (err) {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
@@ -331,7 +326,7 @@ const serializedRemoveEntry = async function (
  * @returns {Promise.<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
-module.exports.removeEntryTo = function (
+module.exports.removeEntry = function (
     mapHash: SHA256Hash,
     toHash: SHA256Hash
 ): Promise<boolean> {

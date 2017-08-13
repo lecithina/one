@@ -270,9 +270,13 @@ module.exports.writeUTF8TextFile = function (
 };
 
 /**
- * Promisified version of node.js method `fs.appendFile()`, which synchronously appends data to a
- * file, creating the file if it does not yet exist. This function is only used to append entries
- * to system maps.
+ * The node.js method fs.append silently creates the file if it does not exist. This is
+ * undesirable for our use case, therefore this function implements an append method that throws
+ * a `FileNotFoundError` if the file does not already exist.
+ *
+ * <b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!</b>
+ *
  * @see {@link module:system/storage-base.writeUTF8TextFile}
  * @param {string} contents
  * @param {string} filename Plain file name without directory
@@ -394,7 +398,8 @@ module.exports.exists = function (filename: string): Promise<boolean> {
             throw new TypeError('No file name given');
         }
 
-        fs.access(path.join(STORAGE_DIR, filename),
+        fs.access(
+            path.join(STORAGE_DIR, filename),
             fs.constants.F_OK,
             (err: ?ErrnoError): void => {
                 if (err && err.code === 'ENOENT') {

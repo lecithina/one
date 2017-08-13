@@ -20,7 +20,6 @@ module.exports.init = function (...optionalArgs: any): Promise<void> {
 };
 
 /**
- * Promisified version of node.js method fs.readFile()
  * @param {string} filename
  */
 module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
@@ -28,22 +27,31 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
 };
 
 /**
- * Promisified version of node.js method fs.writeFile()
- * <b>NOTE: Unless "force" is true existing files will not be overwritten!</b> That is because this
+ * <b>Unless "force" is true existing files will not be overwritten!</b> That is because this
  * function is made for our special context, where all files are stored under their SHA-256 hash
  * as name, so overwriting a file would make no sense. The "force:true" flag is for maps, which
  * are stored under the fixed SHA-256 hash of their empty version regardless of what key/value
- * entries they eventually may contain.
+ * entries they eventually may contain AND which are updated (PlanEnd objects are also not
+ * stored with a name representing their contents, but they never change).
+ *
+ * <b>IMPORTANT:</b> If parameter `force` is `true` this function is <i>unsafe</i> to use in
+ * multi-step asynchronous operations without serialization (for the given filename). For example,
+ * a pattern of 1) read file "X", 2) process, 3) write file "X" could lead to data loss!
+ *
+ * <b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!</b>
+ *
  * @param {(string|Buffer)} contents
- * @param {string} filename Plain file name without directory
+ * @param {string} filename Plain file name relative to STORAGE_DIR
  * @param {{force:boolean}} [options={force:false}] When 'force' is true there will be no error
  * if the file already exists. Instead, the existing file is silently overwritten.
  * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists). If "force" was true the status always is "new" because an
- * existing file does not cause an EEXIST error.
+ * existing file does not cause an "File exists" error, and we are unable to find out if a file
+ * already exists.
  */
 module.exports.writeUTF8TextFile = function (
-    contents: string | Buffer,
+    contents: string,
     filename: string,
     options: {force: boolean} = {force: false}
 ): Promise<UnversionedObjectCreationStatus> {
@@ -51,11 +59,17 @@ module.exports.writeUTF8TextFile = function (
 };
 
 /**
- * This function is not available on this platform.
- * @type {undefined}
+ * <b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!</b>
+ *
+ * @param {string} contents
+ * @param {string} filename Plain file name without directory
+ * @returns {Promise.<VersionedObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
+ * method
  */
 module.exports.appendUTF8TextFile = function (
-    contents: string | Buffer,
+    contents: string,
     filename: string
 ): Promise<UnversionedObjectCreationStatus> {
     return Promise.reject(new Error('dummy'));

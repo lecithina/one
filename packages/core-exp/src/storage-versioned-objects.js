@@ -21,7 +21,6 @@ import type {
 } from './storage';
 
 const MessageBus = require('./message-bus.js').create('storage-versioned-objects');
-const StorageRawFiles = require('./system/storage-raw-files.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageReferencesHandler = require('./storage-references-handler.js');
@@ -124,7 +123,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     let objFileWriteResult: FileCreationResult;
 
     try {
-        objFileWriteResult = await StorageRawFiles.storeUTF8Clob(objMicrodata);
+        objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;

@@ -20,6 +20,9 @@ const DB = require('./storage-base.js').db;
 /**
  * This method removes an entry from the IndexedDB database. If the key does not exist nothing
  * happens, no error is thrown.
+ *
+ * <b>Note:</b> There will be no error if the file to be deleted does not exist to begin with.
+ *
  * @param {string} filename The key to be deleted from the database
  * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`.
  */
@@ -47,14 +50,10 @@ module.exports.deleteFile = function (
             resolve();
         };
 
-        transaction.onerror = (): void => {
-            reject(transaction.error);
-        };
-
         const objectStore: IDBObjectStore = transaction.objectStore(DB.name);
 
-        // If force=false we use add() to get an error if the object already exists, so that we
-        // can send back the creation-status "exists".
+        // According to https://stackoverflow.com/a/14636293/544779 there will be no error if
+        // the key does not exist - which is what we want.
         const request: IDBRequest = objectStore.delete(filename);
 
         request.onerror = (): void => {

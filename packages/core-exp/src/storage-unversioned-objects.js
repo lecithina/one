@@ -17,7 +17,7 @@ import type {
 } from './storage';
 
 const StorageBase = require('./system/storage-base.js');
-const StorageRawFiles = require('./system/storage-raw-files.js');
+const StorageBaseCommon = require('./storage-base-common.js');
 const StorageReferencesHandler = require('./storage-references-handler.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const MicrodataToObject = require('./microdata-to-object.js');
@@ -25,7 +25,7 @@ const ObjectRecipes = require('./object-recipes.js');
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
- * @see {@link module:system/storage-raw-files.storeUTF8Clob|storage-raw-files.storeUTF8Clob}
+ * @see {@link module:storage-base-common.storeUTF8Clob|storage-base-common.storeUTF8Clob}
  * @param {OneObjectTypes} obj A ONE object in Javascript object form.
  * @returns {Promise.<UnversionedObjectCreationResult>} A promise with the result of the object
  * creation.
@@ -49,7 +49,7 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
     let objFileWriteResult: FileCreationResult;
 
     try {
-        objFileWriteResult = await StorageRawFiles.storeUTF8Clob(objMicrodata);
+        objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;

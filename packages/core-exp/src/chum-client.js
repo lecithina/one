@@ -63,15 +63,6 @@ class LoginError extends Error {
 module.exports.LoginError = LoginError;
 
 /**
- * checks if a string is a possible SHA 256.
- * @param hash
- * @return {boolean}
- */
-const isSHA256 = function (hash: string): boolean {
-    return StorageBaseCommon.CRYPTO_HASH_RE.test(hash);
-};
-
-/**
  * The Chum-server listens on the given port for connections from a Chum-client. Upon connecting
  * the client should supply the ID (hash) and the password for the user it is connecting as. The
  * Chum server is going to locate all objects that that user (ID) has been granted access to.
@@ -157,7 +148,6 @@ module.exports.runChumClient = async function (
             err.stack += (new Error()).stack;
             throw err;
         }
-        console.log(loginResult);
 
         // Flow forces me to be very specific and not rely on "truthy" values for booleans
         if (loginResult === true) {

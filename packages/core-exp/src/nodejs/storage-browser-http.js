@@ -26,7 +26,7 @@ const MessageBus = require('../message-bus.js').create('chum-server-http');
 const StorageBase = require('./storage-base.js');
 // const StorageBaseCommon = require('../storage-base-common.js');
 // const StorageUnversionedObjects = require('../storage-unversioned-objects.js');
-// const StorageRawFiles = require('./storage-raw-files.js');
+// const StorageStreams = require('./storage-streams.js');
 //
 // const CRYPTO_HASH_RE = require('../storage-base-common.js').CRYPTO_HASH_RE;
 

@@ -33,10 +33,7 @@
 import type {UnversionedObjectCreationStatus} from '../storage';
 
 // Yes that module is not available, it's okay...
-// noinspection NpmUsedModulesInstalled $FlowFixMe
 const RNFetchBlob = require('react-native-fetch-blob').default;
-
-// TODO: support fileStreams
 
 const SBC = require('../storage-base-common.js');
 
@@ -48,32 +45,28 @@ let STORAGE_DIR: string = module.exports.STORAGE_DIR;
 /**
  * @private
  * @param {string} directory
- * @param {{force:boolean}} [options={force:false}] When 'force' is true EEXIST error codes are
- * ignored - this can be set when all yo care about is that the directory exists after this
- * function resolves, not if the directory has actually (just) been created
- * @returns {Promise.<string>} Resolves with the name of the directory.
+ * @returns {Promise.<undefined>} Resolves with the name of the directory.
  */
-const mkDir = function (
-    directory: string,
-    options: {force: boolean} = {force: false}
-): Promise<any> {
+const mkDir = async function (
+    directory: string
+): Promise<void> {
     if (directory === undefined) {
-        return Promise.reject(new TypeError('No file name given'));
+        throw new TypeError('"First parameter directory" is missing');
     }
 
-    return RNFetchBlob.fs.mkdir(directory).catch(err => {
-        if (err) {
-            if (options.force && err.message.includes('exists')) {
-                return directory;
-            } else {
-                // A method to get a full stack trace from async. function calls (add each step)
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        } else {
-            return directory;
+    try {
+        // The silly-looking "await" enables the try/catch for the promise
+        return await RNFetchBlob.fs.mkdir(directory);
+    } catch (err) {
+        // This string is from package react-native-fetch-blob' function mkdir(), files
+        // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
+        // ios/RNFetchBlob/RNFetchBlob.m
+        if (err.code !== 'EEXIST') {
+            // A method to get a full stack trace from async. function calls (add each step)
+            err.stack += (new Error()).stack;
+            throw err;
         }
-    });
+    }
 };
 
 /**
@@ -83,14 +76,16 @@ const mkDir = function (
  * @param {string} [directory='/storage/emulated/0/ONE/']
  * @returns {Promise.<undefined>}
  */
-module.exports.init = async function (directory: string = '/storage/emulated/0/ONE/'): Promise<void> {
+module.exports.init = async function (
+    directory: string = '/storage/emulated/0/ONE/'
+): Promise<void> {
     module.exports.STORAGE_DIR = directory;
 
     STORAGE_DIR = directory;
 
     try {
         // The silly-looking "await" enables the try/catch for this promise
-        return await mkDir(directory, {force: true});
+        return await mkDir(directory);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -114,7 +109,10 @@ module.exports.readUTF8TextFile = async function (filename: string): Promise<str
     try {
         value = await RNFetchBlob.fs.readFile(STORAGE_DIR + filename, 'utf8');
     } catch (err) {
-        if (err.code === 'ReadFile Error') {
+        // This string is from package react-native-fetch-blob' function readFile(), files
+        // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
+        // ios/RNFetchBlob/RNFetchBlob.m
+        if (err.code === 'ENOENT') {
             const newError = new SBC.FileNotFoundError('File not found: ' + filename, filename);
             // A method to get a full stack trace from async. function calls
             newError.stack = err.stack + newError.stack;
@@ -126,11 +124,7 @@ module.exports.readUTF8TextFile = async function (filename: string): Promise<str
         }
     }
 
-    if (value === null) {
-        throw new SBC.FileNotFoundError('File not found', filename);
-    } else {
-        return value;
-    }
+    return value;
 };
 
 const readUTF8TextFile = module.exports.readUTF8TextFile;
@@ -142,16 +136,25 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
  * as name, so overwriting a file would make no sense. The "force:true" flag is for maps, which
  * are stored under the fixed SHA-256 hash of their empty version regardless of what key/value
  * entries they eventually may contain.
- * @param {(string|Buffer)} contents
- * @param {string} filename Plain file name without directory
+ *
+ * <b>IMPORTANT:</b> If parameter `force` is `true` this function is <i>unsafe</i> to use in
+ * multi-step asynchronous operations without serialization (for the given filename). For example,
+ * a pattern of 1) read file "X", 2) process, 3) write file "X" could lead to data loss!
+ *
+ * <b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!</b>
+ *
+ * @param {string} contents
+ * @param {string} filename Plain file name relative to STORAGE_DIR
  * @param {{force:boolean}} [options={force:false}] When 'force' is true there will be no error
  * if the file already exists. Instead, the existing file is silently overwritten.
  * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists). If "force" was true the status always is "new" because an
- * existing file does not cause an EEXIST error.
+ * existing file does not cause an "File exists" error, and we are unable to find out if a file
+ * already exists.
  */
 module.exports.writeUTF8TextFile = async function (
-    contents: string | Buffer,
+    contents: string,
     filename: string,
     options: {force: boolean} = {force: false}
 ): Promise<UnversionedObjectCreationStatus> {
@@ -163,36 +166,30 @@ module.exports.writeUTF8TextFile = async function (
         throw new TypeError('No contents given');
     }
 
-    // TODO serialize write operation to file - there could be another one in between try and catch!
-
-    let exists: boolean;
-
-    try {
-        exists = await RNFetchBlob.fs.exists(filename);
-    } catch (err) {
-        // A method to get a full stack trace from async. function calls
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    if (exists && !options.force) {
-        // "force=true" is set for files like system maps that are stored under one and the same
-        // hash (the hash of their empty version) and adding entries does not change their name
-        // (hash). If force is false we can assume if a file exists the new context would be
-        // exactly the same as the one that we already have, so that we can skip the write.
-        return SBC.CREATION_STATUS.EXISTS;
-    }
-
+    // Whether "force" is true or false, trying to create a new file is a good starting point
     try {
         await RNFetchBlob.fs.createFile(STORAGE_DIR + filename, contents, 'utf8');
+        return SBC.CREATION_STATUS.NEW;
     } catch (err) {
-        if (String(err).includes('create file error')) {
-            try {
-                await RNFetchBlob.fs.writeFile(STORAGE_DIR + filename, contents, 'utf8');
-            } catch (err) {
-                // A method to get a full stack trace from async. function calls
-                err.stack += (new Error()).stack;
-                throw err;
+        // This string is from package react-native-fetch-blob's function createFile(), files
+        // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
+        // ios/RNFetchBlob/RNFetchBlob.m
+        if (err.code === 'EEXIST') {
+            if (options.force) {
+                // Creating a new file did not work because there already is a file. When "force"
+                // is true this is a ReverseMap or VersionMap file where we overwrite the old
+                // contents when appendFile is not available or when an entry is removed (e.g. Plan
+                // rollback).
+                try {
+                    await RNFetchBlob.fs.writeFile(STORAGE_DIR + filename, contents, 'utf8');
+                    return SBC.CREATION_STATUS.NEW;
+                } catch (err) {
+                    // A method to get a full stack trace from async. function calls
+                    err.stack += (new Error()).stack;
+                    throw err;
+                }
+            } else {
+                return SBC.CREATION_STATUS.EXISTS;
             }
         } else {
             // A method to get a full stack trace from async. function calls
@@ -200,14 +197,15 @@ module.exports.writeUTF8TextFile = async function (
             throw err;
         }
     }
-
-    return SBC.CREATION_STATUS.NEW;
 };
 
 /**
  * Interface to react-native-fetch-blob method `appendFile()`, which synchronously appends data to
- * a file, creating the file if it does not yet exist. This function is only used to append entries
- * to system maps.
+ * a fileThis function is only used to append entries to system maps (ReverseMap or VersionMap).
+ *
+ * <b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!</b>
+ *
  * @see {@link https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API#appendfilepathstring-contentstring--array-encodingstringpromise}
  * @param {(string|Buffer)} contents
  * @param {string} filename Plain file name without directory
@@ -227,23 +225,19 @@ module.exports.appendUTF8TextFile = async function (
         throw new TypeError('No contents given');
     }
 
-    let exists: boolean;
-
     try {
-        exists = await RNFetchBlob.fs.exists(STORAGE_DIR + filename);
-    } catch (err) {
-        // A method to get a full stack trace from async. function calls
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+        // We have to check for existence because the append method will
+        const exists: boolean = await RNFetchBlob.fs.exists(STORAGE_DIR + filename);
 
-    if (!exists) {
-        throw new SBC.FileNotFoundError(
-            `Cannot append to ${filename}: File does not exist`, filename
-        );
-    }
+        if (!exists) {
+            // The caller can now create a file - which is a ReverseMap or VersionMap.
+            return Promise.reject(
+                new SBC.FileNotFoundError(
+                    `Cannot append to ${filename}: File does not exist`, filename
+                )
+            );
+        }
 
-    try {
         // Returns nr. of Bytes written
         await RNFetchBlob.fs.appendFile(
             STORAGE_DIR + filename, contents, 'utf8'

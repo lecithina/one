@@ -38,7 +38,7 @@ export type RequestOptions = {|
 
 const http = require('http');
 
-const StorageRawFiles = require('./storage-raw-files.js');
+const StorageStreams = require('./storage-streams.js');
 
 /**
  * @extends Error
@@ -185,14 +185,16 @@ module.exports.download = function (options: RequestOptions): Promise<FileCreati
             // 404 NOT FOUND
             // 500 INTERNAL SERVER ERROR
             if (res.statusCode === 200) {
-                // $FlowFixMe (stream type)
-                const writer: Promise<FileCreationResult> = StorageRawFiles.storeStream(res);
+                const writer: Promise<FileCreationResult> = StorageStreams.storeReadStreamToFile(
+                    res
+                );
 
                 res.on('end', (): void => {
                     writer
                     .then(resolve)
                     .catch((err: Error): void => {
-                        // A method to get a full stack trace from async. function calls (add each step)
+                        // A method to get a full stack trace from async. function calls (add
+                        // each step)
                         err.stack += (new Error()).stack;
 
                         reject(err);

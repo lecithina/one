@@ -773,7 +773,7 @@ export type PersonObj = {|
  *         hash: hash,
  *         id: idHash
  *     },
- *     namedDependency: ['lib/system/storage-raw-files.js', 'mailparser'],
+ *     namedDependency: ['lib/system/storage-streams.js', 'mailparser'],
  * };
  * ```
  *
@@ -787,7 +787,7 @@ export type PersonObj = {|
  *     <a itemprop="hash" href="${hash}">${hash}</a>
  *     <span itemprop="id">${idHash}</span>
  *   </span>
- *   <span itemprop="namedDependency">lib/system/storage-raw-files.js</span>
+ *   <span itemprop="namedDependency">lib/system/storage-streams.js</span>
  *   <span itemprop="namedDependency">mailparser</span>
  * </span>
  * ```

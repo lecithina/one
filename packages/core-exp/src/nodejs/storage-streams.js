@@ -10,7 +10,11 @@
  */
 
 import type {SHA256Hash} from '../object-recipes';
-import type {FileCreationResult, UnversionedObjectCreationStatus} from '../storage';
+import type {
+    FileCreationResult,
+    SystemReadStream,
+    UnversionedObjectCreationStatus
+} from '../storage';
 
 const path = require('path');
 const fs = require('fs');
@@ -18,7 +22,6 @@ const crypto = require('crypto');
 
 const StorageBase = require('./storage-base.js');
 const StorageBaseCommon = require('../storage-base-common.js');
-const CryptoHelpers = require('./crypto-helpers.js');
 
 /**
  * Promisified version of node.js file rename method. This "rename" refuses to replace an
@@ -92,7 +95,9 @@ const renameFile = function (
  * @param {(Readable|EventEmitter)} stream
  * @returns {Promise.<FileCreationResult>} A promise with the result of the object creation
  */
-module.exports.storeStream = function (stream: ReadStream): Promise<FileCreationResult> {
+module.exports.storeReadStreamToFile = function (
+    stream: SystemReadStream
+): Promise<FileCreationResult> {
     return new Promise((resolve, reject) => {
         // By definition ONE saves everything using the crypto-hash over the entire buffer (or
         // string) as identifier. Which crypto hash function is used does not matter as long as
@@ -107,19 +112,19 @@ module.exports.storeStream = function (stream: ReadStream): Promise<FileCreation
         // Since we will only know the name for the blob to be stored after we have fully
         // received it and have its crypto hash we store the stream under a temporary name, to
         // be moved and renamed afterwards.
-        const fileStream: WriteStream = fs.createWriteStream(
+        const writeStream: WriteStream = fs.createWriteStream(
             path.join(StorageBase.STORAGE_DIR, tmpFile)
         );
 
         // Each I/O operation can result in an error: the incoming stream, the write stream, and
         // at the end the renaming of the file we have just written.
-        fileStream.once('error', (err: ErrnoError) => {
+        writeStream.once('error', (err: ErrnoError) => {
             // Re-throw to get stack trace - only for these node.js functions
             reject(err);
         });
 
         // Now we can determine the crypto-hash name for the blob (file):
-        fileStream.once('finish', () => {
+        writeStream.once('finish', () => {
             const hash: SHA256Hash = cryptoHashObj.digest('hex');
 
             // I saw EPERM errors on MS Windows when the storage area was a directory that is being
@@ -150,7 +155,7 @@ module.exports.storeStream = function (stream: ReadStream): Promise<FileCreation
         });
 
         // 2 - Pipe it to be written to disk
-        stream.pipe(fileStream);
+        stream.pipe(writeStream);
     });
 };
 
@@ -160,25 +165,17 @@ module.exports.storeStream = function (stream: ReadStream): Promise<FileCreation
  * (potentially large) files is sometimes needed by apps, but the low-level storage module is for
  * "internal use" and should not be imported by apps.
  * @param {SHA256Hash} hash
- * @param {Function} onData `(data: Buffer | ArrayBuffer | string) => void` The format of the
- * data will be a Buffer or a string on node.js, an ArrayBuffer or a string on the browser, or a
- * string on react-native (using react-native-fetch-blob package)
  * @returns {Promise.<undefined>} Returns a promise that resolves with "undefined" when the read
  * stream ends
  */
-module.exports.getReadStream = function (
-    hash: SHA256Hash,
-    onData: (data: Buffer | ArrayBuffer | string) => void
-): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const stream: ReadStream = fs.createReadStream(
+module.exports.createReadStream = function (
+    hash: SHA256Hash
+): Promise<SystemReadStream> {
+    return Promise.resolve(
+        fs.createReadStream(
             path.join(StorageBase.STORAGE_DIR, hash)
-        );
-
-        stream.on('data', onData);
-        stream.on('error', reject);
-        stream.on('end', resolve);
-    });
+        )
+    );
 };
 
 /**
@@ -204,59 +201,4 @@ module.exports.cancelWriteStream = function (stream: WriteStream): Promise<void>
             });
         });
     });
-};
-
-/**
- * The string will be stored under the name resulting from calculation of a crypto-hash over the
- * string, unless a hash is given (for map files stored under a fixed hash/name).
- * <b>NOTE: Unless a hash is given to store the file under existing files will never be
- * overwritten!</b> That is because this function is made for our special context, where all
- * files are stored under their SHA-256 hash as name, so overwriting a file would make no sense.
- * Instead, if no hash (filename) is given if a file exists a status of CREATION_STATUS.EXISTS
- * is returned and we simply assume the already existing file has the exact same content.
- * @param {string} str A UTF-8 string
- * @param {SHA256Hash} [hash] System objects like system Map objects are stored under a fixed
- * (hash) name derived from when they are empty.
- * @returns {Promise.<FileCreationResult>} A promise with the result of the object
- * creation.
- */
-module.exports.storeUTF8Clob = async function (
-    str: string,
-    hash?: SHA256Hash
-): Promise<FileCreationResult> {
-    if (str === undefined || str.length === 0) {
-        throw new TypeError('String undefined or it has zero length');
-    }
-
-    // If we are given a hash it means that we are writing a system file with a filename that
-    // does not necessarily reflect its contents. This means that we want to overwrite whatever
-    // contents the file now has.
-
-    if (typeof hash === 'string' && !StorageBaseCommon.CRYPTO_HASH_RE.test(hash)) {
-        throw new TypeError(`Invalid hash string "${hash}"`);
-    }
-
-    // The name for the microdata object is the crypto-hash over its text representation
-    const objHash: SHA256Hash = (hash === undefined) ?
-        CryptoHelpers.createCryptoHash(str) :
-        hash;
-
-    let status: UnversionedObjectCreationStatus;
-
-    try {
-        status = await StorageBase.writeUTF8TextFile(
-            str,
-            objHash,
-            {force: hash !== undefined}
-        );
-    } catch (err) {
-        // A method to get a full stack trace from async. function calls
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    return {
-        objHash,
-        status
-    };
 };
