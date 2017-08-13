@@ -14,12 +14,7 @@ import type {SHA256Hash} from '../object-recipes';
 
 /*
  * NOTE: Low-level functions for file-access don't throw standard Javascript errors, they throw
- * SYSTEM errors: see https://nodejs.org/api/errors.html#errors_system_errors for details. This
- * is the reason why in the code below we create a new Error object when a system call returns
- * an error - system errors have no stack trace. Stack traces created *after* an error occurred
- * in an asynchronous operation are of limited use (they start at the location the error is
- * created, the stack upon start of the operation is unavailable at that later point), but it
- * still is better than none at all.
+ * SYSTEM errors: see https://nodejs.org/api/errors.html#errors_system_errors for details.
  */
 
 const fs = require('fs');
