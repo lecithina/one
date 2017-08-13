@@ -56,7 +56,9 @@ module.exports.VERSION_UPDATES = {
 
 /**
  * Creates a new FileNotFoundError based on an Error object received from a system-dependent
- * storage-base error callback.
+ * storage-base I/O performing function.
+ *
+ * ### Normalized errors
  *
  * This error is <i>normalized</i> and made platform-independent because it is an error that is
  * occasionally <i>expected</i> in higher level code. This error is created fresh, all other errors
@@ -71,12 +73,25 @@ module.exports.VERSION_UPDATES = {
  * actually is all we need, and we can add any additional properties just as fine, no need for a
  * "class".
  *
+ * ### Example (Catching it)
+ *
+ * ```javascript
+ * try {
+ *     result: OneVersionedObjectTypes = Storage.getObjectByIdHash(hash);
+ * } catch (err) {
+ *     if (err.name === 'FileNotFoundError') {
+ *         // Deal with it, maybe create it
+ *     }
+ * }
+ * ```
+ *
  * @extends Error
  * @property {"FileNotFoundError"} name "FileNotFoundError"
  * @property {string} file The name of the file that could not be found
  * @property {string} message Fixed: 'File not found: ' + filename
  */
 class FileNotFoundError extends Error {
+    // "name" (which we override) and "message" are (string) properties of the superclass
     file: string;
 
     constructor (file: string) {
