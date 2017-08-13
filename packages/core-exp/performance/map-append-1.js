@@ -15,6 +15,7 @@ const innerAppendWithChecks = async function (
     } = {}
 ) {
     let microdata;
+
     try {
         microdata = await StorageBase.readUTF8TextFile(hash);
     } catch (err) {
