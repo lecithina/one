@@ -21,7 +21,7 @@
  *
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
  * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * FITNESS FOR A PARTICULAR PURPOSE AND FileNONINFRINGEMENT. IN NO EVENT SHALL THE
  * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
  * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
@@ -113,7 +113,7 @@ module.exports.readUTF8TextFile = async function (filename: string): Promise<str
         // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
         // ios/RNFetchBlob/RNFetchBlob.m
         if (err.code === 'ENOENT') {
-            const newError = new SBC.FileNotFoundError('File not found: ' + filename, filename);
+            const newError = new SBC.FileNotFoundError(filename);
             // A method to get a full stack trace from async. function calls
             newError.stack = err.stack + newError.stack;
             throw newError;
@@ -231,11 +231,7 @@ module.exports.appendUTF8TextFile = async function (
 
         if (!exists) {
             // The caller can now create a file - which is a ReverseMap or VersionMap.
-            return Promise.reject(
-                new SBC.FileNotFoundError(
-                    `Cannot append to ${filename}: File does not exist`, filename
-                )
-            );
+            return Promise.reject(new SBC.FileNotFoundError(filename));
         }
 
         // Returns nr. of Bytes written

@@ -59,7 +59,7 @@ const renameFile = function (
                     // node.js functions don't send one. Then copy (only) the error code to the new
                     // error.
                     if (err && err.code === 'ENOENT') {
-                        reject(new StorageBaseCommon.FileNotFoundError(err, oldName));
+                        reject(new StorageBaseCommon.FileNotFoundError(oldName));
                     } else if (err) {
                         reject(err);
                     } else {
@@ -72,7 +72,7 @@ const renameFile = function (
                         // The file we were supposed to rename no longer exists. While this is
                         // seemingly okay since the target already exists so that it seems we've
                         // got what we wanted the disappearance of the file is unexpected.
-                        reject(new StorageBaseCommon.FileNotFoundError(err, oldName));
+                        reject(new StorageBaseCommon.FileNotFoundError(oldName));
                     } else if (err) {
                         reject(err);
                     } else {

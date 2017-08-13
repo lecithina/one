@@ -13,8 +13,14 @@ import type {UnversionedObjectCreationStatus} from '../storage';
 import type {SHA256Hash} from '../object-recipes';
 
 /*
- * NOTE: Low-level functions for file-access don't throw standard Javascript errors, they throw
- * SYSTEM errors: see https://nodejs.org/api/errors.html#errors_system_errors for details.
+ * NOTE ABOUT ERRORS
+ *
+ * Low-level functions for file-access don't throw standard Javascript errors, they throw SYSTEM
+ * errors: see https://nodejs.org/api/errors.html#errors_system_errors for details.
+ *
+ * General errors are just passed through as-is with the current function added to the stacktrace.
+ * Some errors, at this point FileNotFoundError, are "normalized" - created new and they will be
+ * platform-independent.
  */
 
 const fs = require('fs');
@@ -44,7 +50,7 @@ const cleanTempFiles = function (): Promise<void> {
     return new Promise((resolve, reject): void => {
         fs.readdir(STORAGE_DIR, (err: ?ErrnoError, files: string[]): void => {
             if (err && err.code === 'ENOENT') {
-                reject(new SBC.FileNotFoundError(err, STORAGE_DIR));
+                reject(new SBC.FileNotFoundError(STORAGE_DIR));
             } else if (err) {
                 // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
@@ -185,7 +191,7 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
                 // error.
                 if (err && err.code === 'ENOENT') {
                     reject(
-                        new SBC.FileNotFoundError('File not found: ' + filename, filename)
+                        new SBC.FileNotFoundError(filename)
                     );
                 } else if (err) {
                     // A method to get a full stack trace from async. function calls
@@ -309,7 +315,7 @@ module.exports.appendUTF8TextFile = function (
         const onOpen = (err: ?ErrnoError, fd: number): void => {
             // Only one of "err" or "fd" is set
             if (err && err.code === 'ENOENT') {
-                reject(new SBC.FileNotFoundError(err, filename));
+                reject(new SBC.FileNotFoundError(filename));
             } else if (err) {
                 // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
@@ -362,7 +368,7 @@ module.exports.getNCharacters = function (
         const onOpen = (err: ?ErrnoError, fd): void => {
             // Only one of "err" or "fd" is set
             if (err && err.code === 'EEXIST') {
-                reject(new SBC.FileNotFoundError(err, filename));
+                reject(new SBC.FileNotFoundError(filename));
             } else if (err) {
                 // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
@@ -422,7 +428,7 @@ module.exports.listAllHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         fs.readdir(STORAGE_DIR, (err: ?ErrnoError, files: string[]): void => {
             if (err && err.code === 'ENOENT') {
-                reject(new SBC.FileNotFoundError(err, STORAGE_DIR));
+                reject(new SBC.FileNotFoundError(STORAGE_DIR));
             } else if (err) {
                 // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;

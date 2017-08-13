@@ -17,7 +17,7 @@ import type {FileCreationResult, UnversionedObjectCreationStatus} from './storag
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
 
-// CIRCULAR DEPENDENCY: s-b imports this module for CREATION_STATUS and Error classes
+// CIRCULAR DEPENDENCY: storage-base imports this module for CREATION_STATUS and Error class(es)
 // This is unavoidable because they really are one thing - the extraction into two files is to
 // separate platform-dependent parts, logically it all belongs together.
 // Circular dependency means we cannot have shortcuts because during the first import phase the
@@ -55,17 +55,32 @@ module.exports.VERSION_UPDATES = {
 };
 
 /**
- * Creates a new FileNotFoundError based on an Error object received from a node.js error callback.
+ * Creates a new FileNotFoundError based on an Error object received from a system-dependent
+ * storage-base error callback.
+ *
+ * This error is <i>normalized</i> and made platform-independent because it is an error that is
+ * occasionally <i>expected</i> in higher level code. This error is created fresh, all other errors
+ * that the higher-level code doesn't expect are just passed through from the low-level storage
+ * module. This means that they are likely to be different depending on the platform.
+ *
+ * ### Catching this error
+ *
+ * <b>Use the `name` property  and do a string comparison when you expect this error</b> and want
+ * to catch and handle it specifically. <b>DO NOT</b> use `instanceof FileNotFoundError` - we
+ * may change this to an error factory function that returns `Error` objects, since the `name`
+ * actually is all we need, and we can add any additional properties just as fine, no need for a
+ * "class".
+ *
  * @extends Error
- * @property {"FileNotFoundError"} name
- * @property {string} file The name of the file that could not be found. It may or may not
- * include the full path, whether it does depends on the context where this error is thrown.
+ * @property {"FileNotFoundError"} name "FileNotFoundError"
+ * @property {string} file The name of the file that could not be found
+ * @property {string} message Fixed: 'File not found: ' + filename
  */
 class FileNotFoundError extends Error {
     file: string;
 
-    constructor (err: string | Error, file: string) {
-        super(err);
+    constructor (file: string) {
+        super('File not found: ' + file);
         this.name = 'FileNotFoundError';
         this.file = file;
     }
@@ -118,7 +133,7 @@ module.exports.getFileType = async function (
 };
 
 /**
- * <b>Function is safe to be used in multi-step asynchronous writing oeprations:</b> This function
+ * <b>Function is safe to be used in multi-step asynchronous writing operations:</b> This function
  * only writes to files using their contents' SHA-256 as filename. That means even if, as part
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.

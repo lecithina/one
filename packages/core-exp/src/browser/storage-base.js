@@ -156,7 +156,7 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
         // We should not have any "undefined" values for any key in the database.
         request.onsuccess = (): void => {
             if (request.result === undefined) {
-                reject(new SBC.FileNotFoundError('File not found: ' + filename, filename));
+                reject(new SBC.FileNotFoundError(filename));
             } else {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
@@ -289,7 +289,7 @@ module.exports.appendUTF8TextFile = function (
         //    as when a record exists, but has undefined as value."
         readRequest.onsuccess = (): void => {
             if (readRequest.result === undefined) {
-                reject(new SBC.FileNotFoundError('File not found: ' + filename, filename));
+                reject(new SBC.FileNotFoundError(filename));
             } else {
                 const writeRequest = objectStore.put(readRequest.result + contents, filename);
                 writeRequest.onerror = (event: Event): void => reject(writeRequest.error);

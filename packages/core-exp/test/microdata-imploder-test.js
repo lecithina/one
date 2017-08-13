@@ -163,9 +163,7 @@ describe('Microdata Imploder tests', () => {
             if (typeof OBJECTS[hash] === 'string') {
                 return Promise.resolve(OBJECTS[hash]);
             } else {
-                return Promise.reject(new StorageBaseCommon.FileNotFoundError(
-                    hash
-                ));
+                return Promise.reject(new StorageBaseCommon.FileNotFoundError(hash));
             }
         });
     });
@@ -210,7 +208,7 @@ describe('Microdata Imploder tests', () => {
             '000000000000000000000000000000000fffffffffffffffffffffffffffffff'
         )
         .catch(err =>
-            ({isError: err instanceof StorageBaseCommon.FileNotFoundError, message: err.message})
+            ({isError: err.name === 'FileNotFoundError', message: err.message})
         );
 
         expect(failure.isError).to.equal(true);
