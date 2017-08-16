@@ -69,13 +69,13 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
         throw err;
     }
 
-    // 'actions' is a message bus channel which notifies apps of written objects.
+    // 'StoredOneObjects' is a message bus channel which notifies apps of written objects.
     // The apps can then filter these objects, for action objects on which they want
     // to perform an action.
     // Example: a SwipeLeft action is stored to ONE and transferred via Chums. The Swipe app
     // of the Chum partner listens for SwipeLeft actions. If it detects one it checks if she
     // isn't the instance who wrote it in the first place and then executes it.
-    MessageBus.send('actions', obj);
+    MessageBus.send('StoredOneObjects', obj);
 
     return {
         obj,
