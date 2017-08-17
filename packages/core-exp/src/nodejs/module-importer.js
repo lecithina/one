@@ -15,7 +15,6 @@ import type {VersionedObjectCreationResult} from '../storage';
 const path = require('path');
 const fs = require('fs');
 
-// $FlowFixMe Flow 0.51.1 does not know about this method
 const promisify = require('util').promisify;
 
 const readFile = promisify(fs.readFile);
