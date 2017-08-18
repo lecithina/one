@@ -54,6 +54,7 @@ module.exports.STORAGE_DIR = '';
 let STORAGE_DIR: string = module.exports.STORAGE_DIR;
 
 /**
+ * Creates a directory. If the directory already exists the function simply does nothing.
  * @private
  * @param {string} directory
  * @returns {Promise.<undefined>} Resolves with the name of the directory.
@@ -138,19 +139,17 @@ module.exports.readUTF8TextFile = async function (filename: string): Promise<str
 const readUTF8TextFile = module.exports.readUTF8TextFile;
 
 /**
- * Interface to react-native-fetch-blob's method writeFile()
- * <b>NOTE: Unless "force" is true existing files will not be overwritten!</b> That is because this
- * function is made for our special context, where all files are stored under their SHA-256 hash
- * as name, so overwriting a file would make no sense. The "force:true" flag is for maps, which
- * are stored under the fixed SHA-256 hash of their empty version regardless of what key/value
- * entries they eventually may contain.
+ * <b>NOTE #1:</b> Unless "force" is true existing files will not be overwritten! That is because
+ * this function is made for our special context, where all files are stored under their SHA-256
+ * hash as name, so overwriting a file would make no sense. The "force:true" flag is for ReverseMap
+ * and VersionMap ONE system maps which are stored under a fixed SHA-256 hash created independent
+ * of their contents.
  *
- * <b>IMPORTANT:</b> If parameter `force` is `true` this function is <i>unsafe</i> to use in
+ * <b>Note #2:</b> If parameter `force` is `true` this function is <i>unsafe</i> to use in
  * multi-step asynchronous operations without serialization (for the given filename). For example,
- * a pattern of 1) read file "X", 2) process, 3) write file "X" could lead to data loss!
- *
- * <b>This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!</b>
+ * a pattern of 1) read file "X", 2) process, 3) write file "X" could lead to data loss! This is
+ * not an issue in the normal ONE context where every file is saved under the SHA-256 of its
+ * contents.
  *
  * @param {string} contents
  * @param {string} filename Plain file name relative to STORAGE_DIR
@@ -186,13 +185,11 @@ module.exports.writeUTF8TextFile = async function (
 
     // Whether "force" is true or false, trying to create a new file is a good starting point -
     // better than an extra I/O operation that checks for existence (we want to write in any
-    // case).
+    // case). We could not start with writeFile() because it silently creates the file if it
+    // does not exist.
     try {
         await RNFetchBlob.fs.createFile(STORAGE_DIR + filename, contents, 'utf8');
     } catch (err) {
-        // This code is from package react-native-fetch-blob's (>0.10.9) function createFile(),
-        // files android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
-        // ios/RNFetchBlob/RNFetchBlob.m
         if (err.code !== 'EEXIST') {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
@@ -203,9 +200,9 @@ module.exports.writeUTF8TextFile = async function (
             return SBC.CREATION_STATUS.EXISTS;
         }
 
-        // Creating a new file did not work because there already is a file. When "force" is
-        // true this is a ReverseMap or VersionMap file and we overwrite the old contents when
-        // appendFile is not available or when an entry is removed (e.g. Plan rollback).
+        // We only ever get down here in this function if the file to be written is a ReverseMap or
+        // a VersionMap, and we overwrite the old contents when appendFile is not available or
+        // when an entry is removed (e.g. Plan rollback).
         try {
             await RNFetchBlob.fs.writeFile(STORAGE_DIR + filename, contents, 'utf8');
         } catch (err) {
