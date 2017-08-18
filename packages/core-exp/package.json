@@ -19,7 +19,7 @@
     "ws": "*"
   },
   "devDependencies": {
-    "babel-core": "*",
+    "babel-core": "^6.26.0",
     "babel-plugin-transform-flow-strip-types": "*",
     "babel-preset-es2017": "*",
     "chai": "*",
@@ -27,6 +27,6 @@
     "jsdoc": "*",
     "jsdoc-babel": "*",
     "react-native-fetch-blob": "*",
-    "sinon": "*"
+    "sinon": "^3.2.1"
   }
 }
