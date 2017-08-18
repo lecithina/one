@@ -216,7 +216,7 @@ module.exports = {
         'no-var': 'error',
         // Disallow whitespace before properties
         'no-whitespace-before-property': 'error',
-        'operator-linebreak': ['error', 'after'],
+        'operator-linebreak': ['error', 'after', {"overrides": {"?": "ignore", ":": "ignore"}}],
         'padded-blocks': ['off', 'never'],
         'padding-line-between-statements': [
             'error',

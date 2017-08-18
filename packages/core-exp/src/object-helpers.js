@@ -9,7 +9,14 @@
  * @version 0.0.1
  */
 
-import type {LinkObj, RecipeRuleObj, ReferenceObjUnion, SHA256Hash} from './object-recipes';
+import type {
+    LinkObj,
+    OneObjectTypes,
+    OneVersionedObjectTypes,
+    RecipeRuleObj,
+    ReferenceObjUnion,
+    SHA256Hash
+} from './object-recipes';
 
 export type LinkedObjectsTreeObj = {|
     refs: Array<LinkObj>,
@@ -72,8 +79,9 @@ module.exports.calculateIdHashOfObj = function (obj: OneVersionedObjectTypes): S
  * @property {Array.<SHA256Hash>} blobs List of CLOB object links
  */
 
-// TODO What about ID links?
 /**
+ * TODO What about ID links?
+ *
  * Given a ONE object find all values that are hashes pointing to versioned or unversioned
  * ONE objects or to CLOB or BLOB files.
  * <b>Note:</b> This function only parses one single object (and its <i>included</i>
@@ -102,9 +110,17 @@ module.exports.findLinks = function findLinks (
                 const searchSubObj = (subObj: OneObjectTypes): void => {
                     // NOTE: If we should ever accept ID hashes too simply add the check right here.
                     if (subObj.type === 'Reference') {
-                        // A Reference object pointing to a versioned object - that's a microdata
-                        // string.
-                        linkLists.refs.push(subObj.hash);
+                        if (subObj.hash !== undefined) {
+                            // A Reference object pointing to a concrete versioned or unversioned
+                            // object (the former also has an "id" property).
+                            linkLists.refs.push(subObj.hash);
+                        } else if (subObj.id !== undefined) {
+                            // A Reference object pointing to an ID object - i.e. to all versions
+                            // of a versioned object. IT does not point to a concrete "hash", so
+                            // there only is the the "id" property.
+                            throw new Error('Support for ID-linked objects not implemented');
+                            // linkLists.refs.push(subObj.id);
+                        }
                     } else {
                         // An included object that may contain its own links: Recursion.
                         const list: {[LinkedObjectsTypes]: SHA256Hash[]} = findLinks(subObj);
@@ -179,14 +195,13 @@ module.exports.findReferenceObjects = function findRefObjs (
             .map((subObj: OneObjectTypes): Array<ReferenceObjUnion> => findRefObjs(subObj))
             // Flatten the array of arrays of Reference objects. We need to provide an
             // initial [] value in case the array to be reduced is empty.
-            .reduce(
-                (prev: Array<ReferenceObjUnion>, curr: Array<ReferenceObjUnion>) => prev.concat(curr),
-                []
-            ) :
+            .reduce((prev, curr): Array<ReferenceObjUnion> => prev.concat(curr), [])
+
+            :
 
             findRefObjs(obj[rule.itemprop])
     )
     // Flatten the array of arrays of Reference objects. We need to provide an initial []
     // value in case the array to be reduced is empty.
-    .reduce((prev: Array<ReferenceObjUnion>, curr: Array<ReferenceObjUnion>) => prev.concat(curr), []);
+    .reduce((prev, curr): Array<ReferenceObjUnion> => prev.concat(curr), []);
 };

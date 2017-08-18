@@ -192,11 +192,14 @@ describe('Storage base test', () => {
     const unversionedTestObject = {
         type: 'Plan',
         parameters: '[42,1,23,"foo"]',
+        moduleName: 'MyModule',
         moduleHash: {
             type: 'Reference',
             hash: 'aa4125d04ba362790f5bf1b60115ab4a664891d7f67223445360f56e28c23122',
             id: '331235d21aa39279fecbf1b415b5ab1a612811d7c6711a325361a16e18c5fa91'
-        }
+        },
+        moduleDependency: [],
+        namedDependency: []
     };
 
     const unversionedTestObjectHash = CryptoHelpers.createCryptoHash(
@@ -217,6 +220,7 @@ describe('Storage base test', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/Plan">' +
                 '<span itemprop="parameters">[42,1,23,"foo"]</span>' +
+                '<span itemprop="moduleName">MyModule</span>' +
                 '<span itemprop="moduleHash" itemscope itemtype="http://gecko.io/Reference">' +
                     '<a itemprop="hash" href="aa4125d04ba362790f5bf1b60115ab4a664891d7f67223445360f56e28c23122">' +
                         'aa4125d04ba362790f5bf1b60115ab4a664891d7f67223445360f56e28c23122' +
@@ -244,23 +248,29 @@ describe('Storage base test', () => {
         plan: 'PLAN-HASH',
         startTime: 1495478035283,
         endTime: 1495478035323,
+        // child: [],
         objectVersioned: [{
+            type: 'VersionedCreationResult',
+            objType: 'Person',
             object: {
                 type: 'Reference',
                 hash: '2222222222222222222222222222222222222222222222222222222222222222',
                 id: '3332222222222222222222222222222222222222222222222222222222222222'
             },
-            status: 'new',
-            type: 'VersionedCreationResult'
+            status: 'new'
         }],
+        // objectUnversioned: [],
+        // clob: [],
+        // blob: [],
         returns: [
             '2222222222222222222222222222222222222222222222222222222222222222'
         ]
     };
 
     it('should store system objects using fixed hash (INTERNAL API)', async () => {
-        expect(
+       expect(
             await StorageBase.writeUTF8TextFile(
+                // $FlowExpectedError - Our test PlanEnd object is incomplete
                 ObjectToMicrodata.convert(planEndObj),
                 '1111111111111111111111111111111111111111111111111111111111111111'
             )

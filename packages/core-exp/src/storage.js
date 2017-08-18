@@ -16,7 +16,14 @@
  * @version 0.0.1
  */
 
-import type {IdReferenceObj, ReferenceObjUnion, SHA256Hash} from './object-recipes';
+import type {
+    IdReferenceObj,
+    OneObjectTypes,
+    OneVersionedObjectTypeNames,
+    OneVersionedObjectTypes,
+    ReferenceObjUnion,
+    SHA256Hash
+} from './object-recipes';
 
 
 // ===========================================================================================
@@ -623,8 +630,7 @@ export type WriteStorageApiObj = {
  *
  * The value behind this type basically is the "native" system-dependent stream type. On
  * enode.js, for example, this might be a
- * {@link https://nodejs.org/dist/latest-v8.x/docs/api/fs.html#fs_class_fs_readstream|`fs.ReadStream`}
- * object, while on React Native using the `react-native-fetch-blob` plugin it would be a
+ * {@link https://nodejs.org/dist/latest-v8.x/docs/api/fs.html#fs_class_fs_readstream|`fs.ReadStream`} object, while on React Native using the `react-native-fetch-blob` plugin it would be a
  * {@link https://github.com/wkh237/react-native-fetch-blob/wiki/Classes#user-content-rnfetchblobreadstream|`RNFetchBlobReadStream`} object.
  *
  * @global

@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {LinkObj, SHA256Hash} from './object-recipes';
+import type {LinkObj, OneObjectTypes, SHA256Hash} from './object-recipes';
 import type {
     FileCreationResult,
     UnversionedObjectCreationResult,
@@ -21,7 +21,6 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = require('./message-bus.js').create('chum-client'),
     StorageBase = require('./system/storage-base.js'),
-    StorageBaseCommon = require('./storage-base-common.js'),
     MicrodataToObject = require('./microdata-to-object.js'),
     CryptoHelpers = require('./system/crypto-helpers.js'),
     PromiseHelpers = require('./promise-helpers.js'),
@@ -364,8 +363,8 @@ module.exports.runChumClient = async function (
             ])
             .then(([obj, links]: [OneObjectTypes, LinkedObjectsTreeObj]) =>
                 ObjectRecipes.isVersionedObjectType(obj.type) ?
-                    WriteStorageApiObj.storeVersionedObject(obj) :
-                    WriteStorageApiObj.storeUnversionedObject(obj)
+                    WriteStorageApiObj.storeVersionedObject((obj: any)) :
+                    WriteStorageApiObj.storeUnversionedObject((obj: any))
             );
 
         const result: Promise<LinkObj> =

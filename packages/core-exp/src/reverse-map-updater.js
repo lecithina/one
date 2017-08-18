@@ -36,7 +36,7 @@
  * @see {@link module:map-query|map-query}
  */
 
-import type {SHA256Hash} from './object-recipes';
+import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
 import type {VersionedObjectCreationStatus} from './storage';
 
 /**

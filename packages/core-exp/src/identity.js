@@ -10,6 +10,7 @@
  * @version 0.0.1
  */
 
+import type {OneVersionedObjectTypes} from './object-recipes';
 import type {
     UnversionedObjectCreationResult,
     VersionedObjectCreationResult,

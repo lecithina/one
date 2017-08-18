@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-import type {PersonObj, SHA256Hash, LinkObj} from './object-recipes';
+import type {OneObjectTypeNames, PersonObj, SHA256Hash, LinkObj} from './object-recipes';
 import type {SystemReadStream, VersionedObjectResult} from './storage';
 
 const MessageBus = require('./message-bus.js').create('chum-server'),

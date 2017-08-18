@@ -148,7 +148,6 @@ if (!ObjectRecipes.hasType('ImapAccount')) {
             {
                 type: 'RecipeRule',
                 itemprop: 'mailbox',
-                // $FlowFixMe 'Mailbox" is not in OneObjectTypeNames - ignore.
                 includedType: new Set(['Reference', 'Mailbox']),
                 multiple: true
             }
@@ -184,7 +183,6 @@ if (!ObjectRecipes.hasType('Mailbox')) {
             {
                 type: 'RecipeRule',
                 itemprop: 'email',
-                // $FlowFixMe "Email" is not in OneObjectTypeNames which is okay
                 includedType: new Set(['Reference', 'Email']),
                 multiple: true
             }
@@ -243,7 +241,6 @@ if (!ObjectRecipes.hasType('Matryoschka')) {
             {
                 type: 'RecipeRule',
                 itemprop: 'child',
-                // $FlowFixMe 'Matryoschka" is not in OneObjectTypeNames - ignore.
                 includedType: new Set(['Reference', 'Matryoschka']),
                 multiple: true
             }

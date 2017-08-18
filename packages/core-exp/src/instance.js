@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {InstanceObj, PersonObj, SHA256Hash} from './object-recipes';
+import type {InstanceObj, OneObjectTypes, PersonObj, SHA256Hash} from './object-recipes';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const StorageBase = require('./system/storage-base.js');

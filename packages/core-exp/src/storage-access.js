@@ -34,7 +34,13 @@
  * @version 0.0.1
  */
 
-import type {AccessObj, RecipeRuleObj, SHA256Hash, UnversionedReferenceObj} from './object-recipes';
+import type {
+    AccessObj,
+    OneObjectTypes,
+    RecipeRuleObj,
+    SHA256Hash,
+    UnversionedReferenceObj
+} from './object-recipes';
 import type {VersionedObjectResult} from './storage';
 import type {ReverseMapUpdateFn} from './reverse-map-updater';
 
@@ -353,10 +359,10 @@ const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): b
         // THE ONLY WAY TO RETURN TRUE: Finding 1) a link property and 2) with a matching hash
         if (
             // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-            rule.hashLink === true ||
-            rule.idLink === true ||
-            rule.clobLink === true ||
-            rule.blobLink === true
+        rule.hashLink === true ||
+        rule.idLink === true ||
+        rule.clobLink === true ||
+        rule.blobLink === true
         ) {
             return rule.multiple === true ?
                 obj[rule.itemprop].some((h: SHA256Hash) => h === hash) :

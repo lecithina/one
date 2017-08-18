@@ -12,7 +12,7 @@
  * @version 0.0.1
  */
 
-import type {RecipeRuleObj} from './object-recipes';
+import type {OneObjectTypes, RecipeRuleObj} from './object-recipes';
 
 /*
  * ABOUT ONE MICRODATA

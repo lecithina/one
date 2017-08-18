@@ -143,7 +143,7 @@
  * @version 0.0.1
  */
 
-import type {JsTypeStrings, RecipeRuleObj} from './object-recipes';
+import type {JsTypeStrings, OneObjectTypeNames, OneObjectTypes, RecipeRuleObj} from './object-recipes';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a

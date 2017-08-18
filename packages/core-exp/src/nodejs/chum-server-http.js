@@ -9,8 +9,7 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash, LinkObj} from '../object-recipes';
-import type {} from '../storage';
+import type {OneObjectTypeNames, OneObjectTypes, SHA256Hash, LinkObj} from '../object-recipes';
 
 type paramsT = {
     user?: string,

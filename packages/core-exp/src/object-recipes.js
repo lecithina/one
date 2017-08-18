@@ -33,32 +33,39 @@ import type {
  */
 export type SHA256Hash = string;
 
-// =========================================================================================
-// CORE ONE OBJECT TYPES defined in <PROJECT_HOME>/flow-typed/One.js, local copy for JSDOc
-// =========================================================================================
-
 /**
  * A list of all string constants for all ONE object types for which we have a recipe.
  * The "type" property strings, not the Flow types.
  * @global
  * @typedef {
- *   "Access" | "BlobCreationResult" | "Chum"| "ClobCreationResult" | "Grant" | "Group" |
- *   "Instance" | "KeyValueMap" | "KeyValueMapItem" | "Link" | "Module" | "Person" | "Plan" |
- *   "PlanEnd" | "UnversionedObjectCreationResult" | "VersionedObjectCreationResult" | "Recipe" |
- *   "RecipeRule" | "Reference" | "ReverseMap" | "VersionMap"}
- *   OneObjectTypeNames
+ *   "BlobCreationResult" | "ClobCreationResult" | "Grant" | "KeyValueMap" | "KeyValueMapItem" |
+ *   "Link" | "Plan" | "PlanEnd" | "UnversionedObjectCreationResult" |
+ *   "VersionedObjectCreationResult" | "Recipe" | "RecipeRule" | "Reference" | "ReverseMap" |
+ *   "VersionMap"
+ * } OneUnversionedObjectTypeNames
  */
+export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreationResult' |
+    'Grant' | 'KeyValueMap' | 'KeyValueMapItem' | 'Link' | 'Plan' | 'PlanEnd' |
+    'UnversionedCreationResult' | 'VersionedCreationResult' | 'Recipe' | 'RecipeRule' |
+    'Reference' | 'ReverseMap' | 'VersionMap' |
+    AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
- * @typedef {AccessObj | BlobCreationResultObj | ChumObj | ClobCreationResultObj | GrantObj |
- *   GroupObj | InstanceObj | KeyValueMapObj | KeyValueMapItemObj | LinkObj | ModuleObj |
- *   PersonObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj | Reference |
- *   UnversionedCreationResultObj | VersionedCreationResultObj | VersionMapObj}
- *   OneObjectTypes
+ * @typedef {BlobCreationResultObj | ClobCreationResultObj | GrantObj | KeyValueMapObj |
+ *   KeyValueMapItemObj | LinkObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj |
+ *   UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj |
+ *   UnversionedCreationResultObj | VersionedCreationResultObj | VersionMapObj
+ * } OneUnversionedObjectTypes
  */
+export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResultObj
+    | GrantObj | KeyValueMapObj<*, *> | KeyValueMapItemObj<*, *> | LinkObj | PlanObj
+    | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj | RecipeObj
+    | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
+    | ReverseMapObj | VersionMapObj
+    | AppUnversionedObjectTypes | AppVersionedObjectTypes;
 
 /**
  * A list of all string constants for all <i>versioned</i> ONE object types.
@@ -69,6 +76,8 @@ export type SHA256Hash = string;
  * @typedef {"Access" | "Chum" | "Group" | "Instance" | "Module" | "Person"}
  *     OneVersionedObjectTypeNames
  */
+export type OneVersionedObjectTypeNames = 'Access' | 'Chum' | 'Group' | 'Instance' | 'Module' |
+    'Person' | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
@@ -77,10 +86,30 @@ export type SHA256Hash = string;
  * @typedef {AccessObj | ChumObj | GroupObj | InstanceObj | ModuleObj | PersonObj}
  *     OneVersionedObjectTypes
  */
+export type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | InstanceObj | ModuleObj |
+    PersonObj | AppVersionedObjectTypes;
 
-// =========================================================================================
-// END of the section copied from One.js
-// =========================================================================================
+
+/**
+ * @global
+ * @typedef {
+ *   OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames |
+ *   AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames
+ * } OneObjectTypeNames
+ */
+export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames |
+    AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
+
+/**
+ * @global
+ * @typedef {
+ *   OneUnversionedObjectTypes | OneVersionedObjectTypes |
+ *   AppUnversionedObjectTypes | AppVersionedObjectTypes
+ * } OneObjectTypes
+ */
+export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes |
+    AppUnversionedObjectTypes | AppVersionedObjectTypes;
+
 
 /**
  * ONE microdata object properties can store one of these types:
@@ -1297,7 +1326,7 @@ export type VersionedReferenceObj = {|
  */
 export type IdReferenceObj = {|
     type: 'Reference',
-    id: SHA256Hash,
+    id: SHA256Hash
 |};
 
 /**

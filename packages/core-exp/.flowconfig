@@ -1,6 +1,7 @@
 [ignore]
 #<PROJECT_ROOT>/lib/.*
 <PROJECT_ROOT>/doc/.*
+#<PROJECT_ROOT>/test/.*
 
 [include]
 ./src/
@@ -10,6 +11,9 @@
 
 [options]
 module.ignore_non_literal_requires=true
+suppress_comment=\\(.\\|\n\\)*\\$FlowFixMe
+suppress_comment=\\(.\\|\n\\)*\\$FlowIssue
+suppress_comment=\\(.\\|\n\\)*\\$FlowExpectedError
 
 [lints]
 all=error

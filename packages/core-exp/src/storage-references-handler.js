@@ -9,7 +9,12 @@
  * @version 0.0.1
  */
 
-import type {ReferenceObjUnion, SHA256Hash} from './object-recipes';
+import type {
+    OneObjectTypeNames,
+    OneObjectTypes,
+    ReferenceObjUnion,
+    SHA256Hash
+} from './object-recipes';
 import type {
     FileCreationResult,
     ReverseMapUpdateResult,

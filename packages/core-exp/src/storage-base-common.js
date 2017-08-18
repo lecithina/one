@@ -12,7 +12,7 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash} from './object-recipes';
+import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
 import type {FileCreationResult, UnversionedObjectCreationStatus} from './storage';
 
 const CryptoHelpers = require('./system/crypto-helpers.js');

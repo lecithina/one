@@ -17,7 +17,7 @@
  * @property {number} end End position of the section
  */
 
-import type {SHA256Hash} from './object-recipes';
+import type {OneObjectTypeNames, OneObjectTypes, SHA256Hash} from './object-recipes';
 
 type MicrodataExploderSection = {
     exploded: Promise<string>,

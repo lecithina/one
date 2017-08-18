@@ -77,6 +77,7 @@ import type {
     JsTypeStrings,
     KeyValueMapObj,
     KeyValueMapItemObj,
+    OneObjectTypeNames,
     RecipeRuleObj,
     SHA256Hash
 } from './object-recipes';

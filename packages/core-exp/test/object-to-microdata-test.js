@@ -213,10 +213,13 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert invalid object with wrong included type to microdata', () => {
+        // $FlowExpectedError
         const microdataFn = () => ObjectToMicrodata.convert({
             type: 'KeyValueMap',
-            object: 'some hash',
             name: 'foo bar',
+            valuesAreArrays: false,
+            keyJsType: 'string',
+            valueJsType: 'string',
             item: [
                 {
                     // Wrong type: The rule for "KeyValueMap" says this must be a
@@ -231,6 +234,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert invalid object with unexpected included type to microdata', () => {
+        // $FlowExpectedError - Test for failure
         const microdataFn = () => ObjectToMicrodata.convert({
             type: 'KeyValueMap',
             object: 'some hash',
@@ -245,6 +249,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert imploded object with generic reference regardless of reference type', () => {
+        // $FlowFixMe - Imploded objects don't yet have Flow support
         const microdata = ObjectToMicrodata.convert({
             type: 'Access',
             object: {
@@ -258,7 +263,7 @@ describe('Object to Microdata conversion tests', () => {
                     type: 'Grant',
                     accessIsGrantedTo: {
                         type: 'Reference',
-                        id: '222222222222222221111111111111111111111cccccccccccccccdddddddddd'
+                        hash: '222222222222222221111111111111111111111cccccccccccccccdddddddddd'
                     }
                 }
             ]
@@ -274,7 +279,9 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '<span itemprop="grant" itemscope itemtype="http://gecko.io/Grant">',
                     '<span itemprop="accessIsGrantedTo" itemscope itemtype="http://gecko.io/Reference">',
-                        '<span itemprop="id">222222222222222221111111111111111111111cccccccccccccccdddddddddd</span>',
+                        '<a itemprop="hash" href="222222222222222221111111111111111111111cccccccccccccccdddddddddd">' +
+                            '222222222222222221111111111111111111111cccccccccccccccdddddddddd' +
+                        '</a>',
                     '</span>',
                 '</span>',
             '</span>'
@@ -283,6 +290,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert imploded object with correct reference type', () => {
+        // $FlowFixMe - Imploded objects don't yet have Flow support
         const microdata = ObjectToMicrodata.convert({
             type: 'Grant',
             accessIsGrantedTo: {
@@ -303,6 +311,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert imploded object with incorrect reference type', () => {
+        // $FlowFixMe - Imploded objects don't yet have Flow support
         const microdataFn = () => ObjectToMicrodata.convert({
             type: 'Grant',
             accessIsGrantedTo: {
@@ -317,11 +326,12 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert to ID object if the object is not versioned', () => {
+        // $FlowExpectedError - Test for failure
         const microdataFn = () => ObjectToMicrodata.convert({
                 type: 'KeyValueMap',
                 object: 'ownerObjectHash',
                 name: 'Person => Email',
-                valuesAreArrays: 'true',
+                valuesAreArrays: true,
                 item: [
                     {
                         type: 'KeyValueMapItem',
@@ -340,6 +350,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert object with a missing ID property to microdata', () => {
+        // $FlowExpectedError - Test for failure
         const microdataFn = () => ObjectToMicrodata.convert({
             type: 'Person',
             // ID property "email" is missing
@@ -351,6 +362,7 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should FAIL to convert object with an array on a single-value-property to microdata',
         () => {
+            // $FlowExpectedError - Test for failure
             const microdataFn = () => ObjectToMicrodata.convert({
                 type: 'Person',
                 email: 'foo@test.com',
@@ -367,7 +379,9 @@ describe('Object to Microdata conversion tests', () => {
         const microdata = ObjectToMicrodata.convert({
             type: 'KeyValueMap',
             name: 'Person => Email',
-            valuesAreArrays: 'true',
+            valuesAreArrays: true,
+            keyJsType: 'string',
+            valueJsType: 'string',
             item: [
                 {
                     type: 'KeyValueMapItem',
@@ -409,6 +423,8 @@ describe('Object to Microdata conversion tests', () => {
             '<span itemscope itemtype="http://gecko.io/KeyValueMap">',
                 '<span itemprop="name">Person =&gt; Email</span>',
                 '<span itemprop="valuesAreArrays">true</span>',
+                '<span itemprop="keyJsType">string</span>',
+                '<span itemprop="valueJsType">string</span>',
                 '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">',
                     '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',

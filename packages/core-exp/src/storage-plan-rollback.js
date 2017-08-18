@@ -13,6 +13,7 @@ import type {
     BlobCreationResultObj,
     ClobCreationResultObj,
     PlanEndObj,
+    OneObjectTypeNames,
     SHA256Hash,
     UnversionedCreationResultObj,
     UnversionedReferenceObj,

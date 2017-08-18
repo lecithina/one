@@ -13,6 +13,8 @@ import type {LoadModuleResult} from './module-loader';
 import type {
     BlobCreationResultObj,
     ClobCreationResultObj,
+    OneObjectTypes,
+    OneVersionedObjectTypes,
     PlanEndObj,
     PlanObj,
     SHA256Hash,
