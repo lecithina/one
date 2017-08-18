@@ -30,8 +30,8 @@ declare type IDBDirection = 'next' | 'nextunique' | 'prev' | 'prevunique';
 
 // Implemented by window.indexedDB & worker.indexedDB
 declare interface IDBFactory {
-  open(name: DOMString, version?: number): IDBOpenDBRequest;
-  deleteDatabase(name: DOMString): IDBOpenDBRequest;
+  open(name: string, version?: number): IDBOpenDBRequest;
+  deleteDatabase(name: string): IDBOpenDBRequest;
   cmp(a: any, b: any): -1|0|1;
 }
 
@@ -199,6 +199,5 @@ declare interface IDBCursorWithValue extends IDBCursor {
  */
 declare interface IDBVersionChangeEvent extends Event {
     oldVersion: number,
-    newVersion: number,
-    target: IDBRequest
+    newVersion: number
 }
