@@ -181,7 +181,7 @@ const serializedAppendEntry = async function (
     // "NEW" and the hash is fixed. Store with the original hash as name: Map object file
     // names are derived from a fixed object and not from their changing microdata.
     try {
-        await StorageBase.appendUTF8TextFile(';' + newEntry, mapHash);
+        await StorageBase.appendUTF8SystemFile(';' + newEntry, mapHash);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;

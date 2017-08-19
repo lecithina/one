@@ -59,6 +59,10 @@ module.exports.writeUTF8TextFile = function (
 };
 
 /**
+ * <b>This function is reserved for system files: VersionMap and ReverseMap</b> All other files
+ * written by ONE are static, and apart from PlanEnd object files saved under the SHA-256 hash of
+ * their contents.
+ *
  * <b>This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!</b>
  *
@@ -68,7 +72,7 @@ module.exports.writeUTF8TextFile = function (
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  */
-module.exports.appendUTF8TextFile = function (
+module.exports.appendUTF8SystemFile = function (
     contents: string,
     filename: string
 ): Promise<UnversionedObjectCreationStatus> {

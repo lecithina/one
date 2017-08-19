@@ -276,7 +276,7 @@ module.exports.writeUTF8TextFile = function (
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  */
-module.exports.appendUTF8TextFile = function (
+module.exports.appendUTF8SystemFile = function (
     contents: string,
     filename: string
 ): Promise<UnversionedObjectCreationStatus> {

@@ -91,7 +91,7 @@ const serializedAppendEntry = async function (
     // ALWAYS: Our default policy when none is set, or a new object - or explicitly set PLan policy
     if (versionMapUpdatePolicy === VERSION_UPDATES.ALWAYS) {
         try {
-            await StorageBase.appendUTF8TextFile(newEntry, mapHash);
+            await StorageBase.appendUTF8SystemFile(newEntry, mapHash);
         } catch (err) {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
@@ -150,7 +150,7 @@ const serializedAppendEntry = async function (
     // Store with the original hash as name: Map object file names are derived from a fixed
     // object and not from their changing contents.
     try {
-        await StorageBase.appendUTF8TextFile(newEntry, mapHash);
+        await StorageBase.appendUTF8SystemFile(newEntry, mapHash);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;

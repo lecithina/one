@@ -229,7 +229,7 @@ module.exports.writeUTF8TextFile = async function (
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  */
-module.exports.appendUTF8TextFile = async function (
+module.exports.appendUTF8SystemFile = async function (
     contents: string,
     filename: string
 ): Promise<UnversionedObjectCreationStatus> {
