@@ -63,7 +63,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * @param {VersionUpdatePolicyValues} versionMapUpdatePolicy
  * @returns {Promise.<VersionedObjectCreationStatus>}
  */
-const appendEntry = async function (
+const serializedAppendEntry = async function (
     mapHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
@@ -194,7 +194,9 @@ module.exports.createMapOrAppendEntry = function (
         async (): Promise<VersionedObjectCreationStatus> => {
             try {
                 // The silly-looking "await" enables the try/catch for the promise
-                return await appendEntry(mapHash, planHash, objectHash, versionMapUpdatePolicy);
+                return await serializedAppendEntry(
+                    mapHash, planHash, objectHash, versionMapUpdatePolicy
+                );
             } catch (err) {
                 if (err.name === 'FileNotFoundError') {
                     try {

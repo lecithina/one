@@ -148,7 +148,7 @@ module.exports.calculateReverseMapHash = function (
  * @param {(SHA256Hash|SHA256Hash[])} toHash
  * @returns {Promise.<VersionedObjectCreationStatus>}
  */
-const appendEntry = async function (
+const serializedAppendEntry = async function (
     mapHash: SHA256Hash,
     fromHash: SHA256Hash,
     toHash: SHA256Hash
@@ -238,7 +238,7 @@ module.exports.createMapOrAppendEntry = function (
         'Storage.write ' + mapHash,
         async (): Promise<VersionedObjectCreationStatus> => {
             try {
-                return await appendEntry(mapHash, fromHash, toHash);
+                return await serializedAppendEntry(mapHash, fromHash, toHash);
             } catch (err) {
                 if (err.name === 'FileNotFoundError') {
                     // Create new version map, returns a status of CREATION_STATUS.NEW
