@@ -275,6 +275,13 @@ module.exports.createWithRunningId = function (moduleId: string): MessageBusObj 
     // To the base name we add a counter to get a unique per-instance ID string
     let counter = runningIdStore.get(name);
 
+    // Let's just say it is extremely unlikely the MAX_SAFE_INTEGER will ever be reached, but we
+    // put it in there because of the MS-DOS "640 kB ought to be enough for anybody" Bill Gates
+    // quote, which actually is a myth but that's beside the point.
+    // Actually, if we assume 1000 requests per second there will be duplicate and non-integer
+    // IDs about every 285,616 years: Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
+    // But who knows what kind of enormously fast quantum machines will run this code without
+    // reboot for centuries to come...
     if (counter === undefined || counter === Number.MAX_SAFE_INTEGER) {
         counter = 0;
     } else {

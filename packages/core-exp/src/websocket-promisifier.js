@@ -375,8 +375,8 @@ module.exports.connectAndRegisterServices = function (
                     // NOTE: In response messages this request ID will be in property "responseId"
                     requests.set(requestId, [resolve, reject]);
 
-                    // If we assume 1000 requests per second there will be duplicate and non-integer
-                    // request IDs about every 285,616 years:
+                    // If we assume 1000 requests per second there will be duplicate and
+                    // non-integer request IDs about every 285,616 years:
                     // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
                     requestId += 1;
                 });
