@@ -34,17 +34,13 @@ const ObjectHelpers = require('./object-helpers.js');
  * where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
  * database, if this is not set a default of "OneDB" is used. This option is unused on mobile
  * (react-native).
- * @property {boolean} [createDirectoryIfMissing] Only if this is explicitly set to `true` is
- * the storage directory going to be created if it is missing, otherwise an error is thrown
- * about a "missing file or directory"
  * @returns {Promise.<InstanceObj>} Returns the Instance object
  */
 module.exports.init = async function (
     options: {
         email: string,
         instanceName: string,
-        directory?: string,
-        createDirectoryIfMissing?: boolean
+        directory?: string
     }
 ): Promise<InstanceObj> {
     MessageBus.send('log', `Initializing ${options.instanceName}`);
@@ -74,7 +70,7 @@ module.exports.init = async function (
     let objects: Array<OneObjectTypes>;
 
     try {
-        await StorageBase.init(options.directory, options.createDirectoryIfMissing);
+        await StorageBase.init(options.directory);
 
         // NOTE: If those objects already exist nothing will be written.
         objects = await StoragePlan.createManyObjects(

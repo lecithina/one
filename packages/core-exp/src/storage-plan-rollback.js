@@ -244,7 +244,7 @@ module.exports.rollback = async function (
 
         // Recursion
         await Promise.all(
-            writersResults.subPlans.map(rollbackFinishedPlan)
+            writersResults.subPlans.map((hash: SHA256Hash) => rollbackFinishedPlan(hash))
         );
     } catch (err) {
         // A method to get a full stack trace from async. function calls

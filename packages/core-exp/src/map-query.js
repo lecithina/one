@@ -256,7 +256,7 @@ module.exports.getArrayByKeyString = async function (
         microdata, itemStart, ValueRule
     );
 
-    return values.map(v => MicrodataToObject.convertJsType(jsValueType, v));
+    return values.map((v: string) => MicrodataToObject.convertJsType(jsValueType, v));
 };
 
 /**
@@ -415,7 +415,7 @@ module.exports.allArrayEntries = async function <K, V> (hash: SHA256Hash): Promi
     return (obj.item || []).map(
         (o: KeyValueMapItemObj<string, any>): [*, any] => [
             MicrodataToObject.convertJsType(obj.keyJsType, o.key),
-            o.value.map(v => MicrodataToObject.convertJsType(obj.valueJsType, v))
+            o.value.map((v: string) => MicrodataToObject.convertJsType(obj.valueJsType, v))
         ]
     );
 };

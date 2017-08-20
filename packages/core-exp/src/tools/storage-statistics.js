@@ -32,8 +32,7 @@ const run = async function () {
     await Instance.init({
         email: 'foo@bar.com',
         instanceName: 'Dontcare',
-        directory: directory,
-        createDirectoryIfMissing: false
+        directory: directory
     });
 
     const result: StorageObjectsOverview = await StorageStatistics.storageObjectsOverview();

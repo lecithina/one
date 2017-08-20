@@ -173,7 +173,7 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
         throw err;
     }
 
-    const microdataAsObjects = microdataArray.map(MicrodataToObject.convert);
+    const microdataAsObjects = microdataArray.map((str: string) => MicrodataToObject.convert(str));
 
     // Sanity check: is this a valid ONE object? See if we can convert it to a JS object - that
     // conversion is the most rigorous check. This step is unnecessary if the input can be

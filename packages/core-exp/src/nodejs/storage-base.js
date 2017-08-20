@@ -123,19 +123,15 @@ const mkDirs = function (...directories: string[]): Promise<void> {
  *
  * <b>Note:</b>
  * The `directory` parameter is declared as "optional" even though it is not because this
- * node.js specific implementation of this method is only one implementation and others don't
+ * platform-specific implementation of this method is only one implementation and others don't
  * require a parameter. An application using ONE with Flow types might get errors depending on
  * which platform specific version is in `lib/system/` so we need to keep the APIs of the
  * different platform files synchronized. That means no static typing, but there is a runtime
  * check anyway.
  * @param {string} [directory]
- * @param {boolean} [createDirectoryIfMissing]
  * @returns {Promise.<undefined>}
  */
-module.exports.init = async function (
-    directory?: string,
-    createDirectoryIfMissing?: boolean = false
-): Promise<void> {
+module.exports.init = async function (directory?: string): Promise<void> {
     if (directory === undefined) {
         throw new Error('Required parameter "directory" is missing');
     }
@@ -156,37 +152,9 @@ module.exports.init = async function (
     }
 
     try {
-        const [
-            dataDirExists, tmpDirExists, reverseMapsDirExists, versionMapsDirExists
-        ]: [boolean, boolean, boolean, boolean] = await Promise.all([
-            exists(STORAGE_DIR.objects),
-            exists(STORAGE_DIR.tmp),
-            exists(STORAGE_DIR.ReverseMap),
-            exists(STORAGE_DIR.VersionMap)
-        ]);
-
-        if (!(dataDirExists && tmpDirExists && reverseMapsDirExists && versionMapsDirExists)) {
-            if (!createDirectoryIfMissing) {
-                return Promise.reject(
-                    new Error(
-                        'The given storage directory ' + directory + ' or one of its ' +
-                        'subdirectories (date, tmp, system) does not exist and parameter' +
-                        ' "createDirectoryIfMissing" is set to false'
-                    )
-                );
-            }
-
-            // Only try to create the direct parent but nothing else
-            await mkDirs(normalizedBaseDir);
-
-            await mkDirs(
-                STORAGE_DIR.objects,
-                STORAGE_DIR.tmp,
-                STORAGE_DIR.ReverseMap,
-                STORAGE_DIR.VersionMap
-            );
-        }
-
+        // Only try to create the base directory but nothing else. The parent must exist.
+        await mkDirs(normalizedBaseDir);
+        await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
         await cleanTempFiles();
     } catch (err) {
         // A method to get a full stack trace from async. function calls
@@ -462,8 +430,6 @@ module.exports.exists = function (
         );
     });
 };
-
-const exists = module.exports.exists;
 
 /**
  * @returns {Promise.<string[]>}

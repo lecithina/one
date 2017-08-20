@@ -831,7 +831,6 @@ module.exports.createObjects = async function (WriteStorage) {
 
             // Find the difference
             filesBeforePlan.forEach(file => filesAfterPlan.delete(file));
-            console.log(filesAfterPlan);
 
             // filesAfterPlan.forEach(async (file) =>
             //     console.log(

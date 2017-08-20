@@ -243,9 +243,7 @@ module.exports.runChumClient = async function (
                     Promise.all(
                         linkLists[prop]
                         .filter((hash: SHA256Hash, index: number) => !exist[index])
-                        .map(
-                            (hash: SHA256Hash) => FN_MAP[prop](path.concat(hash))
-                        )
+                        .map((hash: SHA256Hash) => FN_MAP[prop](path.concat(hash)))
                     )
                 );
                 // END OF THE CORE PART

@@ -1,6 +1,8 @@
 // @flow
 'use strict';
 
+import type {SHA256Hash} from '../src/object-recipes';
+
 /* eslint-disable no-unused-vars */
 
 /*::
@@ -341,7 +343,7 @@ describe('Storage access test', () => {
 
         const grantObjectHashes = await StorageTestInit.getAllFileHashesOfType('Grant');
         const grantObjects = await Promise.all(
-            grantObjectHashes.sort().map(hash => Storage.getObjectAsObject(hash))
+            grantObjectHashes.sort().map((hash: SHA256Hash) => Storage.getObjectAsObject(hash))
         );
         expect(grantObjects).to.deep.equal([
             {

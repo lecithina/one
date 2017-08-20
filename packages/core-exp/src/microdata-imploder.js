@@ -107,7 +107,7 @@ const implodeMicrodata = async function (microdata: string): Promise<string> {
 
         // Recursion
         microdataArrayImploded = await Promise.all(
-            microdataArray.map(implodeMicrodata)
+            microdataArray.map((str: string) => implodeMicrodata(str))
         );
     } catch (err) {
         // A method to get a full stack trace from async. function calls

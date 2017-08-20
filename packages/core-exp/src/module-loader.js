@@ -315,7 +315,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                 // (crypto-hashes) of the dependencies.
                 // Recursion: All dependencies on other modules are listed in the Module object.
                 dependencies = await Promise.all(
-                    (moduleObj.obj.requires || []).map(doTheWork)
+                    (moduleObj.obj.requires || []).map((name: string) => doTheWork(name))
                 );
             } catch (err) {
                 // A method to get a full stack trace from async. function calls

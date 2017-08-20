@@ -95,22 +95,40 @@ const mkDirs = async function (...directories: string[]): Promise<void> {
  * The react-native specific storage initialization involves creation of the given directory
  * if it does not exist yet (but this is not recursive so the parent directory has to already
  * exist).
+ *
+ * <b>Note:</b>
+ * The `directory` parameter is declared as "optional" even though it is not because this
+ * platform-specific implementation of this method is only one implementation and others don't
+ * require a parameter. An application using ONE with Flow types might get errors depending on
+ * which platform specific version is in `lib/system/` so we need to keep the APIs of the
+ * different platform files synchronized. That means no static typing, but there is a runtime
+ * check anyway.
  * @param {string} [directory='/storage/emulated/0/ONE/']
  * @returns {Promise.<undefined>}
  */
 module.exports.init = async function (
-    directory: string = '/storage/emulated/0/ONE/'
+    directory?: string = '/storage/emulated/0/ONE/'
 ): Promise<void> {
+    if (directory === undefined) {
+        throw new Error('Required parameter "directory" is missing');
+    }
+
+    const initialValues: {[StorageDirTypes]: string} = {
+        objects: 'objects',
+        tmp: 'tmp',
+        ReverseMap: 'reverse-maps',
+        VersionMap: 'version-maps'
+    };
+
     // Prepend the given directory to the already chosen sub-directory names
     for (const key: StorageDirTypes of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key] = directory + '/' + STORAGE_DIR[key];
+        STORAGE_DIR[key] = directory + '/' + initialValues[key];
     }
 
     try {
         // The silly-looking "await" enables the try/catch for the promise
-        await Promise.all([
-            mkDirs(...Object.keys(STORAGE_DIR).map(key => STORAGE_DIR[key]))
-        ]);
+        await mkDirs(directory);
+        await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
     } catch (err) {
         // A method to get a full stack trace from async. function calls (add each step)
         err.stack += (new Error()).stack;
