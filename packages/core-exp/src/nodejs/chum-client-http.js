@@ -273,7 +273,7 @@ module.exports.runChumClient = async function (
             Object.keys(linkLists).reduce(
                 (obj, prop: LinkedObjectsTypes) => {
                     obj[prop] = Promise.all(
-                        linkLists[prop].map(StorageBase.exists)
+                        linkLists[prop].map((hash: SHA256Hash) => StorageBase.exists(hash))
                     );
                     return obj;
                 },
@@ -435,9 +435,9 @@ module.exports.runChumClient = async function (
                 type: 'Link',
                 object: {
                     type: 'Reference',
-                    // maybe undefined for ID objects
+                    // May be undefined for ID objects
                     hash: objResult.objHash,
-                    // $FlowFixMe maybe undefined for unversioned objects and that's okay!
+                    // $FlowExpectedError - May be undefined for unversioned objects
                     id: objResult.id
                 },
                 referenceLink: links.refs,
@@ -526,9 +526,7 @@ module.exports.runChumClient = async function (
         await PromiseHelpers.settleParallel(
             accessibleHashes
             .filter((hash: SHA256Hash, index: number) => !exists[index])
-            .map((hash: SHA256Hash) =>
-                getObject([hash])
-            )
+            .map((hash: SHA256Hash) => getObject([hash]))
         );
 
     // TODO: This may leave orphans in storage that no object links to if an included hash is

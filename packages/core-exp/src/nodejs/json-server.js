@@ -129,7 +129,7 @@ module.exports.runJSONServer = function (
                 status: STATUS_CODES.OK,
                 type: CONTENT_TYPES.BIN,
                 body: fs.createReadStream(
-                    pathJoin(StorageBase.STORAGE_DIR, objHash)
+                    pathJoin(StorageBase.STORAGE_DIR.objects, objHash)
                 )
             };
         } else {

@@ -21,7 +21,6 @@
  * and in reality without any newlines or spaces):
  *
  * ```
- * <span itemscope itemtype="http:* gecko.io/VersionMap">
  * d66c19e188b919a....e568952ae091af,661e8515225d427....401320556e19c4;
  * f1c9d7ac0738a8d....76c3dcb3d114dc,c1b2a79e188b919....582768952ae09f
  * ```
@@ -40,7 +39,7 @@
  */
 
 import type {SHA256Hash} from './object-recipes';
-import type {VersionedObjectCreationStatus, VersionUpdatePolicyValues} from './storage';
+import type {ObjectCreationStatus, VersionUpdatePolicyValues} from './storage';
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -57,18 +56,18 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 
 /**
  * @private
- * @param {SHA256Hash} mapHash
+ * @param {string} mapName The filename of the version map
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @param {VersionUpdatePolicyValues} versionMapUpdatePolicy
- * @returns {Promise.<VersionedObjectCreationStatus>}
+ * @returns {Promise.<ObjectCreationStatus>}
  */
 const serializedAppendEntry = async function (
-    mapHash: SHA256Hash,
+    mapName: string,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
     versionMapUpdatePolicy: VersionUpdatePolicyValues
-): Promise<VersionedObjectCreationStatus> {
+): Promise<ObjectCreationStatus> {
     // If we get here and VERSION_UPDATES.NONE is the policy we know that the object already
     // existed when it was attempted to be written, and therefore there is at least the entry of
     // its first creation in the map because when the object is new the policy is set to
@@ -79,35 +78,37 @@ const serializedAppendEntry = async function (
         return StorageBaseCommon.CREATION_STATUS.EXISTS;
     }
 
-    // IMPORTANT: The ';' marking the end of an entry is only added with another entry. This way
-    // there is no ';' at the very last position. This is important because when reading the
-    // data we use data.split(';'), and if we had a ';' at the very end we would get an empty
-    // string as the last array element after slitting. So now we always have one ';' less than
-    // entries!
-    const newEntry: string = ';' + planHash + ',' + objectHash;
+    // Every character counts including the final newline. When we query this file we use the
+    // fixed hash string lengths and the knowledge that the last character of the file if a newline.
+    const newEntry: string = planHash + ',' + objectHash + '\n';
 
     // The FAST path and early exit - no reading of the map file plus we append instead of
-    // writing the whole file
+    // writing the whole file. This also creates the file if it does not exist yet.
     // ALWAYS: Our default policy when none is set, or a new object - or explicitly set PLan policy
     if (versionMapUpdatePolicy === VERSION_UPDATES.ALWAYS) {
         try {
-            await StorageBase.appendUTF8SystemFile(newEntry, mapHash);
+            await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'VersionMap');
         } catch (err) {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
 
-        return StorageBaseCommon.CREATION_STATUS.APPENDED;
+        return StorageBaseCommon.CREATION_STATUS.NEW;
     }
 
     let mapData: string;
 
-    // No fast way to do this, we actually have to read the whole file
+    // No fast way to do this, we actually have to read the whole file.
+
+    // NOTE: We only get here when the version map already exists! That's because if after
+    // writing the object we have a status of "new" for the object file the version map policy
+    // is set to ALWAYS.
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(mapHash);
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'VersionMap');
     } catch (err) {
+        // No need to check for ENOENT (no such file), if that happens it's a real bug
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
@@ -120,7 +121,7 @@ const serializedAppendEntry = async function (
         case VERSION_UPDATES.NONE_IF_LATEST:
             // Which Plan created it does not matter, we only make sure this object(-hash) is the
             // last entry ("current version" for versions in time, not space).
-            if (mapData.endsWith(objectHash)) {
+            if (mapData.endsWith(objectHash + '\n')) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
 
@@ -138,7 +139,7 @@ const serializedAppendEntry = async function (
 
         case VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN:
             // Combination of the two options above
-            if (mapData.includes(planHash) && mapData.endsWith(objectHash)) {
+            if (mapData.includes(planHash) && mapData.endsWith(objectHash + '\n')) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
 
@@ -147,40 +148,39 @@ const serializedAppendEntry = async function (
     }
 
     // We can ignore the result: The status returned will always be "NEW" and the hash is fixed.
-    // Store with the original hash as name: Map object file names are derived from a fixed
+    // Store with the original hash as name: Map object filenames are derived from a fixed
     // object and not from their changing contents.
     try {
-        await StorageBase.appendUTF8SystemFile(newEntry, mapHash);
+        await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'VersionMap');
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    return StorageBaseCommon.CREATION_STATUS.APPENDED;
+    return StorageBaseCommon.CREATION_STATUS.NEW;
 };
 
 /**
  * This is a method to append to internal version maps.
- *
- * @param {SHA256Hash} mapHash The file name of the (system) map to append to.
- * @param {SHA256Hash} planHash A key already converted to a string.
- * @param {SHA256Hash} objectHash A value already converted to a string.
+ * @param {string} mapName The filename of the (system) map to append to
+ * @param {SHA256Hash} planHash Hash of the Plan (object) that created the object
+ * @param {SHA256Hash} objectHash The hash of the object itself
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
- * @returns {Promise.<VersionedObjectCreationStatus>} The returned status is
- * CREATION_STATUS.APPENDED when there was a write and CREATION_STATUS.EXISTS when there was no
+ * @returns {Promise.<ObjectCreationStatus>} The returned status is
+ * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (all key/value pairs to be added were already present in the map).
  */
 module.exports.createMapOrAppendEntry = function (
-    mapHash: SHA256Hash,
+    mapName: string,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
-): Promise<VersionedObjectCreationStatus> {
-    if (mapHash === undefined || planHash === undefined || objectHash === undefined) {
+): Promise<ObjectCreationStatus> {
+    if (mapName === undefined || planHash === undefined || objectHash === undefined) {
         throw new TypeError(
             'Missing required parameters, ' +
-            `mapHash: ${mapHash}, planHash: ${planHash}, objectHash: ${objectHash}`
+            `mapHash: ${mapName}, planHash: ${planHash}, objectHash: ${objectHash}`
         );
     }
 
@@ -190,34 +190,17 @@ module.exports.createMapOrAppendEntry = function (
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,
         // then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
-        'Storage.write ' + mapHash,
-        async (): Promise<VersionedObjectCreationStatus> => {
+        'Storage.write VersionMap ' + mapName,
+        async (): Promise<ObjectCreationStatus> => {
             try {
                 // The silly-looking "await" enables the try/catch for the promise
                 return await serializedAppendEntry(
-                    mapHash, planHash, objectHash, versionMapUpdatePolicy
+                    mapName, planHash, objectHash, versionMapUpdatePolicy
                 );
             } catch (err) {
-                if (err.name === 'FileNotFoundError') {
-                    try {
-                        // Create new version map, returns a status of CREATION_STATUS.NEW
-                        return await StorageBase.writeUTF8TextFile(
-                            // Without </span> tag so that we can append values easily
-                            '<span itemscope itemtype="http://gecko.io/VersionMap">' +
-                            planHash + ',' + objectHash,
-                            mapHash
-                            // No force:true because we just found there is no file yet
-                        );
-                    } catch (err) {
-                        // A method to get a full stack trace from async. function calls
-                        err.stack += (new Error()).stack;
-                        throw err;
-                    }
-                } else {
-                    // A method to get a full stack trace from async. function calls
-                    err.stack += (new Error()).stack;
-                    throw err;
-                }
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
             }
         }
     );
@@ -225,20 +208,20 @@ module.exports.createMapOrAppendEntry = function (
 
 /**
  * @private
- * @param {SHA256Hash} mapHash
+ * @param {string} mapName The filename of the version map
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @returns {Promise.<boolean>}
  */
 const serializedRemoveEntry = async function (
-    mapHash: SHA256Hash,
+    mapName: string,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): Promise<boolean> {
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(mapHash);
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'VersionMap');
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -250,14 +233,14 @@ const serializedRemoveEntry = async function (
         // separator ';' which is missing if the entry is the very last one.
         // "global" flag: Duplicates are possible depending on the version map strategy option
         // of the Plan.
-        new RegExp(planHash + ',' + objectHash + ';?', 'g'),
+        new RegExp(planHash + ',' + objectHash + '\n?', 'g'),
         // remove the match(es)
         ''
     );
 
     if (mapData.length !== newMapData.length) {
         try {
-            await StorageBase.writeUTF8TextFile(newMapData, mapHash, true);
+            await StorageBase.writeUTF8SystemMapFile(newMapData, mapName, 'VersionMap');
         } catch (err) {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
@@ -280,20 +263,20 @@ const serializedRemoveEntry = async function (
  * look for. The key does not matter, entries for _any_ key should be removed if they point to
  * the object that is about to be removed.
  *
- * @param {SHA256Hash} mapHash
+ * @param {string} mapName The filename of the (system) map to append to
  * @param {SHA256Hash} planHash A key already converted to a string.
  * @param {SHA256Hash} objectHash A value already converted to a string.
  * @returns {Promise.<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
 module.exports.removeEntry = function (
-    mapHash: SHA256Hash,
+    mapName: string,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): Promise<boolean> {
-    if (mapHash === undefined || planHash === undefined || objectHash === undefined) {
+    if (mapName === undefined || planHash === undefined || objectHash === undefined) {
         throw new TypeError(
-            `Missing required parameters, mapHash: ${mapHash}, planHash: ${planHash}, objectHash: ${objectHash}`
+            `Missing required parameters, mapHash: ${mapName}, planHash: ${planHash}, objectHash: ${objectHash}`
         );
     }
 
@@ -303,11 +286,11 @@ module.exports.removeEntry = function (
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,
         // then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
-        'Storage.write ' + mapHash,
+        'Storage.write VersionMap ' + mapName,
         async (): Promise<boolean> => {
             try {
                 // The silly-looking "await" enables the try/catch for the promise
-                return await serializedRemoveEntry(mapHash, planHash, objectHash);
+                return await serializedRemoveEntry(mapName, planHash, objectHash);
             } catch (err) {
                 // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;

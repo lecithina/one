@@ -40,7 +40,7 @@ module.exports.storeReadStreamToFile = function (
         // received it and have its crypto hash we store the stream under a temporary name, to
         // be moved and renamed afterwards.
         const writeStream = RNFetchBlob.fs.writeStream(
-            StorageBase.STORAGE_DIR + tmpFile, 'ascii'
+            StorageBase.STORAGE_DIR.tmp + '/' + tmpFile, 'ascii'
         );
 
         stream.open();
@@ -73,12 +73,12 @@ module.exports.storeReadStreamToFile = function (
         stream.onEnd(() => {
             const hash: SHA256Hash = 'HASH';
 
-            RNFetchBlob.fs.exists(StorageBase.STORAGE_DIR + hash)
+            RNFetchBlob.fs.exists(StorageBase.STORAGE_DIR.objects + '/' + hash)
             .then((exists: boolean) =>
 
                 // On Android react-native-fetch-blob source for "mv" in
                 // https://github.com/wkh237/react-native-fetch-blob/blob/master/android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java
-                // uses Java method File.renameTo(). Moving to an existing file name may or may not
+                // uses Java method File.renameTo(). Moving to an existing filename may or may not
                 // work - the documentation at
                 // https://docs.oracle.com/javase/7/docs/api/java/io/File.html#renameTo(java.io.File)
                 // does not specify a fixed behavior when the destination file already exists
@@ -151,7 +151,7 @@ module.exports.createReadStream = async function (
 
     try {
         stream = await RNFetchBlob.fs.readStream(
-            StorageBase.STORAGE_DIR + hash,
+            StorageBase.STORAGE_DIR.objects + '/' + hash,
             // Array of 0...255 values (i.e. bytes)
             'ascii',
             524288  // 512 kByte chunks
@@ -161,7 +161,7 @@ module.exports.createReadStream = async function (
         // function "readStream" in
         // https://github.com/wkh237/react-native-fetch-blob/blob/master/android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java
         // if (err.code === 'RNFetchBlob.slice error') { const newError = new
-        // SBC.FileNotFoundError('File not found: ' + hash, hash); // A method to get a full stack
+        // SBC.FileNotFoundError('File not found: ' + hash, 'objects'); // A method to get a full stack
         // trace from async. function calls newError.stack = err.stack + newError.stack; throw
         // newError; } else { A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;

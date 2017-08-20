@@ -61,7 +61,8 @@
  * @version 0.0.1
  */
 
-import type {UnversionedObjectCreationStatus} from '../storage';
+import type {ObjectCreationStatus} from '../storage';
+import type {StorageDirTypes} from '../storage-base-common';
 
 /*
  * NOTE ABOUT ERRORS
@@ -86,6 +87,10 @@ module.exports.db = {
 
 let dbGlobal: IDBDatabase;
 let dbNameGlobal: string;
+
+// TODO: Storage updates for separate spaces for objects, version maps, reverse maps
+
+// objects tmp ReverseMap VersionMap
 
 /**
  * @param {string} [name='OneDB')]
@@ -140,15 +145,19 @@ module.exports.init = function (name: string = 'OneDB'): Promise<void> {
 
 /**
  * @param {string} filename
- * @returns {Promise.<(string|Buffer)>} Resolves with a string if an encoding is given, or a
- * Buffer object if not. The promise is rejected if the file does not exist.
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise.<string>} Resolves with a string. The promise is rejected if the file does
+ * not exist.
  */
-module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
+module.exports.readUTF8TextFile = function (
+    filename: string,
+    type?: StorageDirTypes = 'objects'
+): Promise<string> {
     return new Promise((resolve, reject): void => {
         if (filename === undefined) {
             // NOTE: throw synchronous errors (also prevents any further execution of the
             // function), reject() is used for ASYNCHRONOUS errors.
-            throw new TypeError('No file name given');
+            throw new TypeError('No filename given');
         }
 
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
@@ -167,7 +176,7 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
         // We should not have any "undefined" values for any key in the database.
         request.onsuccess = (): void => {
             if (request.result === undefined) {
-                reject(new SBC.FileNotFoundError(filename));
+                reject(new SBC.FileNotFoundError(filename, type));
             } else {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
@@ -180,53 +189,34 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
 const readUTF8TextFile = module.exports.readUTF8TextFile;
 
 /**
- * <b>NOTE: Unless "force" is true existing files will not be overwritten!</b> That is because this
- * function is made for our special context, where all files are stored under their SHA-256 hash
- * as name, so overwriting a file would make no sense. The "force:true" flag is for maps, which
- * are stored under the fixed SHA-256 hash of their empty version regardless of what key/value
- * entries they eventually may contain.
- *
- * <b>IMPORTANT:</b> If parameter `force` is `true` this function is <i>unsafe</i> to use in
- * multi-step asynchronous operations without serialization (for the given filename). For example,
- * a pattern of 1) read file "X", 2) process, 3) write file "X" could lead to data loss!
+ * <b>Note that existing files will not be overwritten!</b> That is because this function is
+ * made for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
  *
  * <b>This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!</b>
  *
  * @param {string} contents
- * @param {string} filename Plain file name relative to STORAGE_DIR
- * @param {boolean} [force=false] When 'force' is true there will be no error if the file
- * already exists. Instead, the existing file is silently overwritten.
- * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
- * creation status string (new, exists). If "force" was true the status always is "new" because an
- * existing file does not cause an "File exists" error, and we are unable to find out if a file
- * already exists.
+ * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new, exists).
  */
 module.exports.writeUTF8TextFile = function (
     contents: string,
     filename: string,
-    force: boolean = false
-): Promise<UnversionedObjectCreationStatus> {
+    type?: StorageDirTypes = 'objects'
+): Promise<ObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
-        // Errors created inside the promise because this could legitimately happen in production.
-        // NOTE: throw synchronous errors (also prevents any further execution of the function),
-        // reject() is used for ASYNCHRONOUS errors.
-        if (filename === undefined) {
-            throw new TypeError('No file name given');
-        }
-
         if (contents === undefined) {
             throw new TypeError('No contents given');
         }
 
-        if (
-            force &&
-            !contents.startsWith('<span itemscope itemtype="http://gecko.io/VersionMap">') &&
-            !contents.startsWith('<span itemscope itemtype="http://gecko.io/ReverseMap">')
-        ) {
-            throw new TypeError(
-                'Only ReverseMap and VersionMap files can be written using force=true'
-            );
+        // Errors created inside the promise because this could legitimately happen in production.
+        // NOTE: throw synchronous errors (also prevents any further execution of the function),
+        // reject() is used for ASYNCHRONOUS errors.
+        if (filename === undefined) {
+            throw new TypeError('No filename given');
         }
 
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal, 'readwrite');
@@ -239,20 +229,19 @@ module.exports.writeUTF8TextFile = function (
         transaction.onerror = (): void => reject(transaction.error);
 
         const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
-        const request: IDBRequest = force ?
-            // From (green box just ABOVE!) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
-            //   "If put() is used, any existing record with the key will be replaced. If add() is
-            //    used, and if a record with the key already exists the request will fail, with
-            //    request’s error set to a "ConstraintError" DOMException.
-            //    If successful, request’s result will be the record's key."
-            objectStore.put(contents, filename) :  // replace
-            objectStore.add(contents, filename);
+
+        // From (green box just ABOVE) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
+        //   "If put() is used, any existing record with the key will be replaced. If add() is
+        //    used, and if a record with the key already exists the request will fail, with
+        //    request’s error set to a "ConstraintError" DOMException.
+        //    If successful, request’s result will be the record's key."
+        const request: IDBRequest = objectStore.add(contents, filename);
 
         // We report success from "oncomplete" of the transaction, but we can report failure
         // from the request event.
         request.onerror = (event: Event): void => {
             if (request.error.name === 'ConstraintError') {
-                // Key already exists in the object store. This error only occurs with force:false
+                // Key already exists in the object store.
                 event.preventDefault();
                 event.stopPropagation();
                 resolve(SBC.CREATION_STATUS.EXISTS);
@@ -267,26 +256,56 @@ module.exports.writeUTF8TextFile = function (
 };
 
 /**
+ * <b>Note that existing files will be overwritten!</b> That is because this function is made
+ * for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
+ *
  * <b>This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!</b>
  *
- * @param {(string|Buffer)} contents
- * @param {string} filename Plain file name
- * @returns {Promise.<VersionedObjectCreationStatus>} A promise resolving with the enum-type
+ * @param {string} contents
+ * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {('VersionMap' | 'ReverseMap')} type
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new).
+ */
+module.exports.writeUTF8SystemMapFile = function (
+    contents: string,
+    filename: string,
+    type: 'VersionMap' | 'ReverseMap'
+): Promise<ObjectCreationStatus> {
+    return Promise.reject(new Error('dummy'));
+};
+
+/**
+ * <b>This function is reserved for system internal version-map and reverse-map files.</b> All other
+ * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
+ * hash of their contents.
+ * @param {string} contents The string to append
+ * @param {string} filename Plain filename
+ * @param {('ReverseMap'|'VersionMap'} type
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  */
-module.exports.appendUTF8SystemFile = function (
+module.exports.appendUTF8SystemMapFile = function (
     contents: string,
-    filename: string
-): Promise<UnversionedObjectCreationStatus> {
+    filename: string,
+    type: 'ReverseMap' | 'VersionMap'
+): Promise<ObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
-        if (filename === undefined) {
-            throw new TypeError('No file name given');
-        }
-
         if (contents === undefined) {
             throw new TypeError('No contents given');
+        }
+
+        if (filename === undefined) {
+            throw new TypeError('No filename given');
+        }
+
+        if (type !== 'ReverseMap' && type !== 'VersionMap') {
+            throw new TypeError(
+                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
+            );
         }
 
         // Transaction for a read followed by a write operation
@@ -310,7 +329,7 @@ module.exports.appendUTF8SystemFile = function (
         //    as when a record exists, but has undefined as value."
         readRequest.onsuccess = (): void => {
             if (readRequest.result === undefined) {
-                reject(new SBC.FileNotFoundError(filename));
+                reject(new SBC.FileNotFoundError(filename, type));
             } else {
                 const writeRequest = objectStore.put(readRequest.result + contents, filename);
                 writeRequest.onerror = (event: Event): void => reject(writeRequest.error);
@@ -335,7 +354,7 @@ module.exports.getNCharacters = async function (
     length?: number = 100
 ): Promise<string> {
     if (filename === undefined) {
-        throw new TypeError('No file name given');
+        throw new TypeError('No filename given');
     }
 
     let value: string;
@@ -353,12 +372,16 @@ module.exports.getNCharacters = async function (
 
 /**
  * @param {string} filename
+ * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<boolean>}
  */
-module.exports.exists = function (filename: string): Promise<boolean> {
+module.exports.exists = function (
+    filename: string,
+    type?: StorageDirTypes = 'objects'
+): Promise<boolean> {
     return new Promise((resolve, reject): void => {
         if (filename === undefined) {
-            throw new TypeError('No file name given');
+            throw new TypeError('No filename given');
         }
 
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
@@ -380,7 +403,49 @@ module.exports.exists = function (filename: string): Promise<boolean> {
  * @returns {Promise.<string[]>} Returns an array of all SHA-256 hashes representing objects in
  * storage.
  */
-module.exports.listAllHashes = function (): Promise<string[]> {
+module.exports.listAllObjectHashes = function (): Promise<string[]> {
+    return new Promise((resolve, reject): void => {
+        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+
+        transaction.onerror = (): void => reject(transaction.error);
+
+        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const request: IDBRequest = objectStore.getAllKeys();
+
+        request.onerror = (): void => reject(request.error);
+
+        // For a read task we can resolve from the request's success handler, no need to wait
+        // for the transaction's "oncomplete" handler.
+        request.onsuccess = (): void => resolve(request.result);
+    });
+};
+
+/**
+ * @returns {Promise.<string[]>} Returns an array of all SHA-256 hashes representing objects in
+ * storage.
+ */
+module.exports.listAllIdHashes = function (): Promise<string[]> {
+    return new Promise((resolve, reject): void => {
+        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+
+        transaction.onerror = (): void => reject(transaction.error);
+
+        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const request: IDBRequest = objectStore.getAllKeys();
+
+        request.onerror = (): void => reject(request.error);
+
+        // For a read task we can resolve from the request's success handler, no need to wait
+        // for the transaction's "oncomplete" handler.
+        request.onsuccess = (): void => resolve(request.result);
+    });
+};
+
+/**
+ * @returns {Promise.<string[]>} Returns an array of all SHA-256 hashes representing objects in
+ * storage.
+ */
+module.exports.listAllReverseMapNames = function (): Promise<string[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
 

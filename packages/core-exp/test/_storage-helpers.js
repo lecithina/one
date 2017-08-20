@@ -50,6 +50,7 @@ module.exports.deleteTestDB = isBrowser ?
         const deleteFile = (dir, file) => {
             return new Promise((resolve, reject) => {
                 const filePath = path.join(dir, file);
+
                 fs.lstat(filePath, (err, stats) => {
                     if (err) {
                         return reject(err);
@@ -71,27 +72,28 @@ module.exports.deleteTestDB = isBrowser ?
 
         const deleteDirectory = dir => {
             return new Promise((resolve, reject) => {
-                fs.access(dir, err => {
+                fs.readdir(dir, (err, files) => {
                     if (err && err.code === 'ENOENT') {
-                        resolve();
+                        return resolve();
                     } else if (err) {
                         return reject(err);
                     }
-                    fs.readdir(dir, (err, files) => {
-                        if (err) {
-                            return reject(err);
-                        }
-                        Promise.all(files.map(file => {
-                            return deleteFile(dir, file);
-                        })).then(() => {
-                            fs.rmdir(dir, err => {
-                                if (err) {
-                                    return reject(err);
-                                }
-                                resolve();
-                            });
-                        }).catch(reject);
-                    });
+
+                    Promise.all(
+                        files.map(file => deleteFile(dir, file))
+                    )
+                    .then(() => {
+                        fs.rmdir(dir, err => {
+                            if (err) {
+                                return reject(err);
+                            }
+
+                            resolve();
+                        });
+                    })
+                    // Catches deleteFile() errors only, rmdir() rejects/resolves into the outer
+                    // Promise of deleteDirectory()
+                    .catch(reject);
                 });
             });
         };
@@ -117,22 +119,21 @@ module.exports.createCodeModule = function (name/*: string */, code/*: string */
     );
 };
 
-module.exports.init = function () {
-    return module.exports.deleteTestDB()
-    .then(() =>
-        Instance.init({
-            email: 'test@test.com',
-            instanceName: 'test',
-            directory: isBrowser ? 'testDB' : 'test/testDB',
-            createDirectoryIfMissing: true
-        })
-    );
+module.exports.init = async function () {
+    await module.exports.deleteTestDB();
+
+    return Instance.init({
+        email: 'test@test.com',
+        instanceName: 'test',
+        directory: isBrowser ? 'testDB' : 'test/testDB',
+        createDirectoryIfMissing: true
+    });
 };
 
 module.exports.getAllFileHashesOfType = async function (
     type/*: string*/
 )/*: Promise<Array<string>>*/ {
-    const hashes = await StorageBase.listAllHashes();
+    const hashes = await StorageBase.listAllObjectHashes();
 
     const types = await Promise.all(
         hashes.map(StorageBaseCommon.getFileType)

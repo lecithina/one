@@ -2,10 +2,15 @@
 'use strict';
 
 /**
- * ```html
- * <span itemscope itemtype="http://gecko.io/ReverseMap">
- * ${id-hash},${type}|targetObjHash,referencingObjHash;targetObjHash,referencingObjHash;...
- * !!!NO ENDING TAG </span>!!!
+ * Map name pattern:
+ *
+ *     [H|I].${id-hash}.to.${type}
+ *
+ * The leading character "H" (for "Hash") indicates that this is a map for an unversioned
+ * (single) object, the "I" (for "ID hash") shows it is for a versioned object (with many objects).
+ *
+ * ```
+ * targetObjHash,referencingObjHash;targetObjHash,referencingObjHash;...
  * ```
  *
  * System-internal reverse maps for referenced objects will have an additional property (in
@@ -28,79 +33,60 @@ import type {SHA256Hash} from './object-recipes';
 const StorageBase = require('./system/storage-base.js');
 
 /**
- * @private
- * @param {SHA256Hash} hash
- * @param {string} mapData
- * @throws {TypeError} Throws a TypeError if the given string does not start with a ONE
- * VersionMap object preamble
- */
-const throwIfNotReverseMap = (hash: SHA256Hash, mapData: string): void => {
-    if (!mapData.startsWith('<span itemscope itemtype="http://gecko.io/ReverseMap">')) {
-        throw new TypeError(`File ${hash} is not a ONE ReverseMap object`);
-    }
-};
-
-/**
  * Reads the given reverse map and returns only the <i>values</i> as a flat array. It collects
  * the fromHash,toHash pairs where fromHash can occur many times in versioned objects - but only
  * once in unversioned ones. It collects all toHash values into a flat array (it concatenates
- * the values for all versions of an object for a versioned object ReverseMap, for an
+ * the values for all versions of an object for a versioned object reverse map, for an
  * unversioned one there is only one key to begin with).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {string} mapName The filename of the map to be loaded
  * @returns {Promise.<Array.<SHA256Hash>>} Returns an array of hashes of objects referencing the
- * object(s) the ReverseMap is for.
+ * object(s) the reverse map is for.
  */
-module.exports.allValues = async function (
-    hash: SHA256Hash
-): Promise<Array<SHA256Hash>> {
+module.exports.allValues = async function (mapName: string): Promise<Array<SHA256Hash>> {
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(hash);
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    throwIfNotReverseMap(hash, mapData);
-
     return mapData
-    .substr(mapData.indexOf('|') + 1)
-    .split(';')
+    .slice(0, -1)  // remove the final newline character
+    .split('\n')
     .map((line: string) => line.substr(-64));
 };
 
 /**
  * Reads the given reverse map and returns the data in a 1:N hash to hashes form. It collects
  * the fromHash,toHash pairs where fromHash can occur many times. It puts all toHash values for
- * the same fromHash keys into an array for that from Hash. An unversioned object's ReverseMap
+ * the same fromHash keys into an array for that from Hash. An unversioned object's reverse map
  * will contain only a single hash because there are no other versions.
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {string} mapName The hash and filename of the map to be loaded
  * @returns {Promise.<Map.<SHA256Hash, Array.<SHA256Hash>>>} Returns a Map object where the
  * keys are object hashes of object versions under the ID hash the given map is for and the
- * values are arrays of hashes referencing the object the given ReverseMap is for.
+ * values are arrays of hashes referencing the object the given reverse map is for.
  */
 module.exports.allEntries = async function (
-    hash: SHA256Hash
+    mapName: string
 ): Promise<Map<SHA256Hash, Array<SHA256Hash>>> {
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(hash);
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    throwIfNotReverseMap(hash, mapData);
-
     const from1HashToNTargets: Map<SHA256Hash, Array<SHA256Hash>> = new Map();
 
     mapData
-    .substr(mapData.indexOf('|') + 1)
-    .split(';')
+    .slice(0, -1)  // remove the final newline character
+    .split('\n')
     .forEach((line: string) => {
         const fromHash: SHA256Hash = line.substr(0, 64);
         const toHash: SHA256Hash = line.substr(-64);

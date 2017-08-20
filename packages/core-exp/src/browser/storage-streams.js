@@ -10,11 +10,11 @@
  */
 
 import type {SHA256Hash} from '../object-recipes';
-import type {FileCreationResult, SystemReadStream, UnversionedObjectCreationStatus} from '../storage';
+import type {FileCreationResult, SystemReadStream} from '../storage';
 
-const StorageBase = require('./storage-base.js');
-const CryptoHelpers = require('./crypto-helpers.js');
-const CRYPTO_HASH_RE = require('../storage-base-common.js').CRYPTO_HASH_RE;
+// const StorageBase = require('./storage-base.js');
+// const CryptoHelpers = require('./crypto-helpers.js');
+// const CRYPTO_HASH_RE = require('../storage-base-common.js').CRYPTO_HASH_RE;
 
 /**
  * This method stores streams in binary format. While this is a very low-level function it still

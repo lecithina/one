@@ -9,7 +9,8 @@
  * @version 0.0.1
  */
 
-import type {UnversionedObjectCreationStatus} from '../storage';
+import type {ObjectCreationStatus} from '../storage';
+import type {StorageDirTypes} from '../storage-base-common';
 import type {SHA256Hash} from '../object-recipes';
 
 /**
@@ -21,61 +22,75 @@ module.exports.init = function (...optionalArgs: any): Promise<void> {
 
 /**
  * @param {string} filename
+ * @param {StorageDirTypes} [type='objects']
  */
-module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
-    return Promise.reject(new Error('dummy'));
-};
-
-/**
- * <b>Unless "force" is true existing files will not be overwritten!</b> That is because this
- * function is made for our special context, where all files are stored under their SHA-256 hash
- * as name, so overwriting a file would make no sense. The "force:true" flag is for maps, which
- * are stored under the fixed SHA-256 hash of their empty version regardless of what key/value
- * entries they eventually may contain AND which are updated (PlanEnd objects are also not
- * stored with a name representing their contents, but they never change).
- *
- * <b>IMPORTANT:</b> If parameter `force` is `true` this function is <i>unsafe</i> to use in
- * multi-step asynchronous operations without serialization (for the given filename). For example,
- * a pattern of 1) read file "X", 2) process, 3) write file "X" could lead to data loss!
- *
- * <b>This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!</b>
- *
- * @param {(string|Buffer)} contents
- * @param {string} filename Plain file name relative to STORAGE_DIR
- * @param {boolean} [force=false] When 'force' is true there will be no error if the file
- * already exists. Instead, the existing file is silently overwritten.
- * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
- * creation status string (new, exists). If "force" was true the status always is "new" because an
- * existing file does not cause an "File exists" error, and we are unable to find out if a file
- * already exists.
- */
-module.exports.writeUTF8TextFile = function (
-    contents: string,
+module.exports.readUTF8TextFile = function (
     filename: string,
-    force: boolean = false
-): Promise<UnversionedObjectCreationStatus> {
+    type?: StorageDirTypes = 'objects'
+): Promise<string> {
     return Promise.reject(new Error('dummy'));
 };
 
 /**
- * <b>This function is reserved for system files: VersionMap and ReverseMap</b> All other files
- * written by ONE are static, and apart from PlanEnd object files saved under the SHA-256 hash of
- * their contents.
+ * <b>Note that existing files will not be overwritten!</b> That is because this function is
+ * made for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
  *
  * <b>This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!</b>
  *
  * @param {string} contents
- * @param {string} filename Plain file name without directory
- * @returns {Promise.<VersionedObjectCreationStatus>} A promise resolving with the enum-type
+ * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new, exists).
+ */
+module.exports.writeUTF8TextFile = function (
+    contents: string,
+    filename: string,
+    type?: StorageDirTypes = 'objects'
+): Promise<ObjectCreationStatus> {
+    return Promise.reject(new Error('dummy'));
+};
+
+/**
+ * <b>Note that existing files will be overwritten!</b> That is because this function is made
+ * for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
+ *
+ * <b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!</b>
+ *
+ * @param {string} contents
+ * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {('VersionMap' | 'ReverseMap')} type
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new).
+ */
+module.exports.writeUTF8SystemMapFile = function (
+    contents: string,
+    filename: string,
+    type: 'VersionMap' | 'ReverseMap'
+): Promise<ObjectCreationStatus> {
+    return Promise.reject(new Error('dummy'));
+};
+
+/**
+ * <b>This function is reserved for system internal version-map and reverse-map files.</b> All other
+ * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
+ * hash of their contents.
+ * @param {string} contents
+ * @param {string} filename Plain filename without directory
+ * @param {('ReverseMap'|'VersionMap'} type
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  */
-module.exports.appendUTF8SystemFile = function (
+module.exports.appendUTF8SystemMapFile = function (
     contents: string,
-    filename: string
-): Promise<UnversionedObjectCreationStatus> {
+    filename: string,
+    type: 'ReverseMap' | 'VersionMap'
+): Promise<ObjectCreationStatus> {
     return Promise.reject(new Error('dummy'));
 };
 
@@ -98,15 +113,26 @@ module.exports.getNCharacters = function (
 
 /**
  * @param {string} filename With full path
+ * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<boolean>}
  */
-module.exports.exists = function (filename: string): Promise<boolean> {
+module.exports.exists = function (
+    filename: string,
+    type?: StorageDirTypes = 'objects'
+): Promise<boolean> {
     return Promise.reject(new Error('dummy'));
 };
 
 /**
  * @returns {Promise.<SHA256Hash[]>}
  */
-module.exports.listAllHashes = function (): Promise<SHA256Hash[]> {
+module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
+    return Promise.reject(new Error('dummy'));
+};
+
+/**
+ * @returns {Promise.<SHA256Hash[]>}
+ */
+module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
     return Promise.reject(new Error('dummy'));
 };

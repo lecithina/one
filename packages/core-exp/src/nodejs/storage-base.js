@@ -9,7 +9,8 @@
  * @version 0.0.1
  */
 
-import type {UnversionedObjectCreationStatus} from '../storage';
+import type {ObjectCreationStatus} from '../storage';
+import type {StorageDirTypes} from '../storage-base-common';
 import type {SHA256Hash} from '../object-recipes';
 
 /*
@@ -33,10 +34,16 @@ const path = require('path');
 // exports object will be empty. No problem if we keep the pointer to the exports object itself.
 const SBC = require('../storage-base-common.js');
 
-// Initialize with a default value - can/will be overwritten by instance.js method init()
-module.exports.STORAGE_DIR = path.join(__dirname, '..', 'one');
+// Points to the sub-directories used to store data. The init() method sets the concrete values
+// and prepends the parent directory received from the outside.
+module.exports.STORAGE_DIR = {
+    objects: '',
+    tmp: '',
+    ReverseMap: '',
+    VersionMap: ''
+};
 
-let STORAGE_DIR: string = module.exports.STORAGE_DIR;
+const STORAGE_DIR = module.exports.STORAGE_DIR;
 
 /**
  * This function removes temporary files created when receiving streaming data: We can't
@@ -48,68 +55,65 @@ let STORAGE_DIR: string = module.exports.STORAGE_DIR;
  */
 const cleanTempFiles = function (): Promise<void> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR, (err: ?ErrnoError, files: string[]): void => {
-            if (err && err.code === 'ENOENT') {
-                reject(new SBC.FileNotFoundError(STORAGE_DIR));
-            } else if (err) {
+        fs.readdir(STORAGE_DIR.tmp, (err: ?ErrnoError, files: string[]): void => {
+            if (err) {
                 // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                // Temp. file names start with "tmp-", see
-                // storage-base-common#createTempFileName()
-                const tempFiles: string[] = files.filter(f => f.startsWith('tmp-'));
-
-                let counter: number = tempFiles.length;
-
-                if (counter === 0) {
-                    resolve();
-                }
-
-                tempFiles.forEach((file: string): void => {
-                    fs.unlink(path.join(STORAGE_DIR, file), (err: ?ErrnoError): void => {
-                        counter -= 1;
-
-                        if (err) {
-                            // A method to get a full stack trace from async. function calls
-                            err.stack += (new Error()).stack;
-                            reject(err);
-                        } else if (counter === 0) {
-                            resolve();
-                        }
-                    });
-                });
+                return reject(err);
             }
+
+            let counter: number = files.length;
+
+            if (counter === 0) {
+                resolve();
+            }
+
+            // Note that regardless of error all "fs.unlink" operations will run to completion
+            // (successful or not). The promise will be rejected by the first error though,
+            // while it won't be resolved until the last unlink() completes and not a single
+            // error was encountered.
+            files.forEach((file: string): void => {
+                fs.unlink(path.join(STORAGE_DIR.tmp, file), (err: ?ErrnoError): void => {
+                    counter -= 1;
+
+                    if (err) {
+                        // A method to get a full stack trace from async. function calls
+                        err.stack += (new Error()).stack;
+                        reject(err);
+                    } else if (counter === 0) {
+                        resolve();
+                    }
+                });
+            });
         });
     });
 };
 
 /**
  * @private
- * @param {string} directory
- * @returns {Promise.<string>} Resolves with the name of the directory.
+ * @param {...string} directories
+ * @returns {Promise.<undefined>)
  */
-const mkDir = function (directory: string): Promise<string> {
+const mkDirs = function (...directories: string[]): Promise<void> {
     return new Promise((resolve, reject): void => {
-        // Thrown inside the promise because this could legitimately happen outside of development.
-        if (directory === undefined) {
-            throw new TypeError('No file name given');
-        }
+        let count: number = directories.length;
 
-        // $FlowFixMe Flow wrongly insists on the optional "mode" parameter
-        fs.mkdir(directory, (err: ?ErrnoError): void => {
-            if (err) {
-                if (err.code === 'EEXIST') {
-                    resolve(directory);
-                } else {
+        for (const directory: string of directories) {
+            // $FlowIssue - Flow wrongly insists on the optional "mode" parameter
+            fs.mkdir(directory, (err: ?ErrnoError): void => {
+                count -= 1;
+
+                if (err && err.code !== 'EEXIST') {
                     // A method to get a full stack trace from async. function calls
                     err.stack += (new Error()).stack;
-                    reject(err);
+                    return reject(err);
                 }
-            } else {
-                resolve(directory);
-            }
-        });
+
+                if (count === 0) {
+                    resolve();
+                }
+            });
+        }
     });
 };
 
@@ -136,48 +140,81 @@ module.exports.init = async function (
         throw new Error('Required parameter "directory" is missing');
     }
 
-    module.exports.STORAGE_DIR = directory;
+    // In case we get a slash-using path string, normalize for the current platform
+    const normalizedBaseDir: string = path.join(...directory.split('/'));
 
-    STORAGE_DIR = directory;
+    const initialValues: {[StorageDirTypes]: string} = {
+        objects: 'objects',
+        tmp: 'tmp',
+        ReverseMap: 'reverse-maps',
+        VersionMap: 'version-maps'
+    };
 
-    let directoryExists: boolean;
+    // Prepend the given directory to the already chosen sub-directory names
+    for (const key: StorageDirTypes of Object.keys(STORAGE_DIR)) {
+        STORAGE_DIR[key] = path.join(normalizedBaseDir, initialValues[key]);
+    }
 
     try {
-        directoryExists = await exists('');
+        const [
+            dataDirExists, tmpDirExists, reverseMapsDirExists, versionMapsDirExists
+        ]: [boolean, boolean, boolean, boolean] = await Promise.all([
+            exists(STORAGE_DIR.objects),
+            exists(STORAGE_DIR.tmp),
+            exists(STORAGE_DIR.ReverseMap),
+            exists(STORAGE_DIR.VersionMap)
+        ]);
+
+        if (!(dataDirExists && tmpDirExists && reverseMapsDirExists && versionMapsDirExists)) {
+            if (!createDirectoryIfMissing) {
+                return Promise.reject(
+                    new Error(
+                        'The given storage directory ' + directory + ' or one of its ' +
+                        'subdirectories (date, tmp, system) does not exist and parameter' +
+                        ' "createDirectoryIfMissing" is set to false'
+                    )
+                );
+            }
+
+            // Only try to create the direct parent but nothing else
+            await mkDirs(normalizedBaseDir);
+
+            await mkDirs(
+                STORAGE_DIR.objects,
+                STORAGE_DIR.tmp,
+                STORAGE_DIR.ReverseMap,
+                STORAGE_DIR.VersionMap
+            );
+        }
+
+        await cleanTempFiles();
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
-    }
-
-    if (!directoryExists && createDirectoryIfMissing) {
-        // No try/catch for these two async. functions because it should be clear who called those
-        // functions even without a full stacktrace
-        await mkDir(directory);
-        return cleanTempFiles();
-    }
-
-    if (!directoryExists) {
-        throw new Error('The given storage directory ' + directory + ' does not exist!');
     }
 };
 
 /**
  * Promisified version of node.js method fs.readFile()
  * @param {string} filename
- * @returns {Promise.<(string|Buffer)>} Resolves with a string if an encoding is given, or a
- * Buffer object if not. The promise is rejected if the file does not exist.
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise.<string>} Resolves with a string. The promise is rejected if the file does
+ * not exist.
  */
-module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
+module.exports.readUTF8TextFile = function (
+    filename: string,
+    type?: StorageDirTypes = 'objects'
+): Promise<string> {
     return new Promise((resolve, reject): void => {
         // Thrown inside the promise because this could legitimately happen outside of development.
         if (filename === undefined) {
-            throw new TypeError('No file name given');
+            throw new TypeError('No filename given');
         }
 
-        // By specifying an encoding I get a UTF8 string instead of a raw buffer.
+        // By specifying an encoding we get a UTF8 string instead of a raw buffer.
         fs.readFile(
-            path.join(STORAGE_DIR, filename),
+            path.join(STORAGE_DIR[type], filename),
             'utf8',
             (err: ?ErrnoError, contents: string): void => {
                 // Create a new error (with stacktrace - albeit a limited one), because these
@@ -185,7 +222,7 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
                 // error.
                 if (err && err.code === 'ENOENT') {
                     reject(
-                        new SBC.FileNotFoundError(filename)
+                        new SBC.FileNotFoundError(filename, type)
                     );
                 } else if (err) {
                     // A method to get a full stack trace from async. function calls
@@ -199,66 +236,38 @@ module.exports.readUTF8TextFile = function (filename: string): Promise<string> {
 };
 
 /**
- * Promisified version of node.js method fs.writeFile()
- * <b>NOTE: Unless "force" is true existing files will not be overwritten!</b> That is because this
- * function is made for our special context, where all files are stored under their SHA-256 hash
- * as name, so overwriting a file would make no sense. The "force:true" flag is for maps, which
- * are stored under the fixed SHA-256 hash of their empty version regardless of what key/value
- * entries they eventually may contain.
- *
- * <b>IMPORTANT:</b> If parameter `force` is `true` this function is <i>unsafe</i> to use in
- * multi-step asynchronous operations without serialization (for the given filename). For example,
- * a pattern of 1) read file "X", 2) process, 3) write file "X" could lead to data loss!
+ * <b>Note that existing files will NOT be overwritten!</b> That is because this function is
+ * made for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
  *
  * <b>This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!</b>
  *
- * @param {(string|Buffer)} contents
- * @param {string} filename Plain file name relative to STORAGE_DIR
- * @param {boolean} [force=false] When 'force' is true there will be no error if the file
- * already exists. Instead, the existing file is silently overwritten.
- * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
- * creation status string (new, exists). If "force" was true the status always is "new" because
- * in that case an existing file does not cause an EEXIST error, and we are unable to find out if
- * a file already exists.
+ * @param {string} contents
+ * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new, exists).
  */
 module.exports.writeUTF8TextFile = function (
     contents: string,
     filename: string,
-    force: boolean = false
-): Promise<UnversionedObjectCreationStatus> {
+    type?: StorageDirTypes = 'objects'
+): Promise<ObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
-        if (filename === undefined) {
-            throw new TypeError('No file name given');
-        }
-
         if (contents === undefined) {
             throw new TypeError('No contents given');
         }
 
-        if (
-            force &&
-            !contents.startsWith('<span itemscope itemtype="http://gecko.io/VersionMap">') &&
-            !contents.startsWith('<span itemscope itemtype="http://gecko.io/ReverseMap">')
-        ) {
-            throw new TypeError(
-                'Only ReverseMap and VersionMap files can be written using force=true'
-            );
+        if (filename === undefined) {
+            throw new TypeError('No filename given');
         }
 
-        /**
-         * 'w' - Open file for writing. The file is created (if it does not exist) or truncated
-         *       (if it exists).
-         * 'wx' - Like 'w' but fails if path exists.
-         * @type {string}
-         */
-        const flag: string = force ? 'w' : 'wx';
-
         fs.writeFile(
-            path.join(STORAGE_DIR, filename),
+            path.join(STORAGE_DIR[type], filename),
             contents,
-            {flag},
+            {flag: 'wx'},  // 'wx' - Like 'w' but fails if path exists
             (err: ?ErrnoError): void => {
                 if (err && err.code === 'EEXIST') {
                     resolve(SBC.CREATION_STATUS.EXISTS);
@@ -274,36 +283,45 @@ module.exports.writeUTF8TextFile = function (
 };
 
 /**
- * The node.js method fs.append silently creates the file if it does not exist. This is
- * undesirable for our use case, therefore this function implements an append method that throws
- * a `FileNotFoundError` if the file does not already exist.
+ * <b>Note that existing files will be overwritten!</b> That is because this function is made
+ * for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
  *
  * <b>This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!</b>
  *
- * @see {@link module:system/storage-base.writeUTF8TextFile}
  * @param {string} contents
- * @param {string} filename Plain file name without directory
- * @returns {Promise.<VersionedObjectCreationStatus>} A promise resolving with the enum-type
- * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
- * method
+ * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {('VersionMap' | 'ReverseMap')} type
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new).
  */
-module.exports.appendUTF8SystemFile = function (
+module.exports.writeUTF8SystemMapFile = function (
     contents: string,
-    filename: string
-): Promise<UnversionedObjectCreationStatus> {
+    filename: string,
+    type: 'VersionMap' | 'ReverseMap'
+): Promise<ObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
-        if (filename === undefined) {
-            throw new TypeError('No file name given');
-        }
-
         if (contents === undefined) {
             throw new TypeError('No contents given');
         }
 
-        const onWritten = (fd: number) => (err: ?ErrnoError): void => {
-            fs.close(fd, (err: ?ErrnoError): void => {
+        if (filename === undefined) {
+            throw new TypeError('No filename given');
+        }
+
+        if (type !== 'ReverseMap' && type !== 'VersionMap') {
+            throw new TypeError(
+                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
+            );
+        }
+
+        fs.writeFile(
+            path.join(STORAGE_DIR[type], filename),
+            contents,
+            {flag: 'w'},  // 'w' - Override existing file
+            (err: ?ErrnoError): void => {
                 if (err) {
                     // A method to get a full stack trace from async. function calls
                     err.stack += (new Error()).stack;
@@ -312,31 +330,51 @@ module.exports.appendUTF8SystemFile = function (
                     resolve(SBC.CREATION_STATUS.NEW);
                 }
             });
-        };
+    });
+};
 
-        const onOpen = (err: ?ErrnoError, fd: number): void => {
-            // Only one of "err" or "fd" is set (i.e. no need to fd.close() when there is an error)
-            if (err && err.code === 'ENOENT') {
-                reject(new SBC.FileNotFoundError(filename));
-            } else if (err) {
+/**
+ * <b>This function is reserved for system internal version-map and reverse-map files.</b> All other
+ * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
+ * hash of their contents.
+ * @see {@link module:system/storage-base.writeUTF8TextFile}
+ * @param {string} contents
+ * @param {string} filename Plain filename without directory
+ * @param {('ReverseMap'|'VersionMap'} type
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
+ * method
+ */
+module.exports.appendUTF8SystemMapFile = function (
+    contents: string,
+    filename: string,
+    type: 'ReverseMap' | 'VersionMap'
+): Promise<ObjectCreationStatus> {
+    return new Promise((resolve, reject): void => {
+        // Errors created inside the promise because this could legitimately happen in production.
+        if (contents === undefined) {
+            throw new TypeError('No contents given');
+        }
+
+        if (filename === undefined) {
+            throw new TypeError('No filename given');
+        }
+
+        if (type !== 'ReverseMap' && type !== 'VersionMap') {
+            throw new TypeError(
+                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
+            );
+        }
+
+        fs.appendFile(path.join(STORAGE_DIR[type], filename), contents, (err: ?ErrnoError) => {
+            if (err) {
                 // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {
-                // $FlowFixMe
-                fs.write(fd, contents, null, 'utf8', onWritten(fd));
+                resolve(SBC.CREATION_STATUS.NEW);
             }
-        };
-
-        // noinspection NonShortCircuitBooleanExpressionJS
-        fs.open(
-            path.join(STORAGE_DIR, filename),
-            // Throw an error if file does not exist, see
-            // https://nodejs.org/dist/latest-v8.x/docs/api/fs.html#fs_file_open_constants
-            fs.constants.O_WRONLY | fs.constants.O_APPEND,
-            // $FlowFixMe Flow wrongly insists on the optional "mode" parameter
-            onOpen
-        );
+        });
     });
 };
 
@@ -370,7 +408,7 @@ module.exports.getNCharacters = function (
         const onOpen = (err: ?ErrnoError, fd): void => {
             // Only one of "err" or "fd" is set
             if (err && err.code === 'EEXIST') {
-                reject(new SBC.FileNotFoundError(filename));
+                reject(new SBC.FileNotFoundError(filename, 'objects'));
             } else if (err) {
                 // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
@@ -387,24 +425,28 @@ module.exports.getNCharacters = function (
             }
         };
 
-        // $FlowFixMe Flow wrongly insists on the optional "mode" parameter
-        fs.open(path.join(STORAGE_DIR, filename), 'r', onOpen);
+        // $FlowIssue - Flow wrongly insists on the optional "mode" parameter
+        fs.open(path.join(STORAGE_DIR.objects, filename), 'r', onOpen);
     });
 };
 
 /**
  * @param {string} filename With full path
+ * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<boolean>}
  */
-module.exports.exists = function (filename: string): Promise<boolean> {
+module.exports.exists = function (
+    filename: string,
+    type?: StorageDirTypes = 'objects'
+): Promise<boolean> {
     return new Promise((resolve, reject): void => {
         // Thrown inside the promise because this could legitimately happen outside of development.
         if (filename === undefined) {
-            throw new TypeError('No file name given');
+            throw new TypeError('No filename given');
         }
 
         fs.access(
-            path.join(STORAGE_DIR, filename),
+            path.join(STORAGE_DIR.objects, filename),
             fs.constants.F_OK,
             (err: ?ErrnoError): void => {
                 if (err && err.code === 'ENOENT') {
@@ -426,12 +468,44 @@ const exists = module.exports.exists;
 /**
  * @returns {Promise.<string[]>}
  */
-module.exports.listAllHashes = function (): Promise<SHA256Hash[]> {
+module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR, (err: ?ErrnoError, files: string[]): void => {
-            if (err && err.code === 'ENOENT') {
-                reject(new SBC.FileNotFoundError(STORAGE_DIR));
-            } else if (err) {
+        fs.readdir(STORAGE_DIR.objects, (err: ?ErrnoError, files: string[]): void => {
+            if (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                reject(err);
+            } else {
+                resolve(files);
+            }
+        });
+    });
+};
+
+/**
+ * @returns {Promise.<string[]>}
+ */
+module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
+    return new Promise((resolve, reject): void => {
+        fs.readdir(STORAGE_DIR.VersionMap, (err: ?ErrnoError, files: string[]): void => {
+            if (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                reject(err);
+            } else {
+                resolve(files);
+            }
+        });
+    });
+};
+
+/**
+ * @returns {Promise.<string[]>}
+ */
+module.exports.listAllReverseMapNames = function (): Promise<string[]> {
+    return new Promise((resolve, reject): void => {
+        fs.readdir(STORAGE_DIR.ReverseMap, (err: ?ErrnoError, files: string[]): void => {
+            if (err) {
                 // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 reject(err);

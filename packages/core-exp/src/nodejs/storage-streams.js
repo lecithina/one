@@ -13,7 +13,7 @@ import type {SHA256Hash} from '../object-recipes';
 import type {
     FileCreationResult,
     SystemReadStream,
-    UnversionedObjectCreationStatus
+    ObjectCreationStatus
 } from '../storage';
 
 const path = require('path');
@@ -32,21 +32,21 @@ const StorageBaseCommon = require('../storage-base-common.js');
  * @private
  * @param {string} oldName Old filename
  * @param {string} newName New filename
- * @returns {Promise.<VersionedObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists)
  */
 const renameFile = function (
     oldName: string,
     newName: string
-): Promise<UnversionedObjectCreationStatus> {
+): Promise<ObjectCreationStatus> {
     return new Promise((resolve, reject) => {
         // Thrown inside the promise because this could legitimately happen outside of development.
         if (oldName === undefined || newName === undefined) {
             throw new TypeError('File name is missing (old, new, or both)');
         }
 
-        const oldWithPath: string = path.join(StorageBase.STORAGE_DIR, oldName);
-        const newWithPath: string = path.join(StorageBase.STORAGE_DIR, newName);
+        const oldWithPath: string = path.join(StorageBase.STORAGE_DIR.tmp, oldName);
+        const newWithPath: string = path.join(StorageBase.STORAGE_DIR.objects, newName);
 
         // If renaming fails because the file already exists we delete the temporary file. If it
         // fails for any other reason we keep it - "BUSINESS DECISION"! - in case the user wants
@@ -59,7 +59,7 @@ const renameFile = function (
                     // node.js functions don't send one. Then copy (only) the error code to the new
                     // error.
                     if (err && err.code === 'ENOENT') {
-                        reject(new StorageBaseCommon.FileNotFoundError(oldName));
+                        reject(new StorageBaseCommon.FileNotFoundError(oldName, 'tmp'));
                     } else if (err) {
                         reject(err);
                     } else {
@@ -67,12 +67,12 @@ const renameFile = function (
                     }
                 });
             } else if (stats.isFile()) {
-                fs.unlink(path.join(StorageBase.STORAGE_DIR, oldName), (err: ?ErrnoError) => {
+                fs.unlink(path.join(StorageBase.STORAGE_DIR.tmp, oldName), (err: ?ErrnoError) => {
                     if (err && err.code === 'ENOENT') {
                         // The file we were supposed to rename no longer exists. While this is
                         // seemingly okay since the target already exists so that it seems we've
                         // got what we wanted the disappearance of the file is unexpected.
-                        reject(new StorageBaseCommon.FileNotFoundError(oldName));
+                        reject(new StorageBaseCommon.FileNotFoundError(oldName, 'tmp'));
                     } else if (err) {
                         reject(err);
                     } else {
@@ -113,7 +113,7 @@ module.exports.storeReadStreamToFile = function (
         // received it and have its crypto hash we store the stream under a temporary name, to
         // be moved and renamed afterwards.
         const writeStream: WriteStream = fs.createWriteStream(
-            path.join(StorageBase.STORAGE_DIR, tmpFile)
+            path.join(StorageBase.STORAGE_DIR.tmp, tmpFile)
         );
 
         // Each I/O operation can result in an error: the incoming stream, the write stream, and
@@ -131,7 +131,7 @@ module.exports.storeReadStreamToFile = function (
             // synced by a background process. Wrapping the operation in PromiseHelpers.retry()
             // helped.
             renameFile(tmpFile, hash)
-            .then((status: UnversionedObjectCreationStatus) => resolve({
+            .then((status: ObjectCreationStatus) => resolve({
                 objHash: hash,
                 status
             }));
@@ -173,7 +173,7 @@ module.exports.createReadStream = function (
 ): Promise<SystemReadStream> {
     return Promise.resolve(
         fs.createReadStream(
-            path.join(StorageBase.STORAGE_DIR, hash)
+            path.join(StorageBase.STORAGE_DIR.objects, hash)
         )
     );
 };

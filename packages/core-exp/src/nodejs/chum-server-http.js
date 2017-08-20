@@ -247,7 +247,7 @@ const getObjectFn = async function (
         // No try/catch: If that file does not exist the getFileType() operation will
         // already have failed.
         const readableStream: ReadStream = fs.createReadStream(
-            pathJoin(StorageBase.STORAGE_DIR, objHash)
+            pathJoin(StorageBase.STORAGE_DIR.objects, objHash)
         );
 
         if (type !== 'BINARY') {

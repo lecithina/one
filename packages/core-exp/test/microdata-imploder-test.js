@@ -218,7 +218,7 @@ describe('Microdata Imploder tests', () => {
     });
 
     after(() => {
-        // $FlowFixMe Flow does not know about restore() - that's okay
+        // $FlowExpectedError - Flow does not know about restore() - that's okay
         StorageBase.readUTF8TextFile.restore();
     });
 });

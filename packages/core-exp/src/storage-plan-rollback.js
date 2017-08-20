@@ -41,7 +41,7 @@ const MessageBus = require('./message-bus.js').create('storage-plan-rollback');
 // const PromiseHelpers = require('./promise-helpers.js');
 // const VersionMapQuery = require('./version-map-query.js');
 const ReverseMapQuery = require('./reverse-map-query.js');
-const ReverseMapUpdater = require('./reverse-map-updater.js');
+// const ReverseMapUpdater = require('./reverse-map-updater.js');
 // const StorageBaseCommon = require('./storage-base-common.js');
 // const StorageBase = require('./system/storage-base.js');
 const StorageBaseDeleteFile = require('./system/storage-base-delete-file.js');
@@ -53,22 +53,19 @@ const ObjectRecipes = require('./object-recipes.js');
 
 /**
  * For each meta ID object representing all possible actually and potentially existing versions
- * of an object there can be as many {@link ReverseMapObj|ReverseMap} objects as there are ONE
- * object types. During Plan rollback we need to include all potential map files before deleting
- * a versioned object.
+ * of an object there can be as many reverse maps as there are ONE object types. During Plan
+ * rollback we need to include all potential map files before deleting a versioned object.
  * @private
- * @param {SHA256Hash} idHash The ID hash of a meta ID object representing all actually and
+ * @param {SHA256Hash} hash The ID hash of a meta ID object representing all actually and
  * potentially existing versions of an object.
- * @returns {Array.<SHA256Hash>} Array of hashes of actually or potentially existing
- * {@link ReverseMapObj|ReverseMap} files for the given ID hash.
+ * @returns {Array.<string>} Array of names of actually or potentially existing reverse map
+ * files for the given hash.
  */
-const createAllReverseMapHashesForIdHash = function (idHash: SHA256Hash): Array<SHA256Hash> {
+const createAllReverseMapNamesHash = function (hash: string): Array<SHA256Hash> {
     // TODO: this can be limited severely if object-recipes parses all recipes to see who CAN
     // actually reference whom
     return ObjectRecipes.getKnownTypes()
-    .map((type: OneObjectTypeNames) =>
-        ReverseMapUpdater.calculateReverseMapHash(idHash, type)
-    );
+    .map((type: OneObjectTypeNames): string => 'I.' + hash + '.to.' + type);
 };
 
 // /*
@@ -78,7 +75,7 @@ const createAllReverseMapHashesForIdHash = function (idHash: SHA256Hash): Array<
 // module.exports.findObjectsCreatedByPlan = async function (
 //     planHash: SHA256Hash
 // ): Promise<Array<SHA256Hash>> {
-//     const allHashes: SHA256Hash[] = await StorageBase.listAllHashes();
+//     const allHashes: SHA256Hash[] = await StorageBase.listAllObjectHashes();
 //
 //     // "settleParallel" because there may be unknown types for which we don't know the recipes,
 //     // which is okay because we only care about Plan/PlanEnd objects but they cause a rejected
@@ -113,7 +110,7 @@ const createAllReverseMapHashesForIdHash = function (idHash: SHA256Hash): Array<
  * back an object erroneously based merely on accidents of asynchronous timing randomness.
  * @returns {Promise.<void>}
  */
-const rollbackVersionedObject = async function (
+const rollbackObject = async function (
     writeResult: VersionedCreationResultObj,
     versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>>
 ): Promise<void> {
@@ -121,8 +118,8 @@ const rollbackVersionedObject = async function (
     //     writeResult.object.id
     // );
 
-    // There can be as many ReverseMaps for
-    const potentialReverseMapHashes: SHA256Hash[] = createAllReverseMapHashesForIdHash(
+    // There can be as many reverse maps for
+    const potentialReverseMapNames: string[] = createAllReverseMapNamesHash(
         // TODO: unversioned objects
         writeResult.object.id
     );
@@ -135,15 +132,15 @@ const rollbackVersionedObject = async function (
     // want to rollback (remove).
     try {
         await Promise.all(
-            potentialReverseMapHashes.map(
-                async (hash: SHA256Hash) => {
+            potentialReverseMapNames.map(
+                async (mapName: string) => {
                     try {
                         reverseMaps.set(
-                            hash,
-                            await ReverseMapQuery.allEntries(hash)
+                            mapName,
+                            await ReverseMapQuery.allEntries(mapName)
                         );
                     } catch (err) {
-                        // Ignore non-existent ReverseMaps
+                        // Ignore non-existent reverse maps
                         if (err.name !== 'FileNotFoundError') {
                             throw err;
                         }
@@ -231,7 +228,7 @@ module.exports.rollback = async function (
     writersResults.versionedObjs.forEach((vResult: VersionedCreationResultObj) => {
         versionedObjectsRollbackJobsMap.set(
             vResult.object.hash,
-            rollbackVersionedObject(vResult, versionedObjectsRollbackJobsMap)
+            rollbackObject(vResult, versionedObjectsRollbackJobsMap)
         );
     });
 
@@ -299,7 +296,7 @@ const rollback = module.exports.rollback;
  * {@link VersionMapObj|VersionMap} entries caused by this Plan.
  *
  * Results of Plans including a full record of every file they created or modified (in the case
- * of ReverseMap and SystemMap system files) are stored in the {@link PlanEndObj|PlanEnd} object
+ * of ReverseMap and VersionMap system files) are stored in the {@link PlanEndObj|PlanEnd} object
  * for the given Plan.
  *
  * @param {SHA256Hash} planHash The hash of the Plan that is to be rolled back, i.e. deleted

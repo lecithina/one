@@ -90,7 +90,7 @@ const registerNewClient = function (ws           , msg       )          {
  * @param {string} groupName
  * @param {*} message
  * @param {WebSocket} [msgOriginWs] The WebSocket connection through which we received the
- * message, or undefined if we ourselves are the sende
+ * message, or undefined if we ourselves are the sender
  * @returns {undefined}
  */
 const broadcastMessageToGroup = function (

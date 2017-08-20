@@ -2,10 +2,8 @@
 'use strict';
 
 /**
- * ```html
- * <span itemscope itemtype="http://gecko.io/VersionMap">
+ * ```
  * planHash,objectHash;planHash,objectHash;planHash,objectHash
- * !!!NO ENDING TAG </span>!!!
  * ```
  *
  * System-internal version maps for versioned objects are of type "VersionMap" and don't have
@@ -24,58 +22,34 @@ const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 
 /**
- * Version maps start with these 54 characters:
- *
- * <span itemscope itemtype="http://gecko.io/VersionMap">
- *
- * They have no ending </span> or any other HTML tag.
- *
- * @type {54}
- */
-const VERSION_DATA_START: number = 54;
-
-/**
- * @private
- * @param {SHA256Hash} hash
- * @param {string} mapData
- * @throws {TypeError} Throws a TypeError if the given string does not start with a ONE
- * VersionMap object preamble
- */
-const throwIfNotVersionMap = (hash: SHA256Hash, mapData: string): void => {
-    if (!mapData.startsWith('<span itemscope itemtype="http://gecko.io/VersionMap">')) {
-        throw new TypeError(`File ${hash} is not a ONE VersionMap object`);
-    }
-};
-
-/**
  * Instead of searching through the map from the start this function simply returns whatever the
  * value(s) of the very last key is (are). The function performs a string search of the
  * microdata and does not convert the entire map to a Javascript object. This function only works
  * wih 1:1 maps (each key has exactly one value).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {string} mapName The filename of the map to be loaded
  * @returns {Promise.<*>} Returns the last value stored in the map regardless of the key. The
  * value is converted to the type stored in the map's `valueJsType` property.
  */
-module.exports.getMostCurrentObjHash = async function (hash: SHA256Hash): Promise<*> {
+module.exports.getMostCurrentObjHash = async function (mapName: string): Promise<*> {
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(hash);
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'VersionMap');
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    throwIfNotVersionMap(hash, mapData);
-
-    const objHash: SHA256Hash = mapData.substr(-64);
+    const objHash: SHA256Hash = mapData
+    .slice(0, -1)  // remove the final newline character
+    .substr(-64);
 
     if (StorageBaseCommon.CRYPTO_HASH_RE.test(objHash)) {
         return objHash;
     } else {
         throw new Error(
-            `Error in version map ${hash}\nDid not end up with a valid hash as expected`
+            `Error in version map ${mapName}\nDid not end up with a valid hash as expected`
         );
     }
 };
@@ -83,66 +57,64 @@ module.exports.getMostCurrentObjHash = async function (hash: SHA256Hash): Promis
 /**
  * The function performs a string search of the microdata and does not convert the entire map to
  * a Javascript object. It only works wih 1:1 maps (each key has exactly one value).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {string} mapName The filename of the map to be loaded
  * @param {number} index The integer index (0, 1,...) in the version map from which the object
  * hash should be returned
  * @returns {Promise.<SHA256Hash >} Returns the SHA-256 object hash stored for the given Plan
  * hash, or undefined.
  */
 module.exports.getNthObjHash = async function (
-    hash: SHA256Hash,
+    mapName: string,
     index: number
 ): Promise<SHA256Hash> {
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(hash);
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'VersionMap');
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    throwIfNotVersionMap(hash, mapData);
-
-    // Each entry is "hash,hash;" where each SHA-256 hash is 64 (hexadecimal) characters
+    // Each entry is "hash,hash\n" where each SHA-256 hash is 64 (hexadecimal) characters
     // Total: 64 + 1 + 64 + 1 = 130 characters per entry
-    // Skip the microdata in the first line and after finding the entry skip the Plan hash and
-    // the ',' separating Plan and object hash (64 + 1 characters)
-    const objHash: SHA256Hash = mapData.substr(VERSION_DATA_START + (130 * index) + 65, 64);
+    // Remove the final newline character, and after finding the entry by simple multiplication
+    // skip the Plan hash and the ',' separating Plan and object hash (64 + 1 = 65 characters)
+    const objHash: SHA256Hash = mapData
+    .slice(0, -1)
+    .substr((130 * index) + 65, 64);
 
     if (StorageBaseCommon.CRYPTO_HASH_RE.test(objHash)) {
         return objHash;
     } else {
         throw new Error(
-            `Error in version map ${hash}\nDid not end up with a valid hash as expected`
+            `Error in version map ${mapName}\nDid not end up with a valid hash as expected`
         );
     }
 };
 
 /**
  * Reads the version map with the given hash
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {string} mapName The hash and filename of the map to be loaded
  * @returns {Promise.<Array.<Array>>} Returns an array of [key,value] pairs
  */
 module.exports.allEntries = async function (
-    hash: SHA256Hash
+    mapName: string
 ): Promise<Array<[SHA256Hash, SHA256Hash]>> {
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(hash);
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'VersionMap');
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    throwIfNotVersionMap(hash, mapData);
-
     return mapData
-    .substr(VERSION_DATA_START)
-    .split(';')
+    .slice(0, -1)  // remove the final newline character
+    .split('\n')
     .map((line: string) => {
         const planHash: SHA256Hash = line.substr(0, 64);
         const objHash: SHA256Hash = line.substr(-64);
@@ -153,7 +125,7 @@ module.exports.allEntries = async function (
             return [planHash, objHash];
         } else {
             throw new Error(
-                `Error in version map ${hash}\nDid not end up with a valid hash as expected`
+                `Error in version map ${mapName}\nDid not end up with a valid hash as expected`
             );
         }
     });

@@ -37,8 +37,8 @@ import type {
  * general sense.
  *
  * To check a status don't use the string constants directly (they could be changed!). Use
- * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW,
- * EXISTS and APPENDED (the latter for versioned objects).
+ * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
+ * EXISTS.
  *
  * ### Usage
  *
@@ -75,18 +75,17 @@ export type FileCreationResult = {|
 // ===========================================================================================
 
 /**
- * This defines the creation status string constants for unversioned ONE objects. Since they
- * are unversioned there is no status "appended".
+ * This defines the creation status string constants for objects.
  *
  * THIS IS THE SAME AS {@link `FileCreationStatus`} because all unversioned ONE objects are
  * files to the low-level storage API. We introduce two types for programmers: Use
  * {@link `FileCreationStatus`} when you care about "files" and not what they contain (is it a
- * random text file or is it ONE object microdata?), and use `UnversionedObjectCreationStatus`
+ * random text file or is it ONE object microdata?), and use `ObjectCreationStatus`
  * when the context is an unversioned ONE object.
  *
  * To check a status don't use the string constants directly (they could be changed!). Use
- * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW,
- * EXISTS and APPENDED (the latter for versioned objects).
+ * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
+ * EXISTS.
  *
  * ### Usage
  *
@@ -101,9 +100,9 @@ export type FileCreationResult = {|
  * // StorageBaseCommon.CREATION_STATUS.EXISTS
  * ```
  * @global
- * @typedef {("new"|"exists")} UnversionedObjectCreationStatus
+ * @typedef {("new"|"exists")} ObjectCreationStatus
  */
-export type UnversionedObjectCreationStatus = FileCreationStatus;
+export type ObjectCreationStatus = FileCreationStatus;
 
 /**
  * The type returned by SET operation(s) for ONE objects written without version history
@@ -118,7 +117,7 @@ export type UnversionedObjectCreationStatus = FileCreationStatus;
  * chain also needs access to the object and not just the result of storing it.
  * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
  * and also the filename.
- * @property {UnversionedObjectCreationStatus} status A string constant showing whether the file
+ * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created.
  * @property {Array.<ReverseMapUpdateResult>} reverseMapUpdates A list of ReverseMap write
  * operations performed as part of the creation of the versioned object
@@ -126,7 +125,7 @@ export type UnversionedObjectCreationStatus = FileCreationStatus;
 export type UnversionedObjectCreationResult<T: OneObjectTypes> = {|
     obj: T,
     objHash: SHA256Hash,
-    status: UnversionedObjectCreationStatus,
+    status: ObjectCreationStatus,
     reverseMapUpdates: Array<ReverseMapUpdateResult>
 |};
 
@@ -136,44 +135,8 @@ export type UnversionedObjectCreationResult<T: OneObjectTypes> = {|
 // ===========================================================================================
 
 /**
- * ONE objects are stored under the name of the crypto hash sum of their contents. Since it
- * rarely is an error condition when an object with the same hash already exists we return such
- * a status with the regular result and don't reject the promise (throw an error).
- * When the exact same object does not exist, but - based on the ID-object - another version of
- * the same object already exists, we add the new version and create a new entry in the object map.
- *
- * The status "appended" is for versioned object creation results only and is returned when a
- * new version is added to an already existing object (identified by its ID object hash).
- *
- * To check a status don't use the string constants directly (they could be changed!). Use
- * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW,
- * EXISTS and APPENDED.
- *
- * <b>Note:</b> The status 'appended' is also returned if the object itself already exists but
- * it was not the latest version. In this case while there was no new object created an entry in
- * the version map was made.
- *
- * ### Usage
- *
- * Instead of using these strings directly please use the
- * {@link module:storage-base-common.CREATION_STATUS|StorageBaseCommon.CREATION_STATUS}
- * export of
- *
- * ```javascript
- * const StorageBaseCommon = require('storage-base-common.js');
- *
- * // StorageBaseCommon.CREATION_STATUS.NEW
- * // StorageBaseCommon.CREATION_STATUS.EXISTS
- * // StorageBaseCommon.CREATION_STATUS.APPENDED
- * ```
- * @global
- * @typedef {("new"|"exists"|"appended")} VersionedObjectCreationStatus
- */
-export type VersionedObjectCreationStatus = UnversionedObjectCreationStatus | 'appended';
-
-/**
  * A pair in the form of an array with two elements:
- * <code>[{@link SHA256Hash}, {@link VersionedObjectCreationStatus}]</code>
+ * <code>[{@link SHA256Hash}, {@link ObjectCreationStatus}]</code>
  *
  * When a object is created several system maps are created and/or updated too. First of all
  * there is the version map with key/value pairs consisting of Plan hash and object hash (the
@@ -196,7 +159,7 @@ export type VersionedObjectCreationStatus = UnversionedObjectCreationStatus | 'a
  *
  * In order to not waste space unnecessarily we only save two pieces of information through which
  * all others can be easily obtained: The hash of the referenced object and the status (NEW,
- * EXISTS, APPENDED). To find the hash of the {@link ReverseMap} file we need the ID hash of the
+ * EXISTS). To find the hash of the {@link ReverseMap} file we need the ID hash of the
  * object the map belongs to if it is a reference to a versioned object, and just the hash
  * (which we already have) for references to unversioned objects, and the ID hash for references
  * to ID objects (which in that case also already have because the reference is an ID hash). We also
@@ -211,7 +174,7 @@ export type VersionedObjectCreationStatus = UnversionedObjectCreationStatus | 'a
  * @global
  * @typedef {Array.<string>} ReverseMapUpdateResult
  */
-export type ReverseMapUpdateResult = [SHA256Hash, VersionedObjectCreationStatus];
+export type ReverseMapUpdateResult = [SHA256Hash, ObjectCreationStatus];
 
 /**
  * The type returned by <i>read</i> operation(s) for <i>versioned</i> ONE objects.
@@ -255,21 +218,21 @@ export type VersionedObjectResult<T: OneVersionedObjectTypes> = {|
  * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
  * and also the filename.
  * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
- * @property {VersionedObjectCreationStatus} status A string constant showing whether the file
+ * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  * @property {Array.<ReverseMapUpdateResult>} reverseMapUpdates A list of ReverseMap write
  * operations performed as part of the creation of the versioned object
- * @property {VersionedObjectCreationStatus} versionMapUpdate If the version map for the
- * ID-object of this object was created from scratch (NEW), updated (APPENDED) or if the
- * existing version map was left as it is (EXISTS)
+ * @property {ObjectCreationStatus} versionMapUpdate If the version map for the
+ * ID-object of this object was created from scratch (NEW) or if the existing version map was
+ * left as it is (EXISTS)
  */
 export type VersionedObjectCreationResult<T: OneVersionedObjectTypes> = {|
     obj: T,
     objHash: SHA256Hash,
     idHash: SHA256Hash,
-    status: VersionedObjectCreationStatus,
+    status: ObjectCreationStatus,
     reverseMapUpdates: Array<ReverseMapUpdateResult>,
-    versionMapUpdate: VersionedObjectCreationStatus
+    versionMapUpdate: ObjectCreationStatus
 |};
 
 /**
@@ -308,16 +271,12 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * Version maps are used to make ONE objects that have properties marked with `isId: true` in
  * their recipe into versioned objects. They are stored under the ID hash of the object and contain
  * comma-separated key/value pairs with Plan hashes as keys and object hashes as values, showing
- * that the object was created by that Plan. The file has the usual opening span tag preamble for
- * ONE objects but it has no data span tags and no closing `</span>` tag either. The missing
- * closing span tag lets us append to the file much more easily. The hash-pairs are separated by
- * semicolons, which are only inserted in front of new entries so that the very last character
- * in the file is not a semicolon but the last character of the last object hash. Here an
- * example with two versions (two key/value pairs; the actual file will have no line breaks):
+ * that the object was created by that Plan. The hash-pairs are separated by newline
+ * characters. Here is an example with two versions (two key/value pairs each followed by a newline
+ * character):
  *
- * ```html
- * <span itemscope itemtype="http://gecko.io/VersionMap">
- * a148ced0074619317ef....4858ccc8643c8,f781146b1f71548b0....c14724ca726c53;
+ * ```
+ * a148ced0074619317ef....4858ccc8643c8,f781146b1f71548b0....c14724ca726c53
  * 0bb8c123474cc9aaf7e1....123cfc086312,6e5b18cd65111db82...8654941a903a123
  * ```
  *
@@ -454,10 +413,10 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ### Cost
  *
  * Version map updates without any options are performed by using an `append` operation on
- * systems where it is available (e.g. node.js), i.e. no reading of the version map file is
- * required for an unconditional update. If you add an option to skip the version map update except
- * for the most basic one <i>the costs in terms of I/O (and also CPU) will increase</i> because
- * we have to read the current version map and examine its contents.
+ * systems where it is available (node.js and react-native), i.e. no reading of the version map
+ * file is required for an unconditional update. If you add an option to skip the version map
+ * update except for the most basic one <i>the costs in terms of I/O (and also CPU) will
+ * increase</i> because we have to read the current version map and examine its contents.
  *
  * An even lower cost than an unconditional update is the first option though because we don't
  * need to look at the version map at all. We know if the object already exists after saving the
@@ -699,7 +658,7 @@ module.exports.VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * versioned objects this means the exact object already exists, not just a previous version
  * (base don ID-object). The last state is used for versioned objects only. When a previous
  * version of the object exists, based on the ID-object, but the exact version of the object
- * does not, the object is created and appended as new version for the existing ID-object.
+ * does not, the object is created and added as a new version of the existing ID-object.
  * <i>Note:</i> This is defined here and not in storage-unversioned-objects.js because then we
  * would have to import that file here, but since we already do it the other way around it's
  * easier to avoid a cyclic reference for such a minor thing, even though it works. <b>Always
@@ -708,8 +667,6 @@ module.exports.VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * @typedef {Object} ObjectCreationStatusEnum
  * @property {"new"} NEW There was not even a previous version of this object
  * @property {"exists"} EXISTS This exact object (identified by SHA-256) already exists
- * @property {"appended"} APPENDED There is a previous version of this object, but this exact
- * object (identified by SHA-256) did not yet exist
  */
 module.exports.CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
 

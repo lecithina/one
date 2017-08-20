@@ -24,17 +24,19 @@ const DB = require('./storage-base.js').db;
  * <b>Note:</b> There will be no error if the file to be deleted does not exist to begin with.
  *
  * @param {string} filename The key to be deleted from the database
+ * @param {('objects'|'tmp'|'ReverseMap'|'VersionMap'} [type='objects']
  * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`.
  */
 module.exports.deleteFile = function (
-    filename: string
+    filename: string,
+    type: 'objects' | 'tmp' | 'ReverseMap' | 'VersionMap' = 'objects'
 ): Promise<void> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
         // NOTE: throw synchronous errors (also prevents any further execution of the function),
         // reject() is used for ASYNCHRONOUS errors.
         if (filename === undefined) {
-            throw new TypeError('No file name given');
+            throw new TypeError('No filename given');
         }
 
         if (!DB.database || !DB.name) {

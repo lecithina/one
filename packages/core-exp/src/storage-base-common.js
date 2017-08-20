@@ -13,7 +13,13 @@
  */
 
 import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
-import type {FileCreationResult, UnversionedObjectCreationStatus} from './storage';
+import type {FileCreationResult, ObjectCreationStatus} from './storage';
+
+/**
+ * Union type consisting of 'objects' | 'tmp' | 'VersionMap' | 'ReverseMap'
+ * @typedef {'objects' | 'tmp' | 'VersionMap' | 'ReverseMap'} StorageDirTypes
+ */
+export type StorageDirTypes = 'objects' | 'tmp' | 'VersionMap' | 'ReverseMap';
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
 
@@ -39,8 +45,7 @@ module.exports.CRYPTO_HASH_RE = new RegExp(`^[0-9a-f]{${64}}$`);
  */
 module.exports.CREATION_STATUS = {
     NEW: 'new',
-    EXISTS: 'exists',
-    APPENDED: 'appended'  // versioned object creation results only
+    EXISTS: 'exists'
 };
 
 /**
@@ -93,23 +98,36 @@ module.exports.VERSION_UPDATES = {
 class FileNotFoundError extends Error {
     // "name" (which we override) and "message" are (string) properties of the superclass
     file: string;
+    type: StorageDirTypes;
 
-    constructor (file: string) {
-        super('File not found: ' + file);
+    constructor (file: string, type: StorageDirTypes) {
+        super('File not found: ' + file + ', type "' + type + '"');
         this.name = 'FileNotFoundError';
         this.file = file;
+        this.type = type;
     }
 }
 
 module.exports.FileNotFoundError = FileNotFoundError;
 
+// Used to ensure createTempFileName() DEFINITELY creates unique names
+let tempFileNameCounter: number = 0;
+
 /**
- * The name this function creates should be consistent with the name expected in cleanTempFiles()
- * called for filesystem-based systems such as node.js in the init() function of the storage module.
- * @returns {string} A randomly created temporary file name
+ * Temporary filenames are needed for files we receive as streams, for example BLOBs received
+ * during Chum exchange. We won't know the SHA-256 normally used as filename until we received it
+ * completely.
+ * @returns {string} A randomly created temporary filename
  */
 module.exports.createTempFileName = function (): string {
-    return 'tmp-' + CryptoHelpers.createRandomHexString();
+    // If we assume 1000 requests to create temporary files per second there will be duplicate and
+    // non-integer-based string generated about every 285,616 years:
+    // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
+    // We hope Javascript will have 128bit integers by then, shifting the problem to future
+    // universes.
+    tempFileNameCounter += 1;
+
+    return 'tmp-' + tempFileNameCounter.toString();
 };
 
 const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
@@ -172,7 +190,7 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
     // The name for the microdata object is the crypto-hash over its text representation
     const objHash: SHA256Hash = CryptoHelpers.createCryptoHash(str);
 
-    let status: UnversionedObjectCreationStatus;
+    let status: ObjectCreationStatus;
 
     try {
         status = await StorageBase.writeUTF8TextFile(str, objHash);

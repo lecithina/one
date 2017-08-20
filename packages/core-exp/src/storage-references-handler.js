@@ -18,7 +18,7 @@ import type {
 import type {
     FileCreationResult,
     ReverseMapUpdateResult,
-    VersionedObjectCreationStatus
+    ObjectCreationStatus
 } from './storage';
 
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -45,8 +45,7 @@ const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
  * reverse map entries.
  * @param {ReferenceObjUnion} refObj
  * @returns {Promise.<ReverseMapUpdateResult>} Resolves with the key and value, and with status
- * EXISTS or APPENDED if the ReverseMap exists and the new entry already exists or is appended,
- * NEW if the ReverseMap has to be created
+ * EXISTS or NEW if the ReverseMap exists and the new entry already exists or is appended
  */
 const writeReverseIndex = async function (
     fromType: OneObjectTypeNames,
@@ -74,7 +73,7 @@ const writeReverseIndex = async function (
     // hash (versioned objects). With a concrete object hash every single object gets its own
     // ReverseMap (unversioned objects, each one stands alone).
 
-    // $FlowFixMe It is okay that "hash" and/or "id" may not exist
+    // $FlowExpectedError - It is okay that "hash" and/or "id" may not exist
     const refHash: ?SHA256Hash = refObj.hash || refObj.id;
 
     if (!refHash) {
@@ -86,15 +85,16 @@ const writeReverseIndex = async function (
     // same object-ID (hash).
     // TO: The freshly created object that we just wrote.
 
-    // EXISTS or APPENDED if the ReverseMap exists, NEW if it has to be created
-    let writerResult: VersionedObjectCreationStatus;
+    let writerResult: ObjectCreationStatus;
 
     try {
         writerResult = await ReverseMapUpdater.createMapOrAppendEntry(
-            // Opposite of what we write: Here the more general ID hash is preferred
-            // $FlowFixMe It is okay that "hash" and/or "id" may not exist
-            refObj.id ? refObj.id : refObj.hash,
-            fromType,  // the reference is "from" an object of this type...
+            // In this place here the more general ID hash is needed if it is a versioned
+            // object. A reverse map is used for all versions of an object. An unversioned
+            // object only has its own hash.
+            refObj.id === undefined ?
+                'H.' + refObj.hash + '.to.' + fromType :
+                'I.' + refObj.id + '.to.' + fromType,
             refHash,   // to this object
             objHash    // from this object
         );

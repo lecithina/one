@@ -86,7 +86,7 @@ const personAndGrantCache: Map<SHA256Hash, Set<SHA256Hash>> = new Map();
  * @returns {function(SHA256Hash, SHA256Hash, SHA256Hash):void} A function for onReverseUpdate
  */
 const createCacheUpdateFn = function (cache: Map<SHA256Hash, Set<SHA256Hash>>): ReverseMapUpdateFn {
-    return (reverseMapHash: SHA256Hash, newKey: SHA256Hash, newValue: SHA256Hash): void => {
+    return (reverseMapName: string, newKey: SHA256Hash, newValue: SHA256Hash): void => {
         // We ignore the hash of the "Person => Grant" reverse-map, we look at the concrete Person
         // hash immediately: "newKey" is a concrete Person hash, "newValue" a Grant object hash
         const entry: ?Set<SHA256Hash> = cache.get(newKey);
@@ -124,14 +124,11 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
         return cachedHashes;
     }
 
-    // Reverse maps (up the tree) are internal objects stored for the target object of a Reference
-    // object link, for all its versions (i.e. by ID hash, not by a concrete hash), using the
-    // microdata of the empty(!) map to get the SHA-256 hash of the map. The ID hash of the
-    // object they belong to must be included or they would all be the exact same microdata and
-    // SHA-256.
-    const personGrantReverseMapHash: SHA256Hash = ReverseMapUpdater.calculateReverseMapHash(
-        personIdHash, 'Grant'
-    );
+    // Reverse maps are stored in their own directory and follow this naming schema, where the
+    // hash component shows which object (or objects, for versioned objects) they are for, the
+    // the final component (here "Grant") shows which type of object has a link to the object
+    // identified by the hash.
+    const personGrantReverseMapName: string = 'I.' + personIdHash + '.to.Grant';
 
     // Load the 1:n ReverseMap object with key/value pairs where the keys are hashes of instances
     // of the Person identified by the ID hash. The respective values point to all Grant objects
@@ -139,9 +136,7 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
     let personToGrantMap: Map<SHA256Hash, SHA256Hash[]>;
 
     try {
-        personToGrantMap = await ReverseMapQuery.allEntries(
-            personGrantReverseMapHash
-        );
+        personToGrantMap = await ReverseMapQuery.allEntries(personGrantReverseMapName);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -158,8 +153,8 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
     // We keep this cached forever so we need a way to update the cache in case the Person gets
     // more Grants.
     ReverseMapUpdater.onReverseMapUpdate(
-        personGrantReverseMapHash,
-        // Will be called with three arguments (reverse-map-hash, Person-hash, Grant-hash)
+        personGrantReverseMapName,
+        // Will be called with three arguments (reverse-map name, Person-hash, Grant-hash)
         createCacheUpdateFn(personAndGrantCache)
     );
 
@@ -193,9 +188,7 @@ module.exports.findAccessibleObjHashes = async function (
         const accessHashesReferecingGrants: Array<Array<SHA256Hash>> = await Promise.all(
             Array.from(grantHashes).map(
                 (grantHash: SHA256Hash): Promise<Array<SHA256Hash>> =>
-                    ReverseMapQuery.allValues(
-                        ReverseMapUpdater.calculateReverseMapHash(grantHash, 'Access')
-                    )
+                    ReverseMapQuery.allValues('H.' + grantHash + '.to.Access')
             )
         );
 

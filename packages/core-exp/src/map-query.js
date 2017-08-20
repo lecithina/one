@@ -180,7 +180,7 @@ const findKeyPosition = function (microdata: string, key: string): number {
 /**
  * The function performs a string search of the microdata and does not convert the entire map to
  * a Javascript object. It only works wih 1:1 maps (each key has exactly one value).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @param {string} key The key to look for in the map - as <b>string</b>, regardless of what the
  * map's "keyJsType" property says, because we search directly in the microdata.
  * @returns {Promise.<*>} Returns the value stored for the given key, or undefined. The value is
@@ -220,7 +220,7 @@ module.exports.getValueByKeyString = async function (
 /**
  * The function performs a string search of the microdata and does not convert the entire map to
  * a Javascript object. It only works wih 1:N maps (values are arrays).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @param {string} key The key to look for in the map - as <b>string</b>, regardless of what the
  * map's "keyJsType" property says, because we search directly in the microdata
  * @returns {Promise.<Array>} Returns the value stored for the given key, or undefined. The value
@@ -263,7 +263,7 @@ module.exports.getArrayByKeyString = async function (
  * This function returns all keys and works on 1:1 or 1:N maps. The keys are converted to the
  * type specified in the map's `keyJsType` property. The function performs a string search of the
  * microdata and does not convert the entire map to a Javascript object.
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @returns {Promise.<Array.<*>>} Returns an array of keys
  */
 module.exports.allKeys = async function <K> (hash: SHA256Hash): Promise<Array<K>> {
@@ -304,7 +304,7 @@ module.exports.allKeys = async function <K> (hash: SHA256Hash): Promise<Array<K>
  * This function converts the KeyValueMap to a Javascript object and then returns all values. The
  * values are converted to the type specified in the map's `valueJsType` property. It only works
  * wih 1:1 maps (each key has exactly one value).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @returns {Promise.<Array.<*>>} Returns an array of values
  */
 module.exports.allValues = async function <V> (hash: SHA256Hash): Promise<Array<V>> {
@@ -332,7 +332,7 @@ module.exports.allValues = async function <V> (hash: SHA256Hash): Promise<Array<
  * This function converts the KeyValueMap to a Javascript object and then returns all values. The
  * values are converted to the type specified in the map's `valueJsType` property. It only works
  * wih 1:N maps (values are arrays).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @returns {Promise.<Array.<Array<*>>>} Returns an array of values, and each value is an array
  */
 module.exports.allArrayValues = async function <V> (hash: SHA256Hash): Promise<Array<V>> {
@@ -364,7 +364,7 @@ module.exports.allArrayValues = async function <V> (hash: SHA256Hash): Promise<A
  * values. The keys and the values are converted to the types specified in the map's `keyJsType`
  * and `valueJsType` property, respectively. It only works wih 1:1 maps (each key has exactly
  * one value).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @returns {Promise.<Array.<Array>>} Returns an array of [key,value] pairs
  */
 module.exports.allEntries = async function <K, V> (hash: SHA256Hash): Promise<Array<[K, V]>> {
@@ -394,7 +394,7 @@ module.exports.allEntries = async function <K, V> (hash: SHA256Hash): Promise<Ar
  * This function converts the KeyValueMap to a Javascript object and then returns all keys and
  * values. The keys and the values are converted to the types specified in the map's `keyJsType`
  * and `valueJsType` property, respectively. It only works wih 1:N maps (values are arrays).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @returns {Promise.<Array.<Array>>} Returns an array of [key,value] pairs
  */
 module.exports.allArrayEntries = async function <K, V> (hash: SHA256Hash): Promise<Array<[K, V]>> {

@@ -14,8 +14,9 @@ const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
-describe('Storage ReverseMap test', () => {
-    before(StorageTestInit.init);
+describe('Storage reverse map test', () => {
+    // eslint-disable-next-line no-console
+    before(() => StorageTestInit.init().catch(console.error));
 
     const moduleCodeForReferenceTestPlan = `
 'use strict;'
@@ -73,7 +74,7 @@ module.exports.createObjects = async function (WriteStorage) {
 };
 `;
 
-    it('should create cross-referencing versioned and unversioned objects and ReverseMaps"',
+    it('should create cross-referencing versioned and unversioned objects and reverse maps"',
         async () => {
             const codeCreationResult = await StorageTestInit.createCodeModule(
                 'ReferenceTestPlan', moduleCodeForReferenceTestPlan
@@ -87,18 +88,26 @@ module.exports.createObjects = async function (WriteStorage) {
             );
 
             const filesBeforePlan = new Set(
-                await StorageBase.listAllHashes()
+                await StorageBase.listAllObjectHashes()
+            );
+
+            const versionMapFilesBeforePlan = new Set(
+                await StorageBase.listAllIdHashes()
+            );
+
+            const reverseMapFilesBeforePlan = new Set(
+                await StorageBase.listAllReverseMapNames()
             );
 
             // Creates
             // - 1 Plan object
             // - 1 unversioned KeyValueMap
             // - 1 versioned Person object
-            // - 1 VersionMap (Person)
+            // - 1 version map (Person)
             // - 1 unversioned ReferenceTest
-            // - 2 ReverseMaps KeyValueMap, Person => ReferenceTest
+            // - 2 reverse maps KeyValueMap, Person => ReferenceTest
             // - 1 PlanEnd object
-            // - 2 ReverseMaps KeyValueMap, Person => PlanEnd
+            // - 2 reverse maps KeyValueMap, Person => PlanEnd
             await Storage.createSingleObjectThroughPlan(
                 {
                     module: '@module/ReferenceTestPlan',
@@ -108,12 +117,26 @@ module.exports.createObjects = async function (WriteStorage) {
 
             // Find the difference
             const filesAfterPlan = await (async () => {
-                const s = new Set(await StorageBase.listAllHashes());
+                const s = new Set(await StorageBase.listAllObjectHashes());
                 filesBeforePlan.forEach(file => s.delete(file));
                 return Array.from(s);
             })();
 
+            const versionMapFilesAfterPlan = await (async () => {
+                const s = new Set(await StorageBase.listAllIdHashes());
+                versionMapFilesBeforePlan.forEach(file => s.delete(file));
+                return Array.from(s);
+            })();
+
+            const reverseMapFilesAfterPlan = await (async () => {
+                const s = new Set(await StorageBase.listAllReverseMapNames());
+                reverseMapFilesBeforePlan.forEach(file => s.delete(file));
+                return Array.from(s);
+            })();
+
             let actualObjects;
+            let actualVersionMaps;
+            let actualReverseMaps;
 
             try {
                 actualObjects = new Map(
@@ -123,6 +146,26 @@ module.exports.createObjects = async function (WriteStorage) {
                         )
                     )
                     .map((obj, index) => [filesAfterPlan[index], obj])
+                );
+                actualVersionMaps = new Map(
+                    (
+                        await Promise.all(
+                            versionMapFilesAfterPlan.map(
+                                file => StorageBase.readUTF8TextFile(file, 'VersionMap')
+                            )
+                        )
+                    )
+                    .map((obj, index) => [versionMapFilesAfterPlan[index], obj])
+                );
+                actualReverseMaps = new Map(
+                    (
+                        await Promise.all(
+                            reverseMapFilesAfterPlan.map(
+                                file => StorageBase.readUTF8TextFile(file, 'ReverseMap')
+                            )
+                        )
+                    )
+                    .map((obj, index) => [reverseMapFilesAfterPlan[index], obj])
                 );
             } catch (err) {
                 // A method to get a full stack trace from async. function calls
@@ -222,15 +265,13 @@ module.exports.createObjects = async function (WriteStorage) {
             );
 
             // stored under expectedPersonIdHash
-            const expectedPersonVersionMapObj =
-                /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://gecko.io/VersionMap">' +
-                expectedPlanObjHash + ',' + expectedPersonObjHash;
-                /*eslint-enabled indent*/ // @formatter:on
+            const expectedPersonVersionMapObj = expectedPlanObjHash + ',' + expectedPersonObjHash + '\n';
 
-            expect(actualObjects.get(expectedPersonIdHash)).to.equal(expectedPersonVersionMapObj);
+            expect(
+                actualVersionMaps.get(expectedPersonIdHash)
+            ).to.equal(expectedPersonVersionMapObj);
 
-            actualObjects.delete(expectedPersonIdHash);
+            actualVersionMaps.delete(expectedPersonIdHash);
 
             // =============================================================================
             // 5 ReferenceTest
@@ -266,41 +307,30 @@ module.exports.createObjects = async function (WriteStorage) {
             actualObjects.delete(expectedReferenceTestObjHash);
 
             // =============================================================================
-            // 6 ReverseMap (Person (ID) => ReferenceTest) TWO ENTRIES
+            // 6 Reverse map (Person (ID) => ReferenceTest) TWO ENTRIES
             // =============================================================================
 
             const expectedReverseMap1Obj =
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                expectedPersonIdHash + ',ReferenceTest|' +
-                expectedPersonObjHash + ',' + expectedReferenceTestObjHash + ';' +
-                expectedPersonIdHash + ',' + expectedReferenceTestObjHash;
+                expectedPersonObjHash + ',' + expectedReferenceTestObjHash + '\n' +
+                expectedPersonIdHash + ',' + expectedReferenceTestObjHash + '\n';
 
-            const expectedReverseMap1ObjHash = CryptoHelpers.createCryptoHash(
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                expectedPersonIdHash + ',ReferenceTest|'
-            );
+            const expectedReverseMap1ObjHash = 'I.' + expectedPersonIdHash + '.to.ReferenceTest';
 
-            expect(actualObjects.get(expectedReverseMap1ObjHash)).to.equal(expectedReverseMap1Obj);
+            expect(actualReverseMaps.get(expectedReverseMap1ObjHash)).to.equal(expectedReverseMap1Obj);
 
-            actualObjects.delete(expectedReverseMap1ObjHash);
+            actualReverseMaps.delete(expectedReverseMap1ObjHash);
 
             // =============================================================================
-            // 7 ReverseMap (KeyValueMap => ReferenceTest)
+            // 7 Reverse map (KeyValueMap => ReferenceTest)
             // =============================================================================
 
-            const expectedReverseMap2Obj =
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                expectedKeyValueMapObjHash + ',ReferenceTest|' +
-                expectedKeyValueMapObjHash + ',' + expectedReferenceTestObjHash;
+            const expectedReverseMap2Obj = expectedKeyValueMapObjHash + ',' + expectedReferenceTestObjHash + '\n';
 
-            const expectedReverseMap2ObjHash = CryptoHelpers.createCryptoHash(
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                expectedKeyValueMapObjHash + ',ReferenceTest|'
-            );
+            const expectedReverseMap2ObjHash = 'H.' + expectedKeyValueMapObjHash + '.to.ReferenceTest';
 
-            expect(actualObjects.get(expectedReverseMap2ObjHash)).to.equal(expectedReverseMap2Obj);
+            expect(actualReverseMaps.get(expectedReverseMap2ObjHash)).to.equal(expectedReverseMap2Obj);
 
-            actualObjects.delete(expectedReverseMap2ObjHash);
+            actualReverseMaps.delete(expectedReverseMap2ObjHash);
 
             // =============================================================================
             // 8 PlanEnd
@@ -362,83 +392,73 @@ module.exports.createObjects = async function (WriteStorage) {
             actualObjects.delete(expectedPlanEndObjHash);
 
             // =============================================================================
-            // 9 ReverseMap (ReferenceTest => PlanEnd)
+            // 9 Reverse map (ReferenceTest => PlanEnd)
             // =============================================================================
 
-            const expectedReverseMap3Obj =
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                expectedReferenceTestObjHash + ',PlanEnd|' +
-                expectedReferenceTestObjHash + ',' + expectedPlanEndObjHash;
+            const expectedReverseMap3Obj = expectedReferenceTestObjHash + ',' + expectedPlanEndObjHash + '\n';
 
-            const expectedReverseMap3ObjHash = CryptoHelpers.createCryptoHash(
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                expectedReferenceTestObjHash + ',PlanEnd|'
-            );
+            const expectedReverseMap3ObjHash = 'H.' + expectedReferenceTestObjHash + '.to.PlanEnd';
 
-            expect(actualObjects.get(expectedReverseMap3ObjHash)).to.equal(expectedReverseMap3Obj);
+            expect(actualReverseMaps.get(expectedReverseMap3ObjHash)).to.equal(expectedReverseMap3Obj);
 
-            actualObjects.delete(expectedReverseMap3ObjHash);
+            actualReverseMaps.delete(expectedReverseMap3ObjHash);
 
             // =============================================================================
-            // 10 ReverseMap (KeyValueMap => PlanEnd)
+            // 10 Reverse map (KeyValueMap => PlanEnd)
             // =============================================================================
 
-            const expectedReverseMap4Obj =
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                expectedKeyValueMapObjHash + ',PlanEnd|' +
-                expectedKeyValueMapObjHash + ',' + expectedPlanEndObjHash;
+            const expectedReverseMap4Obj = expectedKeyValueMapObjHash + ',' + expectedPlanEndObjHash + '\n';
 
-            const expectedReverseMap4ObjHash = CryptoHelpers.createCryptoHash(
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                expectedKeyValueMapObjHash + ',PlanEnd|'
-            );
+            const expectedReverseMap4ObjHash = 'H.' + expectedKeyValueMapObjHash + '.to.PlanEnd';
 
-            expect(actualObjects.get(expectedReverseMap4ObjHash)).to.equal(expectedReverseMap4Obj);
+            expect(
+                actualReverseMaps.get(expectedReverseMap4ObjHash)
+            ).to.equal(expectedReverseMap4Obj);
 
-            actualObjects.delete(expectedReverseMap4ObjHash);
+            actualReverseMaps.delete(expectedReverseMap4ObjHash);
 
             // =============================================================================
-            // 11 ReverseMap (Person => PlanEnd)
+            // 11 Reverse map (Person => PlanEnd)
             // =============================================================================
 
-            const expectedReverseMap5Obj =
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                expectedPersonIdHash + ',PlanEnd|' +
-                expectedPersonObjHash + ',' + expectedPlanEndObjHash;
+            const expectedReverseMap5Obj = expectedPersonObjHash + ',' + expectedPlanEndObjHash + '\n';
 
-            const expectedReverseMap5ObjHash = CryptoHelpers.createCryptoHash(
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                expectedPersonIdHash + ',PlanEnd|'
-            );
+            const expectedReverseMap5ObjHash = 'I.' + expectedPersonIdHash + '.to.PlanEnd';
 
-            expect(actualObjects.get(expectedReverseMap5ObjHash)).to.equal(expectedReverseMap5Obj);
+            expect(actualReverseMaps.get(expectedReverseMap5ObjHash)).to.equal(expectedReverseMap5Obj);
 
-            actualObjects.delete(expectedReverseMap5ObjHash);
+            actualReverseMaps.delete(expectedReverseMap5ObjHash);
 
             // =============================================================================
-            // 12 ReverseMap (Module => Plan)
+            // 12 Reverse map (Module => Plan)
             // =============================================================================
 
-            const expectedReverseMap6Obj =
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                codeCreationResult.idHash + ',Plan|' +
-                codeCreationResult.objHash + ',' + expectedPlanObjHash;
+            const expectedReverseMap6Obj = codeCreationResult.objHash + ',' + expectedPlanObjHash + '\n';
 
-            const expectedReverseMap6ObjHash = CryptoHelpers.createCryptoHash(
-                '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-                codeCreationResult.idHash + ',Plan|'
-            );
+            const expectedReverseMap6ObjHash = 'I.' + codeCreationResult.idHash + '.to.Plan';
 
-            expect(actualObjects.get(expectedReverseMap6ObjHash)).to.equal(expectedReverseMap6Obj);
+            expect(actualReverseMaps.get(expectedReverseMap6ObjHash)).to.equal(expectedReverseMap6Obj);
 
-            actualObjects.delete(expectedReverseMap6ObjHash);
+            actualReverseMaps.delete(expectedReverseMap6ObjHash);
 
             if (actualObjects.size > 0) {
                 // eslint-disable-next-line no-console
                 console.log('Unaccounted objects:\n', actualObjects);
             }
 
+            if (actualVersionMaps.size > 0) {
+                // eslint-disable-next-line no-console
+                console.log('Unaccounted version maps:\n', actualVersionMaps);
+            }
+
+            if (actualReverseMaps.size > 0) {
+                // eslint-disable-next-line no-console
+                console.log('Unaccounted reverse maps:\n', actualReverseMaps);
+            }
+
             expect(actualObjects.size).to.equal(0);
+            expect(actualVersionMaps.size).to.equal(0);
+            expect(actualReverseMaps.size).to.equal(0);
         }
     );
 

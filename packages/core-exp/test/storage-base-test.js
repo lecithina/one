@@ -21,7 +21,8 @@ require('./_register-types.js');
 const StorageTestInit = require('./_storage-helpers.js');
 
 describe('Storage base test', () => {
-    before(StorageTestInit.init);
+    // eslint-disable-next-line no-console
+    before(() => StorageTestInit.init().catch(console.error));
 
     it('should create 2x4 FIRST-RUN bootstrap files', async () => {
         const owner = {
@@ -68,7 +69,7 @@ describe('Storage base test', () => {
             /*eslint-enabled indent*/ // @formatter:on
         );
 
-        // const allStartupFiles = await StorageBase.listAllHashes();
+        // const allStartupFiles = await StorageBase.listAllObjectHashes();
         // const actualObjects = new Map(
         //     (
         //         await Promise.all(
@@ -151,16 +152,17 @@ describe('Storage base test', () => {
         // SYSTEM KeyValueMap and VersionMap and PlanEnd objects are FIXED HASH, so the
         // unpredictable PlanEnd properties startTime, endTime don't matter
         expect(
-            await StorageBase.listAllHashes()
+            await StorageBase.listAllObjectHashes()
         ).to.deep.equal([
-            '0249bbddff51a457dad26293abd15c7fa4db6a785a3fa83dfab2ab7c1a83e815',
-            '13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0',
             '2218542dd94c4ef55ce87c7f6fe42db9f5a12df19040ec22fb97bdb277aa995b',
             '23baba94e88faa1b772ca7763ac38d256f20e13aece7ee0e2771d387819d13fe',
-            '6d56981ae1bf5c97a1416f6d2363437e7f885936f102044ffafe4caa19320bc0',
             '6f647c278e260b6fe32819745257e7f0d551b21c548acca8dddfc66084b024d4',
-            'b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef',
-            'f9992e948323accb4d35bca91dde048b56e12316cff900dfe95fa633bd6b487e',
+            'b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef'
+        ]);
+        expect(
+            await StorageBase.listAllIdHashes()
+        ).to.deep.equal([
+            '13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0',
             'fed5175918d99f209cfb4ed9b80213ac54a044b2228e911d5eae05e8a1004d28'
         ]);
     });
@@ -170,22 +172,17 @@ describe('Storage base test', () => {
     // ======================================================================================
 
     it('should detect file types of the startup files', async () => {
-        const files = await StorageBase.listAllHashes();
+        const files = await StorageBase.listAllObjectHashes();
 
         const types = await Promise.all(
             files.map(StorageBaseCommon.getFileType)
         );
 
         expect(types).to.deep.equal([
-            'ReverseMap',
-            'VersionMap',
             'Instance',
             'PlanEnd',
-            'ReverseMap',
             'Plan',
-            'Person',
-            'ReverseMap',
-            'VersionMap'
+            'Person'
         ]);
     });
 
@@ -806,15 +803,16 @@ module.exports.createObjects = async function (WriteStorage) {
                 }
             );
 
-            const filesBeforePlan = new Set(
-                await StorageBase.listAllHashes()
-            );
+            const filesBeforePlan = new Set([
+                ...await StorageBase.listAllObjectHashes(),
+                ...await StorageBase.listAllIdHashes()
+            ]);
 
             // Creates
             // - 2 Person objects
             // - 1 Email object referencing the Person objects
-            // - 2 VersionMap objects (1 + 1, one Person object already exists)
-            // - 2 ReverseMap objects (for each Person object => Email)
+            // - 2 version map objects (1 + 1, one Person object already exists)
+            // - 2 reverse map objects (for each Person object => Email)
             const failure = await Storage.createSingleObjectThroughPlan(
                 {
                     module: '@module/CrashingPlan',
@@ -826,12 +824,14 @@ module.exports.createObjects = async function (WriteStorage) {
             expect(failure.isError).to.equal(true);
             expect(failure.message).to.equal('CRASH');
 
-            const filesAfterPlan = new Set(
-                await StorageBase.listAllHashes()
-            );
+            const filesAfterPlan = new Set([
+                ...await StorageBase.listAllObjectHashes(),
+                ...await StorageBase.listAllIdHashes()
+            ]);
 
             // Find the difference
             filesBeforePlan.forEach(file => filesAfterPlan.delete(file));
+            console.log(filesAfterPlan);
 
             // filesAfterPlan.forEach(async (file) =>
             //     console.log(
@@ -844,5 +844,5 @@ module.exports.createObjects = async function (WriteStorage) {
         }
     );
 
-    after(StorageTestInit.deleteTestDB);
+    // after(StorageTestInit.deleteTestDB);
 });

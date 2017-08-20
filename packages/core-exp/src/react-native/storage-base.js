@@ -30,7 +30,8 @@
  */
 
 
-import type {UnversionedObjectCreationStatus} from '../storage';
+import type {ObjectCreationStatus} from '../storage';
+import type {StorageDirTypes} from '../storage-base-common';
 
 /*
  * NOTE ABOUT ERRORS
@@ -48,37 +49,46 @@ const RNFetchBlob = require('react-native-fetch-blob').default;
 
 const SBC = require('../storage-base-common.js');
 
-// Initialize with a default value - will be overwritten by instance.js method init()
-module.exports.STORAGE_DIR = '';
+// This sets the names for the sub-directories - the init() method prepends the parent-level
+// storage directory.
+module.exports.STORAGE_DIR = {
+    objects: 'objects',
+    tmp: 'tmp',
+    ReverseMap: 'reverse-maps',
+    VersionMap: 'version-maps'
+};
 
-let STORAGE_DIR: string = module.exports.STORAGE_DIR;
+const STORAGE_DIR = module.exports.STORAGE_DIR;
 
 /**
- * Creates a directory. If the directory already exists the function simply does nothing.
+ * The reason for wrapping the existing RNFetchBlob.fs.mkdir function is to create a version
+ * that filters EEXIST from the errors. That it can also create multiple directories instead of
+ * taking just one parameter is the much less important reason.
  * @private
- * @param {string} directory
- * @returns {Promise.<undefined>} Resolves with the name of the directory.
+ * @param {...string} directories
+ * @returns {Promise.<undefined>)
  */
-const mkDir = async function (
-    directory: string
-): Promise<void> {
-    if (directory === undefined) {
-        throw new TypeError('"First parameter directory" is missing');
-    }
-
-    try {
-        // The silly-looking "await" enables the try/catch for the promise
-        return await RNFetchBlob.fs.mkdir(directory);
-    } catch (err) {
-        // This string is from package react-native-fetch-blob' function mkdir(), files
-        // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
-        // ios/RNFetchBlob/RNFetchBlob.m
-        if (err.code !== 'EEXIST') {
-            // A method to get a full stack trace from async. function calls (add each step)
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    }
+const mkDirs = async function (...directories: string[]): Promise<void> {
+    // We don't just return the promise because this is a syntactically cheap way to return
+    // the promised (no pun intended) undefined (void) for success
+    await Promise.all(
+        directories.map(async (directory: string) => {
+            // try/catch instead of using normal promise.catch(err => ...) because it creates
+            // the better stack trace in case of failure, plus overall Javascript development
+            // seems to go in a direction where the original promise syntax will be used less
+            try {
+                // In case of success this function's promise resolves with boolean "true", which
+                // we can ignore
+                await RNFetchBlob.fs.mkdir(directory);
+            } catch (err) {
+                if (err && err.code !== 'EEXIST') {
+                    // A method to get a full stack trace from async. function calls
+                    err.stack += (new Error()).stack;
+                    throw err;
+                }
+            }
+        })
+    );
 };
 
 /**
@@ -91,15 +101,18 @@ const mkDir = async function (
 module.exports.init = async function (
     directory: string = '/storage/emulated/0/ONE/'
 ): Promise<void> {
-    module.exports.STORAGE_DIR = directory;
-
-    STORAGE_DIR = directory;
+    // Prepend the given directory to the already chosen sub-directory names
+    for (const key: StorageDirTypes of Object.keys(STORAGE_DIR)) {
+        STORAGE_DIR[key] = directory + '/' + STORAGE_DIR[key];
+    }
 
     try {
-        // The silly-looking "await" enables the try/catch for this promise
-        return await mkDir(directory);
+        // The silly-looking "await" enables the try/catch for the promise
+        await Promise.all([
+            mkDirs(...Object.keys(STORAGE_DIR).map(key => STORAGE_DIR[key]))
+        ]);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
+        // A method to get a full stack trace from async. function calls (add each step)
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -108,24 +121,28 @@ module.exports.init = async function (
 /**
  * Interface to react-native-fetch-blob's method fs.readFile()
  * @param {string} filename
- * @returns {Promise.<(string|Buffer)>} Resolves with a string if an encoding is given, or a
- * Buffer object if not. The promise is rejected if the file does not exist.
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise.<string>} Resolves with a string. The promise is rejected if the file does not
+ * exist.
  */
-module.exports.readUTF8TextFile = async function (filename: string): Promise<string> {
+module.exports.readUTF8TextFile = async function (
+    filename: string,
+    type?: StorageDirTypes = 'objects'
+): Promise<string> {
     if (filename === undefined) {
-        throw new TypeError('No file name given');
+        throw new TypeError('No filename given');
     }
 
     let value: ?string = null;
 
     try {
-        value = await RNFetchBlob.fs.readFile(STORAGE_DIR + filename, 'utf8');
+        value = await RNFetchBlob.fs.readFile(STORAGE_DIR[type] + '/' + filename, 'utf8');
     } catch (err) {
         // This string is from package react-native-fetch-blob' function readFile(), files
         // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
         // ios/RNFetchBlob/RNFetchBlob.m
         if (err.code === 'ENOENT') {
-            throw new SBC.FileNotFoundError(filename);
+            throw new SBC.FileNotFoundError(filename, type);
         } else {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
@@ -139,56 +156,35 @@ module.exports.readUTF8TextFile = async function (filename: string): Promise<str
 const readUTF8TextFile = module.exports.readUTF8TextFile;
 
 /**
- * <b>NOTE #1:</b> Unless "force" is true existing files will not be overwritten! That is because
- * this function is made for our special context, where all files are stored under their SHA-256
- * hash as name, so overwriting a file would make no sense. The "force:true" flag is for ReverseMap
- * and VersionMap ONE system maps which are stored under a fixed SHA-256 hash created independent
- * of their contents.
+ * <b>Note that existing files will not be overwritten!</b> That is because this function is made
+ * for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
  *
- * <b>Note #2:</b> If parameter `force` is `true` this function is <i>unsafe</i> to use in
- * multi-step asynchronous operations without serialization (for the given filename). For example,
- * a pattern of 1) read file "X", 2) process, 3) write file "X" could lead to data loss! This is
- * not an issue in the normal ONE context where every file is saved under the SHA-256 of its
- * contents.
+ * <b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!</b>
  *
  * @param {string} contents
- * @param {string} filename Plain file name relative to STORAGE_DIR
- * @param {boolean} [force=false] When 'force' is true there will be no error if the file
- * already exists. Instead, the existing file is silently overwritten.
- * @returns {Promise.<UnversionedObjectCreationStatus>} A promise resolving with the enum-type
- * creation status string (new, exists). If "force" was true the status always is "new" because an
- * existing file does not cause an "File exists" error, and we are unable to find out if a file
- * already exists.
+ * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new, exists).
  */
 module.exports.writeUTF8TextFile = async function (
     contents: string,
     filename: string,
-    force: boolean = false
-): Promise<UnversionedObjectCreationStatus> {
+    type?: StorageDirTypes = 'objects'
+): Promise<ObjectCreationStatus> {
     if (filename === undefined) {
-        throw new TypeError('No file name given');
+        throw new TypeError('No filename given');
     }
 
     if (contents === undefined) {
         throw new TypeError('No contents given');
     }
 
-    if (
-        force &&
-        !contents.startsWith('<span itemscope itemtype="http://gecko.io/VersionMap">') &&
-        !contents.startsWith('<span itemscope itemtype="http://gecko.io/ReverseMap">')
-    ) {
-        throw new TypeError(
-            'Only ReverseMap and VersionMap files can be written using force=true'
-        );
-    }
-
-    // Whether "force" is true or false, trying to create a new file is a good starting point -
-    // better than an extra I/O operation that checks for existence (we want to write in any
-    // case). We could not start with writeFile() because it silently creates the file if it
-    // does not exist.
     try {
-        await RNFetchBlob.fs.createFile(STORAGE_DIR + filename, contents, 'utf8');
+        // Unlike RNFB.fs.writeFile() RNFB.fs.createFile() throws an error if the file exists
+        await RNFetchBlob.fs.createFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
     } catch (err) {
         if (err.code !== 'EEXIST') {
             // A method to get a full stack trace from async. function calls
@@ -196,64 +192,91 @@ module.exports.writeUTF8TextFile = async function (
             throw err;
         }
 
-        if (!force) {
-            return SBC.CREATION_STATUS.EXISTS;
-        }
-
-        // We only ever get down here in this function if the file to be written is a ReverseMap or
-        // a VersionMap, and we overwrite the old contents when appendFile is not available or
-        // when an entry is removed (e.g. Plan rollback).
-        try {
-            await RNFetchBlob.fs.writeFile(STORAGE_DIR + filename, contents, 'utf8');
-        } catch (err) {
-            // A method to get a full stack trace from async. function calls
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        return SBC.CREATION_STATUS.EXISTS;
     }
 
     return SBC.CREATION_STATUS.NEW;
 };
 
 /**
- * Interface to react-native-fetch-blob method `appendFile()`, which synchronously appends data to
- * a fileThis function is only used to append entries to system maps (ReverseMap or VersionMap).
+ * <b>Note that existing files will be overwritten!</b> That is because this function is made
+ * for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
  *
  * <b>This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!</b>
  *
- * @see {@link https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API#appendfilepathstring-contentstring--array-encodingstringpromise}
- * @param {(string|Buffer)} contents
- * @param {string} filename Plain file name without directory
- * @returns {Promise.<VersionedObjectCreationStatus>} A promise resolving with the enum-type
- * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
- * method
+ * @param {string} contents
+ * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {('VersionMap' | 'ReverseMap')} type
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new).
  */
-module.exports.appendUTF8SystemFile = async function (
+module.exports.writeUTF8SystemMapFile = async function (
     contents: string,
-    filename: string
-): Promise<UnversionedObjectCreationStatus> {
+    filename: string,
+    type: 'VersionMap' | 'ReverseMap'
+): Promise<ObjectCreationStatus> {
     if (filename === undefined) {
-        throw new TypeError('No file name given');
+        throw new TypeError('No filename given');
     }
 
     if (contents === undefined) {
         throw new TypeError('No contents given');
     }
 
-    try {
-        // We have to check for existence because the append method will
-        const exists: boolean = await RNFetchBlob.fs.exists(STORAGE_DIR + filename);
-
-        if (!exists) {
-            // The caller can now create a file - which is a ReverseMap or VersionMap.
-            return Promise.reject(new SBC.FileNotFoundError(filename));
-        }
-
-        // Returns nr. of Bytes written
-        await RNFetchBlob.fs.appendFile(
-            STORAGE_DIR + filename, contents, 'utf8'
+    if (type !== 'ReverseMap' && type !== 'VersionMap') {
+        throw new TypeError(
+            `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
         );
+    }
+
+    try {
+        // Unlike RNFB.fs.createFile() RNFB.fs.writeFile() silently overwrites existing files
+        await RNFetchBlob.fs.writeFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return SBC.CREATION_STATUS.NEW;
+};
+
+/**
+ * <b>This function is reserved for system internal version-map and reverse-map files.</b> All other
+ * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
+ * hash of their contents.
+ * @param {string} contents
+ * @param {string} filename Plain filename without directory
+ * @param {('ReverseMap'|'VersionMap'} type
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
+ * method - for the purposes of ONE, a contents change indeed creates a "new file"
+ */
+module.exports.appendUTF8SystemMapFile = async function (
+    contents: string,
+    filename: string,
+    type: 'ReverseMap' | 'VersionMap'
+): Promise<ObjectCreationStatus> {
+    if (contents === undefined) {
+        throw new TypeError('No contents given');
+    }
+
+    if (filename === undefined) {
+        throw new TypeError('No filename given');
+    }
+
+    if (type !== 'ReverseMap' && type !== 'VersionMap') {
+        throw new TypeError(
+            `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
+        );
+    }
+
+    try {
+        // Returns nr. of Bytes written (ignored), and silently creates the file if it does not
+        // exist
+        await RNFetchBlob.fs.appendFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -280,7 +303,7 @@ module.exports.getNCharacters = async function (
     let value: string;
 
     try {
-        value = await readUTF8TextFile(filename);
+        value = await readUTF8TextFile(STORAGE_DIR.objects + '/' + filename);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -296,12 +319,12 @@ module.exports.getNCharacters = async function (
  */
 module.exports.exists = async function (filename: string): Promise<boolean> {
     if (filename === undefined) {
-        throw new TypeError('No file name given');
+        throw new TypeError('No filename given');
     }
 
     try {
         // The silly-looking "await" enables the try/catch for the promise
-        return await RNFetchBlob.fs.exists(STORAGE_DIR + filename);
+        return await RNFetchBlob.fs.exists(STORAGE_DIR.objects + '/' + filename);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -312,10 +335,38 @@ module.exports.exists = async function (filename: string): Promise<boolean> {
 /**
  * @returns {Promise.<string[]>}
  */
-module.exports.listAllHashes = async function (): Promise<string[]> {
+module.exports.listAllObjectHashes = async function (): Promise<string[]> {
     try {
         // The silly-looking "await" enables the try/catch for the promise
-        return await RNFetchBlob.fs.ls(STORAGE_DIR);
+        return await RNFetchBlob.fs.ls(STORAGE_DIR.objects);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
+
+/**
+ * @returns {Promise.<string[]>}
+ */
+module.exports.listAllIdHashes = async function (): Promise<string[]> {
+    try {
+        // The silly-looking "await" enables the try/catch for the promise
+        return await RNFetchBlob.fs.ls(STORAGE_DIR.VersionMap);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
+
+/**
+ * @returns {Promise.<string[]>}
+ */
+module.exports.listAllReverseMapNames = async function (): Promise<string[]> {
+    try {
+        // The silly-looking "await" enables the try/catch for the promise
+        return await RNFetchBlob.fs.ls(STORAGE_DIR.ReverseMap);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;

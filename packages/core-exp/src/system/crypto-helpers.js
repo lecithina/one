@@ -22,10 +22,7 @@ module.exports.createCryptoHash = function (s: string): SHA256Hash {
 };
 
 /**
- * Helper function that creates a random string consisting of hexadecimal characters. It is used
- * to create temporary filenames (see
- * {@link module:storage-base-common.createTempFileName|storage-base-common.createTempFileName()}).
- * The implementation depends on the platform.
+ * Helper function that creates a random string consisting of hexadecimal characters.
  * @param {number} [length=80] Length must be an even number
  * @returns {string} A random string consisting of hexadecimal characters of the given length or 80
  * characters long

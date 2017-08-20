@@ -66,7 +66,7 @@ const listObjectsFn = async function (): Promise<{status: number, body: string}>
     let allHashes: SHA256Hash[];
 
     try {
-        allHashes = await StorageBase.listAllHashes();
+        allHashes = await StorageBase.listAllObjectHashes();
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;

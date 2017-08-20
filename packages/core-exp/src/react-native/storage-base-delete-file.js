@@ -47,17 +47,22 @@ const SB = require('./storage-base');
  * File classes `delete()` function which won't complain, and the iOS code contains an explicit
  * check to return silently without error if the file does not exist.
  *
- * @param {string} filename Plain file name without directory
+ * @param {string} filename Plain filename without directory
+ * @param {('objects'|'tmp'|'ReverseMap'|'VersionMap'} [type='objects']
  * @returns {Promise.<undefined>} A promise resolving with `undefined`
  */
-module.exports.deleteFile = async function (filename: string): Promise<void> {
+module.exports.deleteFile = async function (
+    filename: string,
+    type: 'objects' | 'tmp' | 'ReverseMap' | 'VersionMap' = 'objects'
+): Promise<void> {
     if (filename === undefined) {
-        throw new TypeError('No file name given');
+        throw new TypeError('No filename given');
     }
 
     try {
+        // TODO What does this do in case of ENOENT???
         // The silly-looking "await" enables the try/catch for this promise
-        return await RNFetchBlob.fs.unlink(SB.STORAGE_DIR + filename);
+        return await RNFetchBlob.fs.unlink(SB.STORAGE_DIR[type] + '/' + filename);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;

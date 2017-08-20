@@ -191,56 +191,62 @@ let refObjHash;
 
 describe('Storage access test', () => {
     before(async () => {
-        await StorageTestInit.init();
+        try {
+            await StorageTestInit.init();
 
-        await Storage.createManyObjectsThroughPlan(
-            {
-                module: 'lib/identity',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-            },
-            person1,
-            person2,
-            email1,
-            email2,
-            email3,
-            unversionedObj
-        );
+            await Storage.createManyObjectsThroughPlan(
+                {
+                    module: 'lib/identity',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+                },
+                person1,
+                person2,
+                email1,
+                email2,
+                email3,
+                unversionedObj
+            );
 
-        const refObjResult = await Storage.createSingleObjectThroughPlan(
-            {
-                module: 'lib/identity',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-            },
-            {
-                type: 'ReferenceTest',
-                versionedRef: [
-                    [person1Hash, person1IdHash],
-                    [person2Hash, person2IdHash],
-                    [email1Hash, email1IdHash],
-                    [email2Hash, email2IdHash],
-                    [email3Hash, email3IdHash]
-                ].map(([objHash, idHash]) => ({
-                    type: 'Reference',
-                    hash: objHash, id: idHash
-                })),
-                unversionedRef: [
-                    {
+            const refObjResult = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: 'lib/identity',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+                },
+                {
+                    type: 'ReferenceTest',
+                    versionedRef: [
+                        [person1Hash, person1IdHash],
+                        [person2Hash, person2IdHash],
+                        [email1Hash, email1IdHash],
+                        [email2Hash, email2IdHash],
+                        [email3Hash, email3IdHash]
+                    ].map(([objHash, idHash]) => ({
                         type: 'Reference',
-                        hash: unversionedObjHash
-                    }
-                ],
-                idRef: [
-                    {
-                        type: 'Reference',
-                        id: email3IdHash
-                    }
-                ],
-                clob: [clobHash1, clobHash2],
-                blob: [blobHash1, blobHash2]
-            }
-        );
+                        hash: objHash, id: idHash
+                    })),
+                    unversionedRef: [
+                        {
+                            type: 'Reference',
+                            hash: unversionedObjHash
+                        }
+                    ],
+                    idRef: [
+                        {
+                            type: 'Reference',
+                            id: email3IdHash
+                        }
+                    ],
+                    clob: [clobHash1, clobHash2],
+                    blob: [blobHash1, blobHash2]
+                }
+            );
 
-        refObjHash = refObjResult.objHash;
+            refObjHash = refObjResult.objHash;
+        } catch (err) {
+            // eslint-disable-next-line no-console
+            console.error(err);
+            throw err;
+        }
     });
 
     it('should create access rights', async () => {

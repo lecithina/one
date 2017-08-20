@@ -61,12 +61,12 @@ describe('Object deep clone tests', () => {
 
         c.num = 1;
         c.arr.push(42);
-        // $FlowFixMe ignore "property not found in c.obj"
+        // $FlowExpectedError - Ignore "property not found in c.obj"
         c.obj.newProp = 'string';
 
         expect(original.num).to.equal(42);
         expect(original.arr).to.deep.equal([1, 2, 3, 4, 5]);
-        // $FlowFixMe ignore "property not found in c.obj"
+        // $FlowExpectedError - Ignore "property not found in c.obj"
         expect(original.obj.newProp).to.be.undefined;
     });
 });

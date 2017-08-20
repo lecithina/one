@@ -19,11 +19,7 @@
  * @version 0.0.1
  */
 
-import type {
-    FileCreationStatus,
-    UnversionedObjectCreationStatus,
-    VersionedObjectCreationStatus
-} from './storage';
+import type {FileCreationStatus, ObjectCreationStatus} from './storage';
 
 /**
  * Create an alias for "string" that nevertheless to human readers of the code better shows the
@@ -40,15 +36,13 @@ export type SHA256Hash = string;
  * @typedef {
  *   "BlobCreationResult" | "ClobCreationResult" | "Grant" | "KeyValueMap" | "KeyValueMapItem" |
  *   "Link" | "Plan" | "PlanEnd" | "UnversionedObjectCreationResult" |
- *   "VersionedObjectCreationResult" | "Recipe" | "RecipeRule" | "Reference" | "ReverseMap" |
- *   "VersionMap"
+ *   "VersionedObjectCreationResult" | "Recipe" | "RecipeRule" | "Reference"
  * } OneUnversionedObjectTypeNames
  */
 export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreationResult' |
     'Grant' | 'KeyValueMap' | 'KeyValueMapItem' | 'Link' | 'Plan' | 'PlanEnd' |
     'UnversionedCreationResult' | 'VersionedCreationResult' | 'Recipe' | 'RecipeRule' |
-    'Reference' | 'ReverseMap' | 'VersionMap' |
-    AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
+    'Reference' | AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
@@ -64,7 +58,6 @@ export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResu
     | GrantObj | KeyValueMapObj<*, *> | KeyValueMapItemObj<*, *> | LinkObj | PlanObj
     | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj | RecipeObj
     | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
-    | ReverseMapObj | VersionMapObj
     | AppUnversionedObjectTypes | AppVersionedObjectTypes;
 
 /**
@@ -1118,7 +1111,7 @@ export type RecipeRuleObj = {|
  * This is the union of the three Flow types for the same ONE object of type "Reference".
  *
  * Make sure to choose the correct type of Reference (and provide the required parameters, just
- * the hash, hash + ID hash, or just the ID hash). If the wrong one is used `ReverseMap` entries
+ * the hash, hash + ID hash, or just the ID hash). If the wrong one is used reverse map entries
  * pointing back from the referenced object to the referencing one (enabling lookups "back up
  * the tree") will go astray (without error).
  *
@@ -1184,7 +1177,7 @@ export type ReferenceObjUnion = IdReferenceObj | UnversionedReferenceObj | Versi
  * This is one of three Flow types for the same ONE object of type "Reference".
  *
  * Make sure not to accidentally use this type of reference for a versioned object or
- * `ReverseMap` entries pointing back from the referenced object to the referencing one
+ * reverse map entries pointing back from the referenced object to the referencing one
  * (enabling lookups "back up the tree") will go astray (without an error).
  *
  * <b>Note:</b>
@@ -1237,7 +1230,7 @@ export type UnversionedReferenceObj = {|
  * would have to load the object pointed to by the given hash, which is expensive I/O that is
  * unnecessary if the code is correct.
  *
- * The ID-hash is necessary to find the correct `ReverseMap` pointing back from the referenced
+ * The ID-hash is necessary to find the correct reverse map pointing back from the referenced
  * object to the referencing one (enabling lookups "back up the tree"). If the ID hash is
  * missing for a versioned object reference they will go astray (without an error).
  *
@@ -1275,8 +1268,8 @@ export type UnversionedReferenceObj = {|
  * @property {'Reference'} type
  * @property {SHA256Hash} hash The hash of the concrete version being referenced
  * @property {SHA256Hash} id The ID hash representing all versions of the referenced object. The
- * {@link VersionMapObj|VersionMap} is stored under this hash and {@link ReverseMap}s for all
- * versions of this object are stored under a hash dependent on the ID hash.
+ * {@link VersionMap} is stored under this hash and {@link ReverseMap}s for all versions of this
+ * object are stored under a hash dependent on the ID hash.
  */
 export type VersionedReferenceObj = {|
     type: 'Reference',
@@ -1321,42 +1314,12 @@ export type VersionedReferenceObj = {|
  * @typedef {Object} IdReferenceObj
  * @property {'Reference'} type
  * @property {SHA256Hash} id The ID hash representing all versions of the referenced object. The
- * {@link VersionMapObj|VersionMap} is stored under this hash and {@link ReverseMap}s for all
- * versions of this object are stored under a hash dependent on the ID hash.
+ * {@link VersionMap} is stored under this hash and {@link ReverseMap}s for all versions of this
+ * object are stored under a hash dependent on the ID hash.
  */
 export type IdReferenceObj = {|
     type: 'Reference',
     id: SHA256Hash
-|};
-
-/**
- * Reverse maps are internal ONE structures that point back up the tree to objects referencing the
- * object they are for.
- *
- * Reverse maps are objects without the metadata properties and with the actual data as plain
- * text without an enclosing `span`.
- *
- * For each ID-object and object type there is one reverse map (possible, probably not
- * all will be used). The object ID hash and the type of the object that has the reference is
- * used to determine the fixed SHA 256 the ReverseMap is stored under.
- *
- * There is no need for the type of the keys (the hashes referenced by some object higher up
- * the tree) in the name because they will all be the same: The type of the ID object that
- * this map is for.
- *
- * ### Example
- *
- * ```html
- * <span itemscope itemtype="http://gecko.io/ReverseMap">
- * ${idHash},${type}|targetObjHash,referencingObjHash;targetObjHash,referencingObjHash;...
- * ```
- * !!!NO span END TAG!!!
- * @global
- * @typedef {Object} ReverseMapObj
- * @property {'ReverseMap'} type
- */
-export type ReverseMapObj = {|
-    type: 'ReverseMap'
 |};
 
 /**
@@ -1405,13 +1368,13 @@ export type ReverseMapObj = {|
  * @property {UnversionedReferenceObj} object Instead of the actual object as in
  * {@link VersionedObjectCreationResult} here we have a versioned object reference with the hash
  * @property {OneObjectTypeNames} objType The ONE type name of the created object
- * @property {VersionedObjectCreationStatus} status The object is new or it already existed
+ * @property {ObjectCreationStatus} status The object is new or it already existed
  */
 export type UnversionedCreationResultObj = {|
     type: 'UnversionedCreationResult',
     object: UnversionedReferenceObj,
     objType: OneObjectTypeNames,
-    status: UnversionedObjectCreationStatus
+    status: ObjectCreationStatus
 |};
 
 /**
@@ -1460,42 +1423,14 @@ export type UnversionedCreationResultObj = {|
  * @property {OneVersionedObjectTypeNames} objType Since we don't have the actual object as in
  * {@link VersionedObjectCreationResult} where the type is available on the `type` property the ONE
  * object type name of the created object is stored in this property
- * @property {VersionedObjectCreationStatus} status The object is completely new (no previous
- * version either), a new version was created (appended), or the exact same version already existed
+ * @property {ObjectCreationStatus} status The object is completely new (no previous
+ * version either), a new version was created, or the exact same version already existed
  */
 export type VersionedCreationResultObj = {|
     type: 'VersionedCreationResult',
     object: VersionedReferenceObj,
     objType: OneVersionedObjectTypeNames,
-    status: VersionedObjectCreationStatus
-|};
-
-/**
- * Version maps are objects without the metadata properties and with the actual data as plain
- * text without an enclosing `span`. Unlike reverse maps these maps don't have a namespacing
- * property even though they face the same basic problem as reverse maps - but in their case the
- * fixed hash under which they are saved is the idHash of the object they belong to itself!
- *
- * There is only one version map per ID object, also unlike reverse maps. This means we can have
- * an extremely minimal structure with a single static `span` tag right at the beginning, which
- * is useful to have for example for
- * {@link module:storage-base-common.getFileType|StorageBaseCommon.getFileType(hash)}
- * to reliably and quickly identify the type of file when nothing else is known. This also is
- * why we have an extra type string for these maps.
- *
- * ### Example
- *
- * ```html
- * <span itemscope itemtype="http://gecko.io/VersionMap">
- * planHash,objectHash;planHash,objectHash;planHash,objectHash
- * ```
- * !!!NO span END TAG!!!
- * @global
- * @typedef {Object} VersionMapObj
- * @property {'VersionMap'} type
- */
-export type VersionMapObj = {|
-    type: 'VersionMap'
+    status: ObjectCreationStatus
 |};
 
 const MessageBus = require('./message-bus.js').create('object-recipes');
@@ -2172,13 +2107,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
 
     {
         type: 'Recipe',
-        name: 'ReverseMap',
-        // No mistake: no inner microdata values
-        rule: []
-    },
-
-    {
-        type: 'Recipe',
         name: 'UnversionedCreationResult',
         rule: [
             {
@@ -2237,19 +2165,12 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // MANDATORY
                 // This property is used in PlanEnd's "object" array. In order to recreate the
-                // original Plan result completely "status" (exists, new, appended) needs to be
-                // stored as well.
-                // <span itemprop="status">${"new"|"exists"|"appended"}</span>
+                // original Plan result completely "status" (exists, new) needs to be stored as
+                // well.
+                // <span itemprop="status">${"new"|"exists"}</span>
                 itemprop: 'status'
             }
         ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'VersionMap',
-        // No mistake: no inner microdata values
-        rule: []
     }
     // The .map() saves us from having to create the array of [string,recipe] needed to
     // initialize the Map - and we really want a Map not an array to make lookups just a tiny
@@ -2562,8 +2483,8 @@ const isVersionedObjectType = module.exports.isVersionedObjectType;
 
 /**
  * Get an array with all known types. This could for example be used to find all possible
- * {@link ReverseMapObj|ReverseMap} objects for a given ID-object, of which there can be one per
- * ID-object and one for each known type.
+ * reverse maps for a given ID-object, of which there can be one per ID-object and one for each
+ * known type.
  *
  * @returns {Array.<OneObjectTypeNames>} Returns an array of names of currently known (registered)
  * ONE object types.

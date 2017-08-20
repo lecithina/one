@@ -173,9 +173,9 @@ describe('Microdata Exploder tests', () => {
     });
 
     after(() => {
-        // $FlowFixMe Flow does not know about sinon - that's okay
+        // $FlowExpectedError - Flow does not know about sinon - that's okay
         StorageBase.readUTF8TextFile.restore();
-        // $FlowFixMe Flow does not know about sinon - that's okay
+        // $FlowExpectedError - Flow does not know about sinon - that's okay
         StorageUnversionedObjects.storeUnversionedObject.restore();
     });
 });

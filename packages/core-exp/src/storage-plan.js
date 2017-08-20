@@ -26,7 +26,7 @@ import type {
     PlanOptions,
     UnversionedObjectCreationResult,
     VersionedObjectCreationResult,
-    VersionedObjectCreationStatus,
+    ObjectCreationStatus,
     VersionMapUpdatePolicy,
     WriteStorageApiObj
 } from './storage';
@@ -181,7 +181,7 @@ const createPreviousVersionedObjectCreationResult = async (
     planEndObj: PlanEndObj,
     versionMapPolicy: VersionMapUpdatePolicy
 ): Promise<VersionedObjectCreationResult<*>> => {
-    let versionMapUpdateResult: VersionedObjectCreationStatus;
+    let versionMapUpdateResult: ObjectCreationStatus;
     let obj: OneVersionedObjectTypes;
 
     try {
@@ -228,10 +228,7 @@ const createPreviousVersionedObjectCreationResult = async (
  * operations occur in the middle of that function (it contains several asynchronous steps).
  * @private
  * @param {PlanOptions} planOptions
- * @param {PlanEndObj} planEndObj Array of Reference objects with the results of the
- * Plan's previous execution.
- * already existing object also is the latest version for the ID-object. If not a new entry is
- * appended to the version map, making it the latest version.
+ * @param {PlanEndObj} planEndObj
  * @returns {Promise.<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectCreationResult objects plus the PlanEnd object.
  */
@@ -355,7 +352,7 @@ const createPlanStorageApiObj = function (
             obj: T
         ): Promise<UnversionedObjectCreationResult<T>> {
             // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
-            // outside-facing API method does NOT allow the specification of a file name! This
+            // outside-facing API method does NOT allow the specification of a filename! This
             // is a feature reserved for writing certain internal ONE objects like system maps
             // or PlanEnd objects that are stored under a fixed hash different from the one of
             // their actual content.
@@ -849,7 +846,7 @@ const createPlanResult = async function (
         await StorageBase.writeUTF8TextFile(planEndObjMicrodata, planEndHash);
 
         // Since the PlanEnd object contains Reference objects we need to call the handler that
-        // writes or updates the ReverseMaps for the target objects to point to the PlanEnd object,
+        // writes or updates the reverse maps for the target objects to point to the PlanEnd object,
         // something the regular object storing functions for both versioned and unversioned objects
         // does too but not the low-level storage function that we used above.
         await StorageReferencesHandler.referenceObjectsHandler(

@@ -112,7 +112,7 @@ const REQUIRE_PLATFORM_REGEXP: RegExp = new RegExp(/require\s*\(\s*["']([^"']+)[
 const extractRequires = function (jsModuleCode: string): string[] {
     const results: string[] = [];
 
-    let match: {[index: number]: string, index: number, input: string};
+    let match: {[number]: string, index: number, input: string};
 
     // noinspection AssignmentResultUsedJS
     while (match = REQUIRE_PLATFORM_REGEXP.exec(jsModuleCode)) {  // eslint-disable-line no-cond-assign

@@ -20,7 +20,7 @@ import type {
     ListVersionsResult,
     ReverseMapUpdateResult,
     VersionedObjectCreationResult,
-    VersionedObjectCreationStatus,
+    ObjectCreationStatus,
     VersionedObjectResult,
     VersionUpdatePolicyValues
 } from './storage';
@@ -29,7 +29,7 @@ const MessageBus = require('./message-bus.js').create('storage-versioned-objects
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageReferencesHandler = require('./storage-references-handler.js');
-const SystemMapQuery = require('./version-map-query.js');
+const VersionMapQuery = require('./version-map-query.js');
 const VersionMapUpdater = require('./version-map-updater.js');
 const ObjectHelpers = require('./object-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
@@ -82,11 +82,9 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * to be able to tell the Plan and we can roll the failed Plan back.
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
  * @returns {Promise.<VersionedObjectCreationResult>} Resolves with the crypto hashes of the object
- *     and of the accompanying (virtual) ID- and (real) Object object. The "status" is
- *     CREATION_STATUS.NEW if this is the first version of this object, CREATION_STATUS.EXISTS if
- *     there is a (any) previous version and it is exactly the same as the new one, and
- *     CREATION_STATUS.APPENDED if a previous version exists and the new version is different from
- *     all previous versions.
+ * and of the accompanying (virtual) ID- and (real) Object object. The "status" is
+ * CREATION_STATUS.NEW if this particular object is new, CREATION_STATUS.EXISTS if it
+ * already exists.
  */
 module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes> (
     obj: T,
@@ -144,22 +142,15 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         );
 
     // Attempt to update the version map. If this succeeds we know the map and therefore
-    // previous version(s) of the object exist.
-    // NOTE: The map file can already exist even when the creation status for the object is
-    // CREATION_STATUS.EXISTS - the map is for all versions of the object and
-    // objResult.status only is for the one version we just created above! That is why we
-    // must try to append to an existing file, at tis point we know nothing that would give
-    // us a hint if the map file already exists or not. Checking for existence first would mean
-    // additional unnecessary I/O.
-    // The returned status is APPENDED or EXISTS depending on values were added or not, NEW if
-    // the map did not exist.
-    let versionMapStatus: VersionedObjectCreationStatus;
+    // previous version(s) of the object exist. The returned status is NEW or EXISTS depending
+    // on values were added or not.
+    let versionMapStatus: ObjectCreationStatus;
 
     let reverseMapUpdaters: Array<ReverseMapUpdateResult>;
 
     try {
         versionMapStatus = await VersionMapUpdater.createMapOrAppendEntry(
-            objId,              // map file name
+            objId,              // map filename
             planHash,           // key
             objFileWriteResult.objHash,  // value
             // To ensure every object has at least one entry for its creation in the version map
@@ -179,26 +170,6 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         throw err;
     }
 
-    let status: VersionedObjectCreationStatus;
-
-    if (
-        objFileWriteResult.status === CREATION_STATUS.EXISTS &&
-        versionMapStatus === CREATION_STATUS.EXISTS
-    ) {
-        // If the exact same object exists, AND if we didn't append an entry to the map. For
-        // example, this is not the case if it was not the latest version of the object (which
-        // is has versions in time). Even if the object itself existed a new entry might have
-        // been added to the version map to make it the latest object again. In such a case we
-        // don't return "exists" but "appended".
-        status = CREATION_STATUS.EXISTS;
-    } else if (versionMapStatus === CREATION_STATUS.APPENDED) {
-        // If not, if the version map exists:
-        status = CREATION_STATUS.APPENDED;
-    } else {
-        // If the version map had to be created too:
-        status = CREATION_STATUS.NEW;
-    }
-
     // 'StoredOneObjects' is a message bus channel which notifies apps of written objects.
     // The apps can then filter these objects, for action objects on which they want
     // to perform an action.
@@ -211,7 +182,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         obj,
         idHash: objId,
         objHash: objFileWriteResult.objHash,
-        status,
+        status: objFileWriteResult.status,
         reverseMapUpdates: reverseMapUpdaters,
         versionMapUpdate: versionMapStatus
     };
@@ -243,17 +214,17 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
     type: OneVersionedObjectTypeNames,
     index?: number
 ): Promise<VersionedObjectResult<T>> {
-    // If no planHash is provided find the latest object. Since we only append to the Object
-    // map we can just take the last entry.
+    // If no index is provided find the latest object. Since we only ever append to the version
+    // map (and don't insert new entries in the middle) we can just take the last entry.
     let objHash: any;
 
     let obj: T;
 
     try {
         if (index === undefined) {
-            objHash = await SystemMapQuery.getMostCurrentObjHash(idHash);
+            objHash = await VersionMapQuery.getMostCurrentObjHash(idHash);
         } else {
-            objHash = await SystemMapQuery.getNthObjHash(idHash, index);
+            objHash = await VersionMapQuery.getNthObjHash(idHash, index);
         }
 
         // Note: If the type doesn't match the actual type of the object a TypeError will be thrown.
@@ -390,7 +361,7 @@ module.exports.listVersionsByIdHash = async function (
         // The silly-looking "await" enables the try/catch for this promise
         return await PromiseHelpers.serializeWithType(
             'Storage.versioned-objects',
-            (): Promise<ListVersionsResult[]> => SystemMapQuery.allEntries(idHash)
+            (): Promise<ListVersionsResult[]> => VersionMapQuery.allEntries(idHash)
         );
     } catch (err) {
         // A method to get a full stack trace from async. function calls

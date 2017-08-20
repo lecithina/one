@@ -159,7 +159,7 @@ describe('Object helpers tests', () => {
     });
 
     after(() => {
-        // $FlowFixMe Flow does not know about restore() - that's okay
+        // $FlowExpectedError - Flow does not know about restore() - that's okay
         StorageUnversionedObjects.getObjectAsObject.restore();
     });
 });

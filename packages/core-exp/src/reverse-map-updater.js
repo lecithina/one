@@ -5,8 +5,8 @@
  * <b>This module provides functions to other ONE core modules. It should not be used by
  * applications.</b>
  *
- * ReverseMaps are key/value maps of SHA 256 hashes. Entries are separated by ';' and key and
- * value are separated by ','.
+ * Reverse maps are CSV files: Key/value maps of SHA 256 hashes. Entries are separated by newlines
+ * '\n' (Unix style, not \r\n Windows style) and key and value are separated by ','.
  *
  * ReverseMaps are unordered and have no duplicates (they would be redundant).
  *
@@ -14,9 +14,7 @@
  * and in reality without any newlines or spaces):
  *
  * ```
- * <span itemscope itemtype="http:* gecko.io/ReverseMap">
- * 6599d500f100207....43090bf544ec3b,Email|
- * d66c19e188b919a....e568952ae091af,661e8515225d427....401320556e19c4;
+ * d66c19e188b919a....e568952ae091af,661e8515225d427....401320556e19c4
  * f1c9d7ac0738a8d....76c3dcb3d114dc,c1b2a79e188b919....582768952ae09f
  * ```
  *
@@ -36,8 +34,8 @@
  * @see {@link module:map-query|map-query}
  */
 
-import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
-import type {VersionedObjectCreationStatus} from './storage';
+import type {SHA256Hash} from './object-recipes';
+import type {ObjectCreationStatus} from './storage';
 
 /**
  * For functions that use a reverse-map cache, for example storage-access and its "Person =>
@@ -58,15 +56,14 @@ import type {VersionedObjectCreationStatus} from './storage';
  * @returns {undefined} A possible return value is ignored
  */
 export type ReverseMapUpdateFn = (
-    // e.g. hash of the per-Person-ID "Person => Grant" reverse map
-    hash: SHA256Hash,
+    // Filename of the reverse map
+    name: string,
     // e.g. Person hash belonging to to same (virtual) general Person-ID object
     newKey: SHA256Hash,
     // e.g Grant hash referencing the given (concrete) Person hash
     newValue: SHA256Hash
 ) => void;
 
-const CryptoHelpers = require('./system/crypto-helpers.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const PromiseHelpers = require('./promise-helpers.js');
@@ -76,83 +73,40 @@ const PromiseHelpers = require('./promise-helpers.js');
  * Grant" cache which caches the hashes of all Grant objects referencing a concrete (non-ID)
  * Person object.
  *
- * Key: A reverse-map hash. When something is written to this exact map, call the update function.
- *
- * Value: A function that receives the referenced hash and the hash of the object referencing
- * it. The referenced hashes for one and the same reverse-map hash all belong to the same ID-object.
+ * Key: A reverse-map name. When something is written to this exact map, call the update function.
+ * Value: A function that receives the name of the map and the new key and value.
  *
  * @private
- * @type {Map.<SHA256Hash, function(SHA256Hash, ReverseMapObj): undefined>}
+ * @type {Map.<string, function(string, newKey, newValue): undefined>}
  */
-const reverseMapCacheUpdates: Map<SHA256Hash, ReverseMapUpdateFn> = new Map();
+const reverseMapCacheUpdates: Map<string, ReverseMapUpdateFn> = new Map();
 
 /**
  * This function is for other storage modules like storage-access.js to be able to access this
  * map object. They can register a callback function that is called whenever the given map
  * identified by its SHA-256 is updated (i.e. appended to).
- * @param {SHA256Hash} mapHash The hash of a ONE Map object that should be updated
+ * @param {string} mapName The hash of a ONE Map object that should be updated
  * @param {ReverseMapUpdateFn} fn A callback function that
  * performs the update
  * @returns {undefined}
  */
-module.exports.onReverseMapUpdate = function (
-    mapHash: SHA256Hash,
-    fn: ReverseMapUpdateFn
-): void {
+module.exports.onReverseMapUpdate = function (mapName: string, fn: ReverseMapUpdateFn): void {
     // Note: DON'T put a "return" in front of this line - this would expose the Map object.
-    reverseMapCacheUpdates.set(mapHash, fn);
+    reverseMapCacheUpdates.set(mapName, fn);
 };
 
 /**
  * @private
- * @param {SHA256Hash} owningObjHash The concrete unversioned object hash or the ID hash of a
- * versioned object to which this map belongs
- * @param {OneObjectTypeNames} toType The ONE object type to which the values of the map
- * (hashes) point to
- * @returns {string} The header of the ReverseMap, which is also used to calculate the SHA-256
- * the map is stored under
- */
-const createMapHeader = function (owningObjHash: SHA256Hash, toType: OneObjectTypeNames): string {
-    return '<span itemscope itemtype="http://gecko.io/ReverseMap">' +
-        owningObjHash + ',' + toType + '|';
-};
-
-/**
- * This function calculates the hash used as filename for {@link ReverseMapObj|ReverseMap} objects.
- * It maps FROM the type of `idHash` TO the type of `toType`, where objects of type `toType`
- * contain references to versions of object `idHash`.
- * @param {SHA256Hash} owningObjHash For namespacing: Including the hash of the object that owns
- * this map object 1) ensures uniqueness of the calculated filename with regards to the owning
- * object, and 2) makes it easy to get the hash the map is stored under simply by knowing the
- * hash of the owning object, without having to store any references to it anywhere.
- * @param {OneObjectTypeNames} toType The type of objects from which this map "collects"
- * references. Whenever an object of this type is stored that has a
- * {@link VersionedReferenceObj|Reference} object referencing an object belonging to the given ID
- * hash (versioned object) or hash (unversioned object) an entry is made in this map.
- * There is a different map for each type.
- * @returns {string} Microdata string for the map object
- */
-module.exports.calculateReverseMapHash = function (
-    owningObjHash: SHA256Hash,
-    toType: OneObjectTypeNames
-): SHA256Hash {
-    return CryptoHelpers.createCryptoHash(
-        createMapHeader(owningObjHash, toType)
-    );
-};
-
-/**
- * @private
- * @param {SHA256Hash} mapHash
+ * @param {string} mapName The filename of the version map
  * @param {SHA256Hash} fromHash
  * @param {(SHA256Hash|SHA256Hash[])} toHash
- * @returns {Promise.<VersionedObjectCreationStatus>}
+ * @returns {Promise.<ObjectCreationStatus>}
  */
 const serializedAppendEntry = async function (
-    mapHash: SHA256Hash,
+    mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash
-): Promise<VersionedObjectCreationStatus> {
+): Promise<ObjectCreationStatus> {
     // IMPORTANT: The ';' marking the end of an entry is only added with another entry. This way
     // there is no ';' at the very last position. This is important because when reading the
     // data we use data.split(';'), and if we had a ';' at the very end we would get an empty
@@ -160,16 +114,18 @@ const serializedAppendEntry = async function (
     // entries!
     // The new entry is created without the leading ';' entry separator for the duplicate check,
     // which would miss the very first entry if the semicolon was there.
-    const newEntry: string = fromHash + ',' + toHash;
+    const newEntry: string = fromHash + ',' + toHash + '\n';
 
-    let mapContents: string;
+    let mapContents: string = '';
 
     try {
-        mapContents = await StorageBase.readUTF8TextFile(mapHash);
+        mapContents = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
-        err.stack += (new Error()).stack;
-        throw err;
+        if (err.name !== 'FileNotFoundError') {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
+        }
     }
 
     // DUPLICATES ARE UNNECESSARY
@@ -181,7 +137,7 @@ const serializedAppendEntry = async function (
     // "NEW" and the hash is fixed. Store with the original hash as name: Map object file
     // names are derived from a fixed object and not from their changing microdata.
     try {
-        await StorageBase.appendUTF8SystemFile(';' + newEntry, mapHash);
+        await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'ReverseMap');
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -192,33 +148,29 @@ const serializedAppendEntry = async function (
     // cached run a custom cache update function given to us by the code that did the
     // caching somewhere. The cache update below will be skipped automatically because there
     // will not be an entry for a brand new map.
-    const cacheUpdateFn: ?ReverseMapUpdateFn = reverseMapCacheUpdates.get(mapHash);
+    const cacheUpdateFn: ?ReverseMapUpdateFn = reverseMapCacheUpdates.get(mapName);
 
     if (typeof cacheUpdateFn === 'function') {
-        cacheUpdateFn(mapHash, fromHash, toHash);
+        cacheUpdateFn(mapName, fromHash, toHash);
     }
 
-    return StorageBaseCommon.CREATION_STATUS.APPENDED;
+    return StorageBaseCommon.CREATION_STATUS.NEW;
 };
 
 /**
  * Note: No duplicates: Every fromHash,toHash pair needs to exist only once.
- * @param {SHA256Hash} owningObjHash The concrete unversioned object hash or the ID hash of a
- * versioned object to which this map belongs
- * @param {OneObjectTypeNames} toType The ONE object type to which the values of the map
- * (hashes) point to
+ * @param {string} mapName The filename of the (system) map to append to
  * @param {SHA256Hash} fromHash New map entry: key
  * @param {SHA256Hash} toHash New map entry: value
- * @returns {Promise.<VersionedObjectCreationStatus>} The returned status is
- * CREATION_STATUS.APPENDED when there was a write and CREATION_STATUS.EXISTS when there was no
+ * @returns {Promise.<ObjectCreationStatus>} The returned status is
+ * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (all key/value pairs to be added were already present in the map).
  */
 module.exports.createMapOrAppendEntry = function (
-    owningObjHash: SHA256Hash,
-    toType: OneObjectTypeNames,
+    mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash
-): Promise<VersionedObjectCreationStatus> {
+): Promise<ObjectCreationStatus> {
     if (fromHash === undefined || toHash === undefined) {
         throw new TypeError(
             'Missing required parameters, ' +
@@ -226,38 +178,20 @@ module.exports.createMapOrAppendEntry = function (
         );
     }
 
-    const mapHeader: string = createMapHeader(owningObjHash, toType);
-    const mapHash: SHA256Hash = CryptoHelpers.createCryptoHash(mapHeader);
-
     return PromiseHelpers.serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
         // there were two createMapOrAppendEntry() calls one might load the file, then the
         // other, then one writes the new file, then the other. We can also limit serialization
         // to operations on one and the same map file.
-        'Storage.write ' + mapHash,
-        async (): Promise<VersionedObjectCreationStatus> => {
+        'Storage.write ReverseMap ' + mapName,
+        async (): Promise<ObjectCreationStatus> => {
             try {
-                return await serializedAppendEntry(mapHash, fromHash, toHash);
+                return await serializedAppendEntry(mapName, fromHash, toHash);
             } catch (err) {
-                if (err.name === 'FileNotFoundError') {
-                    // Create new version map, returns a status of CREATION_STATUS.NEW
-                    try {
-                        return await StorageBase.writeUTF8TextFile(
-                            mapHeader + fromHash + ',' + toHash,
-                            mapHash  // Store under this hash (= filename)
-                            // No force:true because we just found there is no file yet
-                        );
-                    } catch (err) {
-                        // A method to get a full stack trace from async. function calls
-                        err.stack += (new Error()).stack;
-                        throw err;
-                    }
-                } else {
-                    // A method to get a full stack trace from async. function calls
-                    err.stack += (new Error()).stack;
-                    throw err;
-                }
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
             }
         }
     );
@@ -267,18 +201,18 @@ module.exports.createMapOrAppendEntry = function (
  * Keys ("from" hashes) are ignored to find (and remove) <i>all</i> entries pointing to the given
  * "to" hash.
  * @private
- * @param {SHA256Hash} mapHash
+ * @param {string} mapName The filename of the version map
  * @param {(SHA256Hash|SHA256Hash[])} toHash
  * @returns {Promise.<boolean>}
  */
 const serializedRemoveEntry = async function (
-    mapHash: SHA256Hash,
+    mapName: string,
     toHash: SHA256Hash
 ): Promise<boolean> {
     let mapContents: string;
 
     try {
-        mapContents = await StorageBase.readUTF8TextFile(mapHash);
+        mapContents = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -291,14 +225,14 @@ const serializedRemoveEntry = async function (
         // "global" flag: If there is more than one entry it means the same (versioned) object has
         // "Reference" objects pointing to different versions of the same ID object. Probably
         // exceedingly rare but certainly not impossible.
-        new RegExp('[0-9a-f]{64},' + toHash + ';?', 'g'),
+        new RegExp('[0-9a-f]{64},' + toHash + '\n', 'g'),
         // remove the match(es)
         ''
     );
 
     if (mapContents.length !== newMapContents.length) {
         try {
-            await StorageBase.writeUTF8TextFile(newMapContents, mapHash, true);
+            await StorageBase.writeUTF8SystemMapFile(newMapContents, mapName, 'ReverseMap');
         } catch (err) {
             // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
@@ -321,18 +255,15 @@ const serializedRemoveEntry = async function (
  * look for. The key does not matter, entries for _any_ key should be removed if they point to
  * the object that is about to be removed.
  *
- * @param {SHA256Hash} mapHash
+ * @param {string} mapName The filename of the (system) map to append to
  * @param {SHA256Hash} toHash
  * @returns {Promise.<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
-module.exports.removeEntry = function (
-    mapHash: SHA256Hash,
-    toHash: SHA256Hash
-): Promise<boolean> {
-    if (mapHash === undefined || toHash === undefined) {
+module.exports.removeEntry = function (mapName: string, toHash: SHA256Hash): Promise<boolean> {
+    if (mapName === undefined || toHash === undefined) {
         throw new TypeError(
-            `MIssing required parameters, mapHash: ${mapHash}, toHash: ${toHash}`
+            `Missing required parameters, mapName: ${mapName}, toHash: ${toHash}`
         );
     }
 
@@ -342,11 +273,11 @@ module.exports.removeEntry = function (
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,
         // then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
-        'Storage.write ' + mapHash,
+        'Storage.write ReverseMap ' + mapName,
         async (): Promise<boolean> => {
             try {
                 // The silly-looking "await" enables the try/catch for this promise
-                return await serializedRemoveEntry(mapHash, toHash);
+                return await serializedRemoveEntry(mapName, toHash);
             } catch (err) {
                 // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
