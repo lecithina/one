@@ -17,7 +17,7 @@
 // import type {JsTypeStrings, ReferenceObjUnion, SHA256Hash} from One/lib/object-recipes';
 
 declare type AppUnversionedObjectTypeNames = 'ReferenceTest' | 'Matryoschka';
-declare type AppUnversionedObjectTypes = ReferenceTestObj | MatryoschkaObj;
+declare type AppUnversionedObjectTypes = OneTest$ReferenceTestObj | OneTest$MatryoschkaObj;
 declare type AppVersionedObjectTypeNames = 'ImapAccount' | 'Mailbox' | 'Email';
 declare type AppVersionedObjectTypes = OneTest$ImapAccountObj |
     OneTest$MailboxObj | OneTest$EmailObj;
@@ -45,4 +45,3 @@ type OneTest$ReferenceTestObj = {
 type OneTest$MatryoschkaObj = {
     type: 'Matryoschka'
 };
-
