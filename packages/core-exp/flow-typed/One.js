@@ -2,30 +2,47 @@
 // Add your own ONE object types
 // =========================================================================================
 
-// These are the types we define and use for the ONE test suite
+// You MUST declare all four types. If you don't have any types to put into one of them use the
+// special Flow type "empty" (without quotes).
+
+// The four union types MUST be declared in a library file - they must be global for Flow, since
+// the ONE code (obviously) cannot have any "import type" statements pointing to the code of the
+// application using ONE as a library.
+// However, everything else, for example the definitions of the ONE object types for the unions,
+// can be imported from anywhere else in your project or elsewhere.
+
+// You can import ONE types to use in your ONE object definitions, for example the SHA-256 type
+// (just an alias to "string" but helps show the meaning of variables or properties).
+// Here is an example statement when an app includes the ONE library in node_modules/One:
+// import type {JsTypeStrings, ReferenceObjUnion, SHA256Hash} from One/lib/object-recipes';
 
 declare type AppUnversionedObjectTypeNames = 'ReferenceTest' | 'Matryoschka';
 declare type AppUnversionedObjectTypes = ReferenceTestObj | MatryoschkaObj;
 declare type AppVersionedObjectTypeNames = 'ImapAccount' | 'Mailbox' | 'Email';
-declare type AppVersionedObjectTypes = ImapAccountObj | MailboxObj | EmailObj;
+declare type AppVersionedObjectTypes = OneTest$ImapAccountObj |
+    OneTest$MailboxObj | OneTest$EmailObj;
 
-type ImapAccountObj = {
+// These are the types we define and use for the ONE test suite. They don't have properties
+// because the test files don't have type annotations, but the "type" property is used by Flow
+// to recognize the individual object types in various union types.
+
+type OneTest$ImapAccountObj = {
     type: 'ImapAccount'
 };
 
-type MailboxObj = {
+type OneTest$MailboxObj = {
     type: 'Mailbox'
 };
 
-type EmailObj = {
+type OneTest$EmailObj = {
     type: 'Email'
 };
 
-type ReferenceTestObj = {
+type OneTest$ReferenceTestObj = {
     type: 'ReferenceTest'
 };
 
-type MatryoschkaObj = {
+type OneTest$MatryoschkaObj = {
     type: 'Matryoschka'
 };
 
