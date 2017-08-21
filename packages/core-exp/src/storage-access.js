@@ -127,7 +127,7 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
     // hash component shows which object (or objects, for versioned objects) they are for, the
     // the final component (here "Grant") shows which type of object has a link to the object
     // identified by the hash.
-    const personGrantReverseMapName: string = 'I.' + personIdHash + '.to.Grant';
+    const personGrantReverseMapName: string = personIdHash + '.I.to.Grant';
 
     // Load the 1:n ReverseMap object with key/value pairs where the keys are hashes of instances
     // of the Person identified by the ID hash. The respective values point to all Grant objects
@@ -187,7 +187,7 @@ module.exports.findAccessibleObjHashes = async function (
         const accessHashesReferecingGrants: Array<Array<SHA256Hash>> = await Promise.all(
             Array.from(grantHashes).map(
                 (grantHash: SHA256Hash): Promise<Array<SHA256Hash>> =>
-                    ReverseMapQuery.allValues('H.' + grantHash + '.to.Access')
+                    ReverseMapQuery.allValues(grantHash + '.H.to.Access')
             )
         );
 

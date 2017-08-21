@@ -93,8 +93,8 @@ const writeReverseIndex = async function (
             // object. A reverse map is used for all versions of an object. An unversioned
             // object only has its own hash.
             refObj.id === undefined ?
-                'H.' + refObj.hash + '.to.' + fromType :
-                'I.' + refObj.id + '.to.' + fromType,
+                refObj.hash + '.H.to.' + fromType :
+                refObj.id + '.I.to.' + fromType,
             refHash,   // to this object
             objHash    // from this object
         );

@@ -65,7 +65,7 @@ const createAllReverseMapNamesHash = function (hash: string): Array<SHA256Hash> 
     // TODO: this can be limited severely if object-recipes parses all recipes to see who CAN
     // actually reference whom
     return ObjectRecipes.getKnownTypes()
-    .map((type: OneObjectTypeNames): string => 'I.' + hash + '.to.' + type);
+    .map((type: OneObjectTypeNames): string => hash + '.I.to.' + type);
 };
 
 // /*

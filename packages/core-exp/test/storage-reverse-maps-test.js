@@ -314,7 +314,7 @@ module.exports.createObjects = async function (WriteStorage) {
                 expectedPersonObjHash + ',' + expectedReferenceTestObjHash + '\n' +
                 expectedPersonIdHash + ',' + expectedReferenceTestObjHash + '\n';
 
-            const expectedReverseMap1ObjHash = 'I.' + expectedPersonIdHash + '.to.ReferenceTest';
+            const expectedReverseMap1ObjHash = expectedPersonIdHash + '.I.to.ReferenceTest';
 
             expect(actualReverseMaps.get(expectedReverseMap1ObjHash)).to.equal(expectedReverseMap1Obj);
 
@@ -326,7 +326,7 @@ module.exports.createObjects = async function (WriteStorage) {
 
             const expectedReverseMap2Obj = expectedKeyValueMapObjHash + ',' + expectedReferenceTestObjHash + '\n';
 
-            const expectedReverseMap2ObjHash = 'H.' + expectedKeyValueMapObjHash + '.to.ReferenceTest';
+            const expectedReverseMap2ObjHash = expectedKeyValueMapObjHash + '.H.to.ReferenceTest';
 
             expect(actualReverseMaps.get(expectedReverseMap2ObjHash)).to.equal(expectedReverseMap2Obj);
 
@@ -397,7 +397,7 @@ module.exports.createObjects = async function (WriteStorage) {
 
             const expectedReverseMap3Obj = expectedReferenceTestObjHash + ',' + expectedPlanEndObjHash + '\n';
 
-            const expectedReverseMap3ObjHash = 'H.' + expectedReferenceTestObjHash + '.to.PlanEnd';
+            const expectedReverseMap3ObjHash = expectedReferenceTestObjHash + '.H.to.PlanEnd';
 
             expect(actualReverseMaps.get(expectedReverseMap3ObjHash)).to.equal(expectedReverseMap3Obj);
 
@@ -409,7 +409,7 @@ module.exports.createObjects = async function (WriteStorage) {
 
             const expectedReverseMap4Obj = expectedKeyValueMapObjHash + ',' + expectedPlanEndObjHash + '\n';
 
-            const expectedReverseMap4ObjHash = 'H.' + expectedKeyValueMapObjHash + '.to.PlanEnd';
+            const expectedReverseMap4ObjHash = expectedKeyValueMapObjHash + '.H.to.PlanEnd';
 
             expect(
                 actualReverseMaps.get(expectedReverseMap4ObjHash)
@@ -423,7 +423,7 @@ module.exports.createObjects = async function (WriteStorage) {
 
             const expectedReverseMap5Obj = expectedPersonObjHash + ',' + expectedPlanEndObjHash + '\n';
 
-            const expectedReverseMap5ObjHash = 'I.' + expectedPersonIdHash + '.to.PlanEnd';
+            const expectedReverseMap5ObjHash = expectedPersonIdHash + '.I.to.PlanEnd';
 
             expect(actualReverseMaps.get(expectedReverseMap5ObjHash)).to.equal(expectedReverseMap5Obj);
 
@@ -435,7 +435,7 @@ module.exports.createObjects = async function (WriteStorage) {
 
             const expectedReverseMap6Obj = codeCreationResult.objHash + ',' + expectedPlanObjHash + '\n';
 
-            const expectedReverseMap6ObjHash = 'I.' + codeCreationResult.idHash + '.to.Plan';
+            const expectedReverseMap6ObjHash = codeCreationResult.idHash + '.I.to.Plan';
 
             expect(actualReverseMaps.get(expectedReverseMap6ObjHash)).to.equal(expectedReverseMap6Obj);
 
