@@ -69,21 +69,16 @@ export type FileCreationResult = {|
     status: FileCreationStatus
 |};
 
-
-// ===========================================================================================
-// Unversioned objects
-// ===========================================================================================
-
 /**
  * This defines the creation status string constants for objects.
  *
- * THIS IS THE SAME AS {@link `FileCreationStatus`} because all unversioned ONE objects are
- * files to the low-level storage API. We introduce two types for programmers: Use
+ * THIS IS THE SAME AS {@link `FileCreationStatus`} because all ONE objects are files to the
+ * low-level storage API. We introduce two types for programmers: Use
  * {@link `FileCreationStatus`} when you care about "files" and not what they contain (is it a
- * random text file or is it ONE object microdata?), and use `ObjectCreationStatus`
- * when the context is an unversioned ONE object.
+ * random text file, a binary file, or is it ONE object microdata?), and use `ObjectCreationStatus`
+ * when the context is a ONE object.
  *
- * To check a status don't use the string constants directly (they could be changed!). Use
+ * To check a status don't use the string constants directly (they could be changed). Use
  * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
  * EXISTS.
  *
@@ -104,11 +99,15 @@ export type FileCreationResult = {|
  */
 export type ObjectCreationStatus = FileCreationStatus;
 
+
+// ===========================================================================================
+// Unversioned objects
+// ===========================================================================================
+
 /**
  * The type returned by SET operation(s) for ONE objects written without version history
  * mechanism. Exactly one file is created. This type is only used for write operations because
- * read operations of unversioned objects directly return the object, while read operations for
- * versioned objects return meta information too, see {@link VersionedObjectResult}.
+ * read operations of objects directly return the object.
  * @global
  * @typedef {Object} UnversionedObjectCreationResult
  * @property {OneObjectTypes} [obj] The ONE object that was stored. This is only set for ONE
@@ -175,28 +174,6 @@ export type UnversionedObjectCreationResult<T: OneObjectTypes> = {|
  * @typedef {Array.<string>} ReverseMapUpdateResult
  */
 export type ReverseMapUpdateResult = [SHA256Hash, ObjectCreationStatus];
-
-/**
- * The type returned by <i>read</i> operation(s) for <i>versioned</i> ONE objects.
- *
- * In addition to returning the requested object read operations for versioned objects also
- * return the ID hash and the hash of the object. Depending on how the object was requested
- * neither may be known to the application, for example if
- * {@link module:storage-versioned-objects.getObjectByIdObj|Storage.getObjectByIdObj} was used.
- *
- * @global
- * @typedef {Object} VersionedObjectResult
- * @property {OneVersionedObjectTypes} obj The versioned ONE object that was stored. This is only
- * set for ONE objects representable as Javascript objects.
- * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
- * and also the filename.
- * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
- */
-export type VersionedObjectResult<T: OneVersionedObjectTypes> = {|
-    obj: T,
-    objHash: SHA256Hash,
-    idHash: SHA256Hash
-|};
 
 /**
  * The type returned by <i>write</i> operation(s) for <i>versioned</i> ONE objects. This is
@@ -613,6 +590,9 @@ const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 // through the Plan module!
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 
+// This provides access to the version map of versioned objects
+const VersionMapQuery = require('./version-map-query.js');
+
 // Object creation is only allowed through Plans
 const StoragePlan = require('./storage-plan.js');
 
@@ -770,6 +750,18 @@ module.exports.getObjectByIdHash = StorageVersionedObjects.getObjectByIdHash;
  * @method
  */
 module.exports.getObjectByIdObj = StorageVersionedObjects.getObjectByIdObj;
+
+/**
+ * @see {@link module:storage-versioned-objects.getHashAndIdHashByIdObj|storage-versioned-objects.getHashAndIdHashByIdObj}
+ * @method
+ */
+module.exports.getHashAndIdHashByIdObj = StorageVersionedObjects.getHashAndIdHashByIdObj;
+
+/**
+ * @see {@link module:version-map-query.getNthObjHash|version-map-query.getNthObjHash}
+ * @method
+ */
+module.exports.getHashByIdHash = VersionMapQuery.getNthObjHash;
 
 /**
  * @see {@link module:storage-versioned-objects.getVersionedObjectByHash|storage-versioned-objects.getVersionedObjectByHash}

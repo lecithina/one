@@ -12,8 +12,7 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash, ModuleObj} from './object-recipes';
-import type {VersionedObjectResult} from './storage';
+import type {ModuleObj, SHA256Hash} from './object-recipes';
 
 /**
  * This is the return value of the
@@ -43,6 +42,7 @@ export type LoadModuleResult = {|
 
 const MessageBus = require('./message-bus.js').create('module-loader');
 const StorageBase = require('./system/storage-base.js');
+const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const PromiseHelpers = require('./promise-helpers.js');
 const SystemModuleLoader = require('./system/module-loader.js');
@@ -149,10 +149,10 @@ const compileModuleCode = (script: string, moduleName: string): void => {
     MessageBus.send('log', `Script ${moduleName} loaded, exports: ${
         typeof moduleObj.exports === 'object' && moduleObj.exports !== null ?
             '{ ' + Object.keys(moduleObj.exports).map(
-                (key: string): string => key + ' (' + typeof moduleObj.exports[key] + ')'
+            (key: string): string => key + ' (' + typeof moduleObj.exports[key] + ')'
             ).join(', ') + ' }' :
             typeof moduleObj.exports
-    }`);
+        }`);
 
     // Modules are pre-loaded, so at this point the exports are saved for when they are actually
     // "required" (imported).
@@ -280,7 +280,8 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                     // The leading './' is needed to prevent single words like "identity", which on
                     // node.js at least would not find './identity.js'.
                     './' +
-                    // 'system' for platform-dependent modules, or 'nodejs', 'browser', 'react-native'
+                    // 'system' for platform-dependent modules, or 'nodejs', 'browser',
+                    // 'react-native'
                     (path[1] ? path[1] + '/' : '') +
                     // Platforms like the browser, which may have to download a module via HTTP, may
                     // not find the module without the ".js" ending
@@ -301,21 +302,27 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
         case '@module': {
             // c) ONE application modules stored as ONE objects. Here we use the full name.
 
-            let moduleObj: VersionedObjectResult<ModuleObj>;
+            let moduleHash: SHA256Hash;
+            let moduleIdHash: SHA256Hash;
+            let moduleObj: ModuleObj;
             let dependencies: LoadModuleResult[];
 
             try {
-                moduleObj = await StorageVersionedObjects.getObjectByIdObj({
+                [moduleHash, moduleIdHash] = await StorageVersionedObjects.getHashAndIdHashByIdObj({
                     type: 'Module',
                     name: nameWithoutJsEnding
                 });
+
+                moduleObj = await StorageUnversionedObjects.getObjectAsObjectWithType(
+                    moduleHash, 'Module'
+                );
 
                 // Before running the module to set its exports we need to make sure all its
                 // dependencies are loaded, and we also need to collect the exact versions
                 // (crypto-hashes) of the dependencies.
                 // Recursion: All dependencies on other modules are listed in the Module object.
                 dependencies = await Promise.all(
-                    (moduleObj.obj.requires || []).map((name: string) => doTheWork(name))
+                    (moduleObj.requires || []).map((name: string) => doTheWork(name))
                 );
             } catch (err) {
                 // A method to get a full stack trace from async. function calls
@@ -325,10 +332,11 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
 
             // Collect names and/or hashes of modules the current module depends on. Merge the
             // results, they are all requirements and we just need all the hashes in a single
-            // flat array. Remove duplicates by converting to a Set and back to an array. Modules
-            // for which we have a hash are not also included in the list of named dependencies.
+            // flat array. Modules for which we have a hash are not also included in the list of
+            // named dependencies.
 
             result.moduleDependencies = Array.from(
+                // Remove duplicates by converting to a Set and back to an array.
                 new Set(
                     dependencies.reduce(
                         (prev: Array<*>, curr: LoadModuleResult): Array<*> =>
@@ -347,6 +355,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
             );
 
             result.namedDependencies = Array.from(
+                // Remove duplicates by converting to a Set and back to an array.
                 new Set(
                     dependencies.reduce(
                         (prev: string[], curr: LoadModuleResult): string[] =>
@@ -360,20 +369,21 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                 )
             );
 
+
             // The current module's ONE Module object's hash (will appear in the Plan object)
-            result.hash = moduleObj.objHash;
-            result.idHash = moduleObj.idHash;
+            result.hash = moduleHash;
+            result.idHash = moduleIdHash;
 
             // This check is for Flow and must not be placed before any other asynchronously
             // "await"-ed function. Flow will assume "moduleObj" could be mutated by that
             // function so this check would be null and void for the loadScript() call below.
-            if (moduleObj.obj.code === undefined) {
-                throw new Error(`"code" is undefined in Module ${moduleObj.objHash}`);
+            if (moduleObj.code === undefined) {
+                throw new Error(`"code" is undefined in Module ${JSON.stringify(moduleObj)}`);
             }
 
             try {
                 // The cache for exports "loadedModulesExports" is set there
-                await loadScript(moduleObj.obj.code, nameWithoutJsEnding);
+                await loadScript(moduleObj.code, nameWithoutJsEnding);
             } catch (err) {
                 // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;

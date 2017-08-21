@@ -1175,7 +1175,7 @@ module.exports.createManyObjects = async function (
     planOptions: PlanOptions,
     ...args: Array<any>
     // Flow return type contains "any" to prevent checking of the exact type of
-    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
+    // "VersionedObjectCreationResult". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<Array<any>> {
@@ -1196,7 +1196,7 @@ module.exports.createManyObjects = async function (
 /**
  * This function is a frontend for
  * {@link module:storage-plan.createManyObjects|createManyObjects}
- * which checks that there really is exactly one {@link VersionedObjectResult} object and returns
+ * which checks that there really is exactly one {@link VersionedObjectCreationResult} and returns
  * that object. For a full description
  * @see {@link module:storage-plan.createManyObjects|createManyObjects}
  * @param {PlanOptions} planOptions
@@ -1223,7 +1223,7 @@ module.exports.createSingleObject = async function (
     planOptions: PlanOptions,
     ...args: Array<any>
     // Flow return type contains "any" to prevent checking of the exact type of
-    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
+    // "VersionedObjectCreationResult". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<any> {

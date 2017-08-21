@@ -21,7 +21,6 @@ import type {
     ReverseMapUpdateResult,
     VersionedObjectCreationResult,
     ObjectCreationStatus,
-    VersionedObjectResult,
     VersionUpdatePolicyValues
 } from './storage';
 
@@ -205,29 +204,24 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
  * @param {SHA256Hash} idHash Hash of a ONE ID object (and name of the version map file)
  * @param {OneVersionedObjectTypeNames} type Any one of the type string constant from ONE object
  * recipes for a versioned object
- * @param {number} [index] An optional number to select a specific version of an object
- * @returns {Promise.<VersionedObjectCreationResult>} If no object is found a rejected promise is
+ * @param {number} index A zero-based integer index (0, 1,...) in the version map from which the
+ * object should be returned. If the index is <i>negative</i> the count starts at the end of the
+ * list of versions. For example, to get the latest entry you can use an index of -1, -2 for the
+ * last but one, etc. If no index is provided the latest version will be returned, equivalent to
+ * an index of -1.
+ * @returns {Promise.<OneVersionedObjectTypes>} If no object is found a rejected promise is
  * returned.
  */
 const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObjectTypes> (
     idHash: SHA256Hash,
     type: OneVersionedObjectTypeNames,
-    index?: number
-): Promise<VersionedObjectResult<T>> {
-    // If no index is provided find the latest object. Since we only ever append to the version
-    // map (and don't insert new entries in the middle) we can just take the last entry.
-    let objHash: any;
-
+    index: number
+): Promise<T> {
     let obj: T;
 
     try {
-        if (index === undefined) {
-            objHash = await VersionMapQuery.getMostCurrentObjHash(idHash);
-        } else {
-            objHash = await VersionMapQuery.getNthObjHash(idHash, index);
-        }
+        const objHash: SHA256Hash = await VersionMapQuery.getNthObjHash(idHash, index);
 
-        // Note: If the type doesn't match the actual type of the object a TypeError will be thrown.
         obj = await StorageUnversionedObjects.getObjectAsObjectWithType(objHash, type);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
@@ -237,11 +231,7 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
 
     MessageBus.send('debug', `Loaded ${obj.type} ID & version map hash ${idHash}`);
 
-    return {
-        obj,
-        idHash,
-        objHash
-    };
+    return obj;
 };
 
 /**
@@ -250,14 +240,18 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
  * @param {SHA256Hash} objId Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames} type Any one of the type string constant from ONE object
  * recipes for a versioned object
- * @param {number} [index] An optional number to select a specific version of an object
- * @returns {Promise.<VersionedObjectResult>} If no object is found a rejected promise is returned.
+ * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
+ * from which the object should be returned. If the index is <i>negative</i> the count starts at
+ * the end of the list of versions. For example, to get the latest entry you can use an index of
+ * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
+ * equivalent to an index of -1.
+ * @returns {Promise.<OneVersionedObjectTypes>} If no object is found a rejected promise is returned.
  */
 module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
     objId: SHA256Hash,
     type: $PropertyType<T, 'type'>,
-    index?: number
-): Promise<VersionedObjectResult<T>> {
+    index?: number = -1
+): Promise<T> {
     // There is exactly one storage module for the app so using a static string for the
     // serialization ID works fine - we want ALL requests of the app to this function to be
     // serialized.
@@ -265,7 +259,7 @@ module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
         // The silly-looking "await" enables the try/catch for this promise
         return await PromiseHelpers.serializeWithType(
             'Storage.versioned-objects',
-            (): Promise<VersionedObjectResult<T>> =>
+            (): Promise<T> =>
                 serializedFindVersionedObjByIdHash(objId, type, index)
         );
     } catch (err) {
@@ -283,19 +277,25 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * ID-hash, or a rejected promise if there is no such object. A type string parameter like in
  * function {@link module:storage-versioned-objects.getObjectByIdHash|getObjectByIdHash} is not
  * needed because we can use the `type` property of the given object.
- * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID hash.
- * @param {number} [index] An optional number to select a specific version of an object
- * @returns {Promise.<VersionedObjectResult>} If no object is found a rejected promise is returned.
+ * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
+ * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
+ * just ID properties, they will be ignored.
+ * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
+ * from which the object should be returned. If the index is <i>negative</i> the count starts at
+ * the end of the list of versions. For example, to get the latest entry you can use an index of
+ * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
+ * equivalent to an index of -1.
+ * @returns {Promise.<OneVersionedObjectTypes>} If no object is found a rejected promise is returned.
  */
 module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
     obj: T,
-    index?: number
-): Promise<VersionedObjectResult<T>> {
-    const hash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+    index?: number = -1
+): Promise<T> {
+    const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
 
     try {
         // The silly-looking "await" enables the try/catch for the promise
-        return await getObjectByIdHash(hash, obj.type, index);
+        return await getObjectByIdHash(idHash, obj.type, index);
     } catch (err) {
         // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
@@ -304,13 +304,50 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
 };
 
 /**
+ * This function does what
+ * {@link module:storage-versioned-objects.getObjectByIdObj|getObjectByIdObj} does without the
+ * step of actually loading the object. Instead, the intermediate steps information is returned:
+ * The ID-hash of the given ID object as well as the hash of the concrete object, which if no
+ * <i>index</i> number is given specifying which version to pick will be the hash of the latest
+ * version of the given ID object.
+ * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
+ * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
+ * just ID properties, they will be ignored.
+ * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
+ * from which the object should be returned. If the index is <i>negative</i> the count starts at
+ * the end of the list of versions. For example, to get the latest entry you can use an index of
+ * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
+ * equivalent to an index of -1.
+ * @returns {Promise.<Array.<SHA256Hash>>} Returns a pair of SHA-256 hashes [object-hash, ID-hash]
+ */
+module.exports.getHashAndIdHashByIdObj = async function (
+    obj: OneVersionedObjectTypes,
+    index?: number = -1
+): Promise<[SHA256Hash, SHA256Hash]> {
+    const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+
+    let objHash: SHA256Hash;
+
+    try {
+        objHash = await VersionMapQuery.getNthObjHash(idHash, index);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return [objHash, idHash];
+};
+
+/**
  * This is a frontend to
  * {@link module:storage-unversioned-objects.getObjectAsObject|getObjectAsObject}
- * which guarantees that the returned object is a <i>versioned</i> ONE object.
+ * which guarantees that the returned object is a <i>versioned</i> ONE object. This is useful
+ * when a type system like Flow is used.
  *
- * <b>Note:</b> This function directly returns the concrete versioned ONE object and not a
- * VersionedObjectResult structure.
- * @see {@link module:storage-unversioned-objects.getObjectAsObject|getObjectAsObject}
+ * <b>Note:</b> If you know the concrete type of the object use {@link getObjectAsObjectWithType}
+ * instead! The use case for `getVersionedObjectByHash` is when you expect a versioned object
+ * type in general, but not any specific type.
  * @param {SHA256Hash} hash A versioned ONE object hash
  * @returns {Promise.<OneVersionedObjectTypes>} Resolves with a <i>versioned</i> ONE object created
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected if the
@@ -378,8 +415,9 @@ const listVersionsByIdHash = module.exports.listVersionsByIdHash;
  * for a given object ID. It returns an array of numbers (dates in milliseconds since 1/1/1970)
  * and object hashes which can then be used to retrieve a specific version.
  * @see {@link module:storage-versioned-objects~listVersionsByIdHash|listVersionsByIdHash}
- * @param {OneVersionedObjectTypes} obj A versioned ONE object - if it is not already an ID object
- * one will be created from it
+ * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
+ * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
+ * just ID properties, they will be ignored.
  * @returns {Promise.<ListVersionsResult[]>} A list of objects with the hashes of the Plans that
  * created them and the hash of the specific version of the object represented by the ID-hash.
  */

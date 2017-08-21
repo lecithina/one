@@ -41,7 +41,6 @@ import type {
     SHA256Hash,
     UnversionedReferenceObj
 } from './object-recipes';
-import type {VersionedObjectResult} from './storage';
 import type {ReverseMapUpdateFn} from './reverse-map-updater';
 
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
@@ -172,7 +171,7 @@ module.exports.findAccessibleObjHashes = async function (
     personIdHash: SHA256Hash
 ): Promise<SHA256Hash[]> {
     let grantHashes: Set<SHA256Hash>;
-    let latestAccessObjs: Array<VersionedObjectResult<AccessObj>>;
+    let latestAccessObjs: Array<AccessObj>;
 
     // There are only asynchronous calls inside the try/catch. Okay - except for the array
     // operations that create the promises.
@@ -209,8 +208,7 @@ module.exports.findAccessibleObjHashes = async function (
         // - Get the latest version of the Access object
         latestAccessObjs = await Promise.all(
             accessObjs.map(
-                (obj: AccessObj): Promise<VersionedObjectResult<AccessObj>> =>
-                    StorageVersionedObjects.getObjectByIdObj(obj)
+                (obj: AccessObj): Promise<AccessObj> => StorageVersionedObjects.getObjectByIdObj(obj)
             )
         );
     } catch (err) {
@@ -228,7 +226,7 @@ module.exports.findAccessibleObjHashes = async function (
     // object version. We test each (latest) Access object against the list of all Grant object
     // hashes.
     .filter(
-        ({obj}: {obj: AccessObj}): boolean => {
+        (obj: AccessObj): boolean => {
             if (Array.isArray(obj.grant)) {
                 // Is any of the Grant hashes for the given person listed in the Grant
                 // references of the latest Access object for the given object? If yes, access
@@ -246,7 +244,7 @@ module.exports.findAccessibleObjHashes = async function (
     // Return only the hash of the object that the Access object is for.
     // THESE ARE ALL SHA-256 HASHES THE GIVEN PERSON HAS ACCESS TO *RIGHT NOW*.
     .map(
-        ({obj}: {obj: AccessObj}): SHA256Hash => {
+        (obj: AccessObj): SHA256Hash => {
             // Flow forces us to be verbose and specific, in pure Javascript this could be a
             // single line: obj.object.hash || obj.object.id
             if (obj.object.hash === undefined) {
@@ -278,8 +276,7 @@ module.exports.hasAccess = async function (
     // There is exactly one Grant object for a Person object. An Access object has to include a
     // reference to that Grant object to grant access.
     let grantHashes: Set<SHA256Hash>;
-
-    let accessObjResult: VersionedObjectResult<AccessObj>;
+    let accessObjResult: AccessObj;
 
     try {
         grantHashes = await findGrantObjHashes(personIdHash);
@@ -302,10 +299,10 @@ module.exports.hasAccess = async function (
         }
     }
 
-    if (Array.isArray(accessObjResult.obj.grant)) {
+    if (Array.isArray(accessObjResult.grant)) {
         // Is any of the Grant hashes for the given person listed in the Grant-references of the
         // latest Access object for the given object? If yes, access is granted.
-        return accessObjResult.obj.grant.some(
+        return accessObjResult.grant.some(
             (ref: UnversionedReferenceObj): boolean => grantHashes.has(ref.hash)
         );
     } else {

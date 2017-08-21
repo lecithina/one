@@ -2,7 +2,7 @@
 'use strict';
 
 import type {OneObjectTypeNames, PersonObj, SHA256Hash, LinkObj} from './object-recipes';
-import type {SystemReadStream, VersionedObjectResult} from './storage';
+import type {SystemReadStream} from './storage';
 
 const MessageBus = require('./message-bus.js').create('chum-server'),
       Storage = require('./storage'),
@@ -26,12 +26,12 @@ const MessageBus = require('./message-bus.js').create('chum-server'),
  * @return {Promise.<*>}
  */
 module.exports.login = async function (personHash: SHA256Hash, personPassword: string): mixed {
-    let storedPerson: VersionedObjectResult<PersonObj>;
+    let storedPerson: PersonObj;
 
     try {
         storedPerson = await Storage.getObjectByIdHash(personHash);
 
-        if (storedPerson.obj.type !== 'Person') {
+        if (storedPerson.type !== 'Person') {
             return 'Supplyed personHash didn\'t lead to a person object.';
         }
     } catch (err) {
@@ -43,7 +43,7 @@ module.exports.login = async function (personHash: SHA256Hash, personPassword: s
         }
     }
 
-    if (personPassword === storedPerson.obj.secret) {
+    if (personPassword === storedPerson.secret) {
         return true;
     }
 

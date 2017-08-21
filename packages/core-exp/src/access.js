@@ -117,7 +117,7 @@ const setAccessForOneObject = async function (
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {Array.<SetAccessParam>} accessRequests An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.
- * @returns {Promise.<Array.<VersionedObjectResult>>} Returns the result of writing the Access
+ * @returns {Promise.<Array.<VersionedObjectCreationResult>>} Returns the result of writing the Access
  * object. Note: The results of the Grant objects are not included since a) they are secondary,
  * b) they are indirectly included through the references in the Access objects.
  */

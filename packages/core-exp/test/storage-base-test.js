@@ -345,22 +345,22 @@ describe('Storage base test', () => {
         expect(versions.length).to.equal(5);
 
         const get1stObject = await Storage.getObjectByIdObj(testObjects[0], 0);
-        expect(get1stObject.obj).to.deep.equal(testObjects[0]);
+        expect(get1stObject).to.deep.equal(testObjects[0]);
 
         const get2ndObject = await Storage.getObjectByIdObj(testObjects[0], 1);
-        expect(get2ndObject.obj).to.deep.equal(testObjects[1]);
+        expect(get2ndObject).to.deep.equal(testObjects[1]);
 
         const get3rdObject = await Storage.getObjectByIdObj(testObjects[0], 2);
-        expect(get3rdObject.obj).to.deep.equal(testObjects[2]);
+        expect(get3rdObject).to.deep.equal(testObjects[2]);
 
         const get4thObject = await Storage.getObjectByIdObj(testObjects[0], 3);
-        expect(get4thObject.obj).to.deep.equal(testObjects[3]);
+        expect(get4thObject).to.deep.equal(testObjects[3]);
 
         const get5thObject = await Storage.getObjectByIdObj(testObjects[0], 4);
-        expect(get5thObject.obj).to.deep.equal(testObjects[4]);
+        expect(get5thObject).to.deep.equal(testObjects[4]);
 
         const getLastObject = await Storage.getObjectByIdObj(testObjects[0]);
-        expect(getLastObject.obj).to.deep.equal(testObjects[4]);
+        expect(getLastObject).to.deep.equal(testObjects[4]);
     });
 
     it('should handle the same Plan being started more than once simultaneously', async () => {

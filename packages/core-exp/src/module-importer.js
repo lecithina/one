@@ -133,7 +133,7 @@ const extractRequires = function (jsModuleCode: string): string[] {
  * to import it). <b>It should create a namespace component path!</b>
  * @param {string} [options.version="1.0"] Version of the module
  * @param {string} options.code The entire Javascript code of the new module object (ready to run)
- * @returns {Promise.<VersionedObjectResult>}
+ * @returns {Promise.<VersionedObjectCreationResult>}
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
