@@ -15,7 +15,7 @@
   "dependencies": {
     "js-sha256": "*",
     "koa": "*",
-    "systemjs": "*",
+    "systemjs": "^0.20.18",
     "ws": "*"
   },
   "devDependencies": {
