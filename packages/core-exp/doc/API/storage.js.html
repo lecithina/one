@@ -44,7 +44,14 @@
  * @version 0.0.1
  */
 
-import type {IdReferenceObj, ReferenceObjUnion, SHA256Hash} from './object-recipes';
+import type {
+    IdReferenceObj,
+    OneObjectTypes,
+    OneVersionedObjectTypeNames,
+    OneVersionedObjectTypes,
+    ReferenceObjUnion,
+    SHA256Hash
+} from './object-recipes';
 
 
 // ===========================================================================================
@@ -58,8 +65,8 @@ import type {IdReferenceObj, ReferenceObjUnion, SHA256Hash} from './object-recip
  * general sense.
  *
  * To check a status don't use the string constants directly (they could be changed!). Use
- * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW,
- * EXISTS and APPENDED (the latter for versioned objects).
+ * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
+ * EXISTS.
  *
  * ### Usage
  *
@@ -90,24 +97,18 @@ export type FileCreationResult = {|
     status: FileCreationStatus
 |};
 
-
-// ===========================================================================================
-// Unversioned objects
-// ===========================================================================================
-
 /**
- * This defines the creation status string constants for unversioned ONE objects. Since they
- * are unversioned there is no status "appended".
+ * This defines the creation status string constants for objects.
  *
- * THIS IS THE SAME AS {@link `FileCreationStatus`} because all unversioned ONE objects are
- * files to the low-level storage API. We introduce two types for programmers: Use
+ * THIS IS THE SAME AS {@link `FileCreationStatus`} because all ONE objects are files to the
+ * low-level storage API. We introduce two types for programmers: Use
  * {@link `FileCreationStatus`} when you care about "files" and not what they contain (is it a
- * random text file or is it ONE object microdata?), and use `UnversionedObjectCreationStatus`
- * when the context is an unversioned ONE object.
+ * random text file, a binary file, or is it ONE object microdata?), and use `ObjectCreationStatus`
+ * when the context is a ONE object.
  *
- * To check a status don't use the string constants directly (they could be changed!). Use
- * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW,
- * EXISTS and APPENDED (the latter for versioned objects).
+ * To check a status don't use the string constants directly (they could be changed). Use
+ * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
+ * EXISTS.
  *
  * ### Usage
  *
@@ -122,15 +123,19 @@ export type FileCreationResult = {|
  * // StorageBaseCommon.CREATION_STATUS.EXISTS
  * ```
  * @global
- * @typedef {("new"|"exists")} UnversionedObjectCreationStatus
+ * @typedef {("new"|"exists")} ObjectCreationStatus
  */
-export type UnversionedObjectCreationStatus = FileCreationStatus;
+export type ObjectCreationStatus = FileCreationStatus;
+
+
+// ===========================================================================================
+// Unversioned objects
+// ===========================================================================================
 
 /**
  * The type returned by SET operation(s) for ONE objects written without version history
  * mechanism. Exactly one file is created. This type is only used for write operations because
- * read operations of unversioned objects directly return the object, while read operations for
- * versioned objects return meta information too, see {@link VersionedObjectResult}.
+ * read operations of objects directly return the object.
  * @global
  * @typedef {Object} UnversionedObjectCreationResult
  * @property {OneObjectTypes} [obj] The ONE object that was stored. This is only set for ONE
@@ -139,7 +144,7 @@ export type UnversionedObjectCreationStatus = FileCreationStatus;
  * chain also needs access to the object and not just the result of storing it.
  * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
  * and also the filename.
- * @property {UnversionedObjectCreationStatus} status A string constant showing whether the file
+ * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created.
  * @property {Array.&lt;ReverseMapUpdateResult>} reverseMapUpdates A list of ReverseMap write
  * operations performed as part of the creation of the versioned object
@@ -147,7 +152,7 @@ export type UnversionedObjectCreationStatus = FileCreationStatus;
 export type UnversionedObjectCreationResult&lt;T: OneObjectTypes> = {|
     obj: T,
     objHash: SHA256Hash,
-    status: UnversionedObjectCreationStatus,
+    status: ObjectCreationStatus,
     reverseMapUpdates: Array&lt;ReverseMapUpdateResult>
 |};
 
@@ -157,44 +162,8 @@ export type UnversionedObjectCreationResult&lt;T: OneObjectTypes> = {|
 // ===========================================================================================
 
 /**
- * ONE objects are stored under the name of the crypto hash sum of their contents. Since it
- * rarely is an error condition when an object with the same hash already exists we return such
- * a status with the regular result and don't reject the promise (throw an error).
- * When the exact same object does not exist, but - based on the ID-object - another version of
- * the same object already exists, we add the new version and create a new entry in the object map.
- *
- * The status "appended" is for versioned object creation results only and is returned when a
- * new version is added to an already existing object (identified by its ID object hash).
- *
- * To check a status don't use the string constants directly (they could be changed!). Use
- * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW,
- * EXISTS and APPENDED.
- *
- * &lt;b>Note:&lt;/b> The status 'appended' is also returned if the object itself already exists but
- * it was not the latest version. In this case while there was no new object created an entry in
- * the version map was made.
- *
- * ### Usage
- *
- * Instead of using these strings directly please use the
- * {@link module:storage-base-common.CREATION_STATUS|StorageBaseCommon.CREATION_STATUS}
- * export of
- *
- * ```javascript
- * const StorageBaseCommon = require('storage-base-common.js');
- *
- * // StorageBaseCommon.CREATION_STATUS.NEW
- * // StorageBaseCommon.CREATION_STATUS.EXISTS
- * // StorageBaseCommon.CREATION_STATUS.APPENDED
- * ```
- * @global
- * @typedef {("new"|"exists"|"appended")} VersionedObjectCreationStatus
- */
-export type VersionedObjectCreationStatus = UnversionedObjectCreationStatus | 'appended';
-
-/**
  * A pair in the form of an array with two elements:
- * &lt;code>[{@link SHA256Hash}, {@link VersionedObjectCreationStatus}]&lt;/code>
+ * &lt;code>[{@link SHA256Hash}, {@link ObjectCreationStatus}]&lt;/code>
  *
  * When a object is created several system maps are created and/or updated too. First of all
  * there is the version map with key/value pairs consisting of Plan hash and object hash (the
@@ -217,7 +186,7 @@ export type VersionedObjectCreationStatus = UnversionedObjectCreationStatus | 'a
  *
  * In order to not waste space unnecessarily we only save two pieces of information through which
  * all others can be easily obtained: The hash of the referenced object and the status (NEW,
- * EXISTS, APPENDED). To find the hash of the {@link ReverseMap} file we need the ID hash of the
+ * EXISTS). To find the hash of the {@link ReverseMap} file we need the ID hash of the
  * object the map belongs to if it is a reference to a versioned object, and just the hash
  * (which we already have) for references to unversioned objects, and the ID hash for references
  * to ID objects (which in that case also already have because the reference is an ID hash). We also
@@ -232,29 +201,7 @@ export type VersionedObjectCreationStatus = UnversionedObjectCreationStatus | 'a
  * @global
  * @typedef {Array.&lt;string>} ReverseMapUpdateResult
  */
-export type ReverseMapUpdateResult = [SHA256Hash, VersionedObjectCreationStatus];
-
-/**
- * The type returned by &lt;i>read&lt;/i> operation(s) for &lt;i>versioned&lt;/i> ONE objects.
- *
- * In addition to returning the requested object read operations for versioned objects also
- * return the ID hash and the hash of the object. Depending on how the object was requested
- * neither may be known to the application, for example if
- * {@link module:storage-versioned-objects.getObjectByIdObj|Storage.getObjectByIdObj} was used.
- *
- * @global
- * @typedef {Object} VersionedObjectResult
- * @property {OneVersionedObjectTypes} obj The versioned ONE object that was stored. This is only
- * set for ONE objects representable as Javascript objects.
- * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
- * and also the filename.
- * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
- */
-export type VersionedObjectResult&lt;T: OneVersionedObjectTypes> = {|
-    obj: T,
-    objHash: SHA256Hash,
-    idHash: SHA256Hash
-|};
+export type ReverseMapUpdateResult = [SHA256Hash, ObjectCreationStatus];
 
 /**
  * The type returned by &lt;i>write&lt;/i> operation(s) for &lt;i>versioned&lt;/i> ONE objects. This is
@@ -276,21 +223,21 @@ export type VersionedObjectResult&lt;T: OneVersionedObjectTypes> = {|
  * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
  * and also the filename.
  * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
- * @property {VersionedObjectCreationStatus} status A string constant showing whether the file
+ * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  * @property {Array.&lt;ReverseMapUpdateResult>} reverseMapUpdates A list of ReverseMap write
  * operations performed as part of the creation of the versioned object
- * @property {VersionedObjectCreationStatus} versionMapUpdate If the version map for the
- * ID-object of this object was created from scratch (NEW), updated (APPENDED) or if the
- * existing version map was left as it is (EXISTS)
+ * @property {ObjectCreationStatus} versionMapUpdate If the version map for the
+ * ID-object of this object was created from scratch (NEW) or if the existing version map was
+ * left as it is (EXISTS)
  */
 export type VersionedObjectCreationResult&lt;T: OneVersionedObjectTypes> = {|
     obj: T,
     objHash: SHA256Hash,
     idHash: SHA256Hash,
-    status: VersionedObjectCreationStatus,
+    status: ObjectCreationStatus,
     reverseMapUpdates: Array&lt;ReverseMapUpdateResult>,
-    versionMapUpdate: VersionedObjectCreationStatus
+    versionMapUpdate: ObjectCreationStatus
 |};
 
 /**
@@ -329,16 +276,12 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * Version maps are used to make ONE objects that have properties marked with `isId: true` in
  * their recipe into versioned objects. They are stored under the ID hash of the object and contain
  * comma-separated key/value pairs with Plan hashes as keys and object hashes as values, showing
- * that the object was created by that Plan. The file has the usual opening span tag preamble for
- * ONE objects but it has no data span tags and no closing `&lt;/span>` tag either. The missing
- * closing span tag lets us append to the file much more easily. The hash-pairs are separated by
- * semicolons, which are only inserted in front of new entries so that the very last character
- * in the file is not a semicolon but the last character of the last object hash. Here an
- * example with two versions (two key/value pairs; the actual file will have no line breaks):
+ * that the object was created by that Plan. The hash-pairs are separated by newline
+ * characters. Here is an example with two versions (two key/value pairs each followed by a newline
+ * character):
  *
- * ```html
- * &lt;span itemscope itemtype="http://gecko.io/VersionMap">
- * a148ced0074619317ef....4858ccc8643c8,f781146b1f71548b0....c14724ca726c53;
+ * ```
+ * a148ced0074619317ef....4858ccc8643c8,f781146b1f71548b0....c14724ca726c53
  * 0bb8c123474cc9aaf7e1....123cfc086312,6e5b18cd65111db82...8654941a903a123
  * ```
  *
@@ -475,10 +418,10 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ### Cost
  *
  * Version map updates without any options are performed by using an `append` operation on
- * systems where it is available (e.g. node.js), i.e. no reading of the version map file is
- * required for an unconditional update. If you add an option to skip the version map update except
- * for the most basic one &lt;i>the costs in terms of I/O (and also CPU) will increase&lt;/i> because
- * we have to read the current version map and examine its contents.
+ * systems where it is available (node.js and react-native), i.e. no reading of the version map
+ * file is required for an unconditional update. If you add an option to skip the version map
+ * update except for the most basic one &lt;i>the costs in terms of I/O (and also CPU) will
+ * increase&lt;/i> because we have to read the current version map and examine its contents.
  *
  * An even lower cost than an unconditional update is the first option though because we don't
  * need to look at the version map at all. We know if the object already exists after saving the
@@ -601,9 +544,8 @@ export type SetAccessParam = {|
  * and store ONE objects, the actual storage functions are then available inside those modules only.
  * @global
  * @typedef {Object} WriteStorageApiObj
- * @property {Function} storeUTF8Clob
- * `(str:string, hash?:SHA256Hash) => Promise&lt;FileCreationResult>`
- * @property {Function} storeStream `(
+ * @property {Function} storeUTF8Clob `(str:string) => Promise&lt;FileCreationResult>`
+ * @property {Function} storeReadStreamToFile `(
  *   stream:ReadStream
  * ) => Promise&lt;FileCreationResult>`
  * @property {Function} storeUnversionedObject
@@ -618,8 +560,8 @@ export type SetAccessParam = {|
  * `(planOptions:PlanOptions, ...args:Array&lt;any>) => Promise&lt;Array&lt;VersionedObjectCreationResult>>`
  */
 export type WriteStorageApiObj = {
-    storeUTF8Clob: (str: string, hash?: SHA256Hash) => Promise&lt;FileCreationResult>,
-    storeStream: (stream: ReadStream) => Promise&lt;FileCreationResult>,
+    storeUTF8Clob: (str: string) => Promise&lt;FileCreationResult>,
+    storeReadStreamToFile: (stream: ReadStream) => Promise&lt;FileCreationResult>,
     storeUnversionedObject: &lt;T: OneObjectTypes> (
         obj: T
     ) => Promise&lt;UnversionedObjectCreationResult&lt;T>>,
@@ -637,6 +579,28 @@ export type WriteStorageApiObj = {
     ) => Promise&lt;Array&lt;VersionedObjectCreationResult&lt;any>>>,
 };
 
+/**
+ * `SystemReadStream` is a special kind of type representing a value whose details the application
+ * is expected to remain ignorant about. You get this value returned by a system-dependent
+ * storage function, and you can then take this value and use it as function argument where this
+ * kind of type is expected, but the value itself remains a "black box".
+ *
+ * This type is used for &lt;i>streams&lt;/i>, whose implementation differs between platforms, and
+ * sometimes even between packages on the same platform. You get values of this type from
+ * functions that create a stream and you can give it to functions expecting one. On the
+ * specific platforms our system-dependent code (node.js, browser, react-native) knows how to
+ * handle the specifics, but the platform-independent code should never attempt to access
+ * properties or call methods of a stream.
+ *
+ * The value behind this type basically is the "native" system-dependent stream type. On
+ * enode.js, for example, this might be a
+ * {@link https://nodejs.org/dist/latest-v8.x/docs/api/fs.html#fs_class_fs_readstream|`fs.ReadStream`} object, while on React Native using the `react-native-fetch-blob` plugin it would be a
+ * {@link https://github.com/wkh237/react-native-fetch-blob/wiki/Classes#user-content-rnfetchblobreadstream|`RNFetchBlobReadStream`} object.
+ *
+ * @global
+ * @typedef {Object} SystemReadStream
+ */
+export type SystemReadStream = Object;
 
 // Those two belong together, the platform-independent code was put into a separate file to
 // avoid duplication. They import one another (circular dependency) which has no impact here.
@@ -644,7 +608,7 @@ const StorageBaseCommon = require('./storage-base-common.js');
 const StorageBase = require('./system/storage-base.js');
 
 // Stream and binary file methods
-const StorageRawFiles = require('./system/storage-raw-files.js');
+const StorageStreams = require('./system/storage-streams.js');
 
 // Accessing individual ONE object files
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
@@ -653,6 +617,9 @@ const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 // helper files. The object-creating function in this module must not be used directly, only
 // through the Plan module!
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
+
+// This provides access to the version map of versioned objects
+const VersionMapQuery = require('./version-map-query.js');
 
 // Object creation is only allowed through Plans
 const StoragePlan = require('./storage-plan.js');
@@ -699,7 +666,7 @@ module.exports.VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * versioned objects this means the exact object already exists, not just a previous version
  * (base don ID-object). The last state is used for versioned objects only. When a previous
  * version of the object exists, based on the ID-object, but the exact version of the object
- * does not, the object is created and appended as new version for the existing ID-object.
+ * does not, the object is created and added as a new version of the existing ID-object.
  * &lt;i>Note:&lt;/i> This is defined here and not in storage-unversioned-objects.js because then we
  * would have to import that file here, but since we already do it the other way around it's
  * easier to avoid a cyclic reference for such a minor thing, even though it works. &lt;b>Always
@@ -708,8 +675,6 @@ module.exports.VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * @typedef {Object} ObjectCreationStatusEnum
  * @property {"new"} NEW There was not even a previous version of this object
  * @property {"exists"} EXISTS This exact object (identified by SHA-256) already exists
- * @property {"appended"} APPENDED There is a previous version of this object, but this exact
- * object (identified by SHA-256) did not yet exist
  */
 module.exports.CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
 
@@ -735,7 +700,15 @@ module.exports.FileNotFoundError = StorageBaseCommon.FileNotFoundError;
  * @returns {Promise.&lt;string>} The content of the text file with the given hash
  */
 module.exports.getTextFile = async function (hash: SHA256Hash): Promise&lt;string> {
-    const contents: string = await StorageBase.readUTF8TextFile(hash, module.id + ':getTextFile');
+    let contents: string;
+
+    try {
+        contents = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (contents.startsWith('&lt;span itemscope itemtype="http://gecko.io/')) {
         throw new TypeError(`File ${hash} seems to be ONE object microdata`);
@@ -755,9 +728,15 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise&lt;strin
  * @returns {Promise.&lt;string>} The microdata of the ONE object with the given hash
  */
 module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise&lt;string> {
-    const contents: string = await StorageBase.readUTF8TextFile(
-        hash, module.id + ':getObjectAsMicrodata'
-    );
+    let contents: string;
+
+    try {
+        contents = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (contents.startsWith('&lt;span itemscope itemtype="http://gecko.io/')) {
         return contents;
@@ -781,10 +760,10 @@ module.exports.getObjectAsObjectWithType = StorageUnversionedObjects.getObjectAs
 // Read a BLOB as stream
 
 /**
- * @see {@link module:system/storage-raw-files.getReadStream|storage-raw-files.getReadStream}
+ * @see {@link module:system/storage-raw-files.createReadStream|storage-raw-files.createReadStream}
  * @method
  */
-module.exports.getReadStream = StorageRawFiles.getReadStream;
+module.exports.createReadStream = StorageStreams.createReadStream;
 
 // Read versioned objects (storing only through a Plan!)
 
@@ -799,6 +778,18 @@ module.exports.getObjectByIdHash = StorageVersionedObjects.getObjectByIdHash;
  * @method
  */
 module.exports.getObjectByIdObj = StorageVersionedObjects.getObjectByIdObj;
+
+/**
+ * @see {@link module:storage-versioned-objects.getHashAndIdHashByIdObj|storage-versioned-objects.getHashAndIdHashByIdObj}
+ * @method
+ */
+module.exports.getHashAndIdHashByIdObj = StorageVersionedObjects.getHashAndIdHashByIdObj;
+
+/**
+ * @see {@link module:version-map-query.getNthObjHash|version-map-query.getNthObjHash}
+ * @method
+ */
+module.exports.getHashByIdHash = VersionMapQuery.getNthObjHash;
 
 /**
  * @see {@link module:storage-versioned-objects.getVersionedObjectByHash|storage-versioned-objects.getVersionedObjectByHash}
@@ -843,13 +834,13 @@ module.exports.createSingleObjectThroughPlan = StoragePlan.createSingleObject;
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-chum-sync-websocket.html">chum-sync-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-websocket-LoginError.html">LoginError</a></li><li><a href="module-chum-client-websocket-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
 </footer>
 
 <script> prettyPrint(); </script>

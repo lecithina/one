@@ -308,7 +308,7 @@ module.exports.writeUTF8SystemMapFile = function (
  * @see {@link module:system/storage-base.writeUTF8TextFile}
  * @param {string} contents
  * @param {string} filename Plain filename without directory
- * @param {('ReverseMap'|'VersionMap'} type
+ * @param {('ReverseMap'|'VersionMap')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method

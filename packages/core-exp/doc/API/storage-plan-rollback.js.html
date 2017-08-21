@@ -41,6 +41,7 @@ import type {
     BlobCreationResultObj,
     ClobCreationResultObj,
     PlanEndObj,
+    OneObjectTypeNames,
     SHA256Hash,
     UnversionedCreationResultObj,
     UnversionedReferenceObj,
@@ -68,7 +69,7 @@ const MessageBus = require('./message-bus.js').create('storage-plan-rollback');
 // const PromiseHelpers = require('./promise-helpers.js');
 // const VersionMapQuery = require('./version-map-query.js');
 const ReverseMapQuery = require('./reverse-map-query.js');
-const ReverseMapUpdater = require('./reverse-map-updater.js');
+// const ReverseMapUpdater = require('./reverse-map-updater.js');
 // const StorageBaseCommon = require('./storage-base-common.js');
 // const StorageBase = require('./system/storage-base.js');
 const StorageBaseDeleteFile = require('./system/storage-base-delete-file.js');
@@ -80,22 +81,19 @@ const ObjectRecipes = require('./object-recipes.js');
 
 /**
  * For each meta ID object representing all possible actually and potentially existing versions
- * of an object there can be as many {@link ReverseMapObj|ReverseMap} objects as there are ONE
- * object types. During Plan rollback we need to include all potential map files before deleting
- * a versioned object.
+ * of an object there can be as many reverse maps as there are ONE object types. During Plan
+ * rollback we need to include all potential map files before deleting a versioned object.
  * @private
- * @param {SHA256Hash} idHash The ID hash of a meta ID object representing all actually and
+ * @param {SHA256Hash} hash The ID hash of a meta ID object representing all actually and
  * potentially existing versions of an object.
- * @returns {Array.&lt;SHA256Hash>} Array of hashes of actually or potentially existing
- * {@link ReverseMapObj|ReverseMap} files for the given ID hash.
+ * @returns {Array.&lt;string>} Array of names of actually or potentially existing reverse map
+ * files for the given hash.
  */
-const createAllReverseMapHashesForIdHash = function (idHash: SHA256Hash): Array&lt;SHA256Hash> {
+const createAllReverseMapNamesHash = function (hash: string): Array&lt;SHA256Hash> {
     // TODO: this can be limited severely if object-recipes parses all recipes to see who CAN
     // actually reference whom
     return ObjectRecipes.getKnownTypes()
-    .map((type: OneObjectTypeNames) =>
-        ReverseMapUpdater.calculateReverseMapHash(idHash, type)
-    );
+    .map((type: OneObjectTypeNames): string => 'I.' + hash + '.to.' + type);
 };
 
 // /*
@@ -105,7 +103,7 @@ const createAllReverseMapHashesForIdHash = function (idHash: SHA256Hash): Array&
 // module.exports.findObjectsCreatedByPlan = async function (
 //     planHash: SHA256Hash
 // ): Promise&lt;Array&lt;SHA256Hash>> {
-//     const allHashes: SHA256Hash[] = await StorageBase.listAllHashes();
+//     const allHashes: SHA256Hash[] = await StorageBase.listAllObjectHashes();
 //
 //     // "settleParallel" because there may be unknown types for which we don't know the recipes,
 //     // which is okay because we only care about Plan/PlanEnd objects but they cause a rejected
@@ -140,7 +138,7 @@ const createAllReverseMapHashesForIdHash = function (idHash: SHA256Hash): Array&
  * back an object erroneously based merely on accidents of asynchronous timing randomness.
  * @returns {Promise.&lt;void>}
  */
-const rollbackVersionedObject = async function (
+const rollbackObject = async function (
     writeResult: VersionedCreationResultObj,
     versionedObjectsRollbackJobsMap: Map&lt;SHA256Hash, Promise&lt;void>>
 ): Promise&lt;void> {
@@ -148,8 +146,8 @@ const rollbackVersionedObject = async function (
     //     writeResult.object.id
     // );
 
-    // There can be as many ReverseMaps for
-    const potentialReverseMapHashes: SHA256Hash[] = createAllReverseMapHashesForIdHash(
+    // There can be as many reverse maps for
+    const potentialReverseMapNames: string[] = createAllReverseMapNamesHash(
         // TODO: unversioned objects
         writeResult.object.id
     );
@@ -160,29 +158,35 @@ const rollbackVersionedObject = async function (
     // contents in the map. If there is a FileNotFoundError remove the hash from the map. We end
     // up with both hash and contents of those ReverseMaps that exist for the object that we
     // want to rollback (remove).
-    await Promise.all(
-        potentialReverseMapHashes.map(
-            async (hash: SHA256Hash) => {
-                try {
-                    reverseMaps.set(
-                        hash,
-                        await ReverseMapQuery.allEntries(hash)
-                    );
-                } catch (err) {
-                    // Ignore non-existent ReverseMaps
-                    if (err.name !== 'FileNotFoundError') {
-                        throw err;
+    try {
+        await Promise.all(
+            potentialReverseMapNames.map(
+                async (mapName: string) => {
+                    try {
+                        reverseMaps.set(
+                            mapName,
+                            await ReverseMapQuery.allEntries(mapName)
+                        );
+                    } catch (err) {
+                        // Ignore non-existent reverse maps
+                        if (err.name !== 'FileNotFoundError') {
+                            throw err;
+                        }
                     }
                 }
-            }
-        )
-    );
+            )
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // Iterate over "writeResult.reverseMapUpdates" and remove all entries made for this object
     // in the ReverseMaps belonging to objects referenced by this object.
     // await Promise.all(
     //     writeResult.reverseMapUpdates.map(async ([hash, status]) => {
-    //         await ReverseMapUpdater.removeEntryTo(hash, writeResult.object.hash);
+    //         await ReverseMapUpdater.removeEntry(hash, writeResult.object.hash);
     //     })
     // );
 
@@ -219,13 +223,19 @@ module.exports.rollback = async function (
     // because there is nothing we can do anyway - this already _is_ an error handling method.
     // If something goes wrong there we get an exception and that is just as it should be.
 
-    // At the very least remove the Plan file...
-    await StorageBaseDeleteFile.deleteFile(planHash);
+    try {
+        // At the very least remove the Plan file...
+        await StorageBaseDeleteFile.deleteFile(planHash);
 
-    // ...and the corresponding PlanEnd file if it exists (aborted Plans don't have one).
-    await StorageBaseDeleteFile.deleteFile(
-        StoragePlan.calculatePlanEndHash(planHash)
-    );
+        // ...and the corresponding PlanEnd file if it exists (aborted Plans don't have one).
+        await StorageBaseDeleteFile.deleteFile(
+            StoragePlan.calculatePlanEndHash(planHash)
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // Versioned objects can be rolled back easily because through their ReverseMaps we know if
     // they are referenced from somewhere else. THE OBJECTS MAY POINT TO EACH OTHER! The objects
@@ -246,23 +256,29 @@ module.exports.rollback = async function (
     writersResults.versionedObjs.forEach((vResult: VersionedCreationResultObj) => {
         versionedObjectsRollbackJobsMap.set(
             vResult.object.hash,
-            rollbackVersionedObject(vResult, versionedObjectsRollbackJobsMap)
+            rollbackObject(vResult, versionedObjectsRollbackJobsMap)
         );
     });
 
-    await Promise.all(
-        Array.from(versionedObjectsRollbackJobsMap.values())
-    );
+    try {
+        await Promise.all(
+            Array.from(versionedObjectsRollbackJobsMap.values())
+        );
 
-    // We cannot easily rollback objects for which we have no "reference count", i.e. the
-    // number of (remaining) objects - versioned or unversioned ONE objects - containing the
-    // hash of this object as a pointer. We leave this to a "garbage collection" activity that
-    // scans the entire storage to determine unused objects.
+        // We cannot easily rollback objects for which we have no "reference count", i.e. the
+        // number of (remaining) objects - versioned or unversioned ONE objects - containing the
+        // hash of this object as a pointer. We leave this to a "garbage collection" activity that
+        // scans the entire storage to determine unused objects.
 
-    // Recursion
-    await Promise.all(
-        writersResults.subPlans.map(rollbackFinishedPlan)
-    );
+        // Recursion
+        await Promise.all(
+            writersResults.subPlans.map((hash: SHA256Hash) => rollbackFinishedPlan(hash))
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // Leftovers: unversioned objects, CLOBs, BLOBs. Removing them requires a full scan of the
     // storage to see if they are being linked to from somewhere else.
@@ -308,7 +324,7 @@ const rollback = module.exports.rollback;
  * {@link VersionMapObj|VersionMap} entries caused by this Plan.
  *
  * Results of Plans including a full record of every file they created or modified (in the case
- * of ReverseMap and SystemMap system files) are stored in the {@link PlanEndObj|PlanEnd} object
+ * of ReverseMap and VersionMap system files) are stored in the {@link PlanEndObj|PlanEnd} object
  * for the given Plan.
  *
  * @param {SHA256Hash} planHash The hash of the Plan that is to be rolled back, i.e. deleted
@@ -316,22 +332,32 @@ const rollback = module.exports.rollback;
  * If it does not the promise is rejected with the error.
  */
 module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Promise&lt;void> {
-    const planEndObj: PlanEndObj = await StorageUnversionedObjects.getObjectAsObjectWithType(
-        StoragePlan.calculatePlanEndHash(planHash), 'PlanEnd'
-    );
+    let planEndObj: PlanEndObj;
 
-    // This call can now use exactly the same API as the one for aborted Plans from the function
-    // that runs Plans in storage-plan.
-    return rollback(
-        planHash,
-        {
-            versionedObjs: planEndObj.objectVersioned,
-            unversionedObjs: planEndObj.objectUnversioned || [],
-            clobs: planEndObj.clob || [],
-            blobs: planEndObj.blob || [],
-            subPlans: (planEndObj.child || []).map((child: UnversionedReferenceObj) => child.hash)
-        }
-    );
+    try {
+        planEndObj = await StorageUnversionedObjects.getObjectAsObjectWithType(
+            StoragePlan.calculatePlanEndHash(planHash), 'PlanEnd'
+        );
+
+        // This call can now use exactly the same API as the one for aborted Plans from the function
+        // that runs Plans in storage-plan.
+
+        // The silly-looking "await" enables the try/catch for this promise
+        return await rollback(
+            planHash,
+            {
+                versionedObjs: planEndObj.objectVersioned,
+                unversionedObjs: planEndObj.objectUnversioned || [],
+                clobs: planEndObj.clob || [],
+                blobs: planEndObj.blob || [],
+                subPlans: (planEndObj.child || []).map((child: UnversionedReferenceObj) => child.hash)
+            }
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 const rollbackFinishedPlan = module.exports.rollbackFinishedPlan;
@@ -345,13 +371,13 @@ const rollbackFinishedPlan = module.exports.rollbackFinishedPlan;
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-chum-sync-websocket.html">chum-sync-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-websocket-LoginError.html">LoginError</a></li><li><a href="module-chum-client-websocket-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
 </footer>
 
 <script> prettyPrint(); </script>

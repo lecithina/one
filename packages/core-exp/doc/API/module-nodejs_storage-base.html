@@ -66,7 +66,7 @@
 does not exist yet (but this is not recursive so the parent directory has to already exist).</p>
 <p><b>Note:</b>
 The <code>directory</code> parameter is declared as &quot;optional&quot; even though it is not because this
-node.js specific implementation of this method is only one implementation and others don't
+platform-specific implementation of this method is only one implementation and others don't
 require a parameter. An application using ONE with Flow types might get errors depending on
 which platform specific version is in <code>lib/system/</code> so we need to keep the APIs of the
 different platform files synchronized. That means no static typing, but there is a runtime
@@ -108,7 +108,7 @@ check anyway.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line123">line 123</a>
+        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line131">line 131</a>
     </li></ul></dd>
     
 
@@ -136,7 +136,7 @@ check anyway.</p>
     
 
     
-    <h4 class="name" id=".appendUTF8TextFile"><span class="type-signature">(static) </span>appendUTF8TextFile<span class="signature">(contents, filename)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#VersionedObjectCreationStatus">VersionedObjectCreationStatus</a>>}</span></h4>
+    <h4 class="name" id=".appendUTF8SystemMapFile"><span class="type-signature">(static) </span>appendUTF8SystemMapFile<span class="signature">(contents, filename, type)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>>}</span></h4>
     
 
     
@@ -144,9 +144,9 @@ check anyway.</p>
 
 
 <div class="description">
-    <p>Promisified version of node.js method <code>fs.appendFile()</code>, which synchronously appends data to a
-file, creating the file if it does not yet exist. This function is only used to append entries
-to system maps.</p>
+    <p><b>This function is reserved for system internal version-map and reverse-map files.</b> All other
+files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
+hash of their contents.</p>
 </div>
 
 
@@ -189,9 +189,6 @@ to system maps.</p>
             
                 
 <span class="param-type">string</span>
-|
-
-<span class="param-type">Buffer</span>
 
 
             
@@ -224,7 +221,33 @@ to system maps.</p>
 
             
 
-            <td class="description last"><p>Plain file name without directory</p></td>
+            <td class="description last"><p>Plain filename without directory</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'ReverseMap'</span>
+|
+
+<span class="param-type">'VersionMap'</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
         </tr>
 
     
@@ -265,7 +288,7 @@ to system maps.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line239">line 239</a>
+        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line297">line 297</a>
     </li></ul></dd>
     
 
@@ -312,7 +335,7 @@ method</p>
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;<a href="global.html#VersionedObjectCreationStatus">VersionedObjectCreationStatus</a>></span>
+<span class="param-type">Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>></span>
 
 
     </dd>
@@ -330,7 +353,7 @@ method</p>
     
 
     
-    <h4 class="name" id=".exists"><span class="type-signature">(static) </span>exists<span class="signature">(filename)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
+    <h4 class="name" id=".exists"><span class="type-signature">(static) </span>exists<span class="signature">(filename, type<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
     
 
     
@@ -358,7 +381,11 @@ method</p>
         <th>Type</th>
 
         
+        <th>Attributes</th>
+        
 
+        
+        <th>Default</th>
         
 
         <th class="last">Description</th>
@@ -383,10 +410,61 @@ method</p>
             </td>
 
             
+                <td class="attributes">
+                
 
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
             
 
             <td class="description last"><p>With full path</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">StorageDirTypes</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    'objects'
+                
+                </td>
+            
+
+            <td class="description last"></td>
         </tr>
 
     
@@ -427,7 +505,7 @@ method</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line307">line 307</a>
+        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line373">line 373</a>
     </li></ul></dd>
     
 
@@ -676,7 +754,7 @@ position as well as the number of bytes can be adjusted.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line277">line 277</a>
+        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line333">line 333</a>
     </li></ul></dd>
     
 
@@ -732,7 +810,7 @@ position as well as the number of bytes can be adjusted.</p>
     
 
     
-    <h4 class="name" id=".listAllHashes"><span class="type-signature">(static) </span>listAllHashes<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;string>>}</span></h4>
+    <h4 class="name" id=".listAllIdHashes"><span class="type-signature">(static) </span>listAllIdHashes<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;string>>}</span></h4>
     
 
     
@@ -780,7 +858,7 @@ position as well as the number of bytes can be adjusted.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line331">line 331</a>
+        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line414">line 414</a>
     </li></ul></dd>
     
 
@@ -832,7 +910,207 @@ position as well as the number of bytes can be adjusted.</p>
     
 
     
-    <h4 class="name" id=".readUTF8TextFile"><span class="type-signature">(static) </span>readUTF8TextFile<span class="signature">(filename, caller)</span><span class="type-signature"> &rarr; {Promise.&lt;(string|Buffer)>}</span></h4>
+    <h4 class="name" id=".listAllObjectHashes"><span class="type-signature">(static) </span>listAllObjectHashes<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;string>>}</span></h4>
+    
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line397">line 397</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;Array.&lt;string>></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".listAllReverseMapNames"><span class="type-signature">(static) </span>listAllReverseMapNames<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;string>>}</span></h4>
+    
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line431">line 431</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;Array.&lt;string>></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".readUTF8TextFile"><span class="type-signature">(static) </span>readUTF8TextFile<span class="signature">(filename, type<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;string>}</span></h4>
     
 
     
@@ -864,7 +1142,11 @@ position as well as the number of bytes can be adjusted.</p>
         <th>Type</th>
 
         
+        <th>Attributes</th>
+        
 
+        
+        <th>Default</th>
         
 
         <th class="last">Description</th>
@@ -889,7 +1171,19 @@ position as well as the number of bytes can be adjusted.</p>
             </td>
 
             
+                <td class="attributes">
+                
 
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
             
 
             <td class="description last"></td>
@@ -899,23 +1193,39 @@ position as well as the number of bytes can be adjusted.</p>
 
         <tr>
             
-                <td class="name"><code>caller</code></td>
+                <td class="name"><code>type</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">string</span>
+<span class="param-type">StorageDirTypes</span>
 
 
             
             </td>
 
             
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
 
+                
+
+                
+                </td>
             
 
-            <td class="description last"><p>Debug string</p></td>
+            
+                <td class="default">
+                
+                    'objects'
+                
+                </td>
+            
+
+            <td class="description last"></td>
         </tr>
 
     
@@ -956,7 +1266,7 @@ position as well as the number of bytes can be adjusted.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line157">line 157</a>
+        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line178">line 178</a>
     </li></ul></dd>
     
 
@@ -983,8 +1293,8 @@ position as well as the number of bytes can be adjusted.</p>
 
         
 <div class="param-desc">
-    <p>Resolves with a string if an encoding is given, or a
-Buffer object if not. The promise is rejected if the file does not exist.</p>
+    <p>Resolves with a string. The promise is rejected if the file does
+not exist.</p>
 </div>
 
 
@@ -995,7 +1305,7 @@ Buffer object if not. The promise is rejected if the file does not exist.</p>
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;(string|Buffer)></span>
+<span class="param-type">Promise.&lt;string></span>
 
 
     </dd>
@@ -1013,7 +1323,7 @@ Buffer object if not. The promise is rejected if the file does not exist.</p>
     
 
     
-    <h4 class="name" id=".writeUTF8TextFile"><span class="type-signature">(static) </span>writeUTF8TextFile<span class="signature">(contents, filename, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#UnversionedObjectCreationStatus">UnversionedObjectCreationStatus</a>>}</span></h4>
+    <h4 class="name" id=".writeUTF8SystemMapFile"><span class="type-signature">(static) </span>writeUTF8SystemMapFile<span class="signature">(contents, filename, type)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>>}</span></h4>
     
 
     
@@ -1021,12 +1331,222 @@ Buffer object if not. The promise is rejected if the file does not exist.</p>
 
 
 <div class="description">
-    <p>Promisified version of node.js method fs.writeFile()
-<b>NOTE: Unless &quot;force&quot; is true existing files will not be overwritten!</b> That is because this
-function is made for our special context, where all files are stored under their SHA-256 hash
-as name, so overwriting a file would make no sense. The &quot;force:true&quot; flag is for maps, which
-are stored under the fixed SHA-256 hash of their empty version regardless of what key/value
-entries they eventually may contain.</p>
+    <p><b>Note that existing files will be overwritten!</b> That is because this function is made
+for our special context, where all files are stored under their SHA-256 hash as name, so
+overwriting a file would make no sense.</p>
+<p><b>This function MUST be called from a &quot;serialized&quot; parent function that limits access to
+the given filename to one function (promise) at a time!</b></p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>contents</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>filename</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Plain filename relative to STORAGE_DIR</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>type</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">'VersionMap'</span>
+|
+
+<span class="param-type">'ReverseMap'</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line257">line 257</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>A promise resolving with the enum-type
+creation status string (new).</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".writeUTF8TextFile"><span class="type-signature">(static) </span>writeUTF8TextFile<span class="signature">(contents, filename, type<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p><b>Note that existing files will NOT be overwritten!</b> That is because this function is
+made for our special context, where all files are stored under their SHA-256 hash as name, so
+overwriting a file would make no sense.</p>
+<p><b>This function MUST be called from a &quot;serialized&quot; parent function that limits access to
+the given filename to one function (promise) at a time!</b></p>
 </div>
 
 
@@ -1073,9 +1593,6 @@ entries they eventually may contain.</p>
             
                 
 <span class="param-type">string</span>
-|
-
-<span class="param-type">Buffer</span>
 
 
             
@@ -1132,20 +1649,20 @@ entries they eventually may contain.</p>
                 </td>
             
 
-            <td class="description last"><p>Plain file name without directory</p></td>
+            <td class="description last"><p>Plain filename relative to STORAGE_DIR</p></td>
         </tr>
 
     
 
         <tr>
             
-                <td class="name"><code>options</code></td>
+                <td class="name"><code>type</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">Object</span>
+<span class="param-type">StorageDirTypes</span>
 
 
             
@@ -1166,13 +1683,12 @@ entries they eventually may contain.</p>
             
                 <td class="default">
                 
-                    {force:false}
+                    'objects'
                 
                 </td>
             
 
-            <td class="description last"><p>When 'force' is true there will be no error
-if the file already exists. Instead, the existing file is silently overwritten.</p></td>
+            <td class="description last"></td>
         </tr>
 
     
@@ -1213,7 +1729,7 @@ if the file already exists. Instead, the existing file is silently overwritten.<
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line197">line 197</a>
+        <a href="nodejs_storage-base.js.html">nodejs/storage-base.js</a>, <a href="nodejs_storage-base.js.html#line217">line 217</a>
     </li></ul></dd>
     
 
@@ -1241,9 +1757,7 @@ if the file already exists. Instead, the existing file is silently overwritten.<
         
 <div class="param-desc">
     <p>A promise resolving with the enum-type
-creation status string (new, exists). If &quot;force&quot; was true the status always is &quot;new&quot; because
-in that case an existing file does not cause an EEXIST error and we are unable to find out if
-a file already exists.</p>
+creation status string (new, exists).</p>
 </div>
 
 
@@ -1254,7 +1768,7 @@ a file already exists.</p>
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;<a href="global.html#UnversionedObjectCreationStatus">UnversionedObjectCreationStatus</a>></span>
+<span class="param-type">Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>></span>
 
 
     </dd>
@@ -1282,13 +1796,13 @@ a file already exists.</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-chum-sync-websocket.html">chum-sync-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-websocket-LoginError.html">LoginError</a></li><li><a href="module-chum-client-websocket-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
 </footer>
 
 <script> prettyPrint(); </script>

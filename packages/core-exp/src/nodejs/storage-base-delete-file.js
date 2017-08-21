@@ -37,7 +37,7 @@ const SB = require('./storage-base');
  * This method removes a file from storage. If the file does not exist nothing happens, no error
  * is thrown.
  * @param {string} filename The name of the file to be deleted
- * @param {('objects'|'tmp'|'ReverseMap'|'VersionMap'} [type='objects']
+ * @param {('objects'|'tmp'|'ReverseMap'|'VersionMap')} [type='objects')]
  * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`.
  */
 module.exports.deleteFile = function (

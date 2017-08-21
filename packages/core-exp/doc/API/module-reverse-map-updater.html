@@ -40,14 +40,12 @@
         
             <div class="description"><p><b>This module provides functions to other ONE core modules. It should not be used by
 applications.</b></p>
-<p>ReverseMaps are key/value maps of SHA 256 hashes. Entries are separated by ';' and key and
-value are separated by ','.</p>
+<p>Reverse maps are CSV files: Key/value maps of SHA 256 hashes. Entries are separated by newlines
+'\n' (Unix style, not \r\n Windows style) and key and value are separated by ','.</p>
 <p>ReverseMaps are unordered and have no duplicates (they would be redundant).</p>
 <p>This is an example for how a ReverseMap looks like (64 character long hashes abridged
 and in reality without any newlines or spaces):</p>
-<pre class="prettyprint source"><code>&lt;span itemscope itemtype=&quot;http:* gecko.io/ReverseMap&quot;>
-6599d500f100207....43090bf544ec3b,Email|
-d66c19e188b919a....e568952ae091af,661e8515225d427....401320556e19c4;
+<pre class="prettyprint source"><code>d66c19e188b919a....e568952ae091af,661e8515225d427....401320556e19c4
 f1c9d7ac0738a8d....76c3dcb3d114dc,c1b2a79e188b919....582768952ae09f</code></pre><p>The first entry of ID-hash,type-string (above &quot;Email&quot;) is used when creating the hash of the
 ReverseMap. The ID hash is the versioned object the map is for (since it is the ID hash: for
 all versions of the meta-object), the type string is a ONE object type and says that the map
@@ -178,196 +176,7 @@ objects of the &quot;type&quot;.</p></div>
     
 
     
-    <h4 class="name" id=".calculateReverseMapHash"><span class="type-signature">(static) </span>calculateReverseMapHash<span class="signature">(owningObjHash, toType)</span><span class="type-signature"> &rarr; {string}</span></h4>
-    
-
-    
-
-
-
-<div class="description">
-    <p>This function calculates the hash used as filename for <a href="global.html#ReverseMapObj">ReverseMap</a> objects.
-It maps FROM the type of <code>idHash</code> TO the type of <code>toType</code>, where objects of type <code>toType</code>
-contain references to versions of object <code>idHash</code>.</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>owningObjHash</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>For namespacing: Including the hash of the object that owns
-this map object 1) ensures uniqueness of the calculated filename with regards to the owning
-object, and 2) makes it easy to get the hash the map is stored under simply by knowing the
-hash of the owning object, without having to store any references to it anywhere.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>toType</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>The type of objects from which this map &quot;collects&quot;
-references. Whenever an object of this type is stored that has a
-<a href="global.html#VersionedReferenceObj">Reference</a> object referencing an object belonging to the given ID
-hash (versioned object) or hash (unversioned object) an entry is made in this map.
-There is a different map for each type.</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="reverse-map-updater.js.html">reverse-map-updater.js</a>, <a href="reverse-map-updater.js.html#line123">line 123</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-<div class="param-desc">
-    <p>Microdata string for the map object</p>
-</div>
-
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type">string</span>
-
-
-    </dd>
-</dl>
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".createMapOrAppendEntry"><span class="type-signature">(static) </span>createMapOrAppendEntry<span class="signature">(owningObjHash, toType, fromHash, toHash)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#VersionedObjectCreationStatus">VersionedObjectCreationStatus</a>>}</span></h4>
+    <h4 class="name" id=".createMapOrAppendEntry"><span class="type-signature">(static) </span>createMapOrAppendEntry<span class="signature">(mapName, fromHash, toHash)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>>}</span></h4>
     
 
     
@@ -411,13 +220,13 @@ There is a different map for each type.</p></td>
 
         <tr>
             
-                <td class="name"><code>owningObjHash</code></td>
+                <td class="name"><code>mapName</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+<span class="param-type">string</span>
 
 
             
@@ -427,32 +236,7 @@ There is a different map for each type.</p></td>
 
             
 
-            <td class="description last"><p>The concrete unversioned object hash or the ID hash of a
-versioned object to which this map belongs</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>toType</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>The ONE object type to which the values of the map
-(hashes) point to</p></td>
+            <td class="description last"><p>The filename of the (system) map to append to</p></td>
         </tr>
 
     
@@ -539,7 +323,7 @@ versioned object to which this map belongs</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="reverse-map-updater.js.html">reverse-map-updater.js</a>, <a href="reverse-map-updater.js.html#line190">line 190</a>
+        <a href="reverse-map-updater.js.html">reverse-map-updater.js</a>, <a href="reverse-map-updater.js.html#line161">line 161</a>
     </li></ul></dd>
     
 
@@ -567,7 +351,7 @@ versioned object to which this map belongs</p></td>
         
 <div class="param-desc">
     <p>The returned status is
-CREATION_STATUS.APPENDED when there was a write and CREATION_STATUS.EXISTS when there was no
+CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
 write (all key/value pairs to be added were already present in the map).</p>
 </div>
 
@@ -579,7 +363,7 @@ write (all key/value pairs to be added were already present in the map).</p>
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;<a href="global.html#VersionedObjectCreationStatus">VersionedObjectCreationStatus</a>></span>
+<span class="param-type">Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>></span>
 
 
     </dd>
@@ -597,7 +381,7 @@ write (all key/value pairs to be added were already present in the map).</p>
     
 
     
-    <h4 class="name" id=".onReverseMapUpdate"><span class="type-signature">(static) </span>onReverseMapUpdate<span class="signature">(mapHash, fn)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
+    <h4 class="name" id=".onReverseMapUpdate"><span class="type-signature">(static) </span>onReverseMapUpdate<span class="signature">(mapName, fn)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
     
 
     
@@ -643,13 +427,13 @@ identified by its SHA-256 is updated (i.e. appended to).</p>
 
         <tr>
             
-                <td class="name"><code>mapHash</code></td>
+                <td class="name"><code>mapName</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+<span class="param-type">string</span>
 
 
             
@@ -724,7 +508,7 @@ performs the update</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="reverse-map-updater.js.html">reverse-map-updater.js</a>, <a href="reverse-map-updater.js.html#line90">line 90</a>
+        <a href="reverse-map-updater.js.html">reverse-map-updater.js</a>, <a href="reverse-map-updater.js.html#line84">line 84</a>
     </li></ul></dd>
     
 
@@ -776,7 +560,7 @@ performs the update</p></td>
     
 
     
-    <h4 class="name" id=".removeEntryTo"><span class="type-signature">(static) </span>removeEntryTo<span class="signature">(mapHash, toHash)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
+    <h4 class="name" id=".removeEntry"><span class="type-signature">(static) </span>removeEntry<span class="signature">(mapName, toHash)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
     
 
     
@@ -825,13 +609,13 @@ the object that is about to be removed.</p>
 
         <tr>
             
-                <td class="name"><code>mapHash</code></td>
+                <td class="name"><code>mapName</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+<span class="param-type">string</span>
 
 
             
@@ -841,7 +625,7 @@ the object that is about to be removed.</p>
 
             
 
-            <td class="description last"></td>
+            <td class="description last"><p>The filename of the (system) map to append to</p></td>
         </tr>
 
     
@@ -905,7 +689,7 @@ the object that is about to be removed.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="reverse-map-updater.js.html">reverse-map-updater.js</a>, <a href="reverse-map-updater.js.html#line261">line 261</a>
+        <a href="reverse-map-updater.js.html">reverse-map-updater.js</a>, <a href="reverse-map-updater.js.html#line248">line 248</a>
     </li></ul></dd>
     
 
@@ -972,13 +756,13 @@ removed and with <code>false</code> if it could not be found and therefore not b
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-chum-sync-websocket.html">chum-sync-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-websocket-LoginError.html">LoginError</a></li><li><a href="module-chum-client-websocket-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
 </footer>
 
 <script> prettyPrint(); </script>

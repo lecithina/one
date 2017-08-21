@@ -41,6 +41,8 @@ import type {LoadModuleResult} from './module-loader';
 import type {
     BlobCreationResultObj,
     ClobCreationResultObj,
+    OneObjectTypes,
+    OneVersionedObjectTypes,
     PlanEndObj,
     PlanObj,
     SHA256Hash,
@@ -52,7 +54,8 @@ import type {
     PlanOptions,
     UnversionedObjectCreationResult,
     VersionedObjectCreationResult,
-    VersionedObjectCreationStatus,
+    ObjectCreationStatus,
+    VersionMapUpdatePolicy,
     WriteStorageApiObj
 } from './storage';
 import type {WritersResults} from './storage-plan-rollback';
@@ -88,8 +91,9 @@ type WritersPromises = {|
 |};
 
 const MessageBus = require('./message-bus.js').create('storage-plan');
+const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
-const StorageRawFiles = require('./system/storage-raw-files.js');
+const StorageStreams = require('./system/storage-streams.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StoragePlanRollback = require('./storage-plan-rollback.js');
@@ -151,6 +155,99 @@ module.exports.calculatePlanEndHash = function (planHash: SHA256Hash): SHA256Has
 const calculatePlanEndHash = module.exports.calculatePlanEndHash;
 
 /**
+ * From the previous results of a Plan stored in the PlanEnd object this function recreates the
+ * original {@link UnversionedObjectCreationResult} object originally returned by the Plan
+ * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
+ * object creation results.
+ * @private
+ * @param {UnversionedCreationResultObj} previousResult The previous result with a reference to
+ * the object instead of the object itself
+ * @returns {Promise.&lt;UnversionedObjectCreationResult>}
+ */
+const createPreviousUnversionedObjectCreationResult = async (
+    previousResult: UnversionedCreationResultObj
+): Promise&lt;UnversionedObjectCreationResult&lt;*>> => {
+    let obj: OneObjectTypes;
+
+    try {
+        obj = await StorageUnversionedObjects.getObjectAsObject(previousResult.object.hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return {
+        obj,
+        objHash: previousResult.object.hash,
+        // DIFFERENT: The object (obviously) already exists this time around
+        status: StorageBaseCommon.CREATION_STATUS.EXISTS,
+        // DIFFERENT: No reverse map updates - those happened when the object was created. That
+        // means that this time no reverse maps needed to be updated.
+        reverseMapUpdates: []
+    };
+};
+
+/**
+ * From the previous results of a Plan stored in the PlanEnd object this function recreates the
+ * original {@link VersionedObjectCreationResult} object originally returned by the Plan
+ * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
+ * object creation results.
+ * This function does that for versioned objects. Since versioned objects have a version map and
+ * since running a previous Plan should probably have consequences for "versions in time",
+ * usually to make the respective object the most current version, here we also update the
+ * {@link VersionMapObj|VersionMap}.
+ * @private
+ * @param {VersionedCreationResultObj} previousResult The previous result with a reference to
+ * the object instead of the object itself
+ * @param {PlanEndObj} planEndObj
+ * @param {VersionMapUpdatePolicy} versionMapPolicy
+ * @returns {Promise.&lt;VersionedObjectCreationResult>}
+ */
+const createPreviousVersionedObjectCreationResult = async (
+    previousResult: VersionedCreationResultObj,
+    planEndObj: PlanEndObj,
+    versionMapPolicy: VersionMapUpdatePolicy
+): Promise&lt;VersionedObjectCreationResult&lt;*>> => {
+    let versionMapUpdateResult: ObjectCreationStatus;
+    let obj: OneVersionedObjectTypes;
+
+    try {
+        // Returning previous Plan results should still update the version map - depending on
+        // the given version map policy (default is to always update it).
+        versionMapUpdateResult = await VersionMapUpdater.createMapOrAppendEntry(
+            previousResult.object.id,
+            planEndObj.plan,
+            previousResult.object.hash,
+            (
+                versionMapPolicy[previousResult.objType] ||
+                versionMapPolicy['*'] ||
+                VERSION_UPDATES.ALWAYS
+            )
+        );
+
+        obj = await StorageVersionedObjects.getVersionedObjectByHash(previousResult.object.hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return {
+        obj,
+        objHash: previousResult.object.hash,
+        idHash: previousResult.object.id,
+        // DIFFERENT: The object (obviously) already exists this time around
+        status: StorageBaseCommon.CREATION_STATUS.EXISTS,
+        // DIFFERENT: No reverse map updates - those happened when the object was created. That
+        // means that this time no reverse maps needed to be updated.
+        reverseMapUpdates: [],
+        // DIFFERENT: Return latest version map update result, not the previous one
+        versionMapUpdate: versionMapUpdateResult
+    };
+};
+
+/**
  * WE ALREADY HAVE THIS PLAN'S RESULT(S):
  * This function is used by createObjectsWithPlan() when it is found the same Plan has already been
  * executed at some point and we already have its results. It retrieves objects from storage
@@ -159,10 +256,7 @@ const calculatePlanEndHash = module.exports.calculatePlanEndHash;
  * operations occur in the middle of that function (it contains several asynchronous steps).
  * @private
  * @param {PlanOptions} planOptions
- * @param {PlanEndObj} planEndObj Array of Reference objects with the results of the
- * Plan's previous execution.
- * already existing object also is the latest version for the ID-object. If not a new entry is
- * appended to the version map, making it the latest version.
+ * @param {PlanEndObj} planEndObj
  * @returns {Promise.&lt;PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectCreationResult objects plus the PlanEnd object.
  */
@@ -173,74 +267,61 @@ const getExistingPlanResult = async function (
     }: PlanOptions,
     planEndObj: PlanEndObj
 ): Promise&lt;PlanResult> {
-    // Yes I _could_ extract ever smaller functions, and at first glance this function becomes
-    // more readable. HOWEVER, would it really be easier to _comprehend_ and not just to read?
-    // Pointing somewhere else and shoving what is actually happening under the rug only helps
-    // to a point. I assume anyone reading this function came here to understand what "get
-    // existing results" actually does.
+    let results: Array&lt;UnversionedObjectCreationResult&lt;*> | VersionedObjectCreationResult&lt;*>>;
 
-    const results: Array&lt;UnversionedObjectCreationResult&lt;*> | VersionedObjectCreationResult&lt;*>> = await Promise.all(
-        planEndObj.returns
-        .map(async (hash: SHA256Hash): Promise&lt;UnversionedObjectCreationResult&lt;*> | VersionedObjectCreationResult&lt;*>> => {
-            // MULTIPLE RETURN POINTS
-            // The hashes in "returns" can be of versioned or of unversioned objects. Since we kept
-            // separate records for those types we may have to look in two places. If the
-            // returned object is versioned the version map may need to be updated (for
-            // objects "versioned in time" running a Plan, existing or not, may have to put the
-            // object into the last - i.e. "current" - position).
+    const versionedResults: Array&lt;VersionedCreationResultObj> = planEndObj.objectVersioned;
+    const unversionedResults: Array&lt;UnversionedCreationResultObj> = planEndObj.objectUnversioned;
 
-            const versionedObjCreationResult: ?VersionedCreationResultObj = planEndObj.objectVersioned.find(
-                (r: VersionedCreationResultObj) => r.object.hash === hash
-            );
+    try {
+        results = await Promise.all(
+            planEndObj.returns.map(
+                (hash: SHA256Hash) => {
+                    // MULTIPLE RETURN POINTS
+                    // The hashes in "returns" can be of versioned or of unversioned objects. Since
+                    // we kept separate records for those types we may have to look in two places.
 
-            if (versionedObjCreationResult) {
-                // Returning previous Plan results should still update the version map - depending
-                // on the given policy (default is to always update it).
-                const versionMapUpdateResult: VersionedObjectCreationStatus =
-                    await VersionMapUpdater.createMapOrAppendEntry(
-                        versionedObjCreationResult.object.id,
-                        planEndObj.plan,
-                        hash,
-                        (
-                            versionMapPolicy[versionedObjCreationResult.objType] ||
-                            versionMapPolicy['*'] ||
-                            VERSION_UPDATES.ALWAYS
-                        )
+                    // POSSIBILITY #1 - versioned object
+
+                    const versionedResult: ?VersionedCreationResultObj = versionedResults.find(
+                        (r: VersionedCreationResultObj) => r.object.hash === hash
                     );
 
-                return {
-                    obj: await StorageVersionedObjects.getVersionedObjectByHash(hash),
-                    objHash: hash,
-                    idHash: versionedObjCreationResult.object.id,
-                    status: versionedObjCreationResult.status,
-                    reverseMapUpdates: versionedObjCreationResult.reverseMapUpdates,
-                    // DIFFERENT: Return latest version map update result, not the previous one
-                    versionMapUpdate: versionMapUpdateResult
-                };
-            }
+                    if (versionedResult) {
+                        // The additional two parameters are used to update the version map
+                        return createPreviousVersionedObjectCreationResult(
+                            versionedResult, planEndObj, versionMapPolicy
+                        );
+                    }
 
-            const unversionedObjCreationResult: ?UnversionedCreationResultObj = planEndObj.objectUnversioned.find(
-                (r: UnversionedCreationResultObj) => r.object.hash === hash
-            );
+                    // POSSIBILITY #2 - unversioned object
 
-            if (unversionedObjCreationResult) {
-                return {
-                    obj: await StorageUnversionedObjects.getObjectAsObject(hash),
-                    objHash: hash,
-                    status: unversionedObjCreationResult.status,
-                    reverseMapUpdates: unversionedObjCreationResult.reverseMapUpdates
-                };
-            }
+                    const unversionedResult: ?UnversionedCreationResultObj = unversionedResults.find(
+                        (r: UnversionedCreationResultObj) => r.object.hash === hash
+                    );
 
-            throw new Error(
-                `While recreating Plan result ${planEndObj.plan}: ` +
-                `hash ${hash} not found in ONE object results of the PlanEnd object`
-            );
-        })
-    );
+                    if (unversionedResult) {
+                        return createPreviousUnversionedObjectCreationResult(
+                            unversionedResult);
+                    }
+
+                    // POSSIBILITY #3
+
+                    throw new Error(
+                        `While recreating Plan result ${planEndObj.plan}: ` +
+                        `hash ${hash} not found in ONE object results of the PlanEnd object`
+                    );
+                }
+            )
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     return {
         planEnd: planEndObj,
+        // The silly-looking "await" enables the try/catch for this promise
         results
     };
 };
@@ -263,39 +344,61 @@ const createPlanStorageApiObj = function (
     planHash: SHA256Hash
 ): WriteStorageApiObj {
     return {
-        storeUTF8Clob: function (
-            str: string,
-            hash?: SHA256Hash
+        storeUTF8Clob: async function (
+            str: string
         ): Promise&lt;FileCreationResult> {
-            const writer: Promise&lt;FileCreationResult> = StorageRawFiles.storeUTF8Clob(str, hash);
+            const writerPromise: Promise&lt;FileCreationResult> = StorageBaseCommon.storeUTF8Clob(str);
 
-            writers.clobs.push(writer);
+            writers.clobs.push(writerPromise);
 
-            return writer;
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await writerPromise;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         },
-        storeStream: function (stream: ReadStream): Promise&lt;FileCreationResult> {
-            const writer: Promise&lt;FileCreationResult> = StorageRawFiles.storeStream(stream);
+        storeReadStreamToFile: async function (stream: ReadStream): Promise&lt;FileCreationResult> {
+            const writerPromise: Promise&lt;FileCreationResult> = StorageStreams.storeReadStreamToFile(
+                stream
+            );
 
-            writers.blobs.push(writer);
+            writers.blobs.push(writerPromise);
 
-            return writer;
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await writerPromise;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         },
-        storeUnversionedObject: function &lt;T: OneObjectTypes> (
+        storeUnversionedObject: async function &lt;T: OneObjectTypes> (
             obj: T
         ): Promise&lt;UnversionedObjectCreationResult&lt;T>> {
             // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
-            // outside-facing API method does NOT allow the specification of a file name! This
+            // outside-facing API method does NOT allow the specification of a filename! This
             // is a feature reserved for writing certain internal ONE objects like system maps
             // or PlanEnd objects that are stored under a fixed hash different from the one of
             // their actual content.
-            const writer: Promise&lt;UnversionedObjectCreationResult&lt;T>> =
+            const writerPromise: Promise&lt;UnversionedObjectCreationResult&lt;T>> =
                 StorageUnversionedObjects.storeUnversionedObject(obj);
 
-            writers.unversionedObjs.push(writer);
+            writers.unversionedObjs.push(writerPromise);
 
-            return writer;
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await writerPromise;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         },
-        storeVersionedObject: function &lt;T: OneVersionedObjectTypes> (
+        storeVersionedObject: async function &lt;T: OneVersionedObjectTypes> (
             obj: T
         ): Promise&lt;VersionedObjectCreationResult&lt;T>> {
             // Note on SERIALIZATION: There is exactly one storage module for the app for
@@ -306,7 +409,7 @@ const createPlanStorageApiObj = function (
             // same for the write and for read functions so that they don't interrupt one
             // another either. This is necessary because reading and writing versioned objects
             // is a process consisting of multiple asynchronous steps.
-            const writer: Promise&lt;VersionedObjectCreationResult&lt;T>> = PromiseHelpers.serializeWithType(
+            const writerPromise: Promise&lt;VersionedObjectCreationResult&lt;T>> = PromiseHelpers.serializeWithType(
                 'Storage.versioned-objects',
                 (): Promise&lt;VersionedObjectCreationResult&lt;T>> =>
                     StorageVersionedObjects.storeVersionedObject(
@@ -317,11 +420,18 @@ const createPlanStorageApiObj = function (
                     )
             );
 
-            writers.versionedObjs.push(writer);
+            writers.versionedObjs.push(writerPromise);
 
-            return writer;
+            try {
+                // The silly-looking "await" enables the try/catch for this promise
+                return await writerPromise;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         },
-        createSingleObjectThroughSubPlan: function (
+        createSingleObjectThroughSubPlan: async function (
             planOptions: PlanOptions,
             ...args: Array&lt;any>
         ): Promise&lt;any> {
@@ -329,17 +439,25 @@ const createPlanStorageApiObj = function (
 
             writers.subPlans.push(plan);
 
-            return plan.then((planResult: PlanResult): UnversionedObjectCreationResult&lt;any> | VersionedObjectCreationResult&lt;any> => {
-                if (planResult.results.length === 1) {
-                    return planResult.results[0];
-                } else {
-                    throw Error(
-                        `The Plan returned ${planResult.results.length} objects instead of 1`
-                    );
-                }
-            });
+            let planResult: PlanResult;
+
+            try {
+                planResult = await plan;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+
+            if (planResult.results.length === 1) {
+                return planResult.results[0];
+            } else {
+                throw Error(
+                    `The Plan returned ${planResult.results.length} objects instead of 1`
+                );
+            }
         },
-        createManyObjectsThroughSubPlan: function (
+        createManyObjectsThroughSubPlan: async function (
             planOptions: PlanOptions,
             ...args: Array&lt;any>
         ): Promise&lt;Array&lt;any>> {
@@ -347,9 +465,17 @@ const createPlanStorageApiObj = function (
 
             writers.subPlans.push(plan);
 
-            return plan.then(
-                (planResult: PlanResult): Array&lt;UnversionedObjectCreationResult&lt;any> | VersionedObjectCreationResult&lt;any>> => planResult.results
-            );
+            let planResult: PlanResult;
+
+            try {
+                planResult = await plan;
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+
+            return planResult.results;
         }
     };
 };
@@ -493,60 +619,63 @@ const compareTwoPlanEndResults = function (prevObj: PlanEndObj, newObj: PlanEndO
  * @returns {WritersResults}
  */
 const collectWriterResults = async function (writers: WritersPromises): Promise&lt;WritersResults> {
-    return {
-        versionedObjs: (await Promise.all(writers.versionedObjs)).map(
-            (o: VersionedObjectCreationResult&lt;*>): VersionedCreationResultObj =>
-                ({
-                    type: 'VersionedCreationResult',
-                    // We want a "Reference" ONE object in here so that reverse maps from the
-                    // referenced objects back to the referencing PlanEnd object (where these
-                    // values are used) is created. This makes it easy to answer the question
-                    // for any given versioned ONE object "Which Plan(s) created this object?"
+    try {
+        return {
+            versionedObjs: (await Promise.all(writers.versionedObjs)).map(
+                (o: VersionedObjectCreationResult&lt;*>): VersionedCreationResultObj =>
+                    ({
+                        type: 'VersionedCreationResult',
+                        // We want a "Reference" ONE object in here so that reverse maps from the
+                        // referenced objects back to the referencing PlanEnd object (where these
+                        // values are used) is created. This makes it easy to answer the question
+                        // for any given versioned ONE object "Which Plan(s) created this object?"
+                        object: {
+                            type: 'Reference',
+                            hash: o.objHash,
+                            id: o.idHash
+                        },
+                        objType: o.obj.type,
+                        status: o.status
+                    })
+            ),
+            unversionedObjs: (await Promise.all(writers.unversionedObjs)).map(
+                (o: UnversionedObjectCreationResult&lt;*>): UnversionedCreationResultObj => ({
+                    type: 'UnversionedCreationResult',
                     object: {
                         type: 'Reference',
-                        hash: o.objHash,
-                        id: o.idHash
+                        hash: o.objHash
                     },
                     objType: o.obj.type,
-                    status: o.status,
-                    reverseMapUpdates: o.reverseMapUpdates,
-                    versionMapUpdate: o.versionMapUpdate
+                    status: o.status
                 })
-        ),
-        unversionedObjs: (await Promise.all(writers.unversionedObjs)).map(
-            (o: UnversionedObjectCreationResult&lt;*>): UnversionedCreationResultObj => ({
-                type: 'UnversionedCreationResult',
-                object: {
-                    type: 'Reference',
-                    hash: o.objHash
-                },
-                objType: o.obj.type,
-                status: o.status,
-                reverseMapUpdates: o.reverseMapUpdates
-            })
-        ),
-        clobs: (await Promise.all(writers.clobs)).map(
-            (o: FileCreationResult): ClobCreationResultObj => ({
-                type: 'ClobCreationResult',
-                objHash: o.objHash,
-                status: o.status
-            })
-        ),
-        blobs: (await Promise.all(writers.blobs)).map(
-            (o: FileCreationResult): BlobCreationResultObj => ({
-                type: 'BlobCreationResult',
-                objHash: o.objHash,
-                status: o.status
-            })
-        ),
-        // If their promise didn't reject those Plans are finished and they have a PlanEnd
-        // object with the collected results in storage. That's why all we need is the Plan
-        // hash, anything else can be obtained from the Plan and PlanEnd object of the
-        // respective sub-Plan. Plan-rollback can simply use recursion.
-        subPlans: (await Promise.all(writers.subPlans)).map(
-            (o: PlanResult): SHA256Hash => o.planEnd.plan
-        )
-    };
+            ),
+            clobs: (await Promise.all(writers.clobs)).map(
+                (o: FileCreationResult): ClobCreationResultObj => ({
+                    type: 'ClobCreationResult',
+                    objHash: o.objHash,
+                    status: o.status
+                })
+            ),
+            blobs: (await Promise.all(writers.blobs)).map(
+                (o: FileCreationResult): BlobCreationResultObj => ({
+                    type: 'BlobCreationResult',
+                    objHash: o.objHash,
+                    status: o.status
+                })
+            ),
+            // If their promise didn't reject those Plans are finished and they have a PlanEnd
+            // object with the collected results in storage. That's why all we need is the Plan
+            // hash, anything else can be obtained from the Plan and PlanEnd object of the
+            // respective sub-Plan. Plan-rollback can simply use recursion.
+            subPlans: (await Promise.all(writers.subPlans)).map(
+                (o: PlanResult): SHA256Hash => o.planEnd.plan
+            )
+        };
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**
@@ -603,23 +732,22 @@ const createPlanResult = async function (
     // createObjectsWithPlan().
     const moduleExports: Object = ModuleLoader.requireModule(planOptions.module);
 
+    if (typeof moduleExports.createObjects !== 'function') {
+        throw new Error(`Module ${planOptions.module} has no createObjects() function`);
+    }
+
     // THE MAIN WORK-FUNCTION - This is where the actual work of creating one or more ONE
-    // objects occurs. NOTE: The createObjects function may return a promise or a value, both
-    // are okay since "await" does not require the function to return a promise.
+    // objects occurs. NOTE: The createObjects function may return a promise or a value.
     // The function may create more objects (including versioned ones) than it returns! Example:
     // When creating Email objects you may also want to create missing Person objects, but only
     // the Email objects matter to the function that called the Email-objects creating Plan and
     // it would have to filter the results in an extra step.
     // Note: Duplicates are allowed, we only check that all returns are versioned ONE objects.
-    let returnedObjResults: Array&lt;UnversionedObjectCreationResult&lt;*> | VersionedObjectCreationResult&lt;*>>;
-
-    if (typeof moduleExports.createObjects !== 'function') {
-        throw new Error(`Module ${planOptions.module} has no createObjects() function`);
-    }
-
     const objectCreatingPromise: Promise&lt;*> = moduleExports.createObjects(
         writeStorageApi, ...args
     );
+
+    let returnedObjResults: Array&lt;UnversionedObjectCreationResult&lt;*> | VersionedObjectCreationResult&lt;*>>;
 
     // This returns the promise if there is no timeout
     // NOTE: A timeout does not cancel the object creating function! It merely returns the
@@ -653,6 +781,8 @@ const createPlanResult = async function (
             await collectWriterResults(writers)
         );
 
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
         throw err;
     }
 
@@ -679,7 +809,15 @@ const createPlanResult = async function (
         );
     }
 
-    const writerResults: WritersResults = await collectWriterResults(writers);
+    let writerResults: WritersResults;
+
+    try {
+        writerResults = await collectWriterResults(writers);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     const planEndObj: PlanEndObj = {
         type: 'PlanEnd',
@@ -690,7 +828,7 @@ const createPlanResult = async function (
         // unsorted, the ONE to-microdata converter will sort the resulting subset of microdata
         // &lt;span> tags for the given property, which may differ from the order here in the
         // arrays (which we cannot rely on).
-        child: writerResults.subPlans.map(child => ({
+        child: writerResults.subPlans.map((child: SHA256Hash) => ({
             type: 'Reference',
             hash: child
         })),
@@ -721,32 +859,36 @@ const createPlanResult = async function (
         compareTwoPlanEndResults(previousPlanEndObj, planEndObj);
     }
 
+    // PlanEnd objects are stored under a fixed hash depending only on the Plan hash
     const planEndHash: SHA256Hash = calculatePlanEndHash(planHash);
 
-    // Create the PlanEnd object to mark the end of the Plan (transaction). We already have the
-    // object and we don't need the details of the result of storing it apart from if it
-    // succeeded or not, which we get for free because failure an error is thrown. Store the
-    // file under a fixed hash that only depends on the Plan hash but not the contents.
-    await StorageRawFiles.storeUTF8Clob(
-        ObjectToMicrodata.convert(planEndObj),
-        planEndHash
-    );
+    // Keep this synchronous call out of the try/catch for the asynchronous function calls
+    const planEndObjMicrodata: string = ObjectToMicrodata.convert(planEndObj);
 
-    // Since the PlanEnd object contains Reference objects we need to call the handler that
-    // writes or updates the ReverseMaps for the target objects to point to the PlanEnd object,
-    // something the regular object storing functions for both versioned and unversioned objects
-    // does too but not the low-level storage function that we used above.
-    // NOTE: The storeUnversionedObject function does not have the option to store an object
-    // under a fixed hash but always stores the object under the hash of its contents. We don't
-    // want such an option in a function exposed as official API, this is a feature reserved for
-    // internal objects.
-    await StorageReferencesHandler.referenceObjectsHandler(
-        planEndObj,
-        {
-            objHash: planEndHash,
-            status: StorageBaseCommon.CREATION_STATUS.NEW
-        }
-    );
+    try {
+        // Create the PlanEnd object to mark the end of the Plan (transaction). We already have the
+        // object and we don't need the details of the result of storing it apart from if it
+        // succeeded or not, which we get for free because in case of failure an error is thrown.
+        // The PlanEnd object is stored under a fixed hash that only depends on the Plan hash but
+        // not the contents.
+        await StorageBase.writeUTF8TextFile(planEndObjMicrodata, planEndHash);
+
+        // Since the PlanEnd object contains Reference objects we need to call the handler that
+        // writes or updates the reverse maps for the target objects to point to the PlanEnd object,
+        // something the regular object storing functions for both versioned and unversioned objects
+        // does too but not the low-level storage function that we used above.
+        await StorageReferencesHandler.referenceObjectsHandler(
+            planEndObj,
+            {
+                objHash: planEndHash,
+                status: StorageBaseCommon.CREATION_STATUS.NEW
+            }
+        );
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     return {
         planEnd: planEndObj,
@@ -780,57 +922,75 @@ const createObjectsWithPlan = async function (
     // written into the PlanEnd object.
     const planStartTime: number = Date.now();
 
-    // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
-    // it does not hurt. The result of this first phase is the Plan object and it's hash.
-    const moduleLoader: LoadModuleResult = await ModuleLoader.load(planOptions.module);
+    let moduleLoader: LoadModuleResult;
 
-    // If the Plan object already exists the "status" property of the creation result will be
-    // StorageUnversionedObjects.CREATION_STATUS.EXISTS, meaning the exact same Plan already ran.
-    const storePlan: UnversionedObjectCreationResult&lt;PlanObj> =
-        await StorageUnversionedObjects.storeUnversionedObject({
-            type: 'Plan',
-            // The native JSON.stringify()" results for unordered types like Object depends
-            // on insertion order, so the same object can result in different strings. It
-            // doesn't even convert Map and Set objects at all, they would just end up as '{}'.
-            // Therefore we need a different method, which a) is deterministic (creates the
-            // exact same JSON for similar objects that only differ in property insertion
-            // order), and b) also handles Map and Set objects.
-            parameters: sArgs,
-            // Modules loaded from ONE storage will have both name and hash, system modules and
-            // core ONE library modules will only have a name and no code hash.
-            moduleName: moduleLoader.name,
-            // The hash points to a Module object that points to the source code. There is a
-            // separate entry for the main module so that we know what the entry point was.
-            // THIS IS ONLY SET if the Plan-module is a versioned ONE module. Core ONE library
-            // modules like "lib/identity.js" don't have a hash because they are not in ONE storage.
-            moduleHash: moduleLoader.hash &amp;&amp; moduleLoader.idHash ?
-                {
-                    type: 'Reference',
-                    hash: moduleLoader.hash,
-                    id: moduleLoader.idHash
-                } :
-                undefined,
-            // The dependencies need to be saved for two reasons: A) To include &lt;i>all&lt;/i>
-            // code in the Plan(-hash), not just the main module, and B) to be able to
-            // replay the Plan using the exact same code, since code modules could have been
-            // updated. When this is turned into microdata "dependency" entries are
-            // automatically sorted after having been turned into microdata sub-strings, since
-            // this property is not declared with "sequenceMatters". This ensures that a
-            // random change in sequence still leads to the same crypto-hash of the Plan
-            // object. So there is no need to sort here.
-            // A) Versioned code modules in ONE storage: these are hashes pointing to "Module"
-            // objects which point to code identified by a hash.
-            moduleDependency: moduleLoader.moduleDependencies.map(
-                (o: {hash: SHA256Hash, idHash: SHA256Hash}) => ({
-                    type: 'Reference',
-                    hash: o.hash,
-                    id: o.idHash
-                })
-            ),
-            // B) All other dependencies for which we only have a name, which may be a 3rd party
-            // npm package but also a ONE core library module.
-            namedDependency: moduleLoader.namedDependencies
-        });
+    try {
+        // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
+        // it does not hurt. The result of this first phase is the Plan object and it's hash.
+        moduleLoader = await ModuleLoader.load(planOptions.module);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    const planObj: PlanObj = {
+        type: 'Plan',
+        // The native JSON.stringify()" results for unordered types like Object depends
+        // on insertion order, so the same object can result in different strings. It
+        // doesn't even convert Map and Set objects at all, they would just end up as '{}'.
+        // Therefore we need a different method, which a) is deterministic (creates the
+        // exact same JSON for similar objects that only differ in property insertion
+        // order), and b) also handles Map and Set objects.
+        parameters: sArgs,
+        // Modules loaded from ONE storage will have both name and hash, system modules and
+        // core ONE library modules will only have a name and no code hash.
+        moduleName: moduleLoader.name,
+        // The hash points to a Module object that points to the source code. There is a
+        // separate entry for the main module so that we know what the entry point was.
+        // THIS IS ONLY SET if the Plan-module is a versioned ONE module. Core ONE library
+        // modules like "lib/identity.js" don't have a hash because they are not in ONE storage.
+        moduleHash: moduleLoader.hash !== undefined &amp;&amp; moduleLoader.idHash !== undefined ?
+            {
+                type: 'Reference',
+                hash: moduleLoader.hash,
+                id: moduleLoader.idHash
+            } :
+            undefined,
+        // The dependencies need to be saved for two reasons: A) To include &lt;i>all&lt;/i>
+        // code in the Plan(-hash), not just the main module, and B) to be able to
+        // replay the Plan using the exact same code, since code modules could have been
+        // updated. When this is turned into microdata "dependency" entries are
+        // automatically sorted after having been turned into microdata sub-strings, since
+        // this property is not declared with "sequenceMatters". This ensures that a
+        // random change in sequence still leads to the same crypto-hash of the Plan
+        // object. So there is no need to sort here.
+        // A) Versioned code modules in ONE storage: these are hashes pointing to "Module"
+        // objects which point to code identified by a hash.
+        moduleDependency: moduleLoader.moduleDependencies.map(
+            (o: {hash: SHA256Hash, idHash: SHA256Hash}) => ({
+                type: 'Reference',
+                hash: o.hash,
+                id: o.idHash
+            })
+        ),
+        // B) All other dependencies for which we only have a name, which may be a 3rd party
+        // npm package but also a ONE core library module.
+        namedDependency: moduleLoader.namedDependencies
+    };
+
+    let storePlan: UnversionedObjectCreationResult&lt;PlanObj>;
+
+    try {
+        // If the Plan object already exists the "status" property of the creation result will be
+        // StorageUnversionedObjects.CREATION_STATUS.EXISTS, meaning the exact same Plan already
+        // ran.
+        storePlan = await StorageUnversionedObjects.storeUnversionedObject(planObj);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (storePlan.status === StorageBaseCommon.CREATION_STATUS.EXISTS) {
         // At this point the exact same Plan either
@@ -840,14 +1000,13 @@ const createObjectsWithPlan = async function (
 
         const planEndHash: SHA256Hash = calculatePlanEndHash(storePlan.objHash);
 
-        let planEndObj;
+        let planEndObj: PlanEndObj;
 
         try {
             // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
             // ran and is finished.
             planEndObj = await StorageUnversionedObjects.getObjectAsObjectWithType(
-                planEndHash,
-                'PlanEnd'
+                planEndHash, 'PlanEnd'
             );
         } catch (err) {
             if (err.name === 'FileNotFoundError') {
@@ -858,41 +1017,60 @@ const createObjectsWithPlan = async function (
                     `Found aborted Plan ${storePlan.objHash} (no corresponding PlanEnd object)`
                 );
             } else {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
                 throw err;
             }
         }
 
-        // Implicit if-condition: We found a PlanEnd object, because if not an Error would be
-        // thrown; "force:true" is useless if a Plan has no previous PlanEnd object.
-        if (planOptions.force) {
-            // We already have previous results but force=true tells us to re-run the Plan.
-            // Including the PlanEnd object as last parameter tells the function to compare
-            // the new PlanEnd object with the previous one before saving it. It will throw
-            // an error if there is any difference.
-            MessageBus.send(
-                'debug',
-                'Force-Run Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
-            );
-            return createPlanResult(
-                planOptions, storePlan.objHash, planStartTime, args, planEndObj
-            );
-        } else {
-            MessageBus.send(
-                'debug',
-                'Get existing Plan from [' + planOptions.module + '] ' + sArgs.substr(0, 420)
-            );
-            return getExistingPlanResult(planOptions, planEndObj);
+        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        MessageBus.send(
+            'debug',
+            planOptions.force === true ?
+                'Force-Run Plan [' :
+                'Get existing Plan from [' +
+                planOptions.module + '] ' + sArgs.substr(0, 420)
+        );
+
+        // We found a PlanEnd object, because if not an Error would be thrown; "force:true" is
+        // useless if a Plan has no previous PlanEnd object.
+
+        try {
+            // The silly-looking "await" statements enable the try/catch for these promises
+            return planOptions.force === true ?
+
+                // We already have previous results but force=true tells us to re-run the Plan.
+                // Including the PlanEnd object as last parameter tells the function to compare
+                // the new PlanEnd object with the previous one before saving it. It will throw
+                // an error if there is any difference.
+                await createPlanResult(
+                    planOptions, storePlan.objHash, planStartTime, args, planEndObj
+                ) :
+
+                await getExistingPlanResult(planOptions, planEndObj);
+        } catch (err) {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
         }
     } else {
         MessageBus.send(
             'debug',
             'Run Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
         );
+
         // status is StorageUnversionedObjects.CREATION_STATUS.NEW - This particular Plan does not
         // exist yet and needs to be run.
-        return createPlanResult(
-            planOptions, storePlan.objHash, planStartTime, args
-        );
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            return await createPlanResult(
+                planOptions, storePlan.objHash, planStartTime, args
+            );
+        } catch (err) {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
+        }
     }
 };
 
@@ -902,7 +1080,7 @@ const createObjectsWithPlan = async function (
  * @param {*} args Arguments for the createObjects() function of the module.
  * @returns {Promise.&lt;PlanResult>} Resolves with the results of the Plan and the PlanEnd object
  */
-const callPlan = function (
+const callPlan = async function (
     planOptions: PlanOptions,
     args: Array&lt;any>
 ): Promise&lt;PlanResult> {
@@ -963,13 +1141,17 @@ const callPlan = function (
     // There is no need to synchronize this with the caller so there is no need to put it into the
     // promise chain sent to the caller.
     planPromise
-    .catch(() => {
-    })  // Ignore and convert to a success
-    .then(() => {
-        runningPlans.delete(stringPlanId);
-    });
+    .catch(() => null)  // Ignore and convert to a success
+    .then(() => runningPlans.delete(stringPlanId));
 
-    return planPromise;
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await planPromise;
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**
@@ -1021,11 +1203,19 @@ module.exports.createManyObjects = async function (
     planOptions: PlanOptions,
     ...args: Array&lt;any>
     // Flow return type contains "any" to prevent checking of the exact type of
-    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
+    // "VersionedObjectCreationResult". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise&lt;Array&lt;any>> {
-    const planResult: PlanResult = await callPlan(planOptions, args);
+    let planResult: PlanResult;
+
+    try {
+        planResult = await callPlan(planOptions, args);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // Throw away the PlanEnd object which is there for internal uses.
     return planResult.results;
@@ -1034,7 +1224,7 @@ module.exports.createManyObjects = async function (
 /**
  * This function is a frontend for
  * {@link module:storage-plan.createManyObjects|createManyObjects}
- * which checks that there really is exactly one {@link VersionedObjectResult} object and returns
+ * which checks that there really is exactly one {@link VersionedObjectCreationResult} and returns
  * that object. For a full description
  * @see {@link module:storage-plan.createManyObjects|createManyObjects}
  * @param {PlanOptions} planOptions
@@ -1061,11 +1251,19 @@ module.exports.createSingleObject = async function (
     planOptions: PlanOptions,
     ...args: Array&lt;any>
     // Flow return type contains "any" to prevent checking of the exact type of
-    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
+    // "VersionedObjectCreationResult". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise&lt;any> {
-    const planResult: PlanResult = await callPlan(planOptions, args);
+    let planResult: PlanResult;
+
+    try {
+        planResult = await callPlan(planOptions, args);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (planResult.results.length === 1) {
         // Throw away the PlanEnd object which is there for internal uses.
@@ -1086,13 +1284,13 @@ module.exports.createSingleObject = async function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-chum-sync-websocket.html">chum-sync-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-websocket-LoginError.html">LoginError</a></li><li><a href="module-chum-client-websocket-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
 </footer>
 
 <script> prettyPrint(); </script>

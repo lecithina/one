@@ -89,7 +89,19 @@
  * @version 0.0.1
  */
 
-import type {UnversionedObjectCreationStatus} from '../storage';
+import type {ObjectCreationStatus} from '../storage';
+import type {StorageDirTypes} from '../storage-base-common';
+
+/*
+ * NOTE ABOUT ERRORS
+ *
+ * Low-level functions for file-access don't throw standard Javascript errors, they throw SYSTEM
+ * errors: see https://nodejs.org/api/errors.html#errors_system_errors for details.
+ *
+ * General errors are just passed through as-is with the current function added to the stacktrace.
+ * Some errors, at this point FileNotFoundError, are "normalized" - created new and they will be
+ * platform-independent.
+ */
 
 const SBC = require('../storage-base-common.js');
 
@@ -102,8 +114,11 @@ module.exports.db = {
 };
 
 let dbGlobal: IDBDatabase;
-
 let dbNameGlobal: string;
+
+// TODO: Storage updates for separate spaces for objects, version maps, reverse maps
+
+// objects tmp ReverseMap VersionMap
 
 /**
  * @param {string} [name='OneDB')]
@@ -118,17 +133,11 @@ module.exports.init = function (name: string = 'OneDB'): Promise&lt;void> {
 
         const request: IDBOpenDBRequest = window.indexedDB.open(dbNameGlobal, 1);
 
-        request.onerror = (): void => {
-            reject(request.error);
-        };
+        request.onerror = (): void => reject(request.error);
 
-        request.onblocked = (): void => {
-            reject(
-                new Error(
-                    `Upgrade of database "${dbNameGlobal}" is blocked by open connections`
-                )
-            );
-        };
+        request.onblocked = (): void => reject(
+            new Error(`Upgrade of database "${dbNameGlobal}" blocked by open connections`)
+        );
 
         // Create the ObjectStore. If the event handler exits successfully, the success-handler
         // of the "open database" request will then be triggered.
@@ -155,9 +164,7 @@ module.exports.init = function (name: string = 'OneDB'): Promise&lt;void> {
 
             module.exports.db.database = request.result;
 
-            dbGlobal.onerror = function (event) {
-                reject(new Error(`Error in database "${dbNameGlobal}"`));
-            };
+            dbGlobal.onerror = () => reject(new Error(`Error in database "${dbNameGlobal}"`));
 
             resolve();
         };
@@ -166,43 +173,38 @@ module.exports.init = function (name: string = 'OneDB'): Promise&lt;void> {
 
 /**
  * @param {string} filename
- * @param {string} caller Debug string
- * @returns {Promise.&lt;(string|Buffer)>} Resolves with a string if an encoding is given, or a
- * Buffer object if not. The promise is rejected if the file does not exist.
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise.&lt;string>} Resolves with a string. The promise is rejected if the file does
+ * not exist.
  */
-module.exports.readUTF8TextFile = function (filename: string, caller: string): Promise&lt;string> {
+module.exports.readUTF8TextFile = function (
+    filename: string,
+    type?: StorageDirTypes = 'objects'
+): Promise&lt;string> {
     return new Promise((resolve, reject): void => {
         if (filename === undefined) {
             // NOTE: throw synchronous errors (also prevents any further execution of the
             // function), reject() is used for ASYNCHRONOUS errors.
-            throw new TypeError('No file name given (caller: ' + caller + ')');
+            throw new TypeError('No filename given');
         }
 
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
 
-        transaction.onerror = (): void => {
-            reject(transaction.error);
-        };
+        transaction.onerror = (): void => reject(transaction.error);
 
         const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
-
         const request: IDBRequest = objectStore.get(filename);
 
-        request.onerror = (): void => {
-            reject(request.error);
-        };
+        request.onerror = (): void => reject(request.error);
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
         //   "This method produces the same result if a record with the given key doesn't exist
         //    as when a record exists, but has undefined as value."
+        // We should not have any "undefined" values for any key in the database.
         request.onsuccess = (): void => {
             if (request.result === undefined) {
-                reject(
-                    new SBC.FileNotFoundError(
-                        'File not found: ' + filename + ' (caller: ' + caller + ')', filename
-                    )
-                );
+                reject(new SBC.FileNotFoundError(filename, type));
             } else {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
@@ -215,34 +217,34 @@ module.exports.readUTF8TextFile = function (filename: string, caller: string): P
 const readUTF8TextFile = module.exports.readUTF8TextFile;
 
 /**
- * &lt;b>NOTE: Unless "force" is true existing files will not be overwritten!&lt;/b> That is because this
- * function is made for our special context, where all files are stored under their SHA-256 hash
- * as name, so overwriting a file would make no sense. The "force:true" flag is for maps, which
- * are stored under the fixed SHA-256 hash of their empty version regardless of what key/value
- * entries they eventually may contain.
- * @param {(string|Buffer)} contents
- * @param {string} filename Plain file name without directory
- * @param {{force:boolean}} [options={force:false}] When 'force' is true there will be no error
- * if the file already exists. Instead, the existing file is silently overwritten.
- * @returns {Promise.&lt;UnversionedObjectCreationStatus>} A promise resolving with the enum-type
- * creation status string (new, exists). If "force" was true the status always is "new" because an
- * existing file does not cause an EEXIST error.
+ * &lt;b>Note that existing files will not be overwritten!&lt;/b> That is because this function is
+ * made for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
+ *
+ * &lt;b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!&lt;/b>
+ *
+ * @param {string} contents
+ * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise.&lt;ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new, exists).
  */
 module.exports.writeUTF8TextFile = function (
-    contents: string | Buffer,
+    contents: string,
     filename: string,
-    options: {force: boolean} = {force: false}
-): Promise&lt;UnversionedObjectCreationStatus> {
+    type?: StorageDirTypes = 'objects'
+): Promise&lt;ObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
+        if (contents === undefined) {
+            throw new TypeError('No contents given');
+        }
+
         // Errors created inside the promise because this could legitimately happen in production.
         // NOTE: throw synchronous errors (also prevents any further execution of the function),
         // reject() is used for ASYNCHRONOUS errors.
         if (filename === undefined) {
-            throw new TypeError('No file name given');
-        }
-
-        if (contents === undefined) {
-            throw new TypeError('No contents given');
+            throw new TypeError('No filename given');
         }
 
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal, 'readwrite');
@@ -250,26 +252,18 @@ module.exports.writeUTF8TextFile = function (
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => {
-            resolve(SBC.CREATION_STATUS.NEW);
-        };
+        transaction.oncomplete = (): void => resolve(SBC.CREATION_STATUS.NEW);
 
-        transaction.onerror = (): void => {
-            reject(transaction.error);
-        };
+        transaction.onerror = (): void => reject(transaction.error);
 
         const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
 
-        // If force=false we use add() to get an error if the object already exists, so that we
-        // can send back the creation-status "exists".
-        const request: IDBRequest = options.force ?
-            // From (green box just ABOVE!) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
-            //   "If put() is used, any existing record with the key will be replaced. If add() is
-            //    used, and if a record with the key already exists the request will fail, with
-            //    request’s error set to a "ConstraintError" DOMException.
-            //    If successful, request’s result will be the record's key."
-            objectStore.put(contents, filename) :  // replace
-            objectStore.add(contents, filename);
+        // From (green box just ABOVE) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
+        //   "If put() is used, any existing record with the key will be replaced. If add() is
+        //    used, and if a record with the key already exists the request will fail, with
+        //    request’s error set to a "ConstraintError" DOMException.
+        //    If successful, request’s result will be the record's key."
+        const request: IDBRequest = objectStore.add(contents, filename);
 
         // We report success from "oncomplete" of the transaction, but we can report failure
         // from the request event.
@@ -290,10 +284,88 @@ module.exports.writeUTF8TextFile = function (
 };
 
 /**
- * This function is not available on this platform.
- * @type {undefined}
+ * &lt;b>Note that existing files will be overwritten!&lt;/b> That is because this function is made
+ * for our special context, where all files are stored under their SHA-256 hash as name, so
+ * overwriting a file would make no sense.
+ *
+ * &lt;b>This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!&lt;/b>
+ *
+ * @param {string} contents
+ * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {('VersionMap' | 'ReverseMap')} type
+ * @returns {Promise.&lt;ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string (new).
  */
-module.exports.appendUTF8TextFile = undefined;
+module.exports.writeUTF8SystemMapFile = function (
+    contents: string,
+    filename: string,
+    type: 'VersionMap' | 'ReverseMap'
+): Promise&lt;ObjectCreationStatus> {
+    return Promise.reject(new Error('dummy'));
+};
+
+/**
+ * &lt;b>This function is reserved for system internal version-map and reverse-map files.&lt;/b> All other
+ * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
+ * hash of their contents.
+ * @param {string} contents The string to append
+ * @param {string} filename Plain filename
+ * @param {('ReverseMap'|'VersionMap')} type
+ * @returns {Promise.&lt;ObjectCreationStatus>} A promise resolving with the enum-type
+ * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
+ * method
+ */
+module.exports.appendUTF8SystemMapFile = function (
+    contents: string,
+    filename: string,
+    type: 'ReverseMap' | 'VersionMap'
+): Promise&lt;ObjectCreationStatus> {
+    return new Promise((resolve, reject): void => {
+        if (contents === undefined) {
+            throw new TypeError('No contents given');
+        }
+
+        if (filename === undefined) {
+            throw new TypeError('No filename given');
+        }
+
+        if (type !== 'ReverseMap' &amp;&amp; type !== 'VersionMap') {
+            throw new TypeError(
+                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
+            );
+        }
+
+        // Transaction for a read followed by a write operation
+        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal, 'readwrite');
+
+        transaction.onerror = (): void => reject(transaction.error);
+
+        // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
+        // may not be on the disk yet. At this point the browser told the OS to write the data
+        // but there is no guarantee it actually happened.
+        transaction.oncomplete = (): void => resolve(SBC.CREATION_STATUS.NEW);
+
+        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const readRequest: IDBRequest = objectStore.get(filename);
+
+        readRequest.onerror = (): void => reject(readRequest.error);
+
+        // If "filename" does not exist:
+        // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
+        //   "This method produces the same result if a record with the given key doesn't exist
+        //    as when a record exists, but has undefined as value."
+        readRequest.onsuccess = (): void => {
+            if (readRequest.result === undefined) {
+                reject(new SBC.FileNotFoundError(filename, type));
+            } else {
+                const writeRequest = objectStore.put(readRequest.result + contents, filename);
+                writeRequest.onerror = (event: Event): void => reject(writeRequest.error);
+                // writeRequest.onsuccess is unused because success is reported from the transaction
+            }
+        };
+    });
+};
 
 /**
  * This function supports the higher-level storage function that determines a stored files type.
@@ -309,42 +381,49 @@ module.exports.getNCharacters = async function (
     position?: number = 0,
     length?: number = 100
 ): Promise&lt;string> {
-    const value: string = await readUTF8TextFile(filename, module.id + ':getNCharacters');
+    if (filename === undefined) {
+        throw new TypeError('No filename given');
+    }
+
+    let value: string;
+
+    try {
+        value = await readUTF8TextFile(filename);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     return value.substr(position, length);
 };
 
 /**
  * @param {string} filename
+ * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.&lt;boolean>}
  */
-module.exports.exists = function (filename: string): Promise&lt;boolean> {
+module.exports.exists = function (
+    filename: string,
+    type?: StorageDirTypes = 'objects'
+): Promise&lt;boolean> {
     return new Promise((resolve, reject): void => {
         if (filename === undefined) {
-            // NOTE: throw synchronous errors (also prevents any further execution of the
-            // function), reject() is used for ASYNCHRONOUS errors.
-            throw new TypeError('No file name given');
+            throw new TypeError('No filename given');
         }
 
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
 
-        transaction.onerror = (): void => {
-            reject(transaction.error);
-        };
+        transaction.onerror = (): void => reject(transaction.error);
 
         const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
-
         const request: IDBRequest = objectStore.count(filename);
 
-        request.onerror = (): void => {
-            reject(request.error);
-        };
+        request.onerror = (): void => reject(request.error);
 
-        request.onsuccess = (): void => {
-            // For a read task we can resolve from the request's success handler, no need to
-            // wait for the transaction's "oncomplete" handler.
-            resolve(request.result !== 0);
-        };
+        // For a read task we can resolve from the request's success handler, no need to wait
+        // for the transaction's "oncomplete" handler.
+        request.onsuccess = (): void => resolve(request.result !== 0);
     });
 };
 
@@ -352,27 +431,62 @@ module.exports.exists = function (filename: string): Promise&lt;boolean> {
  * @returns {Promise.&lt;string[]>} Returns an array of all SHA-256 hashes representing objects in
  * storage.
  */
-module.exports.listAllHashes = function (): Promise&lt;string[]> {
+module.exports.listAllObjectHashes = function (): Promise&lt;string[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
 
-        transaction.onerror = (): void => {
-            reject(transaction.error);
-        };
+        transaction.onerror = (): void => reject(transaction.error);
 
         const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
-
         const request: IDBRequest = objectStore.getAllKeys();
 
-        request.onerror = (): void => {
-            reject(request.error);
-        };
+        request.onerror = (): void => reject(request.error);
 
-        request.onsuccess = (): void => {
-            // For a read task we can resolve from the request's success handler, no need to
-            // wait for the transaction's "oncomplete" handler.
-            resolve(request.result);
-        };
+        // For a read task we can resolve from the request's success handler, no need to wait
+        // for the transaction's "oncomplete" handler.
+        request.onsuccess = (): void => resolve(request.result);
+    });
+};
+
+/**
+ * @returns {Promise.&lt;string[]>} Returns an array of all SHA-256 hashes representing objects in
+ * storage.
+ */
+module.exports.listAllIdHashes = function (): Promise&lt;string[]> {
+    return new Promise((resolve, reject): void => {
+        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+
+        transaction.onerror = (): void => reject(transaction.error);
+
+        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const request: IDBRequest = objectStore.getAllKeys();
+
+        request.onerror = (): void => reject(request.error);
+
+        // For a read task we can resolve from the request's success handler, no need to wait
+        // for the transaction's "oncomplete" handler.
+        request.onsuccess = (): void => resolve(request.result);
+    });
+};
+
+/**
+ * @returns {Promise.&lt;string[]>} Returns an array of all SHA-256 hashes representing objects in
+ * storage.
+ */
+module.exports.listAllReverseMapNames = function (): Promise&lt;string[]> {
+    return new Promise((resolve, reject): void => {
+        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+
+        transaction.onerror = (): void => reject(transaction.error);
+
+        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const request: IDBRequest = objectStore.getAllKeys();
+
+        request.onerror = (): void => reject(request.error);
+
+        // For a read task we can resolve from the request's success handler, no need to wait
+        // for the transaction's "oncomplete" handler.
+        request.onsuccess = (): void => resolve(request.result);
     });
 };
 </code></pre>
@@ -385,13 +499,13 @@ module.exports.listAllHashes = function (): Promise&lt;string[]> {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-chum-sync-websocket.html">chum-sync-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-websocket-LoginError.html">LoginError</a></li><li><a href="module-chum-client-websocket-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
 </footer>
 
 <script> prettyPrint(); </script>

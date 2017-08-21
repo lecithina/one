@@ -78,19 +78,32 @@ const wait = module.exports.wait;
  * @param {string} [txt=''] Text to include in the Error message after a timeout
  * @returns {Promise} The given promise
  */
-module.exports.timeout = function &lt;T> (
+module.exports.timeout = async function &lt;T> (
     delay: number = 0,
     promise: Promise&lt;T>,
     txt?: string = ''
 ): Promise&lt;T> {
-    return delay === 0 ?
+    if (delay === 0) {
+        return promise;
+    } else {
+        const errorMsg: string = `Timeout: ${txt}`;
 
-        promise :
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            return await Promise.race([
+                promise,
+                wait(delay).then(() => Promise.reject(new Error(errorMsg)))
+            ]);
+        } catch (err) {
+            // If it's a timeout error the stack already has this location.
+            if (err.message !== errorMsg) {
+                // A method to get a full stack trace from async. function calls.
+                err.stack += (new Error()).stack;
+            }
 
-        Promise.race([
-            promise,
-            wait(delay).then(() => Promise.reject(new Error(`Timeout: ${txt}`)))
-        ]);
+            throw err;
+        }
+    }
 };
 
 /**
@@ -160,6 +173,8 @@ module.exports.timeout = function &lt;T> (
 const serialize = function &lt;T> (...functions: Array&lt;(...args: any) => Promise&lt;T>>): Promise&lt;T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
     // a promise the returned value will be turned into one below.
+    // No try/catch plus "await" here even though we expect this to be an async function: This
+    // function is only called by "serializeWithType" so the call hierarchy is clear anyway.
     let p = functions.shift()();
 
     // If the function did not produce a "thenable", convert its result to a promise. Checking for
@@ -188,7 +203,11 @@ const serialize = function &lt;T> (...functions: Array&lt;(...args: any) => Prom
     // If I add a type and write (err: Error) Flow thinks the Error object can be returned to
     // the caller simply because temporarily the variable "p" has such a value. But the code
     // ensures this never happens.
-    p = p.catch((err: Error) => err);
+    p = p.catch((err: Error) => {
+        // A method to get a full stack trace from async. function calls (add each step)
+        err.stack += (new Error()).stack;
+        return err;
+    });
 
     while (functions.length > 0) {
         p = p.then(functions.shift());
@@ -196,7 +215,11 @@ const serialize = function &lt;T> (...functions: Array&lt;(...args: any) => Prom
         // See the comment above the same statement just above the while-loop for the same
         // statements.
         lastPromise = p;
-        p = p.catch((err: Error) => err);
+        p = p.catch((err: Error) => {
+            // A method to get a full stack trace from async. function calls (add each step)
+            err.stack += (new Error()).stack;
+            return err;
+        });
     }
 
     return lastPromise;
@@ -228,7 +251,7 @@ const promiseTypes: Map&lt;string, Promise&lt;any>> = new Map();
  * @returns {Promise.&lt;*>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after the chain is completed.
  */
-module.exports.serializeWithType = function &lt;T> (
+module.exports.serializeWithType = async function &lt;T> (
     type: string,
     ...functions: Array&lt;(...args: any) => Promise&lt;T>>
 ): Promise&lt;T> {
@@ -250,7 +273,14 @@ module.exports.serializeWithType = function &lt;T> (
     // Remember the last promise in the chain
     promiseTypes.set(type, p);
 
-    return p;
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await p;
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**
@@ -266,12 +296,23 @@ module.exports.serializeWithType = function &lt;T> (
  * object.
  */
 module.exports.settleParallel = function &lt;T> (promises: Promise&lt;T>[]): Promise&lt;Array&lt;T | Error>> {
+    // Note that this promise never rejects (so, no try/catch and "await" to add to the async.
+    // stack trace is necessary or useful - for the whole thing)
     return Promise.all(
         // Resolving promises remain unchanged, rejecting promises are turned into ones resolving
         // with the rejection value - which should be an object that is an instance of "Error".
         promises.map(
-            p => p.catch((err: Error) => err)
-        )
+            async p => {
+                try {
+                    return await p;
+                } catch (err) {
+                    // A method to get a full stack trace from async. function calls. This will
+                    // show that the respective function creating the error was run through
+                    // "settleParallel".
+                    err.stack += (new Error()).stack;
+                    return err;
+                }
+            })
     );
 };
 
@@ -284,7 +325,7 @@ module.exports.settleParallel = function &lt;T> (promises: Promise&lt;T>[]): Pro
  * @param {number} [delayMultiplier = 2] The delay is multiplied by this number at each attempt
  * @returns {Promise.&lt;*>} Resolves with whatever the given function fn returns
  */
-module.exports.retry = function &lt;T> (
+module.exports.retry = async function &lt;T> (
     fn: (...args: any) => Promise&lt;T>,
     {
         delay = 600,
@@ -299,34 +340,37 @@ module.exports.retry = function &lt;T> (
         throw new TypeError(`Parameter must be a function but is ${typeof fn}`);
     }
 
-    return new Promise((resolve, reject): void => {
-        const retryFn = (delay: number, retries: number): void => {
-            fn()
-            .then(resolve)
-            .catch((err: Error): void => {
-                if (retries > 0) {
-                    MessageBus.send(
-                        'debug',
-                        `Retries left: ${retries}: ${
-                            err ?
-                                JSON.stringify(err, Reflect.ownKeys(err), 4) :
-                                String(err)
-                            }`
-                    );
-                    setTimeout(
-                        (): void => {
-                            retryFn(delay * delayMultiplier, retries - 1);
-                        },
-                        delay
-                    );
-                } else {
-                    reject(err);
-                }
-            });
-        };
+    const retryFn = async (delay: number, retries: number): Promise&lt;T> => {
+        try {
+            return await fn();
+        } catch (err) {
+            if (retries > 0) {
+                MessageBus.send(
+                    'debug',
+                    `Retries left: ${retries}: ${
+                        err ?
+                            JSON.stringify(err, Reflect.ownKeys(err), 4) :
+                            String(err)
+                        }`
+                );
 
-        retryFn(delay, retries);
-    });
+                await wait(delay * delayMultiplier);
+
+                return retryFn(delay * delayMultiplier, retries - 1);
+            } else {
+                // Async. stack trace info is added in the outer "retry" function
+                throw err;
+            }
+        }
+    };
+
+    try {
+        return await retryFn(delay, retries);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls (add each step)
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 </code></pre>
         </article>
@@ -338,13 +382,13 @@ module.exports.retry = function &lt;T> (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-chum-sync-websocket.html">chum-sync-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-websocket-LoginError.html">LoginError</a></li><li><a href="module-chum-client-websocket-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
 </footer>
 
 <script> prettyPrint(); </script>

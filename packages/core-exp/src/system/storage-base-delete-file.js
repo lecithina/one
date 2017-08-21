@@ -23,7 +23,7 @@
  * <b>Note:</b> There will be no error if the file to be deleted does not exist to begin with.
  *
  * @param {string} filename The filename to be deleted
- * @param {('objects'|'tmp'|'ReverseMap'|'VersionMap'} [type='objects']
+ * @param {('objects'|'tmp'|'ReverseMap'|'VersionMap')} [type='objects')]
  * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`.
  */
 module.exports.deleteFile = function (

@@ -105,6 +105,7 @@ import type {
     JsTypeStrings,
     KeyValueMapObj,
     KeyValueMapItemObj,
+    OneObjectTypeNames,
     RecipeRuleObj,
     SHA256Hash
 } from './object-recipes';
@@ -207,7 +208,7 @@ const findKeyPosition = function (microdata: string, key: string): number {
 /**
  * The function performs a string search of the microdata and does not convert the entire map to
  * a Javascript object. It only works wih 1:1 maps (each key has exactly one value).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @param {string} key The key to look for in the map - as &lt;b>string&lt;/b>, regardless of what the
  * map's "keyJsType" property says, because we search directly in the microdata.
  * @returns {Promise.&lt;*>} Returns the value stored for the given key, or undefined. The value is
@@ -217,9 +218,15 @@ module.exports.getValueByKeyString = async function (
     hash: SHA256Hash,
     key: string
 ): Promise&lt;*> {
-    const microdata: string = await StorageBase.readUTF8TextFile(
-        hash, module.id + ':getValueByKeyString'
-    );
+    let microdata: string;
+
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (microdata.indexOf('&lt;span itemprop="valuesAreArrays">true&lt;/span>') !== -1) {
         throw new TypeError(`Map ${hash} is a 1:N map, use getArrayByKeyString()`);
@@ -241,7 +248,7 @@ module.exports.getValueByKeyString = async function (
 /**
  * The function performs a string search of the microdata and does not convert the entire map to
  * a Javascript object. It only works wih 1:N maps (values are arrays).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @param {string} key The key to look for in the map - as &lt;b>string&lt;/b>, regardless of what the
  * map's "keyJsType" property says, because we search directly in the microdata
  * @returns {Promise.&lt;Array>} Returns the value stored for the given key, or undefined. The value
@@ -251,9 +258,15 @@ module.exports.getArrayByKeyString = async function (
     hash: SHA256Hash,
     key: string
 ): Promise&lt;Array&lt;*>> {
-    const microdata: string = await StorageBase.readUTF8TextFile(
-        hash, module.id + ':getArrayByKeyString'
-    );
+    let microdata: string;
+
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (microdata.indexOf('&lt;span itemprop="valuesAreArrays">false&lt;/span>') !== -1) {
         throw new TypeError(`Map ${hash} is a 1:1 map, use getValueByKeyString()`);
@@ -271,18 +284,26 @@ module.exports.getArrayByKeyString = async function (
         microdata, itemStart, ValueRule
     );
 
-    return values.map(v => MicrodataToObject.convertJsType(jsValueType, v));
+    return values.map((v: string) => MicrodataToObject.convertJsType(jsValueType, v));
 };
 
 /**
  * This function returns all keys and works on 1:1 or 1:N maps. The keys are converted to the
  * type specified in the map's `keyJsType` property. The function performs a string search of the
  * microdata and does not convert the entire map to a Javascript object.
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @returns {Promise.&lt;Array.&lt;*>>} Returns an array of keys
  */
 module.exports.allKeys = async function &lt;K> (hash: SHA256Hash): Promise&lt;Array&lt;K>> {
-    const microdata: string = await StorageBase.readUTF8TextFile(hash, module.id + ':allKeys');
+    let microdata: string;
+
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     const {value: jsKeyType}: {value: JsTypeStrings} = MicrodataToObject.parseValue(
         microdata,
@@ -311,12 +332,19 @@ module.exports.allKeys = async function &lt;K> (hash: SHA256Hash): Promise&lt;Ar
  * This function converts the KeyValueMap to a Javascript object and then returns all values. The
  * values are converted to the type specified in the map's `valueJsType` property. It only works
  * wih 1:1 maps (each key has exactly one value).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @returns {Promise.&lt;Array.&lt;*>>} Returns an array of values
  */
 module.exports.allValues = async function &lt;V> (hash: SHA256Hash): Promise&lt;Array&lt;V>> {
-    const obj: KeyValueMapObj&lt;string, string> =
-        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    let obj: KeyValueMapObj&lt;string, string>;
+
+    try {
+        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (obj.valuesAreArrays) {
         throw new TypeError(`Map ${hash} is a 1:N map, use allArrayValues()`);
@@ -332,12 +360,19 @@ module.exports.allValues = async function &lt;V> (hash: SHA256Hash): Promise&lt;
  * This function converts the KeyValueMap to a Javascript object and then returns all values. The
  * values are converted to the type specified in the map's `valueJsType` property. It only works
  * wih 1:N maps (values are arrays).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @returns {Promise.&lt;Array.&lt;Array&lt;*>>>} Returns an array of values, and each value is an array
  */
 module.exports.allArrayValues = async function &lt;V> (hash: SHA256Hash): Promise&lt;Array&lt;V>> {
-    const obj: KeyValueMapObj&lt;string, string> =
-        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    let obj: KeyValueMapObj&lt;string, string>;
+
+    try {
+        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (!obj.valuesAreArrays) {
         throw new TypeError(`Map ${hash} is a 1:1 map, use allValues()`);
@@ -357,12 +392,19 @@ module.exports.allArrayValues = async function &lt;V> (hash: SHA256Hash): Promis
  * values. The keys and the values are converted to the types specified in the map's `keyJsType`
  * and `valueJsType` property, respectively. It only works wih 1:1 maps (each key has exactly
  * one value).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @returns {Promise.&lt;Array.&lt;Array>>} Returns an array of [key,value] pairs
  */
 module.exports.allEntries = async function &lt;K, V> (hash: SHA256Hash): Promise&lt;Array&lt;[K, V]>> {
-    const obj: KeyValueMapObj&lt;string, any> =
-        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    let obj: KeyValueMapObj&lt;string, any>;
+
+    try {
+        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (obj.valuesAreArrays) {
         throw new TypeError(`Map ${hash} is a 1:N map, use allArrayValues()`);
@@ -380,12 +422,19 @@ module.exports.allEntries = async function &lt;K, V> (hash: SHA256Hash): Promise
  * This function converts the KeyValueMap to a Javascript object and then returns all keys and
  * values. The keys and the values are converted to the types specified in the map's `keyJsType`
  * and `valueJsType` property, respectively. It only works wih 1:N maps (values are arrays).
- * @param {SHA256Hash} hash The hash and file name of the map to be loaded
+ * @param {SHA256Hash} hash The hash and filename of the map to be loaded
  * @returns {Promise.&lt;Array.&lt;Array>>} Returns an array of [key,value] pairs
  */
 module.exports.allArrayEntries = async function &lt;K, V> (hash: SHA256Hash): Promise&lt;Array&lt;[K, V]>> {
-    const obj: KeyValueMapObj&lt;string, any> =
-        await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    let obj: KeyValueMapObj&lt;string, any>;
+
+    try {
+        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (!obj.valuesAreArrays) {
         throw new TypeError(`Map ${hash} is a 1:1 map, use allValues()`);
@@ -394,7 +443,7 @@ module.exports.allArrayEntries = async function &lt;K, V> (hash: SHA256Hash): Pr
     return (obj.item || []).map(
         (o: KeyValueMapItemObj&lt;string, any>): [*, any] => [
             MicrodataToObject.convertJsType(obj.keyJsType, o.key),
-            o.value.map(v => MicrodataToObject.convertJsType(obj.valueJsType, v))
+            o.value.map((v: string) => MicrodataToObject.convertJsType(obj.valueJsType, v))
         ]
     );
 };
@@ -408,13 +457,13 @@ module.exports.allArrayEntries = async function &lt;K, V> (hash: SHA256Hash): Pr
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-chum-sync-websocket.html">chum-sync-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-websocket-LoginError.html">LoginError</a></li><li><a href="module-chum-client-websocket-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
 </footer>
 
 <script> prettyPrint(); </script>

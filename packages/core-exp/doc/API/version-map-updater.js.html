@@ -49,7 +49,6 @@
  * and in reality without any newlines or spaces):
  *
  * ```
- * &lt;span itemscope itemtype="http:* gecko.io/VersionMap">
  * d66c19e188b919a....e568952ae091af,661e8515225d427....401320556e19c4;
  * f1c9d7ac0738a8d....76c3dcb3d114dc,c1b2a79e188b919....582768952ae09f
  * ```
@@ -68,10 +67,9 @@
  */
 
 import type {SHA256Hash} from './object-recipes';
-import type {VersionedObjectCreationStatus, VersionUpdatePolicyValues} from './storage';
+import type {ObjectCreationStatus, VersionUpdatePolicyValues} from './storage';
 
 const StorageBase = require('./system/storage-base.js');
-const StorageRawFiles = require('./system/storage-raw-files.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const PromiseHelpers = require('./promise-helpers.js');
 
@@ -86,18 +84,18 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 
 /**
  * @private
- * @param {SHA256Hash} mapHash
+ * @param {string} mapName The filename of the version map
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @param {VersionUpdatePolicyValues} versionMapUpdatePolicy
- * @returns {Promise.&lt;VersionedObjectCreationStatus>}
+ * @returns {Promise.&lt;ObjectCreationStatus>}
  */
-const appendEntry = async function (
-    mapHash: SHA256Hash,
+const serializedAppendEntry = async function (
+    mapName: string,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
     versionMapUpdatePolicy: VersionUpdatePolicyValues
-): Promise&lt;VersionedObjectCreationStatus> {
+): Promise&lt;ObjectCreationStatus> {
     // If we get here and VERSION_UPDATES.NONE is the policy we know that the object already
     // existed when it was attempted to be written, and therefore there is at least the entry of
     // its first creation in the map because when the object is new the policy is set to
@@ -108,27 +106,41 @@ const appendEntry = async function (
         return StorageBaseCommon.CREATION_STATUS.EXISTS;
     }
 
-    // IMPORTANT: The ';' marking the end of an entry is only added with another entry. This way
-    // there is no ';' at the very last position. This is important because when reading the
-    // data we use data.split(';'), and if we had a ';' at the very end we would get an empty
-    // string as the last array element after slitting. So now we always have one ';' less than
-    // entries!
-    const newEntry: string = ';' + planHash + ',' + objectHash;
+    // Every character counts including the final newline. When we query this file we use the
+    // fixed hash string lengths and the knowledge that the last character of the file if a newline.
+    const newEntry: string = planHash + ',' + objectHash + '\n';
 
     // The FAST path and early exit - no reading of the map file plus we append instead of
-    // writing the whole file
-    if (
-        StorageBase.appendUTF8TextFile !== undefined &amp;&amp;
-        // Our default fallback policy or a new object (or explicitly set PLan policy)
-        versionMapUpdatePolicy === VERSION_UPDATES.ALWAYS
-    ) {
-        await StorageBase.appendUTF8TextFile(newEntry, mapHash);
-        return StorageBaseCommon.CREATION_STATUS.APPENDED;
+    // writing the whole file. This also creates the file if it does not exist yet.
+    // ALWAYS: Our default policy when none is set, or a new object - or explicitly set PLan policy
+    if (versionMapUpdatePolicy === VERSION_UPDATES.ALWAYS) {
+        try {
+            await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'VersionMap');
+        } catch (err) {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        return StorageBaseCommon.CREATION_STATUS.NEW;
     }
 
-    const microdata: string = await StorageBase.readUTF8TextFile(
-        mapHash, module.id + ':appendEntry'
-    );
+    let mapData: string;
+
+    // No fast way to do this, we actually have to read the whole file.
+
+    // NOTE: We only get here when the version map already exists! That's because if after
+    // writing the object we have a status of "new" for the object file the version map policy
+    // is set to ALWAYS.
+
+    try {
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'VersionMap');
+    } catch (err) {
+        // No need to check for ENOENT (no such file), if that happens it's a real bug
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     // Note: Duplicate keys (Plan hashes) are okay! Even duplicate key/value entries.
 
@@ -137,63 +149,66 @@ const appendEntry = async function (
         case VERSION_UPDATES.NONE_IF_LATEST:
             // Which Plan created it does not matter, we only make sure this object(-hash) is the
             // last entry ("current version" for versions in time, not space).
-            if (microdata.endsWith(objectHash)) {
+            if (mapData.endsWith(objectHash + '\n')) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
+
             break;
 
         case VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN:
             // Check if this entire map entry Plan-hash plus object-hash already exists somewhere in
             // the map. The position does not matter, only that there is an entry about this PLan
             // creating this object (the same object could be created by different Plans).
-            if (microdata.includes(newEntry)) {
+            if (mapData.includes(newEntry)) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
+
             break;
 
         case VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN:
             // Combination of the two options above
-            if (microdata.includes(planHash) &amp;&amp; microdata.endsWith(objectHash)) {
+            if (mapData.includes(planHash) &amp;&amp; mapData.endsWith(objectHash + '\n')) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
+
             break;
 
     }
 
-    // We can ignore the result:
-    // The status returned will always be "NEW" and the hash is fixed. Store with the original
-    // hash as name: Map object file names are derived from a fixed object and not from their
-    // changing microdata.
-    if (StorageBase.appendUTF8TextFile === undefined) {
-        await StorageRawFiles.storeUTF8Clob(microdata + newEntry, mapHash);
-    } else {
-        await StorageBase.appendUTF8TextFile(newEntry, mapHash);
+    // We can ignore the result: The status returned will always be "NEW" and the hash is fixed.
+    // Store with the original hash as name: Map object filenames are derived from a fixed
+    // object and not from their changing contents.
+    try {
+        await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'VersionMap');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
-    return StorageBaseCommon.CREATION_STATUS.APPENDED;
+    return StorageBaseCommon.CREATION_STATUS.NEW;
 };
 
 /**
  * This is a method to append to internal version maps.
- *
- * @param {SHA256Hash} mapHash The file name of the (system) map to append to.
- * @param {SHA256Hash} planHash A key already converted to a string.
- * @param {SHA256Hash} objectHash A value already converted to a string.
+ * @param {string} mapName The filename of the (system) map to append to
+ * @param {SHA256Hash} planHash Hash of the Plan (object) that created the object
+ * @param {SHA256Hash} objectHash The hash of the object itself
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
- * @returns {Promise.&lt;VersionedObjectCreationStatus>} The returned status is
- * CREATION_STATUS.APPENDED when there was a write and CREATION_STATUS.EXISTS when there was no
+ * @returns {Promise.&lt;ObjectCreationStatus>} The returned status is
+ * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (all key/value pairs to be added were already present in the map).
  */
 module.exports.createMapOrAppendEntry = function (
-    mapHash: SHA256Hash,
+    mapName: string,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
-): Promise&lt;VersionedObjectCreationStatus> {
-    if (mapHash === undefined || planHash === undefined || objectHash === undefined) {
+): Promise&lt;ObjectCreationStatus> {
+    if (mapName === undefined || planHash === undefined || objectHash === undefined) {
         throw new TypeError(
             'Missing required parameters, ' +
-            `mapHash: ${mapHash}, planHash: ${planHash}, objectHash: ${objectHash}`
+            `mapHash: ${mapName}, planHash: ${planHash}, objectHash: ${objectHash}`
         );
     }
 
@@ -203,55 +218,63 @@ module.exports.createMapOrAppendEntry = function (
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,
         // then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
-        'Storage.write ' + mapHash,
-        (): Promise&lt;VersionedObjectCreationStatus> =>
-            appendEntry(mapHash, planHash, objectHash, versionMapUpdatePolicy)
-            .catch((err: Error) =>
-
-                err.name === 'FileNotFoundError' ?
-
-                    // Create new version map, returns a status of CREATION_STATUS.NEW
-                    StorageBase.writeUTF8TextFile(
-                        // Without &lt;/span> tag so that we can append values easily
-                        '&lt;span itemscope itemtype="http://gecko.io/VersionMap">' +
-                        planHash + ',' + objectHash,
-                        mapHash,
-                        {force: true}
-                    ) :
-
-                    Promise.reject(err)
-            )
+        'Storage.write VersionMap ' + mapName,
+        async (): Promise&lt;ObjectCreationStatus> => {
+            try {
+                // The silly-looking "await" enables the try/catch for the promise
+                return await serializedAppendEntry(
+                    mapName, planHash, objectHash, versionMapUpdatePolicy
+                );
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        }
     );
 };
 
 /**
  * @private
- * @param {SHA256Hash} mapHash
+ * @param {string} mapName The filename of the version map
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @returns {Promise.&lt;boolean>}
  */
 const serializedRemoveEntry = async function (
-    mapHash: SHA256Hash,
+    mapName: string,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): Promise&lt;boolean> {
-    const mapContents: string = await StorageBase.readUTF8TextFile(
-        mapHash, module.id + ':serializedRemoveEntry'
-    );
+    let mapData: string;
 
-    const newMapContents: string = mapContents.replace(
+    try {
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'VersionMap');
+    } catch (err) {
+        // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    const newMapData: string = mapData.replace(
         // Match the given Plan hash + ',' separator plus the given object hash, plus entry
         // separator ';' which is missing if the entry is the very last one.
         // "global" flag: Duplicates are possible depending on the version map strategy option
         // of the Plan.
-        new RegExp(planHash + ',' + objectHash + ';?', 'g'),
+        new RegExp(planHash + ',' + objectHash + '\n?', 'g'),
         // remove the match(es)
         ''
     );
 
-    if (mapContents.length !== newMapContents.length) {
-        await StorageRawFiles.storeUTF8Clob(newMapContents);
+    if (mapData.length !== newMapData.length) {
+        try {
+            await StorageBase.writeUTF8SystemMapFile(newMapData, mapName, 'VersionMap');
+        } catch (err) {
+            // A method to get a full stack trace from async. function calls
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
         return true;
     }
 
@@ -268,20 +291,20 @@ const serializedRemoveEntry = async function (
  * look for. The key does not matter, entries for _any_ key should be removed if they point to
  * the object that is about to be removed.
  *
- * @param {SHA256Hash} mapHash
+ * @param {string} mapName The filename of the (system) map to append to
  * @param {SHA256Hash} planHash A key already converted to a string.
  * @param {SHA256Hash} objectHash A value already converted to a string.
  * @returns {Promise.&lt;boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
 module.exports.removeEntry = function (
-    mapHash: SHA256Hash,
+    mapName: string,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): Promise&lt;boolean> {
-    if (mapHash === undefined || planHash === undefined || objectHash === undefined) {
+    if (mapName === undefined || planHash === undefined || objectHash === undefined) {
         throw new TypeError(
-            `Missing required parameters, mapHash: ${mapHash}, planHash: ${planHash}, objectHash: ${objectHash}`
+            `Missing required parameters, mapHash: ${mapName}, planHash: ${planHash}, objectHash: ${objectHash}`
         );
     }
 
@@ -291,8 +314,17 @@ module.exports.removeEntry = function (
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,
         // then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
-        'Storage.write ' + mapHash,
-        (): Promise&lt;boolean> => serializedRemoveEntry(mapHash, planHash, objectHash)
+        'Storage.write VersionMap ' + mapName,
+        async (): Promise&lt;boolean> => {
+            try {
+                // The silly-looking "await" enables the try/catch for the promise
+                return await serializedRemoveEntry(mapName, planHash, objectHash);
+            } catch (err) {
+                // A method to get a full stack trace from async. function calls
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        }
     );
 };
 </code></pre>
@@ -305,13 +337,13 @@ module.exports.removeEntry = function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-chum-sync-websocket.html">chum-sync-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-websocket-LoginError.html">LoginError</a></li><li><a href="module-chum-client-websocket-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
 </footer>
 
 <script> prettyPrint(); </script>

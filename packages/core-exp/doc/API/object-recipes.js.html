@@ -47,12 +47,7 @@
  * @version 0.0.1
  */
 
-import type {
-    FileCreationStatus,
-    ReverseMapUpdateResult,
-    UnversionedObjectCreationStatus,
-    VersionedObjectCreationStatus
-} from './storage';
+import type {FileCreationStatus, ObjectCreationStatus} from './storage';
 
 /**
  * Create an alias for "string" that nevertheless to human readers of the code better shows the
@@ -62,32 +57,36 @@ import type {
  */
 export type SHA256Hash = string;
 
-// =========================================================================================
-// CORE ONE OBJECT TYPES defined in &lt;PROJECT_HOME>/flow-typed/One.js, local copy for JSDOc
-// =========================================================================================
-
 /**
  * A list of all string constants for all ONE object types for which we have a recipe.
  * The "type" property strings, not the Flow types.
  * @global
  * @typedef {
- *   "Access" | "BlobCreationResult" | "Chum"| "ClobCreationResult" | "Grant" | "Group" |
- *   "Instance" | "KeyValueMap" | "KeyValueMapItem" | "Link" | "Module" | "Person" | "Plan" |
- *   "PlanEnd" | "UnversionedObjectCreationResult" | "VersionedObjectCreationResult" | "Recipe" |
- *   "RecipeRule" | "Reference" | "ReverseMap" | "VersionMap"}
- *   OneObjectTypeNames
+ *   "BlobCreationResult" | "ClobCreationResult" | "Grant" | "KeyValueMap" | "KeyValueMapItem" |
+ *   "Link" | "Plan" | "PlanEnd" | "UnversionedObjectCreationResult" |
+ *   "VersionedObjectCreationResult" | "Recipe" | "RecipeRule" | "Reference"
+ * } OneUnversionedObjectTypeNames
  */
+export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreationResult' |
+    'Grant' | 'KeyValueMap' | 'KeyValueMapItem' | 'Link' | 'Plan' | 'PlanEnd' |
+    'UnversionedCreationResult' | 'VersionedCreationResult' | 'Recipe' | 'RecipeRule' |
+    'Reference' | AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
- * @typedef {AccessObj | BlobCreationResultObj | ChumObj | ClobCreationResultObj | GrantObj |
- *   GroupObj | InstanceObj | KeyValueMapObj | KeyValueMapItemObj | LinkObj | ModuleObj |
- *   PersonObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj | Reference |
- *   UnversionedCreationResultObj | VersionedCreationResultObj | VersionMapObj}
- *   OneObjectTypes
+ * @typedef {BlobCreationResultObj | ClobCreationResultObj | GrantObj | KeyValueMapObj |
+ *   KeyValueMapItemObj | LinkObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj |
+ *   UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj |
+ *   UnversionedCreationResultObj | VersionedCreationResultObj | VersionMapObj
+ * } OneUnversionedObjectTypes
  */
+export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResultObj
+    | GrantObj | KeyValueMapObj&lt;*, *> | KeyValueMapItemObj&lt;*, *> | LinkObj | PlanObj
+    | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj | RecipeObj
+    | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
+    | AppUnversionedObjectTypes | AppVersionedObjectTypes;
 
 /**
  * A list of all string constants for all &lt;i>versioned&lt;/i> ONE object types.
@@ -98,6 +97,8 @@ export type SHA256Hash = string;
  * @typedef {"Access" | "Chum" | "Group" | "Instance" | "Module" | "Person"}
  *     OneVersionedObjectTypeNames
  */
+export type OneVersionedObjectTypeNames = 'Access' | 'Chum' | 'Group' | 'Instance' | 'Module' |
+    'Person' | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
@@ -106,10 +107,30 @@ export type SHA256Hash = string;
  * @typedef {AccessObj | ChumObj | GroupObj | InstanceObj | ModuleObj | PersonObj}
  *     OneVersionedObjectTypes
  */
+export type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | InstanceObj | ModuleObj |
+    PersonObj | AppVersionedObjectTypes;
 
-// =========================================================================================
-// END of the section copied from One.js
-// =========================================================================================
+
+/**
+ * @global
+ * @typedef {
+ *   OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames |
+ *   AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames
+ * } OneObjectTypeNames
+ */
+export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames |
+    AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
+
+/**
+ * @global
+ * @typedef {
+ *   OneUnversionedObjectTypes | OneVersionedObjectTypes |
+ *   AppUnversionedObjectTypes | AppVersionedObjectTypes
+ * } OneObjectTypes
+ */
+export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes |
+    AppUnversionedObjectTypes | AppVersionedObjectTypes;
+
 
 /**
  * ONE microdata object properties can store one of these types:
@@ -802,7 +823,7 @@ export type PersonObj = {|
  *         hash: hash,
  *         id: idHash
  *     },
- *     namedDependency: ['lib/system/storage-raw-files.js', 'mailparser'],
+ *     namedDependency: ['lib/system/storage-streams.js', 'mailparser'],
  * };
  * ```
  *
@@ -816,7 +837,7 @@ export type PersonObj = {|
  *     &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
  *     &lt;span itemprop="id">${idHash}&lt;/span>
  *   &lt;/span>
- *   &lt;span itemprop="namedDependency">lib/system/storage-raw-files.js&lt;/span>
+ *   &lt;span itemprop="namedDependency">lib/system/storage-streams.js&lt;/span>
  *   &lt;span itemprop="namedDependency">mailparser&lt;/span>
  * &lt;/span>
  * ```
@@ -870,8 +891,6 @@ export type PlanObj = {|
  *     &lt;/span>
  *     &lt;span itemprop="objType">Email&lt;/span>
  *     &lt;span itemprop="status">new&lt;/span>
- *     &lt;span itemprop="reverseMapUpdates">[["${hash}","appended"],["${hash}","appended"]]&lt;/span>
- *     &lt;span itemprop="versionMapUpdate">new&lt;/span>
  *   &lt;/span>
  *   &lt;span itemprop="objectVersioned" itemscope itemtype="http://gecko.io/VersionedCreationResult">
  *     &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
@@ -880,8 +899,6 @@ export type PlanObj = {|
  *     &lt;/span>
  *     &lt;span itemprop="objType">Person&lt;/span>
  *     &lt;span itemprop="status">exists&lt;/span>
- *     &lt;span itemprop="reverseMapUpdates">[]&lt;/span>
- *     &lt;span itemprop="versionMapUpdate">exists&lt;/span>
  *   &lt;/span>
  *   &lt;span itemprop="objectVersioned" itemscope itemtype="http://gecko.io/VersionedCreationResult">
  *     &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
@@ -890,8 +907,6 @@ export type PlanObj = {|
  *     &lt;/span>
  *     &lt;span itemprop="objType">Person&lt;/span>
  *     &lt;span itemprop="status">exists&lt;/span>
- *     &lt;span itemprop="reverseMapUpdates">[]&lt;/span>
- *     &lt;span itemprop="versionMapUpdate">exists&lt;/span>
  *   &lt;/span>
  *   &lt;span itemprop="clob" itemscope itemtype="http://gecko.io/ClobCreationResult">
  *     &lt;span itemprop="objHash">${hash}&lt;/span>
@@ -1124,7 +1139,7 @@ export type RecipeRuleObj = {|
  * This is the union of the three Flow types for the same ONE object of type "Reference".
  *
  * Make sure to choose the correct type of Reference (and provide the required parameters, just
- * the hash, hash + ID hash, or just the ID hash). If the wrong one is used `ReverseMap` entries
+ * the hash, hash + ID hash, or just the ID hash). If the wrong one is used reverse map entries
  * pointing back from the referenced object to the referencing one (enabling lookups "back up
  * the tree") will go astray (without error).
  *
@@ -1190,7 +1205,7 @@ export type ReferenceObjUnion = IdReferenceObj | UnversionedReferenceObj | Versi
  * This is one of three Flow types for the same ONE object of type "Reference".
  *
  * Make sure not to accidentally use this type of reference for a versioned object or
- * `ReverseMap` entries pointing back from the referenced object to the referencing one
+ * reverse map entries pointing back from the referenced object to the referencing one
  * (enabling lookups "back up the tree") will go astray (without an error).
  *
  * &lt;b>Note:&lt;/b>
@@ -1243,7 +1258,7 @@ export type UnversionedReferenceObj = {|
  * would have to load the object pointed to by the given hash, which is expensive I/O that is
  * unnecessary if the code is correct.
  *
- * The ID-hash is necessary to find the correct `ReverseMap` pointing back from the referenced
+ * The ID-hash is necessary to find the correct reverse map pointing back from the referenced
  * object to the referencing one (enabling lookups "back up the tree"). If the ID hash is
  * missing for a versioned object reference they will go astray (without an error).
  *
@@ -1281,8 +1296,8 @@ export type UnversionedReferenceObj = {|
  * @property {'Reference'} type
  * @property {SHA256Hash} hash The hash of the concrete version being referenced
  * @property {SHA256Hash} id The ID hash representing all versions of the referenced object. The
- * {@link VersionMapObj|VersionMap} is stored under this hash and {@link ReverseMap}s for all
- * versions of this object are stored under a hash dependent on the ID hash.
+ * {@link VersionMap} is stored under this hash and {@link ReverseMap}s for all versions of this
+ * object are stored under a hash dependent on the ID hash.
  */
 export type VersionedReferenceObj = {|
     type: 'Reference',
@@ -1327,42 +1342,12 @@ export type VersionedReferenceObj = {|
  * @typedef {Object} IdReferenceObj
  * @property {'Reference'} type
  * @property {SHA256Hash} id The ID hash representing all versions of the referenced object. The
- * {@link VersionMapObj|VersionMap} is stored under this hash and {@link ReverseMap}s for all
- * versions of this object are stored under a hash dependent on the ID hash.
+ * {@link VersionMap} is stored under this hash and {@link ReverseMap}s for all versions of this
+ * object are stored under a hash dependent on the ID hash.
  */
 export type IdReferenceObj = {|
     type: 'Reference',
-    id: SHA256Hash,
-|};
-
-/**
- * Reverse maps are internal ONE structures that point back up the tree to objects referencing the
- * object they are for.
- *
- * Reverse maps are objects without the metadata properties and with the actual data as plain
- * text without an enclosing `span`.
- *
- * For each ID-object and object type there is one reverse map (possible, probably not
- * all will be used). The object ID hash and the type of the object that has the reference is
- * used to determine the fixed SHA 256 the ReverseMap is stored under.
- *
- * There is no need for the type of the keys (the hashes referenced by some object higher up
- * the tree) in the name because they will all be the same: The type of the ID object that
- * this map is for.
- *
- * ### Example
- *
- * ```html
- * &lt;span itemscope itemtype="http://gecko.io/ReverseMap">
- * ${idHash},${type}|targetObjHash,referencingObjHash;targetObjHash,referencingObjHash;...
- * ```
- * !!!NO span END TAG!!!
- * @global
- * @typedef {Object} ReverseMapObj
- * @property {'ReverseMap'} type
- */
-export type ReverseMapObj = {|
-    type: 'ReverseMap'
+    id: SHA256Hash
 |};
 
 /**
@@ -1390,8 +1375,7 @@ export type ReverseMapObj = {|
  *         hash: hash
  *     },
  *     objType: 'KeyValueMap',
- *     status: 'exists',
- *     reverseMapUpdates: [["${hash-of-a-referenced-object}","appended"]]
+ *     status: 'exists'
  * };
  * ```
  *
@@ -1404,7 +1388,6 @@ export type ReverseMapObj = {|
  *   &lt;/span>
  *   &lt;span itemprop="objType">KeyValueMap&lt;/span>
  *   &lt;span itemprop="status">exists&lt;/span>
- *   &lt;span itemprop="reverseMapUpdates">[["${hash-of-a-referenced-object}","appended"]]&lt;/span>
  * &lt;/span>
  * ```
  * @global
@@ -1413,17 +1396,13 @@ export type ReverseMapObj = {|
  * @property {UnversionedReferenceObj} object Instead of the actual object as in
  * {@link VersionedObjectCreationResult} here we have a versioned object reference with the hash
  * @property {OneObjectTypeNames} objType The ONE type name of the created object
- * @property {VersionedObjectCreationStatus} status The object is new or it already existed
- * @property {Array.&lt;ReverseMapUpdateResult>} reverseMapUpdates If the object had any
- * {@link "Reference"|ReferenceObj} objects the {@link ReverseMap}s of the referenced objects
- * pointing back to this object needed to be updated
+ * @property {ObjectCreationStatus} status The object is new or it already existed
  */
 export type UnversionedCreationResultObj = {|
     type: 'UnversionedCreationResult',
     object: UnversionedReferenceObj,
     objType: OneObjectTypeNames,
-    status: UnversionedObjectCreationStatus,
-    reverseMapUpdates: Array&lt;ReverseMapUpdateResult>
+    status: ObjectCreationStatus
 |};
 
 /**
@@ -1447,9 +1426,7 @@ export type UnversionedCreationResultObj = {|
  *         idHash: idHash
  *     },
  *     objType: 'Mailbox',
- *     status: 'new',
- *     reverseMapUpdates: [["${hash-of-a-referenced-object}","appended"]],
- *     versionMapUpdate: ['new']
+ *     status: 'new'
  * };
  * ```
  *
@@ -1463,8 +1440,6 @@ export type UnversionedCreationResultObj = {|
  *   &lt;/span>
  *   &lt;span itemprop="objType">Mailbox&lt;/span>
  *   &lt;span itemprop="status">'new'&lt;/span>
- *   &lt;span itemprop="reverseMapUpdates">[["${hash-of-a-referenced-object}","appended"]]&lt;/span>
- *   &lt;span itemprop="versionMapUpdate">new&lt;/span>
  * &lt;/span>
  * ```
  * @global
@@ -1476,51 +1451,14 @@ export type UnversionedCreationResultObj = {|
  * @property {OneVersionedObjectTypeNames} objType Since we don't have the actual object as in
  * {@link VersionedObjectCreationResult} where the type is available on the `type` property the ONE
  * object type name of the created object is stored in this property
- * @property {VersionedObjectCreationStatus} status The object is completely new (no previous
- * version either), a new version was created (appended), or the exact same version already existed
- * @property {Array.&lt;ReverseMapUpdateResult>} reverseMapUpdates If the object had any
- * {@link "Reference"|ReferenceObj} objects the {@link ReverseMap}s of the referenced objects
- * pointing back to this object needed to be updated. This array is stored in (deterministic)
- * JSON-stringified form.
- * @property {VersionedObjectCreationStatus} versionMapUpdate The map keeping track of the
- * versions was updated depending on if the object was new and depending on the
- * {@link VersionMapUpdatePolicy} settings of the Plan.
+ * @property {ObjectCreationStatus} status The object is completely new (no previous
+ * version either), a new version was created, or the exact same version already existed
  */
 export type VersionedCreationResultObj = {|
     type: 'VersionedCreationResult',
     object: VersionedReferenceObj,
     objType: OneVersionedObjectTypeNames,
-    status: VersionedObjectCreationStatus,
-    reverseMapUpdates: Array&lt;ReverseMapUpdateResult>,
-    versionMapUpdate: VersionedObjectCreationStatus
-|};
-
-/**
- * Version maps are objects without the metadata properties and with the actual data as plain
- * text without an enclosing `span`. Unlike reverse maps these maps don't have a namespacing
- * property even though they face the same basic problem as reverse maps - but in their case the
- * fixed hash under which they are saved is the idHash of the object they belong to itself!
- *
- * There is only one version map per ID object, also unlike reverse maps. This means we can have
- * an extremely minimal structure with a single static `span` tag right at the beginning, which
- * is useful to have for example for
- * {@link module:storage-base-common.getFileType|StorageBaseCommon.getFileType(hash)}
- * to reliably and quickly identify the type of file when nothing else is known. This also is
- * why we have an extra type string for these maps.
- *
- * ### Example
- *
- * ```html
- * &lt;span itemscope itemtype="http://gecko.io/VersionMap">
- * planHash,objectHash;planHash,objectHash;planHash,objectHash
- * ```
- * !!!NO span END TAG!!!
- * @global
- * @typedef {Object} VersionMapObj
- * @property {'VersionMap'} type
- */
-export type VersionMapObj = {|
-    type: 'VersionMap'
+    status: ObjectCreationStatus
 |};
 
 const MessageBus = require('./message-bus.js').create('object-recipes');
@@ -2197,13 +2135,6 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
 
     {
         type: 'Recipe',
-        name: 'ReverseMap',
-        // No mistake: no inner microdata values
-        rule: []
-    },
-
-    {
-        type: 'Recipe',
         name: 'UnversionedCreationResult',
         rule: [
             {
@@ -2232,14 +2163,6 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
                 // well.
                 // &lt;span itemprop="status">${"new"|"exists"}&lt;/span>
                 itemprop: 'status'
-            },
-            {
-                type: 'RecipeRule',
-                // Array of array-pairs Array&lt;[SHA256Hash, VersionedObjectCreationStatus]> in
-                // JSON.sorted-stringified form
-                // &lt;span itemprop="reverseMapUpdates">${...}&lt;/span>
-                itemprop: 'reverseMapUpdates',
-                jsType: 'object'
             }
         ]
     },
@@ -2270,32 +2193,12 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // MANDATORY
                 // This property is used in PlanEnd's "object" array. In order to recreate the
-                // original Plan result completely "status" (exists, new, appended) needs to be
-                // stored as well.
-                // &lt;span itemprop="status">${"new"|"exists"|"appended"}&lt;/span>
+                // original Plan result completely "status" (exists, new) needs to be stored as
+                // well.
+                // &lt;span itemprop="status">${"new"|"exists"}&lt;/span>
                 itemprop: 'status'
-            },
-            {
-                type: 'RecipeRule',
-                // Array of array-pairs Array&lt;[SHA256Hash, VersionedObjectCreationStatus]> in
-                // JSON.sorted-stringified form
-                // &lt;span itemprop="reverseMapUpdates">${...}&lt;/span>
-                itemprop: 'reverseMapUpdates',
-                jsType: 'object'
-            },
-            {
-                type: 'RecipeRule',
-                // &lt;span itemprop="versionMapUpdate">${new|exists|appended}&lt;/span>
-                itemprop: 'versionMapUpdate'
             }
         ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'VersionMap',
-        // No mistake: no inner microdata values
-        rule: []
     }
     // The .map() saves us from having to create the array of [string,recipe] needed to
     // initialize the Map - and we really want a Map not an array to make lookups just a tiny
@@ -2431,7 +2334,8 @@ const checkRecipeRuleObj = function (rule: RecipeRuleObj, index: number): void {
         );
     }
 
-    if (rule.hashLink || rule.idLink) {
+    // Flow forces me to be very specific and not rely on "truthy" values for booleans
+    if (rule.hashLink === true || rule.idLink === true) {
         throw new TypeError(
             '"hashLink" and/or "idLink" is used, but links to ONE objects - versioned or' +
             ' unversioned - must be done using the builtin "Reference" object type. Use a rule' +
@@ -2607,8 +2511,8 @@ const isVersionedObjectType = module.exports.isVersionedObjectType;
 
 /**
  * Get an array with all known types. This could for example be used to find all possible
- * {@link ReverseMapObj|ReverseMap} objects for a given ID-object, of which there can be one per
- * ID-object and one for each known type.
+ * reverse maps for a given ID-object, of which there can be one per ID-object and one for each
+ * known type.
  *
  * @returns {Array.&lt;OneObjectTypeNames>} Returns an array of names of currently known (registered)
  * ONE object types.
@@ -2673,13 +2577,13 @@ module.exports.getTypesReferencingType = function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-raw-files.html">browser/storage-raw-files</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-client-websocket.html">chum-client-websocket</a></li><li><a href="module-chum-server-websocket.html">chum-server-websocket</a></li><li><a href="module-chum-sync-websocket.html">chum-sync-websocket</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-raw-files.html">nodejs/storage-raw-files</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-raw-files.html">react-native/storage-raw-files</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-raw-files.html">system/storage-raw-files</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-websocket-LoginError.html">LoginError</a></li><li><a href="module-chum-client-websocket-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
 </footer>
 
 <script> prettyPrint(); </script>
