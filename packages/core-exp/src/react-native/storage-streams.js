@@ -126,50 +126,18 @@ module.exports.storeReadStreamToFile = function (
 };
 
 /**
- * This method provides a binary stream to access files in ONE storage. While this is a very
- * low-level function it still belongs here and not into low-level storage module. Direct access to
- * (potentially large) files is sometimes needed by apps, but the low-level storage module is for
- * "internal use" and should not be imported by apps.
- * @param {SHA256Hash} hash
- * @ param {Function} onData `(data: Buffer | ArrayBuffer | string) => void` The format of the
- * data will be a Buffer or a string on node.js, an ArrayBuffer or a string on the browser, or a
- * string on react-native (using react-native-fetch-blob package)
- * @ param {Function} onError `(err: Error) => void`
- * @ param {Function} onEnd `() => void`
- * @returns {Promise.<undefined>} Returns a promise that resolves with "undefined" when the read
- * stream ends
+ * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
+ * @returns {SystemReadStream} Returns a system-dependent readable stream.
  */
-module.exports.createReadStream = async function (
-    hash: SHA256Hash// ,
-    // onData: (data: Buffer | ArrayBuffer | string) => void = noopFunction,
-    // onError: (err: Error) => void = noopFunction,
-    // onEnd: () => void = noopFunction
-): Promise<SystemReadStream> {
+module.exports.createReadStream = function (hash: SHA256Hash): SystemReadStream {
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
-    let stream;
-
-    try {
-        stream = await RNFetchBlob.fs.readStream(
-            StorageBase.STORAGE_DIR.objects + '/' + hash,
-            // Array of 0...255 values (i.e. bytes)
-            'ascii',
-            524288  // 512 kByte chunks
-        );
-    } catch (err) {
-        // TODO: What is the error for "file not found"? Does not seem to be handled in
-        // function "readStream" in
-        // https://github.com/wkh237/react-native-fetch-blob/blob/master/android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java
-        // if (err.code === 'RNFetchBlob.slice error') { const newError = new
-        // SBC.FileNotFoundError('File not found: ' + hash, 'objects'); // A method to get a full stack
-        // trace from async. function calls newError.stack = err.stack + newError.stack; throw
-        // newError; } else { A method to get a full stack trace from async. function calls
-        err.stack += (new Error()).stack;
-        throw err;
-        // }
-    }
-
-    return stream;
+    return RNFetchBlob.fs.readStream(
+        StorageBase.STORAGE_DIR.objects + '/' + hash,
+        // Array of 0...255 values (i.e. bytes)
+        'ascii',
+        524288  // 512 kByte chunks
+    );
 };
 
 /**
@@ -181,6 +149,6 @@ module.exports.createReadStream = async function (
  * @returns {Promise.<undefined>} Returns a promise that resolves when the stream has ended and
  * the file has been removed.
  */
-module.exports.cancelWriteStream = function (stream: WriteStream): Promise<void> {
+module.exports.cancelWriteStream = function (stream: Object): Promise<void> {
     return Promise.reject(new Error('dummy'));
 };

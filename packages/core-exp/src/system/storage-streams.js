@@ -26,15 +26,10 @@ module.exports.storeReadStreamToFile = function (
 };
 
 /**
- * This method provides a binary or string stream to access files in ONE storage.
- * @param {SHA256Hash} hash
- * @returns {Promise.<undefined>} Returns a promise that resolves with "undefined" when the read
- * stream ends. We use a promise because on React-Native package "react-native-fetch-blob"
- * returns a promise when a read stream is created.
+ * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
+ * @returns {SystemReadStream} Returns a system-dependent readable stream.
  */
-module.exports.createReadStream = function (
-    hash: SHA256Hash
-): Promise<SystemReadStream> {
+module.exports.createReadStream = function (hash: SHA256Hash): SystemReadStream {
     throw new Error('dummy');
 };
 
@@ -44,9 +39,13 @@ module.exports.createReadStream = function (
  * This function calls end() on the stream and when it is closed deletes the (incomplete) file
  * created by the stream.
  * @param {WriteStream} stream
+ * @param {string} filename
  * @returns {Promise.<undefined>} Returns a promise that resolves when the stream has ended and
  * the file has been removed.
  */
-module.exports.cancelWriteStream = function (stream: WriteStream): Promise<void> {
+module.exports.cancelWriteStream = function (
+    stream: Object,
+    filename: string
+): Promise<void> {
     return Promise.reject(new Error('dummy'));
 };

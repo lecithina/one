@@ -10,6 +10,7 @@
  */
 
 import type {OneObjectTypeNames, OneObjectTypes, SHA256Hash, LinkObj} from '../object-recipes';
+import type {SystemReadStream} from '../storage';
 
 type paramsT = {
     user?: string,
@@ -186,7 +187,7 @@ const getObjectFn = async function (
     personHash: SHA256Hash,
     token: ?string,
     path: string = ''
-): Promise<{status: number, body: string | ReadStream}> {
+): Promise<{status: number, body: string | SystemReadStream}> {
     if (token === undefined || token !== originalToken) {
         return {
             status: STATUS_CODES.UNAUTHORIZED,
@@ -246,7 +247,7 @@ const getObjectFn = async function (
 
         // No try/catch: If that file does not exist the getFileType() operation will
         // already have failed.
-        const readableStream: ReadStream = fs.createReadStream(
+        const readableStream: fs.ReadStream = fs.createReadStream(
             pathJoin(StorageBase.STORAGE_DIR.objects, objHash)
         );
 

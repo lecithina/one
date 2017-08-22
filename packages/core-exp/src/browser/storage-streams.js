@@ -30,13 +30,9 @@ module.exports.storeReadStreamToFile = function (
 };
 
 /**
- * This method provides a binary stream to access files in ONE storage. While this is a very
- * low-level function it still belongs here and not into low-level storage module. Direct access to
- * (potentially large) files is sometimes needed by apps, but the low-level storage module is for
- * "internal use" and should not be imported by apps.
- * @param {SHA256Hash} hash
+ * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
  * @returns {SystemReadStream} Returns a system-dependent readable stream.
  */
-module.exports.createReadStream = function (hash: SHA256Hash): Promise<SystemReadStream> {
+module.exports.createReadStream = function (hash: SHA256Hash): SystemReadStream {
     throw new Error('Not yet implemented');
 };

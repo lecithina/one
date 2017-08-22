@@ -81,7 +81,7 @@ module.exports.listAccessibleObjects = async function (personIdHash: SHA256Hash)
     return accessibleHashes;
 };
 
-module.exports.getObject = async function (personHash: SHA256Hash, path: string): Promise<string | ReadStream> {
+module.exports.getObject = async function (personHash: SHA256Hash, path: string): Promise<string | SystemReadStream> {
 
     // Either one hash or a number of hashes separated by "-", with the access-granting
     // object (hash) in first position and the dependent/linked object or file (hash) linked

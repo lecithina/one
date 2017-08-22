@@ -23,10 +23,11 @@ import type {
 } from './object-recipes';
 import type {
     FileCreationResult,
+    ObjectCreationStatus,
     PlanOptions,
+    SystemReadStream,
     UnversionedObjectCreationResult,
     VersionedObjectCreationResult,
-    ObjectCreationStatus,
     VersionMapUpdatePolicy,
     WriteStorageApiObj
 } from './storage';
@@ -332,7 +333,7 @@ const createPlanStorageApiObj = function (
                 throw err;
             }
         },
-        storeReadStreamToFile: async function (stream: ReadStream): Promise<FileCreationResult> {
+        storeReadStreamToFile: async function (stream: SystemReadStream): Promise<FileCreationResult> {
             const writerPromise: Promise<FileCreationResult> = StorageStreams.storeReadStreamToFile(
                 stream
             );

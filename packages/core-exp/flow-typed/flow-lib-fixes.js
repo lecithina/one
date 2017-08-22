@@ -23,15 +23,3 @@ declare interface DOMException extends Error {
 
 
 // Fix internal Flow type library (overwrite their erroneous definitions)
-
-declare class ReadStream extends stream$Readable {
-    close(() => {}): void,
-    bytesRead: number,
-    path: string
-}
-
-declare class WriteStream extends stream$Writable {
-    close(() => {}): void,
-    bytesWritten: number,
-    path: string
-}

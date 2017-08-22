@@ -111,7 +111,7 @@ module.exports.storeReadStreamToFile = function (
         // Since we will only know the name for the blob to be stored after we have fully
         // received it and have its crypto hash we store the stream under a temporary name, to
         // be moved and renamed afterwards.
-        const writeStream: WriteStream = fs.createWriteStream(
+        const writeStream: fs.WriteStream = fs.createWriteStream(
             path.join(StorageBase.STORAGE_DIR.tmp, tmpFile)
         );
 
@@ -173,14 +173,18 @@ module.exports.createReadStream = function (hash: SHA256Hash): SystemReadStream 
  * network connection feeding into the stream is gone, or the source for the stream in general.
  * This function calls end() on the stream and when it is closed deletes the (incomplete) file
  * created by the stream.
- * @param {WriteStream} stream
+ * @param {fs.WriteStream} stream
+ * @param {string} filename
  * @returns {Promise.<undefined>} Returns a promise that resolves when the stream has ended and
  * the file has been removed.
  */
-module.exports.cancelWriteStream = function (stream: WriteStream): Promise<void> {
+module.exports.cancelWriteStream = function (
+    stream: fs.WriteStream,
+    filename: string
+): Promise<void> {
     return new Promise((resolve, reject) => {
         stream.end(() => {
-            fs.unlink(path.join(stream.path), (err: ?ErrnoError) => {
+            fs.unlink(path.join(StorageBase.STORAGE_DIR.tmp, filename), (err: ?ErrnoError) => {
                 if (err && err.code === 'ENOENT') {
                     resolve();
                 } else if (err) {

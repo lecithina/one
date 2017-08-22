@@ -518,7 +518,7 @@ export type SetAccessParam = {|
  * @typedef {Object} WriteStorageApiObj
  * @property {Function} storeUTF8Clob `(str:string) => Promise<FileCreationResult>`
  * @property {Function} storeReadStreamToFile `(
- *   stream:ReadStream
+ *   stream:SystemReadStream
  * ) => Promise<FileCreationResult>`
  * @property {Function} storeUnversionedObject
  * `(obj:OneObjectTypes) => Promise<UnversionedObjectCreationResult>`
@@ -533,7 +533,7 @@ export type SetAccessParam = {|
  */
 export type WriteStorageApiObj = {
     storeUTF8Clob: (str: string) => Promise<FileCreationResult>,
-    storeReadStreamToFile: (stream: ReadStream) => Promise<FileCreationResult>,
+    storeReadStreamToFile: (stream: SystemReadStream) => Promise<FileCreationResult>,
     storeUnversionedObject: <T: OneObjectTypes> (
         obj: T
     ) => Promise<UnversionedObjectCreationResult<T>>,
