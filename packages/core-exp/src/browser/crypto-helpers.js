@@ -11,6 +11,8 @@
 
 import type {SHA256Hash} from '../object-recipes';
 
+// TODO: Use https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest
+
 const sha256 = require('js-sha256').sha256;
 
 /**
