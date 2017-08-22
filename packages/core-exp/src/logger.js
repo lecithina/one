@@ -112,12 +112,12 @@ const Log: {[LogLevels]: (id: string, txt: string) => void} = Object.create(null
 // already pre-filled, and ANSI color codes as well.
 ['debug', 'info', 'alert', 'error']
 .forEach((level: LogLevels): void => {
-    Log[level] = (id: string, txt: string): void => {
-        // Use "+" to add the ANSI codes because when using commas the control
-        // sequences will get a space character.
+    Log[level] = (id: string, ...messages: string[]): void => {
+        // Use "+" to add the ANSI codes because when using commas the control sequences will
+        // get a space character.
         isBrowser ?
-            console.log(`%c ${id} ${level} ${txt}`, LEVEL_COLOR[level]) :
-            console.log(...[LEVEL_COLOR[level] + id, level + COLOR.OFF].concat(txt));
+            console.log(`%c ${id} ${level} ${messages.join(' ')}`, LEVEL_COLOR[level]) :
+            console.log(...[LEVEL_COLOR[level] + id, level + COLOR.OFF].concat(...messages));
     };
 });
 
@@ -149,8 +149,8 @@ module.exports.start = function () {
     MessageBus.on('alert', (msg, src): void => log('alert', msg, src));
 
     MessageBus.on('error', (msg, src): void => {
-        if (typeof msg === 'object' && msg !== null) {
-            Log.error(src, JSON.stringify(msg, Reflect.ownKeys(msg), 4));
+        if (msg instanceof Error) {
+            Log.error(src, ...Reflect.ownKeys(msg).map((key: string) => msg[key]));
         } else {
             Log.error(src, msg);
         }
