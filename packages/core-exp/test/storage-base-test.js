@@ -843,5 +843,5 @@ module.exports.createObjects = async function (WriteStorage) {
         }
     );
 
-    // after(StorageTestInit.deleteTestDB);
+    after(StorageTestInit.deleteTestDB);
 });
