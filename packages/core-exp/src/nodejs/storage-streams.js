@@ -32,8 +32,8 @@ const StorageBaseCommon = require('../storage-base-common.js');
  * @private
  * @param {string} oldName Old filename
  * @param {string} newName New filename
- * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
- * creation status string (new, exists)
+ * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type creation
+ * status string (new, exists)
  */
 const renameFile = function (
     oldName: string,
@@ -48,16 +48,14 @@ const renameFile = function (
         const oldWithPath: string = path.join(StorageBase.STORAGE_DIR.tmp, oldName);
         const newWithPath: string = path.join(StorageBase.STORAGE_DIR.objects, newName);
 
-        // If renaming fails because the file already exists we delete the temporary file. If it
-        // fails for any other reason we keep it - "BUSINESS DECISION"! - in case the user wants
-        // to manually recover the file.
-        fs.stat(newWithPath, (err: ?ErrnoError, stats: Object) => {
+        // If renaming fails because the file already exists we delete the temporary file. The
+        // context is the fact that ONE stores files under the SHA-256 of their contents, so if
+        // something already exists we conclude the exact same file already exists, and there
+        // is therefore no point in keeping the old one around.
+        fs.stat(newWithPath, (err: ?ErrnoError, stats: fs.Stats) => {
             if (err && err.code === 'ENOENT') {
                 // "No such file or directory" - perfect, go ahead.
                 fs.rename(oldWithPath, newWithPath, (err: ?ErrnoError) => {
-                    // Create a new error (with stacktrace - albeit a limited one), because these
-                    // node.js functions don't send one. Then copy (only) the error code to the new
-                    // error.
                     if (err && err.code === 'ENOENT') {
                         reject(new StorageBaseCommon.FileNotFoundError(oldName, 'tmp'));
                     } else if (err) {
@@ -66,7 +64,11 @@ const renameFile = function (
                         resolve(StorageBaseCommon.CREATION_STATUS.NEW);
                     }
                 });
+            } else if (err) {
+                // Re-throw to get stack trace - only for these node.js functions
+                reject(err);
             } else if (stats.isFile()) {
+                // The target file already exists (and we assume it is the exact same contents)
                 fs.unlink(path.join(StorageBase.STORAGE_DIR.tmp, oldName), (err: ?ErrnoError) => {
                     if (err && err.code === 'ENOENT') {
                         // The file we were supposed to rename no longer exists. While this is
@@ -79,9 +81,6 @@ const renameFile = function (
                         resolve(StorageBaseCommon.CREATION_STATUS.EXISTS);
                     }
                 });
-            } else {
-                // Re-throw to get stack trace - only for these node.js functions
-                reject(err);
             }
         });
     });
@@ -160,21 +159,12 @@ module.exports.storeReadStreamToFile = function (
 };
 
 /**
- * This method provides a binary stream to access files in ONE storage. While this is a very
- * low-level function it still belongs here and not into low-level storage module. Direct access to
- * (potentially large) files is sometimes needed by apps, but the low-level storage module is for
- * "internal use" and should not be imported by apps.
- * @param {SHA256Hash} hash
- * @returns {Promise.<undefined>} Returns a promise that resolves with "undefined" when the read
- * stream ends
+ * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
+ * @returns {SystemReadStream} Returns a system-dependent readable stream.
  */
-module.exports.createReadStream = function (
-    hash: SHA256Hash
-): Promise<SystemReadStream> {
-    return Promise.resolve(
-        fs.createReadStream(
-            path.join(StorageBase.STORAGE_DIR.objects, hash)
-        )
+module.exports.createReadStream = function (hash: SHA256Hash): SystemReadStream {
+    return fs.createReadStream(
+        path.join(StorageBase.STORAGE_DIR.objects, hash)
     );
 };
 
