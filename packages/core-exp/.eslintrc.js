@@ -42,7 +42,8 @@ module.exports = {
         'browser': true
     },
     'plugins': [
-        'flowtype'
+        'flowtype',
+        'flowtype-errors'
     ],
     'rules': {
         // Flowtype rules
@@ -63,6 +64,8 @@ module.exports = {
         'flowtype/union-intersection-spacing': ['error', 'always'],
         'flowtype/use-flow-type': 'warn',
         'flowtype/valid-syntax': 'warn',
+
+        'flowtype-errors/show-errors': 'error',
 
         // -------------------------------------------------------------------------
         // eslint rules
