@@ -9,17 +9,3 @@ declare interface DOMStringList {
     item: (number) => string | null;
     contains: (string) => boolean;
 }
-
-/**
- * DOMException in general: {@link https://developer.mozilla.org/en-US/docs/Web/API/DOMException}
- * DOMException in IndexedDB: {@link https://www.w3.org/TR/IndexedDB-2/#exceptions}
- * @typedef {Object} DOMException
- * @property {string} name
- */
-declare interface DOMException extends Error {
-    name: string;
-    message: string;
-}
-
-
-// Fix internal Flow type library (overwrite their erroneous definitions)

@@ -24,7 +24,7 @@ declare interface IDBFactory {
  */
 declare interface IDBRequest extends EventTarget {
   result: any;
-  error: DOMException;
+  error: Error;
   source: ?(IDBIndex | IDBObjectStore | IDBCursor);
   transaction: IDBTransaction;
   readyState: 'pending'|'done';
@@ -74,7 +74,7 @@ declare interface IDBDatabase extends EventTarget {
 
 declare interface IDBTransaction extends EventTarget {
     db: IDBDatabase;
-    error: DOMException;
+    error: Error;
     mode: 'readonly'|'readwrite'|'versionchange';
     name: string;
     abort(): void;
