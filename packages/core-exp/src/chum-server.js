@@ -1,13 +1,13 @@
 // @flow
 'use strict';
 
-import type {OneObjectTypeNames, PersonObj, SHA256Hash, LinkObj} from './object-recipes';
-import type {SystemReadStream} from './storage';
+import type {PersonObj, SHA256Hash, LinkObj} from './object-recipes';
+import type {SimpleReadStream} from './storage-base-common';
 
 const MessageBus = require('./message-bus.js').create('chum-server'),
       Storage = require('./storage'),
       StorageAccess = require('./storage-access.js'),
-      StorageBaseCommon = require('./storage-base-common.js'),
+      // StorageBaseCommon = require('./storage-base-common.js'),
       StorageStreams = require('./system/storage-streams.js'),
       CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
 
@@ -81,7 +81,10 @@ module.exports.listAccessibleObjects = async function (personIdHash: SHA256Hash)
     return accessibleHashes;
 };
 
-module.exports.getObject = async function (personHash: SHA256Hash, path: string): Promise<string | SystemReadStream> {
+module.exports.getObject = async function (
+    personHash: SHA256Hash,
+    path: string
+): Promise<SimpleReadStream> {
 
     // Either one hash or a number of hashes separated by "-", with the access-granting
     // object (hash) in first position and the dependent/linked object or file (hash) linked
@@ -89,7 +92,7 @@ module.exports.getObject = async function (personHash: SHA256Hash, path: string)
     const parts: SHA256Hash[] = path.split('-');
 
     if (!parts.every((part: string) => CRYPTO_HASH_RE.test(part))) {
-        return 'Bad request: Invalid hash(es)';
+        throw new Error('Bad request: Invalid hash(es)');
     }
 
     // The actual object the client wants.
@@ -100,39 +103,21 @@ module.exports.getObject = async function (personHash: SHA256Hash, path: string)
     try {
         hasAccess = await StorageAccess.hasPathAccess(personHash, parts);
     } catch (err) {
-        // Note: I used to send back FileNotFoundError if that occurred, but it reveals
-        // information. A legitimate Chum client should only ask for hashes it received
-        // through "/listObjects".
-        MessageBus.send('error', err);
-        return 'Internal error';
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
-    if (hasAccess) {
-        let type: OneObjectTypeNames | 'BINARY';
-
-        try {
-            type = await StorageBaseCommon.getFileType(objHash);
-        } catch (err) {
-            if (err.name === 'FileNotFoundError') {
-                return err.name;
-            } else {
-                MessageBus.send('error', err);
-                return 'Internal error';
-            }
-        }
-
-        // No try/catch: If that file does not exist the getFileType() operation will
-        // already have failed.
-        const readableStream: SystemReadStream = StorageStreams.createReadStream(objHash);
-
-        if (type !== 'BINARY') {
-            readableStream.setEncoding('utf8');
-        }
-
-        return readableStream;
+    if (!hasAccess) {
+        throw new Error('Unauthorized');
     }
 
-    return 'Unauthorized';
+    try {
+        // The silly-looking "await" enables the try/catch for the promise
+        return await StorageStreams.createFileReadStream(objHash, 'base64');
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 module.exports.done = function (clientTransferList: Array<LinkObj>): Array<LinkObj> {

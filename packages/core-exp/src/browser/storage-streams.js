@@ -10,7 +10,8 @@
  */
 
 import type {SHA256Hash} from '../object-recipes';
-import type {FileCreationResult, SystemReadStream} from '../storage';
+import type {FileCreationResult} from '../storage';
+import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 // const StorageBase = require('./storage-base.js');
 // const CryptoHelpers = require('./crypto-helpers.js');
@@ -23,16 +24,28 @@ import type {FileCreationResult, SystemReadStream} from '../storage';
  * should not be imported by apps.
  * @returns {Promise.<FileCreationResult>}
  */
-module.exports.storeReadStreamToFile = function (
-    stream: SystemReadStream
+module.exports.storeReadStream = function (
+    stream: SimpleReadStream
 ): Promise<FileCreationResult> {
     return Promise.reject(new Error('Not yet implemented'));
 };
 
 /**
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @returns {SystemReadStream} Returns a system-dependent readable stream.
+ * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  */
-module.exports.createReadStream = function (hash: SHA256Hash): SystemReadStream {
+module.exports.createFileReadStream = function (
+    hash: SHA256Hash,
+    encoding?: 'base64'
+): SimpleReadStream {
+    throw new Error('Not yet implemented');
+};
+
+/**
+ * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
+ */
+module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWriteStream {
     throw new Error('Not yet implemented');
 };

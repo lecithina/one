@@ -10,17 +10,15 @@
  */
 
 import type {SHA256Hash} from '../object-recipes';
-import type {
-    FileCreationResult,
-    SystemReadStream,
-    ObjectCreationStatus
-} from '../storage';
+import type {FileCreationResult, ObjectCreationStatus} from '../storage';
+import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
 const StorageBase = require('./storage-base.js');
+const StorageBaseDeleteFile = require('./storage-base-delete-file.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 
 /**
@@ -35,7 +33,7 @@ const StorageBaseCommon = require('../storage-base-common.js');
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type creation
  * status string (new, exists)
  */
-const renameFile = function (
+const mv = function (
     oldName: string,
     newName: string
 ): Promise<ObjectCreationStatus> {
@@ -91,18 +89,13 @@ const renameFile = function (
  * belongs here and not into low-level storage module. Direct access to (potentially large)
  * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
  * should not be imported by apps.
- * @param {(Readable|EventEmitter)} stream
+ * @param {stream$Readable} readStream
  * @returns {Promise.<FileCreationResult>} A promise with the result of the object creation
  */
-module.exports.storeReadStreamToFile = function (
-    stream: SystemReadStream
+module.exports.storeNodeJSReadStream = function (
+    readStream: stream$Readable
 ): Promise<FileCreationResult> {
     return new Promise((resolve, reject) => {
-        // By definition ONE saves everything using the crypto-hash over the entire buffer (or
-        // string) as identifier. Which crypto hash function is used does not matter as long as
-        // it is consistent.
-        const cryptoHashObj: crypto$Hash = crypto.createHash('sha256');
-
         // Generate a random name for the temporary file by creating a random number sequence of
         // bytes and converting it to a hex string (string length will be twice the number of
         // bytes).
@@ -115,12 +108,16 @@ module.exports.storeReadStreamToFile = function (
             path.join(StorageBase.STORAGE_DIR.tmp, tmpFile)
         );
 
+        // By definition ONE saves everything using the crypto-hash over the entire buffer (or
+        // string) as identifier. Which crypto hash function is used does not matter as long as
+        // it is consistent.
+        const cryptoHashObj: crypto$Hash = crypto.createHash('sha256');
+
         // Each I/O operation can result in an error: the incoming stream, the write stream, and
         // at the end the renaming of the file we have just written.
-        writeStream.once('error', (err: ErrnoError) => {
-            // Re-throw to get stack trace - only for these node.js functions
-            reject(err);
-        });
+        writeStream.once('error', (err: ErrnoError) => reject(err));
+        // Second error possibility: the stream we read from.
+        readStream.once('error', (err: ErrnoError) => reject(err));
 
         // Now we can determine the crypto-hash name for the blob (file):
         writeStream.once('finish', () => {
@@ -129,16 +126,12 @@ module.exports.storeReadStreamToFile = function (
             // I saw EPERM errors on MS Windows when the storage area was a directory that is being
             // synced by a background process. Wrapping the operation in PromiseHelpers.retry()
             // helped.
-            renameFile(tmpFile, hash)
+            mv(tmpFile, path.join(StorageBase.STORAGE_DIR.objects, hash))
             .then((status: ObjectCreationStatus) => resolve({
                 objHash: hash,
                 status
-            }));
-        });
-
-        // Second error possibility: the stream we read from.
-        stream.once('error', (err: ErrnoError) => {
-            reject(err);
+            }))
+            .catch(reject);
         });
 
         // Create two consumers for the ReadableStream, either one switches the stream to
@@ -149,50 +142,217 @@ module.exports.storeReadStreamToFile = function (
         // another outer-scope variable because reading the Hash object anywhere but in the
         // 'end' event handler didn't return anything in my experiments - so overall this more
         // old-fashioned method here is simpler and safer.
-        stream.on('data', (data: Buffer) => {
-            cryptoHashObj.update(data);
-        });
+        readStream.on('data', (data: Buffer) => cryptoHashObj.update(data));
 
         // 2 - Pipe it to be written to disk
-        stream.pipe(writeStream);
+        readStream.pipe(writeStream);
     });
 };
 
 /**
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @returns {SystemReadStream} Returns a system-dependent readable stream.
+ * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  */
-module.exports.createReadStream = function (hash: SHA256Hash): SystemReadStream {
-    return fs.createReadStream(
-        path.join(StorageBase.STORAGE_DIR.objects, hash)
+module.exports.createFileReadStream = function (
+    hash: SHA256Hash,
+    encoding?: 'base64'
+): SimpleReadStream {
+    const stream: fs.ReadStream = fs.createReadStream(
+        path.join(StorageBase.STORAGE_DIR.objects, hash),
+        {encoding}
     );
+
+    const API: SimpleReadStream = {
+        ondata: null,
+        onerror: null,
+        onfinished: null,
+        close: () => stream.close()
+    };
+
+    stream.on('data', (data: string | ArrayBuffer) => {
+        if (API.ondata) {
+            API.ondata(data);
+        }
+    });
+
+    stream.on('error', (err: Error) => {
+        // No need to close since "autoClose" is true by default
+        if (API.onerror) {
+            err.stack += (new Error()).stack;
+            API.onerror(err);
+        }
+    });
+
+    stream.on('close', () => {
+        if (API.onfinished) {
+            API.onfinished();
+        }
+    });
+
+    return API;
 };
 
 /**
- * Sometimes a write stream has to be canceled because it cannot be completed. For example, the
- * network connection feeding into the stream is gone, or the source for the stream in general.
- * This function calls end() on the stream and when it is closed deletes the (incomplete) file
- * created by the stream.
- * @param {fs.WriteStream} stream
- * @param {string} filename
- * @returns {Promise.<undefined>} Returns a promise that resolves when the stream has ended and
- * the file has been removed.
+ * This method should not be called directly except for through the Plan, which wraps it to
+ * intercept the result (error or success) to put it into the PlanEnd object logging the Plan's
+ * file-creating actions.
+ *
+ * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
+ * for coding style information (purpose of "promise" property, for example).
+ *
+ * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-module.exports.cancelWriteStream = function (
-    stream: fs.WriteStream,
-    filename: string
-): Promise<void> {
-    return new Promise((resolve, reject) => {
-        stream.end(() => {
-            fs.unlink(path.join(StorageBase.STORAGE_DIR.tmp, filename), (err: ?ErrnoError) => {
-                if (err && err.code === 'ENOENT') {
-                    resolve();
-                } else if (err) {
+module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWriteStream {
+    // Generate a random name for the temporary file by creating a random number sequence of
+    // bytes and converting it to a hex string (string length will be twice the number of
+    // bytes).
+    const tmpFile: string = StorageBaseCommon.createTempFileName();
+
+    // By definition ONE saves everything using the crypto-hash over the entire buffer (or
+    // string) as identifier. Which crypto hash function is used does not matter as long as
+    // it is consistent.
+    const cryptoHashObj: crypto$Hash = crypto.createHash('sha256');
+
+    const stream: fs.WriteStream = fs.createWriteStream(
+        path.join(StorageBase.STORAGE_DIR.tmp, tmpFile),
+        {encoding}
+    );
+
+    // This object is a way for the following promise to give its internal reject/resolve functions
+    // to the outside. The object  will immediately be populated just below when the newly created
+    // promise synchronously executes the function it is given. Reminder: Promise creation itself
+    // is synchronous - only the resolution and of course any asynchronous functions are
+    // asynchronous. If we were to wait for the resolution of the promise it would not happen in
+    // this "tick" of the Javascript runtime even if the promise contained no asynchronous code,
+    // but the promise function itself is run synchronously in the current tick!
+    // NOTE: Flow does not understand the above and would complain, but using an empty object
+    // means Flow does not check _any_ property access, even if we were to make a mistake.
+    const streamPromiseHooks = {};
+
+    // "PASSIVE PROMISE"
+    // The promise is an option for code not directly involved with the stream but interested in
+    // its final result (and only its result) to get the final success or failure. Accordingly,
+    // since this is for passive 3rd parties, the promise does not actually control (run) any of
+    // the code! Instead it is controlled by the outside, we only use it as a vehicle. Since we
+    // need the promise right away AND we need it to remain in a pending state we cannot use the
+    // static Promise.resolve/reject methods.
+    const promise: Promise<FileCreationResult> = new Promise((resolve, reject): void => {
+        streamPromiseHooks.reject = reject;
+        streamPromiseHooks.resolve = resolve;
+    });
+
+    const API: SimpleWriteStream = {
+
+        onerror: null,
+
+        write: (data: string | ArrayBuffer): void => {
+            let buf: Buffer;
+
+            if (typeof data === 'string') {
+                buf = Buffer.from(data, 'base64');
+            } else {
+                buf = Buffer.from(data);
+            }
+
+            cryptoHashObj.update(buf);
+
+            stream.write(buf);
+        },
+
+        cancel: (): Promise<void> => {
+            // Different points of view: For 3rd party listeners on the stream promise follow-up
+            // errors don't matter, for them the cancellation of the stream itself is the error.
+            streamPromiseHooks.reject(new Error('Write stream was canceled'));
+
+            return new Promise((resolve, reject) => {
+                // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
+                // already is called in the outer 'error' handler which remains active.
+                stream.once('error', (err: Error) => {
+                    err.stack += (new Error()).stack;
                     reject(err);
-                } else {
-                    resolve();
-                }
+                });
+
+                // Orderly end: Just finish with whatever we got thus far and then remove the
+                // temporary stream file
+                stream.end((): void => {
+                    StorageBaseDeleteFile.deleteFile(tmpFile, 'tmp')
+                    .then(() => resolve())
+                    .catch((err: Error) => {
+                        err.stack += (new Error()).stack;
+                        reject(err);
+                    });
+                });
             });
+        },
+
+        end: (): Promise<FileCreationResult> => {
+            return new Promise((resolve, reject) => {
+                // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
+                // already is called in the outer 'error' handler which remains active.
+                stream.once('error', (err: Error): void => {
+                    err.stack += (new Error()).stack;
+                    reject(err);
+                });
+
+                stream.end((): void => {
+                    const hash: SHA256Hash = cryptoHashObj.digest('hex');
+
+                    mv(tmpFile, path.join(StorageBase.STORAGE_DIR.objects, hash))
+                    .then((status: ObjectCreationStatus) => {
+                        const result: FileCreationResult = {
+                            objHash: hash,
+                            status: 'new'
+                        };
+
+                        // Tell 3rd party listeners of the stream promise
+                        streamPromiseHooks.resolve(result);
+
+                        // Tell caller of end()
+                        resolve(result);
+                    })
+                    .catch((err: Error) => {
+                        err.stack += (new Error()).stack;
+                        streamPromiseHooks.reject(err);
+                        reject(err);
+                    });
+                });
+            });
+        },
+
+        promise
+    };
+
+    stream.once('error', (err: Error): void => {
+        // According to node.js 8.x API docs at
+        // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
+        // > "The stream is not closed when the 'error' event is emitted."
+
+        // destroy() is new since v8, and close() has been removed from the documentation. At
+        // least right now (v8) destroy() calls close(), but we use the newer function.
+        // Also see comment at https://github.com/nodejs/node/issues/2006#issuecomment-314070986
+
+        // $FlowIssue - It does not know destroy() (are you kidding me?)
+        stream.destroy();
+
+        // Remove the temporary file and ignore errors occurring during that step - that error
+        // would be secondary to the one we are already dealing with
+        StorageBaseDeleteFile
+        .deleteFile(tmpFile, 'tmp')
+        .catch(() => undefined)
+        .then((): void => {
+            err.stack += (new Error()).stack;
+
+            // Tell passive parties, e.g. the Plan, that the stream failed
+            streamPromiseHooks.reject(err);
+
+            // Tell the code actually using and controlling the stream
+            if (API.onerror) {
+                API.onerror(err);
+            }
         });
     });
+
+    return API;
 };

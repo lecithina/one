@@ -185,7 +185,7 @@ module.exports.download = function (options: RequestOptions): Promise<FileCreati
             // 404 NOT FOUND
             // 500 INTERNAL SERVER ERROR
             if (res.statusCode === 200) {
-                const writer: Promise<FileCreationResult> = StorageStreams.storeReadStreamToFile(
+                const writer: Promise<FileCreationResult> = StorageStreams.storeNodeJSReadStream(
                     res
                 );
 

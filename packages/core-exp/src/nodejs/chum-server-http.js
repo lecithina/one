@@ -10,7 +10,6 @@
  */
 
 import type {OneObjectTypeNames, OneObjectTypes, SHA256Hash, LinkObj} from '../object-recipes';
-import type {SystemReadStream} from '../storage';
 
 type paramsT = {
     user?: string,
@@ -187,7 +186,7 @@ const getObjectFn = async function (
     personHash: SHA256Hash,
     token: ?string,
     path: string = ''
-): Promise<{status: number, body: string | SystemReadStream}> {
+): Promise<{status: number, body: string | fs.ReadStream}> {
     if (token === undefined || token !== originalToken) {
         return {
             status: STATUS_CODES.UNAUTHORIZED,

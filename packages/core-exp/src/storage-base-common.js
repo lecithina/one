@@ -21,6 +21,93 @@ import type {FileCreationResult, ObjectCreationStatus} from './storage';
  */
 export type StorageDirTypes = 'objects' | 'tmp' | 'VersionMap' | 'ReverseMap';
 
+/**
+ * `SystemReadStream` objects are created by factory function
+ * {@link module:storage-streams:createFileReadStream|storage-streams:createFileReadStream}.
+ * It provides a platform independent interface to streams: filesystem streams on node.js,
+ * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
+ * custom minimal implementation on browsers.
+ * The event system is modeled after the one found for IndexedDB and for WebSockets, among
+ * others: You simply assign a function to the appropriately named property on the
+ * `SimpleReadStream` object.
+ * @global
+ * @typedef {Object} SimpleReadStream
+ * @property {function(string|ArrayBuffer):undefined} ondata <b>Assign your event handler</b>
+ * @property {function(Error):undefined} onerror <b>Assign your event handler</b>
+ * @property {function():undefined} onfinished <b>Assign your event handler</b>
+ * @property {function():undefined} close Cancel the read stream
+ */
+export type SimpleReadStream = {|
+    ondata: null | (data: string | ArrayBuffer) => void,
+    onerror: null | (err: Error) => void,
+    onfinished: null | () => void,
+    close: () => void
+|};
+
+/**
+ * `SystemWriteStream` objects are created by factory function
+ * {@link module:storage-streams:createFileWriteStream|storage-streams:createFileWriteStream}.
+ * It provides a platform independent interface to streams: filesystem streams on node.js,
+ * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
+ * custom minimal implementation on browsers.
+ * The event system is modeled after the one found for IndexedDB and for WebSockets, among
+ * others: You simply assign a function to the appropriately named property on the
+ * `SimpleReadStream` object.
+ *
+ * There is no `onfinished` event because the only two ways for the write stream to end are a)
+ * through an error (for which there is an event handler) or b) through calling `end()´, which
+ * returns a promise that resolves only when the platform-dependent stream indeed is finished.
+ *
+ * ### STYLE
+ *
+ * This write stream object assumes two different kinds of clients:
+ *
+ * - A single instance of code that actually uses and manages the stream
+ *
+ * - An arbitrary number of instances of code not involved with the stream but interested in its
+ *   final result. An example is the Plan that provides an object-creating module write-access
+ *   functions to create files in ONE storage: It is not involved with the object creation but
+ *   it wants to know the results, so that successes can be logged in the PlanEnd ONE object
+ *   written at the end of a Plan.
+ *
+ * The active code gets event handler hooks according to the schema established by the
+ * standards bodies for DOM event handlers that nevertheless are used in not DOM-related
+ * implementations like WebSockets or IndexedDB, see
+ * {@link https://developer.mozilla.org/en-US/docs/Web/Guide/Events/Event_handlers} and
+ * stream-controlling functions.
+ *
+ * Passively involved code gets a promise that will resolve or reject when the final result of
+ * the stream becomes available. That promise does not control any of the code used to run the
+ * stream, it is only used to communicate the official result.
+ *
+ * The code actually using the stream would have no use for a promise though: Streams and
+ * promises are fundamentally different in their aims. The code that <i>does</i> end up using the
+ * promise, however, a promise is the perfect abstraction - it only wants to know the final result.
+ *
+ * The reason we don't just use a generalized event interface (with `stream.on('event',
+ * callback)`) is a) a bit of going with the herd - after all, the `onEvent = callback` style
+ * seems to have been adopted more and more in official Javascript APIs and in areas far from
+ * the DOM, b) The separation laid out above between the active and passive code (regarding the
+ * stream) seems to be nicely represented by this dual arrangement.
+ *
+ * @global
+ * @typedef {Object} SystemWriteStream
+ * @property {function(Error):undefined} onerror <b>Assign your event handler</b>
+ * @property {function(string|ArrayBuffer):undefined} write `(data: string | ArrayBuffer) => void`
+ * @property {function():Promise<undefined>} cancel Cancel stream and remove temporary file(s)
+ * @property {function():Promise<FileCreationResult>} end Finish the stream, return final result
+ * @property {Promise.<FileCreationResult>} promise A promise for 3rd parties to get the result
+ */
+export type SimpleWriteStream = {|
+    // For the code managing the stream
+    onerror: null | (err: Error) => void,
+    write: (data: string | ArrayBuffer) => void,
+    cancel: () => Promise<void>,
+    end: () => Promise<FileCreationResult>,
+    // For other code interested in the result
+    promise: Promise<FileCreationResult>
+|};
+
 const CryptoHelpers = require('./system/crypto-helpers.js');
 
 // CIRCULAR DEPENDENCY: storage-base imports this module for CREATION_STATUS and Error class(es)

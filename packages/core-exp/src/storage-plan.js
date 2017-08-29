@@ -25,13 +25,13 @@ import type {
     FileCreationResult,
     ObjectCreationStatus,
     PlanOptions,
-    SystemReadStream,
     UnversionedObjectCreationResult,
     VersionedObjectCreationResult,
     VersionMapUpdatePolicy,
     WriteStorageApiObj
 } from './storage';
 import type {WritersResults} from './storage-plan-rollback';
+import type {SimpleWriteStream} from './storage-base-common';
 
 /**
  * The result of a "Plan" is returned in this form from the helper methods so that the PlanEnd
@@ -333,21 +333,12 @@ const createPlanStorageApiObj = function (
                 throw err;
             }
         },
-        storeReadStreamToFile: async function (stream: SystemReadStream): Promise<FileCreationResult> {
-            const writerPromise: Promise<FileCreationResult> = StorageStreams.storeReadStreamToFile(
-                stream
-            );
+        createFileWriteStream: function (encoding?: 'base64'): SimpleWriteStream {
+            const stream: SimpleWriteStream = StorageStreams.createFileWriteStream(encoding);
 
-            writers.blobs.push(writerPromise);
+            writers.blobs.push(stream.promise);
 
-            try {
-                // The silly-looking "await" enables the try/catch for this promise
-                return await writerPromise;
-            } catch (err) {
-                // A method to get a full stack trace from async. function calls
-                err.stack += (new Error()).stack;
-                throw err;
-            }
+            return stream;
         },
         storeUnversionedObject: async function <T: OneObjectTypes> (
             obj: T
@@ -593,8 +584,16 @@ const compareTwoPlanEndResults = function (prevObj: PlanEndObj, newObj: PlanEndO
  */
 const collectWriterResults = async function (writers: WritersPromises): Promise<WritersResults> {
     try {
+        // NOTE: The map().filter() combination is for Flow, which can only understand
+        // filter(Boolean) as an existence check but nothing else
+        // See Flow issue https://github.com/facebook/flow/issues/1414
+        // Since we don't handle the errors (we are a 3rd party only listening in to the object
+        // creation) we can turn them into null (Flow won't even allow "false")
         return {
-            versionedObjs: (await Promise.all(writers.versionedObjs)).map(
+            versionedObjs: (await PromiseHelpers.settleParallel(writers.versionedObjs))
+            .map(o => o instanceof Error ? null : o)
+            .filter(Boolean)
+            .map(
                 (o: VersionedObjectCreationResult<*>): VersionedCreationResultObj =>
                     ({
                         type: 'VersionedCreationResult',
@@ -611,7 +610,10 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
                         status: o.status
                     })
             ),
-            unversionedObjs: (await Promise.all(writers.unversionedObjs)).map(
+            unversionedObjs: (await PromiseHelpers.settleParallel(writers.unversionedObjs))
+            .map(o => o instanceof Error ? null : o)
+            .filter(Boolean)
+            .map(
                 (o: UnversionedObjectCreationResult<*>): UnversionedCreationResultObj => ({
                     type: 'UnversionedCreationResult',
                     object: {
@@ -622,14 +624,20 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
                     status: o.status
                 })
             ),
-            clobs: (await Promise.all(writers.clobs)).map(
+            clobs: (await PromiseHelpers.settleParallel(writers.clobs))
+            .map(o => o instanceof Error ? null : o)
+            .filter(Boolean)
+            .map(
                 (o: FileCreationResult): ClobCreationResultObj => ({
                     type: 'ClobCreationResult',
                     objHash: o.objHash,
                     status: o.status
                 })
             ),
-            blobs: (await Promise.all(writers.blobs)).map(
+            blobs: (await PromiseHelpers.settleParallel(writers.blobs))
+            .map(o => o instanceof Error ? null : o)
+            .filter(Boolean)
+            .map(
                 (o: FileCreationResult): BlobCreationResultObj => ({
                     type: 'BlobCreationResult',
                     objHash: o.objHash,
@@ -640,7 +648,10 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             // object with the collected results in storage. That's why all we need is the Plan
             // hash, anything else can be obtained from the Plan and PlanEnd object of the
             // respective sub-Plan. Plan-rollback can simply use recursion.
-            subPlans: (await Promise.all(writers.subPlans)).map(
+            subPlans: (await PromiseHelpers.settleParallel(writers.subPlans))
+            .map(o => o instanceof Error ? null : o)
+            .filter(Boolean)
+            .map(
                 (o: PlanResult): SHA256Hash => o.planEnd.plan
             )
         };

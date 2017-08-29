@@ -251,7 +251,7 @@ module.exports.writeUTF8TextFile = function (
         };
 
         // Unused, because the write is not final yet, only when the transaction is complete.
-        // request.onsuccess = () => {};
+        // request.onsuccess = () => undefined;
     });
 };
 
