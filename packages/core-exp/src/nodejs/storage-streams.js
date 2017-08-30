@@ -170,24 +170,22 @@ module.exports.createFileReadStream = function (
             ondata: ({
                 enumerable: true,
                 configurable: false,
-                get: function () {
-                    return this.ondata || null;
-                },
+                // The "listeners" array has 0 or 1 entry, we don't allow more
+                get: () => stream.listeners('data')[0] || null,
                 // This property needs a setter because having an event listener for the "data"
                 // event triggers "flow mode" in node.js streams, which means the underlying
                 // node.js ReadStream would send data but we don't have a callback to send the
-                // data to. That is why a setting of "null" is used to pause the stream.
-                set: function (fn: null | (data: string | ArrayBuffer) => void) {
-                    this.ondata = fn;
-
-                    if (fn === null) {
+                // data to. That is why a setting of "null" also pauses the stream.
+                set: (fn: null | (data: string | ArrayBuffer) => void) => {
+                    if (typeof fn === 'function') {
+                        // Remove any existing listeners: The higher-level context of how we
+                        // advertise "ondata" requires that there can only be one function, or null.
+                        stream.removeAllListeners('data');
+                        stream.on('data', fn);
+                        stream.resume();
+                    } else {
                         stream.removeAllListeners('data');
                         stream.pause();
-                    } else {
-                        stream.on('data', (data: string | ArrayBuffer) => {
-                            this.ondata(data);
-                        });
-                        stream.resume();
                     }
                 }
             }: Object),
@@ -228,7 +226,7 @@ module.exports.createFileReadStream = function (
                 }
             }
         }
-    ): any);  // Flow does not understand Object.create's return type
+    ): any);  // Flow does not understand Object.create()'s return type
 
     stream.on('error', (err: Error) => {
         // No need to close since "autoClose" is true by default
@@ -285,7 +283,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     // means Flow does not check _any_ property access, even if we were to make a mistake.
     const streamPromiseHooks = {};
 
-    // "PASSIVE PROMISE"
+    // TRACKING PROMISE (passive)
     // The promise is an option for code not directly involved with the stream but interested in
     // its final result (and only its result) to get the final success or failure. Accordingly,
     // since this is for passive 3rd parties, the promise does not actually control (run) any of
