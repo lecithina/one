@@ -170,12 +170,14 @@ module.exports.createFileReadStream = function (
             ondata: ({
                 enumerable: true,
                 configurable: false,
-                get: () => this.ondata || null,
+                get: function () {
+                    return this.ondata || null;
+                },
                 // This property needs a setter because having an event listener for the "data"
                 // event triggers "flow mode" in node.js streams, which means the underlying
                 // node.js ReadStream would send data but we don't have a callback to send the
                 // data to. That is why a setting of "null" is used to pause the stream.
-                set: (fn: null | (data: string | ArrayBuffer) => void) => {
+                set: function (fn: null | (data: string | ArrayBuffer) => void) {
                     this.ondata = fn;
 
                     if (fn === null) {
