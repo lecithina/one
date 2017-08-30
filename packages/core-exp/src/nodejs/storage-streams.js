@@ -163,18 +163,70 @@ module.exports.createFileReadStream = function (
         {encoding}
     );
 
-    const API: SimpleReadStream = {
-        ondata: null,
-        onerror: null,
-        onfinished: null,
-        close: () => stream.close()
-    };
+    const API: SimpleReadStream = (Object.create(
+        null,
+        {
+            // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
+            ondata: ({
+                enumerable: true,
+                configurable: false,
+                get: () => this.ondata || null,
+                // This property needs a setter because having an event listener for the "data"
+                // event triggers "flow mode" in node.js streams, which means the underlying
+                // node.js ReadStream would send data but we don't have a callback to send the
+                // data to. That is why a setting of "null" is used to pause the stream.
+                set: (fn: null | (data: string | ArrayBuffer) => void) => {
+                    this.ondata = fn;
 
-    stream.on('data', (data: string | ArrayBuffer) => {
-        if (API.ondata) {
-            API.ondata(data);
+                    if (fn === null) {
+                        stream.removeAllListeners('data');
+                        stream.pause();
+                    } else {
+                        stream.on('data', (data: string | ArrayBuffer) => {
+                            this.ondata(data);
+                        });
+                        stream.resume();
+                    }
+                }
+            }: Object),
+            onerror: {
+                enumerable: true,
+                configurable: false,
+                writable: true,
+                value: null
+            },
+            onfinished: {
+                enumerable: true,
+                configurable: false,
+                writable: true,
+                value: null
+            },
+            pause: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: () => {
+                    stream.pause();
+                }
+            },
+            resume: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: () => {
+                    stream.resume();
+                }
+            },
+            close: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: () => {
+                    stream.close();
+                }
+            }
         }
-    });
+    ): any);  // Flow does not understand Object.create's return type
 
     stream.on('error', (err: Error) => {
         // No need to close since "autoClose" is true by default
@@ -243,86 +295,115 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         streamPromiseHooks.resolve = resolve;
     });
 
-    const API: SimpleWriteStream = {
+    const writeFn = (data: string | ArrayBuffer): void => {
+        let buf: Buffer;
 
-        onerror: null,
+        if (typeof data === 'string') {
+            buf = Buffer.from(data, 'base64');
+        } else {
+            buf = Buffer.from(data);
+        }
 
-        write: (data: string | ArrayBuffer): void => {
-            let buf: Buffer;
+        cryptoHashObj.update(buf);
 
-            if (typeof data === 'string') {
-                buf = Buffer.from(data, 'base64');
-            } else {
-                buf = Buffer.from(data);
-            }
-
-            cryptoHashObj.update(buf);
-
-            stream.write(buf);
-        },
-
-        cancel: (): Promise<void> => {
-            // Different points of view: For 3rd party listeners on the stream promise follow-up
-            // errors don't matter, for them the cancellation of the stream itself is the error.
-            streamPromiseHooks.reject(new Error('Write stream was canceled'));
-
-            return new Promise((resolve, reject) => {
-                // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
-                // already is called in the outer 'error' handler which remains active.
-                stream.once('error', (err: Error) => {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                });
-
-                // Orderly end: Just finish with whatever we got thus far and then remove the
-                // temporary stream file
-                stream.end((): void => {
-                    StorageBaseDeleteFile.deleteFile(tmpFile, 'tmp')
-                    .then(() => resolve())
-                    .catch((err: Error) => {
-                        err.stack += (new Error()).stack;
-                        reject(err);
-                    });
-                });
-            });
-        },
-
-        end: (): Promise<FileCreationResult> => {
-            return new Promise((resolve, reject) => {
-                // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
-                // already is called in the outer 'error' handler which remains active.
-                stream.once('error', (err: Error): void => {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                });
-
-                stream.end((): void => {
-                    const hash: SHA256Hash = cryptoHashObj.digest('hex');
-
-                    mv(tmpFile, path.join(StorageBase.STORAGE_DIR.objects, hash))
-                    .then((status: ObjectCreationStatus) => {
-                        const result: FileCreationResult = {
-                            objHash: hash,
-                            status: 'new'
-                        };
-
-                        // Tell 3rd party listeners of the stream promise
-                        streamPromiseHooks.resolve(result);
-
-                        // Tell caller of end()
-                        resolve(result);
-                    })
-                    .catch((err: Error) => {
-                        err.stack += (new Error()).stack;
-                        streamPromiseHooks.reject(err);
-                        reject(err);
-                    });
-                });
-            });
-        },
-
-        promise
+        stream.write(buf);
     };
+
+    const cancelFn = (): Promise<void> => {
+        // Different points of view: For 3rd party listeners on the stream promise follow-up
+        // errors don't matter, for them the cancellation of the stream itself is the error.
+        streamPromiseHooks.reject(new Error('Write stream was canceled'));
+
+        return new Promise((resolve, reject) => {
+            // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
+            // already is called in the outer 'error' handler which remains active.
+            stream.once('error', (err: Error) => {
+                err.stack += (new Error()).stack;
+                reject(err);
+            });
+
+            // Orderly end: Just finish with whatever we got thus far and then remove the
+            // temporary stream file
+            stream.end((): void => {
+                StorageBaseDeleteFile.deleteFile(tmpFile, 'tmp')
+                .then(() => resolve())
+                .catch((err: Error) => {
+                    err.stack += (new Error()).stack;
+                    reject(err);
+                });
+            });
+        });
+    };
+
+    const endFn = (): Promise<FileCreationResult> => {
+        return new Promise((resolve, reject) => {
+            // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
+            // already is called in the outer 'error' handler which remains active.
+            stream.once('error', (err: Error): void => {
+                err.stack += (new Error()).stack;
+                reject(err);
+            });
+
+            stream.end((): void => {
+                const hash: SHA256Hash = cryptoHashObj.digest('hex');
+
+                mv(tmpFile, path.join(StorageBase.STORAGE_DIR.objects, hash))
+                .then((status: ObjectCreationStatus) => {
+                    const result: FileCreationResult = {
+                        objHash: hash,
+                        status: 'new'
+                    };
+
+                    // Tell 3rd party listeners of the stream promise
+                    streamPromiseHooks.resolve(result);
+
+                    // Tell caller of end()
+                    resolve(result);
+                })
+                .catch((err: Error) => {
+                    err.stack += (new Error()).stack;
+                    streamPromiseHooks.reject(err);
+                    reject(err);
+                });
+            });
+        });
+    };
+
+    const API: SimpleWriteStream = (Object.create(
+        null,
+        {
+            onerror: {
+                enumerable: true,
+                configurable: false,
+                writable: true,
+                value: null
+            },
+            write: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: writeFn
+            },
+            cancel: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: cancelFn
+            },
+            end: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: endFn
+            },
+            promise: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: promise
+            }
+        }
+    ): any);  // Flow does not understand Object.create's return type
 
     stream.once('error', (err: Error): void => {
         // According to node.js 8.x API docs at

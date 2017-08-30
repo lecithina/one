@@ -106,6 +106,12 @@ module.exports.createFileReadStream = function (
         ondata: null,
         onerror: null,
         onfinished: null,
+        pause: () => {
+            MessageBus.send('alert', 'pause() called - not implemented in RNFB');
+        },
+        resume: () => {
+            MessageBus.send('alert', 'resume() called - not implemented in RNFB');
+        },
         close: () => stream.close()
     };
 

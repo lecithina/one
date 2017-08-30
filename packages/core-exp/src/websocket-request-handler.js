@@ -88,7 +88,20 @@ module.exports.createHandler = (
 
             streams.set(msg.requestId, stream);
 
+            const resumeWhenBufferDrained = (): void => {
+                if (ws.bufferedAmount < 8192) {
+                    stream.resume();
+                } else {
+                    setTimeout(resumeWhenBufferDrained, 100);
+                }
+            };
+
             stream.ondata = (chunk: string | ArrayBuffer) => {
+                if (ws.bufferedAmount > 262144) {  // 256 kBytes
+                    stream.pause();
+                    setTimeout(resumeWhenBufferDrained, 100);
+                }
+
                 if (typeof chunk === 'string') {
                     // NOTE: BASE64 string and not a binary buffer for as long as we have to deal
                     // with React Native clients mostly.

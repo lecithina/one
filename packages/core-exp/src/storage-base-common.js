@@ -35,12 +35,16 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'VersionMap' | 'ReverseMap';
  * @property {function(string|ArrayBuffer):undefined} ondata <b>Assign your event handler</b>
  * @property {function(Error):undefined} onerror <b>Assign your event handler</b>
  * @property {function():undefined} onfinished <b>Assign your event handler</b>
+ * @property {function():undefined} pause Pause the read stream
+ * @property {function():undefined} resume Resume the read stream
  * @property {function():undefined} close Cancel the read stream
  */
 export type SimpleReadStream = {|
     ondata: null | (data: string | ArrayBuffer) => void,
     onerror: null | (err: Error) => void,
     onfinished: null | () => void,
+    pause: () => void,
+    resume: () => void,
     close: () => void
 |};
 
