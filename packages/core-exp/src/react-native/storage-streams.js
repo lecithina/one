@@ -178,6 +178,12 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         streamPromiseHooks.resolve = resolve;
     });
 
+    // This function may look a little strange - but that is because the platform-independent
+    // behavior choice for the write method, based on node.js write stream behavior, was that
+    // write() should return undefined immediately and successes and errors are reported through
+    // the stream as a whole. What is unique for this platform is that the only operation that
+    // can create errors for that global stream error handler is this write() operation. This is
+    // why API.onerror is found only here.
     const writeFn = (data: string | Array<number>): void => {
         // We have to return "undefined". We have to deal with the asynchronous errors in here.
         stream.write(data)
@@ -269,7 +275,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
             return result;
         } catch (err) {
             // Both the caller of the API.end() function and any subscribers to the API.promise
-            // object have to be informed. If itz was just the former we could just leave out
+            // object have to be informed. If it was just the former we could just leave out
             // the try/catch.
             err.stack += (new Error()).stack;
             streamPromiseHooks.reject(err);
