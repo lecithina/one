@@ -181,7 +181,15 @@ module.exports.createFileReadStream = function (
                         // Remove any existing listeners: The higher-level context of how we
                         // advertise "ondata" requires that there can only be one function, or null.
                         stream.removeAllListeners('data');
-                        stream.on('data', fn);
+
+                        if (encoding) {
+                            stream.on('data', (data: string) => fn(data));
+                        } else {
+                            // Our normalized simple stream API promises an ArrayBuffer object
+                            // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
+                            stream.on('data', (data: Buffer) => fn(data.buffer));
+                        }
+
                         stream.resume();
                     } else {
                         stream.removeAllListeners('data');
