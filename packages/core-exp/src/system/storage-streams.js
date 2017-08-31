@@ -10,23 +10,12 @@
  */
 
 import type {SHA256Hash} from '../object-recipes';
-import type {FileCreationResult} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 /**
- * This method stores streams in binary format. While this is a very low-level function it still
- * belongs here and not into low-level storage module. Direct access to (potentially large)
- * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
- * should not be imported by apps.
- * @returns {Promise}
- */
-module.exports.storeReadStream = function (
-    stream: SimpleReadStream
-): Promise<FileCreationResult> {
-    return Promise.reject(new Error('dummy'));
-};
-
-/**
+ * The stream starts automatically as soon as the "ondata" event handler function has been added.
+ * Make sure "onerror" and "onfinished" handlers are attached at the same time or there exists a
+ * theoretical chance that you may miss an "error" or "finished" event.
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.

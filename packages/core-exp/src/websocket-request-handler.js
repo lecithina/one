@@ -81,9 +81,9 @@ module.exports.createHandler = (
             data.onerror === null &&
             data.onfinished === null
         ) {
-            // For Flow which otherwise throws up its hands and does nothing even if we
-            // were to misuse the SimpleReadStream object, and maybe this also adds a tiny bit
-            // more readability too.
+            // For Flow which otherwise throws up its hands and does nothing even if we were to
+            // misuse the SimpleReadStream object, and maybe this also adds a tiny bit more
+            // readability too.
             const stream: SimpleReadStream = ((data: any): SimpleReadStream);
 
             streams.set(msg.requestId, stream);

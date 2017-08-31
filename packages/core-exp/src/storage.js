@@ -517,9 +517,7 @@ export type SetAccessParam = {|
  * @global
  * @typedef {Object} WriteStorageApiObj
  * @property {Function} storeUTF8Clob `(str:string) => Promise<FileCreationResult>`
- * @property {Function} storeReadStream `(
- *   stream:SimpleReadStream
- * ) => Promise<FileCreationResult>`
+ * @property {Function} createFileWriteStream `(encoding?:'base64') => SimpleWriteStream`
  * @property {Function} storeUnversionedObject
  * `(obj:OneObjectTypes) => Promise<UnversionedObjectCreationResult>`
  * @property {Function} storeVersionedObject
