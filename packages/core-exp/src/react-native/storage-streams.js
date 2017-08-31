@@ -10,15 +10,14 @@
  */
 
 import type {SHA256Hash} from '../object-recipes';
-// import type {FileCreationResult} from '../storage';
+import type {FileCreationResult} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
 const MessageBus = require('../message-bus.js').create('react-native/storage-raw-files');
-// const StorageBaseCommon = require('../storage-base-common.js');
+const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
-// const StorageBaseDeleteFile = require('./storage-base-delete-file.js');
 
 /**
  * <b>Note:</b> RNFB streams don't have any flow control: Once started, a new chunk of the given
@@ -129,9 +128,190 @@ module.exports.createFileReadStream = function (
 };
 
 /**
- * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * This method should not be called directly except for through the Plan, which wraps it to
+ * intercept the result (error or success) to put it into the PlanEnd object logging the Plan's
+ * file-creating actions.
+ *
+ * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
+ * for coding style information (purpose of "promise" property, for example).
+ *
+ * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based). If undefined
+ * on this particular platform "ascii" is used, which is an extremely inefficient type
+ * Array<number> that has to be constructed byte by byte. This is due to React Native not
+ * supporting the transport of real buffers (areas of memory as-is) across the
+ * Javascript-Android/iOS native bridge.
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
 module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWriteStream {
-    throw new Error('TODO');
+    // Generate a random name for the temporary file by creating a random number sequence of
+    // bytes and converting it to a hex string (string length will be twice the number of
+    // bytes).
+    const tmpFile: string = StorageBaseCommon.createTempFileName();
+
+    // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
+    // RNFetchBlobReadStream
+    const stream = RNFetchBlob.fs.writeStream(
+        StorageBase.STORAGE_DIR.tmp + '/' + tmpFile,
+        encoding ? encoding : 'ascii'
+    );
+
+    // This object is a way for the following promise to give its internal reject/resolve functions
+    // to the outside. The object  will immediately be populated just below when the newly created
+    // promise synchronously executes the function it is given. Reminder: Promise creation itself
+    // is synchronous - only the resolution and of course any asynchronous functions are
+    // asynchronous. If we were to wait for the resolution of the promise it would not happen in
+    // this "tick" of the Javascript runtime even if the promise contained no asynchronous code,
+    // but the promise function itself is run synchronously in the current tick!
+    // NOTE: Flow does not understand the above and would complain, but using an empty object
+    // means Flow does not check _any_ property access, even if we were to make a mistake.
+    const streamPromiseHooks = {};
+
+    // TRACKING PROMISE (passive)
+    // The promise is an option for code not directly involved with the stream but interested in
+    // its final result (and only its result) to get the final success or failure. Accordingly,
+    // since this is for passive 3rd parties, the promise does not actually control (run) any of
+    // the code! Instead it is controlled by the outside, we only use it as a vehicle. Since we
+    // need the promise right away AND we need it to remain in a pending state we cannot use the
+    // static Promise.resolve/reject methods.
+    const promise: Promise<FileCreationResult> = new Promise((resolve, reject): void => {
+        streamPromiseHooks.reject = reject;
+        streamPromiseHooks.resolve = resolve;
+    });
+
+    const writeFn = (data: string | Array<number>): void => {
+        // We have to return "undefined". We have to deal with the asynchronous errors in here.
+        stream.write(data)
+        .catch((err: Error) => {
+            // Several catch() statements because we want the steps to run independent of
+            // whether the others succeeded or not, and because we only report the primary error.
+            stream.close()
+            .catch(() => undefined)
+            .then(() => RNFetchBlob.fs.unlink(StorageBase.STORAGE_DIR.tmp + '/' + tmpFile))
+            .catch(() => undefined)
+            .then(() => {
+                // Send the notifications only now after cleanup
+
+                err.stack += (new Error()).stack;
+
+                // Tell passive parties, e.g. the Plan, that the stream failed
+                streamPromiseHooks.reject(err);
+
+                // Tell the code actually using and controlling the stream
+                if (API.onerror) {
+                    API.onerror(err);
+                }
+            })
+            .catch((err: Error) => {
+                // An error in the error handler? Might be the user-supplied API.onerror
+                // function - in which case there is nobody left to inform except ourselves.
+                err.stack += (new Error()).stack;
+                MessageBus.send('error', err);
+            });
+        });
+    };
+
+    const cancelFn = async (): Promise<void> => {
+        try {
+            // Different points of view: For 3rd party listeners on the stream promise follow-up
+            // errors don't matter, for them the cancellation of the stream itself is the error.
+            streamPromiseHooks.reject(new Error('Write stream was canceled'));
+
+            // Orderly end: Just finish with whatever we got thus far and then remove the temporary
+            // stream file
+            await stream.close();
+
+            await RNFetchBlob.fs.unlink(StorageBase.STORAGE_DIR.tmp + '/' + tmpFile);
+        } catch (err) {
+            // Both the caller of the API.end() function and any subscribers to the API.promise
+            // object have to be informed. If itz was just the former we could just leave out
+            // the try/catch.
+            err.stack += (new Error()).stack;
+            streamPromiseHooks.reject(err);
+            throw err;
+        }
+    };
+
+    const endFn = async (): Promise<FileCreationResult> => {
+        try {
+            await RNFetchBlob.fs.close();
+
+            const hash: SHA256Hash = await RNFetchBlob.fs.hash(
+                StorageBase.STORAGE_DIR.tmp + '/' + tmpFile, 'sha256'
+            );
+
+            // The RNFetchBlob.fs.mv command is unreliable as far as errors go, and since we rely
+            // on being able to tell if a destination file (SHA-256 hash) already exists we add
+            // this check
+            const exists: boolean = await RNFetchBlob.fs.exists(
+                StorageBase.STORAGE_DIR.objects + '/' + hash
+            );
+
+            if (exists) {
+                await RNFetchBlob.fs.unlink(StorageBase.STORAGE_DIR.tmp + '/' + tmpFile);
+            } else {
+                await RNFetchBlob.fs.mv(
+                    StorageBase.STORAGE_DIR.tmp + '/' + tmpFile,
+                    StorageBase.STORAGE_DIR.objects + '/' + hash
+                );
+            }
+
+            const result: FileCreationResult = {
+                objHash: hash,
+                status: exists ?
+                    StorageBaseCommon.CREATION_STATUS.EXISTS :
+                    StorageBaseCommon.CREATION_STATUS.NEW
+            };
+
+            // Tell 3rd party listeners of the stream promise
+            streamPromiseHooks.resolve(result);
+
+            // Tell caller of end()
+            return result;
+        } catch (err) {
+            // Both the caller of the API.end() function and any subscribers to the API.promise
+            // object have to be informed. If itz was just the former we could just leave out
+            // the try/catch.
+            err.stack += (new Error()).stack;
+            streamPromiseHooks.reject(err);
+            throw err;
+        }
+    };
+
+    const API: SimpleWriteStream = (Object.create(
+        null,
+        {
+            onerror: {
+                enumerable: true,
+                configurable: false,
+                writable: true,
+                value: null
+            },
+            write: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: writeFn
+            },
+            cancel: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: cancelFn
+            },
+            end: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: endFn
+            },
+            promise: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: promise
+            }
+        }
+    ): any);  // Flow does not understand Object.create's return type
+
+    return API;
 };

@@ -187,11 +187,14 @@ module.exports.createFileReadStream = function (
                         // decision only once by selecting one of two event handlers, instead of
                         // each time the data event fires within the handler.
                         if (encoding) {
-                            stream.on('data', (data: string) => fn(data));
+                            stream.on('data', fn);
                         } else {
+                            // Without the "const" declaration Flow fears "fn" might be null
+                            // when invoked from the callback.
+                            const FN = fn;
                             // Our normalized simple stream API promises an ArrayBuffer object
                             // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
-                            stream.on('data', (data: Buffer) => fn(data.buffer));
+                            stream.on('data', (data: Buffer) => FN(data.buffer));
                         }
 
                         stream.resume();
@@ -349,8 +352,9 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
 
     const endFn = (): Promise<FileCreationResult> => {
         return new Promise((resolve, reject) => {
-            // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
-            // already is called in the outer 'error' handler which remains active.
+            // This 'error' handler only is for the stream.end() command.
+            // streamPromiseHooks.reject() already is called in the global 'error' handler which
+            // remains active.
             stream.once('error', (err: Error): void => {
                 err.stack += (new Error()).stack;
                 reject(err);
@@ -363,7 +367,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 .then((status: ObjectCreationStatus) => {
                     const result: FileCreationResult = {
                         objHash: hash,
-                        status: 'new'
+                        status
                     };
 
                     // Tell 3rd party listeners of the stream promise
