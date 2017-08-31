@@ -182,6 +182,10 @@ module.exports.createFileReadStream = function (
                         // advertise "ondata" requires that there can only be one function, or null.
                         stream.removeAllListeners('data');
 
+                        // Instead of an "if" inside the event handler we make the time-saving
+                        // assumption that the "encoding" parameter allows us to make that
+                        // decision only once by selecting one of two event handlers, instead of
+                        // each time the data event fires within the handler.
                         if (encoding) {
                             stream.on('data', (data: string) => fn(data));
                         } else {
