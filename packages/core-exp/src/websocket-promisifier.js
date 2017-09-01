@@ -13,17 +13,50 @@ import type {RequestHandlerFn} from './websocket-request-handler';
 import type {ResponseHandlerFn} from './websocket-response-handler';
 
 /**
- * Use `send` to send requests. Assign a callback function to `onclose` that gets called when
- * the connection has been terminated.
+ * The API assumes that all communication goes through a communication server that forwards
+ * messages between clients that usually could not connect directly to one another. Client code
+ * receives the API object of this type once at least one other client has connected to the same
+ * group on the same communication server, so that an end-to-end connection exists. Therefore,
+ * the only methods in the API object are for sending and for closing the connection, and an
+ * event callback hook for normal and abnormal close events.
+ *
+ * Use `send()` to send requests, use `close()` to end the connection. <b>Note</b> that
+ * `close()` does not wait for the final close event, provide an `onclose` handler to find out
+ * when the WebSocket is really gone.
+ *
+ * ### The `onclose` event handler
+ *
+ * Assign an event handler function to the `onclose` property. It receives a code (number) and a
+ * reason (string), any returned values are ignored. The possible codes and reasons are
+ *
+ * <b>1000 'Application called close()'</b>
+ * This code appears when the WebSocket is closed by the application using the API close() method.
+ *
+ * <b>1001 'All communication partners disconnected from the communication server'</b>
+ * This code is sent when the communication server sends us a message telling us that all other
+ * (or: <i>the</i> other) communication partners have disconnected. We disconnect too when that
+ * happens. It is up to the application to decide if this is normal and expected or not.
+ *
+ * <b>1005 'Unknown reason'</b>
+ * This code is sent when there is no code available.
+ *
+ * <b>1006 'WebSocket Error'</b>
+ * This code is sent when the low-level WebSocket's "onerror" event is fired.
+ *
+ * <b>1011 'Internal error handling received message' + Error</b>
+ * This code is sent when an exception occurred during the handling of a received message. It
+ * includes the Error's `message` and `stack` properties.
+ *
  * @global
  * @typedef {Object} WebsocketPromisifierAPI
- * @property {Function} send Function: `(type: number, ...args: Array<mixed>) => Promise<any>`
- * @property {Function} [onclose] Function: `(code: number, reason: string) => void`
+ * @property {Function} [onclose] `(code: number, reason: string) => void`
+ * @property {Function} send `(type: number, ...args: Array<mixed>) => Promise<any>`
+ * @property {Function} close Function: `() => void`
  */
 export type WebsocketPromisifierAPI = {|
+    onclose: (code: number, reason: string) => void,
     send: (type: number, ...args: Array<mixed>) => Promise<any>,
-    close: () => void,
-    onclose: (code: number, reason: string) => void
+    close: () => void
 |};
 
 /**
@@ -76,7 +109,7 @@ const createCommServerHandler = (ws: WebSocket): CommServerHandlerFn => (msg: Ob
         // there will be no open promises. The "onclose" event handler available in the API
         // object will be called to inform the code that used the connection.
         if (ws.readyState === ws.OPEN) {
-            ws.close();
+            ws.close(1001, 'All communication partners disconnected from the communication server');
         }
     }
 };
@@ -175,47 +208,62 @@ module.exports.connectAndRegisterServices = function (
         // - react-native knows "arraybuffer" and "blob" BUT INTERNALLY USES BASE64 (strings)
         ws.binaryType = 'arraybuffer';
 
+        const sendFn = (type: number, ...args: Array<mixed>): Promise<any> => {
+            return new Promise((resolve, reject): void => {
+                if (ws.readyState !== ws.OPEN) {
+                    return reject(new Error('Connection is not open'));
+                }
+
+                // These messages will be passed on to the actual communication partner even
+                // though we send it to the communication server
+                ws.send(
+                    JSON.stringify({
+                        requestId,
+                        type,
+                        args
+                    })
+                );
+
+                // The promise is resolved when the onmessage handler receives a message (a
+                // response) with this ID. It is rejected if there is a communication error,
+                // which would prevent the promise from ever being resolved.
+                // NOTE: In response messages this request ID will be in property "responseId"
+                requests.set(requestId, [resolve, reject]);
+
+                // If we assume 1000 requests per second there will be duplicate and
+                // non-integer request IDs after about 285,616 years:
+                // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
+                requestId += 1;
+            });
+        };
+
         // The API object is used to resolve the current promise of connectAndRegisterServices()
         // with - as soon as the communication server sends a response to our request #0 sent by
         // the websocket's "onopen" event handler below.
-        const API: WebsocketPromisifierAPI = {
-
-            send: (type: number, ...args: Array<mixed>): Promise<any> => {
-                return new Promise((resolve, reject): void => {
-                    if (ws.readyState !== ws.OPEN) {
-                        return reject(new Error('Connection is not open'));
-                    }
-
-                    // These messages will be passed on to the actual communication partner even
-                    // though we send it to the communication server
-                    ws.send(
-                        JSON.stringify({
-                            requestId,
-                            type,
-                            args
-                        })
-                    );
-
-                    // The promise is resolved when the onmessage handler receives a message (a
-                    // response) with this ID. It is rejected if there is a communication error,
-                    // which would prevent the promise from ever being resolved.
-                    // NOTE: In response messages this request ID will be in property "responseId"
-                    requests.set(requestId, [resolve, reject]);
-
-                    // If we assume 1000 requests per second there will be duplicate and
-                    // non-integer request IDs after about 285,616 years:
-                    // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
-                    requestId += 1;
-                });
-            },
-
-            close: (): void => ws.close(),
-
-            // Set a default empty function. The caller should override it with their own function.
-            onclose: () => {
+        const API: WebsocketPromisifierAPI = (Object.create(
+            null,
+            {
+                // Set a default empty function. The caller should override it.
+                onclose: {
+                    enumerable: true,
+                    configurable: false,
+                    writable: true,
+                    value: (code: number, reason: string) => undefined
+                },
+                send: {
+                    enumerable: true,
+                    configurable: false,
+                    writable: false,
+                    value: sendFn
+                },
+                close: {
+                    enumerable: true,
+                    configurable: false,
+                    writable: false,
+                    value: (): void => ws.close(1000, 'Application called close()')
+                }
             }
-
-        };
+        ): any);  // Flow does not understand Object.create's return type
 
         // Connected to the communication server but not yet to another ONE instance
         ws.onopen = (): void => {
@@ -241,12 +289,14 @@ module.exports.connectAndRegisterServices = function (
 
         // The error leads to the closing of the connection, so the onclose handler gets called
         ws.onerror = (ev: Event): void => {
-            MessageBus.send('alert', 'Error event on Websocket (no info)');
+            MessageBus.send('alert', 'Websocket Error', ev);
 
             // Promise-rejection is a pointless NOOP after the "onopen" event, of course. This
             // is meaningful only for errors occurring before the "onopen" event fires.
             // NOTE: There is no error message (see https://stackoverflow.com/a/18804298/544779)
-            reject(new Error('Websocket: error'));
+            reject(new Error('Websocket Error'));
+
+            ws.close(1006, 'WebSocket Error');
         };
 
         // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
@@ -267,7 +317,7 @@ module.exports.connectAndRegisterServices = function (
             // Inform the code using the websocket-promisifier module. This requires that that
             // code provided its own callback function - our default upon API object creation
             // is an empty NOOP function.
-            API.onclose(ev.code, ev.reason);
+            API.onclose(ev.code || 1005, ev.reason || 'Unknown reason');
         };
 
         // For the (too) casual reader of the following lines of code (to the end of the
@@ -289,15 +339,22 @@ module.exports.connectAndRegisterServices = function (
         ws.onmessage = (ev: MessageEvent): void => {
             const data: mixed = ev.data;
 
-            if (data instanceof ArrayBuffer) {
-                // These messages always are responses to our requests for files - if they are
-                // sent from a Buffer (we use base64 strings for binary file transfer due to
-                // limitations of the React Native platform)
-                handleBinaryMessage(data);
-            } else if (typeof data === 'string') {
-                // These messages can be responses to requests we sent, or requests sent to us,
-                // or parts of base64-encoded file streams that we receive
-                handleJSONMessage(data);
+            try {
+                if (data instanceof ArrayBuffer) {
+                    // These messages always are responses to our requests for files - if they are
+                    // sent from a Buffer (we use base64 strings for binary file transfer due to
+                    // limitations of the React Native platform)
+                    handleBinaryMessage(data);
+                } else if (typeof data === 'string') {
+                    // These messages can be responses to requests we sent, or requests sent to us,
+                    // or parts of base64-encoded file streams that we receive
+                    handleJSONMessage(data);
+                }
+            } catch (err) {
+                ws.close(
+                    1011,
+                    'Internal error handling received message: ' + err.message + '; ' + err.stack
+                );
             }
         };
     });
