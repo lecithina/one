@@ -298,7 +298,7 @@ module.exports.runChumClient = async function (
 
         // NOTE: We deliberately don't "await" any promises for I/O parallelism (now for the
         // getVersionedObjectByHash() calls).
-        const transfers: {[LinkedObjectsTypes]: Promise<*>} = Object.keys(linkLists).reduce(
+        const transfers: {[LinkedObjectsTypes]: Promise<any>} = Object.keys(linkLists).reduce(
             (obj, prop: LinkedObjectsTypes) => {
                 // THE CORE PART, called once for each component (refs, objs, clobs, blobs)
                 obj[prop] = existsChecks[prop].then((exist: boolean[]) =>

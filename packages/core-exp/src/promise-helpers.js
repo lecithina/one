@@ -161,7 +161,7 @@ const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>
     // same time - the functions themselves are <i>not</i> considered a chain though! The
     // serialization often is for technical reasons, not logical ones. Therefore we will not
     // stop the chain we produce for serialization when a member rejects!
-    let lastPromise: Promise<*> = p;
+    let lastPromise: Promise<any> = p;
 
     // We cannot let a rejected promise interrupt the entire chain: Serialization is meant to
     // ensure those operations happen in sequence and not in parallel, but the functions
