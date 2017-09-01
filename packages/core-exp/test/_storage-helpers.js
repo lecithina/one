@@ -19,7 +19,7 @@ const StorageBaseBrowser/*: Object*/ = isBrowser ? require('../lib/system/storag
 
 module.exports.deleteTestDB = isBrowser ?
 
-    () => {
+    ()/*: Promise<*>*/ => {
         return new Promise((resolve, reject) => {
             // After tests the database still is open and must be closed. Before tests the value
             // is "null".

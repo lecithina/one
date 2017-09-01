@@ -393,7 +393,6 @@ module.exports.getNCharacters = function (
             }
         };
 
-        // $FlowIssue - Flow wrongly insists on the optional "mode" parameter
         fs.open(path.join(STORAGE_DIR.objects, filename), 'r', onOpen);
     });
 };
