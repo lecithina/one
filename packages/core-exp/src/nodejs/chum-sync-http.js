@@ -13,7 +13,7 @@
 import type {ChumObj, LinkObj} from '../object-recipes';
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from '../storage';
 
-const MessageBus = require('../message-bus.js').create('chum-sync');
+const MessageBus = require('../message-bus.js').create('chum-sync-http');
 const ChumServer = require('./chum-server-http.js');
 const ChumClient = require('./chum-client-http.js');
 
@@ -25,8 +25,8 @@ const clone = require('../clone-object.js').clone;
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {ChumObj} chumObj The Chum object to be used for the two-way synchronization.
  * @param {string} instanceName The name of the current ONE instance
- * @returns {Promise.<VersionedObjectCreationResult>} Resolves with the result of storing the new Chum
- * object.
+ * @returns {Promise.<VersionedObjectCreationResult>} Resolves with the result of storing the new
+ * Chum object.
  */
 exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,

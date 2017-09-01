@@ -20,9 +20,12 @@ import type {ResponseHandlerFn} from './websocket-response-handler';
  * the only methods in the API object are for sending and for closing the connection, and an
  * event callback hook for normal and abnormal close events.
  *
- * Use `send()` to send requests, use `close()` to end the connection. <b>Note</b> that
- * `close()` does not wait for the final close event, provide an `onclose` handler to find out
- * when the WebSocket is really gone.
+ * Use `send()` to send requests, use `close()` to end the connection. The final close status
+ * consisting of code and reason from the WebSocket's CloseEvent (see
+ * {@link https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent}) are available
+ * directly through the `onclose` event handler, or, if the CloseEvent was the result of calling
+ * `close()` as either a resolved promise if the code was 1000 (`CLOSE_NORMAL`), or a rejected
+ * promise with an Error object with code and reason in the Error's `message` string property.
  *
  * ### The `onclose` event handler
  *
@@ -51,12 +54,12 @@ import type {ResponseHandlerFn} from './websocket-response-handler';
  * @typedef {Object} WebsocketPromisifierAPI
  * @property {Function} [onclose] `(code: number, reason: string) => void`
  * @property {Function} send `(type: number, ...args: Array<mixed>) => Promise<any>`
- * @property {Function} close Function: `() => void`
+ * @property {Function} close Function: `() => Promise<void>`
  */
 export type WebsocketPromisifierAPI = {|
     onclose: (code: number, reason: string) => void,
     send: (type: number, ...args: Array<mixed>) => Promise<any>,
-    close: () => void
+    close: () => Promise<void>
 |};
 
 /**
@@ -90,10 +93,10 @@ export type CommServerHandlerFn = (msg: Object) => void;
  */
 export type JsonMessageHandlerFn = (data: string) => void;
 
-const WebSocketfactory = require('./system/websocket');
 const MessageBus = require('./message-bus.js').create('websocket-promisifier');
-const WebsocketRequestHandler = require('./websocket-request-handler.js');
-const WebsocketResponseHandler = require('./websocket-response-handler.js');
+const WSFactory = require('./system/websocket');
+const WSRequestHandler = require('./websocket-request-handler.js');
+const WSResponseHandler = require('./websocket-response-handler.js');
 
 /**
  * Handles messages that are not part of the connection but <i>about</i> the connection.
@@ -184,6 +187,8 @@ module.exports.connectAndRegisterServices = function (
     commServerGroupName: string,
     services: Map<number, Function>
 ): Promise<WebsocketPromisifierAPI> {
+    // NOTE that this promise is for obtaining an API object for a by then established
+    // WebSocket connection - it is NOT a promise for the connection!
     return new Promise((resolve, reject): void => {
         MessageBus.send('log', 'Connect to ' + commServerUrl + ' , group: ' + commServerGroupName);
 
@@ -196,16 +201,21 @@ module.exports.connectAndRegisterServices = function (
         const requests: Map<number, [Function, Function]> = new Map();
 
         // Increased by 1 for each new message (= request) being sent (not for responses!). The
-        // response should (i.e. will, unless improperly implemented) include this ID.
+        // response should (i.e. will, unless improperly implemented) include this ID. This is
+        // enough for 9,007,199,254,740,991 requests: If we assume 1000 requests per second
+        // there will be duplicate and non-integer request IDs after about 285,616 years:
+        // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
         let requestId: number = 0;
 
-        const ws: WebSocket = new WebSocketfactory.create(commServerUrl);
+        const ws: WebSocket = new WSFactory.create(commServerUrl);
 
         // This works on node.js (both ws and uws) and browser when receiving a binary message.
         // - ws on node knows "nodebuffer" (Buffer), "arraybuffer" or "fragments"
         // - uws on node only knows "arraybuffer"
         // - browsers know "arraybuffer" and "blob"
-        // - react-native knows "arraybuffer" and "blob" BUT INTERNALLY USES BASE64 (strings)
+        // - react-native knows "arraybuffer" and "blob" BUT represents binary data with
+        //   manually constructed very inefficient Array<number>, because React Native cannot
+        //   transfer actual binary data across the Javascript/Native (Android/iOS) bridge
         ws.binaryType = 'arraybuffer';
 
         const sendFn = (type: number, ...args: Array<mixed>): Promise<any> => {
@@ -230,10 +240,32 @@ module.exports.connectAndRegisterServices = function (
                 // NOTE: In response messages this request ID will be in property "responseId"
                 requests.set(requestId, [resolve, reject]);
 
-                // If we assume 1000 requests per second there will be duplicate and
-                // non-integer request IDs after about 285,616 years:
-                // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
+                // Regarding possible overflow see comment at variable creation above
                 requestId += 1;
+            });
+        };
+
+        const closeFn = (): Promise<void> => {
+            return new Promise((resolve, reject): void => {
+                const oncloseOrig = API.onclose;
+
+                API.onclose = (code: number, reason: string) => {
+                    if (code === 1000) {
+                        resolve();
+                    } else {
+                        reject(new Error('WebSocket closed with error: ' + code + ', ' + reason));
+                    }
+
+                    // Also send the close code and reason via the event handler attached by the
+                    // caller - they have the option to use either the promise created here or
+                    // the event handler. Both have only slightly overlapping but overall
+                    // different purposes
+                    if (oncloseOrig) {
+                        oncloseOrig(code, reason);
+                    }
+                };
+
+                ws.close(1000, 'Application called close()');
             });
         };
 
@@ -248,7 +280,7 @@ module.exports.connectAndRegisterServices = function (
                     enumerable: true,
                     configurable: false,
                     writable: true,
-                    value: (code: number, reason: string) => undefined
+                    value: null
                 },
                 send: {
                     enumerable: true,
@@ -260,7 +292,7 @@ module.exports.connectAndRegisterServices = function (
                     enumerable: true,
                     configurable: false,
                     writable: false,
-                    value: (): void => ws.close(1000, 'Application called close()')
+                    value: closeFn
                 }
             }
         ): any);  // Flow does not understand Object.create's return type
@@ -284,6 +316,7 @@ module.exports.connectAndRegisterServices = function (
 
             requests.set(requestId, [() => resolve(API), reject]);
 
+            // Regarding possible overflow see comment at variable creation above
             requestId += 1;
         };
 
@@ -312,12 +345,14 @@ module.exports.connectAndRegisterServices = function (
 
             // This is a purely internal cleanup canceling any open write-streams and is
             // independent of request rejection above
-            WebsocketResponseHandler.cancelAllStreams();
+            WSResponseHandler.cancelAllStreams();
 
             // Inform the code using the websocket-promisifier module. This requires that that
             // code provided its own callback function - our default upon API object creation
             // is an empty NOOP function.
-            API.onclose(ev.code || 1005, ev.reason || 'Unknown reason');
+            if (API.onclose) {
+                API.onclose(ev.code || 1005, ev.reason || 'Unknown reason');
+            }
         };
 
         // For the (too) casual reader of the following lines of code (to the end of the
@@ -325,30 +360,30 @@ module.exports.connectAndRegisterServices = function (
         // handlers using the created handler functions, since we don't want to create a new
         // handler function each time an event occurs.
 
-        // Responses to requests for files (chunks that are part of binary or BASE64 string streams)
-        const handleBinaryMessage: BinaryMessageHandlerFn = WebsocketResponseHandler.createBinaryMessageHandler(
+        // Responses to requests for files (chunks that are part of binary or BASE64 streams)
+        const handleBinMsg: BinaryMessageHandlerFn = WSResponseHandler.createBinaryMessageHandler(
             requests, ws
         );
 
-        const handleJSONMessage: JsonMessageHandlerFn = createJSONMessageHandler(
-            WebsocketRequestHandler.createHandler(services, ws),
-            WebsocketResponseHandler.createHandler(requests, ws),
+        const handleJSONMsg: JsonMessageHandlerFn = createJSONMessageHandler(
+            WSRequestHandler.createHandler(services, ws),
+            WSResponseHandler.createHandler(requests, ws),
             createCommServerHandler(ws)
         );
 
         ws.onmessage = (ev: MessageEvent): void => {
-            const data: mixed = ev.data;
-
             try {
+                const data: mixed = ev.data;
+
                 if (data instanceof ArrayBuffer) {
                     // These messages always are responses to our requests for files - if they are
                     // sent from a Buffer (we use base64 strings for binary file transfer due to
                     // limitations of the React Native platform)
-                    handleBinaryMessage(data);
+                    handleBinMsg(data);
                 } else if (typeof data === 'string') {
                     // These messages can be responses to requests we sent, or requests sent to us,
                     // or parts of base64-encoded file streams that we receive
-                    handleJSONMessage(data);
+                    handleJSONMsg(data);
                 }
             } catch (err) {
                 ws.close(

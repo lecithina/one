@@ -10,16 +10,14 @@
  * @version 0.0.1
  */
 
-/* eslint-disable no-console */
-
 import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
 import type {ChumObj, LinkObj} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-const MessageBus = require('./message-bus.js').create('chum-sync'),
-      ChumClient = require('./chum-client'),
-      ChumServer = require('./chum-server.js'),
-      WebsocketPromisifier = require('./websocket-promisifier');
+const MessageBus = require('./message-bus.js').create('chum-sync');
+const ChumClient = require('./chum-client.js');
+const ChumServer = require('./chum-server.js');
+const WebsocketPromisifier = require('./websocket-promisifier.js');
 
 const clone = require('./clone-object.js').clone;
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
