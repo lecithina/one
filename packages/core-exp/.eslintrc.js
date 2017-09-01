@@ -42,8 +42,8 @@ module.exports = {
         'browser': true
     },
     'plugins': [
-        'flowtype',
-        'flowtype-errors'
+        'flowtype'//,
+        //'flowtype-errors'
     ],
     'rules': {
         // Flowtype rules
@@ -65,7 +65,7 @@ module.exports = {
         'flowtype/use-flow-type': 'warn',
         'flowtype/valid-syntax': 'warn',
 
-        'flowtype-errors/show-errors': 'error',
+        //'flowtype-errors/show-errors': 'error',
 
         // -------------------------------------------------------------------------
         // eslint rules
