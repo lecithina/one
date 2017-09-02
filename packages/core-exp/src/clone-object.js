@@ -12,7 +12,7 @@
  */
 
 /**
- * Deep-clones nested data-only objects with cycles.
+ * Deep-clones nested data-only objects with cycles. <b>Only copes enumerable properties.</b>
  *
  * It handles Arrays and Date object values and can easily be extended to others (like RegEx).
  * Note that the use case this was designed to deal with is Javascript objects that are used to
@@ -50,7 +50,7 @@ module.exports.clone = function <O> (objectToBeCloned: O): O {
 
     const clone = <T> (obj: T): T => {
         // Primitive type - stops recursion.
-        if (!(obj instanceof Object)) {
+        if (typeof obj !== 'object' || obj === null) {
             return obj;
         }
 
@@ -79,6 +79,7 @@ module.exports.clone = function <O> (objectToBeCloned: O): O {
             //    break;
 
             case Date:
+                // $FlowIssue - Flow does not understand obj is an object (not even a Date)
                 objectClone = new Constructor(obj.getTime());
                 break;
 
