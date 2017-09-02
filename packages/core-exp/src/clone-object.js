@@ -12,32 +12,41 @@
  */
 
 /**
- * Deep-clones nested data-only objects with cycles. <b>Only copes enumerable properties.</b>
+ * Method for deep-cloning a Javscript object
  *
- * It handles Arrays and Date object values and can easily be extended to others (like RegEx).
- * Note that the use case this was designed to deal with is Javascript objects that are used to
- * hold <i>data</i>. Inheritance, enumerability, getters/setters and function properties were
- * not even considered!
+ * The use case this was designed to deal with is Javascript objects that are used to hold
+ * <i>data</i>, without functions, symbols and non-standard property descriptors.
  *
- * <b>Note:</b> This function uses
- * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...in|<code>for...in</code> (MDN)}
- * to iterate over the properties.
+ * - Handles cycles
+ * - Non-enumerable properties and Symbols are ignored
+ * - Inheritance, enumerability, getters/setters and function properties were not even
+ *   considered (the structure returned by Object.getOwnPropertyDescriptors())
+ * - Handles Arrays and Date objects
+ * - Handles Map and Set objects but <i>only produces shallow copies of them</i>
+ * - Handles special values such as NaN, undefined or Infinity
+ * - Can easily be extended to others (like RegEx)
  *
- * ### Alternatives
+ * ## Alternatives
  *
  * These alternatives work for simple data-only objects without cycles:
  *
- * <dl>
- *   <dt>Shallow clones (<b>fastest option!</b>)</dt>
- *   <dd><code>const clone = Object.assign({}, obj)</code></dd>
- *   <dt>Deep clones</dt>
- *   <dd><code>const clone = JSON.parse(JSON.stringify(obj))</code></dd>
- * </dl>
+ * #### Shallow clones (<b>fastest option!</b>)
+ * <code>const clone = Object.assign({}, obj)</code>
+ *
+ * #### Deep clones
+ * <code>const clone = JSON.parse(JSON.stringify(obj))</code>
+ *
+ * JSON.stringify does not work for special values such as Infinity, sparse arrays, NaN, undefined
+ * and any built-in objects such as Date and does not deal with cycles and built-in object types
+ * such as Date, Map, Set.
  *
  * Also see
- * - {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/assign#Examples|MDN Object.assign}
- * - {@link https://stackoverflow.com/a/5344074/544779|SO: What is the most efficient way to deep clone an object in JavaScript?}
- * - {@link https://stackoverflow.com/q/728360/544779|SO: How do I correctly clone a JavaScript object?}
+ * -
+ * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/assign#Examples|MDN Object.assign}
+ * -
+ * {@link https://stackoverflow.com/a/5344074/544779|SO: What is the most efficient way to deep clone an object in JavaScript?}
+ * -
+ * {@link https://stackoverflow.com/q/728360/544779|SO: How do I correctly clone a JavaScript object?}
  *
  * @param {Object} objectToBeCloned The object to be cloned is not changed by this function
  * @returns {Object} Returns a new object which is a clone of the given object's enumerable
@@ -49,7 +58,7 @@ module.exports.clone = function <O> (objectToBeCloned: O): O {
     const seenObjects: Map<any, any> = new Map();
 
     const clone = <T> (obj: T): T => {
-        // Primitive type - stops recursion.
+        // Primitive type - stops recursion. Flow does not let us use (obj !== Object(obj))
         if (typeof obj !== 'object' || obj === null) {
             return obj;
         }
@@ -71,6 +80,8 @@ module.exports.clone = function <O> (objectToBeCloned: O): O {
 
             // Implement other special objects here.
             case Array:
+                // We cannot simply do Array.from(obj) because we need to look at each item in
+                // the array in case it is an object, for deep cloning
                 objectClone = new Constructor(obj.length);
                 break;
 
@@ -83,9 +94,17 @@ module.exports.clone = function <O> (objectToBeCloned: O): O {
                 objectClone = new Constructor(obj.getTime());
                 break;
 
+            // Add any objects that can be cloned using "new Constructor" on themselves. This
+            // only produces SHALLOW COPIES of Map and Set objects!
+            case Map:
+            case Set:
+                objectClone = new Constructor(obj);
+                break;
+
             default:
                 // Object
                 objectClone = new Constructor();
+                break;
 
         }
 
@@ -93,9 +112,10 @@ module.exports.clone = function <O> (objectToBeCloned: O): O {
         // object previously created as clone for the given original.
         seenObjects.set(obj, objectClone);
 
-        // Clone each property.
         for (const prop: string in obj) {
-            objectClone[prop] = clone(obj[prop]);
+            if (obj.hasOwnProperty(prop)) {
+                objectClone[prop] = clone(obj[prop]);
+            }
         }
 
         return objectClone;

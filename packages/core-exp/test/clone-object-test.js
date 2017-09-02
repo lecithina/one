@@ -6,12 +6,23 @@ const expect = chai.expect;
 
 const clone = require('../lib/clone-object.js').clone;
 
+const sparseArray = [];
+sparseArray[5] = 10;
+
 const original = {
     num: 42,
     str: 'foobar',
     bool: true,
     date: new Date('Sat Feb 14 2009 00:31:30 GMT+0100'),
     arr: [1, 2, 3, 4, 5],
+    map: new Map([['key1', 'value1'], ['key2', 'value2']]),
+    set: new Set(['value1', 'value2']),
+    specialVals: {
+        a: NaN,
+        b: Infinity,
+        c: undefined,
+        d: sparseArray
+    },
     obj: {
         cycle: {},
         innerCycle: {},
