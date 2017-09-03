@@ -249,7 +249,6 @@ module.exports.serializeWithType = async function <T> (
         // The silly-looking "await" enables the try/catch for this promise
         return await p;
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

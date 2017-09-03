@@ -110,7 +110,6 @@ const implodeMicrodata = async function (microdata: string): Promise<string> {
             microdataArray.map((str: string) => implodeMicrodata(str))
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -156,7 +155,6 @@ exports.implode = async function (hash: SHA256Hash): Promise<string> {
         // The silly-looking "await" enables the try/catch for the promise
         return await implodeMicrodata(microdata);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

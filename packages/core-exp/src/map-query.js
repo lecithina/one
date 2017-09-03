@@ -195,7 +195,6 @@ module.exports.getValueByKeyString = async function (
     try {
         microdata = await StorageBase.readUTF8TextFile(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -235,7 +234,6 @@ module.exports.getArrayByKeyString = async function (
     try {
         microdata = await StorageBase.readUTF8TextFile(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -272,7 +270,6 @@ module.exports.allKeys = async function <K> (hash: SHA256Hash): Promise<Array<K>
     try {
         microdata = await StorageBase.readUTF8TextFile(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -313,7 +310,6 @@ module.exports.allValues = async function <V> (hash: SHA256Hash): Promise<Array<
     try {
         obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -341,7 +337,6 @@ module.exports.allArrayValues = async function <V> (hash: SHA256Hash): Promise<A
     try {
         obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -373,7 +368,6 @@ module.exports.allEntries = async function <K, V> (hash: SHA256Hash): Promise<Ar
     try {
         obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -403,7 +397,6 @@ module.exports.allArrayEntries = async function <K, V> (hash: SHA256Hash): Promi
     try {
         obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

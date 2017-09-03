@@ -168,7 +168,6 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
             sections.map((section: MicrodataExploderSection) => section.exploded)
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -229,7 +228,6 @@ exports.explode = async function (hash: SHA256Hash): Promise<OneObjectTypes> {
         microdata = await StorageBase.readUTF8TextFile(hash);
         exploded = await explodeMicrodata(microdata);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

@@ -188,7 +188,6 @@ const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string)
             // The silly-looking "await" enables the try/catch for this promise
             return await cached;
         } catch (err) {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -210,7 +209,6 @@ const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string)
         // important that we wait AFTER putting the loader promise into the cache.
         return await loaderPromise;
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -247,7 +245,6 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
             // The silly-looking "await" enables the try/catch for this promise
             return await cached;
         } catch (err) {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -288,7 +285,6 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                     (moduleName.endsWith('.js') ? moduleName : moduleName + '.js')
                 );
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -325,7 +321,6 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                     (moduleObj.requires || []).map((name: string) => doTheWork(name))
                 );
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -385,7 +380,6 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                 // The cache for exports "loadedModulesExports" is set there
                 await loadScript(moduleObj.code, nameWithoutJsEnding);
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -404,7 +398,6 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                 // synchronous results too
                 moduleExports = await SystemModuleLoader.load(moduleName);
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -442,7 +435,6 @@ module.exports.load = async function (name: string): Promise<LoadModuleResult> {
             (): Promise<LoadModuleResult> => doTheWork(name)
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

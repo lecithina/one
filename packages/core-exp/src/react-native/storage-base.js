@@ -82,7 +82,6 @@ const mkDirs = async function (...directories: string[]): Promise<void> {
                 await RNFetchBlob.fs.mkdir(directory);
             } catch (err) {
                 if (err && err.code !== 'EEXIST') {
-                    // A method to get a full stack trace from async. function calls
                     err.stack += (new Error()).stack;
                     throw err;
                 }
@@ -162,7 +161,6 @@ module.exports.readUTF8TextFile = async function (
         if (err.code === 'ENOENT') {
             throw new SBC.FileNotFoundError(filename, type);
         } else {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -205,7 +203,6 @@ module.exports.writeUTF8TextFile = async function (
         await RNFetchBlob.fs.createFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
     } catch (err) {
         if (err.code !== 'EEXIST') {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -253,7 +250,6 @@ module.exports.writeUTF8SystemMapFile = async function (
         // Unlike RNFB.fs.createFile() RNFB.fs.writeFile() silently overwrites existing files
         await RNFetchBlob.fs.writeFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -296,7 +292,6 @@ module.exports.appendUTF8SystemMapFile = async function (
         // exist
         await RNFetchBlob.fs.appendFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -323,7 +318,6 @@ module.exports.getNCharacters = async function (
     try {
         value = await readUTF8TextFile(STORAGE_DIR.objects + '/' + filename);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -344,7 +338,6 @@ module.exports.exists = async function (filename: string): Promise<boolean> {
         // The silly-looking "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.exists(STORAGE_DIR.objects + '/' + filename);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -358,7 +351,6 @@ module.exports.listAllObjectHashes = async function (): Promise<string[]> {
         // The silly-looking "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR.objects);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -372,7 +364,6 @@ module.exports.listAllIdHashes = async function (): Promise<string[]> {
         // The silly-looking "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR.VersionMap);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -386,7 +377,6 @@ module.exports.listAllReverseMapNames = async function (): Promise<string[]> {
         // The silly-looking "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR.ReverseMap);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

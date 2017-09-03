@@ -127,7 +127,6 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     try {
         objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -164,7 +163,6 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         // reverse map updates that ran in parallel
         reverseMapUpdaters = await reverseMapUpdatersPromises;
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -224,7 +222,6 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
 
         obj = await StorageUnversionedObjects.getObjectAsObjectWithType(objHash, type);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -263,7 +260,6 @@ module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
                 serializedFindVersionedObjByIdHash(objId, type, index)
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -297,7 +293,6 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
         // The silly-looking "await" enables the try/catch for the promise
         return await getObjectByIdHash(idHash, obj.type, index);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -331,7 +326,6 @@ module.exports.getHashAndIdHashByIdObj = async function (
     try {
         objHash = await VersionMapQuery.getNthObjHash(idHash, index);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -361,7 +355,6 @@ module.exports.getVersionedObjectByHash = async function (
     try {
         obj = await StorageUnversionedObjects.getObjectAsObject(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -401,7 +394,6 @@ module.exports.listVersionsByIdHash = async function (
             (): Promise<ListVersionsResult[]> => VersionMapQuery.allEntries(idHash)
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -430,7 +422,6 @@ module.exports.listVersionsByIdObj = async function (
         // The silly-looking "await" enables the try/catch for this promise
         return await listVersionsByIdHash(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

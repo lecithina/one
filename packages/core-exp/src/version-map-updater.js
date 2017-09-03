@@ -89,7 +89,6 @@ const serializedAppendEntry = async function (
         try {
             await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'VersionMap');
         } catch (err) {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -109,7 +108,6 @@ const serializedAppendEntry = async function (
         mapData = await StorageBase.readUTF8TextFile(mapName, 'VersionMap');
     } catch (err) {
         // No need to check for ENOENT (no such file), if that happens it's a real bug
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -153,7 +151,6 @@ const serializedAppendEntry = async function (
     try {
         await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'VersionMap');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -198,7 +195,6 @@ module.exports.createMapOrAppendEntry = function (
                     mapName, planHash, objectHash, versionMapUpdatePolicy
                 );
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -223,7 +219,6 @@ const serializedRemoveEntry = async function (
     try {
         mapData = await StorageBase.readUTF8TextFile(mapName, 'VersionMap');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -242,7 +237,6 @@ const serializedRemoveEntry = async function (
         try {
             await StorageBase.writeUTF8SystemMapFile(newMapData, mapName, 'VersionMap');
         } catch (err) {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -292,7 +286,6 @@ module.exports.removeEntry = function (
                 // The silly-looking "await" enables the try/catch for the promise
                 return await serializedRemoveEntry(mapName, planHash, objectHash);
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }

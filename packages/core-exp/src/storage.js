@@ -652,7 +652,6 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> 
     try {
         contents = await StorageBase.readUTF8TextFile(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -680,7 +679,6 @@ module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise
     try {
         contents = await StorageBase.readUTF8TextFile(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

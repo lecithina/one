@@ -149,7 +149,6 @@ const rollbackObject = async function (
             )
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -204,7 +203,6 @@ module.exports.rollback = async function (
             StoragePlan.calculatePlanEndHash(planHash)
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -247,7 +245,6 @@ module.exports.rollback = async function (
             writersResults.subPlans.map((hash: SHA256Hash) => rollbackFinishedPlan(hash))
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -326,7 +323,6 @@ module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Pro
             }
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

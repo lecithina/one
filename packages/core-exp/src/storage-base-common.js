@@ -239,7 +239,6 @@ module.exports.getFileType = async function (
     try {
         firstChars = await StorageBase.getNCharacters(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -286,7 +285,6 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
     try {
         status = await StorageBase.writeUTF8TextFile(str, objHash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

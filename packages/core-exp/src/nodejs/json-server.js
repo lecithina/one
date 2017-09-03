@@ -119,7 +119,6 @@ module.exports.runJSONServer = function (
         try {
             type = await StorageBaseCommon.getFileType(objHash);
         } catch (err) {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -138,7 +137,6 @@ module.exports.runJSONServer = function (
             try {
                 microdata = await StorageBase.readUTF8TextFile(objHash);
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }

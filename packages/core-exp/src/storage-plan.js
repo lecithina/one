@@ -145,7 +145,6 @@ const createPreviousUnversionedObjectCreationResult = async (
     try {
         obj = await StorageUnversionedObjects.getObjectAsObject(previousResult.object.hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -201,7 +200,6 @@ const createPreviousVersionedObjectCreationResult = async (
 
         obj = await StorageVersionedObjects.getVersionedObjectByHash(previousResult.object.hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -287,7 +285,6 @@ const getExistingPlanResult = async function (
             )
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -328,7 +325,6 @@ const createPlanStorageApiObj = function (
                 // The silly-looking "await" enables the try/catch for this promise
                 return await writerPromise;
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -357,7 +353,6 @@ const createPlanStorageApiObj = function (
                 // The silly-looking "await" enables the try/catch for this promise
                 return await writerPromise;
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -390,7 +385,6 @@ const createPlanStorageApiObj = function (
                 // The silly-looking "await" enables the try/catch for this promise
                 return await writerPromise;
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -408,7 +402,6 @@ const createPlanStorageApiObj = function (
             try {
                 planResult = await plan;
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -434,7 +427,6 @@ const createPlanStorageApiObj = function (
             try {
                 planResult = await plan;
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -656,7 +648,6 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             )
         };
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -765,7 +756,6 @@ const createPlanResult = async function (
             await collectWriterResults(writers)
         );
 
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -798,7 +788,6 @@ const createPlanResult = async function (
     try {
         writerResults = await collectWriterResults(writers);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -869,7 +858,6 @@ const createPlanResult = async function (
             }
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -913,7 +901,6 @@ const createObjectsWithPlan = async function (
         // it does not hurt. The result of this first phase is the Plan object and it's hash.
         moduleLoader = await ModuleLoader.load(planOptions.module);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -971,7 +958,6 @@ const createObjectsWithPlan = async function (
         // ran.
         storePlan = await StorageUnversionedObjects.storeUnversionedObject(planObj);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -1001,7 +987,6 @@ const createObjectsWithPlan = async function (
                     `Found aborted Plan ${storePlan.objHash} (no corresponding PlanEnd object)`
                 );
             } else {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -1033,7 +1018,6 @@ const createObjectsWithPlan = async function (
 
                 await getExistingPlanResult(planOptions, planEndObj);
         } catch (err) {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -1051,7 +1035,6 @@ const createObjectsWithPlan = async function (
                 planOptions, storePlan.objHash, planStartTime, args
             );
         } catch (err) {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -1132,7 +1115,6 @@ const callPlan = async function (
         // The silly-looking "await" enables the try/catch for this promise
         return await planPromise;
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -1196,7 +1178,6 @@ module.exports.createManyObjects = async function (
     try {
         planResult = await callPlan(planOptions, args);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -1244,7 +1225,6 @@ module.exports.createSingleObject = async function (
     try {
         planResult = await callPlan(planOptions, args);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

@@ -79,7 +79,6 @@ module.exports.allValues = async function (mapName: string): Promise<Array<SHA25
     try {
         mapData = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -109,7 +108,6 @@ module.exports.allEntries = async function (
     try {
         mapData = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

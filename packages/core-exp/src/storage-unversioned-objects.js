@@ -52,7 +52,6 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
     try {
         objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -64,7 +63,6 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
             obj, objFileWriteResult
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -101,7 +99,6 @@ module.exports.getObjectAsObject = async function (hash: SHA256Hash): Promise<On
     try {
         microdata = await StorageBase.readUTF8TextFile(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -137,7 +134,6 @@ module.exports.getObjectAsObjectWithType = async function <T: OneObjectTypes> (
     try {
         microdata = await StorageBase.readUTF8TextFile(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         err.message += '; Expected object of type "' + type + '"';
         throw err;

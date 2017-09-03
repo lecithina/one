@@ -42,7 +42,6 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
     try {
         allHashes = await StorageBase.listAllObjectHashes();
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

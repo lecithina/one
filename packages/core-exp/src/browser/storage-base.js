@@ -362,7 +362,6 @@ module.exports.getNCharacters = async function (
     try {
         value = await readUTF8TextFile(filename);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

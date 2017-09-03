@@ -158,7 +158,6 @@ module.exports.runChumClient = async function (
                 await PromiseHelpers.wait(2000);
                 return pingUntilConnectedFn(retries - 1);
             } else {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -203,7 +202,6 @@ module.exports.runChumClient = async function (
                 }
             }
 
-            // A method to get a full stack trace from async. function calls
             error.stack = err.stack + (new Error()).stack;
 
             throw error;

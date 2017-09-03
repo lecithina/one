@@ -36,11 +36,11 @@ module.exports.createObjects = async function (
     chumObj: ChumObj,
     instanceName: string
 ): Promise<VersionedObjectCreationResult<ChumObj>> {
-    const myInstanceIndex: number = instanceName === chumObj.instance[0] ?
+    const index: number = instanceName === chumObj.instance[0] ?
         0 :
         1;
 
-    if (instanceName !== chumObj.instance[myInstanceIndex]) {
+    if (instanceName !== chumObj.instance[index]) {
         throw new Error(`Unable to find our instance name ${instanceName} in the Chum object`);
     }
 
@@ -49,15 +49,16 @@ module.exports.createObjects = async function (
     // the end:
     const newChumObj: ChumObj = clone(chumObj);
 
-    const url = `ws://${chumObj.host[myInstanceIndex]}:${chumObj.port[myInstanceIndex]}/communication-server`;
+    const url = `ws://${chumObj.host[index]}:${chumObj.port[index]}/communication-server`;
 
     // Reference Server functions
-    const ChumServerServices = new Map();
-    ChumServerServices.set(MESSAGE_TYPES.LOGIN, ChumServer.login);
-    ChumServerServices.set(MESSAGE_TYPES.IDENTITY_EXCHANGE, ChumServer.identityExchange);
-    ChumServerServices.set(MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS, ChumServer.listAccessibleObjects);
-    ChumServerServices.set(MESSAGE_TYPES.GET_OBJECT, ChumServer.getObject);
-    ChumServerServices.set(MESSAGE_TYPES.DONE, ChumServer.done);
+    const ChumServerServices = new Map([
+        [MESSAGE_TYPES.LOGIN, ChumServer.login],
+        [MESSAGE_TYPES.IDENTITY_EXCHANGE, ChumServer.identityExchange],
+        [MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS, ChumServer.listAccessibleObjects],
+        [MESSAGE_TYPES.GET_OBJECT, ChumServer.getObject],
+        [MESSAGE_TYPES.DONE, ChumServer.done]
+    ]);
 
     let CommunicationApi: WebsocketPromisifierAPI;
 
@@ -80,8 +81,8 @@ module.exports.createObjects = async function (
         clientList = await ChumClient.runChumClient(
             WriteStorage,
             CommunicationApi,
-            chumObj.person[myInstanceIndex],
-            chumObj.password[myInstanceIndex]
+            chumObj.person[index],
+            chumObj.password[index]
         );
     } catch (err) {
         if (err.name === 'PersonNotFoundError') {
@@ -91,7 +92,7 @@ module.exports.createObjects = async function (
             MessageBus.send('alert', `Could not login as person ${err.personHash}`);
             clientList = [];
         } else if (err.name === 'ConnectError') {
-            MessageBus.send('alert', `Could not connect to ${chumObj.host[myInstanceIndex]}`);
+            MessageBus.send('alert', `Could not connect to ${chumObj.host[index]}`);
             clientList = [];
         } else {
             // A method to get a full stack trace from async. function calls
@@ -105,7 +106,10 @@ module.exports.createObjects = async function (
     try {
         // The silly-looking "await" enables the try/catch for this promise
         const newChumResult = await WriteStorage.storeVersionedObject(newChumObj);
-        CommunicationApi.close();
+
+        // TODO Deal with an error: An error during closing should not have influence on how the
+        // exchange went, so no need to reject the entire Chum promise
+        await CommunicationApi.close();
 
         return newChumResult;
     } catch (err) {

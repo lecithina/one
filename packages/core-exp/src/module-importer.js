@@ -155,7 +155,6 @@ module.exports.createObjects = async function (
     try {
         clobResult = await WriteStorage.storeUTF8Clob(code);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -191,7 +190,6 @@ module.exports.createObjects = async function (
         // The silly-looking "await" enables the try/catch for this promise
         return await WriteStorage.storeVersionedObject(module);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

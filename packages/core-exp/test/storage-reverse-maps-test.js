@@ -168,7 +168,6 @@ module.exports.createObjects = async function (WriteStorage) {
                     .map((obj, index) => [reverseMapFilesAfterPlan[index], obj])
                 );
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }

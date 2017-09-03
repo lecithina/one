@@ -57,7 +57,6 @@ const cleanTempFiles = function (): Promise<void> {
     return new Promise((resolve, reject): void => {
         fs.readdir(STORAGE_DIR.tmp, (err: ?ErrnoError, files: string[]): void => {
             if (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 return reject(err);
             }
@@ -77,7 +76,6 @@ const cleanTempFiles = function (): Promise<void> {
                     counter -= 1;
 
                     if (err) {
-                        // A method to get a full stack trace from async. function calls
                         err.stack += (new Error()).stack;
                         reject(err);
                     } else if (counter === 0) {
@@ -104,7 +102,6 @@ const mkDirs = function (...directories: string[]): Promise<void> {
                 count -= 1;
 
                 if (err && err.code !== 'EEXIST') {
-                    // A method to get a full stack trace from async. function calls
                     err.stack += (new Error()).stack;
                     return reject(err);
                 }
@@ -157,7 +154,6 @@ module.exports.init = async function (directory?: string): Promise<void> {
         await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
         await cleanTempFiles();
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -193,7 +189,6 @@ module.exports.readUTF8TextFile = function (
                         new SBC.FileNotFoundError(filename, type)
                     );
                 } else if (err) {
-                    // A method to get a full stack trace from async. function calls
                     err.stack += (new Error()).stack;
                     reject(err);
                 } else {
@@ -240,7 +235,6 @@ module.exports.writeUTF8TextFile = function (
                 if (err && err.code === 'EEXIST') {
                     resolve(SBC.CREATION_STATUS.EXISTS);
                 } else if (err) {
-                    // A method to get a full stack trace from async. function calls
                     err.stack += (new Error()).stack;
                     reject(err);
                 } else {
@@ -291,7 +285,6 @@ module.exports.writeUTF8SystemMapFile = function (
             {flag: 'w'},  // 'w' - Override existing file
             (err: ?ErrnoError): void => {
                 if (err) {
-                    // A method to get a full stack trace from async. function calls
                     err.stack += (new Error()).stack;
                     reject(err);
                 } else {
@@ -336,7 +329,6 @@ module.exports.appendUTF8SystemMapFile = function (
 
         fs.appendFile(path.join(STORAGE_DIR[type], filename), contents, (err: ?ErrnoError) => {
             if (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {
@@ -364,7 +356,6 @@ module.exports.getNCharacters = function (
         const onRead = (fd: number) => (err: ?ErrnoError, read: number, buf: Buffer): void => {
             fs.close(fd, (err: ?ErrnoError): void => {
                 if (err) {
-                    // A method to get a full stack trace from async. function calls
                     err.stack += (new Error()).stack;
                     reject(err);
                 } else {
@@ -378,7 +369,6 @@ module.exports.getNCharacters = function (
             if (err && err.code === 'EEXIST') {
                 reject(new SBC.FileNotFoundError(filename, 'objects'));
             } else if (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {
@@ -419,7 +409,6 @@ module.exports.exists = function (
                 if (err && err.code === 'ENOENT') {
                     resolve(false);
                 } else if (err) {
-                    // A method to get a full stack trace from async. function calls
                     err.stack += (new Error()).stack;
                     reject(err);
                 } else {
@@ -437,7 +426,6 @@ module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         fs.readdir(STORAGE_DIR.objects, (err: ?ErrnoError, files: string[]): void => {
             if (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {
@@ -454,7 +442,6 @@ module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         fs.readdir(STORAGE_DIR.VersionMap, (err: ?ErrnoError, files: string[]): void => {
             if (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {
@@ -471,7 +458,6 @@ module.exports.listAllReverseMapNames = function (): Promise<string[]> {
     return new Promise((resolve, reject): void => {
         fs.readdir(STORAGE_DIR.ReverseMap, (err: ?ErrnoError, files: string[]): void => {
             if (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {

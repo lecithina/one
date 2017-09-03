@@ -122,7 +122,6 @@ const serializedAppendEntry = async function (
         mapContents = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -139,7 +138,6 @@ const serializedAppendEntry = async function (
     try {
         await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'ReverseMap');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -189,7 +187,6 @@ module.exports.createMapOrAppendEntry = function (
             try {
                 return await serializedAppendEntry(mapName, fromHash, toHash);
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }
@@ -214,7 +211,6 @@ const serializedRemoveEntry = async function (
     try {
         mapContents = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -234,7 +230,6 @@ const serializedRemoveEntry = async function (
         try {
             await StorageBase.writeUTF8SystemMapFile(newMapContents, mapName, 'ReverseMap');
         } catch (err) {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -279,7 +274,6 @@ module.exports.removeEntry = function (mapName: string, toHash: SHA256Hash): Pro
                 // The silly-looking "await" enables the try/catch for this promise
                 return await serializedRemoveEntry(mapName, toHash);
             } catch (err) {
-                // A method to get a full stack trace from async. function calls
                 err.stack += (new Error()).stack;
                 throw err;
             }

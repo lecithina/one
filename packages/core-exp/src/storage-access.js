@@ -137,7 +137,6 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
     try {
         personToGrantMap = await ReverseMapQuery.allEntries(personGrantReverseMapName);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -212,7 +211,6 @@ module.exports.findAccessibleObjHashes = async function (
             )
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -293,7 +291,6 @@ module.exports.hasAccess = async function (
         if (err.name === 'FileNotFoundError') {
             return false;
         } else {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -389,7 +386,6 @@ module.exports.hasPathAccess = async function (
     try {
         hasRootElementAccess = await hasAccess(personIdHash, path[0], objIdHash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -438,7 +434,6 @@ module.exports.hasPathAccess = async function (
             )
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }

@@ -98,6 +98,7 @@ module.exports = {
         'eqeqeq': 'error',
         // Enforce “for” loop update clause moving the counter in the right direction
         'for-direction': 'error',
+        'function-paren-newline': ['off'],
         'generator-star-spacing': ['error', {'before': false, 'after': true}],
         // Disallow require() outside of the top-level module scope
         'global-require': 'error',
