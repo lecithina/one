@@ -63,7 +63,7 @@ const mv = function (
                     }
                 });
             } else if (err) {
-                // Re-throw to get stack trace - only for these node.js functions
+                err.stack += (new Error()).stack;
                 reject(err);
             } else if (stats.isFile()) {
                 // The target file already exists (and we assume it is the exact same contents)
@@ -74,6 +74,7 @@ const mv = function (
                         // got what we wanted the disappearance of the file is unexpected.
                         reject(new StorageBaseCommon.FileNotFoundError(oldName, 'tmp'));
                     } else if (err) {
+                        err.stack += (new Error()).stack;
                         reject(err);
                     } else {
                         resolve(StorageBaseCommon.CREATION_STATUS.EXISTS);

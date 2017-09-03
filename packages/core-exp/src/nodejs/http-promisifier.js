@@ -193,10 +193,7 @@ module.exports.download = function (options: RequestOptions): Promise<FileCreati
                     writer
                     .then(resolve)
                     .catch((err: Error): void => {
-                        // A method to get a full stack trace from async. function calls (add
-                        // each step)
                         err.stack += (new Error()).stack;
-
                         reject(err);
                     });
                 });
