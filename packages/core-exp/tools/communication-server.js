@@ -132,7 +132,7 @@ const removeRecipient = (memberWs           , groupName        )         => {
     return allMemberWs.size;
 };
 
-const debugHost = '192.168.56.1';
+const debugHost = 'localhost';
 const debugPort = 8000;
 
 console.log(`Starting WebSocket server at ${debugHost}:${debugPort}`);
