@@ -315,7 +315,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         let buf: Buffer;
 
         if (typeof data === 'string') {
-            buf = Buffer.from(data, 'base64');
+            buf = Buffer.from(data, encoding);
         } else {
             buf = Buffer.from(data);
         }
