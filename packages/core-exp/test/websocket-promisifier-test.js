@@ -71,9 +71,8 @@ const doMath = function (n/*: number */)/*: number*/ {
 };
 
 describe('WebSocket promisifier tests', () => {
-    // CLIENT #1
-
     let WS1/*: WebsocketPromisifierAPI */;
+    let WS2/*: WebsocketPromisifierAPI */;
 
     it('should have created a WS object for clients 1 and 2', async () => {
         [WS1, WS2] = await Promise.all(
@@ -103,12 +102,7 @@ describe('WebSocket promisifier tests', () => {
         expect(typeof WS1).to.equal('object');
     });
 
-
-    // CLIENT #2
-
-    let WS2/*: WebsocketPromisifierAPI */;
-
-    it('should have created a WS object for client 2', async () => {
+    it('should ...', async () => {
     });
 
 });
