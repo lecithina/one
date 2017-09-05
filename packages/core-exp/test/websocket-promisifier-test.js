@@ -85,8 +85,11 @@ describe('WebSocket promisifier tests', () => {
 
     let fileCreationResult/*: UnversionedObjectCreationResult<*>*/;
 
-    const getObject = function (hash/*: string*/)/*: SimpleReadStream*/ {
-        return Storage.createFileReadStream(hash);
+    const getObject = function (
+        hash/*: string*/,
+        encoding/*: typeof undefined | 'base64'*/
+    )/*: SimpleReadStream*/ {
+        return Storage.createFileReadStream(hash, encoding);
     };
 
     const doMath = function (n/*: number */)/*: number*/ {
@@ -154,7 +157,10 @@ describe('WebSocket promisifier tests', () => {
     });
 
     it('should get utf8 text file through a stream from the remote site', async () => {
-        const result3 = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.clob[0]);
+        const result3 = await WS1.send(
+            MESSAGE_TYPES.GET_OBJECT,
+            fileCreationResult.obj.clob[0]
+        );
         expect(result3).to.deep.equal({
             'objHash': fileCreationResult.obj.clob[0],
             'status': 'exists'
@@ -162,7 +168,34 @@ describe('WebSocket promisifier tests', () => {
     });
 
     it('should get binary file through a stream from the remote site', async () => {
-        const result4 = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.blob[0]);
+        const result4 = await WS1.send(
+            MESSAGE_TYPES.GET_OBJECT,
+            fileCreationResult.obj.blob[0]
+        );
+        expect(result4).to.deep.equal({
+            'objHash': fileCreationResult.obj.blob[0],
+            'status': 'exists'
+        });
+    });
+
+    it('should get utf8 text file through a base64 stream from the remote site', async () => {
+        const result3 = await WS1.send(
+            MESSAGE_TYPES.GET_OBJECT,
+            fileCreationResult.obj.clob[0],
+            'base64'
+        );
+        expect(result3).to.deep.equal({
+            'objHash': fileCreationResult.obj.clob[0],
+            'status': 'exists'
+        });
+    });
+
+    it('should get binary file through a base64 stream from the remote site', async () => {
+        const result4 = await WS1.send(
+            MESSAGE_TYPES.GET_OBJECT,
+            fileCreationResult.obj.blob[0],
+            'base64'
+        );
         expect(result4).to.deep.equal({
             'objHash': fileCreationResult.obj.blob[0],
             'status': 'exists'
