@@ -170,7 +170,7 @@ module.exports.createHandler = (
             });
         }
     } else if (msg.error !== undefined) {
-        reject(msg.error);
+        reject(new Error(msg.error));
     } else if (msg.data !== undefined) {  // eslint-disable-line no-negated-condition
         // Resolve the pending request promise with the response we got - the type is unknown to us,
         // we cannot do any checks here. The communicating parties must do their checks in the code

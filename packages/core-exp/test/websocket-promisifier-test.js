@@ -1,8 +1,12 @@
+/* eslint-disable no-console */
 // @flow
 'use strict';
 
 /*::
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow';
+import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
+import type {FileCreationResult, UnversionedObjectCreationResult, WriteStorageApiObj} from
+ '../lib/storage.js.flow';
  */
 
 const chai = require('chai');
@@ -11,14 +15,20 @@ const expect = chai.expect;
 // The communication server must be available on ws://localhost:8000
 
 const WSPromisifier = require('../lib/websocket-promisifier.js');
-const PromiseHelpers = require('../lib/promise-helpers.js');
+const Storage = require('../lib/storage.js');
+
+const StorageTestInit = require('./_storage-helpers.js');
+require('./_register-types.js');
 
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
 const UUID = Math.random().toString(36).substring(2) + (new Date()).getTime().toString(36);
 
 // Produce text and binary files for the websocket-stream tests
-const FILES = {
-    utf8: `
+const moduleCodeForTestFileCreation = `
+'use strict;'
+
+module.exports.createObjects = async function (WriteStorage/*: WriteStorageApiObj*/) {
+    const clobResult/*: FileCreationResult*/ = await WriteStorage.storeUTF8Clob(\`
 5.3 Somatosensory Neurons have Receptive Fields
 
 Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
@@ -37,60 +47,77 @@ neurons innervating/representing the shoulders, back and legs are the largest. F
 accuracy in locating the point of stimulus contact or movement, smaller cutaneous receptive fields
 are required. For fine motor control, as in playing the piano or speaking, small proprioceptive
 receptive fields are required.
- 
-`.repeat(1000),
-    binary: new ArrayBuffer(1024 * 1024)  // 1 MB
+
+\`.repeat(10));
+
+    const blobStream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+
+    blobStream.onerror = err => console.log(err);
+
+    for (let i = 0; i < 1; i++) {
+        const uint8Array = new Uint8Array(32 * 1024);  // 1 MB
+
+        for (let i = 0; i < uint8Array.byteLength; i++) {
+            uint8Array[i] = Math.floor(Math.random() * 255) + 1;
+        }
+
+        blobStream.write(uint8Array.buffer);
+    }
+
+    const blobResult/*: FileCreationResult*/ = await blobStream.end();
+
+    return WriteStorage.storeUnversionedObject({
+        type: 'ReferenceTest',
+        clob: [clobResult.objHash],
+        blob: [blobResult.objHash]
+    });
 };
-
-const uint8Array = new Uint8Array(FILES.binary);
-
-for (let i = 0; i < uint8Array.byteLength; i++) {
-    uint8Array[i] = Math.floor(Math.random() * 255) + 1;
-}
+`;
 
 const MESSAGE_TYPES = {
-    LIST_ACCESSIBLE_OBJECTS: 1,
     GET_OBJECT: 2,
     DO_MATH: 3
-};
-
-const listAccessibleObjects = function ()/*: Promise<string[]>*/ {
-    return PromiseHelpers
-    .wait(1)
-    .then(() => Object.keys(FILES));
-};
-
-const getObject = function (id/*: string*/)/*: Promise<string | ArrayBuffer>*/ {
-    return PromiseHelpers
-    .wait(1)
-    .then(() => FILES[id]);
-};
-
-const doMath = function (n/*: number */)/*: number*/ {
-    return n * n;
 };
 
 describe('WebSocket promisifier tests', () => {
     let WS1/*: WebsocketPromisifierAPI */;
     let WS2/*: WebsocketPromisifierAPI */;
 
-    it('should have created a WS object for clients 1 and 2', async () => {
+    let fileCreationResult/*: UnversionedObjectCreationResult<*>*/;
+
+    const getObject = function (hash/*: string*/)/*: SimpleReadStream*/ {
+        return Storage.createFileReadStream(hash);
+    };
+
+    const doMath = function (n/*: number */)/*: number*/ {
+        return n * n;
+    };
+
+    before(async () => {
+        await StorageTestInit.init().catch(console.error);
+
+        await StorageTestInit.createCodeModule(
+            'TestFileCreation', moduleCodeForTestFileCreation
+        );
+
+        fileCreationResult = await Storage.createSingleObjectThroughPlan(
+            {
+                module: '@module/TestFileCreation',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            }
+        );
+
         [WS1, WS2] = await Promise.all(
             [
                 WSPromisifier.connectAndRegisterServices(
                     'ws://localhost:8000/',
                     'tests-' + UUID,
-                    new Map([
-                        [MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS, listAccessibleObjects],
-                        [MESSAGE_TYPES.GET_OBJECT, getObject],
-                        [MESSAGE_TYPES.DO_MATH, doMath]
-                    ])
+                    new Map([])
                 ),
                 WSPromisifier.connectAndRegisterServices(
                     'ws://localhost:8000/',
                     'tests-' + UUID,
                     new Map([
-                        [MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS, listAccessibleObjects],
                         [MESSAGE_TYPES.GET_OBJECT, getObject],
                         [MESSAGE_TYPES.DO_MATH, doMath]
                     ])
@@ -98,11 +125,61 @@ describe('WebSocket promisifier tests', () => {
             ]
         );
 
-        expect(typeof WS2).to.equal('object');
+        WS1.onclose = (code, reason) => {
+            console.log('Client #1 unexpected early close event:', code, '"' + reason + '"');
+        };
+
+        WS2.onclose = (code, reason) => {
+            console.log('Client #2 unexpected early close event:', code, '"' + reason + '"');
+        };
+    });
+
+    it('should have created a WS object for clients 1 and 2', () => {
         expect(typeof WS1).to.equal('object');
+        expect(typeof WS1.send).to.equal('function');
+        expect(typeof WS1.close).to.equal('function');
+        expect(typeof WS2).to.equal('object');
+        expect(typeof WS2.send).to.equal('function');
+        expect(typeof WS2.close).to.equal('function');
     });
 
-    it('should ...', async () => {
+    it('should execute simple requests on the remote site', async () => {
+        const result1 = await WS1.send(MESSAGE_TYPES.DO_MATH, 12);
+        expect(result1).to.equal(144);
     });
 
+    it('should get utf8 text file through a stream from the remote site', async () => {
+        const result3 = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.clob[0]);
+        expect(result3).to.deep.equal({
+            'objHash': fileCreationResult.obj.clob[0],
+            'status': 'exists'
+        });
+    });
+
+    it('should get binary file through a stream from the remote site', async () => {
+        const result4 = await WS1.send(MESSAGE_TYPES.GET_OBJECT, fileCreationResult.obj.blob[0]);
+        expect(result4).to.deep.equal({
+            'objHash': fileCreationResult.obj.blob[0],
+            'status': 'exists'
+        });
+    });
+
+    it('should close the connection', async () => {
+        WS1.onclose = (code, reason) => {
+            console.log('Client #1 close event:', code, '"' + reason + '"');
+            expect(code).to.equal(1000);
+        };
+
+        WS2.onclose = (code, reason) => {
+            console.log('Client #2 close event:', code, '"' + reason + '"');
+            expect(code).to.equal(1000);
+        };
+
+        const result1 = await WS1.close();
+        const result2 = await WS2.close();
+        expect(result1).to.be.undefined;
+        expect(result2).to.be.undefined;
+    });
+
+    after(StorageTestInit.deleteTestDB);
 });

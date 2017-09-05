@@ -33,7 +33,7 @@ const StorageBaseCommon = require('../storage-base-common.js');
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type creation
  * status string (new, exists)
  */
-const mv = function (
+const moveFromTempToObjectSpace = function (
     oldName: string,
     newName: string
 ): Promise<ObjectCreationStatus> {
@@ -67,7 +67,7 @@ const mv = function (
                 reject(err);
             } else if (stats.isFile()) {
                 // The target file already exists (and we assume it is the exact same contents)
-                fs.unlink(path.join(StorageBase.STORAGE_DIR.tmp, oldName), (err: ?ErrnoError) => {
+                fs.unlink(oldWithPath, (err: ?ErrnoError) => {
                     if (err && err.code === 'ENOENT') {
                         // The file we were supposed to rename no longer exists. While this is
                         // seemingly okay since the target already exists so that it seems we've
@@ -127,7 +127,7 @@ module.exports.storeNodeJSReadStream = function (
             // I saw EPERM errors on MS Windows when the storage area was a directory that is being
             // synced by a background process. Wrapping the operation in PromiseHelpers.retry()
             // helped.
-            mv(tmpFile, path.join(StorageBase.STORAGE_DIR.objects, hash))
+            moveFromTempToObjectSpace(tmpFile, hash)
             .then((status: ObjectCreationStatus) => resolve({
                 objHash: hash,
                 status
@@ -195,7 +195,15 @@ module.exports.createFileReadStream = function (
                             const FN = fn;
                             // Our normalized simple stream API promises an ArrayBuffer object
                             // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
-                            stream.on('data', (data: Buffer) => FN(data.buffer));
+                            stream.on('data', (data: Buffer) => {
+                                if (data.length < data.buffer.byteLength) {
+                                    // The last chunk does not use the full buffer size. slice()
+                                    // creates a copy, that's why we only do this when necessary.
+                                    FN(data.buffer.slice(0, data.length));
+                                } else {
+                                    FN(data.buffer);
+                                }
+                            });
                         }
 
                         stream.resume();
@@ -361,10 +369,10 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 reject(err);
             });
 
-            stream.end((): void => {
+            stream.once('finish', (): void => {
                 const hash: SHA256Hash = cryptoHashObj.digest('hex');
 
-                mv(tmpFile, path.join(StorageBase.STORAGE_DIR.objects, hash))
+                moveFromTempToObjectSpace(tmpFile, hash)
                 .then((status: ObjectCreationStatus) => {
                     const result: FileCreationResult = {
                         objHash: hash,
@@ -383,6 +391,8 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                     reject(err);
                 });
             });
+
+            stream.end();
         });
     };
 

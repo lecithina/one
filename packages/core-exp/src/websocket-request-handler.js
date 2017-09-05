@@ -154,6 +154,13 @@ module.exports.createHandler = (
                     })
                 );
             };
+        } else if (data instanceof ArrayBuffer) {
+            ws.send(
+                JSON.stringify({
+                    responseId: msg.requestId,
+                    error: 'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
+                })
+            );
         } else {
             ws.send(
                 JSON.stringify({
