@@ -48,14 +48,14 @@ accuracy in locating the point of stimulus contact or movement, smaller cutaneou
 are required. For fine motor control, as in playing the piano or speaking, small proprioceptive
 receptive fields are required.
 
-\`.repeat(10));
+\`.repeat(100));
 
     const blobStream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
 
     blobStream.onerror = err => console.log(err);
 
-    for (let i = 0; i < 1; i++) {
-        const uint8Array = new Uint8Array(32 * 1024);  // 1 MB
+    for (let i = 0; i < 16; i++) {
+        const uint8Array = new Uint8Array(32 * 1002);  // ca. 1 MB - but not exactly
 
         for (let i = 0; i < uint8Array.byteLength; i++) {
             uint8Array[i] = Math.floor(Math.random() * 255) + 1;
@@ -94,19 +94,6 @@ describe('WebSocket promisifier tests', () => {
     };
 
     before(async () => {
-        await StorageTestInit.init().catch(console.error);
-
-        await StorageTestInit.createCodeModule(
-            'TestFileCreation', moduleCodeForTestFileCreation
-        );
-
-        fileCreationResult = await Storage.createSingleObjectThroughPlan(
-            {
-                module: '@module/TestFileCreation',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-            }
-        );
-
         [WS1, WS2] = await Promise.all(
             [
                 WSPromisifier.connectAndRegisterServices(
@@ -123,7 +110,12 @@ describe('WebSocket promisifier tests', () => {
                     ])
                 )
             ]
-        );
+        )
+        .catch(err => {
+            console.log('\nMake sure the communication server is running at localhost:8000\n');
+            console.log(err);
+            throw err;
+        });
 
         WS1.onclose = (code, reason) => {
             console.log('Client #1 unexpected early close event:', code, '"' + reason + '"');
@@ -132,6 +124,19 @@ describe('WebSocket promisifier tests', () => {
         WS2.onclose = (code, reason) => {
             console.log('Client #2 unexpected early close event:', code, '"' + reason + '"');
         };
+
+        await StorageTestInit.init().catch(console.error);
+
+        await StorageTestInit.createCodeModule(
+            'TestFileCreation', moduleCodeForTestFileCreation
+        );
+
+        fileCreationResult = await Storage.createSingleObjectThroughPlan(
+            {
+                module: '@module/TestFileCreation',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            }
+        );
     });
 
     it('should have created a WS object for clients 1 and 2', () => {
