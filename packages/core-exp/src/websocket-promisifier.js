@@ -99,6 +99,23 @@ const WSRequestHandler = require('./websocket-request-handler.js');
 const WSResponseHandler = require('./websocket-response-handler.js');
 
 /**
+ * WebSocket CloseEvent codes used by
+ * {@link module:websocket-promisifier|module websocket-promisifier}.
+ * These are the codes that may occur in the `onclose` event handler.
+ * @global
+ * @type {{CLOSE_NORMAL: number, GOING_AWAY: number, REASON_UNKNOWN: number, CLOSE_ABNORMAL: number, INTERNAL_ERROR: number}}
+ */
+const CLOSE_EVENT = {
+    CLOSE_NORMAL: 1000,
+    GOING_AWAY: 1001,
+    REASON_UNKNOWN: 1005,
+    CLOSE_ABNORMAL: 1006,
+    INTERNAL_ERROR: 1011
+};
+
+module.exports.CLOSE_EVENT = CLOSE_EVENT;
+
+/**
  * Handles messages that are not part of the connection but <i>about</i> the connection.
  * @private
  * @param {WebSocket} ws
@@ -112,7 +129,10 @@ const createCommServerHandler = (ws: WebSocket): CommServerHandlerFn => (msg: Ob
         // there will be no open promises. The "onclose" event handler available in the API
         // object will be called to inform the code that used the connection.
         if (ws.readyState === ws.OPEN) {
-            ws.close(1001, 'All communication partners disconnected from the communication server');
+            ws.close(
+                CLOSE_EVENT.GOING_AWAY,
+                'All communication partners disconnected from the communication server'
+            );
         }
     }
 };
@@ -250,7 +270,7 @@ module.exports.connectAndRegisterServices = function (
                 const oncloseOrig = API.onclose;
 
                 API.onclose = (code: number, reason: string) => {
-                    if (code === 1000) {
+                    if (code === CLOSE_EVENT.CLOSE_NORMAL) {
                         resolve();
                     } else {
                         reject(new Error('WebSocket closed with error: ' + code + ', ' + reason));
@@ -265,7 +285,7 @@ module.exports.connectAndRegisterServices = function (
                     }
                 };
 
-                ws.close(1000, 'Application called close()');
+                ws.close(CLOSE_EVENT.CLOSE_NORMAL, 'Application called close()');
             });
         };
 
@@ -329,7 +349,7 @@ module.exports.connectAndRegisterServices = function (
             // NOTE: There is no error message (see https://stackoverflow.com/a/18804298/544779)
             reject(new Error('Websocket Error'));
 
-            ws.close(1006, 'WebSocket Error');
+            ws.close(CLOSE_EVENT.CLOSE_ABNORMAL, 'WebSocket Error');
         };
 
         // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
@@ -351,7 +371,10 @@ module.exports.connectAndRegisterServices = function (
             // code provided its own callback function - our default upon API object creation
             // is an empty NOOP function.
             if (API.onclose) {
-                API.onclose(ev.code || 1005, ev.reason || 'Unknown reason');
+                API.onclose(
+                    ev.code || CLOSE_EVENT.REASON_UNKNOWN,
+                    ev.reason || 'Unknown reason'
+                );
             }
         };
 
@@ -387,7 +410,7 @@ module.exports.connectAndRegisterServices = function (
                 }
             } catch (err) {
                 ws.close(
-                    1011,
+                    CLOSE_EVENT.INTERNAL_ERROR,
                     'Internal error handling received message: ' + err.message + '; ' + err.stack
                 );
             }
