@@ -206,6 +206,8 @@ module.exports.download = function (options: RequestOptions): Promise<FileCreati
         });
 
         req.on('error', (err: ErrnoError): void => {
+            err.stack += (new Error()).stack;
+
             if (err.code === 'ETIMEDOUT' || err.code === 'ECONNREFUSED') {
                 // The specific errors that can prevent the *establishment* of a connection get
                 // their own error class. The reason is so that the caller can use the error
@@ -213,8 +215,6 @@ module.exports.download = function (options: RequestOptions): Promise<FileCreati
                 // node.js specific error object properties and/or values.
                 return reject(new ConnectError(err));
             } else {
-                // A method to get a full stack trace from async. function calls (add each step)
-                err.stack += (new Error()).stack;
 
                 // Any other errors including all those that can occur once the connection has
                 // been established in the first place are just passed through. These errors

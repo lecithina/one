@@ -125,11 +125,9 @@ module.exports.init = async function (
     }
 
     try {
-        // The silly-looking "await" enables the try/catch for the promise
         await mkDirs(directory);
         await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
     } catch (err) {
-        // A method to get a full stack trace from async. function calls (add each step)
         err.stack += (new Error()).stack;
         throw err;
     }

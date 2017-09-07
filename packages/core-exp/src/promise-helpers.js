@@ -67,9 +67,8 @@ module.exports.timeout = async function <T> (
                 wait(delay).then(() => Promise.reject(new Error(errorMsg)))
             ]);
         } catch (err) {
-            // If it's a timeout error the stack already has this location.
+            // Just an aside: If it's a timeout error the stack already has this location.
             if (err.message !== errorMsg) {
-                // A method to get a full stack trace from async. function calls.
                 err.stack += (new Error()).stack;
             }
 
@@ -176,7 +175,6 @@ const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>
     // the caller simply because temporarily the variable "p" has such a value. But the code
     // ensures this never happens.
     p = p.catch((err: Error) => {
-        // A method to get a full stack trace from async. function calls (add each step)
         err.stack += (new Error()).stack;
         return err;
     });
@@ -188,7 +186,6 @@ const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>
         // statements.
         lastPromise = p;
         p = p.catch((err: Error) => {
-            // A method to get a full stack trace from async. function calls (add each step)
             err.stack += (new Error()).stack;
             return err;
         });
@@ -277,9 +274,6 @@ module.exports.settleParallel = function <T> (promises: Promise<T>[]): Promise<A
                 try {
                     return await p;
                 } catch (err) {
-                    // A method to get a full stack trace from async. function calls. This will
-                    // show that the respective function creating the error was run through
-                    // "settleParallel".
                     err.stack += (new Error()).stack;
                     return err;
                 }
@@ -338,7 +332,6 @@ module.exports.retry = async function <T> (
     try {
         return await retryFn(delay, retries);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls (add each step)
         err.stack += (new Error()).stack;
         throw err;
     }
