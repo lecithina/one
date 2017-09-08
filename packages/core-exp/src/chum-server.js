@@ -1,16 +1,6 @@
 // @flow
 'use strict';
 
-import type {PersonObj, SHA256Hash, LinkObj} from './object-recipes';
-import type {SimpleReadStream} from './storage-base-common';
-
-const MessageBus = require('./message-bus.js').create('chum-server'),
-      Storage = require('./storage'),
-      StorageAccess = require('./storage-access.js'),
-      // StorageBaseCommon = require('./storage-base-common.js'),
-      StorageStreams = require('./system/storage-streams.js'),
-      CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
-
 /**
  * @module
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
@@ -19,83 +9,80 @@ const MessageBus = require('./message-bus.js').create('chum-server'),
  * @version 0.0.1
  */
 
+import type {PersonObj, SHA256Hash} from './object-recipes';
+import type {SimpleReadStream} from './storage-base-common';
+
+// const MessageBus = require('./message-bus.js').create('chum-server');
+const StorageVersionedObjects = require('./storage-versioned-objects.js');
+const StorageAccess = require('./storage-access.js');
+const StorageBaseCommon = require('./storage-base-common.js');
+const StorageStreams = require('./system/storage-streams.js');
+
 /**
- *
- * @param personHash
- * @param personPassword
- * @return {Promise.<*>}
+ * @param {SHA256Hash} personHash
+ * @param {string} personPassword
+ * @return {Promise.<boolean>}
  */
-module.exports.login = async function (personHash: SHA256Hash, personPassword: string): mixed {
+module.exports.authenticate = async function (
+    personHash: SHA256Hash,
+    personPassword: string
+): Promise<boolean> {
     let storedPerson: PersonObj;
 
     try {
-        storedPerson = await Storage.getObjectByIdHash(personHash);
-
-        if (storedPerson.type !== 'Person') {
-            return 'Supplyed personHash didn\'t lead to a person object.';
-        }
+        storedPerson = await StorageVersionedObjects.getObjectByIdHash(personHash);
     } catch (err) {
-        if (err.name === 'FileNotFoundError') {
-            return 'FileNotFoundError';
-        } else {
-            MessageBus.send('error', err);
-            return JSON.stringify(err);
-        }
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
-    if (personPassword === storedPerson.secret) {
-        return true;
+    if (storedPerson.type !== 'Person') {
+        throw new Error('Invalid hash ' + personHash + ' (not a Person object)');
     }
 
-    return 'Unauthorized';
+    return personPassword === storedPerson.secret;
 };
 
 /**
- *  The client sends a identity exchanged request and supplies its PersonObj as data.
- *  I would like to response with the server instance identity/person but how do i get it?
- * @param person: PersonObj the client identity.
+ * @param {SHA256Hash} personIdHash
+ * @returns {Promise.<SHA256Hash[]>}
  */
-module.exports.identityExchange = function (person: PersonObj): PersonObj {
-    return {
-        type: 'Person',
-        email: 'juergen.geck@googlemail.com',
-        name: 'Juergen Geck',
-        secret: 'hashedAndSaltedPassword'
-    };
-};
-
-module.exports.listAccessibleObjects = async function (personIdHash: SHA256Hash): Promise<SHA256Hash[]> {
-
+module.exports.listAccessibleObjects = async function (
+    personIdHash: SHA256Hash
+): Promise<SHA256Hash[]> {
     let accessibleHashes: SHA256Hash[] = [];
 
     try {
         accessibleHashes = await StorageAccess.findAccessibleObjHashes(personIdHash);
     } catch (err) {
-        if (err.name === 'FileNotFoundError') {
-            MessageBus.send('info', 'No accessible objects found.');
-        } else {
-            MessageBus.send('error', err);
-        }
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
     return accessibleHashes;
 };
 
+/**
+ * @param {SHA256Hash} personHash
+ * @param {string} path
+ * @param {'base64'} [encoding]
+ * @returns {Promise.<SimpleReadStream>}
+ */
 module.exports.getObject = async function (
     personHash: SHA256Hash,
-    path: string
+    path: string,
+    encoding?: 'base64'
 ): Promise<SimpleReadStream> {
-
-    // Either one hash or a number of hashes separated by "-", with the access-granting
-    // object (hash) in first position and the dependent/linked object or file (hash) linked
-    // from the first object in last position, which is the one we are going to return.
+    // Either one hash or a number of hashes separated by "-", with the access-granting object
+    // (hash) in first position and the dependent/linked object or file (hash) linked from the
+    // first object in last position, which is the one we are going to return.
     const parts: SHA256Hash[] = path.split('-');
 
-    if (!parts.every((part: string) => CRYPTO_HASH_RE.test(part))) {
+    if (!parts.every((part: string) => StorageBaseCommon.CRYPTO_HASH_RE.test(part))) {
         throw new Error('Bad request: Invalid hash(es)');
     }
 
-    // The actual object the client wants.
+    // The actual object the client wants
     const objHash: SHA256Hash = parts[parts.length - 1];
 
     let hasAccess: boolean;
@@ -113,18 +100,9 @@ module.exports.getObject = async function (
 
     try {
         // The silly-looking "await" enables the try/catch for the promise
-        return await StorageStreams.createFileReadStream(objHash, 'base64');
+        return await StorageStreams.createFileReadStream(objHash, encoding);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
-    }
-};
-
-module.exports.done = function (clientTransferList: Array<LinkObj>): Array<LinkObj> {
-    if (Array.isArray(clientTransferList)) {
-        return clientTransferList;
-    } else {
-        MessageBus.send('error','No transfer-list (or not an array)');
-        return [];
     }
 };
