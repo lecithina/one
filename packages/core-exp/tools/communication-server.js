@@ -20,11 +20,10 @@ const Groups                              = new Map();
  * @returns {?string} Returns the group name or undefined
  */
 const registerNewClient = function (ws           , msg       )          {
-    const sendErrorAndClose = (msg         = 'Invalid request')       => {
+    const sendErrorAndClose = (msg         = 'INVALID REGISTRATION REQUEST')       => {
         ws.send(
             JSON.stringify({
-                type: 'Error',
-                msg
+                commServerMsg: msg
             })
         );
 
@@ -60,7 +59,7 @@ const registerNewClient = function (ws           , msg       )          {
             // TODO long term security fixes
             // - Authenticate new clients through the group owner (the 1st client)
             // - Group opening client can set size restriction in its group-creating message
-            return sendErrorAndClose('Group is full');
+            return sendErrorAndClose('GROUP IS FULL');
         } else {
             currentMembers.add(ws);
 
@@ -71,7 +70,8 @@ const registerNewClient = function (ws           , msg       )          {
             broadcastMessageToGroup(
                 groupName,
                 JSON.stringify({
-                    responseId: msgObj.requestId,
+                    // FIXED VALUE: The first request to join the group always is 0
+                    responseId: 0,
                     data: {
                         groupSize: currentMembers.size
                     }
