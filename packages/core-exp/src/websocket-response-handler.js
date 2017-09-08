@@ -76,7 +76,10 @@ const createAndRegisterWriteStream = (
         // they should stop sending any more messages - after an error we cannot continue
         // writing to the write-stream and would have to throw away any further chunks of the
         // stream.
+        // This message will be received and interpreted by the websocket-request-handler module's
+        // request handler function.
         ws.send({
+            // By common consent: this special message type uses "requestId"
             requestId: responseId,
             error: 'Error writing received chunk to file stream'
         });
@@ -154,6 +157,7 @@ module.exports.createHandler = (
         if (stream) {
             streams.delete(responseId);
 
+            // Handle the promise completely - there is nobody to return it to
             stream
             .end()
             .then((o: FileCreationResult) => resolve({
@@ -161,15 +165,15 @@ module.exports.createHandler = (
                 status: o.status
             }))
             .catch((err: Error) => {
-                // At this point informing the other party would be futile - for them the
-                // stream request was already over when they sent this last message
-
+                // At this point informing the other party would be futile - for them the stream
+                // request was already over when they sent this last message
                 err.stack += (new Error()).stack;
-
                 reject(err);
             });
         }
     } else if (msg.error !== undefined) {
+        // This will only be a generic message most of the time - the remote instance will not
+        // reveal most errors apart from telling us that there was one.
         reject(new Error(msg.error));
     } else if (msg.data !== undefined) {  // eslint-disable-line no-negated-condition
         // Resolve the pending request promise with the response we got - the type is unknown to us,

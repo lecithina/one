@@ -38,10 +38,13 @@ module.exports.createHandler = (
     services: Map<number, Function>,
     ws: WebSocket
 ): RequestHandlerFn => (msg: Object): void => {
-    // This is an error in a stream the remote requested from us and that we are in the process
-    // of sending. It means the remote has an error that prevents it from handling our response
-    // and that we should stop the stream for the given requestId
+    // This reports an error on the remote instance in a stream the remote requested from us and
+    // that we are in the process of sending. It means the remote has an error that prevents it
+    // from handling our response and that we should stop the stream for the given requestId.
+    // This message will have been created by websocket-response-handler's createAndRegisterWriteStream
+    // function, and in it the stream.onerror handler.
     if (msg.error) {
+        // By common consent: this special message type uses "requestId"
         const stream: ?SimpleReadStream = streams.get(msg.requestId);
 
         if (stream) {
@@ -61,7 +64,7 @@ module.exports.createHandler = (
         return ws.send(
             JSON.stringify({
                 responseId: msg.requestId,
-                error: 'UNKNOWN SERVICE: ' + msg.type
+                error: 'Unknown service "' + msg.type + '"'
             })
         );
     }
@@ -178,7 +181,8 @@ module.exports.createHandler = (
         ws.send(
             JSON.stringify({
                 responseId: msg.requestId,
-                error: 'INTERNAL ERROR'
+                // We don't reveal any details to strangers
+                error: 'ERROR'
             })
         );
     });

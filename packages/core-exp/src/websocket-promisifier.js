@@ -103,7 +103,8 @@ const WSResponseHandler = require('./websocket-response-handler.js');
  * {@link module:websocket-promisifier|module websocket-promisifier}.
  * These are the codes that may occur in the `onclose` event handler.
  * @global
- * @type {{CLOSE_NORMAL: number, GOING_AWAY: number, REASON_UNKNOWN: number, CLOSE_ABNORMAL: number, INTERNAL_ERROR: number}}
+ * @type {{CLOSE_NORMAL: number, GOING_AWAY: number, REASON_UNKNOWN: number, CLOSE_ABNORMAL:
+ *     number, INTERNAL_ERROR: number}}
  */
 const CLOSE_EVENT = {
     CLOSE_NORMAL: 1000,
@@ -122,18 +123,35 @@ module.exports.CLOSE_EVENT = CLOSE_EVENT;
  * @returns {CommServerHandlerFn} Returns a {@link CommServerHandlerFn} function
  */
 const createCommServerHandler = (ws: WebSocket): CommServerHandlerFn => (msg: Object): void => {
-    // The only message type we could receive from the comm. server at the moment
-    if (msg.commServerMsg === 'DISCONNECT' && msg.groupSize === 1) {
-        // We are the only one left in the group. We just exit too, which in turn rejects all
-        // still open request-promises. If this was a normal closing that all parties expect
-        // there will be no open promises. The "onclose" event handler available in the API
-        // object will be called to inform the code that used the connection.
-        if (ws.readyState === ws.OPEN) {
-            ws.close(
-                CLOSE_EVENT.GOING_AWAY,
-                'All communication partners disconnected from the communication server'
-            );
-        }
+    switch (msg.commServerMsg) {
+        case 'DISCONNECT':
+            if (msg.groupSize === 1) {
+                // We are the only one left in the group. We just exit too, which in turn rejects
+                // all still open request-promises. If this was a normal closing that all parties
+                // expect there will be no open promises. The "onclose" event handler available in
+                // the API object will be called to inform the code that used the connection.
+                if (ws.readyState === ws.OPEN) {
+                    ws.close(
+                        CLOSE_EVENT.GOING_AWAY,
+                        'All communication partners disconnected from the communication server'
+                    );
+                }
+            }
+            break;
+
+        case 'INVALID REGISTRATION REQUEST':
+        case 'GROUP IS FULL':
+            if (ws.readyState === ws.OPEN) {
+                ws.close(
+                    CLOSE_EVENT.CLOSE_ABNORMAL,
+                    'Comm.server message: ' + msg.commServerMsg
+                );
+            }
+            break;
+
+        default:
+            MessageBus.send('alert', 'Received unkonwn message from comm.server', msg);
+            break;
     }
 };
 
@@ -225,7 +243,9 @@ module.exports.connectAndRegisterServices = function (
         // enough for 9,007,199,254,740,991 requests: If we assume 1000 requests per second
         // there will be duplicate and non-integer request IDs after about 285,616 years:
         // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
-        let requestId: number = 0;
+        // Start at 1 because 0 is reserved for the request that lets us join the group given in
+        // commServerGroupName.
+        let requestId: number = 1;
 
         const ws: WebSocket = new WSFactory.create(commServerUrl);
 
@@ -326,18 +346,16 @@ module.exports.connectAndRegisterServices = function (
 
             // SPECIAL: This request is to the communication server - there is no communication
             // partner until the comm.server connects us to them.
+            // FIXED requestId of 0 for this first message
             ws.send(
                 JSON.stringify({
-                    requestId: requestId,  // should be 0; responseId in the response
+                    requestId: 0,  // "responseId: 0" in the response
                     type: 'REGISTER',
                     groupName: commServerGroupName
                 })
             );
 
-            requests.set(requestId, [() => resolve(API), reject]);
-
-            // Regarding possible overflow see comment at variable creation above
-            requestId += 1;
+            requests.set(0, [() => resolve(API), reject]);
         };
 
         // The error leads to the closing of the connection, so the onclose handler gets called
@@ -358,10 +376,25 @@ module.exports.connectAndRegisterServices = function (
             // This is part of the public API: The functions using this module will be notified.
             // There should not be any open requests if the closing is a normal end of
             // communication between the communicating parties.
-            Array.from(requests.values()).forEach(
-                ([resolveFn, rejectFn]: [Function, Function]): void =>
-                    rejectFn(new Error('Connection is closed before response was received'))
+            requests.forEach(
+                ([resolveFn, rejectFn]: [Function, Function], requestId: number): void => {
+                    if (requestId === 0) {
+                        // This is the very first request (should also be the only one) that was
+                        // supposed to let us join a group on the communication server
+                        rejectFn(
+                            new Error(
+                                ev.reason || 'Unknown reason' +
+                                ' (' + ev.code || CLOSE_EVENT.REASON_UNKNOWN + ')'
+                            )
+                        );
+                    } else {
+                        // Application requests after registration
+                        rejectFn(new Error('Connection is closed before response was received'));
+                    }
+                }
             );
+
+            requests.clear();
 
             // This is a purely internal cleanup canceling any open write-streams and is
             // independent of request rejection above
