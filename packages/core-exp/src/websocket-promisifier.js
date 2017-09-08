@@ -191,7 +191,7 @@ const createJSONMessageHandler = (
 };
 
 /**
- *
+ * TODO Reuse of connection for different purposes: add channels, create only one connection
  * @param {string} commServerUrl The URL of the WebSocket communication server that allows two
  * WebSocket clients to talk to each other.
  * @param {string} commServerGroupName The group name for the communication server intermediary
