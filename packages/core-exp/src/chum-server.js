@@ -19,25 +19,25 @@ const StorageBaseCommon = require('./storage-base-common.js');
 const StorageStreams = require('./system/storage-streams.js');
 
 /**
- * @param {SHA256Hash} personHash
+ * @param {SHA256Hash} personIdHash
  * @param {string} personPassword
  * @return {Promise.<boolean>}
  */
 module.exports.authenticate = async function (
-    personHash: SHA256Hash,
+    personIdHash: SHA256Hash,
     personPassword: string
 ): Promise<boolean> {
     let storedPerson: PersonObj;
 
     try {
-        storedPerson = await StorageVersionedObjects.getObjectByIdHash(personHash);
+        storedPerson = await StorageVersionedObjects.getObjectByIdHash(personIdHash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
     if (storedPerson.type !== 'Person') {
-        throw new Error('Invalid hash ' + personHash + ' (not a Person object)');
+        throw new Error('Invalid hash ' + personIdHash + ' (not a Person object)');
     }
 
     return personPassword === storedPerson.secret;
@@ -63,13 +63,13 @@ module.exports.listAccessibleObjects = async function (
 };
 
 /**
- * @param {SHA256Hash} personHash
+ * @param {SHA256Hash} personIdHash
  * @param {string} path
  * @param {'base64'} [encoding]
  * @returns {Promise.<SimpleReadStream>}
  */
 module.exports.getObject = async function (
-    personHash: SHA256Hash,
+    personIdHash: SHA256Hash,
     path: string,
     encoding?: 'base64'
 ): Promise<SimpleReadStream> {
@@ -88,7 +88,7 @@ module.exports.getObject = async function (
     let hasAccess: boolean;
 
     try {
-        hasAccess = await StorageAccess.hasPathAccess(personHash, parts);
+        hasAccess = await StorageAccess.hasPathAccess(personIdHash, parts);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

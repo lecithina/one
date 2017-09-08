@@ -11,21 +11,19 @@
  */
 
 const MESSAGE_TYPES = {
-    // Checks if the com. partner is know and if the passwords match. Returns true or error as
+    // Checks if the com. partner is known and if the passwords match. Returns true or error as
     // string. Error example: password doesn't match, person not found.
-    LOGIN: 1,
+    AUTHENTICATE: 1,
 
-    // Send your personObj and receive com. partner personObj.
-    IDENTITY_EXCHANGE: 2,
+    // Returns the list of directly accessible objects
+    LIST_ACCESSIBLE_OBJECTS: 2,
 
-    // Returns the root "access" objects
-    LIST_ACCESSIBLE_OBJECTS: 3,
+    // Get object with hash, path (path needed for the server to check if the access is legit)
+    GET_OBJECT: 3,
 
-    // Get object with hash, path (path needed for the server to check if the access is legit.
-    GET_OBJECT: 4,
-
-    // Signal the partner that there won't be any more request form this side.
-    DONE: 5
+    // Signal the partner that there won't be any more requests from this side, and send the
+    // list of objects successfully transferred to us
+    DONE: 4
 };
 
 module.exports.MESSAGE_TYPES = MESSAGE_TYPES;

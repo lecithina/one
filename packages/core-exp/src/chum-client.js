@@ -31,15 +31,15 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 /**
  * @extends Error
- * @property {SHA256Hash} personHash
+ * @property {SHA256Hash} personIdHash
  */
 class PersonNotFoundError extends Error {
-    personHash: SHA256Hash;
+    personIdHash: SHA256Hash;
 
-    constructor (personHash: SHA256Hash) {
-        super(`Person with hash ${personHash} not found`);
+    constructor (personIdHash: SHA256Hash) {
+        super(`Person with hash ${personIdHash} not found`);
         this.name = 'PersonNotFoundError';
-        this.personHash = personHash;
+        this.personIdHash = personIdHash;
     }
 }
 
@@ -47,25 +47,25 @@ module.exports.PersonNotFoundError = PersonNotFoundError;
 
 /**
  * @extends Error
- * @property {SHA256Hash} personHash
+ * @property {SHA256Hash} personIdHash
  */
-class LoginError extends Error {
-    personHash: SHA256Hash;
+class AuthenticationError extends Error {
+    personIdHash: SHA256Hash;
 
-    constructor (personHash: SHA256Hash) {
-        super(`Could not login as person ${personHash}`);
-        this.name = 'LoginError';
-        this.personHash = personHash;
+    constructor (personIdHash: SHA256Hash) {
+        super(`Could not authenticate as person ${personIdHash}`);
+        this.name = 'AuthenticationError';
+        this.personIdHash = personIdHash;
     }
 }
 
-module.exports.LoginError = LoginError;
+module.exports.AuthenticationError = AuthenticationError;
 
 /**
  * The Chum-server listens on the given port for connections from a Chum-client. Upon connecting
  * the client should supply the ID (hash) and the password for the user it is connecting as. The
  * Chum server is going to locate all objects that that user (ID) has been granted access to.
- * 1) Login to server
+ * 1) Authentication
  * 2) Get list of accessible objects
  * 3) For each object
  *    - Check if it already exists, if not
@@ -77,15 +77,15 @@ module.exports.LoginError = LoginError;
  * scope, or no scope and everything is given to individual functions as parameters). Also see
  * comment "GLOBAL VARIABLE ALERT" inside the function.
  * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
- * @param {WebsocketPromisifierAPI} CommunicationApi
- * @param {SHA256Hash} personHash
+ * @param {WebsocketPromisifierAPI} WebsocketApi
+ * @param {SHA256Hash} personIdHash
  * @param {string} personPassword
  * @returns {Promise.<LinkObj[]>}
  */
 module.exports.runChumClient = async function (
     WriteStorageApiObj: WriteStorageApiObj,
-    CommunicationApi: WebsocketPromisifierAPI,
-    personHash: SHA256Hash,
+    WebsocketApi: WebsocketPromisifierAPI,
+    personIdHash: SHA256Hash,
     personPassword: string
 ): Promise<Array<LinkObj>> {
     // Prevent multiple requests for the same object: Before starting a GET request we can check
@@ -113,33 +113,30 @@ module.exports.runChumClient = async function (
      *
      * My opinion is that this WHOLE function runChumClient() should be tested as one unit and
      * not its components. It makes no sense to me to break it down. It is one sequential flow,
-     * from login to "/done".
+     * from authentication to "done".
      *
      * IMHO in this particular case dropping some of functional purity and individual testability
      * and using the lexical scope provided by a wrapper function is preferable.
      */
 
-    // The login function returns a string token received from the server. All subsequent
+    // The authentication function returns a string token received from the server. All subsequent
     // requests must include this token to be considered valid by the server.
     // let token: string = '';
 
     // ==========================================================================================
     //   DEFINE FUNCTIONS IN THIS LEXICAL SCOPE
     // ==========================================================================================
-    //noinspection FunctionWithInconsistentReturnsJS
 
     /**
-     * Promise resolving with the session token. This must be included in all subsequent requests.
-     * @returns {Promise.<string>}
+     * @returns {Promise.<boolean>}
      */
-
-    const loginFn = async function (): Promise<boolean> {
-        let loginResult: boolean | string;
+    const authenticateFn = async function (): Promise<boolean> {
+        let authenticationResult: boolean;
 
         try {
-            loginResult = await CommunicationApi.send(
-                MESSAGE_TYPES.LOGIN,
-                personHash,
+            authenticationResult = await WebsocketApi.send(
+                MESSAGE_TYPES.AUTHENTICATE,
+                personIdHash,
                 personPassword
             );
         } catch (err) {
@@ -147,14 +144,7 @@ module.exports.runChumClient = async function (
             throw err;
         }
 
-        // Flow forces me to be very specific and not rely on "truthy" values for booleans
-        if (loginResult === true) {
-            return true;
-        } else {
-            // is string -> is error
-            MessageBus.send('alert', 'Received error on login');
-            return false;
-        }
+        return authenticationResult;
     };
 
     /**
@@ -167,13 +157,12 @@ module.exports.runChumClient = async function (
      */
     const listAccessibleObjectsFn = async function (): Promise<SHA256Hash[]> {
         // This returns an array in an automatically parsed JSON string.
-        const requestResult = await CommunicationApi.send(
+        const requestResult = await WebsocketApi.send(
             MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS,
-            personHash
+            personIdHash
         );
 
         if (Array.isArray(requestResult)) {
-
             MessageBus.send('log', `Accessible objects: ${requestResult.toString()}`);
             return requestResult;
         } else {
@@ -302,9 +291,9 @@ module.exports.runChumClient = async function (
 
         // A ONE object in microdata format - at least it should be, we need to check it
         // before we can safe it.
-        const getObject: Promise<*> = CommunicationApi.send(
+        const getObject: Promise<*> = WebsocketApi.send(
             MESSAGE_TYPES.GET_OBJECT,
-            personHash,
+            personIdHash,
             path.join('-')
         );
 
@@ -415,9 +404,9 @@ module.exports.runChumClient = async function (
             return cached;
         }
 
-        const getBlob: Promise<FileCreationResult> = CommunicationApi.send(
+        const getBlob: Promise<FileCreationResult> = WebsocketApi.send(
             MESSAGE_TYPES.GET_OBJECT,
-            personHash,
+            personIdHash,
             path.join('-')
         );
 
@@ -440,67 +429,60 @@ module.exports.runChumClient = async function (
     //   RUN THE CLIENT
     // ==========================================================================================
 
-    const loginRes = await loginFn();
+    const authenticateRes = await authenticateFn();
 
-    if (loginRes) {
-
-        const accessibleHashes: SHA256Hash[] = await listAccessibleObjectsFn();
-
-        if (accessibleHashes.length === 0) {
-            MessageBus.send('log', 'No Accessible Objects');
-            return [];
-        }
-
-        const exists: boolean[] = await Promise.all(
-            accessibleHashes.map((hash: SHA256Hash) => StorageBase.exists(hash))
-        );
-
-        // Array of ONE object Link and Error objects (for failed object retrievals). Those
-        // retrievals are recursive - referenced and linked objects/CLOBs/BLOBs are retrieved first,
-        // and any error trying to get and save them causes the parent object to fail, since we will
-        // only write an object if all its dependencies are there. Only hashes we don't already have
-        // are requested.
-        const missingObjectsResults: Array<LinkObj | Error> =
-            await PromiseHelpers.settleParallel(
-                accessibleHashes
-                .filter((hash: SHA256Hash, index: number) => !exists[index])
-                .map((hash: SHA256Hash) => getObject([hash]))
-            );
-
-        // TODO: This may leave orphans in storage that no object links to if an included hash is
-        // retrieved but the object linking it later fails. Ultimately this requires a user
-        // decision, delete orphans or retry sync? We know they are orphans because if they weren't
-        // we would already have them.
-        // At least log failures and create a clean array without the Error objects (if there are
-        // any). Unfortunately Flow does not understand that an array.filter(...) can remove them so
-        // this also is a workaround for limitations in this type checker tool.
-        const goodResults: Array<LinkObj> = [];
-
-        missingObjectsResults.forEach((result: LinkObj | Error) => {
-            // NOTE: We only need to look at the top level because any errors in lower level
-            // objects are escalated upwards.
-            if (result instanceof Error) {
-                MessageBus.send('log', 'Error while retrieving object:');
-                MessageBus.send('error', result);
-            } else {
-                goodResults.push(result);
-            }
-        });
-
-        // Be nice and tell the other system we are done so that it does not have to wait for a
-        // timeout. The remote system can now shut down its web-server and conclude the Chum-object
-        // creation, once it too finished retrieving objects from us. The return value is not used,
-        // it is a string only to make the protocol more human-readable for developers looking at
-        // the GET requests. The code only uses the HTTP status code (bad ones lead to a rejected
-        // error throwing promise).
-        await CommunicationApi.send(
-            MESSAGE_TYPES.DONE,
-            missingObjectsResults
-        );
-
-        return goodResults;
-    } else {
-        MessageBus.send('error', 'Loggin failed');
+    if (!authenticateRes) {
+        MessageBus.send('error', new Error('Authentication failed'));
         return [];
     }
+
+    const accessibleHashes: SHA256Hash[] = await listAccessibleObjectsFn();
+
+    if (accessibleHashes.length === 0) {
+        MessageBus.send('log', 'No Accessible Objects');
+        return [];
+    }
+
+    const exists: boolean[] = await Promise.all(
+        accessibleHashes.map((hash: SHA256Hash) => StorageBase.exists(hash))
+    );
+
+    // Array of ONE object Link and Error objects (for failed object retrievals). Those
+    // retrievals are recursive - referenced and linked objects/CLOBs/BLOBs are retrieved first,
+    // and any error trying to get and save them causes the parent object to fail, since we will
+    // only write an object if all its dependencies are there. Only hashes we don't already have
+    // are requested.
+    const missingObjectsResults: Array<LinkObj | Error> =
+        await PromiseHelpers.settleParallel(
+            accessibleHashes
+            .filter((hash: SHA256Hash, index: number) => !exists[index])
+            .map((hash: SHA256Hash) => getObject([hash]))
+        );
+
+    // TODO: This may leave orphans in storage that no object links to if an included hash is
+    // retrieved but the object linking it later fails. Ultimately this requires a user
+    // decision, delete orphans or retry sync? We know they are orphans because if they weren't
+    // we would already have them.
+    // At least log failures and create a clean array without the Error objects (if there are
+    // any). Unfortunately Flow does not understand that an array.filter(...) can remove them so
+    // this also is a workaround for limitations in this type checker tool.
+    const goodResults: Array<LinkObj> = [];
+
+    missingObjectsResults.forEach((result: LinkObj | Error) => {
+        // NOTE: We only need to look at the top level because any errors in lower level
+        // objects are escalated upwards.
+        if (result instanceof Error) {
+            MessageBus.send('error', 'Error while retrieving object', result);
+        } else {
+            goodResults.push(result);
+        }
+    });
+
+    // ...
+    await WebsocketApi.send(
+        MESSAGE_TYPES.DONE,
+        goodResults
+    );
+
+    return goodResults;
 };
