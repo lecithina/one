@@ -106,7 +106,7 @@ module.exports.createObjects = async function (
         }
     }
 
-    // WAIT until both remoteTransferList and clientTransferList are available
+    // localTransferList is available - now wait for remoteTransferList (unless it's already done)
 
     const chumObj: ChumObj = {
         type: 'Chum',

@@ -2,6 +2,9 @@
 'use strict';
 
 /**
+ * Functions in this module will be called by other (remote) ONE instances through WebSocket
+ * connections (see module {@link module:websocket-promisifier|websocket-promisifier}.
+ *
  * @module
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
  * @copyright REFINIO GmbH & Maximilian Wisgickl 2017
@@ -37,6 +40,7 @@ module.exports.authenticate = async function (
     }
 
     if (storedPerson.type !== 'Person') {
+        // NOTE: The remote instance will not receive the concrete error message
         throw new Error('Invalid hash ' + personIdHash + ' (not a Person object)');
     }
 
@@ -95,6 +99,7 @@ module.exports.getObject = async function (
     }
 
     if (!hasAccess) {
+        // NOTE: The remote instance will not receive the concrete error message
         throw new Error('Unauthorized');
     }
 
