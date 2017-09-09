@@ -336,3 +336,80 @@ module.exports.retry = async function <T> (
         throw err;
     }
 };
+
+/**
+ * This function creates a "passive tracking promise".
+ *
+ * Normally promises control all the code that produces their success or failure result. This
+ * tracking promise however does not.
+ *
+ * Tracking promises are useful when a "3rd party" otherwise not involved with direct control
+ * wants to know the final outcome of an asynchronous procedure. For example, if we have a
+ * stream the code controlling the stream will not use a promise. There may however be a 2rd
+ * party that only wants to know when the stream ends but does not care what happens during the
+ * stream.
+ *
+ * While we could expose teh details of the stream, the "error" event and the "finish" (or
+ * "end") events, for example, we find it much more convenient and also a nice abstraction
+ * across more than just streams to use this <i>tracking promise</i> device.
+ *
+ * Errors reported through the tracking promise also may not be the actual errors but a generic
+ * one, after all, code using the tracking promise is not involved in any details.
+ *
+ * The procedure to create a tracking promise is bloody: The visceral functions usually hidden
+ * deep inside the promises's peritoneum are forcefully exposed to the outside, one might say the
+ * whole promise is turned inside out. We know this is not "standard" but after giving it a lot
+ * of thought we still find the concept appealing.
+ *
+ * #### Reasons for a tracking promise:
+ *
+ * - Hide internals: Is it an event based process like a stream, or something completely custom?
+ *   It does not matter, if it fits the pattern "some async. process we are not involved in but
+ *   would like to know when it ends - transmitting a result or failure is an additional feature.
+ *
+ * - Code that already uses promises or async/await to coordinate asynchronous activities can
+ *   seamlessly use the promise instead of having extra (non-promise) code mixed with the
+ *   promise-based one.
+ *
+ * #### When <i>not</i> to use a tracking promise:
+ *
+ * - The code that wants to use a tracking promise is actually directly responsible for the
+ *   asynchronous process. In that case it should use the actual constructs (e.g. events).
+ *
+ * - When it doesn't feel right :-)
+ *
+ * @returns {{promise: Promise.<*>,resolve:Function,reject:Function}}
+ */
+module.exports.createTrackingPromise = function (): {|
+    promise: Promise<*>,
+    resolve: Function,
+    reject: Function
+|} {
+    // The variables will immediately be assigned to just below when the newly created promise
+    // synchronously executes the function it is given. Reminder: Promise creation itself is
+    // synchronous - only the resolution and of course any asynchronous functions are
+    // asynchronous. If we were to wait for the resolution of the promise it would not happen in
+    // this "tick" of the Javascript runtime even if the promise contained no asynchronous code,
+    // but the promise function itself is run synchronously in the current tick!
+    let resolver: Function;
+    let rejecter: Function;
+
+    // TRACKING PROMISE (passive)
+    // Note that the promise is "bare metal", it does not have any code apart from what is
+    // needed to export its internal resolve/reject callbacks.
+    const promise: Promise<*> = new Promise((resolve, reject): void => {
+        resolver = resolve;
+        rejecter = reject;
+    });
+
+    // Flow insists
+    if (!resolver || !rejecter) {
+        throw new Error('resolve or reject function were not created');
+    }
+
+    return {
+        promise,
+        resolve: resolver,
+        reject: rejecter
+    };
+};
