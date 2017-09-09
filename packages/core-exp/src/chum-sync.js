@@ -10,13 +10,17 @@
  * @version 0.0.1
  */
 
-import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
+import type {
+    VersionedObjectCreationResult,
+    WriteStorageApiObj
+} from './storage';
 import type {ChumObj, LinkObj, SHA256Hash} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = require('./message-bus.js').create('chum-sync');
 const ChumClient = require('./chum-client.js');
 const ChumServer = require('./chum-server.js');
+const PromiseHelpers = require('./promise-helpers.js');
 const WebsocketPromisifier = require('./websocket-promisifier.js');
 
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
@@ -53,29 +57,23 @@ module.exports.createObjects = async function (
         remotePersonSecret: string
     }
 ): Promise<VersionedObjectCreationResult<ChumObj>> {
-    // "null" means we did not receive the list of successfully completed transfers from the
-    // remote ONE instance
-    let remoteTransferList: null | Array<LinkObj> = null;
-
-    // "null" means our client is not finished (either failure or success)
-    let localTransferList: null | Array<LinkObj> = null;
-
-    // This function receives the list of objects the remote communication partner successfully
-    // obtained from us
-    const done = (clientTransferList: Array<LinkObj>): void => {
-        if (Array.isArray(clientTransferList)) {
-            remoteTransferList = clientTransferList;
-        } else {
-            MessageBus.send('error', new Error('No transfer-list (or not an array)'));
-        }
-    };
+    // Create a passive "tracking promise" (see creation function for explanation)
+    const {
+        promise: serverPromise,
+        resolve: serverPromiseResolve,
+        reject: serverPromiseReject
+    }: {
+        promise: Promise<Array<LinkObj>>,
+        resolve: Function,
+        reject: Function
+    } = PromiseHelpers.createTrackingPromise();
 
     // These are the services we make available to remote ONE instances
     const ChumServerServices = new Map([
         [MESSAGE_TYPES.AUTHENTICATE, ChumServer.authenticate],
         [MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS, ChumServer.listAccessibleObjects],
         [MESSAGE_TYPES.GET_OBJECT, ChumServer.getObject],
-        [MESSAGE_TYPES.DONE, done]
+        [MESSAGE_TYPES.DONE, ChumServer.createDoneFn(serverPromiseResolve, serverPromiseReject)]
     ]);
 
     let WebsocketApi: WebsocketPromisifierAPI;
@@ -88,6 +86,9 @@ module.exports.createObjects = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
+
+    // "null" means our client is not finished (either failure or success)
+    let localTransferList: null | Array<LinkObj> = null;
 
     try {
         localTransferList = await ChumClient.runChumClient(
@@ -106,7 +107,16 @@ module.exports.createObjects = async function (
         }
     }
 
-    // localTransferList is available - now wait for remoteTransferList (unless it's already done)
+    // "null" means we failed to receive the transfer list from the remove ONE instance
+    let remoteTransferList: null | Array<LinkObj> = null;
+
+    try {
+        // localTransferList is available - now wait for remoteTransferList (unless it's already
+        // done)
+        remoteTransferList = await serverPromise;
+    } catch (err) {
+        // If there was an error we still have to write our local results
+    }
 
     const chumObj: ChumObj = {
         type: 'Chum',

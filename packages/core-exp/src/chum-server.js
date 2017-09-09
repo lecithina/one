@@ -12,7 +12,7 @@
  * @version 0.0.1
  */
 
-import type {PersonObj, SHA256Hash} from './object-recipes';
+import type {LinkObj, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 
 // const MessageBus = require('./message-bus.js').create('chum-server');
@@ -109,5 +109,23 @@ module.exports.getObject = async function (
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
+    }
+};
+
+/**
+ * Creates a function that handles the final "done" post of the remote site, in which it sends
+ * the transfer list it created of all the objects it successfully received and saved from us
+ * @param {Function} serverPromiseResolve
+ * @param {Function} serverPromiseRejecte
+ * @returns {function(Array.<LinkObj>): undefined} Returns "done" handler function
+ */
+module.exports.createDoneFn = (
+    serverPromiseResolve: Function,
+    serverPromiseRejecte: Function
+) => (clientTransferList: Array<LinkObj>): void => {
+    if (Array.isArray(clientTransferList)) {
+        serverPromiseResolve(clientTransferList);
+    } else {
+        serverPromiseRejecte(new Error('No transfer-list or not an array'));
     }
 };
