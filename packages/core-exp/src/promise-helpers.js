@@ -349,7 +349,7 @@ module.exports.retry = async function <T> (
  * party that only wants to know when the stream ends but does not care what happens during the
  * stream.
  *
- * While we could expose teh details of the stream, the "error" event and the "finish" (or
+ * While we could expose the details of the stream, the "error" event and the "finish" (or
  * "end") events, for example, we find it much more convenient and also a nice abstraction
  * across more than just streams to use this <i>tracking promise</i> device.
  *
@@ -370,6 +370,11 @@ module.exports.retry = async function <T> (
  * - Code that already uses promises or async/await to coordinate asynchronous activities can
  *   seamlessly use the promise instead of having extra (non-promise) code mixed with the
  *   promise-based one.
+ *
+ * - Tracking promises are used in place of events (error, end) or callbacks. When the asynchronous
+ *   process uses those, but the code that wants either or both of 1) synchronization and 2) the
+ *   result (success value, error) without controlling the process (in which case there would be
+ *   no choice) may prefer a promise.
  *
  * #### When <i>not</i> to use a tracking promise:
  *
