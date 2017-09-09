@@ -25,7 +25,7 @@ const registerNewClient = function (ws           , msg       )          {
     // used there because the comm.server may not have the ONE source code always available.
 
     if (typeof msg !== 'string') {
-        return ws.close(4001);
+        return ws.close(4001, 'Invalid message');
     }
 
     let msgObj        ;
@@ -33,18 +33,18 @@ const registerNewClient = function (ws           , msg       )          {
     try {
         msgObj = JSON.parse(msg);
     } catch (err) {
-        return ws.close(4001);
+        return ws.close(4001, 'Invalid JSON');
     }
 
     if (msgObj.type !== 'REGISTER') {
-        return ws.close(4001);
+        return ws.close(4001, 'Unexpected message type');
     }
 
     // Saved in a const for Flow's type analysis to accept that it is immutable
     const groupName         = msgObj.groupName;
 
     if (typeof groupName !== 'string') {
-        return ws.close(4001);
+        return ws.close(4001, 'Missing group name');
     }
 
     const currentMembers                  = Groups.get(groupName);
@@ -54,7 +54,7 @@ const registerNewClient = function (ws           , msg       )          {
             // TODO long term security fixes
             // - Authenticate new clients through the group owner (the 1st client)
             // - Group opening client can set size restriction in its group-creating message
-            return ws.close(4002);
+            return ws.close(4001, 'Group is already full');
         } else {
             currentMembers.add(ws);
 
@@ -65,8 +65,7 @@ const registerNewClient = function (ws           , msg       )          {
             broadcastMessageToGroup(
                 groupName,
                 JSON.stringify({
-                    // FIXED VALUE: The first request to join the group always is 0
-                    responseId: 0,
+                    responseId: msgObj.requestId,
                     data: {
                         groupSize: currentMembers.size
                     }

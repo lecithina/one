@@ -120,7 +120,7 @@ const WSResponseHandler = require('./websocket-response-handler.js');
  *   NORMAL: 1000,
  *   NO_STATUS: 1005,
  *   COMM_SERVER_ABNORMAL: 4000,
- *   COMM_SERVER_INVALID_REGISTRATION: 4001,
+ *   COMM_SERVER_REGISTRATION_FAILED: 4001,
  *   COMM_SERVER_GROUP_FULL: 4002,
  *   ERROR: 4010,
  *   PARTNER_DISCONNECT: 4011
@@ -133,8 +133,7 @@ const CLOSE_EVENT = {
     // Codes for connections closed by the communication server. These values are "magic
     // numbers" in the communication server, don't change them, or change them there too.
     COMM_SERVER_ABNORMAL: 4000,
-    COMM_SERVER_INVALID_REGISTRATION: 4001,
-    COMM_SERVER_GROUP_FULL: 4002,
+    COMM_SERVER_REGISTRATION_FAILED: 4001,
 
     // Codes used by ONE instances
     ERROR: 4010,
@@ -215,10 +214,7 @@ const createJSONMessageHandler = (
         // Responses to requests we sent (incl. to the communication server)
         responseHandler(msg);
     } else if (typeof msg.commServerMsg === 'string') {
-        // Messages from the communication server (for example, request #0 sent after opening is
-        // a request to the comm.server and is therefore handled through the normal response
-        // handler). Messages from the comm.server could for example inform us when the
-        // connection to another client in the group was closed (lost).
+        // Messages from the communication server.
         commServerHandler(msg);
     } else {
         MessageBus.send('alert', 'Received message is invalid:' + data);
@@ -260,9 +256,7 @@ module.exports.connectAndRegisterServices = function (
         // enough for 9,007,199,254,740,991 requests: If we assume 1000 requests per second
         // there will be duplicate and non-integer request IDs after about 285,616 years:
         // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
-        // Start at 1 because 0 is reserved for the request that lets us join the group given in
-        // commServerGroupName.
-        let requestId: number = 1;
+        let requestId: number = 0;
 
         const ws: WebSocket = new WSFactory.create(commServerUrl);
 
@@ -366,13 +360,15 @@ module.exports.connectAndRegisterServices = function (
             // FIXED requestId of 0 for this first message
             ws.send(
                 JSON.stringify({
-                    requestId: 0,  // "responseId: 0" in the response
+                    requestId: requestId,
                     type: 'REGISTER',
                     groupName: commServerGroupName
                 })
             );
 
-            requests.set(0, [() => resolve(API), reject]);
+            requests.set(requestId, [() => resolve(API), reject]);
+
+            requestId += 1;
         };
 
         // The error leads to the closing of the connection, so the onclose handler gets called
@@ -394,21 +390,12 @@ module.exports.connectAndRegisterServices = function (
             // There should not be any open requests if the closing is a normal end of
             // communication between the communicating parties.
             requests.forEach(
-                ([resolveFn, rejectFn]: [Function, Function], requestId: number): void => {
-                    if (requestId === 0) {
-                        // This is the very first request (should also be the only one) that was
-                        // supposed to let us join a group on the communication server
-                        rejectFn(
-                            new Error(
-                                ev.reason || 'Unknown reason' +
-                                ' (' + ev.code || CLOSE_EVENT.ERROR + ')'
-                            )
-                        );
-                    } else {
-                        // Application requests after registration
-                        rejectFn(new Error('Connection is closed before response was received'));
-                    }
-                }
+                ([resolveFn, rejectFn]: [Function, Function], requestId: number): void =>
+                    rejectFn(
+                        new Error(
+                            `${ev.reason || 'Unknown reason'} (${ev.code || CLOSE_EVENT.ERROR})`
+                        )
+                    )
             );
 
             requests.clear();

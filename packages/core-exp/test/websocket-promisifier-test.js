@@ -142,6 +142,21 @@ describe('WebSocket promisifier tests', () => {
         );
     });
 
+    it('should fail to register 3rd client', async () => {
+        try {
+            await WSPromisifier.connectAndRegisterServices(
+                'ws://localhost:8000/',
+                'tests-' + UUID,
+                new Map([])
+            );
+        } catch (err) {
+            expect(err.message).to.equal('Group is already full (4001)');
+            return;
+        }
+
+        expect(true).to.equal(false);
+    });
+
     it('should have created a WS object for clients 1 and 2', () => {
         expect(typeof WS1).to.equal('object');
         expect(typeof WS1.send).to.equal('function');
