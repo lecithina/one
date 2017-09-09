@@ -299,8 +299,8 @@ export type ChumObj = {|
     password: [string, string],
     host: [string, string],
     port: [number, number],
-    atob?: Array<LinkObj>,
-    btoa?: Array<LinkObj>
+    atob?: null | Array<LinkObj>,
+    btoa?: null | Array<LinkObj>
 |};
 
 /**
