@@ -20,18 +20,12 @@ const Groups: Map<string, Set<WebSocket>> = new Map();
  * @returns {?string} Returns the group name or undefined
  */
 const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
-    const sendErrorAndClose = (msg: string = 'INVALID REGISTRATION REQUEST'): void => {
-        ws.send(
-            JSON.stringify({
-                commServerMsg: msg
-            })
-        );
-
-        ws.close();
-    };
+    // NOTE: CLOSE CODES 4001, 4002
+    // These magic numbers are used in ONE's websocket-promisifier module. No import() of the enum
+    // used there because the comm.server may not have the ONE source code always available.
 
     if (typeof msg !== 'string') {
-        return sendErrorAndClose();
+        return ws.close(4001);
     }
 
     let msgObj: Object;
@@ -39,17 +33,18 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
     try {
         msgObj = JSON.parse(msg);
     } catch (err) {
-        return sendErrorAndClose();
+        return ws.close(4001);
     }
 
     if (msgObj.type !== 'REGISTER') {
-        return sendErrorAndClose();
+        return ws.close(4001);
     }
 
+    // Saved in a const for Flow's type analysis to accept that it is immutable
     const groupName: string = msgObj.groupName;
 
     if (typeof groupName !== 'string') {
-        return sendErrorAndClose();
+        return ws.close(4001);
     }
 
     const currentMembers: ?Set<WebSocket> = Groups.get(groupName);
@@ -59,7 +54,7 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): ?string {
             // TODO long term security fixes
             // - Authenticate new clients through the group owner (the 1st client)
             // - Group opening client can set size restriction in its group-creating message
-            return sendErrorAndClose('GROUP IS FULL');
+            return ws.close(4002);
         } else {
             currentMembers.add(ws);
 
@@ -174,7 +169,9 @@ wss.on('connection', (ws: WebSocket): void => {
 
     ws.onerror = (ev: Event): void => {
         console.error('Client error:', ev);
-        ws.close();
+        // Magic number used in ONE's websocket-promisifier module. No import() of the enum used
+        // there because the comm.server may not have the ONE source code always available.
+        ws.close(4000);
     };
 });
 

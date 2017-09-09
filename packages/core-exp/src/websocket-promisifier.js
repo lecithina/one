@@ -24,7 +24,7 @@ import type {ResponseHandlerFn} from './websocket-response-handler';
  * consisting of code and reason from the WebSocket's CloseEvent (see
  * {@link https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent}) are available
  * directly through the `onclose` event handler, or, if the CloseEvent was the result of calling
- * `close()` as either a resolved promise if the code was 1000 (`CLOSE_NORMAL`), or a rejected
+ * `close()` as either a resolved promise if the code was 1000 (`NORMAL`), or a rejected
  * promise with an Error object with code and reason in the Error's `message` string property.
  *
  * ### The `onclose` event handler
@@ -102,16 +102,43 @@ const WSResponseHandler = require('./websocket-response-handler.js');
  * WebSocket CloseEvent codes used by
  * {@link module:websocket-promisifier|module websocket-promisifier}.
  * These are the codes that may occur in the `onclose` event handler.
+ *
+ * At least in browsers we cannot use values <3000 (except for code 1000) - if we try we get an
+ * error:
+ *
+ * ```
+ * Uncaught DOMException: Failed to execute 'close' on 'WebSocket': The code must be either
+ * 1000, or between 3000 and 4999. 1001 is neither.
+ * ```
+ *
+ * That is why we use codes between 4000 and 4999, the range available to applications. See
+ * {@link https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent) for the list of codes and
+ * code ranges.
+ *
  * @global
- * @type {{CLOSE_NORMAL: number, GOING_AWAY: number, REASON_UNKNOWN: number, CLOSE_ABNORMAL:
- *     number, INTERNAL_ERROR: number}}
+ * @type {{
+ *   NORMAL: 1000,
+ *   NO_STATUS: 1005,
+ *   COMM_SERVER_ABNORMAL: 4000,
+ *   COMM_SERVER_INVALID_REGISTRATION: 4001,
+ *   COMM_SERVER_GROUP_FULL: 4002,
+ *   ERROR: 4010,
+ *   PARTNER_DISCONNECT: 4011
+ * }}
  */
 const CLOSE_EVENT = {
-    CLOSE_NORMAL: 1000,
-    GOING_AWAY: 1001,
-    REASON_UNKNOWN: 1005,
-    CLOSE_ABNORMAL: 1006,
-    INTERNAL_ERROR: 1011
+    NORMAL: 1000,
+    NO_STATUS: 1005,  // Result of calling ws.close() - without code
+
+    // Codes for connections closed by the communication server. These values are "magic
+    // numbers" in the communication server, don't change them, or change them there too.
+    COMM_SERVER_ABNORMAL: 4000,
+    COMM_SERVER_INVALID_REGISTRATION: 4001,
+    COMM_SERVER_GROUP_FULL: 4002,
+
+    // Codes used by ONE instances
+    ERROR: 4010,
+    PARTNER_DISCONNECT: 4011
 };
 
 module.exports.CLOSE_EVENT = CLOSE_EVENT;
@@ -124,27 +151,16 @@ module.exports.CLOSE_EVENT = CLOSE_EVENT;
  */
 const createCommServerHandler = (ws: WebSocket): CommServerHandlerFn => (msg: Object): void => {
     switch (msg.commServerMsg) {
+
         case 'DISCONNECT':
             if (msg.groupSize === 1) {
                 // We are the only one left in the group. We just exit too, which in turn rejects
                 // all still open request-promises. If this was a normal closing that all parties
                 // expect there will be no open promises. The "onclose" event handler available in
                 // the API object will be called to inform the code that used the connection.
-                if (ws.readyState === ws.OPEN) {
-                    ws.close(
-                        CLOSE_EVENT.GOING_AWAY,
-                        'All communication partners disconnected from the communication server'
-                    );
-                }
-            }
-            break;
-
-        case 'INVALID REGISTRATION REQUEST':
-        case 'GROUP IS FULL':
-            if (ws.readyState === ws.OPEN) {
                 ws.close(
-                    CLOSE_EVENT.CLOSE_ABNORMAL,
-                    'Comm.server message: ' + msg.commServerMsg
+                    CLOSE_EVENT.PARTNER_DISCONNECT,
+                    'All communication partners disconnected from the communication server'
                 );
             }
             break;
@@ -152,6 +168,7 @@ const createCommServerHandler = (ws: WebSocket): CommServerHandlerFn => (msg: Ob
         default:
             MessageBus.send('alert', 'Received unkonwn message from comm.server', msg);
             break;
+
     }
 };
 
@@ -198,9 +215,9 @@ const createJSONMessageHandler = (
         // Responses to requests we sent (incl. to the communication server)
         responseHandler(msg);
     } else if (typeof msg.commServerMsg === 'string') {
-        // UNSOLICITED messages from the communication server (for example, request #0 sent after
-        // opening is a request to the comm.server and is therefore handled through the normal
-        // response handler). Messages from the comm.server could for example inform us when the
+        // Messages from the communication server (for example, request #0 sent after opening is
+        // a request to the comm.server and is therefore handled through the normal response
+        // handler). Messages from the comm.server could for example inform us when the
         // connection to another client in the group was closed (lost).
         commServerHandler(msg);
     } else {
@@ -290,7 +307,7 @@ module.exports.connectAndRegisterServices = function (
                 const oncloseOrig = API.onclose;
 
                 API.onclose = (code: number, reason: string) => {
-                    if (code === CLOSE_EVENT.CLOSE_NORMAL) {
+                    if (code === CLOSE_EVENT.NORMAL || code === CLOSE_EVENT.NO_STATUS) {
                         resolve();
                     } else {
                         reject(new Error('WebSocket closed with error: ' + code + ', ' + reason));
@@ -305,7 +322,7 @@ module.exports.connectAndRegisterServices = function (
                     }
                 };
 
-                ws.close(CLOSE_EVENT.CLOSE_NORMAL, 'Application called close()');
+                ws.close(CLOSE_EVENT.NORMAL, 'Application called close()');
             });
         };
 
@@ -367,7 +384,7 @@ module.exports.connectAndRegisterServices = function (
             // NOTE: There is no error message (see https://stackoverflow.com/a/18804298/544779)
             reject(new Error('Websocket Error'));
 
-            ws.close(CLOSE_EVENT.CLOSE_ABNORMAL, 'WebSocket Error');
+            ws.close(CLOSE_EVENT.ERROR, 'WebSocket Error');
         };
 
         // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
@@ -384,7 +401,7 @@ module.exports.connectAndRegisterServices = function (
                         rejectFn(
                             new Error(
                                 ev.reason || 'Unknown reason' +
-                                ' (' + ev.code || CLOSE_EVENT.REASON_UNKNOWN + ')'
+                                ' (' + ev.code || CLOSE_EVENT.ERROR + ')'
                             )
                         );
                     } else {
@@ -405,7 +422,7 @@ module.exports.connectAndRegisterServices = function (
             // is an empty NOOP function.
             if (API.onclose) {
                 API.onclose(
-                    ev.code || CLOSE_EVENT.REASON_UNKNOWN,
+                    ev.code || CLOSE_EVENT.ERROR,
                     ev.reason || 'Unknown reason'
                 );
             }
@@ -442,10 +459,10 @@ module.exports.connectAndRegisterServices = function (
                     handleJSONMsg(data);
                 }
             } catch (err) {
-                ws.close(
-                    CLOSE_EVENT.INTERNAL_ERROR,
-                    'Internal error handling received message: ' + err.message + '; ' + err.stack
-                );
+                err.stack += (new Error()).stack;
+                MessageBus.send('error', err);
+                // No details are sent across the wire
+                ws.close(CLOSE_EVENT.ERROR, 'Internal error handling received message');
             }
         };
     });
