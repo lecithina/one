@@ -17,6 +17,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
+const PromiseHelpers = require('../promise-helpers.js');
 const StorageBase = require('./storage-base.js');
 const StorageBaseDeleteFile = require('./storage-base-delete-file.js');
 const StorageBaseCommon = require('../storage-base-common.js');
@@ -296,28 +297,16 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         {encoding}
     );
 
-    // This object is a way for the following promise to give its internal reject/resolve functions
-    // to the outside. The object  will immediately be populated just below when the newly created
-    // promise synchronously executes the function it is given. Reminder: Promise creation itself
-    // is synchronous - only the resolution and of course any asynchronous functions are
-    // asynchronous. If we were to wait for the resolution of the promise it would not happen in
-    // this "tick" of the Javascript runtime even if the promise contained no asynchronous code,
-    // but the promise function itself is run synchronously in the current tick!
-    // NOTE: Flow does not understand the above and would complain, but using an empty object
-    // means Flow does not check _any_ property access, even if we were to make a mistake.
-    const streamPromiseHooks = {};
-
-    // TRACKING PROMISE (passive)
-    // The promise is an option for code not directly involved with the stream but interested in
-    // its final result (and only its result) to get the final success or failure. Accordingly,
-    // since this is for passive 3rd parties, the promise does not actually control (run) any of
-    // the code! Instead it is controlled by the outside, we only use it as a vehicle. Since we
-    // need the promise right away AND we need it to remain in a pending state we cannot use the
-    // static Promise.resolve/reject methods.
-    const promise: Promise<FileCreationResult> = new Promise((resolve, reject): void => {
-        streamPromiseHooks.reject = reject;
-        streamPromiseHooks.resolve = resolve;
-    });
+    // Create a passive "tracking promise" (see creation function for explanation)
+    const {
+        promise: streamPromise,
+        resolve: streamPromiseResolve,
+        reject: streamPromiseReject
+    }: {
+        promise: Promise<FileCreationResult>,
+        resolve: Function,
+        reject: Function
+    } = PromiseHelpers.createTrackingPromise();
 
     const writeFn = (data: string | ArrayBuffer): void => {
         let buf: Buffer;
@@ -336,7 +325,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     const cancelFn = (): Promise<void> => {
         // Different points of view: For 3rd party listeners on the stream promise follow-up
         // errors don't matter, for them the cancellation of the stream itself is the error.
-        streamPromiseHooks.reject(new Error('Write stream was canceled'));
+        streamPromiseReject(new Error('Write stream was canceled'));
 
         return new Promise((resolve, reject) => {
             // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
@@ -380,14 +369,14 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                     };
 
                     // Tell 3rd party listeners of the stream promise
-                    streamPromiseHooks.resolve(result);
+                    streamPromiseResolve(result);
 
                     // Tell caller of end()
                     resolve(result);
                 })
                 .catch((err: Error) => {
                     err.stack += (new Error()).stack;
-                    streamPromiseHooks.reject(err);
+                    streamPromiseReject(err);
                     reject(err);
                 });
             });
@@ -427,7 +416,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: promise
+                value: streamPromise
             }
         }
     ): any);  // Flow does not understand Object.create's return type
@@ -453,7 +442,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
             err.stack += (new Error()).stack;
 
             // Tell passive parties, e.g. the Plan, that the stream failed
-            streamPromiseHooks.reject(err);
+            streamPromiseReject(err);
 
             // Tell the code actually using and controlling the stream
             if (API.onerror) {
