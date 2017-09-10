@@ -340,6 +340,8 @@ module.exports.retry = async function <T> (
 /**
  * This function creates a "passive tracking promise".
  *
+ * ### Explanation
+ *
  * Normally promises control all the code that produces their success or failure result. This
  * tracking promise however does not.
  *
@@ -361,7 +363,7 @@ module.exports.retry = async function <T> (
  * whole promise is turned inside out. We know this is not "standard" but after giving it a lot
  * of thought we still find the concept appealing.
  *
- * #### Reasons for a tracking promise:
+ * ### Reasons for a tracking promise:
  *
  * - Hide internals: Is it an event based process like a stream, or something completely custom?
  *   It does not matter, if it fits the pattern "some async. process we are not involved in but
@@ -376,12 +378,23 @@ module.exports.retry = async function <T> (
  *   result (success value, error) without controlling the process (in which case there would be
  *   no choice) may prefer a promise.
  *
- * #### When <i>not</i> to use a tracking promise:
+ * ### When <i>not</i> to use a tracking promise:
  *
  * - The code that wants to use a tracking promise is actually directly responsible for the
  *   asynchronous process. In that case it should use the actual constructs (e.g. events).
  *
  * - When it doesn't feel right :-)
+ *
+ * ### Usage
+ *
+ * This function returns the promise as well as its resolve/reject callbacks, normally hidden
+ * inside the promise and used by code normally run through the promise, which a tracking
+ * promise does not have.
+ *
+ * You keep the promise and give the resolve/reject callbacks to the function that you want to
+ * track, where previously you would have gotten an event emitter to subscribe to or given a
+ * callback function to. That code, instead of emitting an event or calling your callback
+ * function, now calls the resolve or the reject callback of the promise.
  *
  * @returns {{promise: Promise.<*>,resolve:Function,reject:Function}}
  */
