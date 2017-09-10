@@ -552,15 +552,7 @@ describe('Object to Microdata conversion tests', () => {
                 'meow',
                 'oink'
             ],
-            host: [
-                '127.0.0.1',
-                '127.0.0.1'
-            ],
-            port: [
-                2001,
-                2002
-            ],
-            atob: [
+            AtoB: [
                 {
                     type: 'Link',
                     object: {
@@ -634,24 +626,20 @@ describe('Object to Microdata conversion tests', () => {
                     ]
                 }
             ],
-            btoa: []
+            BtoA: []
         });
 
         expect(microdata).to.equal(
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/Chum">' +
                 '<span itemprop="name">Katzenfotos</span>' +
-                '<span itemprop="person">34f40fd4ed275ab042dde240fb3d4afafed7ba94153d0a24242f940133c01807</span>' +
-                '<span itemprop="person">0a8b2bff19a44a510c01232951176a3866cd840848f1bc9312c2c1a828c59982</span>' +
                 '<span itemprop="instance">GeckoDev</span>' +
                 '<span itemprop="instance">MhaDev</span>' +
+                '<span itemprop="person">34f40fd4ed275ab042dde240fb3d4afafed7ba94153d0a24242f940133c01807</span>' +
+                '<span itemprop="person">0a8b2bff19a44a510c01232951176a3866cd840848f1bc9312c2c1a828c59982</span>' +
                 '<span itemprop="password">meow</span>' +
                 '<span itemprop="password">oink</span>' +
-                '<span itemprop="host">127.0.0.1</span>' +
-                '<span itemprop="host">127.0.0.1</span>' +
-                '<span itemprop="port">2001</span>' +
-                '<span itemprop="port">2002</span>' +
-                '<span itemprop="atob" itemscope itemtype="http://gecko.io/Link">' +
+                '<span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">' +
                     '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
                         '<a itemprop="hash" href="2d3079e934728862ab315ed54f9459c133e9a23b48d078bb69def7b0cc099819">' +
                             '2d3079e934728862ab315ed54f9459c133e9a23b48d078bb69def7b0cc099819' +
@@ -675,7 +663,7 @@ describe('Object to Microdata conversion tests', () => {
                     '<span itemprop="clobLink">2eb3d6e62f7a92f901f29f4143d5acd9322c64b0da2185e0ccc3587d3247e5cd</span>' +
                     '<span itemprop="blobLink">83f2071ec45f2a1e36e1704bda183061af741b2126800d94d57b3f7a65162d36</span>' +
                 '</span>' +
-                '<span itemprop="atob" itemscope itemtype="http://gecko.io/Link">' +
+                '<span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">' +
                     '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
                         '<a itemprop="hash" href="625c6a2c7917c0aad02a3b98b1f5bf37c5716393e77632652362883ce7f9cebd">' +
                             '625c6a2c7917c0aad02a3b98b1f5bf37c5716393e77632652362883ce7f9cebd' +

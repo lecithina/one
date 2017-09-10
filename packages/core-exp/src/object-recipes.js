@@ -239,17 +239,13 @@ export type BlobCreationResultObj = {|
  * ```html
  * <span itemscope itemtype="http://gecko.io/Chum">
  *   <span itemprop="name">ThisChumsName</span>
- *   <span itemprop="person">${hash1}</span>
- *   <span itemprop="person">${hash2}</span>
  *   <span itemprop="instance">${name1}</span>
  *   <span itemprop="instance">${name2}</span>
+ *   <span itemprop="person">${hash1}</span>
+ *   <span itemprop="person">${hash2}</span>
  *   <span itemprop="password">${password-hash1}</span>
  *   <span itemprop="password">${password-hash2}</span>
- *   <span itemprop="host">hostname1.very-remote.com</span>
- *   <span itemprop="host">hostname2.even-more-remote.com</span>
- *   <span itemprop="port">8888</span>
- *   <span itemprop="port">3000</span>
- *   <span itemprop="atob" itemscope itemtype="http://gecko.io/Link">
+ *   <span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
  *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *       <a itemprop="hash" href="${hash}">${hash}</a>
  *     </span>
@@ -268,13 +264,13 @@ export type BlobCreationResultObj = {|
  *     <span itemprop="clobLink">${hash}</span>
  *     <span itemprop="blobLink">${hash}</span>
  *   </span>
- *   <span itemprop="atob" itemscope itemtype="http://gecko.io/Link">
+ *   <span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
  *         ...
  *   </span>
- *   <span itemprop="btoa" itemscope itemtype="http://gecko.io/Link">
+ *   <span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
  *     ...
  *   </span>
- *   <span itemprop="btoa" itemscope itemtype="http://gecko.io/Link">
+ *   <span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
  *     ...
  *   </span>
  * </span>
@@ -283,24 +279,20 @@ export type BlobCreationResultObj = {|
  * @typedef {Object} ChumObj
  * @property {'Chum'} type
  * @property {string} name
- * @property {SHA256Hash[]} person A pair of hashes
  * @property {string[]} instance A pair of instance names
+ * @property {SHA256Hash[]} person A pair of Person ID hashes
  * @property {string[]} password A pair of passwords
- * @property {string[]} host A pair of host names
- * @property {number[]} port A pair of port numbers
- * @property {LinkObj[]} [atob] Record of all transfers from A to B
- * @property {LinkObj[]} [btoa] Record of all transfers from B to A
+ * @property {(null|LinkObj[])} [AtoB] Record of all transfers from A to B
+ * @property {(null|LinkObj[])} [BtoA] Record of all transfers from B to A
  */
 export type ChumObj = {|
     type: 'Chum',
     name: string,
-    person: [SHA256Hash, SHA256Hash],
     instance: [string, string],
+    person: [SHA256Hash, SHA256Hash],
     password: [string, string],
-    host: [string, string],
-    port: [number, number],
-    atob?: null | Array<LinkObj>,
-    btoa?: null | Array<LinkObj>
+    AtoB?: null | Array<LinkObj>,
+    BtoA?: null | Array<LinkObj>
 |};
 
 /**
@@ -1516,19 +1508,19 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // Person hash of the two persons who can exchange data via this Chum.
-                // Also used to authenticate the remote user.
-                // <span itemprop="person">personHash</span>
-                itemprop: 'person',
+                // Names of the two instances that can exchange data via this chum.
+                // <span itemprop="instance">instance name</span>
+                itemprop: 'instance',
                 isId: true,
                 sequenceMatters: true,
                 multiple: true // always 2
             },
             {
                 type: 'RecipeRule',
-                // Names of the two instances that can exchange data via this chum.
-                // <span itemprop="instance">instance name</span>
-                itemprop: 'instance',
+                // Person hash of the two persons who can exchange data via this Chum.
+                // Also used to authenticate the remote user.
+                // <span itemprop="person">personHash</span>
+                itemprop: 'person',
                 isId: true,
                 sequenceMatters: true,
                 multiple: true // always 2
@@ -1544,37 +1536,21 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // Hosts where the two instances are located.
-                // <span itemprop="host">host name</span>
-                itemprop: 'host',
-                sequenceMatters: true,
-                multiple: true // always 2
-            },
-            {
-                type: 'RecipeRule',
-                // Ports the two instances listen to.
-                // <span itemprop="port">port number</span>
-                itemprop: 'port',
-                sequenceMatters: true,
-                multiple: true // always 2
-            },
-            {
-                type: 'RecipeRule',
                 // references a ONE Object
-                // <span itemprop="atob" itemscope itemtype="http://gecko.io/Link">
+                // <span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
                 //     ....
                 // </span>
-                itemprop: 'atob',
+                itemprop: 'AtoB',
                 includedType: new Set(['Link']),
                 multiple: true
             },
             {
                 type: 'RecipeRule',
                 // references a ONE Object
-                // <span itemprop="btoa" itemscope itemtype="http://gecko.io/Link">
+                // <span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
                 //     ...
                 // </span>
-                itemprop: 'btoa',
+                itemprop: 'BtoA',
                 includedType: new Set(['Link']),
                 multiple: true
             }

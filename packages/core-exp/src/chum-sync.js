@@ -30,11 +30,13 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
  * a new Chum object with a log of what was exchanged.
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {Object} obj
+ * @param {string} obj.commServerUrl The WebSocket URL to connect to the communication server
  * @param {string} obj.commServerGroupName The communication server group name
  * @param {string} obj.localInstanceName The name of the local ONE instance
  * @param {string} obj.remoteInstanceName The name of the remote ONE instance
- * @param {string} obj.commServerUrl The WebSocket URL to connect to the communication server
- * @param {SHA256Hash} obj.remotePersonHash
+ * @param {SHA256Hash} obj.localPersonIdHash
+ * @param {string} obj.localPersonSecret
+ * @param {SHA256Hash} obj.remotePersonIdHash
  * @param {string} obj.remotePersonSecret
  * @returns {Promise.<VersionedObjectCreationResult>} Resolves with the result of storing the new
  * Chum object.
@@ -44,16 +46,22 @@ module.exports.createObjects = async function (
     {
         commServerUrl,
         commServerGroupName,
+        chumName,
         localInstanceName,
         remoteInstanceName,
-        remotePersonHash,
+        localPersonIdHash,
+        localPersonSecret,
+        remotePersonIdHash,
         remotePersonSecret
     }: {
         commServerUrl: string,
         commServerGroupName: string,
+        chumName: string,
         localInstanceName: string,
         remoteInstanceName: string,
-        remotePersonHash: SHA256Hash,
+        localPersonIdHash: SHA256Hash,
+        localPersonSecret: string,
+        remotePersonIdHash: SHA256Hash,
         remotePersonSecret: string
     }
 ): Promise<VersionedObjectCreationResult<ChumObj>> {
@@ -92,7 +100,7 @@ module.exports.createObjects = async function (
 
     try {
         localTransferList = await ChumClient.runChumClient(
-            WriteStorage, WebsocketApi, remotePersonHash, remotePersonSecret
+            WriteStorage, WebsocketApi, remotePersonIdHash, remotePersonSecret
         );
     } catch (err) {
         if (err.name === 'PersonNotFoundError') {
@@ -121,13 +129,11 @@ module.exports.createObjects = async function (
     const chumObj: ChumObj = {
         type: 'Chum',
         name: 'Quite chummy Chum',
-        person: ['', ''],
-        instance: ['', ''],
-        password: ['', ''],
-        host: ['', ''],
-        port: [0, 0],
-        atob: localTransferList,
-        btoa: remoteTransferList
+        instance: [localInstanceName, remoteInstanceName],
+        person: [localPersonIdHash, remotePersonIdHash],
+        password: [localPersonSecret, remotePersonSecret],
+        AtoB: localTransferList,
+        BtoA: remoteTransferList
     };
 
     let newChumResult: VersionedObjectCreationResult<ChumObj>;
