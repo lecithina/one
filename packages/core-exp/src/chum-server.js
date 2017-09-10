@@ -22,37 +22,54 @@ const StorageBaseCommon = require('./storage-base-common.js');
 const StorageStreams = require('./system/storage-streams.js');
 
 /**
- * @param {SHA256Hash} personIdHash
- * @param {string} personPassword
- * @return {Promise.<boolean>}
+ * Creates a function that handles the authentication of the remote site
+ * @param {Function} authenticatePromiseResolve
+ * @param {Function} authenticatePromiseReject
+ * @returns {function(SHA256Hash,string): Promise.<boolean>} Returns "authenticate" handler function
  */
-module.exports.authenticate = async function (
+module.exports.createAuthenticateFn = (
+    authenticatePromiseResolve: Function,
+    authenticatePromiseReject: Function
+) => async (
     personIdHash: SHA256Hash,
-    personPassword: string
-): Promise<boolean> {
+    personSecret: string
+): Promise<boolean> => {
     let storedPerson: PersonObj;
+
+    if (!StorageBaseCommon.CRYPTO_HASH_RE.test(personIdHash)) {
+        authenticatePromiseReject(new Error('Unauthorized'));
+        return false;
+    }
 
     try {
         storedPerson = await StorageVersionedObjects.getObjectByIdHash(personIdHash);
     } catch (err) {
+        authenticatePromiseReject(new Error('Unauthorized'));
         err.stack += (new Error()).stack;
         throw err;
     }
 
     if (storedPerson.type !== 'Person') {
-        // NOTE: The remote instance will not receive the concrete error message
-        throw new Error('Invalid hash ' + personIdHash + ' (not a Person object)');
+        authenticatePromiseReject(new Error('Unauthorized'));
+        return false;
     }
 
-    return personPassword === storedPerson.secret;
+    const authenticated: boolean = personSecret === storedPerson.secret;
+
+    if (authenticated) {
+        authenticatePromiseResolve(personIdHash);
+    } else {
+        authenticatePromiseReject(new Error('Unauthorized'));
+    }
+
+    return authenticated;
 };
 
 /**
- * @param {SHA256Hash} personIdHash
- * @returns {Promise.<SHA256Hash[]>}
+ * @returns {function(): Promise.<SHA256Hash[]>} Returns "listAccessibleObjects" handler function
  */
-module.exports.listAccessibleObjects = async function (
-    personIdHash: SHA256Hash
+module.exports.createListAccessibleObjectsFn = (personIdHash: SHA256Hash) => async function (
+    // No arguments
 ): Promise<SHA256Hash[]> {
     let accessibleHashes: SHA256Hash[] = [];
 
@@ -67,13 +84,10 @@ module.exports.listAccessibleObjects = async function (
 };
 
 /**
- * @param {SHA256Hash} personIdHash
- * @param {string} path
- * @param {'base64'} [encoding]
- * @returns {Promise.<SimpleReadStream>}
+ * @returns {function(string,?string): Promise.<SimpleReadStream>} Returns "getObject" handler
+ * function
  */
-module.exports.getObject = async function (
-    personIdHash: SHA256Hash,
+module.exports.createGetObjectFn = (personIdHash: SHA256Hash) => async function (
     path: string,
     encoding?: 'base64'
 ): Promise<SimpleReadStream> {
@@ -116,16 +130,16 @@ module.exports.getObject = async function (
  * Creates a function that handles the final "done" post of the remote site, in which it sends
  * the transfer list it created of all the objects it successfully received and saved from us
  * @param {Function} serverPromiseResolve
- * @param {Function} serverPromiseRejecte
+ * @param {Function} serverPromiseReject
  * @returns {function(Array.<LinkObj>): undefined} Returns "done" handler function
  */
 module.exports.createDoneFn = (
     serverPromiseResolve: Function,
-    serverPromiseRejecte: Function
+    serverPromiseReject: Function
 ) => (clientTransferList: Array<LinkObj>): void => {
     if (Array.isArray(clientTransferList)) {
         serverPromiseResolve(clientTransferList);
     } else {
-        serverPromiseRejecte(new Error('No transfer-list or not an array'));
+        serverPromiseReject(new Error('No transfer-list or not an array'));
     }
 };

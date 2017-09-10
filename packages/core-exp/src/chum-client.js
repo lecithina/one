@@ -19,47 +19,15 @@ import type {
 import type {LinkedObjectsTreeObj, LinkedObjectsTypes} from './object-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-const MessageBus = require('./message-bus.js').create('chum-client'),
-    StorageBase = require('./system/storage-base.js'),
-    MicrodataToObject = require('./microdata-to-object.js'),
-    CryptoHelpers = require('./system/crypto-helpers.js'),
-    PromiseHelpers = require('./promise-helpers.js'),
-    ObjectRecipes = require('./object-recipes.js'),
-    ObjectHelpers = require('./object-helpers.js');
+const MessageBus = require('./message-bus.js').create('chum-client');
+const StorageBase = require('./system/storage-base.js');
+const MicrodataToObject = require('./microdata-to-object.js');
+const CryptoHelpers = require('./system/crypto-helpers.js');
+const PromiseHelpers = require('./promise-helpers.js');
+const ObjectRecipes = require('./object-recipes.js');
+const ObjectHelpers = require('./object-helpers.js');
 
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
-
-/**
- * @extends Error
- * @property {SHA256Hash} personIdHash
- */
-class PersonNotFoundError extends Error {
-    personIdHash: SHA256Hash;
-
-    constructor (personIdHash: SHA256Hash) {
-        super(`Person with hash ${personIdHash} not found`);
-        this.name = 'PersonNotFoundError';
-        this.personIdHash = personIdHash;
-    }
-}
-
-module.exports.PersonNotFoundError = PersonNotFoundError;
-
-/**
- * @extends Error
- * @property {SHA256Hash} personIdHash
- */
-class AuthenticationError extends Error {
-    personIdHash: SHA256Hash;
-
-    constructor (personIdHash: SHA256Hash) {
-        super(`Could not authenticate as person ${personIdHash}`);
-        this.name = 'AuthenticationError';
-        this.personIdHash = personIdHash;
-    }
-}
-
-module.exports.AuthenticationError = AuthenticationError;
 
 /**
  * The Chum-server listens on the given port for connections from a Chum-client. Upon connecting
@@ -158,8 +126,7 @@ module.exports.runChumClient = async function (
     const listAccessibleObjectsFn = async function (): Promise<SHA256Hash[]> {
         // This returns an array in an automatically parsed JSON string.
         const requestResult = await WebsocketApi.send(
-            MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS,
-            personIdHash
+            MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS
         );
 
         if (Array.isArray(requestResult)) {
@@ -293,7 +260,6 @@ module.exports.runChumClient = async function (
         // before we can safe it.
         const getObject: Promise<*> = WebsocketApi.send(
             MESSAGE_TYPES.GET_OBJECT,
-            personIdHash,
             path.join('-')
         );
 
@@ -406,7 +372,6 @@ module.exports.runChumClient = async function (
 
         const getBlob: Promise<FileCreationResult> = WebsocketApi.send(
             MESSAGE_TYPES.GET_OBJECT,
-            personIdHash,
             path.join('-')
         );
 
@@ -429,7 +394,7 @@ module.exports.runChumClient = async function (
     //   RUN THE CLIENT
     // ==========================================================================================
 
-    const authenticateRes = await authenticateFn();
+    const authenticateRes: boolean = await authenticateFn();
 
     if (!authenticateRes) {
         MessageBus.send('error', new Error('Authentication failed'));

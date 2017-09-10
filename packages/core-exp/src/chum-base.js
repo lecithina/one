@@ -10,6 +10,9 @@
  * @version 0.0.1
  */
 
+/**
+ * @type {{AUTHENTICATE: 1, LIST_ACCESSIBLE_OBJECTS: 2, GET_OBJECT: 3, DONE: 4}}
+ */
 const MESSAGE_TYPES = {
     // Checks if the com. partner is known and if the passwords match. Returns true or error as
     // string. Error example: password doesn't match, person not found.

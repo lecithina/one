@@ -65,7 +65,18 @@ module.exports.createObjects = async function (
         remotePersonSecret: string
     }
 ): Promise<VersionedObjectCreationResult<ChumObj>> {
-    // Create a passive "tracking promise" (see creation function for explanation)
+    // Create passive "tracking promises" (see creation function for explanation) for the
+    // server's "authenticate" and "done" functions.
+    const {
+        promise: authenticatePromise,
+        resolve: authenticatePromiseResolve,
+        reject: authenticatePromiseReject
+    }: {
+        promise: Promise<SHA256Hash>,
+        resolve: Function,
+        reject: Function
+    } = PromiseHelpers.createTrackingPromise();
+
     const {
         promise: serverPromise,
         resolve: serverPromiseResolve,
@@ -76,14 +87,47 @@ module.exports.createObjects = async function (
         reject: Function
     } = PromiseHelpers.createTrackingPromise();
 
-    // These are the services we make available to remote ONE instances
-    // TODO Make authentication actually DO something (now everything is accessible anyway)
+    // These are the services we make available to remote ONE instances. Initially only the
+    // "authenticate" service is available!
     const ChumServerServices = new Map([
-        [MESSAGE_TYPES.AUTHENTICATE, ChumServer.authenticate],
-        [MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS, ChumServer.listAccessibleObjects],
-        [MESSAGE_TYPES.GET_OBJECT, ChumServer.getObject],
-        [MESSAGE_TYPES.DONE, ChumServer.createDoneFn(serverPromiseResolve, serverPromiseReject)]
+        [
+            MESSAGE_TYPES.AUTHENTICATE,
+            ChumServer.createAuthenticateFn(authenticatePromiseResolve, authenticatePromiseReject)
+        ]
     ]);
+
+    // No "await" - this server function should run in parallel and independent of anything else
+    // here. Only after successful authentication enable the other Chum server functions, using
+    // the personIdHash the remote instance proved it has access rights for.
+    authenticatePromise
+    .then((personIdHash: SHA256Hash) => {
+        // The authentication service is no longer needed...
+        ChumServerServices.delete(MESSAGE_TYPES.AUTHENTICATE);
+
+        // ... instead, now provide the actual services.
+        ChumServerServices.set(
+            MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS,
+            ChumServer.createListAccessibleObjectsFn(personIdHash)
+        );
+        ChumServerServices.set(
+            MESSAGE_TYPES.GET_OBJECT,
+            ChumServer.createGetObjectFn(personIdHash)
+        );
+        ChumServerServices.set(
+            MESSAGE_TYPES.DONE,
+            ChumServer.createDoneFn(serverPromiseResolve, serverPromiseReject)
+        );
+    })
+    .catch((err: Error) => {
+        err.stack += (new Error()).stack;
+
+        MessageBus.send('error', err);
+
+        // Whatever the error actually is, since it happened during authentication we have to
+        // assume authentication went wrong, which means there is no way we are going to provide
+        // the server functionality to this client.
+        serverPromiseReject(err);
+    });
 
     let WebsocketApi: WebsocketPromisifierAPI;
 
@@ -104,16 +148,8 @@ module.exports.createObjects = async function (
             WriteStorage, WebsocketApi, remotePersonIdHash, remotePersonSecret
         );
     } catch (err) {
-        if (err.name === 'PersonNotFoundError') {
-            MessageBus.send('alert', `Server does not have a person ${err.personIdHash}`);
-        } else if (err.name === 'AuthenticationError') {
-            MessageBus.send('alert', `Could not authenticate as person ${err.personIdHash}`);
-        } else if (err.name === 'ConnectError') {
-            MessageBus.send('alert', `Could not connect to ${commServerUrl}`);
-        } else {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
     // "null" means we failed to receive the transfer list from the remove ONE instance
