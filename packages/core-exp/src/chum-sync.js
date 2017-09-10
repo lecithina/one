@@ -77,6 +77,7 @@ module.exports.createObjects = async function (
     } = PromiseHelpers.createTrackingPromise();
 
     // These are the services we make available to remote ONE instances
+    // TODO Make authentication actually DO something (now everything is accessible anyway)
     const ChumServerServices = new Map([
         [MESSAGE_TYPES.AUTHENTICATE, ChumServer.authenticate],
         [MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS, ChumServer.listAccessibleObjects],
@@ -95,7 +96,7 @@ module.exports.createObjects = async function (
         throw err;
     }
 
-    // "null" means our client is not finished (either failure or success)
+    // "null" is going to indicate a failure
     let localTransferList: null | Array<LinkObj> = null;
 
     try {
