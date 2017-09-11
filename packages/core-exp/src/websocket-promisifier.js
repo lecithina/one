@@ -58,7 +58,7 @@ import type {ResponseHandlerFn} from './websocket-response-handler';
  */
 export type WebsocketPromisifierAPI = {|
     onclose: (code: number, reason: string) => void,
-    send: (type: number, ...args: Array<mixed>) => Promise<any>,
+    send: (type: number, ...args: Array<mixed>) => Promise<mixed>,
     close: () => Promise<void>
 |};
 
@@ -269,7 +269,7 @@ module.exports.connectAndRegisterServices = function (
         //   transfer actual binary data across the Javascript/Native (Android/iOS) bridge
         ws.binaryType = 'arraybuffer';
 
-        const sendFn = (type: number, ...args: Array<mixed>): Promise<any> => {
+        const sendFn = (type: number, ...args: Array<mixed>): Promise<mixed> => {
             return new Promise((resolve, reject): void => {
                 if (ws.readyState !== ws.OPEN) {
                     return reject(new Error('Connection is not open'));

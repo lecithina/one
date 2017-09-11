@@ -26,8 +26,7 @@ const CryptoHelpers = require('./system/crypto-helpers.js');
 const PromiseHelpers = require('./promise-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectHelpers = require('./object-helpers.js');
-
-const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
+const ChumBase = require('./chum-base.js');
 
 /**
  * The Chum-server listens on the given port for connections from a Chum-client. Upon connecting
@@ -94,51 +93,6 @@ module.exports.runChumClient = async function (
     // ==========================================================================================
     //   DEFINE FUNCTIONS IN THIS LEXICAL SCOPE
     // ==========================================================================================
-
-    /**
-     * @returns {Promise.<boolean>}
-     */
-    const authenticateFn = async function (): Promise<boolean> {
-        let authenticationResult: boolean;
-
-        try {
-            authenticationResult = await WebsocketApi.send(
-                MESSAGE_TYPES.AUTHENTICATE,
-                personIdHash,
-                personPassword
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        return authenticationResult;
-    };
-
-    /**
-     * Array os hashes of all ONE objects directly accessible on the other system. Not
-     * included are indirectly accessible objects, those included by the directly accessible
-     * ones to which we have access through these parents.
-     * Note: All directly accessible objects are ONE objects. Indirectly accessible objects
-     * can include CLOB and BLOB files.
-     * @returns {Promise.<SHA256Hash[]>}
-     */
-    const listAccessibleObjectsFn = async function (): Promise<SHA256Hash[]> {
-        // This returns an array in an automatically parsed JSON string.
-        const requestResult = await WebsocketApi.send(
-            MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS
-        );
-
-        if (Array.isArray(requestResult)) {
-            MessageBus.send('log', `Accessible objects: ${requestResult.toString()}`);
-            return requestResult;
-        } else {
-            throw new Error(
-                'Error getting list of accessible objects from sync partner: ' +
-                JSON.stringify(requestResult)
-            );
-        }
-    };
 
     /**
      * Finds all hashes linking to another object (Link object), UTF-8 CLOB (hash), BLOB (hash).
@@ -258,9 +212,8 @@ module.exports.runChumClient = async function (
 
         // A ONE object in microdata format - at least it should be, we need to check it
         // before we can safe it.
-        const getObject: Promise<*> = WebsocketApi.send(
-            MESSAGE_TYPES.GET_OBJECT,
-            path.join('-')
+        const getObject: Promise<string> = ChumBase.sendGetObjectAsMicrodataRequest(
+            WebsocketApi, path
         );
 
         // Instead of storing the string directly we convert the microdata to Javascript object
@@ -370,9 +323,8 @@ module.exports.runChumClient = async function (
             return cached;
         }
 
-        const getBlob: Promise<FileCreationResult> = WebsocketApi.send(
-            MESSAGE_TYPES.GET_OBJECT,
-            path.join('-')
+        const getBlob: Promise<FileCreationResult> = ChumBase.sendGetBlobRequest(
+            WebsocketApi, path
         );
 
         const resultPromise = getBlob.then((blobResult: FileCreationResult) => {
@@ -394,14 +346,18 @@ module.exports.runChumClient = async function (
     //   RUN THE CLIENT
     // ==========================================================================================
 
-    const authenticateRes: boolean = await authenticateFn();
+    const authenticated: boolean = await ChumBase.sendAuthenticationRequest(
+        WebsocketApi, personIdHash, personPassword
+    );
 
-    if (!authenticateRes) {
+    if (!authenticated) {
         MessageBus.send('error', new Error('Authentication failed'));
         return [];
     }
 
-    const accessibleHashes: SHA256Hash[] = await listAccessibleObjectsFn();
+    const accessibleHashes: SHA256Hash[] = await ChumBase.sendGetAccessibleObjectsListRequest(
+        WebsocketApi
+    );
 
     if (accessibleHashes.length === 0) {
         MessageBus.send('log', 'No Accessible Objects');
@@ -444,10 +400,7 @@ module.exports.runChumClient = async function (
     });
 
     // ...
-    await WebsocketApi.send(
-        MESSAGE_TYPES.DONE,
-        goodResults
-    );
+    await ChumBase.sendDoneRequest(WebsocketApi, goodResults);
 
     return goodResults;
 };

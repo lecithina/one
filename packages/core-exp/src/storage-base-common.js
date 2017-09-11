@@ -245,6 +245,8 @@ module.exports.getFileType = async function (
 
     if (firstChars.startsWith(MICRODATA_START)) {
         return ObjectRecipes.ensureValidType(
+            // Extracts the TYPE string from the opening span tag:
+            // <span itemscope itemtype="http://gecko.io/TYPE">
             firstChars.slice(
                 MICRODATA_START.length,  // from
                 firstChars.indexOf('">', MICRODATA_START.length)  // to

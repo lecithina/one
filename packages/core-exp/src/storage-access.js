@@ -284,7 +284,7 @@ module.exports.hasAccess = async function (
             object: {
                 type: 'Reference',
                 hash: objHash,
-                id: (objIdHash: any)
+                id: (objIdHash: any)  // Don't check if it's there or not
             }
         });
     } catch (err) {

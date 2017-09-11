@@ -152,8 +152,8 @@ const parseArrayOfValues = function (
     position: number,
     rule: RecipeRuleObj
 ): ValueAndPosition {
-    let newPosition: number = position,
-        value: any;
+    let newPosition: number = position;
+    let value: any;
 
     let values = '';
 
@@ -196,8 +196,8 @@ module.exports.parseData = function (
     // values, here in JSON format.
     let dataJSON: string = '';
 
-    let newPosition: number = position,
-        value: any;
+    let newPosition: number = position;
+    let value: any;
 
     // An old-fashioned loop to reduce overhead.
     for (const rule: RecipeRuleObj of rules) {

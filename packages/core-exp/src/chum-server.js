@@ -12,13 +12,14 @@
  * @version 0.0.1
  */
 
-import type {LinkObj, PersonObj, SHA256Hash} from './object-recipes';
+import type {LinkObj, OneObjectTypeNames, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 
 // const MessageBus = require('./message-bus.js').create('chum-server');
+const StorageBase = require('./system/storage-base.js');
+const StorageBaseCommon = require('./storage-base-common.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageAccess = require('./storage-access.js');
-const StorageBaseCommon = require('./storage-base-common.js');
 const StorageStreams = require('./system/storage-streams.js');
 
 /**
@@ -71,42 +72,42 @@ module.exports.createAuthenticateFn = (
 module.exports.createListAccessibleObjectsFn = (personIdHash: SHA256Hash) => async function (
     // No arguments
 ): Promise<SHA256Hash[]> {
-    let accessibleHashes: SHA256Hash[] = [];
-
     try {
-        accessibleHashes = await StorageAccess.findAccessibleObjHashes(personIdHash);
+        // The silly-looking "await" enables the try/catch for this promise
+        return await StorageAccess.findAccessibleObjHashes(personIdHash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
-
-    return accessibleHashes;
 };
 
 /**
- * @returns {function(string,?string): Promise.<SimpleReadStream>} Returns "getObject" handler
+ * This function may return <i>any</i> object, including ONE microdata objects, through a read
+ * stream. Unlike in getObjectAsString where we make sure it can only be used to return ONE
+ * object microdata, here we don't check that the file really is a BLOB. There is no technical
+ * reason to prevent sending a ONE microdata object through a stream, so this should be up to
+ * the client. The point of sending ONE objects as strings is that before they are saved their
+ * dependencies or possibly their type definition can be obtained and saved first and checks can be
+ * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
+ * in the BLOB object having been created right away on the receiving side.
+ * @returns {function(string,?string): Promise.<SimpleReadStream>} Returns "getBLOB" handler
  * function
  */
-module.exports.createGetObjectFn = (personIdHash: SHA256Hash) => async function (
-    path: string,
+module.exports.createGetBLOBFn = (personIdHash: SHA256Hash) => async function (
+    path: Array<string>,
     encoding?: 'base64'
 ): Promise<SimpleReadStream> {
-    // Either one hash or a number of hashes separated by "-", with the access-granting object
-    // (hash) in first position and the dependent/linked object or file (hash) linked from the
-    // first object in last position, which is the one we are going to return.
-    const parts: SHA256Hash[] = path.split('-');
-
-    if (!parts.every((part: string) => StorageBaseCommon.CRYPTO_HASH_RE.test(part))) {
+    if (!path.every((part: string) => StorageBaseCommon.CRYPTO_HASH_RE.test(part))) {
         throw new Error('Bad request: Invalid hash(es)');
     }
 
     // The actual object the client wants
-    const objHash: SHA256Hash = parts[parts.length - 1];
+    const objHash: SHA256Hash = path[path.length - 1];
 
     let hasAccess: boolean;
 
     try {
-        hasAccess = await StorageAccess.hasPathAccess(personIdHash, parts);
+        hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -120,6 +121,61 @@ module.exports.createGetObjectFn = (personIdHash: SHA256Hash) => async function 
     try {
         // The silly-looking "await" enables the try/catch for the promise
         return await StorageStreams.createFileReadStream(objHash, encoding);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
+
+/**
+ * ONE microdata objects could be returned through a read stream using the getBLOB method, or
+ * they can be returned as UTF-8 string all at once with this method.
+ * The point of sending ONE objects as strings is that before they are saved their
+ * dependencies or possibly their type definition can be obtained and saved first and checks can be
+ * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
+ * in the BLOB object having been created right away on the receiving side.
+ * @returns {function(string,?string): Promise.<string>} Returns "getObjectAsString" handler
+ * function
+ */
+module.exports.createGetObjectAsStringFn = (personIdHash: SHA256Hash) => async function (
+    path: Array<string>,
+    encoding?: 'base64'
+): Promise<string> {
+    if (!path.every((part: string) => StorageBaseCommon.CRYPTO_HASH_RE.test(part))) {
+        throw new Error('Bad request: Invalid hash(es)');
+    }
+
+    // The actual object the client wants
+    const objHash: SHA256Hash = path[path.length - 1];
+
+    // Don't "await": Let this run in parallel with the access checks. We need to limit this
+    // function to be used on ONE microdata objects: Imagine what would happen if a large binary
+    // BLOB would be allowed to be returned...
+    const getTypePromise: Promise<OneObjectTypeNames | 'BINARY'> = StorageBaseCommon.getFileType(
+        objHash
+    );
+
+    let hasAccess: boolean;
+
+    try {
+        hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    if (!hasAccess) {
+        // NOTE: The remote instance will not receive the concrete error message
+        throw new Error('Unauthorized');
+    }
+
+    if (await getTypePromise === 'BINARY') {
+        throw new Error('Requested file is not a ONE microdata object');
+    }
+
+    try {
+        // The silly-looking "await" enables the try/catch for the promise
+        return await StorageBase.readUTF8TextFile(objHash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

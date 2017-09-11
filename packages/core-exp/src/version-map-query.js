@@ -97,5 +97,7 @@ module.exports.allEntries = async function (
     return mapData
     .slice(0, -1)  // remove the final newline character
     .split('\n')
+    // The "any" type is used because we don't want to have to add code to check that the line
+    // splits into two items exactly
     .map((line: string): [SHA256Hash, SHA256Hash] => (line.split(','): any));
 };

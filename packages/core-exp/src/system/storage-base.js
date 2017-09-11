@@ -14,6 +14,8 @@ import type {StorageDirTypes} from '../storage-base-common';
 import type {SHA256Hash} from '../object-recipes';
 
 /**
+ * The arguments are different depending on the concrete platform. React Native and node.js want
+ * a directory (string), for example, the browser wants a name of an IndexedDB database.
  * @returns {Promise.<undefined>}
  */
 module.exports.init = function (...optionalArgs: any): Promise<void> {

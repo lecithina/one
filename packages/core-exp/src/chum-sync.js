@@ -111,7 +111,11 @@ module.exports.createObjects = async function (
         );
         ChumServerServices.set(
             MESSAGE_TYPES.GET_OBJECT,
-            ChumServer.createGetObjectFn(personIdHash)
+            ChumServer.createGetObjectAsStringFn(personIdHash)
+        );
+        ChumServerServices.set(
+            MESSAGE_TYPES.GET_BLOB,
+            ChumServer.createGetBLOBFn(personIdHash)
         );
         ChumServerServices.set(
             MESSAGE_TYPES.DONE,
@@ -165,7 +169,7 @@ module.exports.createObjects = async function (
 
     const chumObj: ChumObj = {
         type: 'Chum',
-        name: 'Quite chummy Chum',
+        name: chumName,
         instance: [localInstanceName, remoteInstanceName],
         person: [localPersonIdHash, remotePersonIdHash],
         password: [localPersonSecret, remotePersonSecret],
