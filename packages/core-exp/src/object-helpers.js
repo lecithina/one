@@ -18,6 +18,14 @@ import type {
     SHA256Hash
 } from './object-recipes';
 
+/**
+ * @private
+ * @typedef {Object} LinkedObjectsTreeObj
+ * @property {Array.<LinkObj>} refs
+ * @property {Array.<LinkObj>} objs
+ * @property {Array.<SHA256Hash>} clobs
+ * @property {Array.<SHA256Hash>} blobs
+ */
 export type LinkedObjectsTreeObj = {|
     refs: Array<LinkObj>,
     objs: Array<LinkObj>,
@@ -25,6 +33,11 @@ export type LinkedObjectsTreeObj = {|
     blobs: Array<SHA256Hash>
 |};
 
+/**
+ * The strings 'refs'|'objs'|'clobs'|'blobs'
+ * @private
+ * @typedef {('refs'|'objs'|'clobs'|'blobs')} LinkedObjectsTypes
+ */
 export type LinkedObjectsTypes = $Keys<LinkedObjectsTreeObj>;
 
 const ObjectToMicrodata = require('./object-to-microdata.js');
