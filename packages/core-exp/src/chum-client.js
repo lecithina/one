@@ -351,8 +351,7 @@ module.exports.runChumClient = async function (
     );
 
     if (!authenticated) {
-        MessageBus.send('error', new Error('Authentication failed'));
-        return [];
+        throw new Error('Autnentication failed');
     }
 
     const accessibleHashes: SHA256Hash[] = await ChumBase.sendGetAccessibleObjectsListRequest(
@@ -373,12 +372,11 @@ module.exports.runChumClient = async function (
     // and any error trying to get and save them causes the parent object to fail, since we will
     // only write an object if all its dependencies are there. Only hashes we don't already have
     // are requested.
-    const missingObjectsResults: Array<LinkObj | Error> =
-        await PromiseHelpers.settleParallel(
-            accessibleHashes
-            .filter((hash: SHA256Hash, index: number) => !exists[index])
-            .map((hash: SHA256Hash) => getObject([hash]))
-        );
+    const missingObjectsResults: Array<LinkObj | Error> = await PromiseHelpers.settleParallel(
+        accessibleHashes
+        .filter((hash: SHA256Hash, index: number) => !exists[index])
+        .map((hash: SHA256Hash) => getObject([hash]))
+    );
 
     // TODO: This may leave orphans in storage that no object links to if an included hash is
     // retrieved but the object linking it later fails. Ultimately this requires a user
