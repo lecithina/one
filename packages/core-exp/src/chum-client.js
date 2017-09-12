@@ -151,11 +151,7 @@ module.exports.runChumClient = async function (
             // Objects linked through a Reference object *must* be versioned objects. Tell
             // getObject() to check if it is (if not the recipes both sides use may be
             // different), by setting the 2nd parameter "mustBeVersioned" to true.
-            'refs': getVersionedObject,
-            // Simple hash-links can point to versioned or unversioned objects, this function
-            // accepts either and stores as either versioned or unversioned according to our
-            // recipes.
-            'objs': getObject,
+            'refs': getObject,
             // Everything else:
             'clobs': getBLOB,
             'blobs': getBLOB
@@ -165,7 +161,7 @@ module.exports.runChumClient = async function (
         // getVersionedObjectByHash() calls).
         const transfers: {[LinkedObjectsTypes]: Promise<any>} = Object.keys(linkLists).reduce(
             (obj, prop: LinkedObjectsTypes) => {
-                // THE CORE PART, called once for each component (refs, objs, clobs, blobs)
+                // THE CORE PART, called once for each component (refs, clobs, blobs)
                 obj[prop] = existsChecks[prop].then((exist: boolean[]) =>
                     Promise.all(
                         linkLists[prop]
@@ -183,13 +179,12 @@ module.exports.runChumClient = async function (
         // return the lists of their respective hashes. A single failure will result in a
         // rejected promise, which will cause the linking parent object not to be written. This
         // will leave the successfully transferred files as orphans though.
-        const [refs, objs, clobs, blobs] = await Promise.all(
-            [transfers.refs, transfers.objs, transfers.clobs, transfers.blobs]
+        const [refs, clobs, blobs] = await Promise.all(
+            [transfers.refs, transfers.clobs, transfers.blobs]
         );
 
         return {
             refs: refs,
-            objs: objs,
             clobs: clobs,
             blobs: blobs
         };
@@ -206,13 +201,10 @@ module.exports.runChumClient = async function (
      * and any error trying to get and save them causes the parent object to fail, since we will
      * only write an object if all its dependencies are there.
      * @param {SHA256Hash[]} path
-     * @param {boolean} [mustBeVersioned=false] If this is true the object we get <b>must</b> be
-     * a versioned object according to our recipe for its type.
      * @returns {Promise.<LinkObj>}
      */
     const getObject = function (
-        path: SHA256Hash[] = [],
-        mustBeVersioned: boolean = false
+        path: SHA256Hash[] = []
     ): Promise<LinkObj> {
         const objHash: SHA256Hash = path[path.length - 1];
 
@@ -250,10 +242,6 @@ module.exports.runChumClient = async function (
 
                 const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
 
-                if (mustBeVersioned && !ObjectRecipes.isVersionedObjectType(obj.type)) {
-                    throw new Error(`Expected referenced object to be versioned: ${microdata}`);
-                }
-
                 if (calculatedHash !== objHash) {
                     throw new Error(
                         `Hash mismatch, expected: ${objHash}, actual: ${calculatedHash}`
@@ -277,56 +265,44 @@ module.exports.runChumClient = async function (
         // that we already have the "Email" object and not request it again, so that the linked
         // files would again not be obtained and the local copy of the "Email" object would end
         // up pointing to files we don't have forever.
-        const getAndStoreLinkedObjs: Promise<LinkedObjectsTreeObj> =
-            verifiedObject.then((obj: OneObjectTypes) => getLinkedObjects(obj, path));
+        const getAndStoreLinkedObjs: Promise<LinkedObjectsTreeObj> = verifiedObject.then(
+            (obj: OneObjectTypes) => getLinkedObjects(obj, path)
+        );
 
         // Once all referenced/linked sub-objects have been stored
-        const storeObj: Promise<AnyObjectCreationResult> =
-            Promise.all([
-                // Provides the (checked!) object
-                verifiedObject,
-                // Included to make sure the process finished - we don't need that result here
-                // though. DO NOT OMIT THIS WAIT: Only if all linked objects have been saved
-                // should we save the parent object!
-                getAndStoreLinkedObjs
-            ])
-            .then(([obj]: [OneObjectTypes, LinkedObjectsTreeObj]) =>
-                ObjectRecipes.isVersionedObjectType(obj.type) ?
-                    WriteStorageApiObj.storeVersionedObject((obj: any)) :
-                    WriteStorageApiObj.storeUnversionedObject((obj: any))
-            );
+        const storeObj: Promise<AnyObjectCreationResult> = Promise.all([
+            // Provides the (checked!) object
+            verifiedObject,
+            // Included to make sure the process finished - we don't need that result here
+            // though. DO NOT OMIT THIS WAIT: Only if all linked objects have been saved
+            // should we save the parent object!
+            getAndStoreLinkedObjs
+        ])
+        .then(([obj]: [OneObjectTypes, LinkedObjectsTreeObj]) =>
+            ObjectRecipes.isVersionedObjectType(obj.type) ?
+                WriteStorageApiObj.storeVersionedObject((obj: any)) :
+                WriteStorageApiObj.storeUnversionedObject((obj: any))
+        );
 
-        const result: Promise<LinkObj> =
-            Promise.all([storeObj, getAndStoreLinkedObjs])
-            .then(([objResult, links]: [AnyObjectCreationResult, LinkedObjectsTreeObj]) => ({
-                type: 'Link',
-                object: {
-                    type: 'Reference',
-                    hash: objResult.objHash,
-                    // $FlowExpectedError - May be undefined for unversioned objects
-                    id: objResult.id
-                },
-                referenceLink: links.refs,
-                clobLink: links.clobs,
-                blobLink: links.blobs
-            }));
+        const result: Promise<LinkObj> = Promise.all([
+            storeObj, getAndStoreLinkedObjs
+        ])
+        .then(([objResult, links]: [AnyObjectCreationResult, LinkedObjectsTreeObj]) => ({
+            type: 'Link',
+            object: {
+                type: 'Reference',
+                hash: objResult.objHash,
+                // $FlowExpectedError - May be undefined for unversioned objects
+                id: objResult.id
+            },
+            referenceLink: links.refs,
+            clobLink: links.clobs,
+            blobLink: links.blobs
+        }));
 
         linkObjTransferRequestCache.set(objHash, result);
 
         return result;
-    };
-
-    /**
-     * Convenience function to have its additional functionality in the name and not in an anonymous
-     * parameter. This function returns a rejected promise if the object it retrieves is not
-     * versioned according to our recipes for the object's type.
-     * @param {SHA256Hash[]} path
-     * @returns {Promise.<LinkObj>}
-     */
-    const getVersionedObject = function (path: SHA256Hash[] = []): Promise<LinkObj> {
-        // The check has to be inside getObject itself because it has to be performed before
-        // saving the object. TODO: Consider refactoring so that this composes more nicely
-        return getObject(path, true);
     };
 
     /**

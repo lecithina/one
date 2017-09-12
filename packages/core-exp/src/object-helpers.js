@@ -22,21 +22,19 @@ import type {
  * @private
  * @typedef {Object} LinkedObjectsTreeObj
  * @property {Array.<LinkObj>} refs
- * @property {Array.<LinkObj>} objs
  * @property {Array.<SHA256Hash>} clobs
  * @property {Array.<SHA256Hash>} blobs
  */
 export type LinkedObjectsTreeObj = {|
     refs: Array<LinkObj>,
-    objs: Array<LinkObj>,
     clobs: Array<SHA256Hash>,
     blobs: Array<SHA256Hash>
 |};
 
 /**
- * The strings 'refs'|'objs'|'clobs'|'blobs'
+ * The strings 'refs'|'clobs'|'blobs'
  * @private
- * @typedef {('refs'|'objs'|'clobs'|'blobs')} LinkedObjectsTypes
+ * @typedef {('refs'|'clobs'|'blobs')} LinkedObjectsTypes
  */
 export type LinkedObjectsTypes = $Keys<LinkedObjectsTreeObj>;
 
@@ -81,18 +79,6 @@ module.exports.calculateIdHashOfObj = function (obj: OneVersionedObjectTypes): S
 };
 
 /**
- * An object with four arrays of SHA-256 hashes. The `refs` array contains all hashes referenced
- * from a ONE object through a `Reference` object. All other lists contain SHA-256 hashes that
- * are direct values of the ONE object's properties. `Reference` objects for linkage can only be
- * used for versioned objects.
- * @typedef {Object} ListOfLinkedObjHashes
- * @property {Array.<SHA256Hash>} refs List of versioned object references
- * @property {Array.<SHA256Hash>} objs List of unversioned object links
- * @property {Array.<SHA256Hash>} clobs List of CLOB object links
- * @property {Array.<SHA256Hash>} blobs List of CLOB object links
- */
-
-/**
  * TODO What about ID links?
  *
  * Given a ONE object find all values that are hashes pointing to versioned or unversioned
@@ -100,14 +86,13 @@ module.exports.calculateIdHashOfObj = function (obj: OneVersionedObjectTypes): S
  * <b>Note:</b> This function only parses one single object (and its <i>included</i>
  * sub-objects. The whole tree of objects referencing one another is constructed elsewhere.
  * @param {OneObjectTypes} obj
- * @returns {module:object-helpers~ListOfLinkedObjHashes}
+ * @returns {{refs:SHA256Hash[],clobs:SHA256Hash[],blobs:SHA256Hash[]}}
  */
 module.exports.findLinks = function findLinks (
     obj: OneObjectTypes
 ): {[LinkedObjectsTypes]: SHA256Hash[]} {
     const linkLists: {[LinkedObjectsTypes]: SHA256Hash[]} = {
         refs: [],
-        objs: [],
         clobs: [],
         blobs: []
     };
@@ -137,15 +122,17 @@ module.exports.findLinks = function findLinks (
                     } else {
                         // An included object that may contain its own links: Recursion.
                         const list: {[LinkedObjectsTypes]: SHA256Hash[]} = findLinks(subObj);
+
                         // The result belongs to the current object since this object is part of it.
-                        // FLOW BUG: have to use "any", it does not understand Object.keys()
-                        Object.keys(list).forEach((key: any) => {
+                        // $FlowExpectedError - Flow does not understand Object.keys()
+                        Object.keys(list).forEach((key: LinkedObjectsTypes) => {
                             linkLists[key].push(...list[key]);
                         });
                     }
                 };
 
-                // Flow forces me to be very specific and not rely on "truthy" values for booleans
+                // Flow forces us to be very specific and not rely on "truthy" values for
+                // booleans that could also be undefined for "false"
                 if (rule.multiple === true) {
                     obj[rule.itemprop].forEach(searchSubObj);
                 } else {
