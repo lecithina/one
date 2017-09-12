@@ -18,6 +18,7 @@ import type {
 } from './storage';
 import type {LinkedObjectsTreeObj, LinkedObjectsTypes} from './object-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {TypedWebSocketRequestFunctions} from './chum-base';
 
 const MessageBus = require('./message-bus.js').create('chum-client');
 const StorageBase = require('./system/storage-base.js');
@@ -65,6 +66,11 @@ module.exports.runChumClient = async function (
     // Value: Promise of the request retrieving the object
     const linkObjTransferRequestCache: Map<SHA256Hash, Promise<LinkObj>> = new Map();
     const blobTransferRequestCache: Map<SHA256Hash, Promise<SHA256Hash>> = new Map();
+
+    // Individual typed wrapper functions for the untyped WriteStorageApiObj.send()
+    const TypedWsApi: TypedWebSocketRequestFunctions = ChumBase.createTypedWebsocketFunctions(
+        WebsocketApi
+    );
 
     /*
      * "GLOBAL VARIABLE ALERT" (coding style)
@@ -213,8 +219,8 @@ module.exports.runChumClient = async function (
 
         // A ONE object in microdata format - at least it should be, we need to check it
         // before we can safe it.
-        const getObjectAsMicrodata: Promise<string> = ChumBase.sendGetObjectAsMicrodataRequest(
-            WebsocketApi, path
+        const getObjectAsMicrodata: Promise<string> = TypedWsApi.sendGetObjectAsMicrodataRequest(
+            path
         );
 
         // Instead of storing the string directly we convert the microdata to Javascript object
@@ -329,9 +335,7 @@ module.exports.runChumClient = async function (
             return cached;
         }
 
-        const getBlob: Promise<FileCreationResult> = ChumBase.sendGetBlobRequest(
-            WebsocketApi, path
-        );
+        const getBlob: Promise<FileCreationResult> = TypedWsApi.sendGetBlobRequest(path);
 
         const resultPromise = getBlob.then((blobResult: FileCreationResult) => {
             if (blobResult.objHash === blobHash) {
@@ -352,22 +356,22 @@ module.exports.runChumClient = async function (
     //   RUN THE CLIENT
     // ==========================================================================================
 
-    const authenticated: boolean = await ChumBase.sendAuthenticationRequest(
-        WebsocketApi, personIdHash, personPassword
+    const authenticated: boolean = await TypedWsApi.sendAuthenticationRequest(
+        personIdHash, personPassword
     );
 
     if (!authenticated) {
         throw new Error('Autnentication failed');
     }
 
-    const accessibleHashes: SHA256Hash[] = await ChumBase.sendGetAccessibleObjectsListRequest(
-        WebsocketApi
-    );
+    const accessibleHashes: SHA256Hash[] = await TypedWsApi.sendGetAccessibleObjectsListRequest();
 
     if (accessibleHashes.length === 0) {
         MessageBus.send('log', 'No Accessible Objects');
         return [];
     }
+
+    MessageBus.send('log', `Accessible objects: ${accessibleHashes.toString()}`);
 
     const exists: boolean[] = await Promise.all(
         accessibleHashes.map((hash: SHA256Hash) => StorageBase.exists(hash))
@@ -404,7 +408,7 @@ module.exports.runChumClient = async function (
     });
 
     // ...
-    await ChumBase.sendDoneRequest(WebsocketApi, goodResults);
+    await TypedWsApi.sendDoneRequest(goodResults);
 
     return goodResults;
 };

@@ -53,7 +53,7 @@ import type {ResponseHandlerFn} from './websocket-response-handler';
  * @global
  * @typedef {Object} WebsocketPromisifierAPI
  * @property {Function} [onclose] `(code: number, reason: string) => void`
- * @property {Function} send `(type: number, ...args: Array<mixed>) => Promise<any>`
+ * @property {Function} send `(type: number, ...args: Array<*>) => Promise<*>`
  * @property {Function} close Function: `() => Promise<void>`
  */
 export type WebsocketPromisifierAPI = {|

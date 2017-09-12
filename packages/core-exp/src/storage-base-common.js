@@ -223,6 +223,8 @@ module.exports.createTempFileName = function (): string {
 
 const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
 
+module.exports.MICRODATA_START = MICRODATA_START;
+
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".

@@ -527,7 +527,7 @@ export type SetAccessParam = {|
  * @property {Function} createSingleObjectThroughSubPlan
  * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectCreationResult>`
  * @property {Function} createManyObjectsThroughSubPlan
- * `(planOptions:PlanOptions, ...args:Array<any>) => Promise<Array<VersionedObjectCreationResult>>`
+ * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<Array<VersionedObjectCreationResult>>`
  */
 export type WriteStorageApiObj = {
     storeUTF8Clob: (str: string) => Promise<FileCreationResult>,
