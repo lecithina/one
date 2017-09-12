@@ -261,15 +261,21 @@ module.exports.findAccessibleObjHashes = async function (
  * the given object. If the optional type string and the ID hash of the object are not provided
  * we will get them - which requires actually loading the object.
  * @param {SHA256Hash} personIdHash Hash of a concrete (non-ID) "Person" object
- * @param {SHA256Hash} objHash Hash of a concrete (non-ID) object of any type.
- * @param {SHA256Hash} [objIdHash] The ID-hash of the object - only if that access-granting
+ * @param {Object} obj
+ * @param {SHA256Hash} [obj.hash] Hash of a concrete (non-ID) object of any type.
+ * @param {SHA256Hash} [obj.idHash] The ID-hash of the object - only if that access-granting
  * object is a versioned object (then this parameter is mandatory)
  * @returns {Promise.<boolean>} True if the person has access, false otherwise.
  */
 module.exports.hasAccess = async function (
     personIdHash: SHA256Hash,
-    objHash: SHA256Hash,
-    objIdHash?: SHA256Hash
+    {
+        hash,
+        idHash
+    }: {
+        hash?: SHA256Hash,
+        idHash?: SHA256Hash
+    }
 ): Promise<boolean> {
     // There is exactly one Grant object for a Person object. An Access object has to include a
     // reference to that Grant object to grant access.
@@ -283,10 +289,10 @@ module.exports.hasAccess = async function (
             type: 'Access',
             object: {
                 type: 'Reference',
-                // May be undefined for ID objects
-                hash: objHash,
+                // $FlowExpectedError - May be undefined for ID objects
+                hash,
                 // $FlowExpectedError - May be undefined for unversioned objects
-                id: objIdHash
+                id: idHash
             }
         });
     } catch (err) {
@@ -386,7 +392,7 @@ module.exports.hasPathAccess = async function (
     let hasRootElementAccess: boolean;
 
     try {
-        hasRootElementAccess = await hasAccess(personIdHash, path[0], objIdHash);
+        hasRootElementAccess = await hasAccess(personIdHash, {hash: path[0], idHash: objIdHash});
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

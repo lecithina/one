@@ -20,6 +20,16 @@ import type {LinkedObjectsTreeObj, LinkedObjectsTypes} from './object-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {TypedWebSocketRequestFunctions} from './chum-base';
 
+/**
+ * Shortcut type for this union that needs a lot of characters and makes lines too wide.
+ * @typedef {
+ *    (VersionedObjectCreationResult | UnversionedObjectCreationResult)
+ * } AnyObjectCreationResult
+ */
+type AnyObjectCreationResult =
+    VersionedObjectCreationResult<*> |
+    UnversionedObjectCreationResult<*>;
+
 const MessageBus = require('./message-bus.js').create('chum-client');
 const StorageBase = require('./system/storage-base.js');
 const MicrodataToObject = require('./microdata-to-object.js');
@@ -64,6 +74,8 @@ module.exports.runChumClient = async function (
     //  - a UTF-8 CLOB or BLOB (FileCreationResult).
     // Key: Hash of an object to be retrieved from the server
     // Value: Promise of the request retrieving the object
+    // NO DELETIONS: We don't delete entries from these cache Maps even after the request has
+    // finished.
     const linkObjTransferRequestCache: Map<SHA256Hash, Promise<LinkObj>> = new Map();
     const blobTransferRequestCache: Map<SHA256Hash, Promise<SHA256Hash>> = new Map();
 
@@ -211,7 +223,7 @@ module.exports.runChumClient = async function (
          * TODO Use async/await sub-function to get rid of all the promise chaining below
          */
 
-        const cached: ?Promise<*> = linkObjTransferRequestCache.get(objHash);
+        const cached: ?Promise<LinkObj> = linkObjTransferRequestCache.get(objHash);
 
         if (cached instanceof Promise) {
             return cached;
@@ -229,7 +241,7 @@ module.exports.runChumClient = async function (
         // We also check that we were told the correct hash. We don't use the hash that we could
         // get back from the storeObjFn(obj) function because if the hash doesn't match we don't
         // want to write the object in the first place!
-        const checkObject: Promise<OneObjectTypes> = getObjectAsMicrodata.then(
+        const verifiedObject: Promise<OneObjectTypes> = getObjectAsMicrodata.then(
             (microdata: string) => {
                 // This operation throws an Error (object) if it cannot completely parse the
                 // microdata to the last character, which leads to a rejected promise - so we don't
@@ -243,7 +255,9 @@ module.exports.runChumClient = async function (
                 }
 
                 if (calculatedHash !== objHash) {
-                    throw new Error(`Hash mismatch, as told: ${objHash}, actual: ${calculatedHash}`);
+                    throw new Error(
+                        `Hash mismatch, expected: ${objHash}, actual: ${calculatedHash}`
+                    );
                 }
 
                 // Checks passed: Microdata correct, hash correct.
@@ -264,13 +278,13 @@ module.exports.runChumClient = async function (
         // files would again not be obtained and the local copy of the "Email" object would end
         // up pointing to files we don't have forever.
         const getAndStoreLinkedObjs: Promise<LinkedObjectsTreeObj> =
-            checkObject.then((obj: OneObjectTypes) => getLinkedObjects(obj, path));
+            verifiedObject.then((obj: OneObjectTypes) => getLinkedObjects(obj, path));
 
         // Once all referenced/linked sub-objects have been stored
-        const storeObj: Promise<VersionedObjectCreationResult<*> | UnversionedObjectCreationResult<*>> =
+        const storeObj: Promise<AnyObjectCreationResult> =
             Promise.all([
                 // Provides the (checked!) object
-                checkObject,
+                verifiedObject,
                 // Included to make sure the process finished - we don't need that result here
                 // though. DO NOT OMIT THIS WAIT: Only if all linked objects have been saved
                 // should we save the parent object!
@@ -284,11 +298,10 @@ module.exports.runChumClient = async function (
 
         const result: Promise<LinkObj> =
             Promise.all([storeObj, getAndStoreLinkedObjs])
-            .then(([objResult, links]: [*, LinkedObjectsTreeObj]) => ({
+            .then(([objResult, links]: [AnyObjectCreationResult, LinkedObjectsTreeObj]) => ({
                 type: 'Link',
                 object: {
                     type: 'Reference',
-                    // May be undefined for ID objects
                     hash: objResult.objHash,
                     // $FlowExpectedError - May be undefined for unversioned objects
                     id: objResult.id
@@ -329,7 +342,7 @@ module.exports.runChumClient = async function (
          * work reliably.
          */
 
-        const cached: ?Promise<*> = blobTransferRequestCache.get(blobHash);
+        const cached: ?Promise<SHA256Hash> = blobTransferRequestCache.get(blobHash);
 
         if (cached instanceof Promise) {
             return cached;
@@ -342,7 +355,9 @@ module.exports.runChumClient = async function (
                 return blobHash;
             } else {
                 MessageBus.send('error', `BLOB ${blobResult.objHash}`);
-                throw new Error(`Hash mismatch, as told: ${blobHash}, actual: ${blobResult.objHash}`);
+                throw new Error(
+                    `Hash mismatch, expected: ${blobHash}, actual: ${blobResult.objHash}`
+                );
             }
         });
 

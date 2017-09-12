@@ -485,19 +485,19 @@ describe('Storage access test', () => {
 
     it('should correctly report hasAccess', async () => {
         const hasAccessPerson1Email1 = await StorageAccess.hasAccess(
-            person1IdHash, email1Hash, email1IdHash
+            person1IdHash, {hash: email1Hash, idHash: email1IdHash}
         );
         const hasAccessPerson1Email2 = await StorageAccess.hasAccess(
-            person1IdHash, email2Hash, email2IdHash
+            person1IdHash, {hash: email2Hash, idHash: email2IdHash}
         );
         const hasAccessPerson1Email3 = await StorageAccess.hasAccess(
-            person1IdHash, email3Hash, email3IdHash
+            person1IdHash, {hash: email3Hash, idHash: email3IdHash}
         );
         const hasAccessPerson1RefObj = await StorageAccess.hasAccess(
-            person1IdHash, refObjHash
+            person1IdHash, {hash: refObjHash}
         );
         const hasAccessPerson1RecipeObj = await StorageAccess.hasAccess(
-            person1IdHash, unversionedObjHash
+            person1IdHash, {hash: unversionedObjHash}
         );
 
         expect(hasAccessPerson1Email1).to.be.true;
@@ -507,19 +507,19 @@ describe('Storage access test', () => {
         expect(hasAccessPerson1RecipeObj).to.be.false;
 
         const hasAccessPerson2Email1 = await StorageAccess.hasAccess(
-            person2IdHash, email1Hash, email1IdHash
+            person2IdHash, {hash: email1Hash, idHash: email1IdHash}
         );
         const hasAccessPerson2Email2 = await StorageAccess.hasAccess(
-            person2IdHash, email2Hash, email2IdHash
+            person2IdHash, {hash: email2Hash, idHash: email2IdHash}
         );
         const hasAccessPerson2Email3 = await StorageAccess.hasAccess(
-            person2IdHash, email3Hash, email3IdHash
+            person2IdHash, {hash: email3Hash, idHash: email3IdHash}
         );
         const hasAccessPerson2RefObj = await StorageAccess.hasAccess(
-            person2IdHash, refObjHash
+            person2IdHash, {hash: refObjHash}
         );
         const hasAccessPerson2RecipeObj = await StorageAccess.hasAccess(
-            person2IdHash, unversionedObjHash
+            person2IdHash, {hash: unversionedObjHash}
         );
 
         expect(hasAccessPerson2Email1).to.be.true;
