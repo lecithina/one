@@ -283,8 +283,10 @@ module.exports.hasAccess = async function (
             type: 'Access',
             object: {
                 type: 'Reference',
+                // May be undefined for ID objects
                 hash: objHash,
-                id: (objIdHash: any)  // Don't check if it's there or not
+                // $FlowExpectedError - May be undefined for unversioned objects
+                id: objIdHash
             }
         });
     } catch (err) {
