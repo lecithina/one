@@ -202,6 +202,7 @@ module.exports.runChumClient = async function (
          * NOTE: We cannot "await" the promise results, we need the actual Promise object and
          * put it into the transfer cache right away (synchronously) for the cache to actually
          * work reliably.
+         * TODO Use async/await sub-function to get rid of all the promise chaining below
          */
 
         const cached: ?Promise<*> = linkObjTransferRequestCache.get(objHash);
@@ -212,7 +213,7 @@ module.exports.runChumClient = async function (
 
         // A ONE object in microdata format - at least it should be, we need to check it
         // before we can safe it.
-        const getObject: Promise<string> = ChumBase.sendGetObjectAsMicrodataRequest(
+        const getObjectAsMicrodata: Promise<string> = ChumBase.sendGetObjectAsMicrodataRequest(
             WebsocketApi, path
         );
 
@@ -222,25 +223,27 @@ module.exports.runChumClient = async function (
         // We also check that we were told the correct hash. We don't use the hash that we could
         // get back from the storeObjFn(obj) function because if the hash doesn't match we don't
         // want to write the object in the first place!
-        const checkObject: Promise<OneObjectTypes> = getObject.then((microdata: string) => {
-            // This operation throws an Error (object) if it cannot completely parse the
-            // microdata to the last character, which leads to a rejected promise - so we don't
-            // need to add any additional "if"-checks.
-            const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
+        const checkObject: Promise<OneObjectTypes> = getObjectAsMicrodata.then(
+            (microdata: string) => {
+                // This operation throws an Error (object) if it cannot completely parse the
+                // microdata to the last character, which leads to a rejected promise - so we don't
+                // need to add any additional "if"-checks.
+                const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
 
-            const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
+                const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
 
-            if (mustBeVersioned && !ObjectRecipes.isVersionedObjectType(obj.type)) {
-                throw new Error(`Expected referenced object to be versioned: ${microdata}`);
+                if (mustBeVersioned && !ObjectRecipes.isVersionedObjectType(obj.type)) {
+                    throw new Error(`Expected referenced object to be versioned: ${microdata}`);
+                }
+
+                if (calculatedHash !== objHash) {
+                    throw new Error(`Hash mismatch, as told: ${objHash}, actual: ${calculatedHash}`);
+                }
+
+                // Checks passed: Microdata correct, hash correct.
+                return obj;
             }
-
-            if (calculatedHash !== objHash) {
-                throw new Error(`Hash mismatch, as told: ${objHash}, actual: ${calculatedHash}`);
-            }
-
-            // Checks passed: Microdata correct, hash correct.
-            return obj;
-        });
+        );
 
         // IMPORTANT: Before saving the object we retrieve and store any objects and/or
         // files it links to - recursively. This ensures that objects that all files an object
@@ -263,10 +266,11 @@ module.exports.runChumClient = async function (
                 // Provides the (checked!) object
                 checkObject,
                 // Included to make sure the process finished - we don't need that result here
-                // though
+                // though. DO NOT OMIT THIS WAIT: Only if all linked objects have been saved
+                // should we save the parent object!
                 getAndStoreLinkedObjs
             ])
-            .then(([obj, links]: [OneObjectTypes, LinkedObjectsTreeObj]) =>
+            .then(([obj]: [OneObjectTypes, LinkedObjectsTreeObj]) =>
                 ObjectRecipes.isVersionedObjectType(obj.type) ?
                     WriteStorageApiObj.storeVersionedObject((obj: any)) :
                     WriteStorageApiObj.storeUnversionedObject((obj: any))
@@ -274,7 +278,7 @@ module.exports.runChumClient = async function (
 
         const result: Promise<LinkObj> =
             Promise.all([storeObj, getAndStoreLinkedObjs])
-            .then(([objResult, links]) => ({
+            .then(([objResult, links]: [*, LinkedObjectsTreeObj]) => ({
                 type: 'Link',
                 object: {
                     type: 'Reference',
@@ -301,6 +305,8 @@ module.exports.runChumClient = async function (
      * @returns {Promise.<LinkObj>}
      */
     const getVersionedObject = function (path: SHA256Hash[] = []): Promise<LinkObj> {
+        // The check has to be inside getObject itself because it has to be performed before
+        // saving the object. TODO: Consider refactoring so that this composes more nicely
         return getObject(path, true);
     };
 
