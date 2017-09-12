@@ -105,7 +105,7 @@ module.exports.calculateIdHashOfObj = function (obj: OneVersionedObjectTypes): S
 module.exports.findLinks = function findLinks (
     obj: OneObjectTypes
 ): {[LinkedObjectsTypes]: SHA256Hash[]} {
-    const linkLists = {
+    const linkLists: {[LinkedObjectsTypes]: SHA256Hash[]} = {
         refs: [],
         objs: [],
         clobs: [],
