@@ -85,7 +85,7 @@ describe('WebSocket promisifier tests', () => {
 
     let fileCreationResult/*: UnversionedObjectCreationResult<*>*/;
 
-    const getObject = function (
+    const getObjectThroughStream = function (
         hash/*: string*/,
         encoding/*: typeof undefined | 'base64'*/
     )/*: SimpleReadStream*/ {
@@ -108,7 +108,7 @@ describe('WebSocket promisifier tests', () => {
                     'ws://localhost:8000/',
                     'tests-' + UUID,
                     new Map([
-                        [MESSAGE_TYPES.GET_OBJECT, getObject],
+                        [MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream],
                         [MESSAGE_TYPES.DO_MATH, doMath]
                     ])
                 )
@@ -217,14 +217,64 @@ describe('WebSocket promisifier tests', () => {
         });
     });
 
+    it('should pass a load test with lots of parallel requests and streams', async function () {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
+
+        const NR_TESTS = 150;
+
+        const fileStreams = [];
+        const maths = [];
+
+        for (let i = 0; i < NR_TESTS; i++) {
+            fileStreams.push(
+                WS1.send(
+                    MESSAGE_TYPES.GET_OBJECT,
+                    fileCreationResult.obj.blob[0]
+                )
+                .catch(err => err)
+            );
+            fileStreams.push(
+                WS1.send(
+                    MESSAGE_TYPES.GET_OBJECT,
+                    fileCreationResult.obj.blob[0],
+                    'base64'
+                )
+                .catch(err => err)
+            );
+            maths.push(
+                WS1.send(MESSAGE_TYPES.DO_MATH, i)
+                .catch(err => err)
+            );
+        }
+
+        const fileStreamResults = await Promise.all(fileStreams);
+
+        fileStreamResults.forEach(result =>
+            expect(result).to.deep.equal({
+                'objHash': fileCreationResult.obj.blob[0],
+                'status': 'exists'
+            })
+        );
+
+        // Creates an array with n elements and ascending values ranging from 0..n
+        const range = n => Array.from({length: n}, (value, key) => key);
+
+        const mathResults = await Promise.all(maths);
+
+        expect(mathResults).to.deep.equal(
+            range(NR_TESTS).map(n => doMath(n))
+        );
+    });
+
     it('should close the connection', async () => {
         WS1.onclose = (code, reason) => {
-            console.log('Client #1 close event:', code, '"' + reason + '"');
+            // console.log('Client #1 close event:', code, '"' + reason + '"');
             expect(code).to.equal(1000);
         };
 
         WS2.onclose = (code, reason) => {
-            console.log('Client #2 close event:', code, '"' + reason + '"');
+            // console.log('Client #2 close event:', code, '"' + reason + '"');
             expect(code).to.equal(1000);
         };
 
