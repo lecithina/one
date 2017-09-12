@@ -21,6 +21,22 @@ const StorageBaseCommon = require('./storage-base-common.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageAccess = require('./storage-access.js');
 const StorageStreams = require('./system/storage-streams.js');
+const ObjectRecipes = require('./object-recipes.js');
+const ObjectToMicrodata = require('./object-to-microdata.js');
+
+/**
+ * This function returns a Recipe for objects transferred to another ONE instance via Chum-sync
+ * if that instance does not have the recipe for that type of object yet. In this case it first
+ * has to get (and locally register) the recipe before it can proceed with the processing of the
+ * transferred ONE object.
+ * @param {OneObjectTypeNames} type The name of a ONE object type for which we have a Recipe object
+ * @returns {string} Returns the Recipe object, itself a ONE object, as microdata
+ */
+module.exports.getRecipe = function (type: OneObjectTypeNames): string {
+    return ObjectToMicrodata.convert(
+        ObjectRecipes.getRecipe(type)
+    );
+};
 
 /**
  * Creates a function that handles the authentication of the remote site

@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {LinkObj, OneObjectTypes, SHA256Hash} from './object-recipes';
+import type {LinkObj, OneObjectTypes, RecipeObj, SHA256Hash} from './object-recipes';
 import type {
     FileCreationResult,
     UnversionedObjectCreationResult,
@@ -123,50 +123,34 @@ module.exports.runChumClient = async function (
         obj: OneObjectTypes,
         path: SHA256Hash[] = []
     ): Promise<LinkedObjectsTreeObj> {
-        // If we have a recipe for such a type we accept it. We check the string against RECIPES as
-        // a more complete test: The type string can be anything at this point given how we still
-        // have to look for the two characters ">
+        // If we have a recipe for such a type we accept it. If not, we first get the recipe,
+        // save it and register it.
         if (!ObjectRecipes.hasType(obj.type)) {
-            throw new Error(`Object type "${obj.type}" not found in recipes`);
+            const recipeMicrodata: string = await TypedWsApi.sendGetRecipeAsMicrodataRequest(
+                obj.type
+            );
+
+            const recipe: RecipeObj = MicrodataToObject.convert(recipeMicrodata);
+
+            // Save it and register it with the instance so that it is available at startup
+            // ...
+
+            ObjectRecipes.addRecipe(recipe);
         }
 
         const linkLists: {[LinkedObjectsTypes]: SHA256Hash[]} = ObjectHelpers.findLinks(obj);
 
-        // We will filter out and ignore any objects that we already have.
-        // NOTE: We deliberately don't "await" any promises for I/O parallelism.
-        const existsChecks: {[LinkedObjectsTypes]: Promise<boolean[]>} =
-            Object.keys(linkLists).reduce(
-                (obj, prop: LinkedObjectsTypes) => {
-                    obj[prop] = Promise.all(
-                        linkLists[prop].map((hash: SHA256Hash) => StorageBase.exists(hash))
-                    );
-                    return obj;
-                },
-                {}  // This is the starter-object being filled.
-            );
-
-        // Map helper to select the right function to request objects:
-        // Versioned-object, Versioned-or-unversioned-object, CLOB and BLOB.
-        const FN_MAP: {[LinkedObjectsTypes]: Function} = {
-            // Objects linked through a Reference object *must* be versioned objects. Tell
-            // getObject() to check if it is (if not the recipes both sides use may be
-            // different), by setting the 2nd parameter "mustBeVersioned" to true.
-            'refs': getObject,
-            // Everything else:
-            'clobs': getBLOB,
-            'blobs': getBLOB
-        };
-
-        // NOTE: We deliberately don't "await" any promises for I/O parallelism (now for the
-        // getVersionedObjectByHash() calls).
+        // NOTE: We deliberately don't "await" any promises for I/O parallelism
         const transfers: {[LinkedObjectsTypes]: Promise<any>} = Object.keys(linkLists).reduce(
             (obj, prop: LinkedObjectsTypes) => {
                 // THE CORE PART, called once for each component (refs, clobs, blobs)
-                obj[prop] = existsChecks[prop].then((exist: boolean[]) =>
-                    Promise.all(
-                        linkLists[prop]
-                        .filter((hash: SHA256Hash, index: number) => !exist[index])
-                        .map((hash: SHA256Hash) => FN_MAP[prop](path.concat(hash)))
+                obj[prop] = Promise.all(
+                    linkLists[prop]
+                    .filter((hash: SHA256Hash) => !StorageBase.exists(hash))
+                    .map((hash: SHA256Hash) =>
+                        prop === 'refs' ?
+                            getObject(path.concat(hash)) :
+                            getBLOB(path.concat(hash))
                     )
                 );
                 // END OF THE CORE PART
@@ -175,10 +159,12 @@ module.exports.runChumClient = async function (
             {}  // This is the starter-object being filled.
         );
 
-        // If - and only if! - all transfers of linked objects and (CLOB, BLOB) items succeeded
-        // return the lists of their respective hashes. A single failure will result in a
-        // rejected promise, which will cause the linking parent object not to be written. This
-        // will leave the successfully transferred files as orphans though.
+        // If - and only if! - all transfers of linked objects and (CLOB, BLOB) items succeeded,
+        // then return the lists of their respective hashes. A single failure will result in a
+        // rejected promise, which will cause the parent object that links to them not to be
+        // written.
+        // NOTE: This will leave the successfully transferred files as orphans (if another
+        // object linked to them we would already have them).
         const [refs, clobs, blobs] = await Promise.all(
             [transfers.refs, transfers.clobs, transfers.blobs]
         );

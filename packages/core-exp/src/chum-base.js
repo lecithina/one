@@ -22,6 +22,7 @@ import type {FileCreationResult} from './storage';
  * @typedef {Object} TypedWebSocketRequestFunctions
  * @property {function(SHA256Hash,string): Promise.<boolean>} sendAuthenticationRequest
  * @property {function(): Promise.<Array.<SHA256Hash>>} sendGetAccessibleObjectsListRequest
+ * @property {function(string): Promise.<string>} sendGetRecipeAsMicrodataRequest
  * @property {function(Array.<string>): Promise.<string>} sendGetObjectAsMicrodataRequest
  * @property {function(Array.<string>): Promise.<FileCreationResult>} sendGetBlobRequest
  * @property {function(Array.<LinkObj>): Promise.<undefined>} sendDoneRequest
@@ -29,6 +30,7 @@ import type {FileCreationResult} from './storage';
 export type TypedWebSocketRequestFunctions = {|
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: string) => Promise<boolean>,
     sendGetAccessibleObjectsListRequest: () => Promise<SHA256Hash[]>,
+    sendGetRecipeAsMicrodataRequest: (type: string) => Promise<string>,
     sendGetObjectAsMicrodataRequest: (path: Array<string>) => Promise<string>,
     sendGetBlobRequest: (path: Array<string>) => Promise<FileCreationResult>,
     sendDoneRequest: (transferList: Array<LinkObj>) => Promise<void>
@@ -41,26 +43,31 @@ const CRYPTO_HASH_RE = StorageBaseCommon.CRYPTO_HASH_RE;
 const FileCreationStatusValues = Object.values(StorageBaseCommon.CREATION_STATUS);
 
 /**
- * @type {{AUTHENTICATE: 1, LIST_ACCESSIBLE_OBJECTS: 2, GET_OBJECT: 3, DONE: 4}}
+ * @type {{AUTHENTICATE: 1, RECIPE: 2, LIST_ACCESSIBLE_OBJECTS: 3, GET_OBJECT: 4, GET_BLOB: 5,
+ *     DONE: 6}}
  */
 const MESSAGE_TYPES = {
     // Checks if the com. partner is known and if the passwords match. Returns true or error as
     // string. Error example: password doesn't match, person not found.
     AUTHENTICATE: 1,
 
+    // Allows the remote instance to request a Recipe object for a ONE object type it has
+    // received but for which it does not already have a recipe.
+    RECIPE: 2,
+
     // Returns the list of directly accessible objects
-    LIST_ACCESSIBLE_OBJECTS: 2,
+    LIST_ACCESSIBLE_OBJECTS: 3,
 
     // Get ONE microdata (UTF-8 string) object with hash, path (path needed for the server to check
     // if the access is legit)
-    GET_OBJECT: 3,
+    GET_OBJECT: 4,
 
     // Get BLOB with hash, path (path needed for the server to check if the access is legit)
-    GET_BLOB: 4,
+    GET_BLOB: 5,
 
     // Signal the partner that there won't be any more requests from this side, and send the
     // list of objects successfully transferred to us
-    DONE: 5
+    DONE: 6
 };
 
 module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
@@ -135,6 +142,34 @@ module.exports.createTypedWebsocketFunctions = function (
                 JSON.stringify(requestResult)
             );
         }
+    };
+
+    /**
+     * Get a ONE Recipe object for a ONE object type that this instance does not yet know
+     * @param {string} type Name of a ONE object type not yet known to this instance
+     * @returns {Promise.<string>}
+     */
+    const sendGetRecipeAsMicrodataRequest = async function (type: string): Promise<string> {
+        let microdata: mixed;
+
+        try {
+            microdata = await WebsocketApi.send(
+                MESSAGE_TYPES.RECIPE,
+                type
+            );
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        if (typeof microdata === 'string' && microdata.startsWith(MICRODATA_START + 'Recipe">')) {
+            return microdata;
+        } else {
+            throw new TypeError(
+                'Expected ONE Recipe object microdata string, got ' + String(microdata)
+            );
+        }
+
     };
 
     /**
@@ -213,6 +248,7 @@ module.exports.createTypedWebsocketFunctions = function (
     return {
         sendAuthenticationRequest,
         sendGetAccessibleObjectsListRequest,
+        sendGetRecipeAsMicrodataRequest,
         sendGetObjectAsMicrodataRequest,
         sendGetBlobRequest,
         sendDoneRequest

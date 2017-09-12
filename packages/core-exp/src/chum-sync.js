@@ -89,7 +89,7 @@ module.exports.createObjects = async function (
 
     // These are the services we make available to remote ONE instances. Initially only the
     // "authenticate" service is available!
-    const ChumServerServices = new Map([
+    const ChumServerServices: Map<number, Function> = new Map([
         [
             MESSAGE_TYPES.AUTHENTICATE,
             ChumServer.createAuthenticateFn(authenticatePromiseResolve, authenticatePromiseReject)
@@ -105,6 +105,10 @@ module.exports.createObjects = async function (
         ChumServerServices.delete(MESSAGE_TYPES.AUTHENTICATE);
 
         // ... instead, now provide the actual services.
+        ChumServerServices.set(
+            MESSAGE_TYPES.RECIPE,
+            ChumServer.getRecipe  // this one does not depend on personIdHash
+        );
         ChumServerServices.set(
             MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS,
             ChumServer.createListAccessibleObjectsFn(personIdHash)
