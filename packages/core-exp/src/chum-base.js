@@ -15,7 +15,10 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {FileCreationResult} from './storage';
 
 /**
- * @private
+ * Wrapper functions for {@link module:websocket-promisifier|websocket-promisifier} module's
+ * `send` function, which has a `mixed` return type (we don't know what data we get from a
+ * remote instance). These functions check the type of the data received from a remote instance
+ * in response to a request sent through a WebSocket connection.
  * @typedef {Object} TypedWebSocketRequestFunctions
  * @property {function(SHA256Hash,string): Promise.<boolean>} sendAuthenticationRequest
  * @property {function(): Promise.<Array.<SHA256Hash>>} sendGetAccessibleObjectsListRequest
