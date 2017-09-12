@@ -2193,6 +2193,60 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
 };
 
 /**
+ * Returns the {@link RecipeObj} object describing how a ONE object of the given type looks like.
+ *
+ * ### Example
+ *
+ * See {@link module:object-recipes.addRecipe|addRecipe} for an example of a definition of a
+ * versioned ONE object. Using that example of a `Mailbox` object the following code
+ * ```
+ * console.log(
+ *     ObjectRecipes.getRecipe('Mailbox')
+ * );
+ * ```
+ *
+ * might produce output that looks like this:
+ * ```
+ * {
+ *     type: 'Recipe',
+ *     name: 'Mailbox',
+ *     rule: [
+ *         {
+ *            type: 'RecipeRule',
+ *            itemprop: 'account',
+ *            isId: true
+ *         },
+ *         {
+ *             type: 'RecipeRule',
+ *             itemprop: 'name',
+ *             isId: true
+ *         },
+ *         {
+ *             type: 'RecipeRule',
+ *             itemprop: 'uidEmailBlobMap',
+ *             includedType: new Set(['Reference', 'KeyValueMap'])
+ *         }
+ *     ]
+ * }
+ * ```
+ * @param {OneObjectTypeNames|string} type The name of a ONE object type for which we have a recipe
+ * @returns {RecipeObj} returns a Recipe object describing the ONE object type
+ * @throws {TypeError} If the given type is unknown
+ */
+module.exports.getRecipe = function (type: string): RecipeObj {
+    const recipe: ?RecipeObj = RECIPES.get(type);
+
+    // If we have a recipe for such a type we accept it. We check the string against RECIPES as
+    // a more complete test: The type string can be anything at this point given how we still
+    // have to look for the two characters ">
+    if (recipe) {
+        return recipe;
+    } else {
+        throw new TypeError(`Type "${type}" not found in recipes`);
+    }
+};
+
+/**
  * Returns the array of {@link RecipeRuleObj} objects describing how a ONE object of the given
  * type looks like.
  *
@@ -2206,7 +2260,7 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
  * );
  * ```
  *
- * will produce this output:
+ * might produce output that looks like this:
  * ```
  * [
  *     { type: 'RecipeRule', itemprop: 'account', isId: true },
