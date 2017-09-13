@@ -168,24 +168,6 @@ module.exports.findReferenceObjects = function findRefObjs (
     // instanceof Set" which is for included sub-objects) and for included objects, which may be
     // "Reference" objects but also included objects.
 
-    // CODING STYLE
-    //
-    // About flattening of arrays of arrays, used twice in this function
-    //
-    // We deliberately use a `reduce` call instead of a much simpler call to
-    //
-    //     Array.prototype.concat(...arrayOfArrays)
-    //
-    // The reason is to not create a hard to find bug in the extreme but not completely improbable
-    // case somebody has a _huge_ object (in the real world, stranger things do occur regularly).
-    // Spreading an array has a cost too, and first of all there is a practical runtime engine
-    // dependent limit to the number of elements a Javascript function can take, which is as low
-    // as 32766, a number that does not seem completely out of reach.
-    //
-    // For reference:
-    // - https://stackoverflow.com/a/22747272/544779
-    // - https://bugs.webkit.org/show_bug.cgi?id=80797
-
     // Iterating over the rules is the safest way to iterate over the properties of a ONE
     // object because a) it ensures a consistent order, b) it ensures that we only look at
     // properties that are "legally" part of the respective ONE object type.
@@ -202,21 +184,25 @@ module.exports.findReferenceObjects = function findRefObjs (
         // recursion for each of its items.
         rule.includedType instanceof Set
     )
-    .map((rule: RecipeRuleObj): Array<ReferenceObjUnion> =>
-        // Deviation from using the rules for parsing, in the hope that Flow can get more
-        // from this: If we used the rules we would look at "rule.multiple" to see if this
-        // is an array but that would not show Flow that this is an array.
-        Array.isArray(obj[rule.itemprop]) ?
+    .reduce((prev: Array<*>, rule: RecipeRuleObj): Array<ReferenceObjUnion> =>
+            // Deviation from using the rules for parsing, in the hope that Flow can get more
+            // from this: If we used the rules we would look at "rule.multiple" to see if this
+            // is an array but that would not show Flow that this is an array.
+            prev.concat(
+                Array.isArray(obj[rule.itemprop]) ?
 
-            // Note: Flow considers this object property access as type "any" and does not do
-            // type checks (status as of Flow 0.48)
-            obj[rule.itemprop]
-            .map((subObj: OneObjectTypes): Array<ReferenceObjUnion> => findRefObjs(subObj))
-            .reduce((prev, curr): Array<ReferenceObjUnion> => prev.concat(curr))
+                    // Note: Flow considers this object property access as type "any" and does not
+                    // do type checks (status as of Flow 0.48)
+                    obj[rule.itemprop]
+                    .reduce((prev: Array<*>, currObj: OneObjectTypes): Array<ReferenceObjUnion> =>
+                            prev.concat(findRefObjs(currObj)),
+                        []
+                    )
 
-            :
+                    :
 
-            findRefObjs(obj[rule.itemprop])
-    )
-    .reduce((prev, curr): Array<ReferenceObjUnion> => prev.concat(curr));
+                    findRefObjs(obj[rule.itemprop])
+            ),
+        []
+    );
 };
