@@ -424,22 +424,23 @@ module.exports.hasPathAccess = async function (
         pathElementExistence = await Promise.all(
             path.map(
                 (hash: SHA256Hash, index: number): Promise<boolean> | boolean => {
-                    if (index < path.length - 1) {
-                        // n-1 checks: Does the object identified by the current hash contain a
-                        // link to the next hash in the list? Note: The asynchronous step is
-                        // deliberately not in the hashes-checking function so that it can be both
-                        // recursive and synchronous without having to deal with the I/O step at
-                        // the beginning.
-                        return StorageUnversionedObjects
-                        .getObject(hash)
-                        .then((obj: OneObjectTypes): boolean =>
-                            isHashLinkedByObject(obj, path[index + 1])
-                        );
-                    } else {
-                        // We only have n-1 checks. By making the n-th item "true" it does not
-                        // influence the final result which sums up all results with logical AND.
+                    if (index === path.length - 1) {
+                        // We only have n-1 checks. By making the last (n-th) item "true" it
+                        // does not influence the final result which sums up all results with
+                        // logical AND.
                         return true;
                     }
+
+                    // n-1 checks: Does the object identified by the current hash contain a
+                    // link to the next hash in the list? Note: The asynchronous step is
+                    // deliberately not in the hashes-checking function so that it can be both
+                    // recursive and synchronous without having to deal with the I/O step at
+                    // the beginning.
+                    return StorageUnversionedObjects
+                    .getObject(hash)
+                    .then((obj: OneObjectTypes): boolean =>
+                        isHashLinkedByObject(obj, path[index + 1])
+                    );
                 }
             )
         );
