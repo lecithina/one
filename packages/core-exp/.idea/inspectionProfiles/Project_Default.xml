@@ -304,6 +304,7 @@
       <option name="queries" value="trace,write,forEach" />
       <option name="updates" value="pop,push,shift,splice,unshift" />
     </inspection_tool>
+    <inspection_tool class="JSNonStrictModeUsed" enabled="true" level="WARNING" enabled_by_default="true" />
     <inspection_tool class="JSPotentiallyInvalidConstructorUsage" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="One Source and Tests" level="WARNING" enabled="true">
         <option name="myConsiderUppercaseFunctionsToBeConstructors" value="true" />

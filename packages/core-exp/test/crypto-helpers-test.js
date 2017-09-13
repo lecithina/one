@@ -4,6 +4,7 @@
 const expect = require('chai').expect;
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
+const ObjectHelpers = require('../lib/object-helpers.js');
 
 const CRYPTO_HASH_RE = require('../lib/storage-base-common.js').CRYPTO_HASH_RE;
 
@@ -42,19 +43,19 @@ describe('Crypto-helpers tests', () => {
     const testHash = CryptoHelpers.createCryptoHash('foobar');
 
     it('should regex-check that string is a valid hash', () => {
-        expect(CRYPTO_HASH_RE.test(testHash)).to.equal(true);
+        expect(ObjectHelpers.isHash(testHash)).to.equal(true);
     });
 
     it('should regex-check that these strings are NOT valid hashes', () => {
         // too short
-        expect(CRYPTO_HASH_RE.test(testHash.substr(1))).to.equal(false);
+        expect(ObjectHelpers.isHash(testHash.substr(1))).to.equal(false);
         // only lowercase
-        expect(CRYPTO_HASH_RE.test('testHash'.toUpperCase())).to.equal(false);
+        expect(ObjectHelpers.isHash('testHash'.toUpperCase())).to.equal(false);
     });
 
     it('should create random hexaddecimal strings of the desired length', () => {
         expect(
-            CRYPTO_HASH_RE.test(
+            ObjectHelpers.isHash(
                 CryptoHelpers.createRandomHexString(64)
             )
         ).to.equal(true);

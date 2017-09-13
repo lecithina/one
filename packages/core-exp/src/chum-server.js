@@ -12,7 +12,7 @@
  * @version 0.0.1
  */
 
-import type {LinkObj, OneObjectTypeNames, PersonObj, SHA256Hash} from './object-recipes';
+import type {OneObjectTypeNames, PersonObj, ReferenceObjUnion, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 
 // const MessageBus = require('./message-bus.js').create('chum-server');
@@ -22,7 +22,9 @@ const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageAccess = require('./storage-access.js');
 const StorageStreams = require('./system/storage-streams.js');
 const ObjectRecipes = require('./object-recipes.js');
+const ObjectHelpers = require('./object-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
+const VersionMapQuery = require('./version-map-query.js');
 
 /**
  * This function returns a Recipe for objects transferred to another ONE instance via Chum-sync
@@ -53,7 +55,7 @@ module.exports.createAuthenticateFn = (
 ): Promise<boolean> => {
     let storedPerson: PersonObj;
 
-    if (!StorageBaseCommon.CRYPTO_HASH_RE.test(personIdHash)) {
+    if (!ObjectHelpers.isHash(personIdHash)) {
         authenticatePromiseReject(new Error('Unauthorized'));
         return false;
     }
@@ -113,7 +115,7 @@ module.exports.createGetBLOBFn = (personIdHash: SHA256Hash) => async function (
     path: Array<string>,
     encoding?: 'base64'
 ): Promise<SimpleReadStream> {
-    if (!path.every((part: string) => StorageBaseCommon.CRYPTO_HASH_RE.test(part))) {
+    if (!path.every((part: string) => ObjectHelpers.isHash(part))) {
         throw new Error('Bad request: Invalid hash(es)');
     }
 
@@ -154,10 +156,9 @@ module.exports.createGetBLOBFn = (personIdHash: SHA256Hash) => async function (
  * function
  */
 module.exports.createGetObjectAsStringFn = (personIdHash: SHA256Hash) => async function (
-    path: Array<string>,
-    encoding?: 'base64'
+    path: Array<string>
 ): Promise<string> {
-    if (!path.every((part: string) => StorageBaseCommon.CRYPTO_HASH_RE.test(part))) {
+    if (!path.every((part: string) => ObjectHelpers.isHash(part))) {
         throw new Error('Bad request: Invalid hash(es)');
     }
 
@@ -199,6 +200,66 @@ module.exports.createGetObjectAsStringFn = (personIdHash: SHA256Hash) => async f
 };
 
 /**
+ * ONE microdata objects could be returned through a read stream using the getBLOB method, or
+ * they can be returned as UTF-8 string all at once with this method.
+ * The point of sending ONE objects as strings is that before they are saved their
+ * dependencies or possibly their type definition can be obtained and saved first and checks can be
+ * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
+ * in the BLOB object having been created right away on the receiving side.
+ * @returns {function(string,?string): Promise.<string>} Returns "getObjectAsString" handler
+ * function
+ */
+module.exports.createGetIdObjectAsStringsFn = (personIdHash: SHA256Hash) => async function (
+    path: Array<string>,
+    policy?: 'all' | 'latest' = 'all',
+    except?: Array<SHA256Hash> = []
+): Promise<Array<string>> {
+    if (!path.every((part: string) => ObjectHelpers.isHash(part))) {
+        throw new Error('Bad request: Invalid hash(es)');
+    }
+
+    // The actual ID object the client wants
+    const idHash: SHA256Hash = path[path.length - 1];
+
+    let hasAccess: boolean;
+
+    try {
+        hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    if (!hasAccess) {
+        // NOTE: The remote instance will not receive the concrete error message
+        throw new Error('Unauthorized');
+    }
+
+    // All versions for the given ID hash, or only the latest version
+    const versionMapEntries: Array<SHA256Hash> =
+        policy === 'all' ?
+            await VersionMapQuery.allObjHashes(idHash) :
+            [await VersionMapQuery.getNthObjHash(idHash, -1)];
+
+    // Don't send the versions listed in "except" - the other ONE instance already has those
+    const objHashes: SHA256Hash[] = versionMapEntries.filter(
+        (objHash: SHA256Hash) => except.includes(objHash)
+    );
+
+    try {
+        // The silly-looking "await" enables the try/catch for the promise
+        return await Promise.all(
+            objHashes.map((objHash: SHA256Hash): string =>
+                StorageBase.readUTF8TextFile(objHash)
+            )
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
+
+/**
  * Creates a function that handles the final "done" post of the remote site, in which it sends
  * the transfer list it created of all the objects it successfully received and saved from us
  * @param {Function} serverPromiseResolve
@@ -208,10 +269,18 @@ module.exports.createGetObjectAsStringFn = (personIdHash: SHA256Hash) => async f
 module.exports.createDoneFn = (
     serverPromiseResolve: Function,
     serverPromiseReject: Function
-) => (clientTransferList: Array<LinkObj>): void => {
-    if (Array.isArray(clientTransferList)) {
+) => (clientTransferList: {|
+    refs: Array<ReferenceObjUnion>,
+    hashes: Array<SHA256Hash>
+|}): void => {
+    if (
+        typeof clientTransferList === 'object' &&
+        clientTransferList !== null &&
+        Array.isArray(clientTransferList.refs) &&
+        Array.isArray(clientTransferList.hashes)
+    ) {
         serverPromiseResolve(clientTransferList);
     } else {
-        serverPromiseReject(new Error('No transfer-list or not an array'));
+        serverPromiseReject(new Error('No or wrong type transfer-list'));
     }
 };

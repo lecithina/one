@@ -10,7 +10,7 @@
  * @version 0.0.1
  */
 
-import type {LinkObj, SHA256Hash} from './object-recipes';
+import type {ReferenceObjUnion, SHA256Hash} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {FileCreationResult} from './storage';
 
@@ -23,28 +23,49 @@ import type {FileCreationResult} from './storage';
  * @property {function(SHA256Hash,string): Promise.<boolean>} sendAuthenticationRequest
  * @property {function(): Promise.<Array.<SHA256Hash>>} sendGetAccessibleObjectsListRequest
  * @property {function(string): Promise.<string>} sendGetRecipeAsMicrodataRequest
- * @property {function(Array.<string>): Promise.<string>} sendGetObjectAsMicrodataRequest
- * @property {function(Array.<string>): Promise.<FileCreationResult>} sendGetBlobRequest
- * @property {function(Array.<LinkObj>): Promise.<undefined>} sendDoneRequest
+ * @property {function(Array.<SHA256Hash[]>): Promise.<string>} sendGetObjectAsMicrodataRequest
+ * @property {function(Array.<SHA256Hash[]>): Promise.<Array.<string>>}
+ *     sendGetIdObjectAsMicrodataRequest
+ * @property {function(Array.<SHA256Hash[]>,?'base64'): Promise.<FileCreationResult>}
+ *     sendGetBlobRequest
+ * @property {function(Array.<{refs:ReferenceObjUnion[],hashes:SHA256Hash[]}>):
+ *     Promise.<undefined>} sendDoneRequest
  */
 export type TypedWebSocketRequestFunctions = {|
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: string) => Promise<boolean>,
     sendGetAccessibleObjectsListRequest: () => Promise<SHA256Hash[]>,
     sendGetRecipeAsMicrodataRequest: (type: string) => Promise<string>,
-    sendGetObjectAsMicrodataRequest: (path: Array<string>) => Promise<string>,
-    sendGetBlobRequest: (path: Array<string>) => Promise<FileCreationResult>,
-    sendDoneRequest: (transferList: Array<LinkObj>) => Promise<void>
+    sendGetObjectAsMicrodataRequest: (path: Array<SHA256Hash>) => Promise<string>,
+    sendGetIdObjectAsMicrodataRequest: (path: Array<SHA256Hash>) => Promise<Array<string>>,
+    sendGetBlobRequest: (
+        path: Array<SHA256Hash>,
+        encoding?: 'base64'
+    ) => Promise<FileCreationResult>,
+    sendDoneRequest: (
+        transferList: {|
+            refs: Array<ReferenceObjUnion>,
+            hashes: Array<SHA256Hash>
+        |}
+    ) => Promise<void>
 |};
 
 const StorageBaseCommon = require('./storage-base-common.js');
+const ObjectHelpers = require('./object-helpers.js');
 
 const MICRODATA_START = StorageBaseCommon.MICRODATA_START;
-const CRYPTO_HASH_RE = StorageBaseCommon.CRYPTO_HASH_RE;
 const FileCreationStatusValues = Object.values(StorageBaseCommon.CREATION_STATUS);
 
 /**
- * @type {{AUTHENTICATE: 1, RECIPE: 2, LIST_ACCESSIBLE_OBJECTS: 3, GET_OBJECT: 4, GET_BLOB: 5,
- *     DONE: 6}}
+ *
+ * @type {{
+ *   AUTHENTICATE: number,
+ *   RECIPE: number,
+ *   LIST_ACCESSIBLE_OBJECTS: number,
+ *   GET_OBJECT: number,
+ *   GET_ID_OBJECT: number,
+ *   GET_BLOB: number,
+ *   DONE: number
+ * }}
  */
 const MESSAGE_TYPES = {
     // Checks if the com. partner is known and if the passwords match. Returns true or error as
@@ -62,12 +83,16 @@ const MESSAGE_TYPES = {
     // if the access is legit)
     GET_OBJECT: 4,
 
+    // Get one or more ONE microdata (UTF-8 string) objects with an ID hash, path (path needed
+    // for the server to check if the access is legit)
+    GET_ID_OBJECT: 5,
+
     // Get BLOB with hash, path (path needed for the server to check if the access is legit)
-    GET_BLOB: 5,
+    GET_BLOB: 6,
 
     // Signal the partner that there won't be any more requests from this side, and send the
     // list of objects successfully transferred to us
-    DONE: 6
+    DONE: 7
 };
 
 module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
@@ -77,10 +102,14 @@ module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
  * return value since the type checker cannot be sure what we get from a remote instance. For
  * better type checks we extract the send() calls and create individual typed functions.
  * @param {WebsocketPromisifierAPI} WebsocketApi API object created by websocket-promisifier
+ * @param {'base64'} [encoding] This impacts non string (UTf-8) transfers. Leave undefined for
+ * normal binary transfers (using ArrayBuffer), set to "base64" for base64 encoded binary
+ * transfers. This is for React Native clients.
  * @returns {TypedWebSocketRequestFunctions} Returns object with Flow-typed request functions
  */
 module.exports.createTypedWebsocketFunctions = function (
-    WebsocketApi: WebsocketPromisifierAPI
+    WebsocketApi: WebsocketPromisifierAPI,
+    encoding?: 'base64'
 ): TypedWebSocketRequestFunctions {
     /**
      * @param {SHA256Hash} personIdHash
@@ -134,12 +163,14 @@ module.exports.createTypedWebsocketFunctions = function (
             throw err;
         }
 
-        if (Array.isArray(requestResult)) {
+        if (
+            Array.isArray(requestResult) &&
+            requestResult.every((result: mixed) => ObjectHelpers.isHash(result))
+        ) {
             return requestResult;
         } else {
             throw new Error(
-                'Error getting list of accessible objects from sync partner: ' +
-                JSON.stringify(requestResult)
+                'Expected array of SHA-256 hashes but got: ' + JSON.stringify(requestResult)
             );
         }
     };
@@ -200,16 +231,58 @@ module.exports.createTypedWebsocketFunctions = function (
 
     /**
      * @param {Array.<string>} path
+     * @param {('all'|'latest')} [policy='all']
+     * @param {Array.<SHA256Hash>} [except]
+     * @returns {Promise.<Array.<string>>}
+     */
+    const sendGetIdObjectAsMicrodataRequest = async function (
+        path: Array<string>,
+        policy?: 'all' | 'latest' = 'all',
+        except?: Array<SHA256Hash>
+    ): Promise<Array<string>> {
+        let requestResult: mixed;
+
+        try {
+            requestResult = await WebsocketApi.send(
+                MESSAGE_TYPES.GET_ID_OBJECT,
+                path,
+                policy,
+                except
+            );
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        if (
+            Array.isArray(requestResult) &&
+            requestResult.every((result: mixed) => typeof result === 'string')
+        ) {
+            return requestResult;
+        } else {
+            throw new TypeError(
+                'Expected array of ONE object microdata strings, got ' + String(requestResult)
+            );
+        }
+    };
+
+    /**
+     * @param {Array.<string>} path
+     * @param {'base64'} [encoding]
      * @returns {Promise.<FileCreationResult>}
      */
-    const sendGetBlobRequest = async function (path: Array<string>): Promise<FileCreationResult> {
+    const sendGetBlobRequest = async function (
+        path: Array<string>,
+        encoding?: 'base64'
+    ): Promise<FileCreationResult> {
         let blobResult: mixed;
 
         try {
             // $FlowIssue - Flow does not understand the thorough type check below
             blobResult = await WebsocketApi.send(
                 MESSAGE_TYPES.GET_BLOB,
-                path
+                path,
+                encoding
             );
         } catch (err) {
             err.stack += (new Error()).stack;
@@ -218,7 +291,7 @@ module.exports.createTypedWebsocketFunctions = function (
 
         if (
             typeof blobResult === 'object' && blobResult !== null &&
-            CRYPTO_HASH_RE.test(blobResult.objHash) &&
+            ObjectHelpers.isHash(blobResult.objHash) &&
             FileCreationStatusValues.includes(blobResult.status)
         ) {
             return blobResult;
@@ -230,10 +303,15 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
-     * @param {Array.<LinkObj>} transferList
+     * @param {{refs: ReferenceObjUnion, hashes: SHA256Hash[]}} transferList
      * @returns {Promise.<void>}
      */
-    const sendDoneRequest = async function (transferList: Array<LinkObj>): Promise<void> {
+    const sendDoneRequest = async function (
+        transferList: {|
+            refs: Array<ReferenceObjUnion>,
+            hashes: Array<SHA256Hash>
+        |}
+    ): Promise<void> {
         try {
             await WebsocketApi.send(
                 MESSAGE_TYPES.DONE,
@@ -250,6 +328,7 @@ module.exports.createTypedWebsocketFunctions = function (
         sendGetAccessibleObjectsListRequest,
         sendGetRecipeAsMicrodataRequest,
         sendGetObjectAsMicrodataRequest,
+        sendGetIdObjectAsMicrodataRequest,
         sendGetBlobRequest,
         sendDoneRequest
     };

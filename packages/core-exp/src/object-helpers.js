@@ -21,26 +21,57 @@ import type {
 /**
  * @private
  * @typedef {Object} LinkedObjectsTreeObj
- * @property {Array.<LinkObj>} refs
+ * @property {Array.<LinkObj>} objs
+ * @property {Array.<SHA256Hash>} ids
  * @property {Array.<SHA256Hash>} clobs
  * @property {Array.<SHA256Hash>} blobs
  */
 export type LinkedObjectsTreeObj = {|
-    refs: Array<LinkObj>,
+    objs: Array<LinkObj>,
+    ids: Array<SHA256Hash>,
     clobs: Array<SHA256Hash>,
     blobs: Array<SHA256Hash>
 |};
 
 /**
- * The strings 'refs'|'clobs'|'blobs'
+ * The strings 'objs'|'ids'|'clobs'|'blobs'
  * @private
- * @typedef {('refs'|'clobs'|'blobs')} LinkedObjectsTypes
+ * @typedef {('objs'|'ids'|'clobs'|'blobs')} LinkedObjectsTypes
  */
 export type LinkedObjectsTypes = $Keys<LinkedObjectsTreeObj>;
 
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
+
+const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
+
+/**
+ * ONE uses SHA-256 hashes in hexadecimal lowercase format to represent the contents of files.
+ * This functions tests a given "thing" of any type if it is such a string.
+ *
+ * For the curious: Why a function?
+ *
+ * While one might simply test against a regular expression using myRegEx.test(thing) this
+ * method has one more or less theoretical problem: If the thing is an object with a toString()
+ * method that returns a matching string the test will return "true" even though the thing is an
+ * object and not a string. For example,
+ * ```js
+ * const CRYPTO_HASH_RE = new RegExp(`^[0-9a-f]{${64}}$`);
+ * CRYPTO_HASH_RE.test( {toString: () => '0f'.repeat(32)} );
+ * ```
+ * will return true.
+ *
+ * Since for our purposes we want "thing" to be an actual string we first make a "typeof" check
+ * to establish that "thing" indeed is a string. This also makes Flow happy, which otherwise
+ * complains.
+ *
+ * @param {*} thing An argument that can be of any type
+ * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
+ */
+module.exports.isHash = function (thing: mixed): boolean {
+    return typeof thing === 'string' && CRYPTO_HASH_RE.test(thing);
+};
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
@@ -86,13 +117,14 @@ module.exports.calculateIdHashOfObj = function (obj: OneVersionedObjectTypes): S
  * <b>Note:</b> This function only parses one single object (and its <i>included</i>
  * sub-objects. The whole tree of objects referencing one another is constructed elsewhere.
  * @param {OneObjectTypes} obj
- * @returns {{refs:SHA256Hash[],clobs:SHA256Hash[],blobs:SHA256Hash[]}}
+ * @returns {{objs:SHA256Hash[],ids:SHA256Hash[],clobs:SHA256Hash[],blobs:SHA256Hash[]}}
  */
 module.exports.findLinks = function findLinks (
     obj: OneObjectTypes
 ): {[LinkedObjectsTypes]: SHA256Hash[]} {
     const linkLists: {[LinkedObjectsTypes]: SHA256Hash[]} = {
-        refs: [],
+        objs: [],
+        ids: [],
         clobs: [],
         blobs: []
     };
@@ -106,18 +138,16 @@ module.exports.findLinks = function findLinks (
             // A ONE object, either directly included or a Reference object pointing to it.
             if (rule.includedType instanceof Set) {
                 const searchSubObj = (subObj: OneObjectTypes): void => {
-                    // TODO Rewrite to use rule.hashLink, rule.idLink
                     if (subObj.type === 'Reference') {
                         if (subObj.hash !== undefined) {
                             // A Reference object pointing to a concrete versioned or unversioned
                             // object (the former also has an "id" property).
-                            linkLists.refs.push(subObj.hash);
+                            linkLists.objs.push(subObj.hash);
                         } else if (subObj.id !== undefined) {
                             // A Reference object pointing to an ID object - i.e. to all versions
                             // of a versioned object. IT does not point to a concrete "hash", so
                             // there only is the the "id" property.
-                            throw new Error('Support for ID-linked objects not implemented');
-                            // linkLists.refs.push(subObj.id);
+                            linkLists.ids.push(subObj.id);
                         }
                     } else {
                         // An included object that may contain its own links: Recursion.
@@ -140,10 +170,18 @@ module.exports.findLinks = function findLinks (
                 }
             } else if (rule.clobLink === true) {
                 // A hash pointing to a CLOB
-                linkLists.clobs.push(obj[rule.itemprop]);
+                if (rule.multiple === true) {
+                    linkLists.clobs.push(...obj[rule.itemprop]);
+                } else {
+                    linkLists.clobs.push(obj[rule.itemprop]);
+                }
             } else if (rule.blobLink === true) {
                 // A hash pointing to a BLOB
-                linkLists.blobs.push(obj[rule.itemprop]);
+                if (rule.multiple === true) {
+                    linkLists.blobs.push(...obj[rule.itemprop]);
+                } else {
+                    linkLists.blobs.push(obj[rule.itemprop]);
+                }
             }
         }
     }

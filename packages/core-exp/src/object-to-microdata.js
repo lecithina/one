@@ -64,6 +64,7 @@ import type {OneObjectTypes, RecipeRuleObj} from './object-recipes';
  */
 
 const ObjectRecipes = require('./object-recipes.js');
+const ObjectHelpers = require('./object-helpers.js');
 
 const sortedStringify = require('./sorted-stringify.js').stringify;
 const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
@@ -200,7 +201,7 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
                     rule.clobLink === true ||
                     rule.blobLink === true
                 ) &&
-                !CRYPTO_HASH_RE.test(v)
+                !ObjectHelpers.isHash(v)
             ) {
                 throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${v}"`);
             } else {

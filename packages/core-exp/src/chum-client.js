@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {LinkObj, OneObjectTypes, RecipeObj, SHA256Hash} from './object-recipes';
+import type {OneObjectTypes, RecipeObj, SHA256Hash} from './object-recipes';
 import type {
     FileCreationResult,
     UnversionedObjectCreationResult,
@@ -139,20 +139,31 @@ module.exports.runChumClient = async function (
             ObjectRecipes.addRecipe(recipe);
         }
 
-        const linkLists: {[LinkedObjectsTypes]: SHA256Hash[]} = ObjectHelpers.findLinks(obj);
+        const linkLists: {[LinkedObjectsTypes | 'ids']: SHA256Hash[]} = ObjectHelpers.findLinks(obj);
 
         // NOTE: We deliberately don't "await" any promises for I/O parallelism
         const transfers: {[LinkedObjectsTypes]: Promise<any>} = Object.keys(linkLists).reduce(
             (obj, prop: LinkedObjectsTypes) => {
-                // THE CORE PART, called once for each component (refs, clobs, blobs)
+                // THE CORE PART, called once for each component (objs, ids, clobs, blobs)
                 obj[prop] = Promise.all(
                     linkLists[prop]
                     .filter((hash: SHA256Hash) => !StorageBase.exists(hash))
-                    .map((hash: SHA256Hash) =>
-                        prop === 'refs' ?
-                            getObject(path.concat(hash)) :
-                            getBLOB(path.concat(hash))
-                    )
+                    .map((hash: SHA256Hash) => {
+                        switch (prop) {
+                            case 'objs':
+                                return getObject(path.concat(hash));
+
+                            case 'ids':
+                                return getIdObject(path.concat(hash));
+
+                            case 'clobs':
+                            case 'blobs':
+                                return getBLOB(path.concat(hash));
+
+                            default:
+                                throw new Error('Unreachable code');
+                        }
+                    })
                 );
                 // END OF THE CORE PART
                 return obj;
@@ -166,12 +177,13 @@ module.exports.runChumClient = async function (
         // written.
         // NOTE: This will leave the successfully transferred files as orphans (if another
         // object linked to them we would already have them).
-        const [refs, clobs, blobs] = await Promise.all(
-            [transfers.refs, transfers.clobs, transfers.blobs]
+        const [objs, clobs, blobs] = await Promise.all(
+            [transfers.objs, transfers.clobs, transfers.blobs]
         );
 
         return {
-            refs: refs,
+            objs: objs,
+            ids: ids,
             clobs: clobs,
             blobs: blobs
         };
@@ -282,7 +294,8 @@ module.exports.runChumClient = async function (
                 // $FlowExpectedError - May be undefined for unversioned objects
                 id: objResult.id
             },
-            referenceLink: links.refs,
+            referenceLink: links.objs,
+            idLink: links.ids,
             clobLink: links.clobs,
             blobLink: links.blobs
         }));
@@ -311,7 +324,8 @@ module.exports.runChumClient = async function (
             return cached;
         }
 
-        const getBlob: Promise<FileCreationResult> = TypedWsApi.sendGetBlobRequest(path);
+        // TODO: negotiate some logic for base64 - for now the default for React Native
+        const getBlob: Promise<FileCreationResult> = TypedWsApi.sendGetBlobRequest(path, 'base64');
 
         const resultPromise = getBlob.then((blobResult: FileCreationResult) => {
             if (blobResult.objHash === blobHash) {
@@ -385,8 +399,11 @@ module.exports.runChumClient = async function (
         }
     });
 
-    // ...
-    await TypedWsApi.sendDoneRequest(goodResults);
+    // TODO
+    await TypedWsApi.sendDoneRequest({
+        refs: [],
+        hashes: []
+    });
 
     return goodResults;
 };

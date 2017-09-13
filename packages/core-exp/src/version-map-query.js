@@ -36,7 +36,7 @@ const StorageBase = require('./system/storage-base.js');
  * object hash should be returned. If the index is <i>negative</i> the count starts at the end
  * of the list of versions. For example, to get the latest entry you can use an index of -1, -2
  * for the last but one, etc.
- * @returns {Promise.<SHA256Hash >} Returns the SHA-256 object hash stored for the given index
+ * @returns {Promise.<SHA256Hash>} Returns the SHA-256 object hash stored for the given index
  */
 module.exports.getNthObjHash = async function (
     idHash: SHA256Hash,
@@ -100,4 +100,22 @@ module.exports.allEntries = async function (
     // The "any" type is used because we don't want to have to add code to check that the line
     // splits into two items exactly
     .map((line: string): [SHA256Hash, SHA256Hash] => (line.split(','): any));
+};
+
+const allEntries = module.exports.allEntries;
+
+/**
+ * Reads the version map with the given ID-hash
+ * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID-hash of a
+ * versioned object
+ * @returns {Promise.<Array.<SHA256Hash>>} Returns an array of object hashes
+ */
+module.exports.allObjHashes = async function (
+    idHash: SHA256Hash
+): Promise<Array<SHA256Hash>> {
+    const entries: Array<[SHA256Hash, SHA256Hash]> = await allEntries(idHash);
+
+    return entries.map(
+        ([planHash, objHash]: [SHA256Hash, SHA256Hash]) => objHash
+    );
 };

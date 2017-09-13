@@ -162,6 +162,7 @@ export type ValueAndPosition = {|
 const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
 
 const ObjectRecipes = require('./object-recipes.js');
+const ObjectHelpers = require('./object-helpers.js');
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see
@@ -310,7 +311,7 @@ module.exports.parseValue = function (
         // Example: <span itemprop="name">My Name</span> => returns "My Name"
         const valueStr: string = html.slice(valueStart, valueEnd);
 
-        if (isHash && !CRYPTO_HASH_RE.test(valueStr)) {
+        if (isHash && !ObjectHelpers.isHash(valueStr)) {
             throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
         }
 

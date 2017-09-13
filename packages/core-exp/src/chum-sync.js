@@ -118,6 +118,10 @@ module.exports.createObjects = async function (
             ChumServer.createGetObjectAsStringFn(personIdHash)
         );
         ChumServerServices.set(
+            MESSAGE_TYPES.GET_ID_OBJECT,
+            ChumServer.createGetIdObjectAsStringsFn(personIdHash)
+        );
+        ChumServerServices.set(
             MESSAGE_TYPES.GET_BLOB,
             ChumServer.createGetBLOBFn(personIdHash)
         );

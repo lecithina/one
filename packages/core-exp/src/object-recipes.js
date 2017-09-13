@@ -49,13 +49,13 @@ export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreation
  * Applications add their own additional types.
  * @global
  * @typedef {BlobCreationResultObj | ClobCreationResultObj | GrantObj | KeyValueMapObj |
- *   KeyValueMapItemObj | LinkObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj |
+ *   KeyValueMapItemObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj |
  *   UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj |
  *   UnversionedCreationResultObj | VersionedCreationResultObj | VersionMapObj
  * } OneUnversionedObjectTypes
  */
 export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResultObj
-    | GrantObj | KeyValueMapObj<*, *> | KeyValueMapItemObj<*, *> | LinkObj | PlanObj
+    | GrantObj | KeyValueMapObj<*, *> | KeyValueMapItemObj<*, *> | PlanObj
     | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj | RecipeObj
     | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
     | AppUnversionedObjectTypes | AppVersionedObjectTypes;
@@ -282,8 +282,10 @@ export type BlobCreationResultObj = {|
  * @property {string[]} instance A pair of instance names
  * @property {SHA256Hash[]} person A pair of Person ID hashes
  * @property {string[]} password A pair of passwords
- * @property {(null|LinkObj[])} [AtoB] Record of all transfers from A to B
- * @property {(null|LinkObj[])} [BtoA] Record of all transfers from B to A
+ * @property {(null|ReferenceObjUnion[])} AtoBObjects Record of all transfers from A to B
+ * @property {(null|SHA256Hash[])} AtoBOther Record of all transfers from A to B
+ * @property {(null|ReferenceObjUnion[])} BtoAObjects Record of all transfers from B to A
+ * @property {(null|SHA256Hash[])} BtoAOther Record of all transfers from B to A
  */
 export type ChumObj = {|
     type: 'Chum',
@@ -291,8 +293,10 @@ export type ChumObj = {|
     instance: [string, string],
     person: [SHA256Hash, SHA256Hash],
     password: [string, string],
-    AtoB?: null | Array<LinkObj>,
-    BtoA?: null | Array<LinkObj>
+    AtoBObjects: null | Array<ReferenceObjUnion>,
+    AtoBOther: null | Array<SHA256Hash>,
+    BtoAObjects: null | Array<ReferenceObjUnion>,
+    BtoAOther: null | Array<SHA256Hash>
 |};
 
 /**
@@ -598,88 +602,6 @@ export type KeyValueMapItemObj<K, V> = {|
     type: 'KeyValueMapItem',
     key: K,  // string, boolean, number, object
     value: V  // string, boolean, number, object - or an array of those
-|};
-
-/**
- * Object included in Chum objects to record which versioned objects and their dependencies where
- * exchanged.
- *
- * The object is recursive to be able to represent the link-structure between ONE objects. Links
- * to CLOB and BLOB files are included too, but there is no recursion. Link objects are used to
- * log which files where exchanged by a Chum sync between ONE instances.
- *
- * At first only directly accessible objects are exchanged, but they point to other objects and
- * to CLOB and BLOB files which are accessible (by ONE definition) when a person (hash) has
- * access to the object pointing to it.
- *
- * This is why we don't just create a flat list of hashes that are exchanged but a tree
- * structure that shows how access rights where derived from top-level objects. There is a tree
- * starting with a "Link" root object for each directly accessible (versioned) object downloaded
- * in the initial exchange.
- *
- * <b>"Link" objects only list actually exchanged files</b>, files that we already have are not
- * included.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'Link',
- *     object: {
- *         type: 'Reference',
- *         hash: hash,
- *         id: idHash
- *     },
- *     referenceLink: {
- *         type: 'Link',
- *         object: {
- *             type: 'Reference',
- *             hash: hash,
- *             id: idHash
- *         }
- *     },
- *     clobLink: [CLOB1-hash, CLOB2-hash],
- *     blobLink: [BLOB1-hash]
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * <span itemscope itemtype="http://gecko.io/Link">
- *   <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *     <a itemprop="hash" href="${hash}">${hash}</a>
- *     <span itemprop="id">${idHash}</span>
- *   </span>
- *   <span itemprop="referenceLink" itemscope itemtype="http://gecko.io/Link">
- *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *       <a itemprop="hash" href="${hash}">${hash}</a>
- *       <span itemprop="id">${idHash}</span>
- *     </span>
- *   </span>
- *   <span itemprop="clobLink">${CLOB1-hash}</span>
- *   <span itemprop="clobLink">${CLOB2-hash}</span>
- *   <span itemprop="blobLink">${BLOB1-hash}</span>
- * </span>
- * ```
- * @global
- * @typedef {Object} LinkObj
- * @property {'Link'} type
- * @property {ReferenceObjUnion} object Reference to the object whose "links" (Reference objects
- * as well as hashes pointing to CLOB and BLOB files) have been collected
- * @property {LinkObj[]} [referenceLink] All {@link ReferenceObj|"`Reference`"} objects found in
- * the object
- * @property {SHA256Hash[]} [blobLink] All hashes pointing to BLOB files found in the object
- * @property {SHA256Hash[]} [clobLink] All hashes pointing to CLOB files found in the object
- */
-export type LinkObj = {|
-    type: 'Link',
-    object: ReferenceObjUnion,  // A ONE object (versioned or unversioned or ID-link)
-    referenceLink?: LinkObj[],
-    blobLink?: SHA256Hash[],    // BLOB files
-    clobLink?: SHA256Hash[]     // CLOB files (UTF-8)
 |};
 
 /**
@@ -1536,22 +1458,42 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // references a ONE Object
-                // <span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
+                // References a ONE Object (versioned, unversioned or by ID)
+                // <span itemprop="AtoBObjects" itemscope itemtype="http://gecko.io/Reference">
                 //     ....
                 // </span>
-                itemprop: 'AtoB',
-                includedType: new Set(['Link']),
+                itemprop: 'AtoBObjects',
+                includedType: new Set(['Reference', '*']),
                 multiple: true
             },
             {
                 type: 'RecipeRule',
-                // references a ONE Object
-                // <span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
-                //     ...
+                // Links to CLOBs or BLOBs
+                // <span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
+                //     ....
                 // </span>
-                itemprop: 'BtoA',
-                includedType: new Set(['Link']),
+                itemprop: 'AtoBOther',
+                hashLink: true,
+                multiple: true
+            },
+            {
+                type: 'RecipeRule',
+                // References a ONE Object (versioned, unversioned or by ID)
+                // <span itemprop="BtoAObjects" itemscope itemtype="http://gecko.io/Reference">
+                //     ....
+                // </span>
+                itemprop: 'BtoAObjects',
+                includedType: new Set(['Reference', '*']),
+                multiple: true
+            },
+            {
+                type: 'RecipeRule',
+                // Links to CLOBs or BLOBs
+                // <span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
+                //     ....
+                // </span>
+                itemprop: 'BtoAOther',
+                hashLink: true,
                 multiple: true
             }
         ]
