@@ -337,7 +337,7 @@ const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): b
     // object identified by the given hash can be confirmed to exist. All rules can be checked
     // independent of one another.
 
-    return ObjectRecipes.getRecipeRules(obj.type).some((rule: RecipeRuleObj) => {
+    return ObjectRecipes.getRecipe(obj.type).rule.some((rule: RecipeRuleObj) => {
         if (obj[rule.itemprop] === undefined) {
             // No property for the given rule => quick exit
             return false;

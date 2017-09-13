@@ -99,7 +99,7 @@ const ObjectRecipes = require('./object-recipes.js');
  * @returns {RecipeRuleObj}
  */
 const getKeyValueMapRule = (type: OneObjectTypeNames, itemprop: string): RecipeRuleObj => {
-    const rules: RecipeRuleObj[] = ObjectRecipes.getRecipeRules(type);
+    const rules: RecipeRuleObj[] = ObjectRecipes.getRecipe(type).rule;
 
     const rule: ?RecipeRuleObj = rules.find(
         (rule: RecipeRuleObj): boolean => rule.itemprop === itemprop

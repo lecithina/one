@@ -310,7 +310,9 @@ const convertObject = function (
         rules.filter((rule: RecipeRuleObj): boolean | void => rule.isId) :
         rules;
 
-    const rules: RecipeRuleObj[] = filterRulesIfIdObj(ObjectRecipes.getRecipeRules(obj.type));
+    const rules: RecipeRuleObj[] = filterRulesIfIdObj(
+        ObjectRecipes.getRecipe(obj.type).rule
+    );
 
     // This can happen if we are told to create an ID object but there are no ID rules because the
     // object type is for unversioned objects only. This is a developer error, i.e. it does not

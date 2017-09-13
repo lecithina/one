@@ -97,7 +97,7 @@ module.exports.findLinks = function findLinks (
         blobs: []
     };
 
-    const rules: RecipeRuleObj[] = ObjectRecipes.getRecipeRules(obj.type);
+    const rules: RecipeRuleObj[] = ObjectRecipes.getRecipe(obj.type).rule;
 
     // Only success is reported from within this loop, failure just falls through.
     for (const rule: RecipeRuleObj of rules) {
@@ -171,7 +171,8 @@ module.exports.findReferenceObjects = function findRefObjs (
     // Iterating over the rules is the safest way to iterate over the properties of a ONE
     // object because a) it ensures a consistent order, b) it ensures that we only look at
     // properties that are "legally" part of the respective ONE object type.
-    return ObjectRecipes.getRecipeRules(obj.type)
+    return ObjectRecipes.getRecipe(obj.type)
+    .rule  // Array<RecipeRuleObj>
     .filter((rule: RecipeRuleObj): boolean =>
         // The (by default optional) property may not exist in this particular object, in
         // which case we can skip this rule too.

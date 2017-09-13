@@ -2246,48 +2246,6 @@ module.exports.getRecipe = function (type: string): RecipeObj {
     }
 };
 
-/**
- * Returns the array of {@link RecipeRuleObj} objects describing how a ONE object of the given
- * type looks like.
- *
- * ### Example
- *
- * See {@link module:object-recipes.addRecipe|addRecipe} for an example of a definition of a
- * versioned ONE object. Using that example of a `Mailbox` object the following code
- * ```
- * console.log(
- *     ObjectRecipes.getRecipeRules('Mailbox')
- * );
- * ```
- *
- * might produce output that looks like this:
- * ```
- * [
- *     { type: 'RecipeRule', itemprop: 'account', isId: true },
- *     { type: 'RecipeRule', itemprop: 'name', isId: true },
- *     { type: 'RecipeRule', itemprop: 'uidValidity', jsType: 'number' },
- *     { type: 'RecipeRule', itemprop: 'uidEmailBlobMap',
- *       includedType: Set { 'Reference', 'KeyValueMap' } },
- * ]
- * ```
- * @param {OneObjectTypeNames|string} type The name of a ONE object type for which we have a recipe
- * @returns {Array.<RecipeRuleObj>} returns an array of RecipeRule objects describing the ONE
- * object type
- * @throws {TypeError} If the given type is unknown
- */
-module.exports.getRecipeRules = function (type: string): Array<RecipeRuleObj> {
-    const recipe: ?RecipeObj = RECIPES.get(type);
-
-    // If we have a recipe for such a type we accept it. We check the string against RECIPES as
-    // a more complete test: The type string can be anything at this point given how we still
-    // have to look for the two characters ">
-    if (recipe) {
-        return recipe.rule;
-    } else {
-        throw new TypeError(`Type "${type}" not found in recipes`);
-    }
-};
-
 const recipeRuleObj: ?RecipeObj = RECIPES.get('RecipeRule');
 
 // "type" is the ONE object type name constant "RecipeRule". The "if" is for Flow.
