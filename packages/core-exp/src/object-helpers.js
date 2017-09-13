@@ -106,7 +106,7 @@ module.exports.findLinks = function findLinks (
             // A ONE object, either directly included or a Reference object pointing to it.
             if (rule.includedType instanceof Set) {
                 const searchSubObj = (subObj: OneObjectTypes): void => {
-                    // NOTE: If we should ever accept ID hashes too simply add the check right here.
+                    // TODO Rewrite to use rule.hashLink, rule.idLink
                     if (subObj.type === 'Reference') {
                         if (subObj.hash !== undefined) {
                             // A Reference object pointing to a concrete versioned or unversioned
@@ -168,6 +168,24 @@ module.exports.findReferenceObjects = function findRefObjs (
     // instanceof Set" which is for included sub-objects) and for included objects, which may be
     // "Reference" objects but also included objects.
 
+    // CODING STYLE
+    //
+    // About flattening of arrays of arrays, used twice in this function
+    //
+    // We deliberately use a `reduce` call instead of a much simpler call to
+    //
+    //     Array.prototype.concat(...arrayOfArrays)
+    //
+    // The reason is to not create a hard to find bug in the extreme but not completely improbable
+    // case somebody has a _huge_ object (in the real world, stranger things do occur regularly).
+    // Spreading an array has a cost too, and first of all there is a practical runtime engine
+    // dependent limit to the number of elements a Javascript function can take, which is as low
+    // as 32766, a number that does not seem completely out of reach.
+    //
+    // For reference:
+    // - https://stackoverflow.com/a/22747272/544779
+    // - https://bugs.webkit.org/show_bug.cgi?id=80797
+
     // Iterating over the rules is the safest way to iterate over the properties of a ONE
     // object because a) it ensures a consistent order, b) it ensures that we only look at
     // properties that are "legally" part of the respective ONE object type.
@@ -194,15 +212,11 @@ module.exports.findReferenceObjects = function findRefObjs (
             // type checks (status as of Flow 0.48)
             obj[rule.itemprop]
             .map((subObj: OneObjectTypes): Array<ReferenceObjUnion> => findRefObjs(subObj))
-            // Flatten the array of arrays of Reference objects. We need to provide an
-            // initial [] value in case the array to be reduced is empty.
-            .reduce((prev, curr): Array<ReferenceObjUnion> => prev.concat(curr), [])
+            .reduce((prev, curr): Array<ReferenceObjUnion> => prev.concat(curr))
 
             :
 
             findRefObjs(obj[rule.itemprop])
     )
-    // Flatten the array of arrays of Reference objects. We need to provide an initial []
-    // value in case the array to be reduced is empty.
-    .reduce((prev, curr): Array<ReferenceObjUnion> => prev.concat(curr), []);
+    .reduce((prev, curr): Array<ReferenceObjUnion> => prev.concat(curr));
 };
