@@ -198,7 +198,7 @@ module.exports.findAccessibleObjHashes = async function (
             .reduce((prev, curr): SHA256Hash[] => prev.concat(curr))
             .map(
                 (hash: SHA256Hash): Promise<AccessObj> =>
-                    StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'Access')
+                    StorageUnversionedObjects.getObjectWithType(hash, 'Access')
             )
         );
 
@@ -323,8 +323,8 @@ const hasAccess = module.exports.hasAccess;
  * one of them has that same hash as value return true, if after looking at all link-properties
  * the hash is not found in the object return false.
  * @private
- * @param {OneObjectTypes} obj
- * @param {SHA256Hash} hash
+ * @param {OneObjectTypes} obj A ONE object
+ * @param {SHA256Hash} hash An object hash or an ID hash
  * @returns {boolean} True if the objects links to the given hash, false otherwise.
  */
 const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): boolean {
@@ -337,7 +337,9 @@ const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): b
     // object identified by the given hash can be confirmed to exist. All rules can be checked
     // independent of one another.
 
-    return ObjectRecipes.getRecipe(obj.type).rule.some((rule: RecipeRuleObj) => {
+    return ObjectRecipes.getRecipe(obj.type)
+    .rule  // Array<RecipeRuleObj>
+    .some((rule: RecipeRuleObj) => {
         if (obj[rule.itemprop] === undefined) {
             // No property for the given rule => quick exit
             return false;
@@ -352,12 +354,12 @@ const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): b
         }
 
         // THE ONLY WAY TO RETURN TRUE: Finding 1) a link property and 2) with a matching hash
+        // Uses explicit checks to satisfy Flow, the properties are "boolean | undefined".
         if (
-            // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        rule.hashLink === true ||
-        rule.idLink === true ||
-        rule.clobLink === true ||
-        rule.blobLink === true
+            rule.hashLink === true ||
+            rule.idLink === true ||
+            rule.clobLink === true ||
+            rule.blobLink === true
         ) {
             return rule.multiple === true ?
                 obj[rule.itemprop].some((h: SHA256Hash) => h === hash) :
@@ -429,7 +431,7 @@ module.exports.hasPathAccess = async function (
                         // recursive and synchronous without having to deal with the I/O step at
                         // the beginning.
                         return StorageUnversionedObjects
-                        .getObjectAsObject(hash)
+                        .getObject(hash)
                         .then((obj: OneObjectTypes): boolean =>
                             isHashLinkedByObject(obj, path[index + 1])
                         );

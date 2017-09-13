@@ -25,7 +25,7 @@ describe('Object helpers tests', () => {
     // occur anywhere else and is therefore unique to this test.
     before(() => {
         sinon
-        .stub(StorageUnversionedObjects, 'getObjectAsObject')
+        .stub(StorageUnversionedObjects, 'getObject')
         .callsFake(
             hash => Promise.resolve(MicrodataToObject.convert(files[hash]))
         );
@@ -99,7 +99,7 @@ describe('Object helpers tests', () => {
     it('should extract Reference objects from Email object', async () => {
         expect(
             ObjectHelpers.findReferenceObjects(
-                await StorageUnversionedObjects.getObjectAsObject(testMicrodataHash)
+                await StorageUnversionedObjects.getObject(testMicrodataHash)
             )
         )
         .to.deep.equal([
@@ -160,6 +160,6 @@ describe('Object helpers tests', () => {
 
     after(() => {
         // $FlowExpectedError - Flow does not know about restore() - that's okay
-        StorageUnversionedObjects.getObjectAsObject.restore();
+        StorageUnversionedObjects.getObject.restore();
     });
 });

@@ -90,7 +90,7 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
  * @returns {Promise.<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected if the object does not exist.
  */
-module.exports.getObjectAsObject = async function (hash: SHA256Hash): Promise<OneObjectTypes> {
+module.exports.getObject = async function (hash: SHA256Hash): Promise<OneObjectTypes> {
     let microdata: string;
 
     // Only the asynchronous function is inside the try block, MicrodataToObject.convert() is
@@ -107,14 +107,14 @@ module.exports.getObjectAsObject = async function (hash: SHA256Hash): Promise<On
 };
 
 /**
- * Same as {@link module:storage-unversioned-objects.getObjectAsObject|getObjectAsObject}, but
- * during loading the microdata-to-object converter checks the type. This is especially useful when
+ * Same as {@link module:storage-unversioned-objects.getObject|getObject}, but during loading
+ * the microdata-to-object converter checks the type. This is especially useful when
  * programming with a type checker like Flow. Unlike not statically checking types or using
  * type-casts and assuming the loaded object has the correct type using this function provides
  * both static development-time type checks (if the type checker "Flow" is used) as well as
  * runtime type checks, which catches errors when the code is wrong about what kind of ONE
  * object it expects from a given hash.
- * @see {@link module:storage-unversioned-objects.getObjectAsObject|getObjectAsObject}
+ * @see {@link module:storage-unversioned-objects.getObject|getObject}
  * @param {SHA256Hash} hash A filename
  * @param {OneObjectTypeNames} type Any one of the type string constant from ONE object recipes
  * for any ONE object
@@ -122,7 +122,7 @@ module.exports.getObjectAsObject = async function (hash: SHA256Hash): Promise<On
  * file referenced by "hash" - if possible. The promise is rejected if the object does not exist
  * or is of the wrong type.
  */
-module.exports.getObjectAsObjectWithType = async function <T: OneObjectTypes> (
+module.exports.getObjectWithType = async function <T: OneObjectTypes> (
     hash: SHA256Hash,
     type: $PropertyType<T, 'type'>
 ): Promise<T> {

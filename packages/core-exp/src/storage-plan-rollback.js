@@ -304,7 +304,7 @@ module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Pro
     let planEndObj: PlanEndObj;
 
     try {
-        planEndObj = await StorageUnversionedObjects.getObjectAsObjectWithType(
+        planEndObj = await StorageUnversionedObjects.getObjectWithType(
             StoragePlan.calculatePlanEndHash(planHash), 'PlanEnd'
         );
 

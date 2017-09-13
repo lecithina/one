@@ -309,7 +309,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                     name: nameWithoutJsEnding
                 });
 
-                moduleObj = await StorageUnversionedObjects.getObjectAsObjectWithType(
+                moduleObj = await StorageUnversionedObjects.getObjectWithType(
                     moduleHash, 'Module'
                 );
 

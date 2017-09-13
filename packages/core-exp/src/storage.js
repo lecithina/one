@@ -691,16 +691,16 @@ module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise
 };
 
 /**
- * @see {@link module:storage-unversioned-objects.getObjectAsObject|storage-unversioned-objects.getObjectAsObject}
+ * @see {@link module:storage-unversioned-objects.getObject|storage-unversioned-objects.getObject}
  * @method
  */
-module.exports.getObjectAsObject = StorageUnversionedObjects.getObjectAsObject;
+module.exports.getObject = StorageUnversionedObjects.getObject;
 
 /**
- * @see {@link module:storage-unversioned-objects.getObjectAsObjectWithType|storage-unversioned-objects.getObjectAsObjectWithType}
+ * @see {@link module:storage-unversioned-objects.getObjectWithType|storage-unversioned-objects.getObjectWithType}
  * @method
  */
-module.exports.getObjectAsObjectWithType = StorageUnversionedObjects.getObjectAsObjectWithType;
+module.exports.getObjectWithType = StorageUnversionedObjects.getObjectWithType;
 
 // Read a BLOB as stream
 

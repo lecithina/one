@@ -143,7 +143,7 @@ const createPreviousUnversionedObjectCreationResult = async (
     let obj: OneObjectTypes;
 
     try {
-        obj = await StorageUnversionedObjects.getObjectAsObject(previousResult.object.hash);
+        obj = await StorageUnversionedObjects.getObject(previousResult.object.hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -975,7 +975,7 @@ const createObjectsWithPlan = async function (
         try {
             // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
             // ran and is finished.
-            planEndObj = await StorageUnversionedObjects.getObjectAsObjectWithType(
+            planEndObj = await StorageUnversionedObjects.getObjectWithType(
                 planEndHash, 'PlanEnd'
             );
         } catch (err) {

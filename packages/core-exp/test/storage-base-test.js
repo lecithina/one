@@ -83,13 +83,13 @@ describe('Storage base test', () => {
 
         const ownerObjVersionMap = await VersionMapQuery.allEntries(ownerIdHash);
         const instanceObjVersionMap = await VersionMapQuery.allEntries(instanceIdHash);
-        const ownerObj = await Storage.getObjectAsObjectWithType(ownerObjVersionMap[0][1],
+        const ownerObj = await Storage.getObjectWithType(ownerObjVersionMap[0][1],
             'Person');
-        const instanceObj = await Storage.getObjectAsObjectWithType(
+        const instanceObj = await Storage.getObjectWithType(
             instanceObjVersionMap[0][1], 'Instance'
         );
-        const planObj = await Storage.getObjectAsObjectWithType(planHash, 'Plan');
-        const planEndObj = await Storage.getObjectAsObjectWithType(planEndHash, 'PlanEnd');
+        const planObj = await Storage.getObjectWithType(planHash, 'Plan');
+        const planEndObj = await Storage.getObjectWithType(planEndHash, 'PlanEnd');
 
         expect(ownerObjVersionMap).to.deep.equal([[planHash, ownerHash]]);
         expect(instanceObjVersionMap).to.deep.equal([[planHash, instanceHash]]);
@@ -277,7 +277,7 @@ describe('Storage base test', () => {
 
     it('should load the system objects using fixed hash (INTERNAL API)', async () => {
         expect(
-            await StorageUnversionedObjects.getObjectAsObjectWithType(
+            await StorageUnversionedObjects.getObjectWithType(
                 '1111111111111111111111111111111111111111111111111111111111111111',
                 'PlanEnd'
             )
@@ -286,7 +286,7 @@ describe('Storage base test', () => {
 
     it('should FAIL to load a non-existing object', async () => {
         expect(
-            await Storage.getObjectAsObject('INVALID HASH')
+            await Storage.getObject('INVALID HASH')
             .catch(err => ({isFileNotFoundError: err.name === 'FileNotFoundError'}))
         )
         .to.deep.equal({isFileNotFoundError: true});

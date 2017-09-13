@@ -154,7 +154,7 @@ describe('Map query tests', () => {
     // Replace the replacement with the original in after().
     before(() => {
         sinon
-        .stub(StorageUnversionedObjects, 'getObjectAsObjectWithType')
+        .stub(StorageUnversionedObjects, 'getObjectWithType')
         .callsFake((hash, type) => {
             if (type !== 'KeyValueMap') {
                 throw new TypeError(`Parameter "type" should be "KeyValueMap" but is "${type}"`);
@@ -419,7 +419,7 @@ describe('Map query tests', () => {
 
     after(() => {
         // $FlowExpectedError - Flow does not know about sinon - that's okay
-        StorageUnversionedObjects.getObjectAsObjectWithType.restore();
+        StorageUnversionedObjects.getObjectWithType.restore();
         // $FlowExpectedError - Flow does not know about sinon - that's okay
         StorageBase.readUTF8TextFile.restore();
     });

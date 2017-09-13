@@ -101,7 +101,7 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
                 // Not using StorageBase.exists(planHash) to additionally check the validity of
                 // the PlanEnd objects by reading and sending them through the parser and also
                 // checking the type string
-                StorageUnversionedObjects.getObjectAsObjectWithType(
+                StorageUnversionedObjects.getObjectWithType(
                     StoragePlan.calculatePlanEndHash(planHash),
                     'PlanEnd'
                 )

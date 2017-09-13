@@ -220,7 +220,7 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
     try {
         const objHash: SHA256Hash = await VersionMapQuery.getNthObjHash(idHash, index);
 
-        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(objHash, type);
+        obj = await StorageUnversionedObjects.getObjectWithType(objHash, type);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -334,12 +334,11 @@ module.exports.getHashAndIdHashByIdObj = async function (
 };
 
 /**
- * This is a frontend to
- * {@link module:storage-unversioned-objects.getObjectAsObject|getObjectAsObject}
- * which guarantees that the returned object is a <i>versioned</i> ONE object. This is useful
- * when a type system like Flow is used.
+ * This is a frontend to {@link module:storage-unversioned-objects.getObject|getObject} which
+ * guarantees that the returned object is a <i>versioned</i> ONE object. This is useful when a
+ * type system like Flow is used.
  *
- * <b>Note:</b> If you know the concrete type of the object use {@link getObjectAsObjectWithType}
+ * <b>Note:</b> If you know the concrete type of the object use {@link getObjectWithType}
  * instead! The use case for `getVersionedObjectByHash` is when you expect a versioned object
  * type in general, but not any specific type.
  * @param {SHA256Hash} hash A versioned ONE object hash
@@ -353,7 +352,7 @@ module.exports.getVersionedObjectByHash = async function (
     let obj: OneObjectTypes;
 
     try {
-        obj = await StorageUnversionedObjects.getObjectAsObject(hash);
+        obj = await StorageUnversionedObjects.getObject(hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

@@ -308,7 +308,7 @@ module.exports.allValues = async function <V> (hash: SHA256Hash): Promise<Array<
     let obj: KeyValueMapObj<string, string>;
 
     try {
-        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+        obj = await StorageUnversionedObjects.getObjectWithType(hash, 'KeyValueMap');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -335,7 +335,7 @@ module.exports.allArrayValues = async function <V> (hash: SHA256Hash): Promise<A
     let obj: KeyValueMapObj<string, string>;
 
     try {
-        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+        obj = await StorageUnversionedObjects.getObjectWithType(hash, 'KeyValueMap');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -366,7 +366,7 @@ module.exports.allEntries = async function <K, V> (hash: SHA256Hash): Promise<Ar
     let obj: KeyValueMapObj<string, any>;
 
     try {
-        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+        obj = await StorageUnversionedObjects.getObjectWithType(hash, 'KeyValueMap');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -395,7 +395,7 @@ module.exports.allArrayEntries = async function <K, V> (hash: SHA256Hash): Promi
     let obj: KeyValueMapObj<string, any>;
 
     try {
-        obj = await StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'KeyValueMap');
+        obj = await StorageUnversionedObjects.getObjectWithType(hash, 'KeyValueMap');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

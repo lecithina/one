@@ -343,7 +343,7 @@ describe('Storage access test', () => {
 
         const grantObjectHashes = await StorageTestInit.getAllFileHashesOfType('Grant');
         const grantObjects = await Promise.all(
-            grantObjectHashes.sort().map((hash: SHA256Hash) => Storage.getObjectAsObject(hash))
+            grantObjectHashes.sort().map((hash: SHA256Hash) => Storage.getObject(hash))
         );
         expect(grantObjects).to.deep.equal([
             {

@@ -343,7 +343,7 @@ module.exports.createObjects = async function (WriteStorage) {
                 /*eslint-enabled indent*/ // @formatter:on
             );
 
-            const actualPlanEndObj = await Storage.getObjectAsObjectWithType(
+            const actualPlanEndObj = await Storage.getObjectWithType(
                 expectedPlanEndObjHash, 'PlanEnd'
             );
 
