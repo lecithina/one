@@ -133,8 +133,9 @@ module.exports.runChumClient = async function (
             const recipe: RecipeObj = MicrodataToObject.convert(recipeMicrodata);
 
             // Save it and register it with the instance so that it is available at startup
-            // ...
+            // TODO ...
 
+            // For now:
             ObjectRecipes.addRecipe(recipe);
         }
 
