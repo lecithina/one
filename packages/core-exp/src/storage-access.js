@@ -439,6 +439,8 @@ module.exports.hasPathAccess = async function (
                     return StorageUnversionedObjects
                     .getObject(hash)
                     .then((obj: OneObjectTypes): boolean =>
+                        // "obj" is the object for the hash at "index", check if it links to the
+                        // next one
                         isHashLinkedByObject(obj, path[index + 1])
                     );
                 }
