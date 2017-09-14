@@ -32,7 +32,7 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'VersionMap' | 'ReverseMap';
  * `SimpleReadStream` object.
  * @global
  * @typedef {Object} SimpleReadStream
- * @property {function(string|ArrayBuffer):undefined} ondata <b>Assign your event handler</b>
+ * @property {function((string|ArrayBuffer)):undefined} ondata <b>Assign your event handler</b>
  * @property {function(Error):undefined} onerror <b>Assign your event handler</b>
  * @property {function():undefined} onfinished <b>Assign your event handler</b>
  * @property {function():undefined} pause Pause the read stream
@@ -97,7 +97,7 @@ export type SimpleReadStream = {|
  * @global
  * @typedef {Object} SystemWriteStream
  * @property {function(Error):undefined} onerror <b>Assign your event handler</b>
- * @property {function(string|ArrayBuffer):undefined} write `(data: string | ArrayBuffer) => void`
+ * @property {function((string|ArrayBuffer)):undefined} write `(data: string | ArrayBuffer) => void`
  * @property {function():Promise<undefined>} cancel Cancel stream and remove temporary file(s)
  * @property {function():Promise<FileCreationResult>} end Finish the stream, return final result
  * @property {Promise.<FileCreationResult>} promise A promise for 3rd parties to get the result
