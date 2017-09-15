@@ -141,6 +141,7 @@ module.exports.createHandler = (
         let stream: ?SimpleWriteStream = streams.get(responseId);
 
         if (!stream) {
+            // ASSUMPTION: Our string-based streams are supposed to be base64 encoded
             stream = createAndRegisterWriteStream(ws, responseId, 'base64');
         }
 

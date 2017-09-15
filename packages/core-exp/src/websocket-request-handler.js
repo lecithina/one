@@ -106,8 +106,7 @@ module.exports.createHandler = (
                 }
 
                 if (typeof chunk === 'string') {
-                    // NOTE: BASE64 string and not a binary buffer for as long as we have to deal
-                    // with React Native clients mostly.
+                    // ASSUMPTION: our string-based streams should be base64 encoded
                     ws.send(
                         JSON.stringify({
                             responseId: msg.requestId,
