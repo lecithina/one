@@ -143,14 +143,15 @@ const log = function (level: LogLevels, src: string, messages: Array<*>): void {
                     .map((key: string): mixed => msg[key])
                     .join(' ');
                 } else {
-                    // A circle-proof stringify
-                    const cache = [];
-                    return JSON.stringify(msg, (key, value) => {
+                    // A circle-proof JSON.stringify. Details are lost - better than a crash.
+                    const seenObjects: Arary<Object> = [];
+
+                    return JSON.stringify(msg, (key: string, value: mixed): mixed => {
                         if (typeof value === 'object' && value !== null) {
-                            if (cache.indexOf(value) !== -1) {
+                            if (seenObjects.includes(value)) {
                                 return '[~CIRCLE]';
                             }
-                            cache.push(value);
+                            seenObjects.push(value);
                         }
 
                         return value;
