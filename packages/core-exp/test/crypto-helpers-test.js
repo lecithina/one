@@ -6,8 +6,6 @@ const expect = require('chai').expect;
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 
-const CRYPTO_HASH_RE = require('../lib/storage-base-common.js').CRYPTO_HASH_RE;
-
 const s1 = [
     /*eslint-disable indent*/ // @formatter:off
     '<span itemscope itemtype="http://gecko.io/Email">',
