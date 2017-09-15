@@ -96,6 +96,22 @@ function isHash (thing: mixed): boolean {
 module.exports.isHash = isHash;
 
 /**
+ * @param {*} thing Any value
+ * @returns {boolean} True if the given value is a ONE Reference object
+ */
+module.exports.isReferenceObject = function (thing: mixed): boolean {
+    return typeof thing === 'object' &&
+        thing !== null &&
+        thing.type === 'Reference' &&
+        // At least one of "hash" or "id" must exist (no XOR: both are okay too)
+        // If "hash" or "id" exist they must be a SHA-256 hash
+        (
+            (thing.hash !== undefined && isHash(thing.hash)) ||
+            (thing.id !== undefined && isHash(thing.id))
+        );
+};
+
+/**
  * Given a ONE object in JS object notation, this function converts the object to microdata
  * format and then calculates and returns the crypto-hash over that string.
  * @param {OneObjectTypes} obj
