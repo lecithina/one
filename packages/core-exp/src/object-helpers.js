@@ -19,12 +19,17 @@ import type {
 
 /**
  * This type is for an object that lists the collected links of one or more ONE objects,
- * separated into ONE object references (versioned, unversioned or ID-references) and BLOB-links
- * (only a hash, links to files that are not ONE microdata objects).
+ * separated into ONE object references (versioned, unversioned or ID-references) and BLOB or
+ * CLOB links (only a hash, links to files that are not ONE microdata objects).
+ *
+ * The way this type is used the lists may include all or only a subset of the links found in a ONE
+ * object. All links are present in the lists returned by
+ * {@link module:object-helpers.findLinks|`findLinks`}, the Chum-sync modules using this type list
+ * only those links that had to be transferred from the remote instance.
  * @global
  * @typedef {Object} LinkedObjectsList
- * @param {Array.<ReferenceObjUnion>} references Array of Reference objects
- * @param {Array.<SHA256Hash>} hashes Array of SHA-256 hashes
+ * @property {Array.<ReferenceObjUnion>} references Array of Reference objects
+ * @property {Array.<SHA256Hash>} hashes Array of SHA-256 hashes
  */
 export type LinkedObjectsList = {|
     references: Array<ReferenceObjUnion>,
@@ -102,11 +107,10 @@ module.exports.calculateIdHashOfObj = function (obj: OneVersionedObjectTypes): S
 
 /**
  * Given a ONE object find all values that are hashes pointing to versioned or unversioned
- * ONE objects or to CLOB or BLOB files.
- * <b>Note:</b> This function only parses one single object (and its <i>included</i>
- * sub-objects. The whole tree of objects referencing one another is constructed elsewhere.
- * @param {OneObjectTypes} obj
- * @returns {LinkedObjectsList}
+ * ONE objects, to ID objects (all versions of a versioned object), or to CLOB or BLOB files.
+ * @param {OneObjectTypes} obj A ONE object
+ * @returns {LinkedObjectsList} An object pointing to two arrays of Reference objects and of SHA-256
+ * hashes
  */
 module.exports.findLinks = function findLinks (
     obj: OneObjectTypes
