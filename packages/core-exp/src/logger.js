@@ -144,7 +144,7 @@ const log = function (level: LogLevels, src: string, messages: Array<*>): void {
                     .join(' ');
                 } else {
                     // A circle-proof JSON.stringify. Details are lost - better than a crash.
-                    const seenObjects: Arary<Object> = [];
+                    const seenObjects: Array<Object> = [];
 
                     return JSON.stringify(msg, (key: string, value: mixed): mixed => {
                         if (typeof value === 'object' && value !== null) {
