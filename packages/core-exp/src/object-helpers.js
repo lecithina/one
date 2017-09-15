@@ -65,7 +65,7 @@ const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
  * @param {*} thing An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
-module.exports.isHash = function (thing: mixed): boolean {
+module.exports.isHash = function (thing: mixed)/*: boolean %checks */ {
     return typeof thing === 'string' && CRYPTO_HASH_RE.test(thing);
 };
 
