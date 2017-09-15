@@ -42,6 +42,21 @@ const ObjectRecipes = require('./object-recipes.js');
 
 const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
 
+// THIS IS FOR FLOW to accept isHash() as type refinement function
+//
+// This is much more complicated than usual because... well, Flow. If we only checked for typeof
+// "string" we could put the "%checks" Flow annotation into the function signature and be done.
+// However, since we also have a RegExp check Flow does not recognize the function body as type
+// refinement for "string" .
+//
+// The line is a comment in Flow-comment because the IDE does not understand that syntax.
+// Purpose: FLow now accepts that the isHash() function is a type refinement for "string". There
+// is no need to include that there also is a RegEx check of the string.
+/*:: declare function isHash(x: mixed): boolean %checks(typeof x === "string"); */
+//
+// Flow also forces us to use a true function. Assignment to a variable, as we usually do, does
+// not work.
+
 /**
  * ONE uses SHA-256 hashes in hexadecimal lowercase format to represent the contents of files.
  * This functions tests a given "thing" of any type if it is such a string.
@@ -52,7 +67,7 @@ const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
  * method has one more or less theoretical problem: If the thing is an object with a toString()
  * method that returns a matching string the test will return "true" even though the thing is an
  * object and not a string. For example,
- * ```js
+ * ```javascript
  * const CRYPTO_HASH_RE = new RegExp(`^[0-9a-f]{${64}}$`);
  * CRYPTO_HASH_RE.test( {toString: () => '0f'.repeat(32)} );
  * ```
@@ -62,12 +77,23 @@ const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
  * to establish that "thing" indeed is a string. This also makes Flow happy, which otherwise
  * complains.
  *
+ * ### Flow static type refinements
+ *
+ * If you use Flow static types (recommended) you cannot use call syntax like
+ * `ObjectHelpers.isHash(thing)`. You have to include
+ *
+ * ```javascript
+ * const isHash = ObjectHelpers.isHash;
+ * ```
+ *
  * @param {*} thing An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
-module.exports.isHash = function (thing: mixed)/*: boolean %checks */ {
+function isHash (thing: mixed): boolean {
     return typeof thing === 'string' && CRYPTO_HASH_RE.test(thing);
-};
+}
+
+module.exports.isHash = isHash;
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
