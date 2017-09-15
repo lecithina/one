@@ -10,7 +10,6 @@
  */
 
 import type {
-    LinkObj,
     OneObjectTypes,
     OneVersionedObjectTypes,
     RecipeRuleObj,
@@ -19,26 +18,18 @@ import type {
 } from './object-recipes';
 
 /**
- * @private
- * @typedef {Object} LinkedObjectsTreeObj
- * @property {Array.<LinkObj>} objs
- * @property {Array.<SHA256Hash>} ids
- * @property {Array.<SHA256Hash>} clobs
- * @property {Array.<SHA256Hash>} blobs
+ * This type is for an object that lists the collected links of one or more ONE objects,
+ * separated into ONE object references (versioned, unversioned or ID-references) and BLOB-links
+ * (only a hash, links to files that are not ONE microdata objects).
+ * @global
+ * @typedef {Object} LinkedObjectsList
+ * @param {Array.<ReferenceObjUnion>} references Array of Reference objects
+ * @param {Array.<SHA256Hash>} hashes Array of SHA-256 hashes
  */
-export type LinkedObjectsTreeObj = {|
-    objs: Array<LinkObj>,
-    ids: Array<SHA256Hash>,
-    clobs: Array<SHA256Hash>,
-    blobs: Array<SHA256Hash>
+export type LinkedObjectsList = {|
+    references: Array<ReferenceObjUnion>,
+    hashes: Array<SHA256Hash>
 |};
-
-/**
- * The strings 'objs'|'ids'|'clobs'|'blobs'
- * @private
- * @typedef {('objs'|'ids'|'clobs'|'blobs')} LinkedObjectsTypes
- */
-export type LinkedObjectsTypes = $Keys<LinkedObjectsTreeObj>;
 
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
@@ -110,26 +101,35 @@ module.exports.calculateIdHashOfObj = function (obj: OneVersionedObjectTypes): S
 };
 
 /**
- * TODO What about ID links?
- *
  * Given a ONE object find all values that are hashes pointing to versioned or unversioned
  * ONE objects or to CLOB or BLOB files.
  * <b>Note:</b> This function only parses one single object (and its <i>included</i>
  * sub-objects. The whole tree of objects referencing one another is constructed elsewhere.
  * @param {OneObjectTypes} obj
- * @returns {{objs:SHA256Hash[],ids:SHA256Hash[],clobs:SHA256Hash[],blobs:SHA256Hash[]}}
+ * @returns {LinkedObjectsList}
  */
 module.exports.findLinks = function findLinks (
     obj: OneObjectTypes
-): {[LinkedObjectsTypes]: SHA256Hash[]} {
-    const linkLists: {[LinkedObjectsTypes]: SHA256Hash[]} = {
-        objs: [],
-        ids: [],
-        clobs: [],
-        blobs: []
+): LinkedObjectsList {
+    const linkLists: LinkedObjectsList = {
+        references: [],
+        hashes: []
     };
 
     const rules: RecipeRuleObj[] = ObjectRecipes.getRecipe(obj.type).rule;
+
+    const searchSubObj = (subObj: OneObjectTypes): void => {
+        if (subObj.type === 'Reference') {
+            linkLists.references.push(subObj);
+        } else {
+            // An included object that may contain its own links: Recursion.
+            const lists: LinkedObjectsList = findLinks(subObj);
+
+            // The result belongs to the current object since this object is part of it.
+            linkLists.references.push(...lists.references);
+            linkLists.hashes.push(...lists.hashes);
+        }
+    };
 
     // Only success is reported from within this loop, failure just falls through.
     for (const rule: RecipeRuleObj of rules) {
@@ -137,30 +137,6 @@ module.exports.findLinks = function findLinks (
         if (obj[rule.itemprop] !== undefined) {
             // A ONE object, either directly included or a Reference object pointing to it.
             if (rule.includedType instanceof Set) {
-                const searchSubObj = (subObj: OneObjectTypes): void => {
-                    if (subObj.type === 'Reference') {
-                        if (subObj.hash !== undefined) {
-                            // A Reference object pointing to a concrete versioned or unversioned
-                            // object (the former also has an "id" property).
-                            linkLists.objs.push(subObj.hash);
-                        } else if (subObj.id !== undefined) {
-                            // A Reference object pointing to an ID object - i.e. to all versions
-                            // of a versioned object. IT does not point to a concrete "hash", so
-                            // there only is the the "id" property.
-                            linkLists.ids.push(subObj.id);
-                        }
-                    } else {
-                        // An included object that may contain its own links: Recursion.
-                        const list: {[LinkedObjectsTypes]: SHA256Hash[]} = findLinks(subObj);
-
-                        // The result belongs to the current object since this object is part of it.
-                        // $FlowExpectedError - Flow does not understand Object.keys()
-                        Object.keys(list).forEach((key: LinkedObjectsTypes) => {
-                            linkLists[key].push(...list[key]);
-                        });
-                    }
-                };
-
                 // Flow forces us to be very specific and not rely on "truthy" values for
                 // booleans that could also be undefined for "false"
                 if (rule.multiple === true) {
@@ -168,79 +144,15 @@ module.exports.findLinks = function findLinks (
                 } else {
                     searchSubObj(obj[rule.itemprop]);
                 }
-            } else if (rule.clobLink === true) {
-                // A hash pointing to a CLOB
+            } else if (rule.clobLink === true || rule.blobLink === true) {
                 if (rule.multiple === true) {
-                    linkLists.clobs.push(...obj[rule.itemprop]);
+                    linkLists.hashes.push(...obj[rule.itemprop]);
                 } else {
-                    linkLists.clobs.push(obj[rule.itemprop]);
-                }
-            } else if (rule.blobLink === true) {
-                // A hash pointing to a BLOB
-                if (rule.multiple === true) {
-                    linkLists.blobs.push(...obj[rule.itemprop]);
-                } else {
-                    linkLists.blobs.push(obj[rule.itemprop]);
+                    linkLists.hashes.push(obj[rule.itemprop]);
                 }
             }
         }
     }
 
     return linkLists;
-};
-
-/**
- * Find all {@link ReferenceObjUnion|"Reference"} objects in a given ONE object.
- * @param {OneObjectTypes} obj
- * @returns Array.<ReferenceObjUnion>}
- */
-module.exports.findReferenceObjects = function findRefObjs (
-    obj: OneObjectTypes
-): Array<ReferenceObjUnion> {
-    if (obj.type === 'Reference') {
-        return [obj];
-    }
-
-    // Recursive function: Recursion for arrays (each item individually, which should all be
-    // objects because we only look at the ONE object properties that have a rule with "type
-    // instanceof Set" which is for included sub-objects) and for included objects, which may be
-    // "Reference" objects but also included objects.
-
-    // Iterating over the rules is the safest way to iterate over the properties of a ONE
-    // object because a) it ensures a consistent order, b) it ensures that we only look at
-    // properties that are "legally" part of the respective ONE object type.
-    return ObjectRecipes.getRecipe(obj.type)
-    .rule  // Array<RecipeRuleObj>
-    .filter((rule: RecipeRuleObj): boolean =>
-        // The (by default optional) property may not exist in this particular object, in
-        // which case we can skip this rule too.
-        obj[rule.itemprop] !== undefined &&
-        // Select *possible* Reference object types: Either the property holds an actual
-        // "Reference" object or there is an included object for which we do recursion to
-        // find any "Reference" objects inside of it - or there is an array of included
-        // objects of whatever type (incl. "Reference"), which will be handled through
-        // recursion for each of its items.
-        rule.includedType instanceof Set
-    )
-    .reduce((prev: Array<*>, rule: RecipeRuleObj): Array<ReferenceObjUnion> =>
-            // Deviation from using the rules for parsing, in the hope that Flow can get more
-            // from this: If we used the rules we would look at "rule.multiple" to see if this
-            // is an array but that would not show Flow that this is an array.
-            prev.concat(
-                Array.isArray(obj[rule.itemprop]) ?
-
-                    // Note: Flow considers this object property access as type "any" and does not
-                    // do type checks (status as of Flow 0.48)
-                    obj[rule.itemprop]
-                    .reduce((prev: Array<*>, currObj: OneObjectTypes): Array<ReferenceObjUnion> =>
-                            prev.concat(findRefObjs(currObj)),
-                        []
-                    )
-
-                    :
-
-                    findRefObjs(obj[rule.itemprop])
-            ),
-        []
-    );
 };
