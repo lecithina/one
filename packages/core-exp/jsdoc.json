@@ -9,6 +9,7 @@
         "excludePattern": "(^|\\/|\\\\)_"
     },
     "plugins": [
+        "node_modules/jsdoc-strip-async-await",
         "plugins/markdown",
         "plugins/underscore",
         "node_modules/jsdoc-babel"
