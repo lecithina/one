@@ -38,6 +38,7 @@ import type {
     AccessObj,
     OneObjectTypes,
     RecipeRuleObj,
+    ReferenceObjUnion,
     SHA256Hash,
     UnversionedReferenceObj
 } from './object-recipes';
@@ -47,8 +48,9 @@ const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const ReverseMapQuery = require('./reverse-map-query.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');
-// const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
+
+const isHash = require('./object-helpers.js').isHash;
 
 /**
  * This caches the set of all Grant objects (i.e. their hashes) referencing a concrete (non-ID)
@@ -108,10 +110,6 @@ const createCacheUpdateFn = function (cache: Map<SHA256Hash, Set<SHA256Hash>>): 
  * @returns {Promise.<Set.<SHA256Hash>>} Hashes of Grant objects.
  */
 const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Set<SHA256Hash>> {
-    if (personIdHash === undefined) {
-        throw new TypeError('"personIdHash" parameter is undefined');
-    }
-
     // TODO: When Grant objects are extended to include conditions/limitations, filter out Grant
     //       objects whose conditions are not met.
 
@@ -163,12 +161,17 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
  * This function uses the reverse index "Person => Grant" that maps a Person ID hash to all Grant
  * object hashes for that user - one for each Person object belonging to the given person ID hash.
  * @param {SHA256Hash} personIdHash The ID hash of a Person object
- * @return {Promise.<SHA256Hash[]>} A promise resolving with an array of SHA-256 hashes of
- * accessible objects
+ * @return {Promise.<Array<ReferenceObjUnion>>} A promise resolving with an array of SHA-256 hashes
+ * of accessible objects, which can be unversioned, versioned or ID objects (i.e. all versions
+ * of a versioned object)
  */
 module.exports.findAccessibleObjHashes = async function (
-    personIdHash: SHA256Hash
-): Promise<SHA256Hash[]> {
+    personIdHash: mixed
+): Promise<Array<ReferenceObjUnion>> {
+    if (!isHash(personIdHash)) {
+        throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
+    }
+
     let grantHashes: Set<SHA256Hash>;
     let latestAccessObjs: Array<AccessObj>;
 
@@ -239,19 +242,7 @@ module.exports.findAccessibleObjHashes = async function (
             }
         }
     )
-    // Return only the hash of the object that the Access object is for.
-    // THESE ARE ALL SHA-256 HASHES THE GIVEN PERSON HAS ACCESS TO *RIGHT NOW*.
-    .map(
-        (obj: AccessObj): SHA256Hash => {
-            // Flow forces us to be verbose and specific, in pure Javascript this could be a
-            // single line: obj.object.hash || obj.object.id
-            if (obj.object.hash === undefined) {
-                return obj.object.id;
-            } else {
-                return obj.object.hash;
-            }
-        }
-    );
+    .map((obj: AccessObj): ReferenceObjUnion => obj.object);
 };
 
 /**
