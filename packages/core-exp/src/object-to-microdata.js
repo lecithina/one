@@ -67,7 +67,9 @@ const ObjectRecipes = require('./object-recipes.js');
 const ObjectHelpers = require('./object-helpers.js');
 
 const sortedStringify = require('./sorted-stringify.js').stringify;
-const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = ObjectHelpers.isHash;
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
@@ -201,7 +203,7 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
                     rule.clobLink === true ||
                     rule.blobLink === true
                 ) &&
-                !ObjectHelpers.isHash(v)
+                !isHash(v)
             ) {
                 throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${v}"`);
             } else {

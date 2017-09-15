@@ -159,10 +159,11 @@ export type ValueAndPosition = {|
     position: number
 |};
 
-const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
-
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectHelpers = require('./object-helpers.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = ObjectHelpers.isHash;
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see
@@ -291,7 +292,7 @@ module.exports.parseValue = function (
 
     if (html.startsWith(startStr, position)) {
         // Flow forces me to be very specific and not rely on "truthy" values for booleans
-        const isHash: boolean =
+        const isHashLink: boolean =
             rule.hashLink === true ||
             rule.idLink === true ||
             rule.clobLink === true ||
@@ -299,7 +300,7 @@ module.exports.parseValue = function (
 
         const valueStart: number = position + startStrLen;
 
-        const valueEnd: number = isHash ?
+        const valueEnd: number = isHashLink ?
             // We expect a hash of fixed string length. The regex-check below ensures the values
             // correctness.
             valueStart + 64 :
@@ -311,7 +312,7 @@ module.exports.parseValue = function (
         // Example: <span itemprop="name">My Name</span> => returns "My Name"
         const valueStr: string = html.slice(valueStart, valueEnd);
 
-        if (isHash && !ObjectHelpers.isHash(valueStr)) {
+        if (isHashLink && !isHash(valueStr)) {
             throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
         }
 
