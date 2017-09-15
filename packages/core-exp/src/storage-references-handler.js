@@ -135,7 +135,9 @@ module.exports.referenceObjectsHandler = async function (
 
     // We want the synchronous promise creation itself outside the try/catch
     const reverseIndexWriterPromises: Promise<Array<ReverseMapUpdateResult>> = Promise.all(
-        ObjectHelpers.findReferenceObjects(obj)
+        ObjectHelpers
+        .findLinks(obj)
+        .references
         // Constant: current object; Do for each "Reference" object: update the reverse index
         // belonging to the referenced object by adding an entry that points back to the
         // current object => Result: Array<ReverseMapUpdateResult>
