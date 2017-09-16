@@ -10,11 +10,13 @@
  */
 
 import type {
+    IdReferenceObj,
     OneObjectTypes,
     OneVersionedObjectTypes,
     RecipeRuleObj,
-    ReferenceObjUnion,
-    SHA256Hash
+    SHA256Hash,
+    UnversionedReferenceObj,
+    VersionedReferenceObj
 } from './object-recipes';
 
 /**
@@ -28,11 +30,15 @@ import type {
  * only those links that had to be transferred from the remote instance.
  * @global
  * @typedef {Object} LinkedObjectsList
- * @property {Array.<ReferenceObjUnion>} references Array of Reference objects
+ * @property {Array.<UnversionedReferenceObj>} unversionedReferences Array of Reference objects
+ * @property {Array.<VersionedReferenceObj>} versionedReferences Array of Reference objects
+ * @property {Array.<IdReferenceObj>} idReferences Array of Reference objects
  * @property {Array.<SHA256Hash>} hashes Array of SHA-256 hashes
  */
 export type LinkedObjectsList = {|
-    references: Array<ReferenceObjUnion>,
+    unversionedReferences: Array<UnversionedReferenceObj>,
+    versionedReferences: Array<VersionedReferenceObj>,
+    idReferences: Array<IdReferenceObj>,
     hashes: Array<SHA256Hash>
 |};
 
@@ -97,8 +103,9 @@ function isHash (thing: mixed): boolean {
 module.exports.isHash = isHash;
 
 /**
- * This is a loose type check: If the minimum expected properties (type, hash and/or id) are
- * present and of the correct type true is returned. There is no check of additional properties.
+ * This is a thorough yet loose type check: If the minimum expected properties (type, hash and/or
+ * id) are present and of the correct type true is returned. There is no check of additional
+ * properties. The actual Reference object properties are checked, however.
  * @param {*} thing Any value
  * @returns {boolean} True if the given value is a ONE Reference object
  */
@@ -151,17 +158,19 @@ module.exports.calculateIdHashOfObj = function (obj: OneVersionedObjectTypes): S
 };
 
 /**
- * Given a ONE object find all values that are hashes pointing to versioned or unversioned
- * ONE objects, to ID objects (all versions of a versioned object), or to CLOB or BLOB files.
+ * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned
+ * ONE objects, to ID objects (all versions of a versioned object), or to CLOB/BLOB files.
  * @param {OneObjectTypes} obj A ONE object
- * @returns {LinkedObjectsList} An object pointing to two arrays of Reference objects and of SHA-256
+ * @returns {LinkedObjectsList} An object pointing to arrays of Reference objects and of SHA-256
  * hashes
  */
 module.exports.findLinks = function findLinks (
     obj: OneObjectTypes
 ): LinkedObjectsList {
     const linkLists: LinkedObjectsList = {
-        references: [],
+        unversionedReferences: [],
+        versionedReferences: [],
+        idReferences: [],
         hashes: []
     };
 
@@ -169,14 +178,22 @@ module.exports.findLinks = function findLinks (
 
     const searchSubObj = (subObj: OneObjectTypes): void => {
         if (subObj.type === 'Reference') {
-            linkLists.references.push(subObj);
+            if (subObj.hash !== undefined && subObj.id !== undefined) {
+                // $FlowExpectedError - Flow does not accept the above checks for undefined
+                linkLists.versionedReferences.push(subObj);
+            } else if (subObj.hash === undefined && subObj.id !== undefined) {
+                linkLists.idReferences.push(subObj);
+            } else if (subObj.hash !== undefined && subObj.id === undefined) {
+                linkLists.unversionedReferences.push(subObj);
+            }
         } else {
             // An included object that may contain its own links: Recursion.
             const lists: LinkedObjectsList = findLinks(subObj);
 
             // The result belongs to the current object since this object is part of it.
-            linkLists.references.push(...lists.references);
-            linkLists.hashes.push(...lists.hashes);
+            Object.keys(linkLists).forEach(
+                (key: string) => linkLists[key].push(...lists[key])
+            );
         }
     };
 

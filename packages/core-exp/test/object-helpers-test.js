@@ -146,12 +146,14 @@ describe('Object helpers tests', () => {
             ObjectHelpers.findLinks(refTestObj)
         )
         .to.deep.equal({
-            references: [
+            versionedReferences: [
                 {
                     'hash': '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
                     'id': '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
                     'type': 'Reference'
-                },
+                }
+            ],
+            unversionedReferences: [
                 {
                     'hash': '63458d0ffd052c2dae1283a86f443be67ffc55544382d4c5cc28946c5725d0d1',
                     'type': 'Reference'
@@ -163,7 +165,9 @@ describe('Object helpers tests', () => {
                 {
                     'hash': '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e',
                     'type': 'Reference'
-                },
+                }
+            ],
+            idReferences: [
                 {
                     'id': '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3',
                     'type': 'Reference'
@@ -189,7 +193,7 @@ describe('Object helpers tests', () => {
         const allLinks = ObjectHelpers.findLinks(obj);
 
         expect(
-            allLinks.references
+            allLinks.versionedReferences
         )
         .to.deep.equal([
             {

@@ -15,11 +15,8 @@ import type {
     ReferenceObjUnion,
     SHA256Hash
 } from './object-recipes';
-import type {
-    FileCreationResult,
-    ReverseMapUpdateResult,
-    ObjectCreationStatus
-} from './storage';
+import type {FileCreationResult, ObjectCreationStatus, ReverseMapUpdateResult} from './storage';
+import type {LinkedObjectsList} from './object-helpers';
 
 const StorageBaseCommon = require('./storage-base-common.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');
@@ -133,11 +130,15 @@ module.exports.referenceObjectsHandler = async function (
         return [];
     }
 
+    const allLinks: LinkedObjectsList = ObjectHelpers.findLinks(obj);
+
     // We want the synchronous promise creation itself outside the try/catch
     const reverseIndexWriterPromises: Promise<Array<ReverseMapUpdateResult>> = Promise.all(
-        ObjectHelpers
-        .findLinks(obj)
-        .references
+        [
+            ...allLinks.unversionedReferences,
+            ...allLinks.versionedReferences,
+            ...allLinks.idReferences
+        ]
         // Constant: current object; Do for each "Reference" object: update the reverse index
         // belonging to the referenced object by adding an entry that points back to the
         // current object => Result: Array<ReverseMapUpdateResult>
