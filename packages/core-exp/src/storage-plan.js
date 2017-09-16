@@ -499,7 +499,7 @@ const compareTwoPlanEndResults = function (prevObj: PlanEndObj, newObj: PlanEndO
             `Previous PlanEnd object different from new results for Plan ${prevObj.plan}\n\n` +
             msg +
             `\n\nOld: ${JSON.stringify(prevObj, null, 4)},` +
-            `\n\n New: ${JSON.stringify(newObj, null, 4)}`
+            `\n\nNew: ${JSON.stringify(newObj, null, 4)}`
         );
     };
 

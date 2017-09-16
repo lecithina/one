@@ -101,7 +101,7 @@ module.exports.runWebServer = function (port: number): Promise<void> {
         app.use(async (ctx, next) => {
             const params: paramsT = ctx.request.query;
 
-            MessageBus.send('log', `HTTP ${ctx.request.path}, ${JSON.stringify(params)}`);
+            MessageBus.send('log', `HTTP ${ctx.request.path}`, params);
 
             // request.query  Get parsed query-string, returning an empty object when no
             //     query-string is present. Example: {"password":"pass","user":"myself"}

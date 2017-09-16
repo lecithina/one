@@ -139,7 +139,7 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
                     !rule.includedType.has(obj.type)
                 ) {
                     throw new Error(
-                        'Reference type: expected ' + Array.from(rule.includedType).toString() +
+                        'Reference type: expected ' + String(Array.from(rule.includedType)) +
                         ', got ' + obj.type + ' while converting included objects: ' +
                         JSON.stringify(objects)
                     );

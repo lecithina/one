@@ -310,14 +310,7 @@ module.exports.retry = async function <T> (
             return await fn();
         } catch (err) {
             if (retries > 0) {
-                MessageBus.send(
-                    'debug',
-                    `Retries left: ${retries}: ${
-                        err ?
-                            JSON.stringify(err, Reflect.ownKeys(err), 4) :
-                            String(err)
-                        }`
-                );
+                MessageBus.send('debug', 'Retries left: ' + String(retries), err);
 
                 await wait(delay * delayMultiplier);
 

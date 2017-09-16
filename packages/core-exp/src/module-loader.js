@@ -146,13 +146,7 @@ const compileModuleCode = (script: string, moduleName: string): void => {
     // providing it its own scope: (exports, require, module)
     compiled(moduleObj.exports, requireModule, moduleObj);
 
-    MessageBus.send('log', `Script ${moduleName} loaded, exports: ${
-        typeof moduleObj.exports === 'object' && moduleObj.exports !== null ?
-            '{ ' + Object.keys(moduleObj.exports).map(
-            (key: string): string => key + ' (' + typeof moduleObj.exports[key] + ')'
-            ).join(', ') + ' }' :
-            typeof moduleObj.exports
-        }`);
+    MessageBus.send('log', `Script ${moduleName} loaded, exports:`, module.exports);
 
     // Modules are pre-loaded, so at this point the exports are saved for when they are actually
     // "required" (imported).
@@ -384,7 +378,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                 throw err;
             }
 
-            MessageBus.send('log', 'Loaded module ' + JSON.stringify(result));
+            MessageBus.send('log', 'Loaded module', result);
 
             break;
         }
