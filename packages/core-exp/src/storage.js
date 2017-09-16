@@ -95,7 +95,7 @@ export type FileCreationResult = {|
  * // StorageBaseCommon.CREATION_STATUS.EXISTS
  * ```
  * @global
- * @typedef {("new"|"exists")} ObjectCreationStatus
+ * @typedef {FileCreationStatus} ObjectCreationStatus
  */
 export type ObjectCreationStatus = FileCreationStatus;
 
