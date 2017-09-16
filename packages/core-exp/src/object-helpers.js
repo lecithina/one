@@ -68,8 +68,7 @@ const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
  * method that returns a matching string the test will return "true" even though the thing is an
  * object and not a string. For example,
  * ```javascript
- * const CRYPTO_HASH_RE = new RegExp(`^[0-9a-f]{${64}}$`);
- * CRYPTO_HASH_RE.test( {toString: () => '0f'.repeat(32)} );
+ * /^s+$/.test( {toString: () => 'sss'} );
  * ```
  * will return true.
  *
@@ -86,6 +85,8 @@ const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
  * const isHash = ObjectHelpers.isHash;
  * ```
  *
+ * With this in place Flow accepts the function as a type refinement for "string"
+ *
  * @param {*} thing An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
@@ -96,6 +97,8 @@ function isHash (thing: mixed): boolean {
 module.exports.isHash = isHash;
 
 /**
+ * This is a loose type check: If the minimum expected properties (type, hash and/or id) are
+ * present and of the correct type true is returned. There is no check of additional properties.
  * @param {*} thing Any value
  * @returns {boolean} True if the given value is a ONE Reference object
  */
@@ -103,8 +106,8 @@ module.exports.isReferenceObject = function (thing: mixed): boolean {
     return typeof thing === 'object' &&
         thing !== null &&
         thing.type === 'Reference' &&
-        // At least one of "hash" or "id" must exist (no XOR: both are okay too)
-        // If "hash" or "id" exist they must be a SHA-256 hash
+        // At least one of "hash" or "id" must exist (no XOR: both are okay too). If "hash" or
+        // "id" exist they must be a SHA-256 hash.
         (
             (thing.hash !== undefined && isHash(thing.hash)) ||
             (thing.id !== undefined && isHash(thing.id))
