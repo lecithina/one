@@ -108,6 +108,8 @@ module.exports = {
         'max-nested-callbacks': ['warn', 4],
         // Require newline before return statement
         'newline-before-return': 'off',
+        // Require a newline after each call in a method chain
+        'newline-per-chained-call': ['error', {'ignoreChainWithDepth': 3}],
         'no-alert': 'error',
         // Disallow await inside of loops
         'no-await-in-loop': 'error',
