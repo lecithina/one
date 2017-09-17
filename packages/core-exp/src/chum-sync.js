@@ -103,6 +103,7 @@ module.exports.createObjects = async function (
     // intervention, that they decide not to keep a file that was transferred during the sync.
     // Since we don't want to completely rely on what the sync partner tells us we still keep
     // our own log though.
+    // TODO: actually use it
     const sentFilesLog: Set<SHA256Hash> = new Set();
 
     // No "await" - this server function should run in parallel and independent of anything else
