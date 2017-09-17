@@ -314,7 +314,7 @@ module.exports.getNCharacters = async function (
     let value: string;
 
     try {
-        value = await readUTF8TextFile(STORAGE_DIR.objects + '/' + filename);
+        value = await readUTF8TextFile(filename);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

@@ -186,7 +186,16 @@ module.exports.createGetObjectAsStringFn = (personIdHash: SHA256Hash) => async f
         throw new Error('Unauthorized');
     }
 
-    if (await getTypePromise === 'BINARY') {
+    let objectType: OneObjectTypeNames | 'BINARY';
+
+    try {
+        objectType = await getTypePromise;
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    if (objectType === 'BINARY') {
         throw new Error('Requested file is not a ONE microdata object');
     }
 
