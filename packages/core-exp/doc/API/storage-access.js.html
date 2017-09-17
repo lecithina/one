@@ -66,6 +66,7 @@ import type {
     AccessObj,
     OneObjectTypes,
     RecipeRuleObj,
+    ReferenceObjUnion,
     SHA256Hash,
     UnversionedReferenceObj
 } from './object-recipes';
@@ -73,10 +74,13 @@ import type {ReverseMapUpdateFn} from './reverse-map-updater';
 
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
+const VersionMapQuery = require('./version-map-query.js');
 const ReverseMapQuery = require('./reverse-map-query.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');
-// const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = require('./object-helpers.js').isHash;
 
 /**
  * This caches the set of all Grant objects (i.e. their hashes) referencing a concrete (non-ID)
@@ -136,8 +140,8 @@ const createCacheUpdateFn = function (cache: Map&lt;SHA256Hash, Set&lt;SHA256Has
  * @returns {Promise.&lt;Set.&lt;SHA256Hash>>} Hashes of Grant objects.
  */
 const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise&lt;Set&lt;SHA256Hash>> {
-    if (personIdHash === undefined) {
-        throw new TypeError('"personIdHash" parameter is undefined');
+    if (!isHash(personIdHash)) {
+        throw new TypeError('Invalid "personIdHash" parameter: ' + String(personIdHash));
     }
 
     // TODO: When Grant objects are extended to include conditions/limitations, filter out Grant
@@ -155,7 +159,7 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise&lt
     // hash component shows which object (or objects, for versioned objects) they are for, the
     // the final component (here "Grant") shows which type of object has a link to the object
     // identified by the hash.
-    const personGrantReverseMapName: string = 'I.' + personIdHash + '.to.Grant';
+    const personGrantReverseMapName: string = personIdHash + '.I.to.Grant';
 
     // Load the 1:n ReverseMap object with key/value pairs where the keys are hashes of instances
     // of the Person identified by the ID hash. The respective values point to all Grant objects
@@ -165,7 +169,6 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise&lt
     try {
         personToGrantMap = await ReverseMapQuery.allEntries(personGrantReverseMapName);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -190,14 +193,18 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise&lt
 
 /**
  * This function uses the reverse index "Person => Grant" that maps a Person ID hash to all Grant
- * object hashes for that user - one for each Person object belonging to the given person ID hash.
+ * object hashes for that user - one for each Person object belonging to the given person ID
+ * hash. If an Access object references an ID object and not a concrete one all existing
+ * versions of the ID object are included, so that the array of hashes returned by the function
+ * only lists concrete objects.
  * @param {SHA256Hash} personIdHash The ID hash of a Person object
- * @return {Promise.&lt;SHA256Hash[]>} A promise resolving with an array of SHA-256 hashes of
- * accessible objects
+ * @return {Promise.&lt;AccessibleObjects>} A promise resolving with an array of SHA-256 hashes
+ * of accessible objects, which can be unversioned, versioned or ID objects (i.e. all versions
+ * of a versioned object)
  */
 module.exports.findAccessibleObjHashes = async function (
     personIdHash: SHA256Hash
-): Promise&lt;SHA256Hash[]> {
+): Promise&lt;Array&lt;SHA256Hash>> {
     let grantHashes: Set&lt;SHA256Hash>;
     let latestAccessObjs: Array&lt;AccessObj>;
 
@@ -215,7 +222,7 @@ module.exports.findAccessibleObjHashes = async function (
         const accessHashesReferecingGrants: Array&lt;Array&lt;SHA256Hash>> = await Promise.all(
             Array.from(grantHashes).map(
                 (grantHash: SHA256Hash): Promise&lt;Array&lt;SHA256Hash>> =>
-                    ReverseMapQuery.allValues('H.' + grantHash + '.to.Access')
+                    ReverseMapQuery.allValues(grantHash + '.H.to.Access')
             )
         );
 
@@ -227,7 +234,7 @@ module.exports.findAccessibleObjHashes = async function (
             .reduce((prev, curr): SHA256Hash[] => prev.concat(curr))
             .map(
                 (hash: SHA256Hash): Promise&lt;AccessObj> =>
-                    StorageUnversionedObjects.getObjectAsObjectWithType(hash, 'Access')
+                    StorageUnversionedObjects.getObjectWithType(hash, 'Access')
             )
         );
 
@@ -240,14 +247,13 @@ module.exports.findAccessibleObjHashes = async function (
             )
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
 
     // We don't want the synchronous code in the try/catch that adds to the stack trace.
 
-    return latestAccessObjs
+    const accessible: Array&lt;ReferenceObjUnion> = latestAccessObjs
     // It is not enough that we found an Access object, because since those are versioned a
     // newer version could have removed access by removing the reference to the Grant. We need
     // to test if any of the Grant objects of the Person are referenced by the latest Access
@@ -269,19 +275,28 @@ module.exports.findAccessibleObjHashes = async function (
             }
         }
     )
-    // Return only the hash of the object that the Access object is for.
-    // THESE ARE ALL SHA-256 HASHES THE GIVEN PERSON HAS ACCESS TO *RIGHT NOW*.
-    .map(
-        (obj: AccessObj): SHA256Hash => {
-            // Flow forces us to be verbose and specific, in pure Javascript this could be a
-            // single line: obj.object.hash || obj.object.id
-            if (obj.object.hash === undefined) {
-                return obj.object.id;
-            } else {
-                return obj.object.hash;
-            }
+    .map((obj: AccessObj): ReferenceObjUnion => obj.object);
+
+    const accessibleObjects: Array&lt;SHA256Hash> = [];
+    const accessibleIdObjects: Array&lt;SHA256Hash> = [];
+
+    for (const obj: ReferenceObjUnion of accessible) {
+        if (obj.hash === undefined) {
+            accessibleIdObjects.push(obj.id);
+        } else {
+            accessibleObjects.push(obj.hash);
         }
+    }
+
+    // Find all concrete object hashes for all ID hashes
+    const hashesFromIdObjects: Array&lt;Array&lt;SHA256Hash>> = await Promise.all(
+        accessibleIdObjects.map((idHash: SHA256Hash) => VersionMapQuery.allObjHashes(idHash))
     );
+
+    // Insert the versioned object hashes accessible through their ID objects into the list
+    hashesFromIdObjects.forEach((hashes: Array&lt;SHA256Hash>) => accessibleObjects.push(...hashes));
+
+    return accessibleObjects;
 };
 
 /**
@@ -291,15 +306,15 @@ module.exports.findAccessibleObjHashes = async function (
  * the given object. If the optional type string and the ID hash of the object are not provided
  * we will get them - which requires actually loading the object.
  * @param {SHA256Hash} personIdHash Hash of a concrete (non-ID) "Person" object
- * @param {SHA256Hash} objHash Hash of a concrete (non-ID) object of any type.
- * @param {SHA256Hash} [objIdHash] The ID-hash of the object - only if that access-granting
+ * @param {Object} obj
+ * @param {SHA256Hash} [obj.hash] Hash of a concrete (non-ID) object of any type.
+ * @param {SHA256Hash} [obj.idHash] The ID-hash of the object - only if that access-granting
  * object is a versioned object (then this parameter is mandatory)
  * @returns {Promise.&lt;boolean>} True if the person has access, false otherwise.
  */
 module.exports.hasAccess = async function (
     personIdHash: SHA256Hash,
-    objHash: SHA256Hash,
-    objIdHash?: SHA256Hash
+    {hash, idHash}: {hash?: SHA256Hash, idHash?: SHA256Hash}
 ): Promise&lt;boolean> {
     // There is exactly one Grant object for a Person object. An Access object has to include a
     // reference to that Grant object to grant access.
@@ -313,15 +328,16 @@ module.exports.hasAccess = async function (
             type: 'Access',
             object: {
                 type: 'Reference',
-                hash: objHash,
-                id: (objIdHash: any)
+                // $FlowExpectedError - May be undefined for ID objects
+                hash,
+                // $FlowExpectedError - May be undefined for unversioned objects
+                id: idHash
             }
         });
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             return false;
         } else {
-            // A method to get a full stack trace from async. function calls
             err.stack += (new Error()).stack;
             throw err;
         }
@@ -346,8 +362,8 @@ const hasAccess = module.exports.hasAccess;
  * one of them has that same hash as value return true, if after looking at all link-properties
  * the hash is not found in the object return false.
  * @private
- * @param {OneObjectTypes} obj
- * @param {SHA256Hash} hash
+ * @param {OneObjectTypes} obj A ONE object
+ * @param {SHA256Hash} hash An object hash or an ID hash
  * @returns {boolean} True if the objects links to the given hash, false otherwise.
  */
 const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): boolean {
@@ -360,7 +376,9 @@ const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): b
     // object identified by the given hash can be confirmed to exist. All rules can be checked
     // independent of one another.
 
-    return ObjectRecipes.getRecipeRules(obj.type).some((rule: RecipeRuleObj) => {
+    return ObjectRecipes.getRecipe(obj.type)
+    .rule  // Array&lt;RecipeRuleObj>
+    .some((rule: RecipeRuleObj) => {
         if (obj[rule.itemprop] === undefined) {
             // No property for the given rule => quick exit
             return false;
@@ -375,17 +393,24 @@ const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): b
         }
 
         // THE ONLY WAY TO RETURN TRUE: Finding 1) a link property and 2) with a matching hash
+        // Uses explicit checks to satisfy Flow, the properties are "boolean | undefined".
         if (
-            // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        rule.hashLink === true ||
-        rule.idLink === true ||
-        rule.clobLink === true ||
-        rule.blobLink === true
+            rule.hashLink === true ||
+            rule.idLink === true ||
+            rule.clobLink === true ||
+            rule.blobLink === true
         ) {
             return rule.multiple === true ?
                 obj[rule.itemprop].some((h: SHA256Hash) => h === hash) :
                 obj[rule.itemprop] === hash;
         }
+
+        // TODO Enable if parent is ID hash and hash is a version of the ID object
+        // if (rule.idLink === true) {
+        //     return rule.multiple === true ?
+        //         obj[rule.itemprop].some((h: SHA256Hash) => h === hash) :
+        //         obj[rule.itemprop] === hash;
+        // }
 
         // The rule neither is a link nor has an included object that could still have one.
         return false;
@@ -415,9 +440,8 @@ module.exports.hasPathAccess = async function (
     let hasRootElementAccess: boolean;
 
     try {
-        hasRootElementAccess = await hasAccess(personIdHash, path[0], objIdHash);
+        hasRootElementAccess = await hasAccess(personIdHash, {hash: path[0], idHash: objIdHash});
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -446,27 +470,29 @@ module.exports.hasPathAccess = async function (
         pathElementExistence = await Promise.all(
             path.map(
                 (hash: SHA256Hash, index: number): Promise&lt;boolean> | boolean => {
-                    if (index &lt; path.length - 1) {
-                        // n-1 checks: Does the object identified by the current hash contain a
-                        // link to the next hash in the list? Note: The asynchronous step is
-                        // deliberately not in the hashes-checking function so that it can be both
-                        // recursive and synchronous without having to deal with the I/O step at
-                        // the beginning.
-                        return StorageUnversionedObjects
-                        .getObjectAsObject(hash)
-                        .then((obj: OneObjectTypes): boolean =>
-                            isHashLinkedByObject(obj, path[index + 1])
-                        );
-                    } else {
-                        // We only have n-1 checks. By making the n-th item "true" it does not
-                        // influence the final result which sums up all results with logical AND.
+                    if (index === path.length - 1) {
+                        // We only have n-1 checks. By making the last (n-th) item "true" it
+                        // does not influence the final result which sums up all results with
+                        // logical AND.
                         return true;
                     }
+
+                    // n-1 checks: Does the object identified by the current hash contain a
+                    // link to the next hash in the list? Note: The asynchronous step is
+                    // deliberately not in the hashes-checking function so that it can be both
+                    // recursive and synchronous without having to deal with the I/O step at
+                    // the beginning.
+                    return StorageUnversionedObjects
+                    .getObject(hash)
+                    .then((obj: OneObjectTypes): boolean =>
+                        // "obj" is the object for the hash at "index", check if it links to the
+                        // next one
+                        isHashLinkedByObject(obj, path[index + 1])
+                    );
                 }
             )
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -484,13 +510,13 @@ module.exports.hasPathAccess = async function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#CLOSE_EVENT">CLOSE_EVENT</a></li><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

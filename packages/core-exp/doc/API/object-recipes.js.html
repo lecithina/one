@@ -77,13 +77,13 @@ export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreation
  * Applications add their own additional types.
  * @global
  * @typedef {BlobCreationResultObj | ClobCreationResultObj | GrantObj | KeyValueMapObj |
- *   KeyValueMapItemObj | LinkObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj |
+ *   KeyValueMapItemObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj |
  *   UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj |
  *   UnversionedCreationResultObj | VersionedCreationResultObj | VersionMapObj
  * } OneUnversionedObjectTypes
  */
 export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResultObj
-    | GrantObj | KeyValueMapObj&lt;*, *> | KeyValueMapItemObj&lt;*, *> | LinkObj | PlanObj
+    | GrantObj | KeyValueMapObj&lt;*, *> | KeyValueMapItemObj&lt;*, *> | PlanObj
     | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj | RecipeObj
     | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
     | AppUnversionedObjectTypes | AppVersionedObjectTypes;
@@ -267,17 +267,13 @@ export type BlobCreationResultObj = {|
  * ```html
  * &lt;span itemscope itemtype="http://gecko.io/Chum">
  *   &lt;span itemprop="name">ThisChumsName&lt;/span>
- *   &lt;span itemprop="person">${hash1}&lt;/span>
- *   &lt;span itemprop="person">${hash2}&lt;/span>
  *   &lt;span itemprop="instance">${name1}&lt;/span>
  *   &lt;span itemprop="instance">${name2}&lt;/span>
+ *   &lt;span itemprop="person">${hash1}&lt;/span>
+ *   &lt;span itemprop="person">${hash2}&lt;/span>
  *   &lt;span itemprop="password">${password-hash1}&lt;/span>
  *   &lt;span itemprop="password">${password-hash2}&lt;/span>
- *   &lt;span itemprop="host">hostname1.very-remote.com&lt;/span>
- *   &lt;span itemprop="host">hostname2.even-more-remote.com&lt;/span>
- *   &lt;span itemprop="port">8888&lt;/span>
- *   &lt;span itemprop="port">3000&lt;/span>
- *   &lt;span itemprop="atob" itemscope itemtype="http://gecko.io/Link">
+ *   &lt;span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
  *     &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *       &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
  *     &lt;/span>
@@ -296,13 +292,13 @@ export type BlobCreationResultObj = {|
  *     &lt;span itemprop="clobLink">${hash}&lt;/span>
  *     &lt;span itemprop="blobLink">${hash}&lt;/span>
  *   &lt;/span>
- *   &lt;span itemprop="atob" itemscope itemtype="http://gecko.io/Link">
+ *   &lt;span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
  *         ...
  *   &lt;/span>
- *   &lt;span itemprop="btoa" itemscope itemtype="http://gecko.io/Link">
+ *   &lt;span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
  *     ...
  *   &lt;/span>
- *   &lt;span itemprop="btoa" itemscope itemtype="http://gecko.io/Link">
+ *   &lt;span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
  *     ...
  *   &lt;/span>
  * &lt;/span>
@@ -311,24 +307,24 @@ export type BlobCreationResultObj = {|
  * @typedef {Object} ChumObj
  * @property {'Chum'} type
  * @property {string} name
- * @property {SHA256Hash[]} person A pair of hashes
  * @property {string[]} instance A pair of instance names
+ * @property {SHA256Hash[]} person A pair of Person ID hashes
  * @property {string[]} password A pair of passwords
- * @property {string[]} host A pair of host names
- * @property {number[]} port A pair of port numbers
- * @property {LinkObj[]} [atob] Record of all transfers from A to B
- * @property {LinkObj[]} [btoa] Record of all transfers from B to A
+ * @property {(null|ReferenceObjUnion[])} AtoBObjects Record of all transfers from A to B
+ * @property {(null|SHA256Hash[])} AtoBOther Record of all transfers from A to B
+ * @property {(null|ReferenceObjUnion[])} BtoAObjects Record of all transfers from B to A
+ * @property {(null|SHA256Hash[])} BtoAOther Record of all transfers from B to A
  */
 export type ChumObj = {|
     type: 'Chum',
     name: string,
-    person: [SHA256Hash, SHA256Hash],
     instance: [string, string],
+    person: [SHA256Hash, SHA256Hash],
     password: [string, string],
-    host: [string, string],
-    port: [number, number],
-    atob?: Array&lt;LinkObj>,
-    btoa?: Array&lt;LinkObj>
+    AtoBObjects: null | Array&lt;ReferenceObjUnion>,
+    AtoBOther: null | Array&lt;SHA256Hash>,
+    BtoAObjects: null | Array&lt;ReferenceObjUnion>,
+    BtoAOther: null | Array&lt;SHA256Hash>
 |};
 
 /**
@@ -634,88 +630,6 @@ export type KeyValueMapItemObj&lt;K, V> = {|
     type: 'KeyValueMapItem',
     key: K,  // string, boolean, number, object
     value: V  // string, boolean, number, object - or an array of those
-|};
-
-/**
- * Object included in Chum objects to record which versioned objects and their dependencies where
- * exchanged.
- *
- * The object is recursive to be able to represent the link-structure between ONE objects. Links
- * to CLOB and BLOB files are included too, but there is no recursion. Link objects are used to
- * log which files where exchanged by a Chum sync between ONE instances.
- *
- * At first only directly accessible objects are exchanged, but they point to other objects and
- * to CLOB and BLOB files which are accessible (by ONE definition) when a person (hash) has
- * access to the object pointing to it.
- *
- * This is why we don't just create a flat list of hashes that are exchanged but a tree
- * structure that shows how access rights where derived from top-level objects. There is a tree
- * starting with a "Link" root object for each directly accessible (versioned) object downloaded
- * in the initial exchange.
- *
- * &lt;b>"Link" objects only list actually exchanged files&lt;/b>, files that we already have are not
- * included.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'Link',
- *     object: {
- *         type: 'Reference',
- *         hash: hash,
- *         id: idHash
- *     },
- *     referenceLink: {
- *         type: 'Link',
- *         object: {
- *             type: 'Reference',
- *             hash: hash,
- *             id: idHash
- *         }
- *     },
- *     clobLink: [CLOB1-hash, CLOB2-hash],
- *     blobLink: [BLOB1-hash]
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * &lt;span itemscope itemtype="http://gecko.io/Link">
- *   &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *     &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
- *     &lt;span itemprop="id">${idHash}&lt;/span>
- *   &lt;/span>
- *   &lt;span itemprop="referenceLink" itemscope itemtype="http://gecko.io/Link">
- *     &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *       &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
- *       &lt;span itemprop="id">${idHash}&lt;/span>
- *     &lt;/span>
- *   &lt;/span>
- *   &lt;span itemprop="clobLink">${CLOB1-hash}&lt;/span>
- *   &lt;span itemprop="clobLink">${CLOB2-hash}&lt;/span>
- *   &lt;span itemprop="blobLink">${BLOB1-hash}&lt;/span>
- * &lt;/span>
- * ```
- * @global
- * @typedef {Object} LinkObj
- * @property {'Link'} type
- * @property {ReferenceObjUnion} object Reference to the object whose "links" (Reference objects
- * as well as hashes pointing to CLOB and BLOB files) have been collected
- * @property {LinkObj[]} [referenceLink] All {@link ReferenceObj|"`Reference`"} objects found in
- * the object
- * @property {SHA256Hash[]} [blobLink] All hashes pointing to BLOB files found in the object
- * @property {SHA256Hash[]} [clobLink] All hashes pointing to CLOB files found in the object
- */
-export type LinkObj = {|
-    type: 'Link',
-    object: ReferenceObjUnion,  // A ONE object (versioned or unversioned or ID-link)
-    referenceLink?: LinkObj[],
-    blobLink?: SHA256Hash[],    // BLOB files
-    clobLink?: SHA256Hash[]     // CLOB files (UTF-8)
 |};
 
 /**
@@ -1544,19 +1458,19 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // Person hash of the two persons who can exchange data via this Chum.
-                // Also used to authenticate the remote user.
-                // &lt;span itemprop="person">personHash&lt;/span>
-                itemprop: 'person',
+                // Names of the two instances that can exchange data via this chum.
+                // &lt;span itemprop="instance">instance name&lt;/span>
+                itemprop: 'instance',
                 isId: true,
                 sequenceMatters: true,
                 multiple: true // always 2
             },
             {
                 type: 'RecipeRule',
-                // Names of the two instances that can exchange data via this chum.
-                // &lt;span itemprop="instance">instance name&lt;/span>
-                itemprop: 'instance',
+                // Person hash of the two persons who can exchange data via this Chum.
+                // Also used to authenticate the remote user.
+                // &lt;span itemprop="person">personHash&lt;/span>
+                itemprop: 'person',
                 isId: true,
                 sequenceMatters: true,
                 multiple: true // always 2
@@ -1572,38 +1486,42 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // Hosts where the two instances are located.
-                // &lt;span itemprop="host">host name&lt;/span>
-                itemprop: 'host',
-                sequenceMatters: true,
-                multiple: true // always 2
-            },
-            {
-                type: 'RecipeRule',
-                // Ports the two instances listen to.
-                // &lt;span itemprop="port">port number&lt;/span>
-                itemprop: 'port',
-                sequenceMatters: true,
-                multiple: true // always 2
-            },
-            {
-                type: 'RecipeRule',
-                // references a ONE Object
-                // &lt;span itemprop="atob" itemscope itemtype="http://gecko.io/Link">
+                // References a ONE Object (versioned, unversioned or by ID)
+                // &lt;span itemprop="AtoBObjects" itemscope itemtype="http://gecko.io/Reference">
                 //     ....
                 // &lt;/span>
-                itemprop: 'atob',
-                includedType: new Set(['Link']),
+                itemprop: 'AtoBObjects',
+                includedType: new Set(['Reference', '*']),
                 multiple: true
             },
             {
                 type: 'RecipeRule',
-                // references a ONE Object
-                // &lt;span itemprop="btoa" itemscope itemtype="http://gecko.io/Link">
-                //     ...
+                // Links to CLOBs or BLOBs
+                // &lt;span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
+                //     ....
                 // &lt;/span>
-                itemprop: 'btoa',
-                includedType: new Set(['Link']),
+                itemprop: 'AtoBOther',
+                hashLink: true,
+                multiple: true
+            },
+            {
+                type: 'RecipeRule',
+                // References a ONE Object (versioned, unversioned or by ID)
+                // &lt;span itemprop="BtoAObjects" itemscope itemtype="http://gecko.io/Reference">
+                //     ....
+                // &lt;/span>
+                itemprop: 'BtoAObjects',
+                includedType: new Set(['Reference', '*']),
+                multiple: true
+            },
+            {
+                type: 'RecipeRule',
+                // Links to CLOBs or BLOBs
+                // &lt;span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
+                //     ....
+                // &lt;/span>
+                itemprop: 'BtoAOther',
+                hashLink: true,
                 multiple: true
             }
         ]
@@ -2245,8 +2163,7 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
 };
 
 /**
- * Returns the array of {@link RecipeRuleObj} objects describing how a ONE object of the given
- * type looks like.
+ * Returns the {@link RecipeObj} object describing how a ONE object of the given type looks like.
  *
  * ### Example
  *
@@ -2254,33 +2171,46 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
  * versioned ONE object. Using that example of a `Mailbox` object the following code
  * ```
  * console.log(
- *     ObjectRecipes.getRecipeRules('Mailbox')
+ *     ObjectRecipes.getRecipe('Mailbox')
  * );
  * ```
  *
- * will produce this output:
+ * might produce output that looks like this:
  * ```
- * [
- *     { type: 'RecipeRule', itemprop: 'account', isId: true },
- *     { type: 'RecipeRule', itemprop: 'name', isId: true },
- *     { type: 'RecipeRule', itemprop: 'uidValidity', jsType: 'number' },
- *     { type: 'RecipeRule', itemprop: 'uidEmailBlobMap',
- *       includedType: Set { 'Reference', 'KeyValueMap' } },
- * ]
+ * {
+ *     type: 'Recipe',
+ *     name: 'Mailbox',
+ *     rule: [
+ *         {
+ *            type: 'RecipeRule',
+ *            itemprop: 'account',
+ *            isId: true
+ *         },
+ *         {
+ *             type: 'RecipeRule',
+ *             itemprop: 'name',
+ *             isId: true
+ *         },
+ *         {
+ *             type: 'RecipeRule',
+ *             itemprop: 'uidEmailBlobMap',
+ *             includedType: new Set(['Reference', 'KeyValueMap'])
+ *         }
+ *     ]
+ * }
  * ```
  * @param {OneObjectTypeNames|string} type The name of a ONE object type for which we have a recipe
- * @returns {Array.&lt;RecipeRuleObj>} returns an array of RecipeRule objects describing the ONE
- * object type
+ * @returns {RecipeObj} returns a Recipe object describing the ONE object type
  * @throws {TypeError} If the given type is unknown
  */
-module.exports.getRecipeRules = function (type: string): Array&lt;RecipeRuleObj> {
+module.exports.getRecipe = function (type: string): RecipeObj {
     const recipe: ?RecipeObj = RECIPES.get(type);
 
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
     // a more complete test: The type string can be anything at this point given how we still
     // have to look for the two characters ">
     if (recipe) {
-        return recipe.rule;
+        return recipe;
     } else {
         throw new TypeError(`Type "${type}" not found in recipes`);
     }
@@ -2577,13 +2507,13 @@ module.exports.getTypesReferencingType = function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#CLOSE_EVENT">CLOSE_EVENT</a></li><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

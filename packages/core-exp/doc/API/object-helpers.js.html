@@ -38,26 +38,116 @@
  */
 
 import type {
-    LinkObj,
+    IdReferenceObj,
     OneObjectTypes,
     OneVersionedObjectTypes,
     RecipeRuleObj,
-    ReferenceObjUnion,
-    SHA256Hash
+    SHA256Hash,
+    UnversionedReferenceObj,
+    VersionedReferenceObj
 } from './object-recipes';
 
-export type LinkedObjectsTreeObj = {|
-    refs: Array&lt;LinkObj>,
-    objs: Array&lt;LinkObj>,
-    clobs: Array&lt;SHA256Hash>,
-    blobs: Array&lt;SHA256Hash>
+/**
+ * This type is for an object that lists the collected links of one or more ONE objects,
+ * separated into ONE object references (versioned, unversioned or ID-references) and BLOB or
+ * CLOB links (only a hash, links to files that are not ONE microdata objects).
+ *
+ * The way this type is used the lists may include all or only a subset of the links found in a ONE
+ * object. All links are present in the lists returned by
+ * {@link module:object-helpers.findLinks|`findLinks`}, the Chum-sync modules using this type list
+ * only those links that had to be transferred from the remote instance.
+ * @global
+ * @typedef {Object} LinkedObjectsList
+ * @property {Array.&lt;UnversionedReferenceObj>} unversionedReferences Array of Reference objects
+ * @property {Array.&lt;VersionedReferenceObj>} versionedReferences Array of Reference objects
+ * @property {Array.&lt;IdReferenceObj>} idReferences Array of Reference objects
+ * @property {Array.&lt;SHA256Hash>} hashes Array of SHA-256 hashes
+ */
+export type LinkedObjectsList = {|
+    unversionedReferences: Array&lt;UnversionedReferenceObj>,
+    versionedReferences: Array&lt;VersionedReferenceObj>,
+    idReferences: Array&lt;IdReferenceObj>,
+    hashes: Array&lt;SHA256Hash>
 |};
-
-export type LinkedObjectsTypes = $Keys&lt;LinkedObjectsTreeObj>;
 
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
+
+const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
+
+// THIS IS FOR FLOW to accept isHash() as type refinement function
+//
+// This is much more complicated than usual because... well, Flow. If we only checked for typeof
+// "string" we could put the "%checks" Flow annotation into the function signature and be done.
+// However, since we also have a RegExp check Flow does not recognize the function body as type
+// refinement for "string" .
+//
+// The line is a comment in Flow-comment because the IDE does not understand that syntax.
+// Purpose: FLow now accepts that the isHash() function is a type refinement for "string". There
+// is no need to include that there also is a RegEx check of the string.
+/*:: declare function isHash(x: mixed): boolean %checks(typeof x === "string"); */
+//
+// Flow also forces us to use a true function. Assignment to a variable, as we usually do, does
+// not work.
+
+/**
+ * ONE uses SHA-256 hashes in hexadecimal lowercase format to represent the contents of files.
+ * This functions tests a given "thing" of any type if it is such a string.
+ *
+ * For the curious: Why a function?
+ *
+ * While one might simply test against a regular expression using myRegEx.test(thing) this
+ * method has one more or less theoretical problem: If the thing is an object with a toString()
+ * method that returns a matching string the test will return "true" even though the thing is an
+ * object and not a string. For example,
+ * ```javascript
+ * /^s+$/.test( {toString: () => 'sss'} );
+ * ```
+ * will return true.
+ *
+ * Since for our purposes we want "thing" to be an actual string we first make a "typeof" check
+ * to establish that "thing" indeed is a string. This also makes Flow happy, which otherwise
+ * complains.
+ *
+ * ### Flow static type refinements
+ *
+ * If you use Flow static types (recommended) you cannot use call syntax like
+ * `ObjectHelpers.isHash(thing)`. You have to include
+ *
+ * ```javascript
+ * const isHash = ObjectHelpers.isHash;
+ * ```
+ *
+ * With this in place Flow accepts the function as a type refinement for "string"
+ *
+ * @param {*} thing An argument that can be of any type
+ * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
+ */
+function isHash (thing: mixed): boolean {
+    return typeof thing === 'string' &amp;&amp; CRYPTO_HASH_RE.test(thing);
+}
+
+module.exports.isHash = isHash;
+
+/**
+ * This is a thorough yet loose type check: If the minimum expected properties (type, hash and/or
+ * id) are present and of the correct type true is returned. There is no check of additional
+ * properties. The actual Reference object properties are checked, however.
+ * @param {*} thing Any value
+ * @returns {boolean} True if the given value is a ONE Reference object
+ */
+module.exports.isReferenceObject = function (thing: mixed): boolean {
+    return typeof thing === 'object' &amp;&amp;
+        thing !== null &amp;&amp;
+        thing.type === 'Reference' &amp;&amp;
+        // At least one of "hash" or "id" must exist (no XOR: both are okay too). If "hash" or
+        // "id" exist they must be a SHA-256 hash.
+        (
+            (thing.hash !== undefined &amp;&amp; isHash(thing.hash)) ||
+            (thing.id !== undefined &amp;&amp; isHash(thing.id))
+        );
+};
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
@@ -96,38 +186,44 @@ module.exports.calculateIdHashOfObj = function (obj: OneVersionedObjectTypes): S
 };
 
 /**
- * An object with four arrays of SHA-256 hashes. The `refs` array contains all hashes referenced
- * from a ONE object through a `Reference` object. All other lists contain SHA-256 hashes that
- * are direct values of the ONE object's properties. `Reference` objects for linkage can only be
- * used for versioned objects.
- * @typedef {Object} ListOfLinkedObjHashes
- * @property {Array.&lt;SHA256Hash>} refs List of versioned object references
- * @property {Array.&lt;SHA256Hash>} objs List of unversioned object links
- * @property {Array.&lt;SHA256Hash>} clobs List of CLOB object links
- * @property {Array.&lt;SHA256Hash>} blobs List of CLOB object links
- */
-
-/**
- * TODO What about ID links?
- *
- * Given a ONE object find all values that are hashes pointing to versioned or unversioned
- * ONE objects or to CLOB or BLOB files.
- * &lt;b>Note:&lt;/b> This function only parses one single object (and its &lt;i>included&lt;/i>
- * sub-objects. The whole tree of objects referencing one another is constructed elsewhere.
- * @param {OneObjectTypes} obj
- * @returns {module:object-helpers~ListOfLinkedObjHashes}
+ * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned
+ * ONE objects, to ID objects (all versions of a versioned object), or to CLOB/BLOB files.
+ * @param {OneObjectTypes} obj A ONE object
+ * @returns {LinkedObjectsList} An object pointing to arrays of Reference objects and of SHA-256
+ * hashes
  */
 module.exports.findLinks = function findLinks (
     obj: OneObjectTypes
-): {[LinkedObjectsTypes]: SHA256Hash[]} {
-    const linkLists = {
-        refs: [],
-        objs: [],
-        clobs: [],
-        blobs: []
+): LinkedObjectsList {
+    const linkLists: LinkedObjectsList = {
+        unversionedReferences: [],
+        versionedReferences: [],
+        idReferences: [],
+        hashes: []
     };
 
-    const rules: RecipeRuleObj[] = ObjectRecipes.getRecipeRules(obj.type);
+    const rules: RecipeRuleObj[] = ObjectRecipes.getRecipe(obj.type).rule;
+
+    const searchSubObj = (subObj: OneObjectTypes): void => {
+        if (subObj.type === 'Reference') {
+            if (subObj.hash !== undefined &amp;&amp; subObj.id !== undefined) {
+                // $FlowExpectedError - Flow does not accept the above checks for undefined
+                linkLists.versionedReferences.push(subObj);
+            } else if (subObj.hash === undefined &amp;&amp; subObj.id !== undefined) {
+                linkLists.idReferences.push(subObj);
+            } else if (subObj.hash !== undefined &amp;&amp; subObj.id === undefined) {
+                linkLists.unversionedReferences.push(subObj);
+            }
+        } else {
+            // An included object that may contain its own links: Recursion.
+            const lists: LinkedObjectsList = findLinks(subObj);
+
+            // The result belongs to the current object since this object is part of it.
+            Object.keys(linkLists).forEach(
+                (prop: string) => linkLists[prop].push(...lists[prop])
+            );
+        }
+    };
 
     // Only success is reported from within this loop, failure just falls through.
     for (const rule: RecipeRuleObj of rules) {
@@ -135,103 +231,24 @@ module.exports.findLinks = function findLinks (
         if (obj[rule.itemprop] !== undefined) {
             // A ONE object, either directly included or a Reference object pointing to it.
             if (rule.includedType instanceof Set) {
-                const searchSubObj = (subObj: OneObjectTypes): void => {
-                    // NOTE: If we should ever accept ID hashes too simply add the check right here.
-                    if (subObj.type === 'Reference') {
-                        if (subObj.hash !== undefined) {
-                            // A Reference object pointing to a concrete versioned or unversioned
-                            // object (the former also has an "id" property).
-                            linkLists.refs.push(subObj.hash);
-                        } else if (subObj.id !== undefined) {
-                            // A Reference object pointing to an ID object - i.e. to all versions
-                            // of a versioned object. IT does not point to a concrete "hash", so
-                            // there only is the the "id" property.
-                            throw new Error('Support for ID-linked objects not implemented');
-                            // linkLists.refs.push(subObj.id);
-                        }
-                    } else {
-                        // An included object that may contain its own links: Recursion.
-                        const list: {[LinkedObjectsTypes]: SHA256Hash[]} = findLinks(subObj);
-                        // The result belongs to the current object since this object is part of it.
-                        // FLOW BUG: have to use "any", it does not understand Object.keys()
-                        Object.keys(list).forEach((key: any) => {
-                            linkLists[key].push(...list[key]);
-                        });
-                    }
-                };
-
-                // Flow forces me to be very specific and not rely on "truthy" values for booleans
+                // Flow forces us to be very specific and not rely on "truthy" values for
+                // booleans that could also be undefined for "false"
                 if (rule.multiple === true) {
                     obj[rule.itemprop].forEach(searchSubObj);
                 } else {
                     searchSubObj(obj[rule.itemprop]);
                 }
-            } else if (rule.clobLink === true) {
-                // A hash pointing to a CLOB
-                linkLists.clobs.push(obj[rule.itemprop]);
-            } else if (rule.blobLink === true) {
-                // A hash pointing to a BLOB
-                linkLists.blobs.push(obj[rule.itemprop]);
+            } else if (rule.clobLink === true || rule.blobLink === true) {
+                if (rule.multiple === true) {
+                    linkLists.hashes.push(...obj[rule.itemprop]);
+                } else {
+                    linkLists.hashes.push(obj[rule.itemprop]);
+                }
             }
         }
     }
 
     return linkLists;
-};
-
-/**
- * Find all {@link ReferenceObjUnion|"Reference"} objects in a given ONE object.
- * @param {OneObjectTypes} obj
- * @returns Array.&lt;ReferenceObjUnion>}
- */
-module.exports.findReferenceObjects = function findRefObjs (
-    obj: OneObjectTypes
-): Array&lt;ReferenceObjUnion> {
-    if (obj.type === 'Reference') {
-        return [obj];
-    }
-
-    // Recursive function: Recursion for arrays (each item individually, which should all be
-    // objects because we only look at the ONE object properties that have a rule with "type
-    // instanceof Set" which is for included sub-objects) and for included objects, which may be
-    // "Reference" objects but also included objects.
-
-    // Iterating over the rules is the safest way to iterate over the properties of a ONE
-    // object because a) it ensures a consistent order, b) it ensures that we only look at
-    // properties that are "legally" part of the respective ONE object type.
-    return ObjectRecipes.getRecipeRules(obj.type)
-    .filter((rule: RecipeRuleObj): boolean =>
-        // The (by default optional) property may not exist in this particular object, in
-        // which case we can skip this rule too.
-        obj[rule.itemprop] !== undefined &amp;&amp;
-        // Select *possible* Reference object types: Either the property holds an actual
-        // "Reference" object or there is an included object for which we do recursion to
-        // find any "Reference" objects inside of it - or there is an array of included
-        // objects of whatever type (incl. "Reference"), which will be handled through
-        // recursion for each of its items.
-        rule.includedType instanceof Set
-    )
-    .map((rule: RecipeRuleObj): Array&lt;ReferenceObjUnion> =>
-        // Deviation from using the rules for parsing, in the hope that Flow can get more
-        // from this: If we used the rules we would look at "rule.multiple" to see if this
-        // is an array but that would not show Flow that this is an array.
-        Array.isArray(obj[rule.itemprop]) ?
-
-            // Note: Flow considers this object property access as type "any" and does not do
-            // type checks (status as of Flow 0.48)
-            obj[rule.itemprop]
-            .map((subObj: OneObjectTypes): Array&lt;ReferenceObjUnion> => findRefObjs(subObj))
-            // Flatten the array of arrays of Reference objects. We need to provide an
-            // initial [] value in case the array to be reduced is empty.
-            .reduce((prev, curr): Array&lt;ReferenceObjUnion> => prev.concat(curr), [])
-
-            :
-
-            findRefObjs(obj[rule.itemprop])
-    )
-    // Flatten the array of arrays of Reference objects. We need to provide an initial []
-    // value in case the array to be reduced is empty.
-    .reduce((prev, curr): Array&lt;ReferenceObjUnion> => prev.concat(curr), []);
 };
 </code></pre>
         </article>
@@ -243,13 +260,13 @@ module.exports.findReferenceObjects = function findRefObjs (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#CLOSE_EVENT">CLOSE_EVENT</a></li><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

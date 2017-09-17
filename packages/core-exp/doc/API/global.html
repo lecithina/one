@@ -96,6 +96,85 @@
 
         
             
+<h4 class="name" id="CLOSE_EVENT"><span class="type-signature">(constant) </span>CLOSE_EVENT<span class="type-signature"> :Object</span></h4>
+
+
+
+
+<div class="description">
+    <p>WebSocket CloseEvent codes used by
+<a href="module-websocket-promisifier.html">module websocket-promisifier</a>.
+These are the codes that may occur in the <code>onclose</code> event handler.</p>
+<p>At least in browsers we cannot use values &lt;3000 (except for code 1000) - if we try we get an
+error:</p>
+<pre class="prettyprint source"><code>Uncaught DOMException: Failed to execute 'close' on 'WebSocket': The code must be either
+1000, or between 3000 and 4999. 1001 is neither.</code></pre><p>That is why we use codes between 4000 and 4999, the range available to applications. See
+<a href="https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent)">for the list of codes and code ranges.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="websocket-promisifier.js.html">websocket-promisifier.js</a>, <a href="websocket-promisifier.js.html#line119">line 119</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="Groups"><span class="type-signature">(constant) </span>Groups<span class="type-signature"> :Map.&lt;string, Set.&lt;WebSocket>></span></h4>
 
 
@@ -191,7 +270,7 @@ WebSocket objects.</p>
         type: 'Reference',
         hash: hash,
         id: idHash
-    },
+    </a>,
     grant: [
         {
             type: 'Reference',
@@ -384,7 +463,7 @@ Grant object shows which groups and/or persons are granted access.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line539">line 539</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1149">line 1149</a>
     </li></ul></dd>
     
 
@@ -550,7 +629,7 @@ transfers while all other file types are UTF-8 text.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1221">line 1221</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line518">line 518</a>
     </li></ul></dd>
     
 
@@ -579,17 +658,13 @@ Initially it only filters by persons.</p>
 <h3 id="example">Example</h3>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Chum&quot;>
   &lt;span itemprop=&quot;name&quot;>ThisChumsName&lt;/span>
-  &lt;span itemprop=&quot;person&quot;>${hash1}&lt;/span>
-  &lt;span itemprop=&quot;person&quot;>${hash2}&lt;/span>
   &lt;span itemprop=&quot;instance&quot;>${name1}&lt;/span>
   &lt;span itemprop=&quot;instance&quot;>${name2}&lt;/span>
+  &lt;span itemprop=&quot;person&quot;>${hash1}&lt;/span>
+  &lt;span itemprop=&quot;person&quot;>${hash2}&lt;/span>
   &lt;span itemprop=&quot;password&quot;>${password-hash1}&lt;/span>
   &lt;span itemprop=&quot;password&quot;>${password-hash2}&lt;/span>
-  &lt;span itemprop=&quot;host&quot;>hostname1.very-remote.com&lt;/span>
-  &lt;span itemprop=&quot;host&quot;>hostname2.even-more-remote.com&lt;/span>
-  &lt;span itemprop=&quot;port&quot;>8888&lt;/span>
-  &lt;span itemprop=&quot;port&quot;>3000&lt;/span>
-  &lt;span itemprop=&quot;atob&quot; itemscope itemtype=&quot;http://gecko.io/Link&quot;>
+  &lt;span itemprop=&quot;AtoB&quot; itemscope itemtype=&quot;http://gecko.io/Link&quot;>
     &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://gecko.io/Reference&quot;>
       &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
     &lt;/span>
@@ -608,13 +683,13 @@ Initially it only filters by persons.</p>
     &lt;span itemprop=&quot;clobLink&quot;>${hash}&lt;/span>
     &lt;span itemprop=&quot;blobLink&quot;>${hash}&lt;/span>
   &lt;/span>
-  &lt;span itemprop=&quot;atob&quot; itemscope itemtype=&quot;http://gecko.io/Link&quot;>
+  &lt;span itemprop=&quot;AtoB&quot; itemscope itemtype=&quot;http://gecko.io/Link&quot;>
         ...
   &lt;/span>
-  &lt;span itemprop=&quot;btoa&quot; itemscope itemtype=&quot;http://gecko.io/Link&quot;>
+  &lt;span itemprop=&quot;BtoA&quot; itemscope itemtype=&quot;http://gecko.io/Link&quot;>
     ...
   &lt;/span>
-  &lt;span itemprop=&quot;btoa&quot; itemscope itemtype=&quot;http://gecko.io/Link&quot;>
+  &lt;span itemprop=&quot;BtoA&quot; itemscope itemtype=&quot;http://gecko.io/Link&quot;>
     ...
   &lt;/span>
 &lt;/span></code></pre>
@@ -650,8 +725,6 @@ Initially it only filters by persons.</p>
         <th>Type</th>
 
         
-        <th>Attributes</th>
-        
 
         
 
@@ -677,12 +750,6 @@ Initially it only filters by persons.</p>
             </td>
 
             
-                <td class="attributes">
-                
-
-                
-                </td>
-            
 
             
 
@@ -706,45 +773,10 @@ Initially it only filters by persons.</p>
             </td>
 
             
-                <td class="attributes">
-                
-
-                
-                </td>
-            
 
             
 
             <td class="description last"></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>person</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>A pair of hashes</p></td>
         </tr>
 
     
@@ -764,16 +796,33 @@ Initially it only filters by persons.</p>
             </td>
 
             
-                <td class="attributes">
-                
-
-                
-                </td>
-            
 
             
 
             <td class="description last"><p>A pair of instance names</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>person</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A pair of Person ID hashes</p></td>
         </tr>
 
     
@@ -793,12 +842,6 @@ Initially it only filters by persons.</p>
             </td>
 
             
-                <td class="attributes">
-                
-
-                
-                </td>
-            
 
             
 
@@ -809,84 +852,21 @@ Initially it only filters by persons.</p>
 
         <tr>
             
-                <td class="name"><code>host</code></td>
+                <td class="name"><code>AtoBObjects</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;string></span>
+<span class="param-type">null</span>
+|
+
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceObjUnion">ReferenceObjUnion</a>></span>
 
 
             
             </td>
 
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>A pair of host names</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>port</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;number></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>A pair of port numbers</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>atob</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#LinkObj">LinkObj</a>></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
             
 
             
@@ -898,26 +878,73 @@ Initially it only filters by persons.</p>
 
         <tr>
             
-                <td class="name"><code>btoa</code></td>
+                <td class="name"><code>AtoBOther</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#LinkObj">LinkObj</a>></span>
+<span class="param-type">null</span>
+|
+
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
 
 
             
             </td>
 
             
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
 
+            
+
+            <td class="description last"><p>Record of all transfers from A to B</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>BtoAObjects</code></td>
+            
+
+            <td class="type">
+            
                 
-                </td>
+<span class="param-type">null</span>
+|
+
+<span class="param-type">Array.&lt;<a href="global.html#ReferenceObjUnion">ReferenceObjUnion</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Record of all transfers from B to A</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>BtoAOther</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">null</span>
+|
+
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+
+
+            
+            </td>
+
             
 
             
@@ -961,7 +988,7 @@ Initially it only filters by persons.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line476">line 476</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1090">line 1090</a>
     </li></ul></dd>
     
 
@@ -1127,7 +1154,7 @@ transfers while all other file types are UTF-8 text.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1180">line 1180</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line477">line 477</a>
     </li></ul></dd>
     
 
@@ -1271,7 +1298,7 @@ already existed or if it had to be created.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line140">line 140</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line311">line 311</a>
     </li></ul></dd>
     
 
@@ -1360,7 +1387,7 @@ export of</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line498">line 498</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line478">line 478</a>
     </li></ul></dd>
     
 
@@ -1524,7 +1551,7 @@ object. If the reference is to a Group object only the latest version is granted
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line440">line 440</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1054">line 1054</a>
     </li></ul></dd>
     
 
@@ -1719,7 +1746,7 @@ object. If the reference is to a Group object only the latest version is granted
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1134">line 1134</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line431">line 431</a>
     </li></ul></dd>
     
 
@@ -1885,7 +1912,7 @@ object are stored under a hash dependent on the ID hash.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line697">line 697</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line684">line 684</a>
     </li></ul></dd>
     
 
@@ -2135,7 +2162,7 @@ much of their respective data.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line390">line 390</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1004">line 1004</a>
     </li></ul></dd>
     
 
@@ -2236,7 +2263,7 @@ to strings by <a href="module-sorted-stringify.html">our custom deterministic JS
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1262">line 1262</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line559">line 559</a>
     </li></ul></dd>
     
 
@@ -2421,7 +2448,7 @@ only as inclusions in &quot;imploded&quot; KeyValueMap objects.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line358">line 358</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line972">line 972</a>
     </li></ul></dd>
     
 
@@ -2748,7 +2775,7 @@ objects with the actual data</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1061">line 1061</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line358">line 358</a>
     </li></ul></dd>
     
 
@@ -2766,61 +2793,19 @@ objects with the actual data</p></td>
 
             
                 
-<h4 class="name" id="LinkObj">LinkObj</h4>
+<h4 class="name" id="LinkedObjectsList">LinkedObjectsList</h4>
 
 
 
 
 <div class="description">
-    <p>Object included in Chum objects to record which versioned objects and their dependencies where
-exchanged.</p>
-<p>The object is recursive to be able to represent the link-structure between ONE objects. Links
-to CLOB and BLOB files are included too, but there is no recursion. Link objects are used to
-log which files where exchanged by a Chum sync between ONE instances.</p>
-<p>At first only directly accessible objects are exchanged, but they point to other objects and
-to CLOB and BLOB files which are accessible (by ONE definition) when a person (hash) has
-access to the object pointing to it.</p>
-<p>This is why we don't just create a flat list of hashes that are exchanged but a tree
-structure that shows how access rights where derived from top-level objects. There is a tree
-starting with a &quot;Link&quot; root object for each directly accessible (versioned) object downloaded
-in the initial exchange.</p>
-<p><b>&quot;Link&quot; objects only list actually exchanged files</b>, files that we already have are not
-included.</p>
-<h3 id="example">Example</h3>
-<p>Javascript representation:</p>
-<pre class="prettyprint source lang-javascript"><code>const obj = {
-    type: 'Link',
-    object: {
-        type: 'Reference',
-        hash: hash,
-        id: idHash
-    },
-    referenceLink: {
-        type: 'Link',
-        object: {
-            type: 'Reference',
-            hash: hash,
-            id: idHash
-        }
-    },
-    clobLink: [CLOB1-hash, CLOB2-hash],
-    blobLink: [BLOB1-hash]
-};</code></pre><p>HTML microdata representation:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Link&quot;>
-  &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://gecko.io/Reference&quot;>
-    &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
-    &lt;span itemprop=&quot;id&quot;>${idHash}&lt;/span>
-  &lt;/span>
-  &lt;span itemprop=&quot;referenceLink&quot; itemscope itemtype=&quot;http://gecko.io/Link&quot;>
-    &lt;span itemprop=&quot;object&quot; itemscope itemtype=&quot;http://gecko.io/Reference&quot;>
-      &lt;a itemprop=&quot;hash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
-      &lt;span itemprop=&quot;id&quot;>${idHash}&lt;/span>
-    &lt;/span>
-  &lt;/span>
-  &lt;span itemprop=&quot;clobLink&quot;>${CLOB1-hash}&lt;/span>
-  &lt;span itemprop=&quot;clobLink&quot;>${CLOB2-hash}&lt;/span>
-  &lt;span itemprop=&quot;blobLink&quot;>${BLOB1-hash}&lt;/span>
-&lt;/span></code></pre>
+    <p>This type is for an object that lists the collected links of one or more ONE objects,
+separated into ONE object references (versioned, unversioned or ID-references) and BLOB or
+CLOB links (only a hash, links to files that are not ONE microdata objects).</p>
+<p>The way this type is used the lists may include all or only a subset of the links found in a ONE
+object. All links are present in the lists returned by
+<a href="module-object-helpers.html#.findLinks"><code>findLinks</code></a>, the Chum-sync modules using this type list
+only those links that had to be transferred from the remote instance.</p>
 </div>
 
 
@@ -2853,8 +2838,6 @@ included.</p>
         <th>Type</th>
 
         
-        <th>Attributes</th>
-        
 
         
 
@@ -2867,98 +2850,76 @@ included.</p>
 
         <tr>
             
-                <td class="name"><code>type</code></td>
+                <td class="name"><code>unversionedReferences</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">'Link'</span>
+<span class="param-type">Array.&lt;<a href="global.html#UnversionedReferenceObj">UnversionedReferenceObj</a>></span>
 
 
             
             </td>
 
             
-                <td class="attributes">
-                
-
-                
-                </td>
-            
 
             
 
-            <td class="description last"></td>
+            <td class="description last"><p>Array of Reference objects</p></td>
         </tr>
 
     
 
         <tr>
             
-                <td class="name"><code>object</code></td>
+                <td class="name"><code>versionedReferences</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#ReferenceObjUnion">ReferenceObjUnion</a></span>
+<span class="param-type">Array.&lt;<a href="global.html#VersionedReferenceObj">VersionedReferenceObj</a>></span>
 
 
             
             </td>
 
             
-                <td class="attributes">
-                
-
-                
-                </td>
-            
 
             
 
-            <td class="description last"><p>Reference to the object whose &quot;links&quot; (Reference objects
-as well as hashes pointing to CLOB and BLOB files) have been collected</p></td>
+            <td class="description last"><p>Array of Reference objects</p></td>
         </tr>
 
     
 
         <tr>
             
-                <td class="name"><code>referenceLink</code></td>
+                <td class="name"><code>idReferences</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#LinkObj">LinkObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#IdReferenceObj">IdReferenceObj</a>></span>
 
 
             
             </td>
 
             
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
 
             
 
-            <td class="description last"><p>All "<code>Reference</code>" objects found in
-the object</p></td>
+            <td class="description last"><p>Array of Reference objects</p></td>
         </tr>
 
     
 
         <tr>
             
-                <td class="name"><code>blobLink</code></td>
+                <td class="name"><code>hashes</code></td>
             
 
             <td class="type">
@@ -2971,49 +2932,10 @@ the object</p></td>
             </td>
 
             
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
 
             
 
-            <td class="description last"><p>All hashes pointing to BLOB files found in the object</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>clobLink</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>All hashes pointing to CLOB files found in the object</p></td>
+            <td class="description last"><p>Array of SHA-256 hashes</p></td>
         </tr>
 
     
@@ -3052,7 +2974,7 @@ the object</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line985">line 985</a>
+        <a href="object-helpers.js.html">object-helpers.js</a>, <a href="object-helpers.js.html#line13">line 13</a>
     </li></ul></dd>
     
 
@@ -3133,7 +3055,7 @@ position in the version map with 0 denoting the very first object version.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line401">line 401</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line381">line 381</a>
     </li></ul></dd>
     
 
@@ -3393,7 +3315,7 @@ we don't have a hash because it does not come from ONE storage.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="module-loader.js.html">module-loader.js</a>, <a href="module-loader.js.html#line18">line 18</a>
+        <a href="module-loader.js.html">module-loader.js</a>, <a href="module-loader.js.html#line16">line 16</a>
     </li></ul></dd>
     
 
@@ -3614,7 +3536,7 @@ MessageBus object.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line17">line 17</a>
+        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line60">line 60</a>
     </li></ul></dd>
     
 
@@ -3971,10 +3893,7 @@ export of</p>
     <ul>
         <li>
             
-<span class="param-type">"new"</span>
-|
-
-<span class="param-type">"exists"</span>
+<span class="param-type"><a href="global.html#FileCreationStatus">FileCreationStatus</a></span>
 
 
         </li>
@@ -4013,7 +3932,7 @@ export of</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line464">line 464</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line444">line 444</a>
     </li></ul></dd>
     
 
@@ -4171,7 +4090,7 @@ use the names (keys) on this structure, never use the values themselves!</b></p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line576">line 576</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line556">line 556</a>
     </li></ul></dd>
     
 
@@ -4248,7 +4167,7 @@ use the names (keys) on this structure, never use the values themselves!</b></p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1287">line 1287</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line584">line 584</a>
     </li></ul></dd>
     
 
@@ -4325,7 +4244,7 @@ use the names (keys) on this structure, never use the values themselves!</b></p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line591">line 591</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1201">line 1201</a>
     </li></ul></dd>
     
 
@@ -4434,7 +4353,7 @@ The &quot;type&quot; property strings, not the Flow types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1307">line 1307</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line604">line 604</a>
     </li></ul></dd>
     
 
@@ -4481,9 +4400,6 @@ Applications add their own additional types.</p>
 |
 
 <span class="param-type"><a href="global.html#KeyValueMapItemObj">KeyValueMapItemObj</a></span>
-|
-
-<span class="param-type"><a href="global.html#LinkObj">LinkObj</a></span>
 |
 
 <span class="param-type"><a href="global.html#PlanObj">PlanObj</a></span>
@@ -4552,7 +4468,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line609">line 609</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1219">line 1219</a>
     </li></ul></dd>
     
 
@@ -4642,7 +4558,7 @@ because Flow only understands string literal comparisons for disjoint union type
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1296">line 1296</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line593">line 593</a>
     </li></ul></dd>
     
 
@@ -4730,7 +4646,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line600">line 600</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1210">line 1210</a>
     </li></ul></dd>
     
 
@@ -4964,7 +4880,7 @@ versioned of the same Person object</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line954">line 954</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line941">line 941</a>
     </li></ul></dd>
     
 
@@ -5429,7 +5345,7 @@ ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).</p></
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line869">line 869</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line856">line 856</a>
     </li></ul></dd>
     
 
@@ -5994,7 +5910,7 @@ type. Make sure you read and understand <a href="global.html#VersionMapUpdatePol
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line48">line 48</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line342">line 342</a>
     </li></ul></dd>
     
 
@@ -6793,7 +6709,7 @@ already is a string anyway when stored as HTML microdata.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line780">line 780</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line767">line 767</a>
     </li></ul></dd>
     
 
@@ -7399,7 +7315,7 @@ parameter makes it easier to use the exact same callback for different maps.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="reverse-map-updater.js.html">reverse-map-updater.js</a>, <a href="reverse-map-updater.js.html#line40">line 40</a>
+        <a href="reverse-map-updater.js.html">reverse-map-updater.js</a>, <a href="reverse-map-updater.js.html#line38">line 38</a>
     </li></ul></dd>
     
 
@@ -7532,7 +7448,7 @@ is part of the respective ...CreationResult structure in the PlanEnd object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line422">line 422</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line402">line 402</a>
     </li></ul></dd>
     
 
@@ -7685,7 +7601,7 @@ access</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line172">line 172</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line22">line 22</a>
     </li></ul></dd>
     
 
@@ -7758,7 +7674,276 @@ meaning: This variable or parameter isn't just any string, it's a crypto-hash.</
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line621">line 621</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1231">line 1231</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="SimpleReadStream">SimpleReadStream</h4>
+
+
+
+
+<div class="description">
+    <p><code>SystemReadStream</code> objects are created by factory function
+storage-streams:createFileReadStream.
+It provides a platform independent interface to streams: filesystem streams on node.js,
+<a href="https://github.com/wkh237/react-native-fetch-blob">RNFetchBlob</a> on React Native, and a
+custom minimal implementation on browsers.
+The event system is modeled after the one found for IndexedDB and for WebSockets, among
+others: You simply assign a function to the appropriately named property on the
+<code>SimpleReadStream</code> object.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>ondata</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><b>Assign your event handler</b></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>onerror</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><b>Assign your event handler</b></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>onfinished</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><b>Assign your event handler</b></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>pause</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Pause the read stream</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>resume</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Resume the read stream</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>close</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Cancel the read stream</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>promise</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Promise.&lt;void></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A promise for 3rd parties to get the result</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line14">line 14</a>
     </li></ul></dd>
     
 
@@ -7901,7 +8086,7 @@ meaning: This variable or parameter isn't just any string, it's a crypto-hash.</
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-statistics.js.html">storage-statistics.js</a>, <a href="storage-statistics.js.html#line15">line 15</a>
+        <a href="storage-statistics.js.html">storage-statistics.js</a>, <a href="storage-statistics.js.html#line13">line 13</a>
     </li></ul></dd>
     
 
@@ -7919,26 +8104,51 @@ meaning: This variable or parameter isn't just any string, it's a crypto-hash.</
 
             
                 
-<h4 class="name" id="SystemReadStream">SystemReadStream</h4>
+<h4 class="name" id="SystemWriteStream">SystemWriteStream</h4>
 
 
 
 
 <div class="description">
-    <p><code>SystemReadStream</code> is a special kind of type representing a value whose details the application
-is expected to remain ignorant about. You get this value returned by a system-dependent
-storage function, and you can then take this value and use it as function argument where this
-kind of type is expected, but the value itself remains a &quot;black box&quot;.</p>
-<p>This type is used for <i>streams</i>, whose implementation differs between platforms, and
-sometimes even between packages on the same platform. You get values of this type from
-functions that create a stream and you can give it to functions expecting one. On the
-specific platforms our system-dependent code (node.js, browser, react-native) knows how to
-handle the specifics, but the platform-independent code should never attempt to access
-properties or call methods of a stream.</p>
-<p>The value behind this type basically is the &quot;native&quot; system-dependent stream type. On
-enode.js, for example, this might be a
-<a href="https://nodejs.org/dist/latest-v8.x/docs/api/fs.html#fs_class_fs_readstream"><code>fs.ReadStream</code></a> object, while on React Native using the <code>react-native-fetch-blob</code> plugin it would be a
-<a href="https://github.com/wkh237/react-native-fetch-blob/wiki/Classes#user-content-rnfetchblobreadstream"><code>RNFetchBlobReadStream</code></a> object.</p>
+    <p><code>SystemWriteStream</code> objects are created by factory function
+storage-streams:createFileWriteStream.
+It provides a platform independent interface to streams: filesystem streams on node.js,
+<a href="https://github.com/wkh237/react-native-fetch-blob">RNFetchBlob</a> on React Native, and a
+custom minimal implementation on browsers.
+The event system is modeled after the one found for IndexedDB and for WebSockets, among
+others: You simply assign a function to the appropriately named property on the
+<code>SimpleReadStream</code> object.</p>
+<p>There is no <code>onfinished</code> event because the only two ways for the write stream to end are a)
+through an error (for which there is an event handler) or b) through calling `end()´, which
+returns a promise that resolves only when the platform-dependent stream indeed is finished.</p>
+<h3 id="style">STYLE</h3>
+<p>This write stream object assumes two different kinds of clients:</p>
+<ul>
+<li><p>A single instance of code that actually uses and manages the stream</p>
+</li>
+<li><p>An arbitrary number of instances of code not involved with the stream but interested in its
+final result. An example is the Plan that provides an object-creating module write-access
+functions to create files in ONE storage: It is not involved with the object creation but
+it wants to know the results, so that successes can be logged in the PlanEnd ONE object
+written at the end of a Plan.</p>
+</li>
+</ul>
+<p>The active code gets event handler hooks according to the schema established by the
+standards bodies for DOM event handlers that nevertheless are used in not DOM-related
+implementations like WebSockets or IndexedDB, see
+<a href="https://developer.mozilla.org/en-US/docs/Web/Guide/Events/Event_handlers">https://developer.mozilla.org/en-US/docs/Web/Guide/Events/Event_handlers</a> and
+stream-controlling functions.</p>
+<p>Passively involved code gets a promise that will resolve or reject when the final result of
+the stream becomes available. That promise does not control any of the code used to run the
+stream, it is only used to communicate the official result.</p>
+<p>The code actually using the stream would have no use for a promise though: Streams and
+promises are fundamentally different in their aims. The code that <i>does</i> end up using the
+promise, however, a promise is the perfect abstraction - it only wants to know the final result.</p>
+<p>The reason we don't just use a generalized event interface (with <code>stream.on('event',
+callback)</code>) is a) a bit of going with the herd - after all, the <code>onEvent = callback</code> style
+seems to have been adopted more and more in official Javascript APIs and in areas far from
+the DOM, b) The separation laid out above between the active and passive code (regarding the
+stream) seems to be nicely represented by this dual arrangement.</p>
 </div>
 
 
@@ -7953,6 +8163,150 @@ enode.js, for example, this might be a
         </li>
     </ul>
 
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>onerror</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><b>Assign your event handler</b></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>write</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><code>(data: string | ArrayBuffer) =&gt; void</code></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>cancel</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Cancel stream and remove temporary file(s)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>end</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Finish the stream, return final result</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>promise</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Promise.&lt;<a href="global.html#FileCreationResult">FileCreationResult</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A promise for 3rd parties to get the result</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
 
 
 
@@ -7986,7 +8340,7 @@ enode.js, for example, this might be a
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line149">line 149</a>
+        <a href="storage-base-common.js.html">storage-base-common.js</a>, <a href="storage-base-common.js.html#line42">line 42</a>
     </li></ul></dd>
     
 
@@ -8435,7 +8789,7 @@ operations performed as part of the creation of the versioned object</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line121">line 121</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line292">line 292</a>
     </li></ul></dd>
     
 
@@ -8600,7 +8954,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line739">line 739</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line726">line 726</a>
     </li></ul></dd>
     
 
@@ -8971,7 +9325,7 @@ version either), a new version was created, or the exact same version already ex
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line646">line 646</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line633">line 633</a>
     </li></ul></dd>
     
 
@@ -9227,7 +9581,7 @@ left as it is (EXISTS)</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line87">line 87</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line258">line 258</a>
     </li></ul></dd>
     
 
@@ -9667,7 +10021,7 @@ const planResults = Storage.Plan.createManyObjects(
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line187">line 187</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line37">line 37</a>
     </li></ul></dd>
     
 
@@ -9752,7 +10106,7 @@ storage-base-common.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line79">line 79</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line373">line 373</a>
     </li></ul></dd>
     
 
@@ -9971,7 +10325,7 @@ values themselves!</b></p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line559">line 559</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line539">line 539</a>
     </li></ul></dd>
     
 
@@ -9995,8 +10349,34 @@ values themselves!</b></p>
 
 
 <div class="description">
-    <p>Use <code>send</code> to send requests. Assign a callback function to <code>onclose</code> that gets called when
-the connection has been terminated.</p>
+    <p>The API assumes that all communication goes through a communication server that forwards
+messages between clients that usually could not connect directly to one another. Client code
+receives the API object of this type once at least one other client has connected to the same
+group on the same communication server, so that an end-to-end connection exists. Therefore,
+the only methods in the API object are for sending and for closing the connection, and an
+event callback hook for normal and abnormal close events.</p>
+<p>Use <code>send()</code> to send requests, use <code>close()</code> to end the connection. The final close status
+consisting of code and reason from the WebSocket's CloseEvent (see
+<a href="https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent">https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent</a>) are available
+directly through the <code>onclose</code> event handler, or, if the CloseEvent was the result of calling
+<code>close()</code> as either a resolved promise if the code was 1000 (<code>NORMAL</code>), or a rejected
+promise with an Error object with code and reason in the Error's <code>message</code> string property.</p>
+<h3 id="the-onclose-event-handler">The <code>onclose</code> event handler</h3>
+<p>Assign an event handler function to the <code>onclose</code> property. It receives a code (number) and a
+reason (string), any returned values are ignored. The possible codes and reasons are</p>
+<p><b>1000 'Application called close()'</b>
+This code appears when the WebSocket is closed by the application using the API close() method.</p>
+<p><b>1001 'All communication partners disconnected from the communication server'</b>
+This code is sent when the communication server sends us a message telling us that all other
+(or: <i>the</i> other) communication partners have disconnected. We disconnect too when that
+happens. It is up to the application to decide if this is normal and expected or not.</p>
+<p><b>1005 'Unknown reason'</b>
+This code is sent when there is no code available.</p>
+<p><b>1006 'WebSocket Error'</b>
+This code is sent when the low-level WebSocket's &quot;onerror&quot; event is fired.</p>
+<p><b>1011 'Internal error handling received message' + Error</b>
+This code is sent when an exception occurred during the handling of a received message. It
+includes the Error's <code>message</code> and <code>stack</code> properties.</p>
 </div>
 
 
@@ -10043,35 +10423,6 @@ the connection has been terminated.</p>
 
         <tr>
             
-                <td class="name"><code>send</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Function: <code>(type: number, ...args: Array&lt;mixed&gt;) =&gt; Promise&lt;any&gt;</code></p></td>
-        </tr>
-
-    
-
-        <tr>
-            
                 <td class="name"><code>onclose</code></td>
             
 
@@ -10096,7 +10447,65 @@ the connection has been terminated.</p>
 
             
 
-            <td class="description last"><p>Function: <code>(code: number, reason: string) =&gt; void</code></p></td>
+            <td class="description last"><p><code>(code: number, reason: string) =&gt; void</code></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>send</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p><code>(type: number, ...args: Array&lt;*&gt;) =&gt; Promise&lt;*&gt;</code></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>close</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Function: <code>() =&gt; Promise&lt;void&gt;</code></p></td>
         </tr>
 
     
@@ -10135,7 +10544,7 @@ the connection has been terminated.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.js.html">websocket-promisifier.js</a>, <a href="websocket-promisifier.js.html#line11">line 11</a>
+        <a href="websocket-promisifier.js.html">websocket-promisifier.js</a>, <a href="websocket-promisifier.js.html#line22">line 22</a>
     </li></ul></dd>
     
 
@@ -10230,7 +10639,7 @@ and store ONE objects, the actual storage functions are then available inside th
 
         <tr>
             
-                <td class="name"><code>storeReadStreamToFile</code></td>
+                <td class="name"><code>createFileWriteStream</code></td>
             
 
             <td class="type">
@@ -10246,9 +10655,7 @@ and store ONE objects, the actual storage functions are then available inside th
 
             
 
-            <td class="description last"><p><code>(
-  stream:ReadStream
-) =&gt; Promise&lt;FileCreationResult&gt;</code></p></td>
+            <td class="description last"><p><code>(encoding?:'base64') =&gt; SimpleWriteStream</code></p></td>
         </tr>
 
     
@@ -10342,7 +10749,7 @@ and store ONE objects, the actual storage functions are then available inside th
 
             
 
-            <td class="description last"><p><code>(planOptions:PlanOptions, ...args:Array&lt;any&gt;) =&gt; Promise&lt;Array&lt;VersionedObjectCreationResult&gt;&gt;</code></p></td>
+            <td class="description last"><p><code>(planOptions:PlanOptions, ...args:Array&lt;*&gt;) =&gt; Promise&lt;Array&lt;VersionedObjectCreationResult&gt;&gt;</code></p></td>
         </tr>
 
     
@@ -10381,7 +10788,7 @@ and store ONE objects, the actual storage functions are then available inside th
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line24">line 24</a>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line320">line 320</a>
     </li></ul></dd>
     
 
@@ -10411,13 +10818,13 @@ and store ONE objects, the actual storage functions are then available inside th
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#CLOSE_EVENT">CLOSE_EVENT</a></li><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

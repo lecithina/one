@@ -38,111 +38,224 @@
  * @version 0.0.1
  */
 
-/* eslint-disable no-console */
-
-import type {VersionedObjectCreationResult, WriteStorageApiObj} from './storage';
-import type {ChumObj, LinkObj} from './object-recipes';
+import type {
+    VersionedObjectCreationResult,
+    WriteStorageApiObj
+} from './storage';
+import type {ChumObj, SHA256Hash} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {LinkedObjectsList} from './object-helpers';
 
-const MessageBus = require('./message-bus.js').create('chum-sync'),
-      ChumClient = require('./chum-client'),
-      ChumServer = require('./chum-server.js'),
-      WebsocketPromisifier = require('./websocket-promisifier');
+const MessageBus = require('./message-bus.js').create('chum-sync');
+const ChumClient = require('./chum-client.js');
+const ChumServer = require('./chum-server.js');
+const PromiseHelpers = require('./promise-helpers.js');
+const WebsocketPromisifier = require('./websocket-promisifier.js');
 
-const clone = require('./clone-object.js').clone;
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 /**
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
- * @param {ChumObj} chumObj The Chum object to be used for the two-way synchronization.
- * @param {string} instanceName The name of the current ONE instance
+ * @param {Object} obj
+ * @param {string} obj.commServerUrl The WebSocket URL to connect to the communication server
+ * @param {string} obj.commServerGroupName The communication server group name
+ * @param {string} obj.localInstanceName The name of the local ONE instance
+ * @param {string} obj.remoteInstanceName The name of the remote ONE instance
+ * @param {SHA256Hash} obj.localPersonIdHash
+ * @param {string} obj.localPersonSecret
+ * @param {SHA256Hash} obj.remotePersonIdHash
+ * @param {string} obj.remotePersonSecret
  * @returns {Promise.&lt;VersionedObjectCreationResult>} Resolves with the result of storing the new
  * Chum object.
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
-    chumObj: ChumObj,
-    instanceName: string
+    {
+        commServerUrl,
+        commServerGroupName,
+        chumName,
+        localInstanceName,
+        remoteInstanceName,
+        localPersonIdHash,
+        localPersonSecret,
+        remotePersonIdHash,
+        remotePersonSecret
+    }: {
+        commServerUrl: string,
+        commServerGroupName: string,
+        chumName: string,
+        localInstanceName: string,
+        remoteInstanceName: string,
+        localPersonIdHash: SHA256Hash,
+        localPersonSecret: string,
+        remotePersonIdHash: SHA256Hash,
+        remotePersonSecret: string
+    }
 ): Promise&lt;VersionedObjectCreationResult&lt;ChumObj>> {
-    const myInstanceIndex: number = instanceName === chumObj.instance[0] ?
-        0 :
-        1;
+    // Create passive "tracking promises" (see creation function for explanation) for the
+    // server's "authenticate" and "done" functions.
+    const {
+        promise: authenticatePromise,
+        resolve: authenticatePromiseResolve,
+        reject: authenticatePromiseReject
+    }: {
+        promise: Promise&lt;SHA256Hash>,
+        resolve: Function,
+        reject: Function
+    } = PromiseHelpers.createTrackingPromise();
 
-    if (instanceName !== chumObj.instance[myInstanceIndex]) {
-        throw new Error(`Unable to find our instance name ${instanceName} in the Chum object`);
-    }
+    const {
+        promise: serverPromise,
+        resolve: serverPromiseResolve,
+        reject: serverPromiseReject
+    }: {
+        promise: Promise&lt;LinkedObjectsList>,
+        resolve: Function,
+        reject: Function
+    } = PromiseHelpers.createTrackingPromise();
 
-    // To ensure that a) the object doesn't ever change under our feet during the asynchronous
-    // part of this function, and b) that we don't change it either when we write the result at
-    // the end:
-    const newChumObj: ChumObj = clone(chumObj);
+    // These are the services we make available to remote ONE instances. Initially only the
+    // "authenticate" service is available!
+    const ChumServerServices: Map&lt;number, Function> = new Map([
+        [
+            MESSAGE_TYPES.AUTHENTICATE,
+            ChumServer.createAuthenticateFn(authenticatePromiseResolve, authenticatePromiseReject)
+        ]
+    ]);
 
-    const url = `ws://${chumObj.host[myInstanceIndex]}:${chumObj.port[myInstanceIndex]}/communication-server`;
+    // The chum-sync partner is supposed to tell us at the end which files it successfully
+    // received. This is because if we used the list of files we sent there may be errors on the
+    // remote preventing it from saving them, or any other decisions, e.g. made by user
+    // intervention, that they decide not to keep a file that was transferred during the sync.
+    // Since we don't want to completely rely on what the sync partner tells us we still keep
+    // our own log though.
+    const sentFilesLog: Set&lt;SHA256Hash> = new Set();
 
-    // Reference Server functions
-    const ChumServerServices = new Map();
-    ChumServerServices.set(MESSAGE_TYPES.LOGIN, ChumServer.login);
-    ChumServerServices.set(MESSAGE_TYPES.IDENTITY_EXCHANGE, ChumServer.identityExchange);
-    ChumServerServices.set(MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS, ChumServer.listAccessibleObjects);
-    ChumServerServices.set(MESSAGE_TYPES.GET_OBJECT, ChumServer.getObject);
-    ChumServerServices.set(MESSAGE_TYPES.DONE, ChumServer.done);
+    // No "await" - this server function should run in parallel and independent of anything else
+    // here. Only after successful authentication enable the other Chum server functions, using
+    // the personIdHash the remote instance proved it has access rights for.
+    authenticatePromise
+    .then((personIdHash: SHA256Hash) => {
+        // The authentication service is no longer needed...
+        ChumServerServices.delete(MESSAGE_TYPES.AUTHENTICATE);
 
-    let CommunicationApi: WebsocketPromisifierAPI;
+        // ... instead, now provide the actual services.
+        ChumServerServices.set(
+            MESSAGE_TYPES.RECIPE,
+            ChumServer.getRecipe  // this one does not depend on personIdHash
+        );
+        ChumServerServices.set(
+            MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS,
+            ChumServer.createListAccessibleObjectsFn(personIdHash)
+        );
+        ChumServerServices.set(
+            MESSAGE_TYPES.GET_OBJECT,
+            ChumServer.createGetObjectAsStringFn(personIdHash, sentFilesLog)
+        );
+        ChumServerServices.set(
+            MESSAGE_TYPES.GET_ID_OBJECT,
+            ChumServer.createGetIdObjectHashesFn(personIdHash)
+        );
+        ChumServerServices.set(
+            MESSAGE_TYPES.GET_BLOB,
+            ChumServer.createGetBLOBFn(personIdHash, sentFilesLog)
+        );
+        ChumServerServices.set(
+            MESSAGE_TYPES.DONE,
+            ChumServer.createDoneFn(serverPromiseResolve, serverPromiseReject)
+        );
+    })
+    .catch((err: Error) => {
+        err.stack += (new Error()).stack;
+
+        MessageBus.send('error', err);
+
+        // Whatever the error actually is, since it happened during authentication we have to
+        // assume authentication went wrong, which means there is no way we are going to provide
+        // the server functionality to this client.
+        serverPromiseReject(err);
+    });
+
+    let WebsocketApi: WebsocketPromisifierAPI;
 
     try {
-        CommunicationApi = await WebsocketPromisifier.connectAndRegisterServices(
-            url,
-            'GROUP NAME FOR COMM.SERVER', // TODO
-            ChumServerServices
+        WebsocketApi = await WebsocketPromisifier.connectAndRegisterServices(
+            commServerUrl, commServerGroupName, ChumServerServices
         );
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    // The client has a few "expected errors" that we simply ignore.
-    let clientList: Array&lt;LinkObj>;
+    // "null" is going to indicate a failure
+    let localTransferList: LinkedObjectsList;
 
     try {
-        clientList = await ChumClient.runChumClient(
-            WriteStorage,
-            CommunicationApi,
-            chumObj.person[myInstanceIndex],
-            chumObj.password[myInstanceIndex]
+        localTransferList = await ChumClient.runChumClient(
+            WriteStorage, WebsocketApi, remotePersonIdHash, remotePersonSecret
         );
     } catch (err) {
-        if (err.name === 'PersonNotFoundError') {
-            MessageBus.send('alert', `Server does not have a person ${err.personHash}`);
-            clientList = [];
-        } else if (err.name === 'LoginError') {
-            MessageBus.send('alert', `Could not login as person ${err.personHash}`);
-            clientList = [];
-        } else if (err.name === 'ConnectError') {
-            MessageBus.send('alert', `Could not connect to ${chumObj.host[myInstanceIndex]}`);
-            clientList = [];
-        } else {
-            // A method to get a full stack trace from async. function calls
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    // "null" means we failed to receive the transfer list from the remote ONE instance
+    let remoteTransferList: LinkedObjectsList;
+
+    try {
+        // localTransferList is available - now wait for remoteTransferList (unless it's already
+        // done)
+        remoteTransferList = await serverPromise;
+    } catch (err) {
+        // TODO If there was an error we still have to write our local results?
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    const chumObj: ChumObj = {
+        type: 'Chum',
+        name: chumName,
+        instance: [localInstanceName, remoteInstanceName],
+        person: [localPersonIdHash, remotePersonIdHash],
+        password: [localPersonSecret, remotePersonSecret],
+        AtoBObjects: localTransferList ?
+            [
+                ...localTransferList.unversionedReferences,
+                ...localTransferList.versionedReferences,
+                ...localTransferList.idReferences
+            ] :
+            null,
+        AtoBOther: localTransferList ? localTransferList.hashes : null,
+        BtoAObjects: remoteTransferList ?
+            [
+                ...remoteTransferList.unversionedReferences,
+                ...remoteTransferList.versionedReferences,
+                ...remoteTransferList.idReferences
+            ] :
+            null,
+        BtoAOther: remoteTransferList ? remoteTransferList.hashes : null
+    };
+
+    let newChumResult: VersionedObjectCreationResult&lt;ChumObj>;
+
+    try {
+        newChumResult = await WriteStorage.storeVersionedObject(chumObj);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    // Errors are logged but ignored - the actual work is over at this point.
+    await WebsocketApi.close().catch(
+        (err: Error) => {
             err.stack += (new Error()).stack;
-            throw err;
+            MessageBus.send('error', err);
         }
-    }
+    );
 
-    newChumObj.atob = clientList;
-
-    try {
-        // The silly-looking "await" enables the try/catch for this promise
-        const newChumResult = await WriteStorage.storeVersionedObject(newChumObj);
-        CommunicationApi.close();
-
-        return newChumResult;
-    } catch (err) {
-        // A method to get a full stack trace from async. function calls
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    return newChumResult;
 };
 </code></pre>
         </article>
@@ -154,13 +267,13 @@ module.exports.createObjects = async function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#CLOSE_EVENT">CLOSE_EVENT</a></li><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>

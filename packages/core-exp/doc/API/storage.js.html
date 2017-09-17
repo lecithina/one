@@ -52,7 +52,7 @@ import type {
     ReferenceObjUnion,
     SHA256Hash
 } from './object-recipes';
-
+import type {SimpleWriteStream} from './storage-base-common';
 
 // ===========================================================================================
 // Files (UTF-8 text files in general, CLOBs, BLOBs)
@@ -123,7 +123,7 @@ export type FileCreationResult = {|
  * // StorageBaseCommon.CREATION_STATUS.EXISTS
  * ```
  * @global
- * @typedef {("new"|"exists")} ObjectCreationStatus
+ * @typedef {FileCreationStatus} ObjectCreationStatus
  */
 export type ObjectCreationStatus = FileCreationStatus;
 
@@ -256,6 +256,15 @@ export type VersionedObjectCreationResult&lt;T: OneVersionedObjectTypes> = {|
  * @typedef {Array.&lt;Array&lt;SHA256Hash>>} ListVersionsResult
  */
 export type ListVersionsResult = [SHA256Hash, SHA256Hash];
+
+/**
+ * The union of versioned and unversioned creation result objects
+ * @global
+ * @typedef {(UnversionedObjectCreationResult|VersionedObjectCreationResult)}
+ */
+export type ObjectCreationResult =
+    UnversionedObjectCreationResult&lt;*>
+    | VersionedObjectCreationResult&lt;*>;
 
 
 // ===========================================================================================
@@ -545,9 +554,7 @@ export type SetAccessParam = {|
  * @global
  * @typedef {Object} WriteStorageApiObj
  * @property {Function} storeUTF8Clob `(str:string) => Promise&lt;FileCreationResult>`
- * @property {Function} storeReadStreamToFile `(
- *   stream:ReadStream
- * ) => Promise&lt;FileCreationResult>`
+ * @property {Function} createFileWriteStream `(encoding?:'base64') => SimpleWriteStream`
  * @property {Function} storeUnversionedObject
  * `(obj:OneObjectTypes) => Promise&lt;UnversionedObjectCreationResult>`
  * @property {Function} storeVersionedObject
@@ -557,11 +564,11 @@ export type SetAccessParam = {|
  * @property {Function} createSingleObjectThroughSubPlan
  * `(planOptions:PlanOptions, ...args:Array) => Promise&lt;VersionedObjectCreationResult>`
  * @property {Function} createManyObjectsThroughSubPlan
- * `(planOptions:PlanOptions, ...args:Array&lt;any>) => Promise&lt;Array&lt;VersionedObjectCreationResult>>`
+ * `(planOptions:PlanOptions, ...args:Array&lt;*>) => Promise&lt;Array&lt;VersionedObjectCreationResult>>`
  */
 export type WriteStorageApiObj = {
     storeUTF8Clob: (str: string) => Promise&lt;FileCreationResult>,
-    storeReadStreamToFile: (stream: ReadStream) => Promise&lt;FileCreationResult>,
+    createFileWriteStream: (encoding?: 'base64') => SimpleWriteStream,
     storeUnversionedObject: &lt;T: OneObjectTypes> (
         obj: T
     ) => Promise&lt;UnversionedObjectCreationResult&lt;T>>,
@@ -578,29 +585,6 @@ export type WriteStorageApiObj = {
         ...args: Array&lt;any>
     ) => Promise&lt;Array&lt;VersionedObjectCreationResult&lt;any>>>,
 };
-
-/**
- * `SystemReadStream` is a special kind of type representing a value whose details the application
- * is expected to remain ignorant about. You get this value returned by a system-dependent
- * storage function, and you can then take this value and use it as function argument where this
- * kind of type is expected, but the value itself remains a "black box".
- *
- * This type is used for &lt;i>streams&lt;/i>, whose implementation differs between platforms, and
- * sometimes even between packages on the same platform. You get values of this type from
- * functions that create a stream and you can give it to functions expecting one. On the
- * specific platforms our system-dependent code (node.js, browser, react-native) knows how to
- * handle the specifics, but the platform-independent code should never attempt to access
- * properties or call methods of a stream.
- *
- * The value behind this type basically is the "native" system-dependent stream type. On
- * enode.js, for example, this might be a
- * {@link https://nodejs.org/dist/latest-v8.x/docs/api/fs.html#fs_class_fs_readstream|`fs.ReadStream`} object, while on React Native using the `react-native-fetch-blob` plugin it would be a
- * {@link https://github.com/wkh237/react-native-fetch-blob/wiki/Classes#user-content-rnfetchblobreadstream|`RNFetchBlobReadStream`} object.
- *
- * @global
- * @typedef {Object} SystemReadStream
- */
-export type SystemReadStream = Object;
 
 // Those two belong together, the platform-independent code was put into a separate file to
 // avoid duplication. They import one another (circular dependency) which has no impact here.
@@ -705,7 +689,6 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise&lt;strin
     try {
         contents = await StorageBase.readUTF8TextFile(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -733,7 +716,6 @@ module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise
     try {
         contents = await StorageBase.readUTF8TextFile(hash);
     } catch (err) {
-        // A method to get a full stack trace from async. function calls
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -746,24 +728,24 @@ module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise
 };
 
 /**
- * @see {@link module:storage-unversioned-objects.getObjectAsObject|storage-unversioned-objects.getObjectAsObject}
+ * @see {@link module:storage-unversioned-objects.getObject|storage-unversioned-objects.getObject}
  * @method
  */
-module.exports.getObjectAsObject = StorageUnversionedObjects.getObjectAsObject;
+module.exports.getObject = StorageUnversionedObjects.getObject;
 
 /**
- * @see {@link module:storage-unversioned-objects.getObjectAsObjectWithType|storage-unversioned-objects.getObjectAsObjectWithType}
+ * @see {@link module:storage-unversioned-objects.getObjectWithType|storage-unversioned-objects.getObjectWithType}
  * @method
  */
-module.exports.getObjectAsObjectWithType = StorageUnversionedObjects.getObjectAsObjectWithType;
+module.exports.getObjectWithType = StorageUnversionedObjects.getObjectWithType;
 
 // Read a BLOB as stream
 
 /**
- * @see {@link module:system/storage-raw-files.createReadStream|storage-raw-files.createReadStream}
+ * @see {@link module:system/storage-raw-files.createFileReadStream|storage-raw-files.createFileReadStream}
  * @method
  */
-module.exports.createReadStream = StorageStreams.createReadStream;
+module.exports.createFileReadStream = StorageStreams.createFileReadStream;
 
 // Read versioned objects (storing only through a Plan!)
 
@@ -834,13 +816,13 @@ module.exports.createSingleObjectThroughPlan = StoragePlan.createSingleObject;
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_chum-client-http.html">nodejs/chum-client-http</a></li><li><a href="module-nodejs_chum-server-http.html">nodejs/chum-server-http</a></li><li><a href="module-nodejs_chum-sync-http.html">nodejs/chum-sync-http</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3>Classes</h3><ul><li><a href="module-chum-client-LoginError.html">LoginError</a></li><li><a href="module-chum-client-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_chum-client-http-LoginError.html">LoginError</a></li><li><a href="module-nodejs_chum-client-http-PersonNotFoundError.html">PersonNotFoundError</a></li><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#CLOSE_EVENT">CLOSE_EVENT</a></li><li><a href="global.html#Groups">Groups</a></li></ul>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.4</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
 </footer>
 
 <script> prettyPrint(); </script>
