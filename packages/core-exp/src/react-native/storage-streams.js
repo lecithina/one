@@ -43,6 +43,17 @@ module.exports.createFileReadStream = function (
         200  // Read chunk size data every ... milliseconds
     );
 
+    // Create a passive "tracking promise" (see creation function for explanation)
+    const {
+        promise: streamPromise,
+        resolve: streamPromiseResolve,
+        reject: streamPromiseReject
+    }: {
+        promise: Promise<void>,
+        resolve: Function,
+        reject: Function
+    } = PromiseHelpers.createTrackingPromise();
+
     const API: SimpleReadStream = (Object.create(
         null,
         {
@@ -108,21 +119,32 @@ module.exports.createFileReadStream = function (
                 value: () => {
                     MessageBus.send('alert', 'close() called - not implemented in RNFB');
                 }
+            },
+            promise: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: streamPromise
             }
         }
     ): any);  // Flow does not understand Object.create()'s return type
 
     stream.onError = (err: Error) => {
+        err.stack += (new Error()).stack;
+
         if (API.onerror) {
-            err.stack += (new Error()).stack;
             API.onerror(err);
         }
+
+        streamPromiseReject(err);
     };
 
     stream.onEnd = () => {
         if (API.onfinished) {
             API.onfinished();
         }
+
+        streamPromiseResolve();
     };
 
     return API;

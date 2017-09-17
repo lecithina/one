@@ -12,10 +12,11 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, PersonObj, ReferenceObjUnion, SHA256Hash} from './object-recipes';
+import type {OneObjectTypeNames, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 
 // const MessageBus = require('./message-bus.js').create('chum-server');
+
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
@@ -26,6 +27,15 @@ const ObjectHelpers = require('./object-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const VersionMapQuery = require('./version-map-query.js');
 
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = ObjectHelpers.isHash;
+const isReferenceObject = ObjectHelpers.isReferenceObject;
+
+
+// NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
+// checked!
+
+
 /**
  * This function returns a Recipe for objects transferred to another ONE instance via Chum-sync
  * if that instance does not have the recipe for that type of object yet. In this case it first
@@ -34,7 +44,13 @@ const VersionMapQuery = require('./version-map-query.js');
  * @param {OneObjectTypeNames} type The name of a ONE object type for which we have a Recipe object
  * @returns {string} Returns the Recipe object, itself a ONE object, as microdata
  */
-module.exports.getRecipe = function (type: OneObjectTypeNames): string {
+module.exports.getRecipe = function (
+    type: mixed  // NETWORK DATA expect string
+): string {
+    if (typeof type !== 'string') {
+        throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
+    }
+
     return ObjectToMicrodata.convert(
         ObjectRecipes.getRecipe(type)
     );
@@ -46,57 +62,75 @@ module.exports.getRecipe = function (type: OneObjectTypeNames): string {
  * @param {Function} authenticatePromiseReject
  * @returns {function(SHA256Hash,string): Promise.<boolean>} Returns "authenticate" handler function
  */
-module.exports.createAuthenticateFn = (
+module.exports.createAuthenticateFn = function (
     authenticatePromiseResolve: Function,
     authenticatePromiseReject: Function
-) => async (
-    personIdHash: SHA256Hash,
-    personSecret: string
-): Promise<boolean> => {
-    let storedPerson: PersonObj;
-
-    if (!ObjectHelpers.isHash(personIdHash)) {
-        authenticatePromiseReject(new Error('Unauthorized'));
-        return false;
+): (personIdHash: mixed, personSecret: mixed) => Promise<boolean> {
+    if (
+        typeof authenticatePromiseResolve !== 'function' ||
+        typeof authenticatePromiseReject !== 'function'
+    ) {
+        throw new TypeError('Invalid parameters, expected promise resolve and reject functions');
     }
 
-    try {
-        storedPerson = await StorageVersionedObjects.getObjectByIdHash(personIdHash);
-    } catch (err) {
-        authenticatePromiseReject(new Error('Unauthorized'));
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    // RECEIVES NETWORK DATA
+    return async (personIdHash: mixed, personSecret: mixed): Promise<boolean> => {
+        let storedPerson: PersonObj;
 
-    if (storedPerson.type !== 'Person') {
-        authenticatePromiseReject(new Error('Unauthorized'));
-        return false;
-    }
+        if (!isHash(personIdHash) || typeof personSecret !== 'string') {
+            authenticatePromiseReject(new Error('Unauthorized'));
+            throw new TypeError('Bad request:');
+        }
 
-    const authenticated: boolean = personSecret === storedPerson.secret;
+        try {
+            storedPerson = await StorageVersionedObjects.getObjectByIdHash(personIdHash, 'Person');
+        } catch (err) {
+            authenticatePromiseReject(new Error('Unauthorized'));
+            err.stack += (new Error()).stack;
+            throw err;
+        }
 
-    if (authenticated) {
-        authenticatePromiseResolve(personIdHash);
-    } else {
-        authenticatePromiseReject(new Error('Unauthorized'));
-    }
+        if (storedPerson.type !== 'Person') {
+            authenticatePromiseReject(new Error('Unauthorized'));
+            return false;
+        }
 
-    return authenticated;
+        // The Math.random() is a quick protection against a missing secret. We chose random()
+        // because a fixed string could be found in the source code. Of course this should not be
+        // the security strategy, but it's a quick, cheap and easy _additional_ protection against
+        // somebody messing up somewhere else. There should not be any missing secrets.
+        const authenticated: boolean = personSecret === (storedPerson.secret || String(Math.random()));
+
+        if (authenticated) {
+            authenticatePromiseResolve(personIdHash);
+        } else {
+            authenticatePromiseReject(new Error('Unauthorized'));
+        }
+
+        return authenticated;
+    };
 };
 
 /**
- * @returns {function(): Promise.<SHA256Hash[]>} Returns "listAccessibleObjects" handler function
+ * @returns {function(): Promise.<Array.<ReferenceObjUnion>>} Returns "listAccessibleObjects"
+ * handler function
  */
-module.exports.createListAccessibleObjectsFn = (personIdHash: SHA256Hash) => async function (
-    // No arguments
-): Promise<SHA256Hash[]> {
-    try {
-        // The silly-looking "await" enables the try/catch for this promise
-        return await StorageAccess.findAccessibleObjHashes(personIdHash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+module.exports.createListAccessibleObjectsFn = function (
+    personIdHash: SHA256Hash
+): () => Promise<Array<SHA256Hash>> {
+    if (!isHash(personIdHash)) {
+        throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
     }
+
+    return async (): Promise<Array<SHA256Hash>> => {
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            return await StorageAccess.findAccessibleObjHashes(personIdHash);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    };
 };
 
 /**
@@ -111,39 +145,67 @@ module.exports.createListAccessibleObjectsFn = (personIdHash: SHA256Hash) => asy
  * @returns {function(string,?string): Promise.<SimpleReadStream>} Returns "getBLOB" handler
  * function
  */
-module.exports.createGetBLOBFn = (personIdHash: SHA256Hash) => async function (
-    path: Array<string>,
-    encoding?: 'base64'
-): Promise<SimpleReadStream> {
-    if (!path.every((part: string) => ObjectHelpers.isHash(part))) {
-        throw new Error('Bad request: Invalid hash(es)');
+module.exports.createGetBLOBFn = function (
+    personIdHash: SHA256Hash,
+    sentFilesLog: Set<SHA256Hash>
+): (path: mixed, encoding?: mixed) => Promise<SimpleReadStream> {
+    if (!isHash(personIdHash)) {
+        throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
     }
 
-    // The actual object the client wants
-    const objHash: SHA256Hash = path[path.length - 1];
-
-    let hasAccess: boolean;
-
-    try {
-        hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+    if (!(sentFilesLog instanceof Set)) {
+        throw new TypeError('Invalid "sentFilesLog" parameter: ' + JSON.stringify(sentFilesLog));
     }
 
-    if (!hasAccess) {
-        // NOTE: The remote instance will not receive the concrete error message
-        throw new Error('Unauthorized');
-    }
+    // RECEIVES NETWORK DATA
+    return async (path: mixed, encoding?: mixed): Promise<SimpleReadStream> => {
+        if (!Array.isArray(path) || !path.every((part: mixed) => isHash(part))) {
+            throw new TypeError('Bad request: Invalid "path" parameter: ' + JSON.stringify(path));
+        }
 
-    try {
-        // The silly-looking "await" enables the try/catch for the promise
-        return await StorageStreams.createFileReadStream(objHash, encoding);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+        if (encoding !== undefined && encoding !== 'base64') {
+            throw new TypeError(
+                'Bad request: Invalid "encoding" parameter: ' + String(encoding)
+            );
+        }
+
+        // The actual object the client wants
+        // $FlowExpectedError - Flow does not understand our type refinement for "path" above
+        const objHash: SHA256Hash = path[path.length - 1];
+
+        let hasAccess: boolean;
+
+        try {
+            // $FlowExpectedError - Flow does not understand our type refinement above for "path"
+            hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        if (!hasAccess) {
+            // NOTE: The remote instance will not receive the concrete error message
+            throw new Error('Unauthorized');
+        }
+
+        let stream: SimpleReadStream;
+
+        try {
+            stream = await StorageStreams.createFileReadStream(objHash, encoding);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        // Ignore stream errors, we are only interested in the success event
+        stream.promise
+        .then(() => sentFilesLog.add(objHash))
+        .catch(() => undefined);
+
+        return stream;
+    };
 };
+
 
 /**
  * ONE microdata objects could be returned through a read stream using the getBLOB method, or
@@ -152,120 +214,121 @@ module.exports.createGetBLOBFn = (personIdHash: SHA256Hash) => async function (
  * dependencies or possibly their type definition can be obtained and saved first and checks can be
  * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
  * in the BLOB object having been created right away on the receiving side.
- * @returns {function(string,?string): Promise.<string>} Returns "getObjectAsString" handler
- * function
+ * @returns {function(string): Promise.<string>} Returns "getObjectAsString" handler function
  */
-module.exports.createGetObjectAsStringFn = (personIdHash: SHA256Hash) => async function (
-    path: Array<string>
-): Promise<string> {
-    if (!path.every((part: string) => ObjectHelpers.isHash(part))) {
-        throw new Error('Bad request: Invalid hash(es)');
+module.exports.createGetObjectAsStringFn = function (
+    personIdHash: SHA256Hash,
+    sentFilesLog: Set<SHA256Hash>
+): (path: mixed) => Promise<string> {
+    if (!isHash(personIdHash)) {
+        throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
     }
 
-    // The actual object the client wants
-    const objHash: SHA256Hash = path[path.length - 1];
-
-    // Don't "await": Let this run in parallel with the access checks. We need to limit this
-    // function to be used on ONE microdata objects: Imagine what would happen if a large binary
-    // BLOB would be allowed to be returned...
-    const getTypePromise: Promise<OneObjectTypeNames | 'BINARY'> = StorageBaseCommon.getFileType(
-        objHash
-    );
-
-    let hasAccess: boolean;
-
-    try {
-        hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+    if (!(sentFilesLog instanceof Set)) {
+        throw new TypeError('Invalid "sentFilesLog" parameter: ' + JSON.stringify(sentFilesLog));
     }
 
-    if (!hasAccess) {
-        // NOTE: The remote instance will not receive the concrete error message
-        throw new Error('Unauthorized');
-    }
+    // RECEIVES NETWORK DATA
+    return async (path: mixed): Promise<string> => {
+        if (!Array.isArray(path) || !path.every((part: mixed) => isHash(part))) {
+            throw new TypeError('Bad request: Invalid "path" parameter: ' + JSON.stringify(path));
+        }
 
-    let objectType: OneObjectTypeNames | 'BINARY';
+        // The actual object the client wants
+        // $FlowExpectedError - Flow does not understand our type refinement for "path" above
+        const objHash: SHA256Hash = path[path.length - 1];
 
-    try {
-        objectType = await getTypePromise;
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    if (objectType === 'BINARY') {
-        throw new Error('Requested file is not a ONE microdata object');
-    }
-
-    try {
-        // The silly-looking "await" enables the try/catch for the promise
-        return await StorageBase.readUTF8TextFile(objHash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-};
-
-/**
- * ONE microdata objects could be returned through a read stream using the getBLOB method, or
- * they can be returned as UTF-8 string all at once with this method.
- * The point of sending ONE objects as strings is that before they are saved their
- * dependencies or possibly their type definition can be obtained and saved first and checks can be
- * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
- * in the BLOB object having been created right away on the receiving side.
- * @returns {function(string,?string): Promise.<string>} Returns "getObjectAsString" handler
- * function
- */
-module.exports.createGetIdObjectAsStringsFn = (personIdHash: SHA256Hash) => async function (
-    path: Array<string>,
-    policy?: 'all' | 'latest' = 'all',
-    except?: Array<SHA256Hash> = []
-): Promise<Array<string>> {
-    if (!path.every((part: string) => ObjectHelpers.isHash(part))) {
-        throw new Error('Bad request: Invalid hash(es)');
-    }
-
-    // The actual ID object the client wants
-    const idHash: SHA256Hash = path[path.length - 1];
-
-    let hasAccess: boolean;
-
-    try {
-        hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    if (!hasAccess) {
-        // NOTE: The remote instance will not receive the concrete error message
-        throw new Error('Unauthorized');
-    }
-
-    // All versions for the given ID hash, or only the latest version
-    const versionMapEntries: Array<SHA256Hash> =
-        policy === 'all' ?
-            await VersionMapQuery.allObjHashes(idHash) :
-            [await VersionMapQuery.getNthObjHash(idHash, -1)];
-
-    // Don't send the versions listed in "except" - the other ONE instance already has those
-    const objHashes: SHA256Hash[] = versionMapEntries.filter(
-        (objHash: SHA256Hash) => except.includes(objHash)
-    );
-
-    try {
-        // The silly-looking "await" enables the try/catch for the promise
-        return await Promise.all(
-            objHashes.map((objHash: SHA256Hash): string =>
-                StorageBase.readUTF8TextFile(objHash)
-            )
+        // Don't "await": Let this run in parallel with the access checks. We need to limit this
+        // function to be used on ONE microdata objects: Imagine what would happen if a large binary
+        // BLOB would be allowed to be returned...
+        const getTypePromise: Promise<OneObjectTypeNames | 'BINARY'> = StorageBaseCommon.getFileType(
+            objHash
         );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+
+        let hasAccess: boolean;
+
+        try {
+            // $FlowExpectedError - Flow does not understand our type refinement for "path" above
+            hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        if (!hasAccess) {
+            // NOTE: The remote instance will not receive the concrete error message
+            throw new Error('Unauthorized');
+        }
+
+        if (await getTypePromise === 'BINARY') {
+            throw new Error('Requested file is not a ONE microdata object');
+        }
+
+        let microdata: string;
+
+        try {
+            microdata = await StorageBase.readUTF8TextFile(objHash);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        sentFilesLog.add(objHash);
+
+        return microdata;
+    };
+};
+
+/**
+ * ONE microdata objects could be returned through a read stream using the getBLOB method, or
+ * they can be returned as UTF-8 string all at once with this method.
+ * The point of sending ONE objects as strings is that before they are saved their
+ * dependencies or possibly their type definition can be obtained and saved first and checks can be
+ * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
+ * in the BLOB object having been created right away on the receiving side.
+ * @returns {function(string,?string): Promise.<string>} Returns "getObjectAsString" handler
+ * function
+ */
+module.exports.createGetIdObjectHashesFn = function (
+    personIdHash: SHA256Hash
+): (path: mixed) => Promise<Array<SHA256Hash>> {
+    if (!isHash(personIdHash)) {
+        throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
     }
+
+    // RECEIVES NETWORK DATA
+    return async (path: mixed): Promise<Array<SHA256Hash>> => {
+        if (!Array.isArray(path) || !path.every((part: mixed) => isHash(part))) {
+            throw new TypeError('Bad request: Invalid "path" parameter: ' + JSON.stringify(path));
+        }
+
+        // The actual ID object the client wants
+        // $FlowExpectedError - Flow does not understand our type refinement for "path" above
+        const idHash: SHA256Hash = path[path.length - 1];
+
+        let hasAccess: boolean;
+
+        try {
+            // $FlowExpectedError - Flow does not understand our type refinement for "path" above
+            hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        if (!hasAccess) {
+            // NOTE: The remote instance will not receive the concrete error message
+            throw new Error('Unauthorized');
+        }
+
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            return await VersionMapQuery.allObjHashes(idHash);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    };
 };
 
 /**
@@ -273,23 +336,39 @@ module.exports.createGetIdObjectAsStringsFn = (personIdHash: SHA256Hash) => asyn
  * the transfer list it created of all the objects it successfully received and saved from us
  * @param {Function} serverPromiseResolve
  * @param {Function} serverPromiseReject
- * @returns {function(Array.<LinkObj>): undefined} Returns "done" handler function
+ * @returns {function(Array.<LinkedObjectsList>): undefined} Returns "done" handler function
  */
-module.exports.createDoneFn = (
+module.exports.createDoneFn = function (
     serverPromiseResolve: Function,
     serverPromiseReject: Function
-) => (clientTransferList: {|
-    refs: Array<ReferenceObjUnion>,
-    hashes: Array<SHA256Hash>
-|}): void => {
-    if (
-        typeof clientTransferList === 'object' &&
-        clientTransferList !== null &&
-        Array.isArray(clientTransferList.refs) &&
-        Array.isArray(clientTransferList.hashes)
-    ) {
-        serverPromiseResolve(clientTransferList);
-    } else {
-        serverPromiseReject(new Error('No or wrong type transfer-list'));
+): (clientTransferList: mixed) => void {
+    if (typeof serverPromiseResolve !== 'function' || typeof serverPromiseReject !== 'function') {
+        throw new TypeError('Invalid parameters, expected promise resolve and reject functions');
     }
+
+    // RECEIVES NETWORK DATA
+    return (clientTransferList: mixed): void => {
+        // For Flow - it assumes the reference is mutable inside the sub-functions used inside the
+        // checks, that something outside those functions could change it
+        const constRef: mixed = clientTransferList;
+
+        if (
+            typeof constRef === 'object' && constRef !== null &&
+
+            Object.keys(constRef).length === 4 &&
+
+            ['unversionedReferences', 'versionedReferences', 'idReferences'].every(
+                (prop: string): boolean =>
+                    Array.isArray(constRef[prop]) &&
+                    constRef[prop].every((item: mixed): boolean => isReferenceObject(item))
+            ) &&
+
+            Array.isArray(constRef.hashes) &&
+            constRef.hashes.every((item: mixed): boolean => isHash(item))
+        ) {
+            serverPromiseResolve(constRef);
+        } else {
+            serverPromiseReject(new Error('No or wrong type transfer-list'));
+        }
+    };
 };

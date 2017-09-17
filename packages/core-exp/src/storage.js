@@ -229,6 +229,15 @@ export type VersionedObjectCreationResult<T: OneVersionedObjectTypes> = {|
  */
 export type ListVersionsResult = [SHA256Hash, SHA256Hash];
 
+/**
+ * The union of versioned and unversioned creation result objects
+ * @global
+ * @typedef {(UnversionedObjectCreationResult|VersionedObjectCreationResult)}
+ */
+export type ObjectCreationResult =
+    UnversionedObjectCreationResult<*>
+    | VersionedObjectCreationResult<*>;
+
 
 // ===========================================================================================
 // Plans

@@ -14,8 +14,9 @@ import type {
     VersionedObjectCreationResult,
     WriteStorageApiObj
 } from './storage';
-import type {ChumObj, LinkObj, SHA256Hash} from './object-recipes';
+import type {ChumObj, SHA256Hash} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {LinkedObjectsList} from './object-helpers';
 
 const MessageBus = require('./message-bus.js').create('chum-sync');
 const ChumClient = require('./chum-client.js');
@@ -82,7 +83,7 @@ module.exports.createObjects = async function (
         resolve: serverPromiseResolve,
         reject: serverPromiseReject
     }: {
-        promise: Promise<Array<LinkObj>>,
+        promise: Promise<LinkedObjectsList>,
         resolve: Function,
         reject: Function
     } = PromiseHelpers.createTrackingPromise();
@@ -95,6 +96,14 @@ module.exports.createObjects = async function (
             ChumServer.createAuthenticateFn(authenticatePromiseResolve, authenticatePromiseReject)
         ]
     ]);
+
+    // The chum-sync partner is supposed to tell us at the end which files it successfully
+    // received. This is because if we used the list of files we sent there may be errors on the
+    // remote preventing it from saving them, or any other decisions, e.g. made by user
+    // intervention, that they decide not to keep a file that was transferred during the sync.
+    // Since we don't want to completely rely on what the sync partner tells us we still keep
+    // our own log though.
+    const sentFilesLog: Set<SHA256Hash> = new Set();
 
     // No "await" - this server function should run in parallel and independent of anything else
     // here. Only after successful authentication enable the other Chum server functions, using
@@ -115,15 +124,15 @@ module.exports.createObjects = async function (
         );
         ChumServerServices.set(
             MESSAGE_TYPES.GET_OBJECT,
-            ChumServer.createGetObjectAsStringFn(personIdHash)
+            ChumServer.createGetObjectAsStringFn(personIdHash, sentFilesLog)
         );
         ChumServerServices.set(
             MESSAGE_TYPES.GET_ID_OBJECT,
-            ChumServer.createGetIdObjectAsStringsFn(personIdHash)
+            ChumServer.createGetIdObjectHashesFn(personIdHash)
         );
         ChumServerServices.set(
             MESSAGE_TYPES.GET_BLOB,
-            ChumServer.createGetBLOBFn(personIdHash)
+            ChumServer.createGetBLOBFn(personIdHash, sentFilesLog)
         );
         ChumServerServices.set(
             MESSAGE_TYPES.DONE,
@@ -153,7 +162,7 @@ module.exports.createObjects = async function (
     }
 
     // "null" is going to indicate a failure
-    let localTransferList: null | Array<LinkObj> = null;
+    let localTransferList: LinkedObjectsList;
 
     try {
         localTransferList = await ChumClient.runChumClient(
@@ -164,15 +173,17 @@ module.exports.createObjects = async function (
         throw err;
     }
 
-    // "null" means we failed to receive the transfer list from the remove ONE instance
-    let remoteTransferList: null | Array<LinkObj> = null;
+    // "null" means we failed to receive the transfer list from the remote ONE instance
+    let remoteTransferList: LinkedObjectsList;
 
     try {
         // localTransferList is available - now wait for remoteTransferList (unless it's already
         // done)
         remoteTransferList = await serverPromise;
     } catch (err) {
-        // If there was an error we still have to write our local results
+        // TODO If there was an error we still have to write our local results?
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
     const chumObj: ChumObj = {
@@ -181,8 +192,22 @@ module.exports.createObjects = async function (
         instance: [localInstanceName, remoteInstanceName],
         person: [localPersonIdHash, remotePersonIdHash],
         password: [localPersonSecret, remotePersonSecret],
-        AtoB: localTransferList,
-        BtoA: remoteTransferList
+        AtoBObjects: localTransferList ?
+            [
+                ...localTransferList.unversionedReferences,
+                ...localTransferList.versionedReferences,
+                ...localTransferList.idReferences
+            ] :
+            null,
+        AtoBOther: localTransferList ? localTransferList.hashes : null,
+        BtoAObjects: remoteTransferList ?
+            [
+                ...remoteTransferList.unversionedReferences,
+                ...remoteTransferList.versionedReferences,
+                ...remoteTransferList.idReferences
+            ] :
+            null,
+        BtoAOther: remoteTransferList ? remoteTransferList.hashes : null
     };
 
     let newChumResult: VersionedObjectCreationResult<ChumObj>;

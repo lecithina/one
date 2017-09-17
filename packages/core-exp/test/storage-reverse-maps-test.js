@@ -30,17 +30,17 @@ module.exports.createObjects = async function (WriteStorage) {
             {
                 type: 'KeyValueMapItem',
                 key: 'key 1',
-                value: 'value 1' 
+                value: ['value 1'] 
             },
             {
                 type: 'KeyValueMapItem',
                 key: 'key 2',
-                value: 'value 2' 
+                value: ['value 2']
             },
             {
                 type: 'KeyValueMapItem',
                 key: 'key 3',
-                value: 'value 3' 
+                value: ['value 3'] 
             }
         ]
     });
@@ -55,19 +55,25 @@ module.exports.createObjects = async function (WriteStorage) {
 
     const referencing = await WriteStorage.storeUnversionedObject({
         type: 'ReferenceTest',
-        versionedRef: {
-            type: 'Reference',
-            hash: versioned.objHash,
-            id: versioned.idHash
-        },
-        unversionedRef: {
-            type: 'Reference',
-            hash: unversioned.objHash
-        },
-        idRef: {
-            type: 'Reference',
-            id: versioned.idHash
-        }
+        versionedRef: [
+            {
+                type: 'Reference',
+                hash: versioned.objHash,
+                id: versioned.idHash
+            }
+        ],
+        unversionedRef: [
+            {
+                type: 'Reference',
+                hash: unversioned.objHash
+            }
+        ],
+        idRef: [
+            {
+                type: 'Reference',
+                id: versioned.idHash
+            }
+        ]
     });
 
     return versioned;

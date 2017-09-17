@@ -165,6 +165,17 @@ module.exports.createFileReadStream = function (
         {encoding}
     );
 
+    // Create a passive "tracking promise" (see creation function for explanation)
+    const {
+        promise: streamPromise,
+        resolve: streamPromiseResolve,
+        reject: streamPromiseReject
+    }: {
+        promise: Promise<void>,
+        resolve: Function,
+        reject: Function
+    } = PromiseHelpers.createTrackingPromise();
+
     const API: SimpleReadStream = (Object.create(
         null,
         {
@@ -249,22 +260,33 @@ module.exports.createFileReadStream = function (
                 value: () => {
                     stream.close();
                 }
+            },
+            promise: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: streamPromise
             }
         }
     ): any);  // Flow does not understand Object.create()'s return type
 
+    // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', (err: Error) => {
-        // No need to close since "autoClose" is true by default
+        err.stack += (new Error()).stack;
+
         if (API.onerror) {
-            err.stack += (new Error()).stack;
             API.onerror(err);
         }
+
+        streamPromiseReject(err);
     });
 
     stream.on('close', () => {
         if (API.onfinished) {
             API.onfinished();
         }
+
+        streamPromiseResolve();
     });
 
     return API;

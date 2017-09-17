@@ -38,6 +38,7 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'VersionMap' | 'ReverseMap';
  * @property {function():undefined} pause Pause the read stream
  * @property {function():undefined} resume Resume the read stream
  * @property {function():undefined} close Cancel the read stream
+ * @property {Promise.<void>} promise A promise for 3rd parties to get the result
  */
 export type SimpleReadStream = {|
     ondata: null | (data: string | ArrayBuffer) => void,
@@ -45,7 +46,9 @@ export type SimpleReadStream = {|
     onfinished: null | () => void,
     pause: () => void,
     resume: () => void,
-    close: () => void
+    close: () => void,
+    // For other code interested in the result
+    promise: Promise<void>
 |};
 
 /**

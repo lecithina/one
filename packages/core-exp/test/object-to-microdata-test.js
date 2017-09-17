@@ -13,11 +13,13 @@ describe('Object to Microdata conversion tests', () => {
             type: 'Email',
             messageID: 'dummy-123.123@dummy.com',
             // "from" is an array. TEST: Is the value automatically converted to an array?
-            from: {
-                type: 'Reference',
-                hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-                id: '0000000000001111111111111222222222222233333333333344444445555555'
-            },
+            from: [
+                {
+                    type: 'Reference',
+                    hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
+                    id: '0000000000001111111111111222222222222233333333333344444445555555'
+                }
+            ],
             to: [
                 {
                     type: 'Reference',

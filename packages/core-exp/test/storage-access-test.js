@@ -40,11 +40,13 @@ const person2IdHash = ObjectHelpers.calculateIdHashOfObj(person2);
 const email1 = {
     type: 'Email',
     messageID: 'dummy-1@dummy.com',
-    from: {
-        type: 'Reference',
-        hash: person1Hash,
-        id: person1IdHash
-    },
+    from: [
+        {
+            type: 'Reference',
+            hash: person1Hash,
+            id: person1IdHash
+        }
+    ],
     to: [
         {
             type: 'Reference',
@@ -68,11 +70,13 @@ const email1IdHash = ObjectHelpers.calculateIdHashOfObj(email1);
 const email2 = {
     type: 'Email',
     messageID: 'dummy-2@dummy.com',
-    from: {
-        type: 'Reference',
-        hash: person1Hash,
-        id: person1IdHash
-    },
+    from: [
+        {
+            type: 'Reference',
+            hash: person1Hash,
+            id: person1IdHash
+        }
+    ],
     subject: 'Holladiyo Didudeldei #2',
     date: 1438418318022,
     rawEmail: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
@@ -89,11 +93,13 @@ const email2IdHash = ObjectHelpers.calculateIdHashOfObj(email2);
 const email3 = {
     type: 'Email',
     messageID: 'dummy-3@dummy.com',
-    from: {
-        type: 'Reference',
-        hash: person2Hash,
-        id: person2IdHash
-    },
+    from: [
+        {
+            type: 'Reference',
+            hash: person2Hash,
+            id: person2IdHash
+        }
+    ],
     subject: 'Holladiyo Didudeldei #3',
     date: 1438418318033,
     rawEmail: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
@@ -224,7 +230,8 @@ describe('Storage access test', () => {
                         [email3Hash, email3IdHash]
                     ].map(([objHash, idHash]) => ({
                         type: 'Reference',
-                        hash: objHash, id: idHash
+                        hash: objHash,
+                        id: idHash
                     })),
                     unversionedRef: [
                         {

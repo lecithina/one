@@ -192,7 +192,7 @@ module.exports.findLinks = function findLinks (
 
             // The result belongs to the current object since this object is part of it.
             Object.keys(linkLists).forEach(
-                (key: string) => linkLists[key].push(...lists[key])
+                (prop: string) => linkLists[prop].push(...lists[prop])
             );
         }
     };

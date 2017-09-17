@@ -756,16 +756,20 @@ module.exports.createObjects = async function (WriteStorage) {
     const emailResult = await WriteStorage.storeVersionedObject({
         type: 'Email',
         messageID: 'xyz123.123@plan.com',
-        from: {
-            type: 'Reference',
-            hash: fromPersonResult.objHash,
-            id: fromPersonResult.idHash
-        },
-        to: [{
-            type: 'Reference',
-            hash: toPersonResult.objHash,
-            id: toPersonResult.idHash
-        }],
+        from: [
+            {
+                type: 'Reference',
+                hash: fromPersonResult.objHash,
+                id: fromPersonResult.idHash
+            }
+        ],
+        to: [
+            {
+                type: 'Reference',
+                hash: toPersonResult.objHash,
+                id: toPersonResult.idHash
+            }
+        ],
         subject: 'Rollback Plan',
         date: 1438418318001 //,
         // BLOB

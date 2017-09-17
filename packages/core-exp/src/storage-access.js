@@ -46,10 +46,12 @@ import type {ReverseMapUpdateFn} from './reverse-map-updater';
 
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
+const VersionMapQuery = require('./version-map-query.js');
 const ReverseMapQuery = require('./reverse-map-query.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');
 const ObjectRecipes = require('./object-recipes.js');
 
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = require('./object-helpers.js').isHash;
 
 /**
@@ -110,6 +112,10 @@ const createCacheUpdateFn = function (cache: Map<SHA256Hash, Set<SHA256Hash>>): 
  * @returns {Promise.<Set.<SHA256Hash>>} Hashes of Grant objects.
  */
 const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Set<SHA256Hash>> {
+    if (!isHash(personIdHash)) {
+        throw new TypeError('Invalid "personIdHash" parameter: ' + String(personIdHash));
+    }
+
     // TODO: When Grant objects are extended to include conditions/limitations, filter out Grant
     //       objects whose conditions are not met.
 
@@ -159,19 +165,18 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
 
 /**
  * This function uses the reverse index "Person => Grant" that maps a Person ID hash to all Grant
- * object hashes for that user - one for each Person object belonging to the given person ID hash.
+ * object hashes for that user - one for each Person object belonging to the given person ID
+ * hash. If an Access object references an ID object and not a concrete one all existing
+ * versions of the ID object are included, so that the array of hashes returned by the function
+ * only lists concrete objects.
  * @param {SHA256Hash} personIdHash The ID hash of a Person object
- * @return {Promise.<Array<ReferenceObjUnion>>} A promise resolving with an array of SHA-256 hashes
+ * @return {Promise.<AccessibleObjects>} A promise resolving with an array of SHA-256 hashes
  * of accessible objects, which can be unversioned, versioned or ID objects (i.e. all versions
  * of a versioned object)
  */
 module.exports.findAccessibleObjHashes = async function (
-    personIdHash: mixed
-): Promise<Array<ReferenceObjUnion>> {
-    if (!isHash(personIdHash)) {
-        throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
-    }
-
+    personIdHash: SHA256Hash
+): Promise<Array<SHA256Hash>> {
     let grantHashes: Set<SHA256Hash>;
     let latestAccessObjs: Array<AccessObj>;
 
@@ -220,7 +225,7 @@ module.exports.findAccessibleObjHashes = async function (
 
     // We don't want the synchronous code in the try/catch that adds to the stack trace.
 
-    return latestAccessObjs
+    const accessible: Array<ReferenceObjUnion> = latestAccessObjs
     // It is not enough that we found an Access object, because since those are versioned a
     // newer version could have removed access by removing the reference to the Grant. We need
     // to test if any of the Grant objects of the Person are referenced by the latest Access
@@ -243,6 +248,27 @@ module.exports.findAccessibleObjHashes = async function (
         }
     )
     .map((obj: AccessObj): ReferenceObjUnion => obj.object);
+
+    const accessibleObjects: Array<SHA256Hash> = [];
+    const accessibleIdObjects: Array<SHA256Hash> = [];
+
+    for (const obj: ReferenceObjUnion of accessible) {
+        if (obj.hash === undefined) {
+            accessibleIdObjects.push(obj.id);
+        } else {
+            accessibleObjects.push(obj.hash);
+        }
+    }
+
+    // Find all concrete object hashes for all ID hashes
+    const hashesFromIdObjects: Array<Array<SHA256Hash>> = await Promise.all(
+        accessibleIdObjects.map((idHash: SHA256Hash) => VersionMapQuery.allObjHashes(idHash))
+    );
+
+    // Insert the versioned object hashes accessible through their ID objects into the list
+    hashesFromIdObjects.forEach((hashes: Array<SHA256Hash>) => accessibleObjects.push(...hashes));
+
+    return accessibleObjects;
 };
 
 /**
@@ -260,13 +286,7 @@ module.exports.findAccessibleObjHashes = async function (
  */
 module.exports.hasAccess = async function (
     personIdHash: SHA256Hash,
-    {
-        hash,
-        idHash
-    }: {
-        hash?: SHA256Hash,
-        idHash?: SHA256Hash
-    }
+    {hash, idHash}: {hash?: SHA256Hash, idHash?: SHA256Hash}
 ): Promise<boolean> {
     // There is exactly one Grant object for a Person object. An Access object has to include a
     // reference to that Grant object to grant access.
@@ -356,6 +376,13 @@ const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): b
                 obj[rule.itemprop].some((h: SHA256Hash) => h === hash) :
                 obj[rule.itemprop] === hash;
         }
+
+        // TODO Enable if parent is ID hash and hash is a version of the ID object
+        // if (rule.idLink === true) {
+        //     return rule.multiple === true ?
+        //         obj[rule.itemprop].some((h: SHA256Hash) => h === hash) :
+        //         obj[rule.itemprop] === hash;
+        // }
 
         // The rule neither is a link nor has an included object that could still have one.
         return false;
