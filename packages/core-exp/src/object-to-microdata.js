@@ -64,12 +64,10 @@ import type {OneObjectTypes, RecipeRuleObj} from './object-recipes';
  */
 
 const ObjectRecipes = require('./object-recipes.js');
-const ObjectHelpers = require('./object-helpers.js');
 
 const sortedStringify = require('./sorted-stringify.js').stringify;
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = ObjectHelpers.isHash;
+const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
@@ -203,7 +201,7 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
                     rule.clobLink === true ||
                     rule.blobLink === true
                 ) &&
-                !isHash(v)
+                (typeof v !== 'string' || !CRYPTO_HASH_RE.test(v))
             ) {
                 throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${v}"`);
             } else {
@@ -240,6 +238,10 @@ const convertValue = function (rule: RecipeRuleObj, value: any): string {
         } else {
             return '';
         }
+    }
+
+    if (rule.multiple === true && !Array.isArray(value)) {
+        throw new Error(`property "${rule.itemprop}" should be an array`);
     }
 
     // If value is a single item, make it an array so that it has a "map" function. This way we
