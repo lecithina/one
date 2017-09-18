@@ -4,6 +4,7 @@
 const StorageBase = require('../lib/system/storage-base.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const Storage = require('../lib/storage.js');
+const PromiseHelpers = require('../lib/promise-helpers.js');
 const Instance = require('../lib/instance.js');
 
 require('./_register-types.js');
@@ -98,14 +99,18 @@ module.exports.deleteTestDB = isBrowser ?
             });
         };
 
-        return deleteDirectory('test/testDB').catch(err => {
-            // eslint-disable-next-line no-console
-            console.log(err);
+        const dir = path.join('test', 'testDB');
 
-            if (err.code !== 'ENOENT') {
-                return Promise.reject(err);
+        return PromiseHelpers.retry(() =>
+            deleteDirectory(dir).catch(err => {
+                if (err.code !== 'ENOENT') {
+                    return Promise.reject(err);
+                }
+            }),
+            {
+                delay: 250
             }
-        });
+        );
     };
 
 module.exports.createCodeModule = function (name/*: string */, code/*: string */) {
