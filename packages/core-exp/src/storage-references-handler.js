@@ -15,7 +15,7 @@ import type {
     ReferenceObjUnion,
     SHA256Hash
 } from './object-recipes';
-import type {FileCreationResult, ObjectCreationStatus, ReverseMapUpdateResult} from './storage';
+import type {FileCreation, ObjectCreationStatus, ReverseMapUpdate} from './storage';
 import type {LinkedObjectsList} from './object-helpers';
 
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -41,14 +41,14 @@ const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
  * @param {SHA256Hash} objHash Hash of the object that was written and is the target of the
  * reverse map entries.
  * @param {ReferenceObjUnion} refObj
- * @returns {Promise.<ReverseMapUpdateResult>} Resolves with the key and value, and with status
- * EXISTS or NEW if the ReverseMap exists and the new entry already exists or is appended
+ * @returns {Promise.<ReverseMapUpdate>} Resolves with the key and value, and with status EXISTS
+ * or NEW if the ReverseMap exists and the new entry already exists or is appended
  */
 const writeReverseIndex = async function (
     fromType: OneObjectTypeNames,
     objHash: SHA256Hash,
     refObj: ReferenceObjUnion
-): Promise<ReverseMapUpdateResult> {
+): Promise<ReverseMapUpdate> {
     // The hash:
     // - VERSIONED object reference: MANDATORY
     // - UNVERSIONED object reference: MANDATORY
@@ -118,13 +118,13 @@ const writeReverseIndex = async function (
  * file which are updated each time it is referenced.
  *
  * @param {OneObjectTypes} obj
- * @param {FileCreationResult} writeResult
- * @returns {Promise.<Array.<ReverseMapUpdateResult>>}
+ * @param {FileCreation} writeResult
+ * @returns {Promise.<Array.<ReverseMapUpdate>>}
  */
 module.exports.referenceObjectsHandler = async function (
     obj: OneObjectTypes,
-    writeResult: FileCreationResult
-): Promise<Array<ReverseMapUpdateResult>> {
+    writeResult: FileCreation
+): Promise<Array<ReverseMapUpdate>> {
     if (writeResult.status === CREATION_STATUS.EXISTS) {
         // There is no need to run the index updater if the exact same object already exists.
         return [];
@@ -133,7 +133,7 @@ module.exports.referenceObjectsHandler = async function (
     const allLinks: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
     // We want the synchronous promise creation itself outside the try/catch
-    const reverseIndexWriterPromises: Promise<Array<ReverseMapUpdateResult>> = Promise.all(
+    const reverseIndexWriterPromises: Promise<Array<ReverseMapUpdate>> = Promise.all(
         [
             ...allLinks.unversionedReferences,
             ...allLinks.versionedReferences,
@@ -141,7 +141,7 @@ module.exports.referenceObjectsHandler = async function (
         ]
         // Constant: current object; Do for each "Reference" object: update the reverse index
         // belonging to the referenced object by adding an entry that points back to the
-        // current object => Result: Array<ReverseMapUpdateResult>
+        // current object => Result: Array<ReverseMapUpdate>
         .map((refObj: ReferenceObjUnion) => writeReverseIndex(
             obj.type,
             writeResult.objHash,

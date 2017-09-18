@@ -32,8 +32,8 @@
 
 import type {ModuleObj} from './object-recipes';
 import type {
-    FileCreationResult,
-    VersionedObjectCreationResult,
+    FileCreation,
+    VersionedObjectCreation,
     WriteStorageApiObj
 } from './storage';
 
@@ -133,7 +133,7 @@ const extractRequires = function (jsModuleCode: string): string[] {
  * to import it). <b>It should create a namespace component path!</b>
  * @param {string} [options.version="1.0"] Version of the module
  * @param {string} options.code The entire Javascript code of the new module object (ready to run)
- * @returns {Promise.<VersionedObjectCreationResult>}
+ * @returns {Promise.<VersionedObjectCreation>}
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
@@ -146,11 +146,11 @@ module.exports.createObjects = async function (
         version: string,
         code: string
     }
-): Promise<VersionedObjectCreationResult<ModuleObj>> {
+): Promise<VersionedObjectCreation<ModuleObj>> {
     // Note: We only use the hash. The status - "new" or "exists" - is of no consequence,
     // because if the file already exists we cannot conclude that the exact same ONE module
     // also exists....
-    let clobResult: FileCreationResult;
+    let clobResult: FileCreation;
 
     try {
         clobResult = await WriteStorage.storeUTF8Clob(code);

@@ -13,7 +13,7 @@
 import type {SHA256Hash} from './object-recipes';
 import type {LinkedObjectsList} from './object-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {FileCreationResult} from './storage';
+import type {FileCreation} from './storage';
 
 /**
  * Wrapper functions for {@link module:websocket-promisifier|websocket-promisifier} module's
@@ -26,7 +26,7 @@ import type {FileCreationResult} from './storage';
  * @property {function(string): Promise.<string>} sendGetRecipeAsMicrodataRequest
  * @property {function(Array.<SHA256Hash[]>): Promise.<string>} sendGetObjectAsMicrodataRequest
  * @property {function(Array.<SHA256Hash[]>): Promise.<SHA256Hash[]>} sendGetIdObjectHashesRequest
- * @property {function(Array.<SHA256Hash[]>): Promise.<FileCreationResult>} sendGetBlobRequest
+ * @property {function(Array.<SHA256Hash[]>): Promise.<FileCreation>} sendGetBlobRequest
  * @property {function(Array.<LinkedObjectsList>): Promise.<undefined>} sendDoneRequest
  */
 export type TypedWebSocketRequestFunctions = {|
@@ -35,7 +35,7 @@ export type TypedWebSocketRequestFunctions = {|
     sendGetRecipeAsMicrodataRequest: (type: string) => Promise<string>,
     sendGetObjectAsMicrodataRequest: (path: Array<SHA256Hash>) => Promise<string>,
     sendGetIdObjectHashesRequest: (path: Array<SHA256Hash>) => Promise<Array<SHA256Hash>>,
-    sendGetBlobRequest: (path: Array<SHA256Hash>) => Promise<FileCreationResult>,
+    sendGetBlobRequest: (path: Array<SHA256Hash>) => Promise<FileCreation>,
     sendDoneRequest: (transferList: LinkedObjectsList) => Promise<void>
 |};
 
@@ -251,9 +251,9 @@ module.exports.createTypedWebsocketFunctions = function (
 
     /**
      * @param {Array.<SHA256Hash>} path
-     * @returns {Promise.<FileCreationResult>}
+     * @returns {Promise.<FileCreation>}
      */
-    const sendGetBlobRequest = async function (path: Array<SHA256Hash>): Promise<FileCreationResult> {
+    const sendGetBlobRequest = async function (path: Array<SHA256Hash>): Promise<FileCreation> {
         let blobResult: mixed;
 
         const encoding = 'base64';
@@ -279,7 +279,7 @@ module.exports.createTypedWebsocketFunctions = function (
             return blobResult;
         } else {
             throw new TypeError(
-                'Expected FileCreationResult object, got ' + JSON.stringify(blobResult)
+                'Expected FileCreation object, got ' + JSON.stringify(blobResult)
             );
         }
     };

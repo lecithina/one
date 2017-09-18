@@ -291,12 +291,12 @@ module.exports.hasAccess = async function (
     // There is exactly one Grant object for a Person object. An Access object has to include a
     // reference to that Grant object to grant access.
     let grantHashes: Set<SHA256Hash>;
-    let accessObjResult: AccessObj;
+    let accessObj: AccessObj;
 
     try {
         grantHashes = await findGrantObjHashes(personIdHash);
 
-        accessObjResult = await StorageVersionedObjects.getObjectByIdObj({
+        accessObj = await StorageVersionedObjects.getObjectByIdObj({
             type: 'Access',
             object: {
                 type: 'Reference',
@@ -315,10 +315,10 @@ module.exports.hasAccess = async function (
         }
     }
 
-    if (Array.isArray(accessObjResult.grant)) {
+    if (Array.isArray(accessObj.grant)) {
         // Is any of the Grant hashes for the given person listed in the Grant-references of the
         // latest Access object for the given object? If yes, access is granted.
-        return accessObjResult.grant.some(
+        return accessObj.grant.some(
             (ref: UnversionedReferenceObj): boolean => grantHashes.has(ref.hash)
         );
     } else {

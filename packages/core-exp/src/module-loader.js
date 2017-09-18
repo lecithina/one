@@ -23,7 +23,7 @@ import type {ModuleObj, SHA256Hash} from './object-recipes';
  * don't know (or care) about dependencies of system modules or core ONE library modules since
  * we won't have hashes for their code anyway and could only collect name strings.
  * @global
- * @typedef {Object} LoadModuleResult
+ * @typedef {Object} LoadModule
  * @property {string} name The loaded module's name
  * @property {SHA256Hash} [hash] The loaded module's ONE object hash
  * @property {SHA256Hash} [idHash] The loaded module's ONE object ID hash
@@ -32,7 +32,7 @@ import type {ModuleObj, SHA256Hash} from './object-recipes';
  * @property {string[]} namedDependencies Similar as `moduleDependencies` but for code for which
  * we don't have a hash because it does not come from ONE storage.
  */
-export type LoadModuleResult = {|
+export type LoadModule = {|
     name: string,
     hash?: SHA256Hash,    // the concrete Module (and with it the code CLOB code file) for the name
     idHash?: SHA256Hash,  // the concrete Module's ID hash
@@ -214,7 +214,7 @@ const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string)
 // used to create a ONE Module ID object) is not sufficient.
 // The value could be a Map too - but merging plain Javascript objects, an operation required
 // for the recursively loaded dependencies, is a little easier than merging Map objects.
-const loadedModulesHashes: Map<string, LoadModuleResult> = new Map();
+const loadedModulesHashes: Map<string, LoadModule> = new Map();
 
 /**
  * This function prepares a module for synchronous import by loading and running it to collect
@@ -224,15 +224,15 @@ const loadedModulesHashes: Map<string, LoadModuleResult> = new Map();
  * "require" will be a synchronous step.
  * @private
  * @param {string} name A module name <b>WITHOUT ".js" ENDING</b>
- * @returns {Promise.<LoadModuleResult>} The function resolves with the names of
- * non-ONE-object modules and hashes of the ONE Module objects that were loaded lead by the main
- * module itself, and its hash if it was a versioned ONE module.
+ * @returns {Promise.<LoadModule>} The function resolves with the names of non-ONE-object
+ * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
+ * and its hash if it was a versioned ONE module.
  */
-const doTheWork = async function (name: string): Promise<LoadModuleResult> {
+const doTheWork = async function (name: string): Promise<LoadModule> {
     const nameWithoutJsEnding = name.replace(/\.js$/, '');
 
     // Only for versioned ONE modules (name starts with "@module/")
-    const cached: ?LoadModuleResult = loadedModulesHashes.get(nameWithoutJsEnding);
+    const cached: ?LoadModule = loadedModulesHashes.get(nameWithoutJsEnding);
 
     if (cached instanceof Promise) {
         try {
@@ -246,7 +246,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
 
     // "name" and "hash" (if available): the current module, the two lists collect all the
     // modules it imports directly or indirectly
-    const result: LoadModuleResult = {
+    const result: LoadModule = {
         name: nameWithoutJsEnding,
         hash: undefined,    // the concrete Module (and with it the code CLOB) for the name
         idHash: undefined,  // the concrete Module's ID hash
@@ -295,7 +295,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
             let moduleHash: SHA256Hash;
             let moduleIdHash: SHA256Hash;
             let moduleObj: ModuleObj;
-            let dependencies: LoadModuleResult[];
+            let dependencies: LoadModule[];
 
             try {
                 [moduleHash, moduleIdHash] = await StorageVersionedObjects.getHashAndIdHashByIdObj({
@@ -328,7 +328,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                 // Remove duplicates by converting to a Set and back to an array.
                 new Set(
                     dependencies.reduce(
-                        (prev: Array<*>, curr: LoadModuleResult): Array<*> =>
+                        (prev: Array<*>, curr: LoadModule): Array<*> =>
                             curr.hash === undefined || curr.idHash === undefined ?
                                 prev.concat(curr.moduleDependencies) :
                                 prev.concat(
@@ -347,7 +347,7 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
                 // Remove duplicates by converting to a Set and back to an array.
                 new Set(
                     dependencies.reduce(
-                        (prev: string[], curr: LoadModuleResult): string[] =>
+                        (prev: string[], curr: LoadModule): string[] =>
                             // If there is a hash don't include the "@module/..." name since the
                             // hash is the much more concrete piece of data for the same module.
                             curr.hash === undefined ?
@@ -413,11 +413,11 @@ const doTheWork = async function (name: string): Promise<LoadModuleResult> {
  * called asynchronously <i>before</i> a module is actually being used. The actual import through
  * "require" will be a synchronous step.
  * @param {string} name The name of the module run through the Plan
- * @returns {Promise.<LoadModuleResult>} The function resolves with the names of
- * non-ONE-object modules and hashes of the ONE Module objects that were loaded lead by the main
- * module itself, and its hash if it was a versioned ONE module.
+ * @returns {Promise.<LoadModule>} The function resolves with the names of non-ONE-object
+ * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
+ * and its hash if it was a versioned ONE module.
  */
-module.exports.load = async function (name: string): Promise<LoadModuleResult> {
+module.exports.load = async function (name: string): Promise<LoadModule> {
     if (typeof name !== 'string') {
         throw new TypeError('Mandatory parameter "name" must be a string');
     }
@@ -426,7 +426,7 @@ module.exports.load = async function (name: string): Promise<LoadModuleResult> {
         // The silly-looking "await" enables the try/catch for this promise
         return await PromiseHelpers.serializeWithType(
             'module-loader.load',
-            (): Promise<LoadModuleResult> => doTheWork(name)
+            (): Promise<LoadModule> => doTheWork(name)
         );
     } catch (err) {
         err.stack += (new Error()).stack;

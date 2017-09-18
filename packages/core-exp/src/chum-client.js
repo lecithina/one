@@ -17,9 +17,9 @@ import type {
     VersionedReferenceObj
 } from './object-recipes';
 import type {
-    FileCreationResult,
-    ObjectCreationResult,
-    UnversionedObjectCreationResult,
+    FileCreation,
+    ObjectCreation,
+    UnversionedObjectCreation,
     WriteStorageApiObj
 } from './storage';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -29,11 +29,11 @@ import type {LinkedObjectsList} from './object-helpers';
 /**
  * @private
  * @typedef {Object} GetObjectResult
- * @property {UnversionedCreationResultObj|VersionedObjectCreationResult} objResult
+ * @property {ObjectCreation} objResult
  * @property {LinkedObjectsList} links
  */
 type GetObjectResult = {|
-    objResult: ObjectCreationResult,
+    objResult: ObjectCreation,
     links: LinkedObjectsList
 |};
 
@@ -84,7 +84,7 @@ module.exports.runChumClient = async function (
     // can be
     //
     //  - a versioned or unversioned ONE object (LinkedObjectsList),
-    //  - a UTF-8 CLOB or BLOB (FileCreationResult).
+    //  - a UTF-8 CLOB or BLOB (FileCreation).
     //
     // Key: Hash of an object to be retrieved from the server
     // Value: Promise of the request retrieving the object
@@ -155,7 +155,7 @@ module.exports.runChumClient = async function (
             const recipe: RecipeObj = MicrodataToObject.convert(recipeMicrodata);
 
             // Save it and register it with the instance so that it is available at startup
-            const recipeResult: UnversionedObjectCreationResult<RecipeObj> = await Instance.registerRecipe(
+            const recipeResult: UnversionedObjectCreation<RecipeObj> = await Instance.registerRecipe(
                 recipe
             );
 
@@ -278,7 +278,7 @@ module.exports.runChumClient = async function (
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store
         // the object.
-        const objResult: ObjectCreationResult = await (
+        const objResult: ObjectCreation = await (
             ObjectRecipes.isVersionedObjectType(obj.type) ?
                 WriteStorageApiObj.storeVersionedObject((obj: any)) :
                 WriteStorageApiObj.storeUnversionedObject((obj: any))
@@ -331,7 +331,7 @@ module.exports.runChumClient = async function (
         blobHash: SHA256Hash,
         path: SHA256Hash[]
     ): Promise<SHA256Hash> => {
-        const blobResult: FileCreationResult = await TypedWsApi.sendGetBlobRequest(path);
+        const blobResult: FileCreation = await TypedWsApi.sendGetBlobRequest(path);
 
         if (blobResult.objHash === blobHash) {
             return blobHash;
@@ -437,7 +437,7 @@ module.exports.runChumClient = async function (
 
         // Add the directly accessible object first - always a ONE object (i.e. add as ref.)
         // Three possible ref. types (union): only the hash, only the id, or both are present
-        const objResult: ObjectCreationResult = result.objResult;
+        const objResult: ObjectCreation = result.objResult;
 
         if (objResult.objHash !== undefined && objResult.idHash !== undefined) {
             results.versionedReferences.push({

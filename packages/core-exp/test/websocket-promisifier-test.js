@@ -6,7 +6,7 @@
 /*::
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow';
 import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
-import type {FileCreationResult, UnversionedObjectCreationResult, WriteStorageApiObj} from
+import type {FileCreation, UnversionedObjectCreation, WriteStorageApiObj} from
  '../lib/storage.js.flow';
  */
 
@@ -29,7 +29,7 @@ const moduleCodeForTestFileCreation = `
 'use strict;'
 
 module.exports.createObjects = async function (WriteStorage/*: WriteStorageApiObj*/) {
-    const clobResult/*: FileCreationResult*/ = await WriteStorage.storeUTF8Clob(\`
+    const clobResult/*: FileCreation*/ = await WriteStorage.storeUTF8Clob(\`
 5.3 Somatosensory Neurons have Receptive Fields
 
 Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
@@ -65,7 +65,7 @@ receptive fields are required.
         blobStream.write(uint8Array.buffer);
     }
 
-    const blobResult/*: FileCreationResult*/ = await blobStream.end();
+    const blobResult/*: FileCreation*/ = await blobStream.end();
 
     return WriteStorage.storeUnversionedObject({
         type: 'ReferenceTest',
@@ -84,7 +84,7 @@ describe('WebSocket promisifier tests', () => {
     let WS1/*: WebsocketPromisifierAPI */;
     let WS2/*: WebsocketPromisifierAPI */;
 
-    let fileCreationResult/*: UnversionedObjectCreationResult<*>*/;
+    let fileCreationResult/*: UnversionedObjectCreation<*>*/;
 
     const getObjectThroughStream = function (
         hash/*: string*/,

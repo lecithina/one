@@ -11,11 +11,7 @@
  */
 
 import type {OneVersionedObjectTypes} from './object-recipes';
-import type {
-    UnversionedObjectCreationResult,
-    VersionedObjectCreationResult,
-    WriteStorageApiObj
-} from './storage';
+import type {ObjectCreation, WriteStorageApiObj} from './storage';
 
 const ObjectRecipes = require('./object-recipes.js');
 
@@ -50,17 +46,17 @@ const ObjectRecipes = require('./object-recipes.js');
  * }
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {...OneObjectType} objects One or more ONE objects
- * @returns {Promise.<VersionedObjectCreationResult[]>}
+ * @returns {Promise.<Array<ObjectCreation>>}
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
     ...objects: Array<OneVersionedObjectTypes>
-): Promise<Array<UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<OneVersionedObjectTypes>>> {
+): Promise<Array<ObjectCreation>> {
     try {
         // The silly-looking "await" enables the try/catch for this promise
         return await Promise.all(
             objects.map(
-                (o: OneVersionedObjectTypes): Promise<UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<*>> =>
+                (o: OneVersionedObjectTypes): Promise<ObjectCreation> =>
                     ObjectRecipes.isVersionedObjectType(o.type) ?
                         WriteStorage.storeVersionedObject(o) :
                         WriteStorage.storeUnversionedObject(o)

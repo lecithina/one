@@ -10,7 +10,7 @@
  */
 
 import type {ModuleObj} from '../object-recipes';
-import type {VersionedObjectCreationResult} from '../storage';
+import type {VersionedObjectCreation} from '../storage';
 
 const path = require('path');
 const fs = require('fs');
@@ -29,11 +29,11 @@ const StoragePlan = require('../storage-plan.js');
  * the new one. That means when this function is run repeatedly without any code changes in the
  * JS files no new Module objects and/or entries in the version-map are created.
  * @param {string} [directory='modules']
- * @returns {Promise.<VersionedObjectCreationResult[]>}
+ * @returns {Promise.<VersionedObjectCreation[]>}
  */
 module.exports.importJsModulesFromFs = async function (
     directory: string = 'modules'
-): Promise<Array<VersionedObjectCreationResult<ModuleObj>>> {
+): Promise<Array<VersionedObjectCreation<ModuleObj>>> {
     try {
         const files = await readDir(directory);
 
@@ -42,7 +42,7 @@ module.exports.importJsModulesFromFs = async function (
             files
             .filter((filename: string): boolean => filename.endsWith('.js'))
             .map(
-                async (filename: string): Promise<VersionedObjectCreationResult<ModuleObj>> => {
+                async (filename: string): Promise<VersionedObjectCreation<ModuleObj>> => {
                     const code = await readFile(path.join(directory, filename), 'utf8');
 
                     // Async. error stacktrace creation is handled by the outer function

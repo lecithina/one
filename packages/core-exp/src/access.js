@@ -13,8 +13,8 @@
 import type {AccessObj, GrantObj, IdReferenceObj, UnversionedReferenceObj} from './object-recipes';
 import type {
     SetAccessParam,
-    UnversionedObjectCreationResult,
-    VersionedObjectCreationResult,
+    UnversionedObjectCreation,
+    VersionedObjectCreation,
     WriteStorageApiObj
 } from './storage';
 
@@ -28,13 +28,13 @@ import type {
 const setAccessForOneObject = async function (
     WriteStorage: WriteStorageApiObj,
     accessRequest: SetAccessParam
-): Promise<VersionedObjectCreationResult<AccessObj>> {
+): Promise<VersionedObjectCreation<AccessObj>> {
     try {
         // One Grant object per Person
-        const grantObjectResults: Array<UnversionedObjectCreationResult<GrantObj>> =
+        const grantObjectResults: Array<UnversionedObjectCreation<GrantObj>> =
             await Promise.all(
                 accessRequest.personOrGroup.map(
-                    ({id}: IdReferenceObj): Promise<UnversionedObjectCreationResult<GrantObj>> =>
+                    ({id}: IdReferenceObj): Promise<UnversionedObjectCreation<GrantObj>> =>
                         WriteStorage.storeUnversionedObject({
                             type: 'Grant',
                             accessIsGrantedTo: {
@@ -51,7 +51,7 @@ const setAccessForOneObject = async function (
             // 'object' is the ID property of 'Access' objects, i.e. "grant" varies between versions
             object: accessRequest.object,  // unversioned, versioned or ID reference
             grant: grantObjectResults.map(
-                (grantObjResult: UnversionedObjectCreationResult<GrantObj>): UnversionedReferenceObj => ({
+                (grantObjResult: UnversionedObjectCreation<GrantObj>): UnversionedReferenceObj => ({
                     type: 'Reference',
                     hash: grantObjResult.objHash
                 })
@@ -73,8 +73,8 @@ const setAccessForOneObject = async function (
  * referencing it (granting access to someone).
  * @example
  * // Set access right for two objects (Array of two SetAccessParam objects)
- * // Result: Array with two VersionedObjectCreationResult<AccessObj> objects
- * const accessObjectCreationResult = await Storage.createManyObjectsThroughPlan(
+ * // Result: Array with two VersionedObjectCreation<AccessObj> objects
+ * const access: ObjectCreation = await Storage.createManyObjectsThroughPlan(
  *     {
  *         module: 'lib/access',
  *         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -116,14 +116,14 @@ const setAccessForOneObject = async function (
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {Array.<SetAccessParam>} accessRequests An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.
- * @returns {Promise.<Array.<VersionedObjectCreationResult>>} Returns the result of writing the Access
+ * @returns {Promise.<Array.<VersionedObjectCreation>>} Returns the result of writing the Access
  * object. Note: The results of the Grant objects are not included since a) they are secondary,
  * b) they are indirectly included through the references in the Access objects.
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
     accessRequests: Array<SetAccessParam>
-): Promise<Array<VersionedObjectCreationResult<AccessObj>>> {
+): Promise<Array<VersionedObjectCreation<AccessObj>>> {
     try {
         // The silly-looking "await" enables the try/catch for this promise
         return await Promise.all(

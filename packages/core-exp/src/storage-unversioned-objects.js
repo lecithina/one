@@ -11,9 +11,9 @@
 
 import type {OneObjectTypes, SHA256Hash} from './object-recipes';
 import type {
-    FileCreationResult,
-    ReverseMapUpdateResult,
-    UnversionedObjectCreationResult
+    FileCreation,
+    ReverseMapUpdate,
+    UnversionedObjectCreation
 } from './storage';
 
 const MessageBus = require('./message-bus.js').create('storage-unversioned-objects');
@@ -28,12 +28,12 @@ const ObjectRecipes = require('./object-recipes.js');
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
  * @see {@link module:storage-base-common.storeUTF8Clob|storage-base-common.storeUTF8Clob}
  * @param {OneObjectTypes} obj A ONE object in Javascript object form.
- * @returns {Promise.<UnversionedObjectCreationResult>} A promise with the result of the object
+ * @returns {Promise.<UnversionedObjectCreation>} A promise with the result of the object
  * creation.
  */
 module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
     obj: T
-): Promise<UnversionedObjectCreationResult<T>> {
+): Promise<UnversionedObjectCreation<T>> {
     if (!ObjectRecipes.hasType(obj.type)) {
         throw new TypeError(`Non-existing type "${obj.type}" or invalid input`);
     }
@@ -47,7 +47,7 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
     // want to add anything in that case.
     const objMicrodata: string = ObjectToMicrodata.convert(obj);
 
-    let objFileWriteResult: FileCreationResult;
+    let objFileWriteResult: FileCreation;
 
     try {
         objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
@@ -56,7 +56,7 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
         throw err;
     }
 
-    let reverseMapUpdaters: Array<ReverseMapUpdateResult>;
+    let reverseMapUpdaters: Array<ReverseMapUpdate>;
 
     try {
         reverseMapUpdaters = await StorageReferencesHandler.referenceObjectsHandler(

@@ -11,7 +11,7 @@
  */
 
 import type {
-    VersionedObjectCreationResult,
+    VersionedObjectCreation,
     WriteStorageApiObj
 } from './storage';
 import type {ChumObj, SHA256Hash} from './object-recipes';
@@ -39,8 +39,8 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
  * @param {string} obj.localPersonSecret
  * @param {SHA256Hash} obj.remotePersonIdHash
  * @param {string} obj.remotePersonSecret
- * @returns {Promise.<VersionedObjectCreationResult>} Resolves with the result of storing the new
- * Chum object.
+ * @returns {Promise.<VersionedObjectCreation>} Resolves with the result of storing the new Chum
+ * object.
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
@@ -65,7 +65,7 @@ module.exports.createObjects = async function (
         remotePersonIdHash: SHA256Hash,
         remotePersonSecret: string
     }
-): Promise<VersionedObjectCreationResult<ChumObj>> {
+): Promise<VersionedObjectCreation<ChumObj>> {
     // Create passive "tracking promises" (see creation function for explanation) for the
     // server's "authenticate" and "done" functions.
     const {
@@ -213,7 +213,7 @@ module.exports.createObjects = async function (
         BtoAOther: remoteTransferList ? remoteTransferList.hashes : null
     };
 
-    let newChumResult: VersionedObjectCreationResult<ChumObj>;
+    let newChumResult: VersionedObjectCreation<ChumObj>;
 
     try {
         newChumResult = await WriteStorage.storeVersionedObject(chumObj);

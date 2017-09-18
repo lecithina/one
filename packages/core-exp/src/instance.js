@@ -16,7 +16,7 @@ import type {
     SHA256Hash,
     UnversionedReferenceObj
 } from './object-recipes';
-import type {UnversionedObjectCreationResult} from './storage';
+import type {UnversionedObjectCreation} from './storage';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const ObjectRecipes = require('./object-recipes.js');
@@ -205,14 +205,14 @@ module.exports.init = async function (
  * </span>
  * ```
  * @param {RecipeObj} recipe A {@link RecipeObj|ONE "Recipe" object} with rules
- * @returns {UnversionedObjectCreationResult} Returns nothing, but if a type with the given name
+ * @returns {UnversionedObjectCreation} Returns nothing, but if a type with the given name
  * already exists it throws an error, also if the given recipe does not pass a few basic tests
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
 module.exports.registerRecipe = async function (
     recipe: RecipeObj
-): Promise<UnversionedObjectCreationResult<RecipeObj>> {
+): Promise<UnversionedObjectCreation<RecipeObj>> {
     if (!Instance || !Instance.recipe) {
         throw new Error('Initialize instance first');
     }
@@ -225,7 +225,7 @@ module.exports.registerRecipe = async function (
     // the given recipe has errors
     ObjectRecipes.addRecipe(recipe);
 
-    const result: UnversionedObjectCreationResult<RecipeObj> = await StorageUnversionedObjects.storeUnversionedObject(
+    const result: UnversionedObjectCreation<RecipeObj> = await StorageUnversionedObjects.storeUnversionedObject(
         recipe
     );
 

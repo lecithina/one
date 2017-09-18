@@ -10,7 +10,7 @@
  */
 
 import type {SHA256Hash} from '../object-recipes';
-import type {FileCreationResult, ObjectCreationStatus} from '../storage';
+import type {FileCreation, ObjectCreationStatus} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 const path = require('path');
@@ -92,11 +92,11 @@ const moveFromTempToObjectSpace = function (
  * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
  * should not be imported by apps.
  * @param {stream$Readable} readStream
- * @returns {Promise.<FileCreationResult>} A promise with the result of the object creation
+ * @returns {Promise.<FileCreation>} A promise with the result of the object creation
  */
 module.exports.storeNodeJSReadStream = function (
     readStream: stream$Readable
-): Promise<FileCreationResult> {
+): Promise<FileCreation> {
     return new Promise((resolve, reject) => {
         // Generate a random name for the temporary file by creating a random number sequence of
         // bytes and converting it to a hex string (string length will be twice the number of
@@ -325,7 +325,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         resolve: streamPromiseResolve,
         reject: streamPromiseReject
     }: {
-        promise: Promise<FileCreationResult>,
+        promise: Promise<FileCreation>,
         resolve: Function,
         reject: Function
     } = PromiseHelpers.createTrackingPromise();
@@ -370,7 +370,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         });
     };
 
-    const endFn = (): Promise<FileCreationResult> => {
+    const endFn = (): Promise<FileCreation> => {
         return new Promise((resolve, reject) => {
             // This 'error' handler only is for the stream.end() command.
             // streamPromiseHooks.reject() already is called in the global 'error' handler which
@@ -385,7 +385,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
 
                 moveFromTempToObjectSpace(tmpFile, hash)
                 .then((status: ObjectCreationStatus) => {
-                    const result: FileCreationResult = {
+                    const result: FileCreation = {
                         objHash: hash,
                         status
                     };

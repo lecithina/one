@@ -22,7 +22,7 @@ const path = require('path');
  * "require()" statements.
  *
  * @param {string} name
- * @returns {Promise.<LoadModuleResult>} The function resolves with the hashes of the ONE Module
+ * @returns {Promise.<LoadModule>} The function resolves with the hashes of the ONE Module
  * objects that were loaded - the module directly named when calling this function as well as
  * all its dependencies.
  */

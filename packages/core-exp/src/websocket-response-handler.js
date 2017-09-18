@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-import type {FileCreationResult} from './storage';
+import type {FileCreation} from './storage';
 import type {SimpleWriteStream} from './storage-base-common';
 
 /**
@@ -161,7 +161,7 @@ module.exports.createHandler = (
             // Handle the promise completely - there is nobody to return it to
             stream
             .end()
-            .then((o: FileCreationResult) => resolve({
+            .then((o: FileCreation) => resolve({
                 objHash: o.objHash,
                 status: o.status
             }))

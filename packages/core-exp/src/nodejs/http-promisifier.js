@@ -10,7 +10,7 @@
  * @version 0.0.1
  */
 
-import type {FileCreationResult} from '../storage';
+import type {FileCreation} from '../storage';
 
 /**
  * Options object for the {@link module:http-promisifier|http-promisifier} module's methods. The
@@ -170,9 +170,9 @@ module.exports.request = function (options: RequestOptions, postData?: *): Promi
  * The hash and creation-status (new, exists) are returned as the result of the promise.
  * @param {RequestOptions} options This is passed to the node.js method
  * {@link https://nodejs.org/api/http.html#http_http_request_options_callback|`http.request()`}.
- * @returns {Promise.<FileCreationResult>}
+ * @returns {Promise.<FileCreation>}
  */
-module.exports.download = function (options: RequestOptions): Promise<FileCreationResult> {
+module.exports.download = function (options: RequestOptions): Promise<FileCreation> {
     return new Promise((resolve, reject): void => {
         options.timeout = options.timeout === undefined ? 4000 : options.timeout;
         options.agent = keepAliveAgent;
@@ -185,7 +185,7 @@ module.exports.download = function (options: RequestOptions): Promise<FileCreati
             // 404 NOT FOUND
             // 500 INTERNAL SERVER ERROR
             if (res.statusCode === 200) {
-                const writer: Promise<FileCreationResult> = StorageStreams.storeNodeJSReadStream(
+                const writer: Promise<FileCreation> = StorageStreams.storeNodeJSReadStream(
                     res
                 );
 

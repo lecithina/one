@@ -35,8 +35,8 @@ export type SHA256Hash = string;
  * @global
  * @typedef {
  *   "BlobCreationResult" | "ClobCreationResult" | "Grant" | "KeyValueMap" | "KeyValueMapItem" |
- *   "Link" | "Plan" | "PlanEnd" | "UnversionedObjectCreationResult" |
- *   "VersionedObjectCreationResult" | "Recipe" | "RecipeRule" | "Reference"
+ *   "Link" | "Plan" | "PlanEnd" | "UnversionedObjectCreation" | "VersionedObjectCreation" |
+ *   "Recipe" | "RecipeRule" | "Reference"
  * } OneUnversionedObjectTypeNames
  */
 export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreationResult' |
@@ -186,10 +186,10 @@ export type AccessObj = {|
 |};
 
 /**
- * Mimic the {@link FileCreationResult} object returned by low-level file creation functions.
+ * Mimic the {@link FileCreation} object returned by low-level file creation functions.
  *
- * Included in PlanEnd objects to store the FileCreationResult(s) of objects of all simple
- * files created by the Plan, such as CLOBs and BLOBs.
+ * Included in PlanEnd objects to store the FileCreation(s) of objects of all simple files
+ * created by the Plan, such as CLOBs and BLOBs.
  *
  * There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
  * they have the same properties. The reason is that in the respective recipe the hash is marked
@@ -300,10 +300,10 @@ export type ChumObj = {|
 |};
 
 /**
- * Mimic the {@link FileCreationResult} object returned by low-level file creation functions.
+ * Mimic the {@link FileCreation} object returned by low-level file creation functions.
  *
- * Included in PlanEnd objects to store the FileCreationResult(s) of objects of all simple
- * files created by the Plan, such as CLOBs and BLOBs.
+ * Included in PlanEnd objects to store the FileCreation(s) of objects of all simple files
+ * created by the Plan, such as CLOBs and BLOBs.
  *
  * There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
  * they have the same properties. The reason is that in the respective recipe the hash is marked
@@ -1239,10 +1239,10 @@ export type IdReferenceObj = {|
 |};
 
 /**
- * Mimic the {@link UnversionedObjectCreationResult} object returned by the unversioned object
+ * Mimic the {@link UnversionedObjectCreation} object returned by the unversioned object
  * creation function.
  *
- * Included in PlanEnd objects to store the UnversionedObjectCreationResult(s) of objects of all
+ * Included in PlanEnd objects to store the UnversionedObjectCreation(s) of objects of all
  * unversioned objects created by the Plan.
  *
  * There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
@@ -1282,7 +1282,7 @@ export type IdReferenceObj = {|
  * @typedef {Object} UnversionedCreationResultObj
  * @property {'UnversionedCreationResult'} type
  * @property {UnversionedReferenceObj} object Instead of the actual object as in
- * {@link VersionedObjectCreationResult} here we have a versioned object reference with the hash
+ * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
  * @property {OneObjectTypeNames} objType The ONE type name of the created object
  * @property {ObjectCreationStatus} status The object is new or it already existed
  */
@@ -1294,12 +1294,12 @@ export type UnversionedCreationResultObj = {|
 |};
 
 /**
- * Mimic the {@link VersionedObjectCreationResult} object returned by the versioned object
- * creation function.
+ * Mimic the {@link VersionedObjectCreation} object returned by the versioned object creation
+ * function.
  *
- * Included in PlanEnd objects to store the VersionedObjectCreationResult(s) actually returned
- * by the Plan function which can be less than the actually created versioned objects, for
- * example, a Plan might return only parent objects after creating a hierarchy of objects.
+ * Included in PlanEnd objects to store the VersionedObjectCreation(s) actually returned by the
+ * Plan function which can be less than the actually created versioned objects, for example, a
+ * Plan might return only parent objects after creating a hierarchy of objects.
  *
  * ### Example
  *
@@ -1334,10 +1334,10 @@ export type UnversionedCreationResultObj = {|
  * @typedef {Object} VersionedCreationResultObj
  * @property {'VersionedCreationResult'} type
  * @property {VersionedReferenceObj} object Instead of the actual object as in
- * {@link VersionedObjectCreationResult} here we have a versioned object reference with the hash
+ * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
  * and the ID hash
  * @property {OneVersionedObjectTypeNames} objType Since we don't have the actual object as in
- * {@link VersionedObjectCreationResult} where the type is available on the `type` property the ONE
+ * {@link VersionedObjectCreation} where the type is available on the `type` property the ONE
  * object type name of the created object is stored in this property
  * @property {ObjectCreationStatus} status The object is completely new (no previous
  * version either), a new version was created, or the exact same version already existed

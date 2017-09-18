@@ -10,7 +10,7 @@
  */
 
 import type {SHA256Hash} from '../object-recipes';
-import type {FileCreationResult} from '../storage';
+import type {FileCreation} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 const RNFetchBlob = require('react-native-fetch-blob').default;
@@ -184,7 +184,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         resolve: streamPromiseResolve,
         reject: streamPromiseReject
     }: {
-        promise: Promise<FileCreationResult>,
+        promise: Promise<FileCreation>,
         resolve: Function,
         reject: Function
     } = PromiseHelpers.createTrackingPromise();
@@ -248,7 +248,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         }
     };
 
-    const endFn = async (): Promise<FileCreationResult> => {
+    const endFn = async (): Promise<FileCreation> => {
         try {
             await RNFetchBlob.fs.close();
 
@@ -272,7 +272,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 );
             }
 
-            const result: FileCreationResult = {
+            const result: FileCreation = {
                 objHash: hash,
                 status: exists ?
                     StorageBaseCommon.CREATION_STATUS.EXISTS :

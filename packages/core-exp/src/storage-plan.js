@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {LoadModuleResult} from './module-loader';
+import type {LoadModule} from './module-loader';
 import type {
     BlobCreationResultObj,
     ClobCreationResultObj,
@@ -22,11 +22,12 @@ import type {
     VersionedCreationResultObj
 } from './object-recipes';
 import type {
-    FileCreationResult,
+    FileCreation,
+    ObjectCreation,
     ObjectCreationStatus,
     PlanOptions,
-    UnversionedObjectCreationResult,
-    VersionedObjectCreationResult,
+    UnversionedObjectCreation,
+    VersionedObjectCreation,
     VersionMapUpdatePolicy,
     WriteStorageApiObj
 } from './storage';
@@ -35,31 +36,31 @@ import type {SimpleWriteStream} from './storage-base-common';
 
 /**
  * The result of a "Plan" is returned in this form from the helper methods so that the PlanEnd
- * object can be included. The public API only gets to see the VersionedObjectCreationResult array.
+ * object can be included. The public API only gets to see the VersionedObjectCreation array.
  * @private
  * @typedef {Object} PlanResult
  * @property {PlanEndObj} planEnd A PlanEnd object
- * @property {Array.<UnversionedObjectCreationResult|VersionedObjectCreationResult>} results
+ * @property {Array.<ObjectCreation>} results
  */
 type PlanResult = {|
     planEnd: PlanEndObj,
-    results: Array<UnversionedObjectCreationResult<any> | VersionedObjectCreationResult<any>>
+    results: Array<ObjectCreation>
 |};
 
 /**
  * @private
  * @typedef {Object} WritersPromises
- * @property {Array.<Promise.<VersionedObjectCreationResult>>} versionedObjs
- * @property {Array.<Promise.<UnversionedObjectCreationResult>>} unversionedObjs
- * @property {Array.<Promise.<FileCreationResult>>} clobs
- * @property {Array.<Promise.<FileCreationResult>>} blobs
+ * @property {Array.<Promise.<VersionedObjectCreation>>} versionedObjs
+ * @property {Array.<Promise.<UnversionedObjectCreation>>} unversionedObjs
+ * @property {Array.<Promise.<FileCreation>>} clobs
+ * @property {Array.<Promise.<FileCreation>>} blobs
  * @property {Array.<Promise.<PlanResult>>} subPlans
  */
 type WritersPromises = {|
-    versionedObjs: Array<Promise<VersionedObjectCreationResult<any>>>,
-    unversionedObjs: Array<Promise<UnversionedObjectCreationResult<any>>>,
-    clobs: Array<Promise<FileCreationResult>>,
-    blobs: Array<Promise<FileCreationResult>>,
+    versionedObjs: Array<Promise<VersionedObjectCreation<any>>>,
+    unversionedObjs: Array<Promise<UnversionedObjectCreation<any>>>,
+    clobs: Array<Promise<FileCreation>>,
+    blobs: Array<Promise<FileCreation>>,
     subPlans: Array<Promise<PlanResult>>
 |};
 
@@ -129,17 +130,17 @@ const calculatePlanEndHash = module.exports.calculatePlanEndHash;
 
 /**
  * From the previous results of a Plan stored in the PlanEnd object this function recreates the
- * original {@link UnversionedObjectCreationResult} object originally returned by the Plan
+ * original {@link UnversionedObjectCreation} object originally returned by the Plan
  * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
  * object creation results.
  * @private
  * @param {UnversionedCreationResultObj} previousResult The previous result with a reference to
  * the object instead of the object itself
- * @returns {Promise.<UnversionedObjectCreationResult>}
+ * @returns {Promise.<UnversionedObjectCreation>}
  */
-const createPreviousUnversionedObjectCreationResult = async (
+const createPreviousUnversionedObjectCreation = async (
     previousResult: UnversionedCreationResultObj
-): Promise<UnversionedObjectCreationResult<*>> => {
+): Promise<UnversionedObjectCreation<*>> => {
     let obj: OneObjectTypes;
 
     try {
@@ -162,7 +163,7 @@ const createPreviousUnversionedObjectCreationResult = async (
 
 /**
  * From the previous results of a Plan stored in the PlanEnd object this function recreates the
- * original {@link VersionedObjectCreationResult} object originally returned by the Plan
+ * original {@link VersionedObjectCreation} object originally returned by the Plan
  * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
  * object creation results.
  * This function does that for versioned objects. Since versioned objects have a version map and
@@ -174,13 +175,13 @@ const createPreviousUnversionedObjectCreationResult = async (
  * the object instead of the object itself
  * @param {PlanEndObj} planEndObj
  * @param {VersionMapUpdatePolicy} versionMapPolicy
- * @returns {Promise.<VersionedObjectCreationResult>}
+ * @returns {Promise.<VersionedObjectCreation>}
  */
-const createPreviousVersionedObjectCreationResult = async (
+const createPreviousVersionedObjectCreation = async (
     previousResult: VersionedCreationResultObj,
     planEndObj: PlanEndObj,
     versionMapPolicy: VersionMapUpdatePolicy
-): Promise<VersionedObjectCreationResult<*>> => {
+): Promise<VersionedObjectCreation<*>> => {
     let versionMapUpdateResult: ObjectCreationStatus;
     let obj: OneVersionedObjectTypes;
 
@@ -229,7 +230,7 @@ const createPreviousVersionedObjectCreationResult = async (
  * @param {PlanOptions} planOptions
  * @param {PlanEndObj} planEndObj
  * @returns {Promise.<PlanResult>} Resolves with the results of the Plan as an array of
- * VersionedObjectCreationResult objects plus the PlanEnd object.
+ * VersionedObjectCreation objects plus the PlanEnd object.
  */
 const getExistingPlanResult = async function (
     {
@@ -238,7 +239,7 @@ const getExistingPlanResult = async function (
     }: PlanOptions,
     planEndObj: PlanEndObj
 ): Promise<PlanResult> {
-    let results: Array<UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<*>>;
+    let results: Array<ObjectCreation>;
 
     const versionedResults: Array<VersionedCreationResultObj> = planEndObj.objectVersioned;
     const unversionedResults: Array<UnversionedCreationResultObj> = planEndObj.objectUnversioned;
@@ -259,7 +260,7 @@ const getExistingPlanResult = async function (
 
                     if (versionedResult) {
                         // The additional two parameters are used to update the version map
-                        return createPreviousVersionedObjectCreationResult(
+                        return createPreviousVersionedObjectCreation(
                             versionedResult, planEndObj, versionMapPolicy
                         );
                     }
@@ -271,7 +272,7 @@ const getExistingPlanResult = async function (
                     );
 
                     if (unversionedResult) {
-                        return createPreviousUnversionedObjectCreationResult(
+                        return createPreviousUnversionedObjectCreation(
                             unversionedResult);
                     }
 
@@ -316,8 +317,8 @@ const createPlanStorageApiObj = function (
     return {
         storeUTF8Clob: async function (
             str: string
-        ): Promise<FileCreationResult> {
-            const writerPromise: Promise<FileCreationResult> = StorageBaseCommon.storeUTF8Clob(str);
+        ): Promise<FileCreation> {
+            const writerPromise: Promise<FileCreation> = StorageBaseCommon.storeUTF8Clob(str);
 
             writers.clobs.push(writerPromise);
 
@@ -338,13 +339,13 @@ const createPlanStorageApiObj = function (
         },
         storeUnversionedObject: async function <T: OneObjectTypes> (
             obj: T
-        ): Promise<UnversionedObjectCreationResult<T>> {
+        ): Promise<UnversionedObjectCreation<T>> {
             // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
             // outside-facing API method does NOT allow the specification of a filename! This
             // is a feature reserved for writing certain internal ONE objects like system maps
             // or PlanEnd objects that are stored under a fixed hash different from the one of
             // their actual content.
-            const writerPromise: Promise<UnversionedObjectCreationResult<T>> =
+            const writerPromise: Promise<UnversionedObjectCreation<T>> =
                 StorageUnversionedObjects.storeUnversionedObject(obj);
 
             writers.unversionedObjs.push(writerPromise);
@@ -359,7 +360,7 @@ const createPlanStorageApiObj = function (
         },
         storeVersionedObject: async function <T: OneVersionedObjectTypes> (
             obj: T
-        ): Promise<VersionedObjectCreationResult<T>> {
+        ): Promise<VersionedObjectCreation<T>> {
             // Note on SERIALIZATION: There is exactly one storage module for the app for
             // versioned objects, therefore using a static string for the serialization ID works
             // fine. We want ALL requests of the app to this function to be serialized. The
@@ -368,9 +369,9 @@ const createPlanStorageApiObj = function (
             // same for the write and for read functions so that they don't interrupt one
             // another either. This is necessary because reading and writing versioned objects
             // is a process consisting of multiple asynchronous steps.
-            const writerPromise: Promise<VersionedObjectCreationResult<T>> = PromiseHelpers.serializeWithType(
+            const writerPromise: Promise<VersionedObjectCreation<T>> = PromiseHelpers.serializeWithType(
                 'Storage.versioned-objects',
-                (): Promise<VersionedObjectCreationResult<T>> =>
+                (): Promise<VersionedObjectCreation<T>> =>
                     StorageVersionedObjects.storeVersionedObject(
                         obj,
                         planHash,
@@ -548,8 +549,8 @@ const compareTwoPlanEndResults = function (prevObj: PlanEndObj, newObj: PlanEndO
     });
 
     // This array is assumed to be ordered!
-    // The returned values from the return - VersionedObjectCreationResult structures - are
-    // stored as an array of VersionedObjectCreationResult objects
+    // The returned values from the return - VersionedObjectCreation structures - are stored as
+    // an array of VersionedObjectCreation objects
     (prevObj.returns || []).forEach((returnedHash: SHA256Hash, index: number) => {
         if (returnedHash !== newObj.returns[index]) {
             throwError('"returns" differs\n' +
@@ -586,7 +587,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
             .map(
-                (o: VersionedObjectCreationResult<*>): VersionedCreationResultObj =>
+                (o: VersionedObjectCreation<*>): VersionedCreationResultObj =>
                     ({
                         type: 'VersionedCreationResult',
                         // We want a "Reference" ONE object in here so that reverse maps from the
@@ -606,7 +607,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
             .map(
-                (o: UnversionedObjectCreationResult<*>): UnversionedCreationResultObj => ({
+                (o: UnversionedObjectCreation<*>): UnversionedCreationResultObj => ({
                     type: 'UnversionedCreationResult',
                     object: {
                         type: 'Reference',
@@ -620,7 +621,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
             .map(
-                (o: FileCreationResult): ClobCreationResultObj => ({
+                (o: FileCreation): ClobCreationResultObj => ({
                     type: 'ClobCreationResult',
                     objHash: o.objHash,
                     status: o.status
@@ -630,7 +631,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
             .map(
-                (o: FileCreationResult): BlobCreationResultObj => ({
+                (o: FileCreation): BlobCreationResultObj => ({
                     type: 'BlobCreationResult',
                     objHash: o.objHash,
                     status: o.status
@@ -678,7 +679,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
  * The previous PlanEnd object has been replaced but the new one's results differ, but the old
  * results are still in storage, there version map key entries pointing to the Plan.
  * @returns {Promise.<PlanResult>} Resolves with the results of the Plan as an array of
- * VersionedObjectCreationResult objects plus the PlanEnd object.
+ * VersionedObjectCreation objects plus the PlanEnd object.
  */
 const createPlanResult = async function (
     planOptions: PlanOptions,
@@ -722,7 +723,7 @@ const createPlanResult = async function (
         writeStorageApi, ...args
     );
 
-    let returnedObjResults: Array<UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<*>>;
+    let returnedObjResults: Array<ObjectCreation>;
 
     // This returns the promise if there is no timeout
     // NOTE: A timeout does not cancel the object creating function! It merely returns the
@@ -767,10 +768,10 @@ const createPlanResult = async function (
     // A quick and _incomplete_ check for presence of the key properties should suffice. This is
     // not meant to protect against malice, but against errors of module developers. We don't
     // even check the hashes against the hash RegExp in StorageBaseCommon.CRYPTO_HASH_RE because
-    // all we check is if it is there, if this looks like a(n) (Un)VersionedObjectCreationResult
+    // all we check is if it is there, if this looks like a(n) (Un)VersionedObjectCreation
     // return type.
     const everyResultIsOkay: boolean = returnedObjResults.every(
-        (result: UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<*>): boolean =>
+        (result: ObjectCreation): boolean =>
             typeof result.obj === 'object' && result.obj !== null &&
             typeof result.objHash === 'string' &&
             typeof result.status === 'string'
@@ -778,7 +779,7 @@ const createPlanResult = async function (
 
     if (!everyResultIsOkay) {
         throw new TypeError(
-            `Result of Plan ${planHash} not of type Array<(Unv|V)ersionedObjectCreationResult>, ` +
+            `Result of Plan ${planHash} not of type Array<(Unv|V)ersionedObjectCreation>, ` +
             'Plan result: ' + JSON.stringify(returnedObjResults)
         );
     }
@@ -816,7 +817,7 @@ const createPlanResult = async function (
         // actually returned by the object-creating function matters. This property has
         // "sequenceMatters:true" set in the PlanEnd recipe.
         returns: returnedObjResults.map(
-            (o: UnversionedObjectCreationResult<*> | VersionedObjectCreationResult<*>): SHA256Hash => o.objHash
+            (o: ObjectCreation): SHA256Hash => o.objHash
         )
     };
 
@@ -871,22 +872,22 @@ const createPlanResult = async function (
 /**
  * Internal Plan creation function that returns the PlanEnd object and the results of only the
  * versioned objects that were created. There are two public API Plan-creating functions that
- * extract exactly one or many (array) VersionedObjectCreationResult objects from the PlanEnd
- * object and return it. Internally we can use the full PlanEnd object's multitude of details
- * about the Plan.
+ * extract exactly one or many (array) VersionedObjectCreation objects from the PlanEnd object
+ * and return it. Internally we can use the full PlanEnd object's multitude of details about the
+ * Plan.
  * @private
  * @param {PlanOptions} planOptions
  * @param {string} sArgs sorted-stringified version of the arguments
  * @param {Array<*>} args
  * @returns {Promise.<PlanResult>} Resolves with the results of the Plan as an array of
- * VersionedObjectCreationResult objects plus the PlanEnd object.
+ * VersionedObjectCreation objects plus the PlanEnd object.
  */
 const createObjectsWithPlan = async function (
     planOptions: PlanOptions,
     sArgs: string,
     args: Array<any>
     // Flow return type contains "any" to prevent checking of the exact type of
-    // "VersionedObjectCreationResult". Since the module cannot be statically checked (provided as
+    // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<PlanResult> {
@@ -894,7 +895,7 @@ const createObjectsWithPlan = async function (
     // written into the PlanEnd object.
     const planStartTime: number = Date.now();
 
-    let moduleLoader: LoadModuleResult;
+    let moduleLoader: LoadModule;
 
     try {
         // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
@@ -950,7 +951,7 @@ const createObjectsWithPlan = async function (
         namedDependency: moduleLoader.namedDependencies
     };
 
-    let storePlan: UnversionedObjectCreationResult<PlanObj>;
+    let storePlan: UnversionedObjectCreation<PlanObj>;
 
     try {
         // If the Plan object already exists the "status" property of the creation result will be
@@ -1161,15 +1162,14 @@ const callPlan = async function (
  * that result is returned without running the code. If object creation depends on external
  * state include dummy parameters, a timestamp for example. Even if they are not used by the
  * code, since they are included in the Plan object they will lead to creation of a new Plan.
- * @returns {Promise.<Array.<UnversionedObjectCreationResult|VersionedObjectCreationResult>>}
- * Resolves with the results of the Plan as an array of {@link VersionedObjectCreationResult} or
- * {@link UnversionedObjectCreationResult} objects.
+ * @returns {Promise.<Array.<ObjectCreation>>} Resolves with the results of the Plan as an array
+ * of {@link VersionedObjectCreation} or {@link UnversionedObjectCreation} objects.
  */
 module.exports.createManyObjects = async function (
     planOptions: PlanOptions,
     ...args: Array<any>
     // Flow return type contains "any" to prevent checking of the exact type of
-    // "VersionedObjectCreationResult". Since the module cannot be statically checked (provided as
+    // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<Array<any>> {
@@ -1189,7 +1189,7 @@ module.exports.createManyObjects = async function (
 /**
  * This function is a frontend for
  * {@link module:storage-plan.createManyObjects|createManyObjects}
- * which checks that there really is exactly one {@link VersionedObjectCreationResult} and returns
+ * which checks that there really is exactly one {@link VersionedObjectCreation} and returns
  * that object. For a full description
  * @see {@link module:storage-plan.createManyObjects|createManyObjects}
  * @param {PlanOptions} planOptions
@@ -1208,15 +1208,14 @@ module.exports.createManyObjects = async function (
  * that result is returned without running the code. If object creation depends on external
  * state include dummy parameters, a timestamp for example. Even if they are not used by the
  * code, since they are included in the Plan object they will lead to creation of a new Plan.
- * @returns {Promise.<UnversionedObjectCreationResult|VersionedObjectCreationResult>} Resolves
- * with the results of the Plan as a single {@link VersionedObjectCreationResult} or
- * {@link UnversionedObjectCreationResult} object.
+ * @returns {Promise.<ObjectCreation>} Resolves with the results of the Plan as a single
+ * {@link VersionedObjectCreation} or {@link UnversionedObjectCreation} object.
  */
 module.exports.createSingleObject = async function (
     planOptions: PlanOptions,
     ...args: Array<any>
     // Flow return type contains "any" to prevent checking of the exact type of
-    // "VersionedObjectCreationResult". Since the module cannot be statically checked (provided as
+    // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<any> {

@@ -16,10 +16,10 @@ import type {
     SHA256Hash
 } from './object-recipes';
 import type {
-    FileCreationResult,
-    ListVersionsResult,
-    ReverseMapUpdateResult,
-    VersionedObjectCreationResult,
+    FileCreation,
+    ListVersions,
+    ReverseMapUpdate,
+    VersionedObjectCreation,
     ObjectCreationStatus,
     VersionUpdatePolicyValues
 } from './storage';
@@ -80,7 +80,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * fails we don't need the then non-existing PlanEnd object and the reverse map pointing to it
  * to be able to tell the Plan and we can roll the failed Plan back.
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
- * @returns {Promise.<VersionedObjectCreationResult>} Resolves with the crypto hashes of the object
+ * @returns {Promise.<VersionedObjectCreation>} Resolves with the crypto hashes of the object
  * and of the accompanying (virtual) ID- and (real) Object object. The "status" is
  * CREATION_STATUS.NEW if this particular object is new, CREATION_STATUS.EXISTS if it
  * already exists.
@@ -89,7 +89,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     obj: T,
     planHash: SHA256Hash,
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
-): Promise<VersionedObjectCreationResult<T>> {
+): Promise<VersionedObjectCreation<T>> {
     if (typeof obj !== 'object' || obj === null) {
         throw new TypeError('Parameter must be a (ONE) object, but is a ' + typeof obj);
     }
@@ -122,7 +122,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // adding a useless I/O call when we get the exact same information when we try to write to
     // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
     // already exists we don't want to update the version map, but we simply do nothing.
-    let objFileWriteResult: FileCreationResult;
+    let objFileWriteResult: FileCreation;
 
     try {
         objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
@@ -134,7 +134,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // IMPORTANT: WE DELIBERATELY DON'T USE "await" on this promise object because we want all of
     // these to run in parallel with the version map update instead of having that operation
     // wait for the ReverseMap updates for no reasons (they are completely independent).
-    const reverseMapUpdatersPromises: Promise<Array<ReverseMapUpdateResult>> =
+    const reverseMapUpdatersPromises: Promise<Array<ReverseMapUpdate>> =
         StorageReferencesHandler.referenceObjectsHandler(
             obj, objFileWriteResult
         );
@@ -144,7 +144,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // on values were added or not.
     let versionMapStatus: ObjectCreationStatus;
 
-    let reverseMapUpdaters: Array<ReverseMapUpdateResult>;
+    let reverseMapUpdaters: Array<ReverseMapUpdate>;
 
     try {
         versionMapStatus = await VersionMapUpdater.createMapOrAppendEntry(
@@ -384,21 +384,21 @@ module.exports.getVersionedObjectByHash = async function (
  * either use the object hash itself or (for example with `getObjectByIdObj`) use the index
  * position in the version map with 0 denoting the very first object version.
  * @param {SHA256Hash} idHash Hash of a ONE ID object
- * @returns {Promise.<ListVersionsResult[]>} An array of [Plan-hash,object-hash] tuples with the
+ * @returns {Promise.<ListVersions[]>} An array of [Plan-hash,object-hash] tuples with the
  * hashes of the Plans that created the respective object. The position in the array (numeric
  * index 0, 1,...) can be used to retrieve a specific version. The promise is rejected with
  * StorageBaseCommon.FileNotFoundError if the idHash does not exist.
  */
 module.exports.listVersionsByIdHash = async function (
     idHash: SHA256Hash
-): Promise<ListVersionsResult[]> {
+): Promise<ListVersions[]> {
     // The "type" string is the same for the write and for read function for versioned
     // objects, so that they also don't interrupt one another.
     try {
         // The silly-looking "await" enables the try/catch for this promise
         return await PromiseHelpers.serializeWithType(
             'Storage.versioned-objects',
-            (): Promise<ListVersionsResult[]> => VersionMapQuery.allEntries(idHash)
+            (): Promise<ListVersions[]> => VersionMapQuery.allEntries(idHash)
         );
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -417,14 +417,14 @@ const listVersionsByIdHash = module.exports.listVersionsByIdHash;
  * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
- * @returns {Promise.<ListVersionsResult[]>} A list of objects with the hashes of the Plans that
+ * @returns {Promise.<ListVersions[]>} A list of objects with the hashes of the Plans that
  * created them and the hash of the specific version of the object represented by the ID-hash.
  * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
  * exist.
  */
 module.exports.listVersionsByIdObj = async function (
     obj: OneVersionedObjectTypes
-): Promise<ListVersionsResult[]> {
+): Promise<ListVersions[]> {
     const hash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
 
     try {

@@ -59,12 +59,12 @@ export type FileCreationStatus = 'new' | 'exists';
 
 /**
  * @global
- * @typedef {Object} FileCreationResult
+ * @typedef {Object} FileCreation
  * @property {SHA256Hash} objHash The SHA-256 hash of the contents of a versioned ONE object
  * @property {FileCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created.
  */
-export type FileCreationResult = {|
+export type FileCreation = {|
     objHash: SHA256Hash,
     status: FileCreationStatus
 |};
@@ -109,7 +109,7 @@ export type ObjectCreationStatus = FileCreationStatus;
  * mechanism. Exactly one file is created. This type is only used for write operations because
  * read operations of objects directly return the object.
  * @global
- * @typedef {Object} UnversionedObjectCreationResult
+ * @typedef {Object} UnversionedObjectCreation
  * @property {OneObjectTypes} [obj] The ONE object that was stored. This is only set for ONE
  * objects representable as Javascript objects. It is undefined for CLOBs and BLOBs. This link
  * to the original object is included for easier chaining of promises when the next one in the
@@ -118,14 +118,14 @@ export type ObjectCreationStatus = FileCreationStatus;
  * and also the filename.
  * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created.
- * @property {Array.<ReverseMapUpdateResult>} reverseMapUpdates A list of ReverseMap write
- * operations performed as part of the creation of the versioned object
+ * @property {Array.<ReverseMapUpdate>} reverseMapUpdates A list of ReverseMap write operations
+ * performed as part of the creation of the versioned object
  */
-export type UnversionedObjectCreationResult<T: OneObjectTypes> = {|
+export type UnversionedObjectCreation<T: OneObjectTypes> = {|
     obj: T,
     objHash: SHA256Hash,
     status: ObjectCreationStatus,
-    reverseMapUpdates: Array<ReverseMapUpdateResult>
+    reverseMapUpdates: Array<ReverseMapUpdate>
 |};
 
 
@@ -168,16 +168,16 @@ export type UnversionedObjectCreationResult<T: OneObjectTypes> = {|
  * To find the exact entry that was added we need the hash of the object which has the reference in
  * addition to the hash of the referenced object.The ID hash can, if needed, be obtained by
  * loading the object and calculating the ID hash. The type of the object that has the reference
- * is part of the respective ...CreationResult structure in the PlanEnd object.
+ * is part of the respective ...Creation structure in the PlanEnd object.
  *
  * @global
- * @typedef {Array.<string>} ReverseMapUpdateResult
+ * @typedef {Array.<string>} ReverseMapUpdate
  */
-export type ReverseMapUpdateResult = [SHA256Hash, ObjectCreationStatus];
+export type ReverseMapUpdate = [SHA256Hash, ObjectCreationStatus];
 
 /**
  * The type returned by <i>write</i> operation(s) for <i>versioned</i> ONE objects. This is
- * similar to {@link UnversionedObjectCreationResult} - except that
+ * similar to {@link UnversionedObjectCreation} - except that
  *
  * - There is an additional `idHash` property which identifies all versions of a versioned
  *   object.
@@ -189,7 +189,7 @@ export type ReverseMapUpdateResult = [SHA256Hash, ObjectCreationStatus];
  *   can be rolled back.
  *
  * @global
- * @typedef {Object} VersionedObjectCreationResult
+ * @typedef {Object} VersionedObjectCreation
  * @property {OneVersionedObjectTypes} obj The versioned ONE object that was stored. This is only
  * set for ONE objects representable as Javascript objects.
  * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
@@ -197,18 +197,18 @@ export type ReverseMapUpdateResult = [SHA256Hash, ObjectCreationStatus];
  * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
  * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
- * @property {Array.<ReverseMapUpdateResult>} reverseMapUpdates A list of ReverseMap write
- * operations performed as part of the creation of the versioned object
+ * @property {Array.<ReverseMapUpdate>} reverseMapUpdates A list of ReverseMap write operations
+ * performed as part of the creation of the versioned object
  * @property {ObjectCreationStatus} versionMapUpdate If the version map for the
  * ID-object of this object was created from scratch (NEW) or if the existing version map was
  * left as it is (EXISTS)
  */
-export type VersionedObjectCreationResult<T: OneVersionedObjectTypes> = {|
+export type VersionedObjectCreation<T: OneVersionedObjectTypes> = {|
     obj: T,
     objHash: SHA256Hash,
     idHash: SHA256Hash,
     status: ObjectCreationStatus,
-    reverseMapUpdates: Array<ReverseMapUpdateResult>,
+    reverseMapUpdates: Array<ReverseMapUpdate>,
     versionMapUpdate: ObjectCreationStatus
 |};
 
@@ -225,18 +225,16 @@ export type VersionedObjectCreationResult<T: OneVersionedObjectTypes> = {|
  * either use the object hash itself or (for example with `getObjectByIdObj`) use the index
  * position in the version map with 0 denoting the very first object version.
  * @global
- * @typedef {Array.<Array<SHA256Hash>>} ListVersionsResult
+ * @typedef {Array.<Array<SHA256Hash>>} ListVersions
  */
-export type ListVersionsResult = [SHA256Hash, SHA256Hash];
+export type ListVersions = [SHA256Hash, SHA256Hash];
 
 /**
  * The union of versioned and unversioned creation result objects
  * @global
- * @typedef {(UnversionedObjectCreationResult|VersionedObjectCreationResult)}
+ * @typedef {(UnversionedObjectCreation|VersionedObjectCreation)}
  */
-export type ObjectCreationResult =
-    UnversionedObjectCreationResult<*>
-    | VersionedObjectCreationResult<*>;
+export type ObjectCreation = UnversionedObjectCreation<*> | VersionedObjectCreation<*>;
 
 
 // ===========================================================================================
@@ -525,37 +523,37 @@ export type SetAccessParam = {|
  * and store ONE objects, the actual storage functions are then available inside those modules only.
  * @global
  * @typedef {Object} WriteStorageApiObj
- * @property {Function} storeUTF8Clob `(str:string) => Promise<FileCreationResult>`
+ * @property {Function} storeUTF8Clob `(str:string) => Promise<FileCreation>`
  * @property {Function} createFileWriteStream `(encoding?:'base64') => SimpleWriteStream`
  * @property {Function} storeUnversionedObject
- * `(obj:OneObjectTypes) => Promise<UnversionedObjectCreationResult>`
+ * `(obj:OneObjectTypes) => Promise<UnversionedObjectCreation>`
  * @property {Function} storeVersionedObject
  * `(
  *   obj:OneVersionedObjectTypes,options?:StoreVersionedObjectOptions
- * ) => Promise<VersionedObjectCreationResult>`
+ * ) => Promise<VersionedObjectCreation>`
  * @property {Function} createSingleObjectThroughSubPlan
- * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectCreationResult>`
+ * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectCreation>`
  * @property {Function} createManyObjectsThroughSubPlan
- * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<Array<VersionedObjectCreationResult>>`
+ * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<Array<VersionedObjectCreation>>`
  */
 export type WriteStorageApiObj = {
-    storeUTF8Clob: (str: string) => Promise<FileCreationResult>,
+    storeUTF8Clob: (str: string) => Promise<FileCreation>,
     createFileWriteStream: (encoding?: 'base64') => SimpleWriteStream,
     storeUnversionedObject: <T: OneObjectTypes> (
         obj: T
-    ) => Promise<UnversionedObjectCreationResult<T>>,
+    ) => Promise<UnversionedObjectCreation<T>>,
     storeVersionedObject: <T: OneVersionedObjectTypes> (
         obj: T,
         options?: VersionUpdatePolicyValues
-    ) => Promise<VersionedObjectCreationResult<T>>,
+    ) => Promise<VersionedObjectCreation<T>>,
     createSingleObjectThroughSubPlan: (
         planOptions: PlanOptions,
         ...args: Array<any>
-    ) => Promise<VersionedObjectCreationResult<any>>,
+    ) => Promise<VersionedObjectCreation<any>>,
     createManyObjectsThroughSubPlan: (
         planOptions: PlanOptions,
         ...args: Array<any>
-    ) => Promise<Array<VersionedObjectCreationResult<any>>>,
+    ) => Promise<Array<VersionedObjectCreation<any>>>,
 };
 
 // Those two belong together, the platform-independent code was put into a separate file to

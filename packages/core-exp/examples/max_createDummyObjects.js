@@ -274,7 +274,7 @@ run()
 /**
  * save the supplied image to ONE
  * @param image
- * @returns {Promise.<VersionedObjectCreationResult.<PictureObj>>}
+ * @returns {Promise.<VersionedObjectCreation.<PictureObj>>}
  */
 async function saveImage (image) {
 

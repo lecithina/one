@@ -13,7 +13,7 @@
  */
 
 import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
-import type {FileCreationResult, ObjectCreationStatus} from './storage';
+import type {FileCreation, ObjectCreationStatus} from './storage';
 
 /**
  * Union type consisting of 'objects' | 'tmp' | 'VersionMap' | 'ReverseMap'
@@ -102,17 +102,17 @@ export type SimpleReadStream = {|
  * @property {function(Error):undefined} onerror <b>Assign your event handler</b>
  * @property {function((string|ArrayBuffer)):undefined} write `(data: string | ArrayBuffer) => void`
  * @property {function():Promise<undefined>} cancel Cancel stream and remove temporary file(s)
- * @property {function():Promise<FileCreationResult>} end Finish the stream, return final result
- * @property {Promise.<FileCreationResult>} promise A promise for 3rd parties to get the result
+ * @property {function():Promise<FileCreation>} end Finish the stream, return final result
+ * @property {Promise.<FileCreation>} promise A promise for 3rd parties to get the result
  */
 export type SimpleWriteStream = {|
     // For the code managing the stream
     onerror: null | (err: Error) => void,
     write: (data: string | ArrayBuffer) => void,
     cancel: () => Promise<void>,
-    end: () => Promise<FileCreationResult>,
+    end: () => Promise<FileCreation>,
     // For other code interested in the result
-    promise: Promise<FileCreationResult>
+    promise: Promise<FileCreation>
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
@@ -276,10 +276,9 @@ module.exports.getFileType = async function (
  * Instead, if no hash (filename) is given if a file exists a status of CREATION_STATUS.EXISTS
  * is returned and we simply assume the already existing file has the exact same content.
  * @param {string} str A UTF-8 string
- * @returns {Promise.<FileCreationResult>} A promise with the result of the object
- * creation.
+ * @returns {Promise.<FileCreation>} A promise with the result of the object creation.
  */
-module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreationResult> {
+module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreation> {
     if (str === undefined || str.length === 0) {
         throw new TypeError('String undefined or it has zero length');
     }
