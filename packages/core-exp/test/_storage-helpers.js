@@ -99,6 +99,9 @@ module.exports.deleteTestDB = isBrowser ?
         };
 
         return deleteDirectory('test/testDB').catch(err => {
+            // eslint-disable-next-line no-console
+            console.log(err);
+
             if (err.code !== 'ENOENT') {
                 return Promise.reject(err);
             }
