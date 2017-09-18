@@ -1,6 +1,7 @@
-/* eslint-disable no-console */
 // @flow
 'use strict';
+
+/* eslint-disable no-console */
 
 /*::
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow';
