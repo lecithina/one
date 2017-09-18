@@ -24,6 +24,7 @@ const StorageAccess = require('./storage-access.js');
 const StorageStreams = require('./system/storage-streams.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectHelpers = require('./object-helpers.js');
+const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const VersionMapQuery = require('./version-map-query.js');
 
@@ -35,26 +36,6 @@ const isReferenceObject = ObjectHelpers.isReferenceObject;
 // NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
 // checked!
 
-
-/**
- * This function returns a Recipe for objects transferred to another ONE instance via Chum-sync
- * if that instance does not have the recipe for that type of object yet. In this case it first
- * has to get (and locally register) the recipe before it can proceed with the processing of the
- * transferred ONE object.
- * @param {OneObjectTypeNames} type The name of a ONE object type for which we have a Recipe object
- * @returns {string} Returns the Recipe object, itself a ONE object, as microdata
- */
-module.exports.getRecipe = function (
-    type: mixed  // NETWORK DATA expect string
-): string {
-    if (typeof type !== 'string') {
-        throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
-    }
-
-    return ObjectToMicrodata.convert(
-        ObjectRecipes.getRecipe(type)
-    );
-};
 
 /**
  * Creates a function that handles the authentication of the remote site
@@ -130,6 +111,35 @@ module.exports.createListAccessibleObjectsFn = function (
             err.stack += (new Error()).stack;
             throw err;
         }
+    };
+};
+
+/**
+ * This function returns a Recipe for objects transferred to another ONE instance via Chum-sync
+ * if that instance does not have the recipe for that type of object yet. In this case it first
+ * has to get (and locally register) the recipe before it can proceed with the processing of the
+ * transferred ONE object.
+ * @returns {function(string): Promise.<string>} Returns "getRecipe" handler function
+ */
+module.exports.createGetRecipeFn = function (
+    sentFilesLog: Set<SHA256Hash>
+): (type: mixed) => string {
+    if (!(sentFilesLog instanceof Set)) {
+        throw new TypeError('Invalid "sentFilesLog" parameter: ' + JSON.stringify(sentFilesLog));
+    }
+
+    return (type: mixed): string => {
+        if (typeof type !== 'string') {
+            throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
+        }
+
+        const microdata = ObjectToMicrodata.convert(
+            ObjectRecipes.getRecipe(type)
+        );
+
+        sentFilesLog.add(CryptoHelpers.createCryptoHash(microdata));
+
+        return microdata;
     };
 };
 

@@ -117,7 +117,7 @@ module.exports.createObjects = async function (
         // ... instead, now provide the actual services.
         ChumServerServices.set(
             MESSAGE_TYPES.RECIPE,
-            ChumServer.getRecipe  // this one does not depend on personIdHash
+            ChumServer.createGetRecipeFn(sentFilesLog)
         );
         ChumServerServices.set(
             MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS,
@@ -166,6 +166,8 @@ module.exports.createObjects = async function (
     let localTransferList: LinkedObjectsList;
 
     try {
+        // The client's last action is to send the locally created transfer list to the remote
+        // instance.
         localTransferList = await ChumClient.runChumClient(
             WriteStorage, WebsocketApi, remotePersonIdHash, remotePersonSecret
         );
