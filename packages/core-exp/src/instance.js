@@ -205,12 +205,14 @@ module.exports.init = async function (
  * </span>
  * ```
  * @param {RecipeObj} recipe A {@link RecipeObj|ONE "Recipe" object} with rules
- * @returns {undefined} Returns nothing, but if a type with the given name already exists it
- * throws an error, also if the given recipe does not pass a few basic tests
+ * @returns {UnversionedObjectCreationResult} Returns nothing, but if a type with the given name
+ * already exists it throws an error, also if the given recipe does not pass a few basic tests
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-module.exports.registerRecipe = async function (recipe: RecipeObj): Promise<void> {
+module.exports.registerRecipe = async function (
+    recipe: RecipeObj
+): Promise<UnversionedObjectCreationResult<RecipeObj>> {
     if (!Instance || !Instance.recipe) {
         throw new Error('Initialize instance first');
     }
@@ -243,4 +245,6 @@ module.exports.registerRecipe = async function (recipe: RecipeObj): Promise<void
     MessageBus.send(
         'log', `Permanently registered recipe for "${recipe.name}" with instance ${Instance.name}`
     );
+
+    return result;
 };

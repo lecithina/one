@@ -10,10 +10,18 @@
  */
 
 import type {
-    OneObjectTypes, RecipeObj, SHA256Hash,
-    UnversionedReferenceObj, VersionedReferenceObj
+    OneObjectTypes,
+    RecipeObj,
+    SHA256Hash,
+    UnversionedReferenceObj,
+    VersionedReferenceObj
 } from './object-recipes';
-import type {FileCreationResult, ObjectCreationResult, WriteStorageApiObj} from './storage';
+import type {
+    FileCreationResult,
+    ObjectCreationResult,
+    UnversionedObjectCreationResult,
+    WriteStorageApiObj
+} from './storage';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {TypedWebSocketRequestFunctions} from './chum-base';
 import type {LinkedObjectsList} from './object-helpers';
@@ -37,6 +45,7 @@ const PromiseHelpers = require('./promise-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectHelpers = require('./object-helpers.js');
 const ChumBase = require('./chum-base.js');
+const Instance = require('./instance.js');
 
 /**
  * The Chum-server listens on the given WebSocket for connections from a Chum-client. Upon
@@ -132,8 +141,12 @@ module.exports.runChumClient = async function (
         obj: OneObjectTypes,
         path: SHA256Hash[] = []
     ): Promise<LinkedObjectsList> => {
+        const linkLists: LinkedObjectsList = ObjectHelpers.findLinks(obj);
+
         // If we have a recipe for such a type we accept it. If not, we first get the recipe,
         // save it and register it.
+        // WAIT: Here we "await" the results before continuing because if we receive an object
+        // before the the recipe is "active" there will be an error (unknown object type).
         if (!ObjectRecipes.hasType(obj.type)) {
             const recipeMicrodata: string = await TypedWsApi.sendGetRecipeAsMicrodataRequest(
                 obj.type
@@ -142,16 +155,19 @@ module.exports.runChumClient = async function (
             const recipe: RecipeObj = MicrodataToObject.convert(recipeMicrodata);
 
             // Save it and register it with the instance so that it is available at startup
-            // TODO ...
+            const recipeResult: UnversionedObjectCreationResult<RecipeObj> = await Instance.registerRecipe(
+                recipe
+            );
 
             // Add it to the list of transferred unversioned objects
-            // TODO ...
+            linkLists.unversionedReferences.push({
+                type: 'Reference',
+                hash: recipeResult.objHash
+            });
 
             // For now:
             ObjectRecipes.addRecipe(recipe);
         }
-
-        const linkLists: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
         // We deliberately don't "await" the promises for I/O parallelism. Promise.all instead of
         // PromiseHelpers.settleParallel because any error anywhere leads to an error of the
@@ -161,7 +177,7 @@ module.exports.runChumClient = async function (
             [...linkLists.unversionedReferences, ...linkLists.versionedReferences].map(
                 (ref: UnversionedReferenceObj | VersionedReferenceObj) =>
                     getObject([...path, ref.hash]
-                )
+                    )
             )
         );
 
