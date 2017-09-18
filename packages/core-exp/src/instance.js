@@ -9,7 +9,14 @@
  * @version 0.0.1
  */
 
-import type {InstanceObj, PersonObj, RecipeObj, SHA256Hash} from './object-recipes';
+import type {
+    InstanceObj,
+    PersonObj,
+    RecipeObj,
+    SHA256Hash,
+    UnversionedReferenceObj
+} from './object-recipes';
+import type {UnversionedObjectCreationResult} from './storage';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const ObjectRecipes = require('./object-recipes.js');
@@ -204,15 +211,23 @@ module.exports.init = async function (
  * (incomplete) tests detect
  */
 module.exports.registerRecipe = async function (recipe: RecipeObj): Promise<void> {
+    if (!Instance || !Instance.recipe) {
+        throw new Error('Initialize instance first');
+    }
+
+    // Flow: Needs const reference to the recipes array because it assumes the reference can
+    // change, since an async function is called in between the variable check and variable use
+    const recipes: Array<UnversionedReferenceObj> = Instance.recipe;
+
     // Adds it to the current runtime - AND also performs sanity checks that throw an error if
     // the given recipe has errors
     ObjectRecipes.addRecipe(recipe);
 
-    const result: UnversionedObjectCreationResult = await StorageUnversionedObjects.storeUnversionedObject(
+    const result: UnversionedObjectCreationResult<RecipeObj> = await StorageUnversionedObjects.storeUnversionedObject(
         recipe
     );
 
-    Instance.recipe.push({
+    recipes.push({
         type: 'Reference',
         hash: result.objHash
     });
