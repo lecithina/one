@@ -88,7 +88,8 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
  * representation.
  * @param {SHA256Hash} hash A filename
  * @returns {Promise.<OneObjectTypes>} Resolves with a ONE object created from the contents of the
- * file referenced by "hash" - if possible. The promise is rejected if the object does not exist.
+ * file referenced by "hash" - if possible. The promise is rejected with
+ * StorageBaseCommon.FileNotFoundError if the object does not exist.
  */
 module.exports.getObject = async function (hash: SHA256Hash): Promise<OneObjectTypes> {
     let microdata: string;
@@ -119,8 +120,9 @@ module.exports.getObject = async function (hash: SHA256Hash): Promise<OneObjectT
  * @param {OneObjectTypeNames} type Any one of the type string constant from ONE object recipes
  * for any ONE object
  * @returns {Promise.<OneObjectTypes>} Resolves with a ONE object created from the contents of the
- * file referenced by "hash" - if possible. The promise is rejected if the object does not exist
- * or is of the wrong type.
+ * file referenced by "hash" - if possible. The promise is rejected with
+ * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
+ * is of the wrong type.
  */
 module.exports.getObjectWithType = async function <T: OneObjectTypes> (
     hash: SHA256Hash,

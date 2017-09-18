@@ -207,8 +207,9 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
  * list of versions. For example, to get the latest entry you can use an index of -1, -2 for the
  * last but one, etc. If no index is provided the latest version will be returned, equivalent to
  * an index of -1.
- * @returns {Promise.<OneVersionedObjectTypes>} If no object is found a rejected promise is
- * returned.
+ * @returns {Promise.<OneVersionedObjectTypes>} The promise is rejected with
+ * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
+ * is of the wrong type.
  */
 const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObjectTypes> (
     idHash: SHA256Hash,
@@ -242,7 +243,9 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
- * @returns {Promise.<OneVersionedObjectTypes>} If no object is found a rejected promise is returned.
+ * @returns {Promise.<OneVersionedObjectTypes>} The promise is rejected with
+ * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
+ * is of the wrong type.
  */
 module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
     objId: SHA256Hash,
@@ -281,7 +284,9 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
- * @returns {Promise.<OneVersionedObjectTypes>} If no object is found a rejected promise is returned.
+ * @returns {Promise.<OneVersionedObjectTypes>} The promise is rejected with
+ * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
+ * is of the wrong type.
  */
 module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
     obj: T,
@@ -313,7 +318,9 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
- * @returns {Promise.<Array.<SHA256Hash>>} Returns a pair of SHA-256 hashes [object-hash, ID-hash]
+ * @returns {Promise.<Array.<SHA256Hash>>} Returns a pair of SHA-256 hashes [object-hash, ID-hash].
+ * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
+ * exist.
  */
 module.exports.getHashAndIdHashByIdObj = async function (
     obj: OneVersionedObjectTypes,
@@ -343,8 +350,8 @@ module.exports.getHashAndIdHashByIdObj = async function (
  * type in general, but not any specific type.
  * @param {SHA256Hash} hash A versioned ONE object hash
  * @returns {Promise.<OneVersionedObjectTypes>} Resolves with a <i>versioned</i> ONE object created
- * from the contents of the file referenced by "hash" - if possible. The promise is rejected if the
- * object does not exist or if it is not a versioned ONE object type.
+ * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
+ * StorageBaseCommon.FileNotFoundError if the object does not exist.
  */
 module.exports.getVersionedObjectByHash = async function (
     hash: SHA256Hash
@@ -379,7 +386,8 @@ module.exports.getVersionedObjectByHash = async function (
  * @param {SHA256Hash} idHash Hash of a ONE ID object
  * @returns {Promise.<ListVersionsResult[]>} An array of [Plan-hash,object-hash] tuples with the
  * hashes of the Plans that created the respective object. The position in the array (numeric
- * index 0, 1,...) can be used to retrieve a specific version.
+ * index 0, 1,...) can be used to retrieve a specific version. The promise is rejected with
+ * StorageBaseCommon.FileNotFoundError if the idHash does not exist.
  */
 module.exports.listVersionsByIdHash = async function (
     idHash: SHA256Hash
@@ -411,6 +419,8 @@ const listVersionsByIdHash = module.exports.listVersionsByIdHash;
  * just ID properties, they will be ignored.
  * @returns {Promise.<ListVersionsResult[]>} A list of objects with the hashes of the Plans that
  * created them and the hash of the specific version of the object represented by the ID-hash.
+ * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
+ * exist.
  */
 module.exports.listVersionsByIdObj = async function (
     obj: OneVersionedObjectTypes
