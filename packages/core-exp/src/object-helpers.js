@@ -106,10 +106,12 @@ module.exports.isHash = isHash;
  * This is a thorough yet loose type check: If the minimum expected properties (type, hash and/or
  * id) are present and of the correct type true is returned. There is no check of additional
  * properties. The actual Reference object properties are checked, however.
+ * FUNCTION: This must be a function declaration or Flow will have issues with "%checks", which
+ * declares this a function that does type refinement.
  * @param {*} thing Any value
  * @returns {boolean} True if the given value is a ONE Reference object
  */
-module.exports.isReferenceObject = function (thing: mixed): boolean {
+function isReferenceObject (thing: mixed): boolean {
     return typeof thing === 'object' &&
         thing !== null &&
         thing.type === 'Reference' &&
@@ -119,7 +121,9 @@ module.exports.isReferenceObject = function (thing: mixed): boolean {
             (thing.hash !== undefined && isHash(thing.hash)) ||
             (thing.id !== undefined && isHash(thing.id))
         );
-};
+}
+
+module.exports.isReferenceObject = isReferenceObject;
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
