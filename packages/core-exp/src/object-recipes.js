@@ -479,12 +479,14 @@ export type GroupObj = {|
  * @property {'Instance'} type
  * @property {string} name The name of the instance chosen by the user
  * @property {VersionedReferenceObj} ownerId An ID reference to all versions of a Person object
- * @property {Array.<VersionedReferenceObj>} [module]
+ * @property {Array.<UnversionedReferenceObj>} [recipe] A list of ONE object recipes
+ * @property {Array.<VersionedReferenceObj>} [module] A list of code modules
  */
 export type InstanceObj = {|
     type: 'Instance',
     name: string,
     ownerId: IdReferenceObj,
+    recipe?: Array<UnversionedReferenceObj>,
     module?: Array<VersionedReferenceObj>
 |};
 
@@ -1584,7 +1586,17 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // Reference to module objects.
+                // Reference to Recipe objects.
+                // <span itemprop="recipe" itemscope itemtype="http://gecko.io/Reference">
+                //   <a itemprop="hash" href="${hash}">${hash}</a>
+                // </span>
+                itemprop: 'recipe',
+                includedType: new Set(['Reference', 'Recipe']),
+                multiple: true
+            },
+            {
+                type: 'RecipeRule',
+                // Reference to Module objects.
                 // <span itemprop="module" itemscope itemtype="http://gecko.io/Reference">
                 //   <a itemprop="hash" href="${hash}">${hash}</a>
                 //   <span itemprop="id">${hash}</a>
