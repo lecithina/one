@@ -293,10 +293,16 @@ module.exports.settleParallel = function <T> (promises: Promise<T>[]): Promise<A
 module.exports.retry = async function <T> (
     fn: (...args: any) => Promise<T>,
     {
+        // Defaults when an object is provided but not all properties
         delay = 600,
         retries = 3,
         delayMultiplier = 2
-    }: {delay: number, retries: number, delayMultiplier: number} = {}
+    }: {delay?: number, retries?: number, delayMultiplier?: number} = {
+        // Defaults when no object is provided at all
+        delay: 600,
+        retries: 3,
+        delayMultiplier: 2
+    }
 ): Promise<T> {
     // Deliberately outside the promise: This should happen during development only because this
     // is "static", not dependent on user data, and a forgotten catch() could lead to an error
