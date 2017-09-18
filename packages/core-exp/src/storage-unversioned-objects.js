@@ -135,7 +135,6 @@ module.exports.getObjectWithType = async function <T: OneObjectTypes> (
         microdata = await StorageBase.readUTF8TextFile(hash);
     } catch (err) {
         err.stack += (new Error()).stack;
-        err.message += '; Expected object of type "' + type + '"';
         throw err;
     }
 
