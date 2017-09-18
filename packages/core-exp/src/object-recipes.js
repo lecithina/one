@@ -2364,8 +2364,6 @@ const checkRecipeRuleObj = function (rule: RecipeRuleObj, index: number): void {
  * (incomplete) tests detect
  */
 module.exports.addRecipe = function (recipe: RecipeObj): void {
-    // TODO add object recipes for this instance to storage
-
     if (RECIPES.has(recipe.name)) {
         throw new Error(`A recipe for type "${recipe.name}" already exists`);
     }
@@ -2388,7 +2386,7 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
 
     RECIPES.set(recipe.name, recipe);
 
-    MessageBus.send('log', `Successfully registered recipe for "${recipe.name}"`);
+    MessageBus.send('log', `Added recipe for "${recipe.name}" to the runtime environment`);
 };
 
 /**

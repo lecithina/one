@@ -1161,8 +1161,8 @@ const callPlan = async function (
  * that result is returned without running the code. If object creation depends on external
  * state include dummy parameters, a timestamp for example. Even if they are not used by the
  * code, since they are included in the Plan object they will lead to creation of a new Plan.
- * @returns {Promise.<UnversionedObjectCreationResult|VersionedObjectCreationResult[]>} Resolves
- * with the results of the Plan as an array of {@link VersionedObjectCreationResult} or
+ * @returns {Promise.<Array.<UnversionedObjectCreationResult|VersionedObjectCreationResult>>}
+ * Resolves with the results of the Plan as an array of {@link VersionedObjectCreationResult} or
  * {@link UnversionedObjectCreationResult} objects.
  */
 module.exports.createManyObjects = async function (
