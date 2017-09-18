@@ -157,10 +157,7 @@ module.exports.createTypedWebsocketFunctions = function (
             throw err;
         }
 
-        if (
-            Array.isArray(requestResult) &&
-            requestResult.every((item: mixed) => isReferenceObject(item))
-        ) {
+        if (Array.isArray(requestResult) && requestResult.every((item: mixed) => isHash(item))) {
             return requestResult;
         } else {
             throw new Error(
