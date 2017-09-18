@@ -47,7 +47,6 @@ const FileCreationStatusValues = Object.values(StorageBaseCommon.CREATION_STATUS
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = ObjectHelpers.isHash;
-const isReferenceObject = ObjectHelpers.isReferenceObject;
 
 /**
  *
