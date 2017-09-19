@@ -247,7 +247,7 @@ const getExistingPlanResult = async function (
     try {
         results = await Promise.all(
             planEndObj.returns.map(
-                (hash: SHA256Hash) => {
+                (hash: SHA256Hash): Promise<ObjectCreation> => {
                     // MULTIPLE RETURN POINTS
                     // The hashes in "returns" can be of versioned or of unversioned objects. Since
                     // we kept separate records for those types we may have to look in two places.
@@ -1172,7 +1172,7 @@ module.exports.createManyObjects = async function (
     // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
-): Promise<Array<any>> {
+): Promise<Array<*>> {
     let planResult: PlanResult;
 
     try {
@@ -1216,9 +1216,8 @@ module.exports.createSingleObject = async function (
     ...args: Array<any>
     // Flow return type contains "any" to prevent checking of the exact type of
     // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
-    // string name) Flow cannot determine the type. Callers of this function must use a typecast
-    // to the exact type.
-): Promise<any> {
+    // string name) Flow cannot determine the type.
+): Promise<*> {
     let planResult: PlanResult;
 
     try {

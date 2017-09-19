@@ -106,7 +106,7 @@ type LogLevels = 'debug' | 'info' | 'alert' | 'error';
  * @private
  * @type {Logger}
  */
-const Log: {[LogLevels]: (id: string, txt: string) => void} = Object.create(null);
+const Log: {[LogLevels]: (id: string, txt: string) => void} = {};
 
 // Create logging functions with the id of the module that is going to use them
 // already pre-filled, and ANSI color codes as well.

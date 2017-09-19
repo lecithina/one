@@ -19,6 +19,7 @@
 import type {
     IdReferenceObj,
     OneObjectTypes,
+    OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     ReferenceObjUnion,
@@ -234,7 +235,8 @@ export type ListVersions = [SHA256Hash, SHA256Hash];
  * @global
  * @typedef {(UnversionedObjectCreation|VersionedObjectCreation)}
  */
-export type ObjectCreation = UnversionedObjectCreation<*> | VersionedObjectCreation<*>;
+export type ObjectCreation = UnversionedObjectCreation<OneUnversionedObjectTypes> |
+    VersionedObjectCreation<OneVersionedObjectTypes>;
 
 
 // ===========================================================================================
@@ -539,7 +541,7 @@ export type SetAccessParam = {|
 export type WriteStorageApiObj = {
     storeUTF8Clob: (str: string) => Promise<FileCreation>,
     createFileWriteStream: (encoding?: 'base64') => SimpleWriteStream,
-    storeUnversionedObject: <T: OneObjectTypes> (
+    storeUnversionedObject: <T: OneUnversionedObjectTypes> (
         obj: T
     ) => Promise<UnversionedObjectCreation<T>>,
     storeVersionedObject: <T: OneVersionedObjectTypes> (

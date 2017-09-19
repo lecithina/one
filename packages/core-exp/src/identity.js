@@ -10,7 +10,11 @@
  * @version 0.0.1
  */
 
-import type {OneVersionedObjectTypes} from './object-recipes';
+import type {
+    OneObjectTypes,
+    OneUnversionedObjectTypes,
+    OneVersionedObjectTypes
+} from './object-recipes';
 import type {ObjectCreation, WriteStorageApiObj} from './storage';
 
 const ObjectRecipes = require('./object-recipes.js');
@@ -56,10 +60,11 @@ module.exports.createObjects = async function (
         // The silly-looking "await" enables the try/catch for this promise
         return await Promise.all(
             objects.map(
-                (o: OneVersionedObjectTypes): Promise<ObjectCreation> =>
+                (o: OneObjectTypes): Promise<ObjectCreation> =>
                     ObjectRecipes.isVersionedObjectType(o.type) ?
-                        WriteStorage.storeVersionedObject(o) :
-                        WriteStorage.storeUnversionedObject(o)
+                        // Flow does not recognize the type refinement - so we use a type cast
+                        WriteStorage.storeVersionedObject(((o: any): OneVersionedObjectTypes)) :
+                        WriteStorage.storeUnversionedObject(((o: any): OneUnversionedObjectTypes))
             )
         );
     } catch (err) {
