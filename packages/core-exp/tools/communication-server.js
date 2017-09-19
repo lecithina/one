@@ -9,6 +9,7 @@ const WebSocketServer = require('ws').Server;
 /**
  * Keys are the names of the communication groups and values are their respective members'
  * WebSocket objects.
+ * @private
  * @type {Map.<string, Set.<WebSocket>>}
  */
 const Groups                              = new Map();
