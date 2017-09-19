@@ -16,6 +16,7 @@ const expect = chai.expect;
 // The communication server must be available on ws://localhost:8000
 
 const WSPromisifier = require('../lib/websocket-promisifier.js');
+const PromiseHelpers = require('../lib/promise-helpers.js');
 const Storage = require('../lib/storage.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
@@ -77,7 +78,8 @@ receptive fields are required.
 
 const MESSAGE_TYPES = {
     GET_OBJECT: 2,
-    DO_MATH: 3
+    DO_MATH: 3,
+    DO_NOTHING: 4
 };
 
 describe('WebSocket promisifier tests', () => {
@@ -97,6 +99,10 @@ describe('WebSocket promisifier tests', () => {
         return n * n;
     };
 
+    const doNothing = async function ()/*: Promise<void>*/ {
+        await PromiseHelpers.wait(10);
+    };
+
     before(async () => {
         [WS1, WS2] = await Promise.all(
             [
@@ -110,7 +116,8 @@ describe('WebSocket promisifier tests', () => {
                     'tests-' + UUID,
                     new Map([
                         [MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream],
-                        [MESSAGE_TYPES.DO_MATH, doMath]
+                        [MESSAGE_TYPES.DO_MATH, doMath],
+                        [MESSAGE_TYPES.DO_NOTHING, doNothing]
                     ])
                 )
             ]
@@ -168,54 +175,61 @@ describe('WebSocket promisifier tests', () => {
     });
 
     it('should execute simple requests on the remote site', async () => {
-        const result1 = await WS1.send(MESSAGE_TYPES.DO_MATH, 12);
-        expect(result1).to.equal(144);
+        const result = await WS1.send(MESSAGE_TYPES.DO_MATH, 12);
+        expect(result).to.equal(144);
     });
 
     it('should get utf8 text file through a stream from the remote site', async () => {
-        const result3 = await WS1.send(
+        const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
             fileCreationResult.obj.clob[0]
         );
-        expect(result3).to.deep.equal({
+        expect(result).to.deep.equal({
             'objHash': fileCreationResult.obj.clob[0],
             'status': 'exists'
         });
     });
 
     it('should get binary file through a stream from the remote site', async () => {
-        const result4 = await WS1.send(
+        const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
             fileCreationResult.obj.blob[0]
         );
-        expect(result4).to.deep.equal({
+        expect(result).to.deep.equal({
             'objHash': fileCreationResult.obj.blob[0],
             'status': 'exists'
         });
     });
 
     it('should get utf8 text file through a base64 stream from the remote site', async () => {
-        const result3 = await WS1.send(
+        const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
             fileCreationResult.obj.clob[0],
             'base64'
         );
-        expect(result3).to.deep.equal({
+        expect(result).to.deep.equal({
             'objHash': fileCreationResult.obj.clob[0],
             'status': 'exists'
         });
     });
 
     it('should get binary file through a base64 stream from the remote site', async () => {
-        const result4 = await WS1.send(
+        const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
             fileCreationResult.obj.blob[0],
             'base64'
         );
-        expect(result4).to.deep.equal({
+        expect(result).to.deep.equal({
             'objHash': fileCreationResult.obj.blob[0],
             'status': 'exists'
         });
+    });
+
+    it('should work with a server function that returns nothing', async () => {
+        const result = await WS1.send(
+            MESSAGE_TYPES.DO_NOTHING
+        );
+        expect(result).to.equal(undefined);
     });
 
     it('should pass a load test with lots of parallel requests and streams', async function () {

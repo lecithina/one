@@ -172,17 +172,15 @@ module.exports.createHandler = (
                 reject(err);
             });
         }
-    } else if (msg.error !== undefined) {
+    } else if (msg.error !== undefined) {  // eslint-disable-line no-negated-condition
         // This will only be a generic message most of the time - the remote instance will not
         // reveal most errors apart from telling us that there was one.
         reject(new Error(msg.error));
-    } else if (msg.data !== undefined) {  // eslint-disable-line no-negated-condition
+    } else {
         // Resolve the pending request promise with the response we got - the type is unknown to us,
         // we cannot do any checks here. The communicating parties must do their checks in the code
         // that calls this low-level communications module.
         resolve(msg.data);
-    } else {
-        MessageBus.send('error', 'Received an invalid response: ' + JSON.stringify(msg));
     }
 
     // Once fulfilled, there is no need to keep this entry
