@@ -2107,6 +2107,9 @@ const RECIPES: Map<string, RecipeObj> = new Map([
     // bit easier than a full array search.
 ].map((recipe: RecipeObj) => [recipe.name, recipe]));
 
+// Make a note of which recipes belong to the core of ONE. Those are not allowed to be deleted.
+const CORE_TYPES: Array<string> = Array.from(RECIPES.keys());
+
 // This Set object is created when this module is loaded and contains the "type" strings of all
 // recipes that have at least one ID property, which shows that it is a recipe for a versioned
 // object.
@@ -2288,7 +2291,9 @@ const checkRecipeRuleObj = function (rule: RecipeRuleObj, index: number): void {
 };
 
 /**
- * Adds a recipe consisting of an array of objects of type RecipeRuleObj for the given type
+ * Add a recipe from memory. The "Recipe" object may or may not exist in storage.
+ *
+ * A recipe consists of an array of objects of type RecipeRuleObj for the given type ("name")
  * string. The recipe's rules are checked for the property names and the corresponding types but
  * no further: For example, if you forget "itemprop" (mandatory, a string) in a rule, or if you
  * have the wrong type of item on a rule property a TypeError is thrown. However, for "type" and
@@ -2374,7 +2379,7 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
     }
 
     if (!Array.isArray(recipe.rule)) {
-        throw new TypeError(`The recipe for "${recipe.name}" must be an array of RecipeRuleObj objects`);
+        throw new TypeError(`Recipe for "${recipe.name}" must be array of RecipeRuleObj`);
     }
 
     // This throws an error if a check fails or does nothing if all seems well.
@@ -2387,6 +2392,20 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
     RECIPES.set(recipe.name, recipe);
 
     MessageBus.send('log', `Added recipe for "${recipe.name}" to the runtime environment`);
+};
+
+/**
+ * Remove a recipe from memory.
+ * @param {string} type ONE object type name of the recipe
+ * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
+ * recipe does not exist.
+ */
+module.exports.removeRecipe = function (type: string): boolean {
+    if (CORE_TYPES.includes(type)) {
+        throw new Error(`Recipe for "${type}" is a core type and cannot be removed`);
+    }
+
+    return RECIPES.delete(type);
 };
 
 /**
