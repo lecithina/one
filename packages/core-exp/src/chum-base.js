@@ -20,6 +20,7 @@ import type {FileCreation} from './storage';
  * `send` function, which has a `mixed` return type (we don't know what data we get from a
  * remote instance). These functions check the type of the data received from a remote instance
  * in response to a request sent through a WebSocket connection.
+ * @global
  * @typedef {Object} TypedWebSocketRequestFunctions
  * @property {function(SHA256Hash,string): Promise.<boolean>} sendAuthenticationRequest
  * @property {function(): Promise.<Array.<SHA256Hash>>} sendGetAccessibleObjectsListRequest
@@ -94,6 +95,12 @@ module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
  * If we call the promisified WebSocket API function "send" we get a generic type "mixed" as
  * return value since the type checker cannot be sure what we get from a remote instance. For
  * better type checks we extract the send() calls and create individual typed functions.
+ *
+ * If the connection is not open because there was an error and it was closed, but we are still
+ * sending requests, the websocket-promisifier will reject the `send` request promises with
+ * "'Connection is not open'" (see code for `sendFn` function in
+ * {@link module:websocket-promisifier|websocket-promisifier.js}).
+ *
  * @param {WebsocketPromisifierAPI} WebsocketApi API object created by websocket-promisifier
  * @param {'base64'} [encoding] This impacts non string (UTf-8) transfers. Leave undefined for
  * normal binary transfers (using ArrayBuffer), set to "base64" for base64 encoded binary

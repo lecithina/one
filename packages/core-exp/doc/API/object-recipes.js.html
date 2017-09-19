@@ -63,8 +63,8 @@ export type SHA256Hash = string;
  * @global
  * @typedef {
  *   "BlobCreationResult" | "ClobCreationResult" | "Grant" | "KeyValueMap" | "KeyValueMapItem" |
- *   "Link" | "Plan" | "PlanEnd" | "UnversionedObjectCreationResult" |
- *   "VersionedObjectCreationResult" | "Recipe" | "RecipeRule" | "Reference"
+ *   "Link" | "Plan" | "PlanEnd" | "UnversionedObjectCreation" | "VersionedObjectCreation" |
+ *   "Recipe" | "RecipeRule" | "Reference"
  * } OneUnversionedObjectTypeNames
  */
 export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreationResult' |
@@ -214,10 +214,10 @@ export type AccessObj = {|
 |};
 
 /**
- * Mimic the {@link FileCreationResult} object returned by low-level file creation functions.
+ * Mimic the {@link FileCreation} object returned by low-level file creation functions.
  *
- * Included in PlanEnd objects to store the FileCreationResult(s) of objects of all simple
- * files created by the Plan, such as CLOBs and BLOBs.
+ * Included in PlanEnd objects to store the FileCreation(s) of objects of all simple files
+ * created by the Plan, such as CLOBs and BLOBs.
  *
  * There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
  * they have the same properties. The reason is that in the respective recipe the hash is marked
@@ -328,10 +328,10 @@ export type ChumObj = {|
 |};
 
 /**
- * Mimic the {@link FileCreationResult} object returned by low-level file creation functions.
+ * Mimic the {@link FileCreation} object returned by low-level file creation functions.
  *
- * Included in PlanEnd objects to store the FileCreationResult(s) of objects of all simple
- * files created by the Plan, such as CLOBs and BLOBs.
+ * Included in PlanEnd objects to store the FileCreation(s) of objects of all simple files
+ * created by the Plan, such as CLOBs and BLOBs.
  *
  * There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
  * they have the same properties. The reason is that in the respective recipe the hash is marked
@@ -507,12 +507,14 @@ export type GroupObj = {|
  * @property {'Instance'} type
  * @property {string} name The name of the instance chosen by the user
  * @property {VersionedReferenceObj} ownerId An ID reference to all versions of a Person object
- * @property {Array.&lt;VersionedReferenceObj>} [module]
+ * @property {Array.&lt;UnversionedReferenceObj>} [recipe] A list of ONE object recipes
+ * @property {Array.&lt;VersionedReferenceObj>} [module] A list of code modules
  */
 export type InstanceObj = {|
     type: 'Instance',
     name: string,
     ownerId: IdReferenceObj,
+    recipe?: Array&lt;UnversionedReferenceObj>,
     module?: Array&lt;VersionedReferenceObj>
 |};
 
@@ -1265,10 +1267,10 @@ export type IdReferenceObj = {|
 |};
 
 /**
- * Mimic the {@link UnversionedObjectCreationResult} object returned by the unversioned object
+ * Mimic the {@link UnversionedObjectCreation} object returned by the unversioned object
  * creation function.
  *
- * Included in PlanEnd objects to store the UnversionedObjectCreationResult(s) of objects of all
+ * Included in PlanEnd objects to store the UnversionedObjectCreation(s) of objects of all
  * unversioned objects created by the Plan.
  *
  * There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
@@ -1308,7 +1310,7 @@ export type IdReferenceObj = {|
  * @typedef {Object} UnversionedCreationResultObj
  * @property {'UnversionedCreationResult'} type
  * @property {UnversionedReferenceObj} object Instead of the actual object as in
- * {@link VersionedObjectCreationResult} here we have a versioned object reference with the hash
+ * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
  * @property {OneObjectTypeNames} objType The ONE type name of the created object
  * @property {ObjectCreationStatus} status The object is new or it already existed
  */
@@ -1320,12 +1322,12 @@ export type UnversionedCreationResultObj = {|
 |};
 
 /**
- * Mimic the {@link VersionedObjectCreationResult} object returned by the versioned object
- * creation function.
+ * Mimic the {@link VersionedObjectCreation} object returned by the versioned object creation
+ * function.
  *
- * Included in PlanEnd objects to store the VersionedObjectCreationResult(s) actually returned
- * by the Plan function which can be less than the actually created versioned objects, for
- * example, a Plan might return only parent objects after creating a hierarchy of objects.
+ * Included in PlanEnd objects to store the VersionedObjectCreation(s) actually returned by the
+ * Plan function which can be less than the actually created versioned objects, for example, a
+ * Plan might return only parent objects after creating a hierarchy of objects.
  *
  * ### Example
  *
@@ -1360,10 +1362,10 @@ export type UnversionedCreationResultObj = {|
  * @typedef {Object} VersionedCreationResultObj
  * @property {'VersionedCreationResult'} type
  * @property {VersionedReferenceObj} object Instead of the actual object as in
- * {@link VersionedObjectCreationResult} here we have a versioned object reference with the hash
+ * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
  * and the ID hash
  * @property {OneVersionedObjectTypeNames} objType Since we don't have the actual object as in
- * {@link VersionedObjectCreationResult} where the type is available on the `type` property the ONE
+ * {@link VersionedObjectCreation} where the type is available on the `type` property the ONE
  * object type name of the created object is stored in this property
  * @property {ObjectCreationStatus} status The object is completely new (no previous
  * version either), a new version was created, or the exact same version already existed
@@ -1612,7 +1614,17 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // Reference to module objects.
+                // Reference to Recipe objects.
+                // &lt;span itemprop="recipe" itemscope itemtype="http://gecko.io/Reference">
+                //   &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
+                // &lt;/span>
+                itemprop: 'recipe',
+                includedType: new Set(['Reference', 'Recipe']),
+                multiple: true
+            },
+            {
+                type: 'RecipeRule',
+                // Reference to Module objects.
                 // &lt;span itemprop="module" itemscope itemtype="http://gecko.io/Reference">
                 //   &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
                 //   &lt;span itemprop="id">${hash}&lt;/a>
@@ -2380,8 +2392,6 @@ const checkRecipeRuleObj = function (rule: RecipeRuleObj, index: number): void {
  * (incomplete) tests detect
  */
 module.exports.addRecipe = function (recipe: RecipeObj): void {
-    // TODO add object recipes for this instance to storage
-
     if (RECIPES.has(recipe.name)) {
         throw new Error(`A recipe for type "${recipe.name}" already exists`);
     }
@@ -2404,7 +2414,7 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
 
     RECIPES.set(recipe.name, recipe);
 
-    MessageBus.send('log', `Successfully registered recipe for "${recipe.name}"`);
+    MessageBus.send('log', `Added recipe for "${recipe.name}" to the runtime environment`);
 };
 
 /**
@@ -2507,7 +2517,7 @@ module.exports.getTypesReferencingType = function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#CLOSE_EVENT">CLOSE_EVENT</a></li><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

@@ -51,7 +51,7 @@ import type {ModuleObj, SHA256Hash} from './object-recipes';
  * don't know (or care) about dependencies of system modules or core ONE library modules since
  * we won't have hashes for their code anyway and could only collect name strings.
  * @global
- * @typedef {Object} LoadModuleResult
+ * @typedef {Object} LoadModule
  * @property {string} name The loaded module's name
  * @property {SHA256Hash} [hash] The loaded module's ONE object hash
  * @property {SHA256Hash} [idHash] The loaded module's ONE object ID hash
@@ -60,7 +60,7 @@ import type {ModuleObj, SHA256Hash} from './object-recipes';
  * @property {string[]} namedDependencies Similar as `moduleDependencies` but for code for which
  * we don't have a hash because it does not come from ONE storage.
  */
-export type LoadModuleResult = {|
+export type LoadModule = {|
     name: string,
     hash?: SHA256Hash,    // the concrete Module (and with it the code CLOB code file) for the name
     idHash?: SHA256Hash,  // the concrete Module's ID hash
@@ -242,7 +242,7 @@ const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string)
 // used to create a ONE Module ID object) is not sufficient.
 // The value could be a Map too - but merging plain Javascript objects, an operation required
 // for the recursively loaded dependencies, is a little easier than merging Map objects.
-const loadedModulesHashes: Map&lt;string, LoadModuleResult> = new Map();
+const loadedModulesHashes: Map&lt;string, LoadModule> = new Map();
 
 /**
  * This function prepares a module for synchronous import by loading and running it to collect
@@ -252,15 +252,15 @@ const loadedModulesHashes: Map&lt;string, LoadModuleResult> = new Map();
  * "require" will be a synchronous step.
  * @private
  * @param {string} name A module name &lt;b>WITHOUT ".js" ENDING&lt;/b>
- * @returns {Promise.&lt;LoadModuleResult>} The function resolves with the names of
- * non-ONE-object modules and hashes of the ONE Module objects that were loaded lead by the main
- * module itself, and its hash if it was a versioned ONE module.
+ * @returns {Promise.&lt;LoadModule>} The function resolves with the names of non-ONE-object
+ * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
+ * and its hash if it was a versioned ONE module.
  */
-const doTheWork = async function (name: string): Promise&lt;LoadModuleResult> {
+const doTheWork = async function (name: string): Promise&lt;LoadModule> {
     const nameWithoutJsEnding = name.replace(/\.js$/, '');
 
     // Only for versioned ONE modules (name starts with "@module/")
-    const cached: ?LoadModuleResult = loadedModulesHashes.get(nameWithoutJsEnding);
+    const cached: ?LoadModule = loadedModulesHashes.get(nameWithoutJsEnding);
 
     if (cached instanceof Promise) {
         try {
@@ -274,7 +274,7 @@ const doTheWork = async function (name: string): Promise&lt;LoadModuleResult> {
 
     // "name" and "hash" (if available): the current module, the two lists collect all the
     // modules it imports directly or indirectly
-    const result: LoadModuleResult = {
+    const result: LoadModule = {
         name: nameWithoutJsEnding,
         hash: undefined,    // the concrete Module (and with it the code CLOB) for the name
         idHash: undefined,  // the concrete Module's ID hash
@@ -323,7 +323,7 @@ const doTheWork = async function (name: string): Promise&lt;LoadModuleResult> {
             let moduleHash: SHA256Hash;
             let moduleIdHash: SHA256Hash;
             let moduleObj: ModuleObj;
-            let dependencies: LoadModuleResult[];
+            let dependencies: LoadModule[];
 
             try {
                 [moduleHash, moduleIdHash] = await StorageVersionedObjects.getHashAndIdHashByIdObj({
@@ -356,7 +356,7 @@ const doTheWork = async function (name: string): Promise&lt;LoadModuleResult> {
                 // Remove duplicates by converting to a Set and back to an array.
                 new Set(
                     dependencies.reduce(
-                        (prev: Array&lt;*>, curr: LoadModuleResult): Array&lt;*> =>
+                        (prev: Array&lt;*>, curr: LoadModule): Array&lt;*> =>
                             curr.hash === undefined || curr.idHash === undefined ?
                                 prev.concat(curr.moduleDependencies) :
                                 prev.concat(
@@ -375,7 +375,7 @@ const doTheWork = async function (name: string): Promise&lt;LoadModuleResult> {
                 // Remove duplicates by converting to a Set and back to an array.
                 new Set(
                     dependencies.reduce(
-                        (prev: string[], curr: LoadModuleResult): string[] =>
+                        (prev: string[], curr: LoadModule): string[] =>
                             // If there is a hash don't include the "@module/..." name since the
                             // hash is the much more concrete piece of data for the same module.
                             curr.hash === undefined ?
@@ -441,11 +441,11 @@ const doTheWork = async function (name: string): Promise&lt;LoadModuleResult> {
  * called asynchronously &lt;i>before&lt;/i> a module is actually being used. The actual import through
  * "require" will be a synchronous step.
  * @param {string} name The name of the module run through the Plan
- * @returns {Promise.&lt;LoadModuleResult>} The function resolves with the names of
- * non-ONE-object modules and hashes of the ONE Module objects that were loaded lead by the main
- * module itself, and its hash if it was a versioned ONE module.
+ * @returns {Promise.&lt;LoadModule>} The function resolves with the names of non-ONE-object
+ * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
+ * and its hash if it was a versioned ONE module.
  */
-module.exports.load = async function (name: string): Promise&lt;LoadModuleResult> {
+module.exports.load = async function (name: string): Promise&lt;LoadModule> {
     if (typeof name !== 'string') {
         throw new TypeError('Mandatory parameter "name" must be a string');
     }
@@ -454,7 +454,7 @@ module.exports.load = async function (name: string): Promise&lt;LoadModuleResult
         // The silly-looking "await" enables the try/catch for this promise
         return await PromiseHelpers.serializeWithType(
             'module-loader.load',
-            (): Promise&lt;LoadModuleResult> => doTheWork(name)
+            (): Promise&lt;LoadModule> => doTheWork(name)
         );
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -471,7 +471,7 @@ module.exports.load = async function (name: string): Promise&lt;LoadModuleResult
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#CLOSE_EVENT">CLOSE_EVENT</a></li><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

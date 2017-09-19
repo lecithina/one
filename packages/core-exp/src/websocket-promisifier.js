@@ -32,23 +32,7 @@ import type {ResponseHandlerFn} from './websocket-response-handler';
  * Assign an event handler function to the `onclose` property. It receives a code (number) and a
  * reason (string), any returned values are ignored. The possible codes and reasons are
  *
- * <b>1000 'Application called close()'</b>
- * This code appears when the WebSocket is closed by the application using the API close() method.
- *
- * <b>1001 'All communication partners disconnected from the communication server'</b>
- * This code is sent when the communication server sends us a message telling us that all other
- * (or: <i>the</i> other) communication partners have disconnected. We disconnect too when that
- * happens. It is up to the application to decide if this is normal and expected or not.
- *
- * <b>1005 'Unknown reason'</b>
- * This code is sent when there is no code available.
- *
- * <b>1006 'WebSocket Error'</b>
- * This code is sent when the low-level WebSocket's "onerror" event is fired.
- *
- * <b>1011 'Internal error handling received message' + Error</b>
- * This code is sent when an exception occurred during the handling of a received message. It
- * includes the Error's `message` and `stack` properties.
+ * See {@link module:websocket-promisifier~CLOSE_EVENT|websocket-promisifier~CLOSE_EVENT}
  *
  * @global
  * @typedef {Object} WebsocketPromisifierAPI
@@ -115,7 +99,6 @@ const WSResponseHandler = require('./websocket-response-handler.js');
  * {@link https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent) for the list of codes and
  * code ranges.
  *
- * @global
  * @type {{
  *   NORMAL: 1000,
  *   NO_STATUS: 1005,

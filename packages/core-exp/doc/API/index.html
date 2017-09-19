@@ -132,9 +132,9 @@ the form of a Javascript object) will always create the exact same microdata.</p
 hash of the microdata string.</p>
 <p>For example, the filename of the example object</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/MyType&quot;>&lt;span itemprop=&quot;name&quot;>FooBar&lt;/span>&lt;/span></code></pre><p>is <code>e39e901b6b2b6c4e30287c8d9b14c40bad597200f26f78b3bc7bba0075abd241</code>.</p>
-<p><em>Exception:</em> Some changing but internal files like
+<p><em>Exception:</em> Some changing but purely internal files like
 <a href="#internal-objects-reversemap-and-versionmap">VersionMap</a> objects (explained below) are stored 
-under a fixed hash, but that hash still depends on fixed microdata representing that meta object.</p>
+under a fixed hash name component, and their name may consist of more than the hash.</p>
 <h2 id="nested-objects">Nested objects</h2>
 <p>To keep things as simple as possible ONE objects are <em>flat</em>. However, it is possible to nest
 objects: A property in a parent object can be declared as having a &quot;type&quot;, with the type being 
@@ -271,8 +271,7 @@ latter has the additional attribute <code>data-id-object=&quot;true&quot;</code>
 <p>The ID hash is used to store a <a href="#internal-objects-reversemap-and-versionmap">VersionMap</a> ONE 
 object listing these three versions. The key is the hash of the Plan creating the object, the 
 value is the hash of the created object:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/VersionMap&quot;>
-${Plan-Hash},37ccb840e0017eb22b9bf25c4d1a26c7e104168e543b79db4a5bb14ddc65e9b8
+<pre class="prettyprint source"><code>${Plan-Hash},37ccb840e0017eb22b9bf25c4d1a26c7e104168e543b79db4a5bb14ddc65e9b8
 ${Plan-Hash},e2912ff8a92478c4dad5d6be8268c3b8695016e12fcd52d6d905a5b438609b94
 ${Plan-Hash},0402efc268ca699fc292ac7d948b8b186b26fc0e115d9433f3b979bc30dd7a43</code></pre><p>Note that nothing is ever deleted (at least not during normal ONE operation, an app can of course
 do whatever it wants), so this map only ever grows when entries for new versions are appended.</p>
@@ -347,32 +346,55 @@ possible to have parameters that do change the hash of the resulting Plan object
 influence on the resulting objects! This too is undesirable. These examples show that designing
 the interface for the modules called through Plans requires some planning.</p>
 <h3 id="internal-objects-reversemap-and-versionmap">Internal objects ReverseMap and VersionMap</h3>
-<p>Maps are key/value objects. These system maps keep meta information about the stored <em>versioned</em> 
-objects. Key and value are separated by ',', entries are separated by ';'. There is no ';' 
-separator at the very beginning or the very end so that the Javascript <code>split(';')</code> function can 
-be used without creating an additional empty item (<code>'item;'.split(';')</code> produces <code>['item','']</code>,
-but <code>'item'.split(';')</code> creates <code>['item']</code>).</p>
+<p>Maps are key/value objects. Key and value are separated by ',', entries are separated by '\n'. </p>
 <p>These objects are never shared with the outside which is why they use a structure that does not 
 conform to the ONE object convention but is instead optimized for storage space and speed. 
 In particular,  </p>
 <ol>
-<li>They only have an opening <code>span</code> tag and no other HTML tags (newline added here for readability):</li>
-</ol>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/VersionMap&quot;>
-key1,value1;key2,value2...</code></pre><p>The closing <code>&lt;/span&gt;</code> too is omitted so that we can use system functions that merely append to a 
-file. With the frame we would have to read the file and insert before the final <code>&lt;span&gt;</code>, then 
-write the whole file.</p>
-<ol>
-<li><p>System maps are stored under a hash independent of the SHA-256 of their string microdata.</p>
-<p>Version maps for example, which are created per ID-object, have an entry for each version of an
-object and are stored under the hash of the ID-object (<em>ID-hash</em>) they are for. All other system
-maps are stored under the hash calculated from their <em>empty</em> microdata representation, i.e. when
-there only is the maps meta information but no key/value pairs.</p>
-<p>Reverse maps are created per ID object and also per referencing object type. Their SHA-256 is 
-created using the empty string representation of the <code>ReverseMap</code> (newline added here for 
-readability):</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/ReverseMap&quot;>
-{ID-hash},{fromType}|</code></pre><p>Including the ID hash and the type string ensures the hash depends on those two things. </p>
+<li><p>They are purely text-based, there is no microdata:</p>
+<pre class="prettyprint source"><code>key1,value1
+key2,value2
+...</code></pre><p>The newlines separating individual entries are Unix style (just \n).</p>
+</li>
+<li><p>System maps are stored under a hash independent of the SHA-256 of their string microdata.
+System maps are stored in a different location, not with the data files, and there is one 
+location for each type of system map. </p>
+<p><strong>Version maps</strong>, which are created per ID-object, have an entry for each version of an object
+and are stored under the hash of the ID-object (<em>ID-hash</em>) they are for. On filesystem based 
+storage version maps are stored in the <code>version-maps</code> subdirectory.</p>
+<p><strong>Reverse maps</strong> are created per ID object and also per referencing object type. On filesystem 
+based storage version maps are stored in the <code>reverse-maps</code> subdirectory. Reverse maps are the
+counter part to references (down the tree, towards leave nodes): They point back up the tree, 
+from the object being referenced to the one that has the reference. </p>
+<p>Reverse map file names differ because it is not (only) a SHA-256 hash:</p>
+<pre class="prettyprint source"><code>[hash of object being referenced].[H|I].to.[type of referencing object]</code></pre><p>The first component is the hash of the object the reverse map belongs to, which can be the 
+hash of a real object for unversioned objects and an ID object for versioned objects (Note 
+that the code does not prevent you from referencing versioned objects as unversioned ones, 
+although we would consider that a mistake).</p>
+<p>The second component is an &quot;H&quot; or an &quot;I&quot;, short for <strong>H</strong>ash and for <strong>I</strong>D-hash. This is for 
+a human reader and has meaning for ONE itself. It shows whether the first component is a 
+concrete object hash or an ID hash. Both versioned object references as well as ID-hash 
+references (linking to all versions of an object) are put into the same reverse map (i.e. the 
+ID hash is used), i.e. the concrete object hash is used only for reverse maps of unversioned 
+objects, which do not have an ID. </p>
+<p>The third component is the type string of the object which has the reference to the hash in 
+the first component.</p>
+<p>This means reverse maps contain entries that could be described with the SQL statement <code>GROUP 
+BY referenced-hash, referencing type</code>. If we were to group only by &quot;referenced hash&quot; we would 
+have one reverse map, but we have an additional item to group by, so we end up with different 
+reverse maps for any one given referenced object hash, one for each type.</p>
+<p>The reason is that we think the most common use case for reverse maps, to go UP the tree 
+created by the hash references, is to look for references from a specific type of object. For 
+example, in an application dealing with emails, if the tree is from <code>Folder</code> objects to <code>Email</code> 
+objects and you want to know which folders a given email is in you use the reverse map for 
+that object and for the <code>Folder</code> type. Since reverse maps may become quite large separating 
+them per type is more efficient in most use cases, if everything was in one file most entries 
+would be read via expensive I/O operations only to be thrown away.</p>
+<p><em>Note</em> that for unversioned objects the first value in the <code>key,value</code> reverse map will always
+be the same value as the first component of the name of the map, since there only is that one
+hash. For versioned objects however the first name component will be the ID hash pointing to 
+all versions, and the <code>key</code> in the reverse map will be any one of the concrete object hashes 
+identifying one version of the object.  </p>
 </li>
 <li><p>System maps change (goes along with (2)). No other file in ONE storage ever changes.</p>
 </li>
@@ -381,10 +403,10 @@ readability):</p>
 <code>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0</code>. The keys are hashes of Plan 
 objects, the values are hashes of concrete ONE objects. The object the value points to was created
 by the plan the key points to. The position (index) in the map indicates the sequence in which 
-versions were created. Newlines added here for readability.</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/VersionMap&quot;>
-e3030ce4f5b0139765c9fae561d71cfe73769a41f33ac8ea93d2536e7538b1df,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef;
-b8cfb2e3fd25dd817327cdcbfbc2af01ad7c28f8b4faf2aecea9f0b9ab8dceaf,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef</code></pre><h1 id="starting-for-the-first-time">Starting for the first time</h1>
+versions were created.</p>
+<pre class="prettyprint source"><code>e3030ce4f5b0139765c9fae561d71cfe73769a41f33ac8ea93d2536e7538b1df,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
+b8cfb2e3fd25dd817327cdcbfbc2af01ad7c28f8b4faf2aecea9f0b9ab8dceaf,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
+...</code></pre><h1 id="starting-for-the-first-time">Starting for the first time</h1>
 <p>The basic structure of the most basic node.js ONE app might look like this (the example uses 
 <a href="https://flow.org/">Flow types</a> as Javascript type system):</p>
 <pre class="prettyprint source lang-javascript"><code>// @flow
@@ -430,20 +452,17 @@ real life!) (SHA-256: <code>6bdbabc535ef67b08388f57020185eec816de7c1402cb0a384b4
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Person&quot;>
   &lt;span itemprop=&quot;email&quot;>test@test.com&lt;/span>
 &lt;/span></code></pre></li>
-<li><p>Version map (Plan =&gt; Object) for the Person object <strong>without a closing </span> tag</strong> (SHA-256: 
+<li><p>Version map (Plan =&gt; Object) for the Person object (SHA-256: 
 the ID-hash of the Person object <code>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0</code>)</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/VersionMap&quot;>
-82d866aa8a85411f1bd1dbd5928639c75a8378cffc9a5aa49e9b5ecdf9d6539b,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef</code></pre></li>
+<pre class="prettyprint source"><code>82d866aa8a85411f1bd1dbd5928639c75a8378cffc9a5aa49e9b5ecdf9d6539b,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef</code></pre></li>
 <li><p>Instance object (SHA-256: <code>5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6</code>)</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Instance&quot;>
   &lt;span itemprop=&quot;name&quot;>test&lt;/span>
   &lt;span itemprop=&quot;ownerId&quot;>13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0&lt;/span>
 &lt;/span></code></pre></li>
-<li><p>Version map (Plan =&gt; Object) for the Instance object <strong>without a closing </span> tag</strong> (SHA-256:
-the ID-hash of the Instance object 
-<code>ed7a0aea9ced968e93ce7372864754034158125f42587eb302ef8e202aeed814</code>)</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/VersionMap&quot;>
-82d866aa8a85411f1bd1dbd5928639c75a8378cffc9a5aa49e9b5ecdf9d6539b,5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6</code></pre></li>
+<li><p>Version map (Plan =&gt; Object) for the Instance object (SHA-256:
+the ID-hash of the Instance object <code>ed7a0aea9ced968e93ce7372864754034158125f42587eb302ef8e202aeed814</code>)</p>
+<pre class="prettyprint source"><code>82d866aa8a85411f1bd1dbd5928639c75a8378cffc9a5aa49e9b5ecdf9d6539b,5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6</code></pre></li>
 <li><p>PlanEnd for Person and Instance object
 (SHA-256: <code>14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a</code>)</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/PlanEnd&quot;>
@@ -480,15 +499,11 @@ the ID-hash of the Instance object
 from the referenced objects back to the referencing object (the <code>PlanEnd</code> object):</p>
 <ul>
 <li><p>ReverseMap object for the Person (owner) object (SHA-256: 
-<code>8554d91f414ab5d3cd402640f6aa0e2d9694f358f20a21de2bcb93ad90db9ae7</code>)</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/ReverseMap&quot;>
-13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0,PlanEnd|
-b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a</code></pre></li>
+<code>8554d91f414ab5d3cd402640f6aa0e2d9694f358f20a21de2bcb93ad90db9ae7.I.to.PlanEnd</code>)</p>
+<pre class="prettyprint source"><code>b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a</code></pre></li>
 <li><p>ReverseMap object for the Instance object (SHA-256: 
-<code>d3c1ec51bab6213295c47f3ade200835c31622d9643cf087c0a2c8585e432dc5</code>)</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/ReverseMap&quot;>
-ed7a0aea9ced968e93ce7372864754034158125f42587eb302ef8e202aeed814,PlanEnd|
-5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a</code></pre><p>```</p>
+<code>d3c1ec51bab6213295c47f3ade200835c31622d9643cf087c0a2c8585e432dc5.I.to.PlanEnd</code>)</p>
+<pre class="prettyprint source"><code>5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a</code></pre><p>```</p>
 </li>
 </ul>
 <h1 id="demo-apps">Demo Apps</h1>
@@ -596,7 +611,7 @@ ed7a0aea9ced968e93ce7372864754034158125f42587eb302ef8e202aeed814,PlanEnd|
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#CLOSE_EVENT">CLOSE_EVENT</a></li><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

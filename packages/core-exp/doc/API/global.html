@@ -92,162 +92,6 @@
     
 
     
-        <h3 class="subsection-title">Members</h3>
-
-        
-            
-<h4 class="name" id="CLOSE_EVENT"><span class="type-signature">(constant) </span>CLOSE_EVENT<span class="type-signature"> :Object</span></h4>
-
-
-
-
-<div class="description">
-    <p>WebSocket CloseEvent codes used by
-<a href="module-websocket-promisifier.html">module websocket-promisifier</a>.
-These are the codes that may occur in the <code>onclose</code> event handler.</p>
-<p>At least in browsers we cannot use values &lt;3000 (except for code 1000) - if we try we get an
-error:</p>
-<pre class="prettyprint source"><code>Uncaught DOMException: Failed to execute 'close' on 'WebSocket': The code must be either
-1000, or between 3000 and 4999. 1001 is neither.</code></pre><p>That is why we use codes between 4000 and 4999, the range available to applications. See
-<a href="https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent)">for the list of codes and code ranges.</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.js.html">websocket-promisifier.js</a>, <a href="websocket-promisifier.js.html#line119">line 119</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-        
-            
-<h4 class="name" id="Groups"><span class="type-signature">(constant) </span>Groups<span class="type-signature"> :Map.&lt;string, Set.&lt;WebSocket>></span></h4>
-
-
-
-
-<div class="description">
-    <p>Keys are the names of the communication groups and values are their respective members'
-WebSocket objects.</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Map.&lt;string, Set.&lt;WebSocket>></span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="tools_communication-server.js.html">tools/communication-server.js</a>, <a href="tools_communication-server.js.html#line14">line 14</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-        
-    
 
     
 
@@ -270,7 +114,7 @@ WebSocket objects.</p>
         type: 'Reference',
         hash: hash,
         id: idHash
-    </a>,
+    },
     grant: [
         {
             type: 'Reference',
@@ -463,7 +307,7 @@ Grant object shows which groups and/or persons are granted access.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1149">line 1149</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1150">line 1150</a>
     </li></ul></dd>
     
 
@@ -487,9 +331,9 @@ Grant object shows which groups and/or persons are granted access.</p></td>
 
 
 <div class="description">
-    <p>Mimic the <a href="global.html#FileCreationResult">FileCreationResult</a> object returned by low-level file creation functions.</p>
-<p>Included in PlanEnd objects to store the FileCreationResult(s) of objects of all simple
-files created by the Plan, such as CLOBs and BLOBs.</p>
+    <p>Mimic the <a href="global.html#FileCreation">FileCreation</a> object returned by low-level file creation functions.</p>
+<p>Included in PlanEnd objects to store the FileCreation(s) of objects of all simple files
+created by the Plan, such as CLOBs and BLOBs.</p>
 <p>There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
 they have the same properties. The reason is that in the respective recipe the hash is marked
 as linking to a CLOB, a BLOB or an unversioned object respectively. This matters because
@@ -988,7 +832,7 @@ Initially it only filters by persons.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1090">line 1090</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1091">line 1091</a>
     </li></ul></dd>
     
 
@@ -1012,9 +856,9 @@ Initially it only filters by persons.</p>
 
 
 <div class="description">
-    <p>Mimic the <a href="global.html#FileCreationResult">FileCreationResult</a> object returned by low-level file creation functions.</p>
-<p>Included in PlanEnd objects to store the FileCreationResult(s) of objects of all simple
-files created by the Plan, such as CLOBs and BLOBs.</p>
+    <p>Mimic the <a href="global.html#FileCreation">FileCreation</a> object returned by low-level file creation functions.</p>
+<p>Included in PlanEnd objects to store the FileCreation(s) of objects of all simple files
+created by the Plan, such as CLOBs and BLOBs.</p>
 <p>There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
 they have the same properties. The reason is that in the respective recipe the hash is marked
 as linking to a CLOB, a BLOB or an unversioned object respectively. This matters because
@@ -1172,7 +1016,7 @@ transfers while all other file types are UTF-8 text.</p>
 
             
                 
-<h4 class="name" id="FileCreationResult">FileCreationResult</h4>
+<h4 class="name" id="FileCreation">FileCreation</h4>
 
 
 
@@ -1551,7 +1395,7 @@ object. If the reference is to a Group object only the latest version is granted
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1054">line 1054</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1055">line 1055</a>
     </li></ul></dd>
     
 
@@ -2099,6 +1943,37 @@ much of their respective data.</p>
 
         <tr>
             
+                <td class="name"><code>recipe</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#UnversionedReferenceObj">UnversionedReferenceObj</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>A list of ONE object recipes</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
                 <td class="name"><code>module</code></td>
             
 
@@ -2123,7 +1998,7 @@ much of their respective data.</p>
 
             
 
-            <td class="description last"></td>
+            <td class="description last"><p>A list of code modules</p></td>
         </tr>
 
     
@@ -2992,7 +2867,7 @@ only those links that had to be transferred from the remote instance.</p>
 
             
                 
-<h4 class="name" id="ListVersionsResult">ListVersionsResult</h4>
+<h4 class="name" id="ListVersions">ListVersions</h4>
 
 
 
@@ -3073,7 +2948,7 @@ position in the version map with 0 denoting the very first object version.</p>
 
             
                 
-<h4 class="name" id="LoadModuleResult">LoadModuleResult</h4>
+<h4 class="name" id="LoadModule">LoadModule</h4>
 
 
 
@@ -4244,7 +4119,7 @@ use the names (keys) on this structure, never use the values themselves!</b></p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1201">line 1201</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1202">line 1202</a>
     </li></ul></dd>
     
 
@@ -4302,10 +4177,10 @@ The &quot;type&quot; property strings, not the Flow types.</p>
 <span class="param-type">"PlanEnd"</span>
 |
 
-<span class="param-type">"UnversionedObjectCreationResult"</span>
+<span class="param-type">"UnversionedObjectCreation"</span>
 |
 
-<span class="param-type">"VersionedObjectCreationResult"</span>
+<span class="param-type">"VersionedObjectCreation"</span>
 |
 
 <span class="param-type">"Recipe"</span>
@@ -4468,7 +4343,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1219">line 1219</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1220">line 1220</a>
     </li></ul></dd>
     
 
@@ -4646,7 +4521,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1210">line 1210</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1211">line 1211</a>
     </li></ul></dd>
     
 
@@ -7157,6 +7032,105 @@ options are passed to the node.js method
 
             
                 
+<h4 class="name" id="ReverseMapUpdate">ReverseMapUpdate</h4>
+
+
+
+
+<div class="description">
+    <p>A pair in the form of an array with two elements:
+<code>[<a href="global.html#SHA256Hash">SHA256Hash</a>, <a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>]</code></p>
+<p>When a object is created several system maps are created and/or updated too. First of all
+there is the version map with key/value pairs consisting of Plan hash and object hash (the
+just created object and the Plan responsible for it). This map belongs to the new object.</p>
+<p>The other maps that are created or updated are the <b>reverse maps</b>, and they do not belong
+to the object. Instead, they belong to (other) objects that the current object points to
+through Reference objects.</p>
+<p>Given a ONE object the reverse maps that exist for it allow you to find objects referencing
+it (with a &quot;Reference&quot; object), provided you know the type of referencing objects.</p>
+<p>Each object creation returns a record of all reverse maps that were created or updated by the
+object creation, and those records are described by this type. They are saved in the
+&quot;returns&quot; property of <a href="global.html#PlanEndObj">PlanEnd</a> objects written at the end of a Plan (and
+belonging to that Plan).</p>
+<p>Not all map updates result in an actual update of the map. Reverse map entries are unnecessary
+if there already is an entry for the same key and value.</p>
+<p>In order to not waste space unnecessarily we only save two pieces of information through which
+all others can be easily obtained: The hash of the referenced object and the status (NEW,
+EXISTS). To find the hash of the ReverseMap file we need the ID hash of the
+object the map belongs to if it is a reference to a versioned object, and just the hash
+(which we already have) for references to unversioned objects, and the ID hash for references
+to ID objects (which in that case also already have because the reference is an ID hash). We also
+need the ONE object type name of the kinds of objects the map is for (there is a different
+reverse map for each ONE object type that references the object).</p>
+<p>To find the exact entry that was added we need the hash of the object which has the reference in
+addition to the hash of the referenced object.The ID hash can, if needed, be obtained by
+loading the object and calculating the ID hash. The type of the object that has the reference
+is part of the respective ...Creation structure in the PlanEnd object.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Array.&lt;string></span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line402">line 402</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 
     
 
@@ -7360,105 +7334,6 @@ parameter makes it easier to use the exact same callback for different maps.</p>
 </dl>
 
     
-
-
-
-
-
-            
-                
-<h4 class="name" id="ReverseMapUpdateResult">ReverseMapUpdateResult</h4>
-
-
-
-
-<div class="description">
-    <p>A pair in the form of an array with two elements:
-<code>[<a href="global.html#SHA256Hash">SHA256Hash</a>, <a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>]</code></p>
-<p>When a object is created several system maps are created and/or updated too. First of all
-there is the version map with key/value pairs consisting of Plan hash and object hash (the
-just created object and the Plan responsible for it). This map belongs to the new object.</p>
-<p>The other maps that are created or updated are the <b>reverse maps</b>, and they do not belong
-to the object. Instead, they belong to (other) objects that the current object points to
-through Reference objects.</p>
-<p>Given a ONE object the reverse maps that exist for it allow you to find objects referencing
-it (with a &quot;Reference&quot; object), provided you know the type of referencing objects.</p>
-<p>Each object creation returns a record of all reverse maps that were created or updated by the
-object creation, and those records are described by this type. They are saved in the
-&quot;returns&quot; property of <a href="global.html#PlanEndObj">PlanEnd</a> objects written at the end of a Plan (and
-belonging to that Plan).</p>
-<p>Not all map updates result in an actual update of the map. Reverse map entries are unnecessary
-if there already is an entry for the same key and value.</p>
-<p>In order to not waste space unnecessarily we only save two pieces of information through which
-all others can be easily obtained: The hash of the referenced object and the status (NEW,
-EXISTS). To find the hash of the ReverseMap file we need the ID hash of the
-object the map belongs to if it is a reference to a versioned object, and just the hash
-(which we already have) for references to unversioned objects, and the ID hash for references
-to ID objects (which in that case also already have because the reference is an ID hash). We also
-need the ONE object type name of the kinds of objects the map is for (there is a different
-reverse map for each ONE object type that references the object).</p>
-<p>To find the exact entry that was added we need the hash of the object which has the reference in
-addition to the hash of the referenced object.The ID hash can, if needed, be obtained by
-loading the object and calculating the ID hash. The type of the object that has the reference
-is part of the respective ...CreationResult structure in the PlanEnd object.</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Array.&lt;string></span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line402">line 402</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
 
 
 
@@ -7674,7 +7549,7 @@ meaning: This variable or parameter isn't just any string, it's a crypto-hash.</
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1231">line 1231</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1232">line 1232</a>
     </li></ul></dd>
     
 
@@ -8291,7 +8166,7 @@ stream) seems to be nicely represented by this dual arrangement.</p>
             <td class="type">
             
                 
-<span class="param-type">Promise.&lt;<a href="global.html#FileCreationResult">FileCreationResult</a>></span>
+<span class="param-type">Promise.&lt;<a href="global.html#FileCreation">FileCreation</a>></span>
 
 
             
@@ -8358,15 +8233,280 @@ stream) seems to be nicely represented by this dual arrangement.</p>
 
             
                 
+<h4 class="name" id="TypedWebSocketRequestFunctions">TypedWebSocketRequestFunctions</h4>
+
+
+
+
+<div class="description">
+    <p>Wrapper functions for <a href="module-websocket-promisifier.html">websocket-promisifier</a> module's
+<code>send</code> function, which has a <code>mixed</code> return type (we don't know what data we get from a
+remote instance). These functions check the type of the data received from a remote instance
+in response to a request sent through a WebSocket connection.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>sendAuthenticationRequest</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>sendGetAccessibleObjectsListRequest</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>sendGetRecipeAsMicrodataRequest</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>sendGetObjectAsMicrodataRequest</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>sendGetIdObjectHashesRequest</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>sendGetBlobRequest</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>sendDoneRequest</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="chum-base.js.html">chum-base.js</a>, <a href="chum-base.js.html#line14">line 14</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="UnversionedCreationResultObj">UnversionedCreationResultObj</h4>
 
 
 
 
 <div class="description">
-    <p>Mimic the <a href="global.html#UnversionedObjectCreationResult">UnversionedObjectCreationResult</a> object returned by the unversioned object
+    <p>Mimic the <a href="global.html#UnversionedObjectCreation">UnversionedObjectCreation</a> object returned by the unversioned object
 creation function.</p>
-<p>Included in PlanEnd objects to store the UnversionedObjectCreationResult(s) of objects of all
+<p>Included in PlanEnd objects to store the UnversionedObjectCreation(s) of objects of all
 unversioned objects created by the Plan.</p>
 <p>There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
 they have the same properties. The reason is that in the respective recipe the hash is marked
@@ -8475,7 +8615,7 @@ transfers while all other file types are UTF-8 text.</p>
             
 
             <td class="description last"><p>Instead of the actual object as in
-<a href="global.html#VersionedObjectCreationResult">VersionedObjectCreationResult</a> here we have a versioned object reference with the hash</p></td>
+<a href="global.html#VersionedObjectCreation">VersionedObjectCreation</a> here we have a versioned object reference with the hash</p></td>
         </tr>
 
     
@@ -8578,7 +8718,7 @@ transfers while all other file types are UTF-8 text.</p>
 
             
                 
-<h4 class="name" id="UnversionedObjectCreationResult">UnversionedObjectCreationResult</h4>
+<h4 class="name" id="UnversionedObjectCreation">UnversionedObjectCreation</h4>
 
 
 
@@ -8733,7 +8873,7 @@ already existed or if it had to be created.</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReverseMapUpdateResult">ReverseMapUpdateResult</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#ReverseMapUpdate">ReverseMapUpdate</a>></span>
 
 
             
@@ -8749,8 +8889,8 @@ already existed or if it had to be created.</p></td>
 
             
 
-            <td class="description last"><p>A list of ReverseMap write
-operations performed as part of the creation of the versioned object</p></td>
+            <td class="description last"><p>A list of ReverseMap write operations
+performed as part of the creation of the versioned object</p></td>
         </tr>
 
     
@@ -9127,11 +9267,11 @@ microdata string it advanced.</p>
 
 
 <div class="description">
-    <p>Mimic the <a href="global.html#VersionedObjectCreationResult">VersionedObjectCreationResult</a> object returned by the versioned object
-creation function.</p>
-<p>Included in PlanEnd objects to store the VersionedObjectCreationResult(s) actually returned
-by the Plan function which can be less than the actually created versioned objects, for
-example, a Plan might return only parent objects after creating a hierarchy of objects.</p>
+    <p>Mimic the <a href="global.html#VersionedObjectCreation">VersionedObjectCreation</a> object returned by the versioned object creation
+function.</p>
+<p>Included in PlanEnd objects to store the VersionedObjectCreation(s) actually returned by the
+Plan function which can be less than the actually created versioned objects, for example, a
+Plan might return only parent objects after creating a hierarchy of objects.</p>
 <h3 id="example">Example</h3>
 <p>Javascript representation:</p>
 <pre class="prettyprint source lang-javascript"><code>const obj = {
@@ -9236,7 +9376,7 @@ example, a Plan might return only parent objects after creating a hierarchy of o
             
 
             <td class="description last"><p>Instead of the actual object as in
-<a href="global.html#VersionedObjectCreationResult">VersionedObjectCreationResult</a> here we have a versioned object reference with the hash
+<a href="global.html#VersionedObjectCreation">VersionedObjectCreation</a> here we have a versioned object reference with the hash
 and the ID hash</p></td>
         </tr>
 
@@ -9261,7 +9401,7 @@ and the ID hash</p></td>
             
 
             <td class="description last"><p>Since we don't have the actual object as in
-<a href="global.html#VersionedObjectCreationResult">VersionedObjectCreationResult</a> where the type is available on the <code>type</code> property the ONE
+<a href="global.html#VersionedObjectCreation">VersionedObjectCreation</a> where the type is available on the <code>type</code> property the ONE
 object type name of the created object is stored in this property</p></td>
         </tr>
 
@@ -9343,14 +9483,14 @@ version either), a new version was created, or the exact same version already ex
 
             
                 
-<h4 class="name" id="VersionedObjectCreationResult">VersionedObjectCreationResult</h4>
+<h4 class="name" id="VersionedObjectCreation">VersionedObjectCreation</h4>
 
 
 
 
 <div class="description">
     <p>The type returned by <i>write</i> operation(s) for <i>versioned</i> ONE objects. This is
-similar to <a href="global.html#UnversionedObjectCreationResult">UnversionedObjectCreationResult</a> - except that</p>
+similar to <a href="global.html#UnversionedObjectCreation">UnversionedObjectCreation</a> - except that</p>
 <ul>
 <li>There is an additional <code>idHash</code> property which identifies all versions of a versioned
 object.</li>
@@ -9506,7 +9646,7 @@ already existed or if it had to be created or if a new version was added.</p></t
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReverseMapUpdateResult">ReverseMapUpdateResult</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#ReverseMapUpdate">ReverseMapUpdate</a>></span>
 
 
             
@@ -9516,8 +9656,8 @@ already existed or if it had to be created or if a new version was added.</p></t
 
             
 
-            <td class="description last"><p>A list of ReverseMap write
-operations performed as part of the creation of the versioned object</p></td>
+            <td class="description last"><p>A list of ReverseMap write operations
+performed as part of the creation of the versioned object</p></td>
         </tr>
 
     
@@ -10364,19 +10504,7 @@ promise with an Error object with code and reason in the Error's <code>message</
 <h3 id="the-onclose-event-handler">The <code>onclose</code> event handler</h3>
 <p>Assign an event handler function to the <code>onclose</code> property. It receives a code (number) and a
 reason (string), any returned values are ignored. The possible codes and reasons are</p>
-<p><b>1000 'Application called close()'</b>
-This code appears when the WebSocket is closed by the application using the API close() method.</p>
-<p><b>1001 'All communication partners disconnected from the communication server'</b>
-This code is sent when the communication server sends us a message telling us that all other
-(or: <i>the</i> other) communication partners have disconnected. We disconnect too when that
-happens. It is up to the application to decide if this is normal and expected or not.</p>
-<p><b>1005 'Unknown reason'</b>
-This code is sent when there is no code available.</p>
-<p><b>1006 'WebSocket Error'</b>
-This code is sent when the low-level WebSocket's &quot;onerror&quot; event is fired.</p>
-<p><b>1011 'Internal error handling received message' + Error</b>
-This code is sent when an exception occurred during the handling of a received message. It
-includes the Error's <code>message</code> and <code>stack</code> properties.</p>
+<p>See <a href="module-websocket-promisifier.html#~CLOSE_EVENT">websocket-promisifier~CLOSE_EVENT</a></p>
 </div>
 
 
@@ -10632,7 +10760,7 @@ and store ONE objects, the actual storage functions are then available inside th
 
             
 
-            <td class="description last"><p><code>(str:string) =&gt; Promise&lt;FileCreationResult&gt;</code></p></td>
+            <td class="description last"><p><code>(str:string) =&gt; Promise&lt;FileCreation&gt;</code></p></td>
         </tr>
 
     
@@ -10678,7 +10806,7 @@ and store ONE objects, the actual storage functions are then available inside th
 
             
 
-            <td class="description last"><p><code>(obj:OneObjectTypes) =&gt; Promise&lt;UnversionedObjectCreationResult&gt;</code></p></td>
+            <td class="description last"><p><code>(obj:OneObjectTypes) =&gt; Promise&lt;UnversionedObjectCreation&gt;</code></p></td>
         </tr>
 
     
@@ -10703,7 +10831,7 @@ and store ONE objects, the actual storage functions are then available inside th
 
             <td class="description last"><p><code>(
   obj:OneVersionedObjectTypes,options?:StoreVersionedObjectOptions
-) =&gt; Promise&lt;VersionedObjectCreationResult&gt;</code></p></td>
+) =&gt; Promise&lt;VersionedObjectCreation&gt;</code></p></td>
         </tr>
 
     
@@ -10726,7 +10854,7 @@ and store ONE objects, the actual storage functions are then available inside th
 
             
 
-            <td class="description last"><p><code>(planOptions:PlanOptions, ...args:Array) =&gt; Promise&lt;VersionedObjectCreationResult&gt;</code></p></td>
+            <td class="description last"><p><code>(planOptions:PlanOptions, ...args:Array) =&gt; Promise&lt;VersionedObjectCreation&gt;</code></p></td>
         </tr>
 
     
@@ -10749,7 +10877,7 @@ and store ONE objects, the actual storage functions are then available inside th
 
             
 
-            <td class="description last"><p><code>(planOptions:PlanOptions, ...args:Array&lt;*&gt;) =&gt; Promise&lt;Array&lt;VersionedObjectCreationResult&gt;&gt;</code></p></td>
+            <td class="description last"><p><code>(planOptions:PlanOptions, ...args:Array&lt;*&gt;) =&gt; Promise&lt;Array&lt;VersionedObjectCreation&gt;&gt;</code></p></td>
         </tr>
 
     
@@ -10818,7 +10946,7 @@ and store ONE objects, the actual storage functions are then available inside th
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#CLOSE_EVENT">CLOSE_EVENT</a></li><li><a href="global.html#Groups">Groups</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
