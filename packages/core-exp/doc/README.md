@@ -133,9 +133,9 @@ For example, the filename of the example object
 
 is `e39e901b6b2b6c4e30287c8d9b14c40bad597200f26f78b3bc7bba0075abd241`.
 
-*Exception:* Some changing but internal files like
+*Exception:* Some changing but purely internal files like
 [VersionMap](#internal-objects-reversemap-and-versionmap) objects (explained below) are stored 
-under a fixed hash, but that hash still depends on fixed microdata representing that meta object.
+under a fixed hash name component, and their name may consist of more than the hash.
 
 
 ## Nested objects
@@ -324,8 +324,7 @@ The ID hash is used to store a [VersionMap](#internal-objects-reversemap-and-ver
 object listing these three versions. The key is the hash of the Plan creating the object, the 
 value is the hash of the created object:
 
-```html
-<span itemscope itemtype="http://gecko.io/VersionMap">
+```
 ${Plan-Hash},37ccb840e0017eb22b9bf25c4d1a26c7e104168e543b79db4a5bb14ddc65e9b8
 ${Plan-Hash},e2912ff8a92478c4dad5d6be8268c3b8695016e12fcd52d6d905a5b438609b94
 ${Plan-Hash},0402efc268ca699fc292ac7d948b8b186b26fc0e115d9433f3b979bc30dd7a43
@@ -433,44 +432,74 @@ the interface for the modules called through Plans requires some planning.
 
 ### Internal objects ReverseMap and VersionMap
 
-Maps are key/value objects. These system maps keep meta information about the stored *versioned* 
-objects. Key and value are separated by ',', entries are separated by ';'. There is no ';' 
-separator at the very beginning or the very end so that the Javascript `split(';')` function can 
-be used without creating an additional empty item (`'item;'.split(';')` produces `['item','']`,
-but `'item'.split(';')` creates `['item']`).
+Maps are key/value objects. Key and value are separated by ',', entries are separated by '\n'. 
 
 These objects are never shared with the outside which is why they use a structure that does not 
 conform to the ONE object convention but is instead optimized for storage space and speed. 
 In particular,  
 
-1. They only have an opening `span` tag and no other HTML tags (newline added here for readability):
+1. They are purely text-based, there is no microdata:
 
-```html
-<span itemscope itemtype="http://gecko.io/VersionMap">
-key1,value1;key2,value2...
-```
-
-The closing `</span>` too is omitted so that we can use system functions that merely append to a 
-file. With the frame we would have to read the file and insert before the final `<span>`, then 
-write the whole file.
+   ```
+   key1,value1
+   key2,value2
+   ...
+   ```
+   
+   The newlines separating individual entries are Unix style (just \n).
 
 2. System maps are stored under a hash independent of the SHA-256 of their string microdata.
+   System maps are stored in a different location, not with the data files, and there is one 
+   location for each type of system map. 
 
-   Version maps for example, which are created per ID-object, have an entry for each version of an
-   object and are stored under the hash of the ID-object (*ID-hash*) they are for. All other system
-   maps are stored under the hash calculated from their *empty* microdata representation, i.e. when
-   there only is the maps meta information but no key/value pairs.
+   **Version maps**, which are created per ID-object, have an entry for each version of an object
+   and are stored under the hash of the ID-object (*ID-hash*) they are for. On filesystem based 
+   storage version maps are stored in the `version-maps` subdirectory.
    
-   Reverse maps are created per ID object and also per referencing object type. Their SHA-256 is 
-   created using the empty string representation of the `ReverseMap` (newline added here for 
-   readability):
+   **Reverse maps** are created per ID object and also per referencing object type. On filesystem 
+   based storage version maps are stored in the `reverse-maps` subdirectory. Reverse maps are the
+   counter part to references (down the tree, towards leave nodes): They point back up the tree, 
+   from the object being referenced to the one that has the reference. 
+   
+   Reverse map file names differ because it is not (only) a SHA-256 hash:
 
-   ```html
-   <span itemscope itemtype="http://gecko.io/ReverseMap">
-   {ID-hash},{fromType}|
    ```
+   [hash of object being referenced].[H|I].to.[type of referencing object]
+   ```
+   
+   The first component is the hash of the object the reverse map belongs to, which can be the 
+   hash of a real object for unversioned objects and an ID object for versioned objects (Note 
+   that the code does not prevent you from referencing versioned objects as unversioned ones, 
+   although we would consider that a mistake).
+   
+   The second component is an "H" or an "I", short for **H**ash and for **I**D-hash. This is for 
+   a human reader and has meaning for ONE itself. It shows whether the first component is a 
+   concrete object hash or an ID hash. Both versioned object references as well as ID-hash 
+   references (linking to all versions of an object) are put into the same reverse map (i.e. the 
+   ID hash is used), i.e. the concrete object hash is used only for reverse maps of unversioned 
+   objects, which do not have an ID. 
+   
+   The third component is the type string of the object which has the reference to the hash in 
+   the first component.
+   
+   This means reverse maps contain entries that could be described with the SQL statement `GROUP 
+   BY referenced-hash, referencing type`. If we were to group only by "referenced hash" we would 
+   have one reverse map, but we have an additional item to group by, so we end up with different 
+   reverse maps for any one given referenced object hash, one for each type.
+   
+   The reason is that we think the most common use case for reverse maps, to go UP the tree 
+   created by the hash references, is to look for references from a specific type of object. For 
+   example, in an application dealing with emails, if the tree is from `Folder` objects to `Email` 
+   objects and you want to know which folders a given email is in you use the reverse map for 
+   that object and for the `Folder` type. Since reverse maps may become quite large separating 
+   them per type is more efficient in most use cases, if everything was in one file most entries 
+   would be read via expensive I/O operations only to be thrown away.
 
-   Including the ID hash and the type string ensures the hash depends on those two things. 
+   *Note* that for unversioned objects the first value in the `key,value` reverse map will always
+   be the same value as the first component of the name of the map, since there only is that one
+   hash. For versioned objects however the first name component will be the ID hash pointing to 
+   all versions, and the `key` in the reverse map will be any one of the concrete object hashes 
+   identifying one version of the object.  
 
 3. System maps change (goes along with (2)). No other file in ONE storage ever changes.
 
@@ -478,12 +507,12 @@ Here is an example for a version map with two key/value entries stored as
 `13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0`. The keys are hashes of Plan 
 objects, the values are hashes of concrete ONE objects. The object the value points to was created
 by the plan the key points to. The position (index) in the map indicates the sequence in which 
-versions were created. Newlines added here for readability.
+versions were created.
 
-```html
-<span itemscope itemtype="http://gecko.io/VersionMap">
-e3030ce4f5b0139765c9fae561d71cfe73769a41f33ac8ea93d2536e7538b1df,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef;
+```
+e3030ce4f5b0139765c9fae561d71cfe73769a41f33ac8ea93d2536e7538b1df,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
 b8cfb2e3fd25dd817327cdcbfbc2af01ad7c28f8b4faf2aecea9f0b9ab8dceaf,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
+...
 ```
 
 
@@ -548,10 +577,9 @@ Altogether 8 files are created when you run `Instance.init` for the first time (
 </span>
 ```
 
-- Version map (Plan => Object) for the Person object **without a closing </span> tag** (SHA-256: 
+- Version map (Plan => Object) for the Person object (SHA-256: 
 the ID-hash of the Person object `13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0`)
-```html
-<span itemscope itemtype="http://gecko.io/VersionMap">
+```
 82d866aa8a85411f1bd1dbd5928639c75a8378cffc9a5aa49e9b5ecdf9d6539b,b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef
 ```
 
@@ -563,11 +591,9 @@ the ID-hash of the Person object `13268e03b3b629cf25f08505cf83bd92438631ebbc010c
 </span>
 ```
 
-- Version map (Plan => Object) for the Instance object **without a closing </span> tag** (SHA-256:
-the ID-hash of the Instance object 
-`ed7a0aea9ced968e93ce7372864754034158125f42587eb302ef8e202aeed814`)
-```html
-<span itemscope itemtype="http://gecko.io/VersionMap">
+- Version map (Plan => Object) for the Instance object (SHA-256:
+the ID-hash of the Instance object `ed7a0aea9ced968e93ce7372864754034158125f42587eb302ef8e202aeed814`)
+```
 82d866aa8a85411f1bd1dbd5928639c75a8378cffc9a5aa49e9b5ecdf9d6539b,5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6
 ```
 
@@ -609,18 +635,14 @@ The `PlanEnd` object contains two "Reference" objects which lead to the creation
 from the referenced objects back to the referencing object (the `PlanEnd` object):
 
 - ReverseMap object for the Person (owner) object (SHA-256: 
-`8554d91f414ab5d3cd402640f6aa0e2d9694f358f20a21de2bcb93ad90db9ae7`)
-```html
-<span itemscope itemtype="http://gecko.io/ReverseMap">
-13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0,PlanEnd|
+`8554d91f414ab5d3cd402640f6aa0e2d9694f358f20a21de2bcb93ad90db9ae7.I.to.PlanEnd`)
+```
 b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a
 ```
 
 - ReverseMap object for the Instance object (SHA-256: 
-`d3c1ec51bab6213295c47f3ade200835c31622d9643cf087c0a2c8585e432dc5`)
-```html
-<span itemscope itemtype="http://gecko.io/ReverseMap">
-ed7a0aea9ced968e93ce7372864754034158125f42587eb302ef8e202aeed814,PlanEnd|
+`d3c1ec51bab6213295c47f3ade200835c31622d9643cf087c0a2c8585e432dc5.I.to.PlanEnd`)
+```
 5f60f7970e038923879747c7cc237eaaaaa1fde404cbe311171399315af67ba6,14f5c712f86e57659b8036f4cef11642abaf528c9f9a471e4205cb0f922dd57a```
 ```
 
