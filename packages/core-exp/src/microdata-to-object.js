@@ -352,8 +352,8 @@ module.exports.parseArrayOfValues = function (
     position: number,
     rule: RecipeRuleObj
 ): ValueAndPosition {
-    let newPosition: number = position,
-        value: any;
+    let newPosition: number = position;
+    let value: any;
 
     const values = [];
 
@@ -403,8 +403,8 @@ module.exports.parseData = function (
     // The ONE object to add the parsed data to, pre-filled with the "type"property.
     const obj = {type};
 
-    let newPosition: number = position,
-        value: any;
+    let newPosition: number = position;
+    let value: any;
 
     // An old-fashioned loop to reduce overhead.
     for (const rule: RecipeRuleObj of rules) {
@@ -479,7 +479,7 @@ module.exports.parseType = function (
     if (!html.startsWith(startStr, position)) {
         if (itemprop === undefined) {
             // This is the outermost span tag, no excuses...
-            throw new TypeError('This does not look like valid ONE microdata');
+            throw new TypeError('This does not look like valid ONE microdata: ' + html);
         } else {
             // ...but if we expect an included object (when "itemprop" exists in the outer
             // span tag of the object) not finding an object is okay, since all properties are
@@ -512,7 +512,13 @@ module.exports.parseType = function (
     // 1) For included sub-objects always using the Set from rule.includedType
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
-    if (expectedType instanceof Set && !(expectedType.has((type: any)) || expectedType.has(('*': any)))) {
+    if (
+        expectedType instanceof Set &&
+        !(
+            expectedType.has(type) ||
+            expectedType.has('*')
+        )
+    ) {
         throw new TypeError(`Expected type ${Array.from(expectedType).toString()}, got ${type}`);
     }
 
