@@ -772,6 +772,7 @@ const createPlanResult = async function (
     // return type.
     const everyResultIsOkay: boolean = returnedObjResults.every(
         (result: ObjectCreation): boolean =>
+            typeof result === 'object' && result !== null &&
             typeof result.obj === 'object' && result.obj !== null &&
             typeof result.objHash === 'string' &&
             typeof result.status === 'string'
@@ -779,7 +780,7 @@ const createPlanResult = async function (
 
     if (!everyResultIsOkay) {
         throw new TypeError(
-            `Result of Plan ${planHash} not of type Array<(Unv|V)ersionedObjectCreation>, ` +
+            `Result of Plan ${planHash} not of type Array<ObjectCreation>, ` +
             'Plan result: ' + JSON.stringify(returnedObjResults)
         );
     }
