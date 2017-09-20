@@ -101,8 +101,9 @@ module.exports.deleteTestDB = isBrowser ?
 
         const dir = path.join('test', 'testDB');
 
-        return PromiseHelpers.retry(() =>
-            deleteDirectory(dir).catch(err => {
+        return Instance.close()
+        .then(() => PromiseHelpers.retry(
+            () => deleteDirectory(dir).catch(err => {
                 if (err.code !== 'ENOENT') {
                     return Promise.reject(err);
                 }
@@ -110,7 +111,7 @@ module.exports.deleteTestDB = isBrowser ?
             {
                 delay: 250
             }
-        );
+        ));
     };
 
 module.exports.createCodeModule = function (name/*: string */, code/*: string */) {
