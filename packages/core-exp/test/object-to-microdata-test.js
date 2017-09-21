@@ -5,7 +5,7 @@ const expect = require('chai').expect;
 
 const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 
-require('./_register-types.js');
+require('./_register-types.js').addTestTypes();
 
 describe('Object to Microdata conversion tests', () => {
     it('should convert JS "Email" object to microdata', () => {

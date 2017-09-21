@@ -4,7 +4,7 @@
 const expect = require('chai').expect;
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const ObjectHelpers = require('../lib/object-helpers.js');
+const TypeChecks = require('../lib/type-checks.js');
 
 const s1 = [
     /*eslint-disable indent*/ // @formatter:off
@@ -41,19 +41,19 @@ describe('Crypto-helpers tests', () => {
     const testHash = CryptoHelpers.createCryptoHash('foobar');
 
     it('should regex-check that string is a valid hash', () => {
-        expect(ObjectHelpers.isHash(testHash)).to.equal(true);
+        expect(TypeChecks.isHash(testHash)).to.equal(true);
     });
 
     it('should regex-check that these strings are NOT valid hashes', () => {
         // too short
-        expect(ObjectHelpers.isHash(testHash.substr(1))).to.equal(false);
+        expect(TypeChecks.isHash(testHash.substr(1))).to.equal(false);
         // only lowercase
-        expect(ObjectHelpers.isHash('testHash'.toUpperCase())).to.equal(false);
+        expect(TypeChecks.isHash('testHash'.toUpperCase())).to.equal(false);
     });
 
     it('should create random hexaddecimal strings of the desired length', () => {
         expect(
-            ObjectHelpers.isHash(
+            TypeChecks.isHash(
                 CryptoHelpers.createRandomHexString(64)
             )
         ).to.equal(true);

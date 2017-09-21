@@ -11,7 +11,7 @@ const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 
-require('./_register-types.js');
+require('./_register-types.js').addTestTypes();
 
 /**
  * The simulated filesystem

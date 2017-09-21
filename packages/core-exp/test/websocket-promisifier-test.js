@@ -20,7 +20,8 @@ const PromiseHelpers = require('../lib/promise-helpers.js');
 const Storage = require('../lib/storage.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
-require('./_register-types.js');
+
+require('./_register-types.js').addTestTypes();
 
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
 const UUID = Math.random().toString(36).substring(2) + (new Date()).getTime().toString(36);

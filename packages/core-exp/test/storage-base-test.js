@@ -16,8 +16,6 @@ const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const PromiseHelpers = require('../lib/promise-helpers.js');
 const VersionMapQuery = require('../lib/version-map-query.js');
 
-require('./_register-types.js');
-
 const StorageTestInit = require('./_storage-helpers.js');
 
 describe('Storage base test', () => {
@@ -49,15 +47,10 @@ describe('Storage base test', () => {
 
         const planHash = CryptoHelpers.createCryptoHash(
             '<span itemscope itemtype="http://gecko.io/Plan">' +
-            '<span itemprop="parameters">' +
-            '[' +
-            '{"email":"test@test.com","type":"Person"},' +
-            '{"name":"test",' +
-            '"ownerId":{"id":"' + ownerIdHash + '","type":"Reference"},' +
-            '"type":"Instance"}' +
-            ']' +
-            '</span>' +
-            '<span itemprop="moduleName">lib/identity</span>' +
+                '<span itemprop="parameters">' +
+                    '["test",{"email":"test@test.com","type":"Person"}]' +
+                '</span>' +
+                '<span itemprop="moduleName">lib/instance-updater</span>' +
             '</span>'
         );
 
@@ -83,11 +76,13 @@ describe('Storage base test', () => {
 
         const ownerObjVersionMap = await VersionMapQuery.allEntries(ownerIdHash);
         const instanceObjVersionMap = await VersionMapQuery.allEntries(instanceIdHash);
-        const ownerObj = await Storage.getObjectWithType(ownerObjVersionMap[0][1],
-            'Person');
+        const ownerObj = await Storage.getObjectWithType(
+            ownerObjVersionMap[0][1], 'Person'
+        );
         const instanceObj = await Storage.getObjectWithType(
             instanceObjVersionMap[0][1], 'Instance'
         );
+
         const planObj = await Storage.getObjectWithType(planHash, 'Plan');
         const planEndObj = await Storage.getObjectWithType(planEndHash, 'PlanEnd');
 
@@ -108,11 +103,8 @@ describe('Storage base test', () => {
         });
         expect(planObj).to.deep.equal({
             type: 'Plan',
-            parameters: '[{"email":"test@test.com","type":"Person"},' +
-            '{"name":"test",' +
-            '"ownerId":{"id":"13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0","type":"Reference"},' +
-            '"type":"Instance"}]',
-            moduleName: 'lib/identity'
+            parameters: '["test",{"email":"test@test.com","type":"Person"}]',
+            moduleName: 'lib/instance-updater'
         });
         // We don't know the exact timestamp, checking for "number" should be enough
         expect(typeof planEndObj.startTime).to.equal('number');
@@ -145,24 +137,30 @@ describe('Storage base test', () => {
                 }
             ],
             returns: [
-                ownerObjVersionMap[0][1],
-                instanceObjVersionMap[0][1]
+                instanceObjVersionMap[0][1],
+                ownerObjVersionMap[0][1]
             ]
         });
-        // SYSTEM KeyValueMap and VersionMap and PlanEnd objects are FIXED HASH, so the
-        // unpredictable PlanEnd properties startTime, endTime don't matter
+        // VersionMap and PlanEnd objects are FIXED HASH, so the unpredictable PlanEnd
+        // properties startTime, endTime don't matter
         expect(
             await StorageBase.listAllObjectHashes()
         ).to.deep.equal([
+            // Instance
             '2218542dd94c4ef55ce87c7f6fe42db9f5a12df19040ec22fb97bdb277aa995b',
-            '23baba94e88faa1b772ca7763ac38d256f20e13aece7ee0e2771d387819d13fe',
-            '6f647c278e260b6fe32819745257e7f0d551b21c548acca8dddfc66084b024d4',
+            // PlanEnd
+            '2297dac1d6dc470646a6a14fc627f77e1ef834889eb8b3f728a8d7d55cfd5155',
+            // Plan (module "instance-updater")
+            '76c23999d5fdcfe8a24d3a61a317a7235eafb7bedb7f498647ba2d09d3830732',
+            // Person (owner)
             'b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef'
         ]);
         expect(
             await StorageBase.listAllIdHashes()
         ).to.deep.equal([
+            // For Person object (owner)
             '13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0',
+            // For Instance object
             'fed5175918d99f209cfb4ed9b80213ac54a044b2228e911d5eae05e8a1004d28'
         ]);
     });
@@ -846,5 +844,5 @@ module.exports.createObjects = async function (WriteStorage) {
         }
     );
 
-    after(StorageTestInit.deleteTestDB);
+    // after(StorageTestInit.deleteTestDB);
 });

@@ -7,7 +7,7 @@ const Storage = require('../lib/storage.js');
 const PromiseHelpers = require('../lib/promise-helpers.js');
 const Instance = require('../lib/instance.js');
 
-require('./_register-types.js');
+const TestTypes = require('./_register-types.js');
 
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
 
@@ -101,8 +101,9 @@ module.exports.deleteTestDB = isBrowser ?
 
         const dir = path.join('test', 'testDB');
 
-        return Instance.close()
-        .then(() => PromiseHelpers.retry(
+        Instance.close();
+
+        return PromiseHelpers.retry(
             () => deleteDirectory(dir).catch(err => {
                 if (err.code !== 'ENOENT') {
                     return Promise.reject(err);
@@ -111,7 +112,7 @@ module.exports.deleteTestDB = isBrowser ?
             {
                 delay: 250
             }
-        ));
+        );
     };
 
 module.exports.createCodeModule = function (name/*: string */, code/*: string */) {
@@ -131,12 +132,14 @@ module.exports.createCodeModule = function (name/*: string */, code/*: string */
 module.exports.init = async function () {
     await module.exports.deleteTestDB();
 
-    return Instance.init({
+    await Instance.init({
         email: 'test@test.com',
         instanceName: 'test',
         directory: isBrowser ? 'testDB' : 'test/testDB',
         createDirectoryIfMissing: true
     });
+
+    TestTypes.addTestTypes();
 };
 
 module.exports.getAllFileHashesOfType = async function (

@@ -6,8 +6,6 @@ const expect = require('chai').expect;
 // Load the logger module - it will listen on the MessageBus and log certain events
 // require('../lib/logger.js').start();
 
-require('./_register-types.js');
-
 const StorageBase = require('../lib/system/storage-base.js');
 const Storage = require('../lib/storage.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
