@@ -41,6 +41,10 @@ module.exports.load = function (
             return require('../chum-sync.js');
         }
 
+        case './instance-updater.js': {
+            return require('../instance-updater.js');
+        }
+
         default: {
             throw new Error(`Core module with name ${name} not in switch case statment.`);
         }
