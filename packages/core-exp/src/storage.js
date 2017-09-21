@@ -18,7 +18,6 @@
 
 import type {
     IdReferenceObj,
-    OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
