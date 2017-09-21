@@ -11,24 +11,23 @@
 
 import type {
     InstanceObj,
+    OneObjectTypeNames,
     PersonObj,
     RecipeObj,
-    SHA256Hash,
     UnversionedReferenceObj
 } from './object-recipes';
-import type {UnversionedObjectCreation} from './storage';
+import type {ObjectCreation, WriteStorageApiObj} from './storage';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StoragePlan = require('./storage-plan.js');
-const ObjectHelpers = require('./object-helpers.js');
 
 // The Instance object representing the running instance. There can be only one.
-let Instance: InstanceObj;
+let Instance: null | InstanceObj = null;
+let OwnerId: null | PersonObj = null;
 
 /**
  * Load the map files used by the app. If bootstrapping fails because the bootstrap objects
@@ -56,28 +55,20 @@ module.exports.init = async function (
         directory?: string
     }
 ): Promise<InstanceObj> {
+    // Our architecture is setup so that one Javascript runtime environment can run one
+    // instance. It is not possible to have two different ONE instances in the same Javascript
+    // environment.
+    if (Instance !== null) {
+        throw new Error(`Instance "${Instance.name}" is already active`);
+    }
+
     MessageBus.send('log', `Initializing ${options.instanceName}`);
 
     // Used as ID-object to find or reference an existing Person object - or, if none exists,
     // the same object is used to create a minimal Person object.
-    const ownerObj: PersonObj = {
+    OwnerId = {
         type: 'Person',
         email: options.email
-    };
-
-    // The hash of the ID object for the given user is needed for the Instance ID object (see
-    // object-recipes.js for what data is needed for a given ONE object).
-    const ownerIdHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(ownerObj);
-
-    // Used as ID-object to find or reference an existing Instance object - or, if none exists,
-    // the same object is used to create a minimal Instance object.
-    const instanceObj: InstanceObj = {
-        type: 'Instance',
-        name: options.instanceName,
-        ownerId: {
-            type: 'Reference',
-            id: ownerIdHash
-        }
     };
 
     try {
@@ -87,37 +78,16 @@ module.exports.init = async function (
         throw err;
     }
 
-    try {
-        Instance = await StorageVersionedObjects.getObjectByIdObj(instanceObj);
-    } catch (err) {
-        if (err.name === 'FileNotFoundError') {
-            // NOTE: If those objects already exist nothing will be written.
-            [, {obj: Instance}] = await StoragePlan.createManyObjects(
-                {
-                    module: 'lib/identity',
-                    versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
-                },
-                ownerObj,
-                instanceObj
-            );
-        } else {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    }
-
-    // These array properties are undefined if there were no values stored, because the
-    // microdata format of ONE objects simply leaves out empty properties. Set them to an empty
-    // array so that we don't have to check each time we access the property, for example when
-    // adding a recipe or a new module.
-
-    if (!Array.isArray(Instance.recipe)) {
-        Instance.recipe = [];
-    }
-
-    if (!Array.isArray(Instance.module)) {
-        Instance.module = [];
-    }
+    // If this exact Instance object exists nothing is written
+    // The outer () enable the destructuring assignment to "Instance"
+    [{obj: Instance}] = await StoragePlan.createManyObjects(
+        {
+            module: 'lib/instance-updater',
+            versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
+        },
+        options.instanceName,
+        OwnerId
+    );
 
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
@@ -128,8 +98,6 @@ module.exports.init = async function (
             )
         )
     );
-
-    MessageBus.send('storage-ready');
 
     return Instance;
 };
@@ -204,47 +172,64 @@ module.exports.init = async function (
  *   <span itemprop="uidEmailBlobMap">bc599098ea1c35189....760d66e699c1a664e4eab75c701a</span>
  * </span>
  * ```
- * @param {RecipeObj} recipe A {@link RecipeObj|ONE "Recipe" object} with rules
- * @returns {UnversionedObjectCreation} Returns nothing, but if a type with the given name
- * already exists it throws an error, also if the given recipe does not pass a few basic tests
- * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
- * (incomplete) tests detect
+ * @param {Array.<RecipeObj>} recipes Array of {@link RecipeObj|ONE "Recipe" objects} to add to the
+ * currently active instance <b>permanently</b>
+ * @param {WriteStorageApiObj} [WriteStorageApiObj] Optional storage API object with write
+ * functions, supplied when the calling code is executed from a Plan and wants the Instance
+ * object update to appear in that Plan. If not present the function executes its own Plan
+ * @returns {Array.<ObjectCreation>} Returns the result of creating the new Instance object
+ * and the new Recipe objects
  */
-module.exports.registerRecipe = async function (
-    recipe: RecipeObj
-): Promise<UnversionedObjectCreation<RecipeObj>> {
+module.exports.registerRecipes = async function (
+    recipes: Array<RecipeObj>,
+    WriteStorageApiObj?: WriteStorageApiObj
+): Promise<Array<ObjectCreation<RecipeObj, InstanceObj>>> {
     if (!Instance || !Instance.recipe) {
         throw new Error('Initialize instance first');
     }
 
-    // Flow: Needs const reference to the recipes array because it assumes the reference can
-    // change, since an async function is called in between the variable check and variable use
-    const recipes: Array<UnversionedReferenceObj> = Instance.recipe;
+    // Add the recipes (if any) to the runtime so that they are available in this runtime.
+    // This will throw an error if there is a problem with a Recipe object.
+    recipes.forEach(ObjectRecipes.addRecipe);
 
-    // Adds it to the current runtime - AND also performs sanity checks that throw an error if
-    // the given recipe has errors
-    ObjectRecipes.addRecipe(recipe);
+    // If we are given a storage write API object from a running Plan we will use its Plan
+    // function instead of the global one, so that the Plan executed to update the instance
+    // appears as sub-Plan in the results of the calling Plan.
+    // NOTE: We have no way to detect if this is run from a Plan, this requires that the
+    // programmer provides this parameter. We have to believe what we are told.
+    const planFn = typeof WriteStorageApiObj === 'object' ?
+        WriteStorageApiObj.createManyObjectsThroughSubPlan :
+        StoragePlan.createManyObjects;
 
-    const result: UnversionedObjectCreation<RecipeObj> = await StorageUnversionedObjects.storeUnversionedObject(
-        recipe
-    );
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await planFn(
+            {
+                module: 'lib/instance-updater',
+                versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
+            },
+            Instance.name,
+            OwnerId,
+            recipes
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
 
-    recipes.push({
-        type: 'Reference',
-        hash: result.objHash
-    });
+/**
+ * If init() is to be called more than once close() must be called first. There can be only one
+ * ONE instance in a runtime environment. This is used by mocha storage tests which do the same
+ * storage-init followed by storage-deletion for each test file.
+ * @returns {undefined}
+ */
+module.exports.close = function (): void {
+    const types: Array<OneObjectTypeNames> = ObjectRecipes.getKnownTypes();
 
-    await StoragePlan.createSingleObject(
-        {
-            module: 'lib/identity',
-            versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
-        },
-        Instance
-    );
+    // Core recipes that must not be deleted are skipped (removeRecipe() returns false), return
+    // values (boolean, indicating recipe removal/failure) are ignored
+    types.map((type: OneObjectTypeNames) => ObjectRecipes.removeRecipe(type));
 
-    MessageBus.send(
-        'log', `Permanently registered recipe for "${recipe.name}" with instance ${Instance.name}`
-    );
-
-    return result;
+    Instance = null;
 };
