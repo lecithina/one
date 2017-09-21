@@ -1,0 +1,292 @@
+// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {
+    IdReferenceObj,
+    JsTypeStrings,
+    RecipeObj,
+    RecipeRuleObj,
+    SHA256Hash,
+    UnversionedReferenceObj,
+    VersionedReferenceObj
+} from './object-recipes';
+
+/**
+ * This type is for an object that lists the collected links of one or more ONE objects,
+ * separated into ONE object references (versioned, unversioned or ID-references) and BLOB or
+ * CLOB links (only a hash, links to files that are not ONE microdata objects).
+ *
+ * The way this type is used the lists may include all or only a subset of the links found in a ONE
+ * object. All links are present in the lists returned by
+ * {@link module:object-helpers.findLinks|`findLinks`}, the Chum-sync modules using this type list
+ * only those links that had to be transferred from the remote instance.
+ * @global
+ * @typedef {Object} LinkedObjectsList
+ * @property {Array.<UnversionedReferenceObj>} unversionedReferences Array of Reference objects
+ * @property {Array.<VersionedReferenceObj>} versionedReferences Array of Reference objects
+ * @property {Array.<IdReferenceObj>} idReferences Array of Reference objects
+ * @property {Array.<SHA256Hash>} hashes Array of SHA-256 hashes
+ */
+export type LinkedObjectsList = {|
+    unversionedReferences: Array<UnversionedReferenceObj>,
+    versionedReferences: Array<VersionedReferenceObj>,
+    idReferences: Array<IdReferenceObj>,
+    hashes: Array<SHA256Hash>
+|};
+
+const ObjectRecipes = require('./object-recipes.js');
+
+const StorageBaseCommon = require('./storage-base-common.js');
+
+// THIS IS FOR FLOW to accept isHash() as type refinement function
+//
+// This is much more complicated than usual because... well, Flow. If we only checked for typeof
+// "string" we could put the "%checks" Flow annotation into the function signature and be done.
+// However, since we also have a RegExp check Flow does not recognize the function body as type
+// refinement for "string" .
+//
+// The line is a comment in Flow-comment because the IDE does not understand that syntax.
+// Purpose: FLow now accepts that the isHash() function is a type refinement for "string". There
+// is no need to include that there also is a RegEx check of the string.
+/*::
+declare function isHash(x: mixed): boolean %checks(typeof x === "string");
+declare function isReferenceObj(x: mixed): boolean %checks(
+    typeof x === 'object' && x !== null && x.type === 'Reference'
+);
+declare function isRecipeObj(x: mixed): boolean %checks(
+    typeof x === 'object' && x !== null && x.type === 'Recipe'
+);
+declare function isRecipeRuleObj(x: mixed): boolean %checks(
+    typeof x === 'object' && x !== null && x.type === 'RecipeRule'
+);
+*/
+//
+// Flow also forces us to use a true function. Assignment to a variable, as we usually do, does
+// not work.
+
+/**
+ * ONE uses SHA-256 hashes in hexadecimal lowercase format to represent the contents of files.
+ * This functions tests a given "thing" of any type if it is such a string.
+ *
+ * For the curious: Why a function?
+ *
+ * While one might simply test against a regular expression using myRegEx.test(thing) this
+ * method has one more or less theoretical problem: If the thing is an object with a toString()
+ * method that returns a matching string the test will return "true" even though the thing is an
+ * object and not a string. For example,
+ * ```javascript
+ * /^s+$/.test( {toString: () => 'sss'} );
+ * ```
+ * will return true.
+ *
+ * Since for our purposes we want "thing" to be an actual string we first make a "typeof" check
+ * to establish that "thing" indeed is a string. This also makes Flow happy, which otherwise
+ * complains.
+ *
+ * ### Flow static type refinements
+ *
+ * If you use Flow static types (recommended) you cannot use call syntax like
+ * `ObjectHelpers.isHash(thing)`. You have to include
+ *
+ * ```javascript
+ * const isHash = ObjectHelpers.isHash;
+ * ```
+ *
+ * With this in place Flow accepts the function as a type refinement for "string"
+ *
+ * @param {*} thing An argument that can be of any type
+ * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
+ */
+function isHash (thing: mixed): boolean {
+    return typeof thing === 'string' && StorageBaseCommon.CRYPTO_HASH_RE.test(thing);
+}
+
+module.exports.isHash = isHash;
+
+/**
+ * This is a thorough yet loose type check: If the minimum expected properties (type, hash and/or
+ * id) are present and of the correct type true is returned. There is no check of additional
+ * properties. The actual Reference object properties are checked, however.
+ * FUNCTION: This must be a function declaration or Flow will have issues with "%checks", which
+ * declares this a function that does type refinement.
+ * @param {*} thing Any value
+ * @returns {boolean} True if the given value is a ONE Reference object
+ */
+function isReferenceObject (thing: mixed): boolean {
+    return typeof thing === 'object' &&
+        thing !== null &&
+        thing.type === 'Reference' &&
+        // At least one of "hash" or "id" must exist (no XOR: both are okay too). If "hash" or
+        // "id" exist they must be a SHA-256 hash.
+        (
+            (thing.hash !== undefined && isHash(thing.hash)) ||
+            (thing.id !== undefined && isHash(thing.id))
+        );
+}
+
+module.exports.isReferenceObject = isReferenceObject;
+
+
+// Set up a few constants for the checks of Recipe and RecipeRule objects
+
+// TODO Find a better solution
+// CIRCULAR MODULE IMPORTS: object-recipes imports this module too, so we cannot run code that
+// depends on exports from there at the top level.
+
+let KNOWN_RULE_PROPERTIES: $ReadOnlyArray<string>;
+
+const setupIsRecipeRuleObjCache = function () {
+    const recipeRuleObj: ?RecipeObj = ObjectRecipes.getRecipe('RecipeRule');
+
+    // This check is for Flow. We (humans) know we hard-coded that recipe.
+    if (!recipeRuleObj) {
+        throw new Error('No "RecipeRule" recipe');
+    }
+
+    KNOWN_RULE_PROPERTIES = ['type'].concat(
+        recipeRuleObj.rule.map((o: RecipeRuleObj): string => o.itemprop)
+    );
+};
+
+// Must equal the definition of type JsTypeStrings in object-recipes.js
+const JS_TYPE_STRINGS_ARRAY: $ReadOnlyArray<JsTypeStrings> = [
+    'string', 'boolean', 'number', 'object', 'Map', 'Set'
+];
+// For Flow, see https://github.com/facebook/flow/issues/4040#issuecomment-304452973
+const TYPES: string = JS_TYPE_STRINGS_ARRAY.join(',');
+
+/**
+ * @private
+ * @param {RecipeRuleObj} thing The particular rule to check
+ * @param {number} [index=0] The position in the array of rules that is the entire recipe, used
+ * to produce more useful error messages
+ * @returns {undefined} Returns nothing
+ * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
+ * (incomplete) tests detect
+ */
+function isRecipeRuleObj (thing: mixed, index: number = 0): boolean {
+    // Workaround, see CIRCULAR MODULE IMPORTS comment above
+    if (!KNOWN_RULE_PROPERTIES) {
+        setupIsRecipeRuleObjCache();
+    }
+
+    if (typeof thing !== 'object' || thing === null) {
+        throw new TypeError(`Not an object but "${typeof thing}"`);
+    }
+
+    if (thing.type !== 'RecipeRule') {
+        throw new TypeError(`Not a "Recipe" object but "${String(thing.type)}"`);
+    }
+
+    // Make sure there are no additional properties that we don't know (and therefore would not
+    // otherwise check)
+    for (const prop: string of Object.keys(thing)) {
+        if (!KNOWN_RULE_PROPERTIES.includes(prop)) {
+            throw new TypeError(`Rule #${index} has an unknown property ${prop}`);
+        }
+    }
+
+    if (thing.type !== 'RecipeRule') {
+        throw new TypeError(`Rule #${index}: "type" must be set to "RecipeRule"`);
+    }
+
+    // The only must-have property
+    if (typeof thing.itemprop !== 'string') {
+        throw new TypeError(
+            `Rule #${index}: mandatory "itemprop" must be string but is ${typeof thing.itemprop}`
+        );
+    }
+
+    if (/[<>\s]+/.test(thing.itemprop)) {
+        // Very basic check: We only guard against HTML-breaking characters "<", ">" and whitespace
+        throw new TypeError(
+            `Rule #${index}: mandatory "itemprop" must not contain <, > or whitespace`
+        );
+    }
+
+    // Flow forces me to be very specific and not rely on "truthy" values for booleans
+    if (thing.hashLink === true || thing.idLink === true) {
+        throw new TypeError(
+            '"hashLink" and/or "idLink" is used, but links to ONE objects - versioned or' +
+            ' unversioned - must be done using the builtin "Reference" object type. Use a rule' +
+            ' that looks like this ("*" stands for "all types"):\n' +
+            '   {\n' +
+            '       type: "RecipeRule",\n' +
+            '       itemprop: "' + (thing.itemprop: any) + '"\n' +
+            '       includedType: new Set(["Reference", "*"])\n' +
+            '   }\n\n'
+        );
+    }
+
+    for (const prop: string of [
+        'makeHref',
+        'isId',
+        'multiple',
+        'clobLink',
+        'blobLink',
+        'sequenceMatters'
+    ]) {
+        if (thing[prop] !== undefined && typeof thing[prop] !== 'boolean') {
+            throw new TypeError(
+                `Rule #${index}: optional "${prop}" must be boolean but is ${typeof thing[prop]}`
+            );
+        }
+    }
+
+    if (
+        thing.includedType !== undefined &&
+        thing.includedType !== '*' &&
+        !(thing.includedType instanceof Set)
+    ) {
+        throw new TypeError(
+            `Rule #${index}: optional "includedType" must be a Set of type strings or "*"`
+        );
+    }
+
+    if (thing.jsType !== undefined && !JS_TYPE_STRINGS_ARRAY.includes((thing.jsType: any))) {
+        throw new TypeError(
+            `Rule #${index}: optional "jsType" must be one of ${TYPES} but is ${String(thing.jsType)}`
+        );
+    }
+
+    return true;
+}
+
+/**
+ *
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isRecipeObj (thing: mixed): boolean {
+    if (typeof thing !== 'object' || thing === null) {
+        throw new TypeError(`Not an object but "${typeof thing}"`);
+    }
+
+    if (thing.type !== 'Recipe') {
+        throw new TypeError(`Not a "Recipe" object but "${String(thing.type)}"`);
+    }
+
+    if (typeof thing.name !== 'string' || /[<>\s]+/.test(thing.name)) {
+        // Very basic check: We only guard against HTML-breaking characters "<", ">" and whitespace
+        throw new TypeError(`Type "${String(thing.name)}" must not contain <, > or whitespace`);
+    }
+
+    if (!Array.isArray(thing.rule)) {
+        throw new TypeError(`Recipe for "${thing.name}" must be array of RecipeRuleObj`);
+    }
+
+    // This throws an error if a check fails or does nothing if all seems well.
+    thing.rule.forEach(isRecipeRuleObj);
+
+    return true;
+}
+
+module.exports.isRecipeObj = isRecipeObj;
