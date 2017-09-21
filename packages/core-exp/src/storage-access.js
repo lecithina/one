@@ -52,7 +52,7 @@ const ReverseMapUpdater = require('./reverse-map-updater.js');
 const ObjectRecipes = require('./object-recipes.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = require('./object-helpers.js').isHash;
+const isHash = require('./type-checks.js').isHash;
 
 /**
  * This caches the set of all Grant objects (i.e. their hashes) referencing a concrete (non-ID)

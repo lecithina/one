@@ -160,10 +160,10 @@ export type ValueAndPosition = {|
 |};
 
 const ObjectRecipes = require('./object-recipes.js');
-const ObjectHelpers = require('./object-helpers.js');
+const TypeChecks = require('./type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = ObjectHelpers.isHash;
+const isHash = TypeChecks.isHash;
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see

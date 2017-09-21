@@ -23,14 +23,14 @@ const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageAccess = require('./storage-access.js');
 const StorageStreams = require('./system/storage-streams.js');
 const ObjectRecipes = require('./object-recipes.js');
-const ObjectHelpers = require('./object-helpers.js');
+const TypeChecks = require('./type-checks.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const VersionMapQuery = require('./version-map-query.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = ObjectHelpers.isHash;
-const isReferenceObject = ObjectHelpers.isReferenceObject;
+const isHash = TypeChecks.isHash;
+const isReferenceObject = TypeChecks.isReferenceObject;
 
 
 // NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
@@ -41,7 +41,7 @@ const isReferenceObject = ObjectHelpers.isReferenceObject;
  * Creates a function that handles the authentication of the remote site
  * @param {Function} authenticatePromiseResolve
  * @param {Function} authenticatePromiseReject
- * @returns {function(SHA256Hash,string): Promise.<boolean>} Returns "authenticate" handler function
+ * @returns {function} Returns "authenticate" handler function
  */
 module.exports.createAuthenticateFn = function (
     authenticatePromiseResolve: Function,

@@ -33,12 +33,13 @@ import type {LinkedObjectsList} from './object-helpers';
  * @property {LinkedObjectsList} links
  */
 type GetObjectResult = {|
-    objResult: ObjectCreation,
+    objResult: ObjectCreation<*, *>,
     links: LinkedObjectsList
 |};
 
 const MessageBus = require('./message-bus.js').create('chum-client');
 const StorageBase = require('./system/storage-base.js');
+const StorageBaseCommon = require('./storage-base-common.js');
 const MicrodataToObject = require('./microdata-to-object.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const PromiseHelpers = require('./promise-helpers.js');
@@ -155,18 +156,24 @@ module.exports.runChumClient = async function (
             const recipe: RecipeObj = MicrodataToObject.convert(recipeMicrodata);
 
             // Save it and register it with the instance so that it is available at startup
-            const recipeResult: UnversionedObjectCreation<RecipeObj> = await Instance.registerRecipe(
-                recipe
-            );
+            let recipeCreation: UnversionedObjectCreation<RecipeObj>;
 
-            // Add it to the list of transferred unversioned objects
-            linkLists.unversionedReferences.push({
-                type: 'Reference',
-                hash: recipeResult.objHash
-            });
+            try {
+                [, recipeCreation] = (
+                    await Instance.registerRecipes([recipe], WriteStorageApiObj): any
+                    );
+            } catch (err) {
+                err.stack += (new Error()).stack;
+                throw err;
+            }
 
-            // For now:
-            ObjectRecipes.addRecipe(recipe);
+            // Add recipe to the list of transferred unversioned objects
+            if (recipeCreation.status === StorageBaseCommon.CREATION_STATUS.NEW) {
+                linkLists.unversionedReferences.push({
+                    type: 'Reference',
+                    hash: recipeCreation.objHash
+                });
+            }
         }
 
         // We deliberately don't "await" the promises for I/O parallelism. Promise.all instead of
@@ -278,7 +285,7 @@ module.exports.runChumClient = async function (
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store
         // the object.
-        const objResult: ObjectCreation = await (
+        const objResult: ObjectCreation<*, *> = await (
             ObjectRecipes.isVersionedObjectType(obj.type) ?
                 WriteStorageApiObj.storeVersionedObject((obj: any)) :
                 WriteStorageApiObj.storeUnversionedObject((obj: any))
@@ -428,16 +435,9 @@ module.exports.runChumClient = async function (
             return MessageBus.send('error', 'Error while retrieving object', result);
         }
 
-        const results: LinkedObjectsList = {
-            unversionedReferences: [],
-            versionedReferences: [],
-            idReferences: [],
-            hashes: []
-        };
-
         // Add the directly accessible object first - always a ONE object (i.e. add as ref.)
         // Three possible ref. types (union): only the hash, only the id, or both are present
-        const objResult: ObjectCreation = result.objResult;
+        const objResult: ObjectCreation<*, *> = result.objResult;
 
         if (objResult.objHash !== undefined && objResult.idHash !== undefined) {
             results.versionedReferences.push({

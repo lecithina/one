@@ -44,7 +44,7 @@ import type {SimpleWriteStream} from './storage-base-common';
  */
 type PlanResult = {|
     planEnd: PlanEndObj,
-    results: Array<ObjectCreation>
+    results: Array<ObjectCreation<*,*>>
 |};
 
 /**
@@ -239,7 +239,7 @@ const getExistingPlanResult = async function (
     }: PlanOptions,
     planEndObj: PlanEndObj
 ): Promise<PlanResult> {
-    let results: Array<ObjectCreation>;
+    let results: Array<ObjectCreation<*,*>>;
 
     const versionedResults: Array<VersionedCreationResultObj> = planEndObj.objectVersioned;
     const unversionedResults: Array<UnversionedCreationResultObj> = planEndObj.objectUnversioned;
@@ -247,7 +247,7 @@ const getExistingPlanResult = async function (
     try {
         results = await Promise.all(
             planEndObj.returns.map(
-                (hash: SHA256Hash): Promise<ObjectCreation> => {
+                (hash: SHA256Hash): Promise<ObjectCreation<*,*>> => {
                     // MULTIPLE RETURN POINTS
                     // The hashes in "returns" can be of versioned or of unversioned objects. Since
                     // we kept separate records for those types we may have to look in two places.
@@ -723,7 +723,7 @@ const createPlanResult = async function (
         writeStorageApi, ...args
     );
 
-    let returnedObjResults: Array<ObjectCreation>;
+    let returnedObjResults: Array<ObjectCreation<*,*>>;
 
     // This returns the promise if there is no timeout
     // NOTE: A timeout does not cancel the object creating function! It merely returns the
@@ -771,7 +771,7 @@ const createPlanResult = async function (
     // all we check is if it is there, if this looks like a(n) (Un)VersionedObjectCreation
     // return type.
     const everyResultIsOkay: boolean = returnedObjResults.every(
-        (result: ObjectCreation): boolean =>
+        (result: ObjectCreation<*,*>): boolean =>
             typeof result === 'object' && result !== null &&
             typeof result.obj === 'object' && result.obj !== null &&
             typeof result.objHash === 'string' &&
@@ -818,7 +818,7 @@ const createPlanResult = async function (
         // actually returned by the object-creating function matters. This property has
         // "sequenceMatters:true" set in the PlanEnd recipe.
         returns: returnedObjResults.map(
-            (o: ObjectCreation): SHA256Hash => o.objHash
+            (o: ObjectCreation<*,*>): SHA256Hash => o.objHash
         )
     };
 

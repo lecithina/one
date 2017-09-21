@@ -41,13 +41,13 @@ export type TypedWebSocketRequestFunctions = {|
 |};
 
 const StorageBaseCommon = require('./storage-base-common.js');
-const ObjectHelpers = require('./object-helpers.js');
+const TypeChecks = require('./type-checks.js');
 
 const MICRODATA_START = StorageBaseCommon.MICRODATA_START;
 const FileCreationStatusValues = Object.values(StorageBaseCommon.CREATION_STATUS);
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = ObjectHelpers.isHash;
+const isHash = TypeChecks.isHash;
 
 /**
  *
