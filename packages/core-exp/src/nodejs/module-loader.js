@@ -26,9 +26,7 @@ const path = require('path');
  * objects that were loaded - the module directly named when calling this function as well as
  * all its dependencies.
  */
-module.exports.load = function (
-    name: string
-): Object | Function {
+module.exports.load = function (name: string): Object | Function {
     // eslint-disable-next-line global-require
     return require(
         name.includes('/') ?
