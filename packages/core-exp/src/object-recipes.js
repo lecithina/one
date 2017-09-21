@@ -1350,6 +1350,7 @@ export type VersionedCreationResultObj = {|
 |};
 
 const MessageBus = require('./message-bus.js').create('object-recipes');
+const TypeChecks = require('./type-checks.js');
 
 /**
  * Declare the private ONE storage for RECIPES. They describe how objects are built and are used
@@ -2203,93 +2204,6 @@ module.exports.getRecipe = function (type: string): RecipeObj {
     }
 };
 
-const recipeRuleObj: ?RecipeObj = RECIPES.get('RecipeRule');
-
-// "type" is the ONE object type name constant "RecipeRule". The "if" is for Flow.
-if (!recipeRuleObj) {
-    throw new Error('No "RecipeRule" recipe');
-}
-
-const knownRuleProps: string[] = ['type'].concat(
-    recipeRuleObj.rule.map((o: RecipeRuleObj) => o.itemprop)
-);
-
-const jsTypeStrings: JsTypeStrings[] = ['string', 'boolean', 'number', 'object', 'Map', 'Set'];
-// For Flow, see https://github.com/facebook/flow/issues/4040#issuecomment-304452973
-const jsTypes: string = jsTypeStrings.join(',');
-
-/**
- * @private
- * @param {RecipeRuleObj} rule The particular rule to check
- * @param {number} index The position in the array of rules that is the entire recipe
- * @returns {undefined} Returns nothing
- * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
- * (incomplete) tests detect
- */
-const checkRecipeRuleObj = function (rule: RecipeRuleObj, index: number): void {
-    // Make sure there are no additional properties that we don't know (and therefore would not
-    // otherwise check)
-    Object.keys(rule).forEach((prop: string) => {
-        if (!knownRuleProps.includes(prop)) {
-            throw new TypeError(`Rule #${index} has an unknown property ${prop}`);
-        }
-    });
-
-    if (rule.type !== 'RecipeRule') {
-        throw new TypeError(`Rule #${index}: "type" must be set to "RecipeRule"`);
-    }
-
-    // The only must-have property
-    if (typeof rule.itemprop !== 'string') {
-        throw new TypeError(
-            `Rule #${index}: mandatory "itemprop" must be string but is ${typeof rule.itemprop}`
-        );
-    } else if (/[<>\s]+/.test(rule.itemprop)) {
-        // Very basic check: We only guard against HTML-breaking characters "<", ">" and whitespace
-        throw new TypeError(
-            `Rule #${index}: mandatory "itemprop" must not contain <, > or whitespace`
-        );
-    }
-
-    // Flow forces me to be very specific and not rely on "truthy" values for booleans
-    if (rule.hashLink === true || rule.idLink === true) {
-        throw new TypeError(
-            '"hashLink" and/or "idLink" is used, but links to ONE objects - versioned or' +
-            ' unversioned - must be done using the builtin "Reference" object type. Use a rule' +
-            ' that looks like this ("*" stands for "all types"):\n' +
-            '   {\n' +
-            '       type: "RecipeRule",\n' +
-            '       itemprop: "' + rule.itemprop + '"\n' +
-            '       includedType: new Set(["Reference", "*"])\n' +
-            '   }\n\n'
-        );
-    }
-
-    ['makeHref', 'isId', 'multiple', 'clobLink', 'blobLink', 'sequenceMatters']
-    .forEach((prop: string) => {
-        if (rule[prop] !== undefined && typeof rule[prop] !== 'boolean') {
-            throw new TypeError(
-                `Rule #${index}: optional "${prop}" must be boolean but is ${typeof rule[prop]}`
-            );
-        }
-    });
-
-    ['includedType']
-    .forEach((prop: string) => {
-        if (rule[prop] !== undefined && rule[prop] !== '*' && !(rule[prop] instanceof Set)) {
-            throw new TypeError(
-                `Rule #${index}: optional "${prop}" must be a Set object of type strings`
-            );
-        }
-    });
-
-    if (rule.jsType !== undefined && !jsTypeStrings.includes(rule.jsType)) {
-        throw new TypeError(
-            `Rule #${index}: optional "jsType" must be one of ${jsTypes} but is ${rule.jsType}`
-        );
-    }
-};
-
 /**
  * Add a recipe from memory. The "Recipe" object may or may not exist in storage.
  *
@@ -2373,17 +2287,8 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
         throw new Error(`A recipe for type "${recipe.name}" already exists`);
     }
 
-    if (/[<>\s]+/.test(recipe.name)) {
-        // Very basic check: We only guard against HTML-breaking characters "<", ">" and whitespace
-        throw new TypeError(`Type "${recipe.name}" must not contain <, > or whitespace`);
-    }
-
-    if (!Array.isArray(recipe.rule)) {
-        throw new TypeError(`Recipe for "${recipe.name}" must be array of RecipeRuleObj`);
-    }
-
-    // This throws an error if a check fails or does nothing if all seems well.
-    recipe.rule.forEach(checkRecipeRuleObj);
+    // Throws a TypeError if it is not a valid Recipe object
+    TypeChecks.isRecipeObj(recipe);
 
     if (recipe.rule.some((rule: RecipeRuleObj): boolean | void => rule.isId)) {
         versionedObjects.add(recipe.name);
@@ -2395,14 +2300,14 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
 };
 
 /**
- * Remove a recipe from memory.
+ * Remove a recipe from memory. ONE core types are not removable.
  * @param {string} type ONE object type name of the recipe
  * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
- * recipe does not exist.
+ * recipe does not exist or if it is a core type that must not be removed.
  */
 module.exports.removeRecipe = function (type: string): boolean {
     if (CORE_TYPES.includes(type)) {
-        throw new Error(`Recipe for "${type}" is a core type and cannot be removed`);
+        return false;
     }
 
     return RECIPES.delete(type);
