@@ -122,8 +122,8 @@ export type ObjectCreationStatus = FileCreationStatus;
  * @property {Array.<ReverseMapUpdate>} reverseMapUpdates A list of ReverseMap write operations
  * performed as part of the creation of the versioned object
  */
-export type UnversionedObjectCreation<T: OneObjectTypes> = {|
-    obj: T,
+export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
+    +obj: T,
     objHash: SHA256Hash,
     status: ObjectCreationStatus,
     reverseMapUpdates: Array<ReverseMapUpdate>
@@ -204,8 +204,8 @@ export type ReverseMapUpdate = [SHA256Hash, ObjectCreationStatus];
  * ID-object of this object was created from scratch (NEW) or if the existing version map was
  * left as it is (EXISTS)
  */
-export type VersionedObjectCreation<T: OneVersionedObjectTypes> = {|
-    obj: T,
+export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
+    +obj: T,
     objHash: SHA256Hash,
     idHash: SHA256Hash,
     status: ObjectCreationStatus,
@@ -235,8 +235,9 @@ export type ListVersions = [SHA256Hash, SHA256Hash];
  * @global
  * @typedef {(UnversionedObjectCreation|VersionedObjectCreation)}
  */
-export type ObjectCreation = UnversionedObjectCreation<OneUnversionedObjectTypes> |
-    VersionedObjectCreation<OneVersionedObjectTypes>;
+export type ObjectCreation<+U: OneUnversionedObjectTypes, +V: OneVersionedObjectTypes> =
+    UnversionedObjectCreation<U> |
+    VersionedObjectCreation<V>;
 
 
 // ===========================================================================================
