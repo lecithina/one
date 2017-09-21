@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: instance-updater.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: instance-updater.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * This is a module that is used with a Plan creation function.
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {
+    ObjectCreation,
+    UnversionedObjectCreation,
+    VersionedObjectCreation,
+    WriteStorageApiObj
+} from './storage';
+import type {InstanceObj, ModuleObj, PersonObj, RecipeObj, SHA256Hash} from './object-recipes';
+
+const StorageVersionedObjects = require('./storage-versioned-objects.js');
+const ObjectHelpers = require('./object-helpers.js');
+const TypeChecks = require('./type-checks.js');
+
+/**
+ * Use this module through {@link module:instance.registerRecipes|instance.registerRecipes} for
+ * your convenience. It provides the `instanceName` and `ownerIdHash` from the active instance
+ * and registers any given {@link RecipeObj|Recipes} with the currently running instance, which
+ * this function does not do since you could create or update an inactive instance.
+ * Note that recipes are &lt;i>not&lt;/i> added to the runtime, since you might be updating an inactive
+ * Instance object.
+ * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {string} instanceName A name given to the instance by the user
+ * @param {PersonObj} ownerId The ID Person object of the instance owner
+ * @param {Array.&lt;RecipeObj>} [recipes=[]]
+ * @param {Array.&lt;ModuleObj>} [modules=[]]
+ * @returns {Promise.&lt;Array.&lt;ObjectCreation>>} Returns the result of creating the Instance
+ * object and, if provided Recipe and Module objects. The Instance object creation result always
+ * is in the first position.
+ */
+module.exports.createObjects = async function (
+    WriteStorage: WriteStorageApiObj,
+    instanceName: string,
+    ownerId: PersonObj,
+    recipes: Array&lt;RecipeObj> = [],
+    modules: Array&lt;ModuleObj> = []
+): Promise&lt;Array&lt;ObjectCreation&lt;RecipeObj, InstanceObj | ModuleObj | PersonObj>>> {
+    const ownerIdHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(ownerId);
+
+    // This is an array for convenience at the end, there will be zero or one elements and it
+    // will be much easier to have an empty array than no value
+    const personCreation: Array&lt;VersionedObjectCreation&lt;PersonObj>> = [];
+
+    try {
+        await StorageVersionedObjects.getObjectByIdHash(ownerIdHash);
+    } catch (err) {
+        if (err.name === 'FileNotFoundError') {
+            try {
+                personCreation.push(
+                    await WriteStorage.storeVersionedObject(ownerId)
+                );
+            } catch (err) {
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        } else {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    }
+
+    // Used as ID-object to find or reference an existing Instance object - or, if none exists,
+    // the same object is used to create a minimal Instance object.
+    const instanceIdObj: InstanceObj = {
+        type: 'Instance',
+        name: instanceName,
+        ownerId: {
+            type: 'Reference',
+            id: ownerIdHash
+        }
+    };
+
+    let newInstanceObj: InstanceObj;
+
+    try {
+        newInstanceObj = await StorageVersionedObjects.getObjectByIdObj(instanceIdObj);
+    } catch (err) {
+        if (err.name === 'FileNotFoundError') {
+            newInstanceObj = instanceIdObj;
+        } else {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    }
+
+    // These array properties are undefined if there were no values stored, because the
+    // microdata format of ONE objects simply leaves out empty properties. Set them to an empty
+    // array so that we don't have to check each time we access the property, for example when
+    // adding a recipe or a new module.
+
+    if (!Array.isArray(newInstanceObj.recipe)) {
+        newInstanceObj.recipe = [];
+    }
+
+    if (!Array.isArray(newInstanceObj.module)) {
+        newInstanceObj.module = [];
+    }
+
+    // For FLow, which assumes the object could be changed by any function that is called
+    const recipeConstRef = newInstanceObj.recipe;
+    const moduleConstRef = newInstanceObj.module;
+
+    let recipeCreation: Array&lt;UnversionedObjectCreation&lt;RecipeObj>>;
+    let moduleCreation: Array&lt;VersionedObjectCreation&lt;ModuleObj>>;
+
+    try {
+        recipeCreation = await Promise.all(
+            recipes.map((recipe: RecipeObj): Promise&lt;UnversionedObjectCreation&lt;RecipeObj>> => {
+                // This will throw an error if a Recipe object is invalid
+                TypeChecks.isRecipeObj(recipe);
+                return WriteStorage.storeUnversionedObject(recipe);
+            })
+        );
+
+        moduleCreation = await Promise.all(
+            modules.map((module: ModuleObj): Promise&lt;VersionedObjectCreation&lt;ModuleObj>> => {
+                if (module.type !== 'Module') {
+                    throw new Error(
+                        'Expected Array of Module objects: ' + JSON.stringify(modules)
+                    );
+                }
+
+                return WriteStorage.storeVersionedObject(module);
+            })
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    recipeConstRef.push(
+        ...recipeCreation.map((result: UnversionedObjectCreation&lt;RecipeObj>) => ({
+            type: 'Reference',
+            hash: result.objHash
+        }))
+    );
+
+    moduleConstRef.push(
+        ...moduleCreation.map((result: VersionedObjectCreation&lt;ModuleObj>) => ({
+            type: 'Reference',
+            hash: result.objHash,
+            id: result.idHash
+        }))
+    );
+
+    let instanceCreation: VersionedObjectCreation&lt;InstanceObj>;
+
+    try {
+        instanceCreation = await WriteStorage.storeVersionedObject(newInstanceObj);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    // Convention: The Instance object creation result should always be in first place to make it
+    // easier for the caller to locate without a search
+    return [
+        instanceCreation,
+        ...personCreation,  // May be empty - in that case nothing is inserted
+        ...recipeCreation,
+        ...moduleCreation
+    ];
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
