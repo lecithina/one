@@ -35,7 +35,7 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
     obj: T
 ): Promise<UnversionedObjectCreation<T>> {
     if (!ObjectRecipes.hasType(obj.type)) {
-        throw new TypeError(`Non-existing type "${obj.type}" or invalid input`);
+        throw new TypeError(`Non-existing object type "${obj.type}"`);
     }
 
     if (ObjectRecipes.isVersionedObjectType(obj.type)) {
