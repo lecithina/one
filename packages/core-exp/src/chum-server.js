@@ -103,6 +103,7 @@ module.exports.createListAccessibleObjectsFn = function (
         throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
     }
 
+    // RECEIVES (no) NETWORK DATA
     return async (): Promise<Array<SHA256Hash>> => {
         try {
             // The silly-looking "await" enables the try/catch for this promise
@@ -128,6 +129,7 @@ module.exports.createGetRecipeFn = function (
         throw new TypeError('Invalid "sentFilesLog" parameter: ' + JSON.stringify(sentFilesLog));
     }
 
+    // RECEIVES NETWORK DATA
     return (type: mixed): string => {
         if (typeof type !== 'string') {
             throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
