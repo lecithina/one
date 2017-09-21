@@ -78,8 +78,8 @@ module.exports.init = async function (
         throw err;
     }
 
-    // If this exact Instance object exists nothing is written
-    // The outer () enable the destructuring assignment to "Instance"
+    // If this exact Instance object exists nothing is written.
+    // Destructuring assignment to "Instance"
     [{obj: Instance}] = await StoragePlan.createManyObjects(
         {
             module: 'lib/instance-updater',
@@ -92,7 +92,7 @@ module.exports.init = async function (
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
     await Promise.all(
-        Instance.recipe.map(async (ref: UnversionedReferenceObj) =>
+        Instance.recipe.map(async (ref: UnversionedReferenceObj): Promise<void> =>
             ObjectRecipes.addRecipe(
                 await StorageUnversionedObjects.getObjectWithType(ref.hash, 'Recipe')
             )
@@ -229,7 +229,7 @@ module.exports.close = function (): void {
 
     // Core recipes that must not be deleted are skipped (removeRecipe() returns false), return
     // values (boolean, indicating recipe removal/failure) are ignored
-    types.map((type: OneObjectTypeNames) => ObjectRecipes.removeRecipe(type));
+    types.map((type: OneObjectTypeNames): boolean => ObjectRecipes.removeRecipe(type));
 
     Instance = null;
 };
