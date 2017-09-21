@@ -162,6 +162,11 @@ module.exports.createObjects = async function (
         throw err;
     }
 
+    // WHAT HAPPENS WHEN THE CONNECTION IS CLOSED PREMATURELY
+    // Server: Nothing, the functions just don't get called any more
+    // Client: All send() commands end with a rejected promise, so that all still open requests
+    // are not going to be executed and rejected
+
     // "null" is going to indicate a failure
     let localTransferList: LinkedObjectsList;
 
