@@ -10,11 +10,7 @@
  */
 
 import type {OneObjectTypes, SHA256Hash} from './object-recipes';
-import type {
-    FileCreation,
-    ReverseMapUpdate,
-    UnversionedObjectCreation
-} from './storage';
+import type {FileCreation, UnversionedObjectCreation} from './storage';
 
 const MessageBus = require('./message-bus.js').create('storage-unversioned-objects');
 const StorageBase = require('./system/storage-base.js');

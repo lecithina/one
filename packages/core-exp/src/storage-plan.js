@@ -24,7 +24,6 @@ import type {
 import type {
     FileCreation,
     ObjectCreation,
-    ObjectCreationStatus,
     PlanOptions,
     UnversionedObjectCreation,
     VersionedObjectCreation,
@@ -179,13 +178,12 @@ const createPreviousVersionedObjectCreation = async (
     planEndObj: PlanEndObj,
     versionMapPolicy: VersionMapUpdatePolicy
 ): Promise<VersionedObjectCreation<*>> => {
-    let versionMapUpdateResult: ObjectCreationStatus;
     let obj: OneVersionedObjectTypes;
 
     try {
         // Returning previous Plan results should still update the version map - depending on
         // the given version map policy (default is to always update it).
-        versionMapUpdateResult = await VersionMapUpdater.createMapOrAppendEntry(
+        await VersionMapUpdater.createMapOrAppendEntry(
             previousResult.object.id,
             planEndObj.plan,
             previousResult.object.hash,
@@ -207,9 +205,7 @@ const createPreviousVersionedObjectCreation = async (
         objHash: previousResult.object.hash,
         idHash: previousResult.object.id,
         // DIFFERENT: The object (obviously) already exists this time around
-        status: StorageBaseCommon.CREATION_STATUS.EXISTS,
-        // DIFFERENT: Return latest version map update result, not the previous one
-        versionMapUpdate: versionMapUpdateResult
+        status: StorageBaseCommon.CREATION_STATUS.EXISTS
     };
 };
 

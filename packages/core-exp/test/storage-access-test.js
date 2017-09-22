@@ -387,12 +387,7 @@ describe('Storage access test', () => {
         //     },
         //     "idHash": "...",
         //     "objHash": "...",
-        //     "status": "new",
-        //     "reverseMapUpdates": [
-        //         ["...", "appended"],
-        //         ["...", "new"]
-        //     ],
-        //     "versionMapUpdate": "new"
+        //     "status": "new"
         // }
 
         // Email 1 <= Person 1 and 2
@@ -661,8 +656,7 @@ describe('Storage access test', () => {
             objHash: ObjectHelpers.calculateHashOfObj(group),
             idHash: ObjectHelpers.calculateIdHashOfObj(group),
             obj: group,
-            status: 'new',
-            versionMapUpdate: 'new'
+            status: 'new'
         });
     });
 

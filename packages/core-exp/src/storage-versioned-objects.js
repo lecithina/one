@@ -20,7 +20,6 @@ import type {
     ListVersions,
     ReverseMapUpdate,
     VersionedObjectCreation,
-    ObjectCreationStatus,
     VersionUpdatePolicyValues
 } from './storage';
 
@@ -139,15 +138,11 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
             obj, objFileWriteResult
         );
 
-    // Attempt to update the version map. If this succeeds we know the map and therefore
-    // previous version(s) of the object exist. The returned status is NEW or EXISTS depending
-    // on values were added or not.
-    let versionMapStatus: ObjectCreationStatus;
-
-    let reverseMapUpdaters: Array<ReverseMapUpdate>;
-
     try {
-        versionMapStatus = await VersionMapUpdater.createMapOrAppendEntry(
+        // Attempt to update the version map. If this succeeds we know the map and therefore
+        // previous version(s) of the object exist. The returned status is NEW or EXISTS depending
+        // on values were added or not.
+        await VersionMapUpdater.createMapOrAppendEntry(
             objId,              // map filename
             planHash,           // key
             objFileWriteResult.objHash,  // value
@@ -159,9 +154,9 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
                 versionMapUpdatePolicy
         );
 
-        // Now that the version map update is through we can pause to collect the results of the
-        // reverse map updates that ran in parallel
-        reverseMapUpdaters = await reverseMapUpdatersPromises;
+        // Now that the version map update is through we can await the reverse map updates that
+        // ran in parallel
+        await reverseMapUpdatersPromises;
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -179,8 +174,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         obj,
         idHash: objId,
         objHash: objFileWriteResult.objHash,
-        status: objFileWriteResult.status,
-        versionMapUpdate: versionMapStatus
+        status: objFileWriteResult.status
     };
 };
 
