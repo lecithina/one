@@ -180,7 +180,6 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         idHash: objId,
         objHash: objFileWriteResult.objHash,
         status: objFileWriteResult.status,
-        reverseMapUpdates: reverseMapUpdaters,
         versionMapUpdate: versionMapStatus
     };
 };

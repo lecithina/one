@@ -2316,8 +2316,7 @@ module.exports.removeRecipe = function (type: string): boolean {
 /**
  * Any ONE object with a recipe where any one rule is for a property where `isId: true` is a
  * <i>versioned object</i> with an idHash common to all versions, a version map (stored using
- * the idHash) pointing to all versions and reverse maps pointing back to all other (versioned)
- * objects pointing to it.
+ * the idHash) pointing to all versions.
  *
  * ### Example
  *
@@ -2346,10 +2345,7 @@ module.exports.isVersionedObjectType = function (type: string): boolean {
 // const isVersionedObjectType = module.exports.isVersionedObjectType;
 
 /**
- * Get an array with all known types. This could for example be used to find all possible
- * reverse maps for a given ID-object, of which there can be one per ID-object and one for each
- * known type.
- *
+ * Get an array with all known types.
  * @returns {Array.<OneObjectTypeNames>} Returns an array of names of currently known (registered)
  * ONE object types.
  */

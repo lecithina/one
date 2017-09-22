@@ -153,13 +153,8 @@ const rollbackObject = async function (
         throw err;
     }
 
-    // Iterate over "writeResult.reverseMapUpdates" and remove all entries made for this object
-    // in the ReverseMaps belonging to objects referenced by this object.
-    // await Promise.all(
-    //     writeResult.reverseMapUpdates.map(async ([hash, status]) => {
-    //         await ReverseMapUpdater.removeEntry(hash, writeResult.object.hash);
-    //     })
-    // );
+    // Remove all entries made for this object in the ReverseMaps belonging to objects
+    // referenced by this object.
 
 };
 

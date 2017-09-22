@@ -154,10 +154,7 @@ const createPreviousUnversionedObjectCreation = async (
         obj,
         objHash: previousResult.object.hash,
         // DIFFERENT: The object (obviously) already exists this time around
-        status: StorageBaseCommon.CREATION_STATUS.EXISTS,
-        // DIFFERENT: No reverse map updates - those happened when the object was created. That
-        // means that this time no reverse maps needed to be updated.
-        reverseMapUpdates: []
+        status: StorageBaseCommon.CREATION_STATUS.EXISTS
     };
 };
 
@@ -211,9 +208,6 @@ const createPreviousVersionedObjectCreation = async (
         idHash: previousResult.object.id,
         // DIFFERENT: The object (obviously) already exists this time around
         status: StorageBaseCommon.CREATION_STATUS.EXISTS,
-        // DIFFERENT: No reverse map updates - those happened when the object was created. That
-        // means that this time no reverse maps needed to be updated.
-        reverseMapUpdates: [],
         // DIFFERENT: Return latest version map update result, not the previous one
         versionMapUpdate: versionMapUpdateResult
     };

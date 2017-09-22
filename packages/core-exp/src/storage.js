@@ -118,14 +118,11 @@ export type ObjectCreationStatus = FileCreationStatus;
  * and also the filename.
  * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created.
- * @property {Array.<ReverseMapUpdate>} reverseMapUpdates A list of ReverseMap write operations
- * performed as part of the creation of the versioned object
  */
 export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
     +obj: T,
     objHash: SHA256Hash,
-    status: ObjectCreationStatus,
-    reverseMapUpdates: Array<ReverseMapUpdate>
+    status: ObjectCreationStatus
 |};
 
 
@@ -197,8 +194,6 @@ export type ReverseMapUpdate = [SHA256Hash, ObjectCreationStatus];
  * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
  * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
- * @property {Array.<ReverseMapUpdate>} reverseMapUpdates A list of ReverseMap write operations
- * performed as part of the creation of the versioned object
  * @property {ObjectCreationStatus} versionMapUpdate If the version map for the
  * ID-object of this object was created from scratch (NEW) or if the existing version map was
  * left as it is (EXISTS)
@@ -208,7 +203,6 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
     objHash: SHA256Hash,
     idHash: SHA256Hash,
     status: ObjectCreationStatus,
-    reverseMapUpdates: Array<ReverseMapUpdate>,
     versionMapUpdate: ObjectCreationStatus
 |};
 

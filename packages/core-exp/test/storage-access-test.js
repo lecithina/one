@@ -661,10 +661,6 @@ describe('Storage access test', () => {
             objHash: ObjectHelpers.calculateHashOfObj(group),
             idHash: ObjectHelpers.calculateIdHashOfObj(group),
             obj: group,
-            reverseMapUpdates: [
-                [person1IdHash, 'new'],
-                [person2IdHash, 'new']
-            ],
             status: 'new',
             versionMapUpdate: 'new'
         });

@@ -56,10 +56,8 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
         throw err;
     }
 
-    let reverseMapUpdaters: Array<ReverseMapUpdate>;
-
     try {
-        reverseMapUpdaters = await StorageReferencesHandler.referenceObjectsHandler(
+        await StorageReferencesHandler.referenceObjectsHandler(
             obj, objFileWriteResult
         );
     } catch (err) {
@@ -78,8 +76,7 @@ module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
     return {
         obj,
         objHash: objFileWriteResult.objHash,
-        status: objFileWriteResult.status,
-        reverseMapUpdates: reverseMapUpdaters
+        status: objFileWriteResult.status
     };
 };
 
