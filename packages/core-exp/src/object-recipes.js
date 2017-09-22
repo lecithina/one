@@ -2354,52 +2354,54 @@ module.exports.isVersionedObjectType = function (type: string): boolean {
  * ONE object types.
  */
 module.exports.getKnownTypes = function (): Array<OneObjectTypeNames> {
-    // For Flow: we use "string" for the keys because things like asking if some string we got
-    // from storage is a valid object type string already lead to Flow errors. Here we want to
-    // be specific though and "convert" the Flow type from string to OneObjectTypeNames
+    // For Flow: In general we use "string" for the keys because things like asking if some string
+    // we got from storage is a valid object type string already leads to Flow errors.
+    // However, here we want to be specific, so we apply a type-cast
     return ((Array.from(RECIPES.keys()): any): Array<OneObjectTypeNames>);
 };
 
 
-// /**
-//  * TODO What about recursion (included types)
-//  * Get an array with all types whose rules allow Reference objects to the given type. References
-//  * can only be made from versioned to other versioned objects because only those objects have
-//  * ReverseMaps (i.e. they can be referenced) and only for those objects ReverseMaps are created and
-//  * updated (i.e. they can do the referencing).
-//  * @property {OneVersionedObjectTypeNames} type The name of a versioned object
-//  * @returns {Array.<OneObjectTypeNames>} Returns an array of names of currently known (registered)
-//  * ONE object types.
-//  */
-// module.exports.getTypesReferencingType = function (
-//     type: OneVersionedObjectTypeNames
-// ): Array<OneVersionedObjectTypeNames> {
-//     if (!isVersionedObjectType(type)) {
-//         throw TypeError(`"${type}" is not a versioned object type`);
-//     }
-//
-//     const names: Array<OneVersionedObjectTypeNames> = [];
-//
-//     // I created a "modern" version of this using .map, .filter, .reduce - but in this case the
-//     // for...of loop is much more readable.
-//
-//     for (const [name, recipe] of RECIPES.entries()) {
-//         if (
-//             recipe.rule.some((rule: RecipeRuleObj) => {
-//                 // Flow needs this because it is afraid the "has" function could mutate "rule" /s
-//                 const includedType = rule.includedType;
-//                 return includedType instanceof Set &&
-//                     includedType.has('Reference') &&
-//                     (includedType.has(type) || includedType.has('*'));
-//             })
-//         ) {
-//             names.push(
-//                 // Flow type cast because RECIPE keys are "string" (can't use a more restrictive
-//                 // type or an app cannot check a string )
-//                 ((name: any): OneVersionedObjectTypeNames)
-//             );
-//         }
-//     }
-//
-//     return names;
-// };
+/**
+ * TODO What about recursion (included types)
+ * Get an array with all types whose rules allow Reference objects to the given type. References
+ * can only be made from versioned to other versioned objects because only those objects have
+ * ReverseMaps (i.e. they can be referenced) and only for those objects ReverseMaps are created and
+ * updated (i.e. they can do the referencing).
+ * @property {OneVersionedObjectTypeNames} type The name of a versioned object
+ * @returns {Array.<OneObjectTypeNames>} Returns an array of names of currently known (registered)
+ * ONE object types.
+ */
+/*
+module.exports.getTypesReferencingType = function (
+    type: OneVersionedObjectTypeNames
+): Array<OneVersionedObjectTypeNames> {
+    if (!isVersionedObjectType(type)) {
+        throw TypeError(`"${type}" is not a versioned object type`);
+    }
+
+    const names: Array<OneVersionedObjectTypeNames> = [];
+
+    // I created a "modern" version of this using .map, .filter, .reduce - but in this case the
+    // for...of loop is much more readable.
+
+    for (const [name, recipe] of RECIPES.entries()) {
+        if (
+            recipe.rule.some((rule: RecipeRuleObj) => {
+                // Flow needs this because it is afraid the "has" function could mutate "rule" /s
+                const includedType = rule.includedType;
+                return includedType instanceof Set &&
+                    includedType.has('Reference') &&
+                    (includedType.has(type) || includedType.has('*'));
+            })
+        ) {
+            names.push(
+                // Flow type cast because RECIPE keys are "string" (can't use a more restrictive
+                // type or an app cannot check a string )
+                ((name: any): OneVersionedObjectTypeNames)
+            );
+        }
+    }
+
+    return names;
+};
+*/
