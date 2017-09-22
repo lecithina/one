@@ -2114,11 +2114,11 @@ const CORE_TYPES: Array<string> = Array.from(RECIPES.keys());
 // This Set object is created when this module is loaded and contains the "type" strings of all
 // recipes that have at least one ID property, which shows that it is a recipe for a versioned
 // object.
-const versionedObjects: Set<string> = new Set();
+const VERSIONED_OBJECTS: Set<string> = new Set();
 
 for (const [type, recipe]: [string, RecipeObj] of RECIPES.entries()) {
     if (recipe.rule.some((rule: RecipeRuleObj): boolean | void => rule.isId)) {
-        versionedObjects.add(type);
+        VERSIONED_OBJECTS.add(type);
     }
 }
 
@@ -2291,7 +2291,7 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
     TypeChecks.isRecipeObj(recipe);
 
     if (recipe.rule.some((rule: RecipeRuleObj): boolean | void => rule.isId)) {
-        versionedObjects.add(recipe.name);
+        VERSIONED_OBJECTS.add(recipe.name);
     }
 
     RECIPES.set(recipe.name, recipe);
@@ -2337,7 +2337,7 @@ module.exports.removeRecipe = function (type: string): boolean {
 module.exports.isVersionedObjectType = function (type: string): boolean {
     // First make sure the type is actually known at all.
     if (RECIPES.has(type)) {
-        return versionedObjects.has(type);
+        return VERSIONED_OBJECTS.has(type);
     } else {
         throw new TypeError(`Type "${type}" not found in recipes`);
     }
@@ -2359,7 +2359,6 @@ module.exports.getKnownTypes = function (): Array<OneObjectTypeNames> {
     // However, here we want to be specific, so we apply a type-cast
     return ((Array.from(RECIPES.keys()): any): Array<OneObjectTypeNames>);
 };
-
 
 /**
  * TODO What about recursion (included types)
