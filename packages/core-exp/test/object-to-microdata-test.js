@@ -223,6 +223,7 @@ describe('Object to Microdata conversion tests', () => {
             keyJsType: 'string',
             valueJsType: 'string',
             item: [
+                // $FlowExpectedError
                 {
                     // Wrong type: The rule for "KeyValueMap" says this must be a
                     // "KeyValueMapItem" object.
