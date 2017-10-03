@@ -183,8 +183,7 @@ module.exports.runChumClient = async function (
         const objectTransfers: Promise<Array<GetObjectResult>> = Promise.all(
             [...linkLists.unversionedReferences, ...linkLists.versionedReferences].map(
                 (ref: UnversionedReferenceObj | VersionedReferenceObj) =>
-                    getObject([...path, ref.hash]
-                    )
+                    getObject([...path, ref.hash])
             )
         );
 
