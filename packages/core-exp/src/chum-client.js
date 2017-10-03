@@ -180,16 +180,34 @@ module.exports.runChumClient = async function (
         // PromiseHelpers.settleParallel because any error anywhere leads to an error of the
         // parent object.
 
-        const objectTransfers: Promise<Array<GetObjectResult>> = Promise.all(
-            [...linkLists.unversionedReferences, ...linkLists.versionedReferences].map(
-                (ref: UnversionedReferenceObj | VersionedReferenceObj) =>
-                    getObject([...path, ref.hash])
+        const objectTransfers: Promise<Array<null | GetObjectResult>> = Promise.all(
+            [...linkLists.unversionedReferences, ...linkLists.versionedReferences]
+            .map(
+                async (
+                    ref: UnversionedReferenceObj | VersionedReferenceObj
+                ): Promise<null | GetObjectResult> => {
+                    const exists: boolean = await StorageBase.exists(ref.hash);
+
+                    if (exists) {
+                        return null;
+                    }
+
+                    return getObject([...path, ref.hash]);
+                }
             )
         );
 
-        const blobTransfers: Promise<Array<SHA256Hash>> = Promise.all(
+        const blobTransfers: Promise<Array<null | SHA256Hash>> = Promise.all(
             linkLists.hashes.map(
-                (hash: SHA256Hash) => getBLOB([...path, hash])
+                async (hash: SHA256Hash): Promise<null | SHA256Hash> => {
+                    const exists: boolean = await StorageBase.exists(hash);
+
+                    if (exists) {
+                        return null;
+                    }
+
+                    return getBLOB([...path, hash]);
+                }
             )
         );
 
@@ -197,12 +215,18 @@ module.exports.runChumClient = async function (
             unversionedReferences: [],
             versionedReferences: [],
             idReferences: [],
-            hashes: await blobTransfers
+            // Remove entries for already existing files for which no transfer was done
+            // filter(Boolean) is a special hack - the only array filter(...) Fow accepts for type
+            // refinement of array elements
+            hashes: (await blobTransfers).filter(Boolean)
         };
 
-        const objectTransfersResults: Array<GetObjectResult> = await objectTransfers;
-
-        objectTransfersResults.forEach((result: GetObjectResult) => {
+        // Remove entries for already existing files for which no transfer was done
+        // filter(Boolean) is a special hack - the only array filter(...) Fow accepts for type
+        // refinement of array elements
+        (await objectTransfers)
+        .filter(Boolean)
+        .forEach((result: GetObjectResult) => {
             if (result.objResult.idHash === undefined) {
                 totalTransfers.unversionedReferences.push({
                     type: 'Reference',
