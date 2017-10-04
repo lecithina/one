@@ -32,9 +32,10 @@ module.exports.createFileReadStream = function (
     hash: SHA256Hash,
     encoding?: 'base64'
 ): SimpleReadStream {
+    // In RNFB write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
-    const stream = RNFetchBlob.fs.readStream(
+    const streamCreationPromise: Promise<*> = RNFetchBlob.fs.readStream(
         StorageBase.STORAGE_DIR.objects + '/' + hash,
         'base64',
         // Fixed reading rate formula: BufferSize * (1000 / milliseconds)
@@ -54,6 +55,12 @@ module.exports.createFileReadStream = function (
         reject: Function
     } = PromiseHelpers.createTrackingPromise();
 
+    // This is a workaround: Since RNFB creates the WriteStream API object only asynchronously
+    // but our own API function to get/set onData is synchronous we cannot use the RNFB API
+    // object for storage, we actually have to store a pointer to the callback ourselves, right
+    // here.
+    let onData: null | (data: string | Array<number>) => void = null;
+
     const API: SimpleReadStream = (Object.create(
         null,
         {
@@ -63,25 +70,39 @@ module.exports.createFileReadStream = function (
                 configurable: false,
                 // See RNFB implementation of RNFetchBlobReadStream at
                 // https://github.com/wkh237/react-native-fetch-blob/blob/master/class/RNFetchBlobReadStream.js
-                get: () => stream._onData || null,
+                get: () => onData,
                 // This property needs a setter because having an event listener for the "data"
                 // event triggers "flow mode" in node.js streams, which means the underlying
                 // node.js ReadStream would send data but we don't have a callback to send the
                 // data to. That is why a setting of "null" also pauses the stream.
                 set: (fn: null | (data: string | Array<number>) => void) => {
                     if (typeof fn === 'function') {
-                        // Remove any existing listeners: The higher-level context of how we
-                        // advertise "ondata" requires that there can only be one function, or null.
-                        stream.onData(fn);
-                        // Give the caller time to also attach error and finish event handlers
-                        // (if they don't... well, it's their own fault).
-                        // I think this is actually not necessary because stream.open() calls a
-                        // native method from Javascript, and that method sends the data back to
-                        // Javascript by emitting an event - surely this won't happen in the current
-                        // Javascript "tick". However, taking this extra precaution doesn't hurt.
-                        setImmediate(stream.open);
+                        onData = fn;
+                        // Workaround for RNFB's asynchronous creation of the stream object.
+                        // Since it is a stream the caller won't notice that the setting takes
+                        // place asynchronously - except if there should be a runtime error, but
+                        // that should not happen as part of normal runtime operations
+                        streamCreationPromise
+                        .then(stream => {
+                            // Removes any existing listeners: The higher-level context of how we
+                            // advertise "ondata" requires that there can only be one function, or
+                            // null.
+                            stream.onData(fn);
+                            // Now that there is a data callback it is safe to start the stream
+                            stream.open();
+                        })
+                        .catch((err: Error) => {
+                            // An error in the error handler? Might be the user-supplied
+                            // API.onerror function - in which case there is nobody left to
+                            // inform except ourselves.
+                            err.stack += (new Error()).stack;
+                            MessageBus.send('error', err);
+                        });
                     } else {
-                        stream.onData(null);
+                        onData = null;
+                        streamCreationPromise
+                        .then(stream => stream.onData(null))
+                        .catch(err => undefined);
                     }
                 }
             }: Object),
@@ -130,23 +151,25 @@ module.exports.createFileReadStream = function (
         }
     ): any);  // Flow does not understand Object.create()'s return type
 
-    stream.onError = (err: Error) => {
-        err.stack += (new Error()).stack;
+    streamCreationPromise.then(streamObj => {
+        streamObj.onError = (err: Error) => {
+            err.stack += (new Error()).stack;
 
-        if (API.onerror) {
-            API.onerror(err);
-        }
+            if (API.onerror) {
+                API.onerror(err);
+            }
 
-        streamPromiseReject(err);
-    };
+            streamPromiseReject(err);
+        };
 
-    stream.onEnd = () => {
-        if (API.onfinished) {
-            API.onfinished();
-        }
+        streamObj.onEnd = () => {
+            if (API.onfinished) {
+                API.onfinished();
+            }
 
-        streamPromiseResolve();
-    };
+            streamPromiseResolve();
+        };
+    });
 
     return API;
 };
@@ -172,9 +195,10 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     // bytes).
     const tmpFile: string = StorageBaseCommon.createTempFileName();
 
+    // In RNFB write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
-    const stream = RNFetchBlob.fs.writeStream(
+    const streamCreationPromise: Promise<*> = RNFetchBlob.fs.writeStream(
         StorageBase.STORAGE_DIR.tmp + '/' + tmpFile,
         encoding ? encoding : 'ascii'
     );
@@ -198,11 +222,13 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     // why API.onerror is found only here.
     const writeFn = (data: string | Array<number>): void => {
         // We have to return "undefined". We have to deal with the asynchronous errors in here.
-        stream.write(data)
+        streamCreationPromise
+        .then(stream => stream.write(data))
         .catch((err: Error) => {
             // Several catch() statements because we want the steps to run independent of
             // whether the others succeeded or not, and because we only report the primary error.
-            stream.close()
+            streamCreationPromise
+            .then(stream => stream.close())
             .catch(() => undefined)
             .then(() => RNFetchBlob.fs.unlink(StorageBase.STORAGE_DIR.tmp + '/' + tmpFile))
             .catch(() => undefined)
@@ -234,9 +260,12 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
             // errors don't matter, for them the cancellation of the stream itself is the error.
             streamPromiseReject(new Error('Write stream was canceled'));
 
+            // In RNFB write stream object creation is asynchronous
+            const stream = await streamCreationPromise;
+
             // Orderly end: Just finish with whatever we got thus far and then remove the temporary
             // stream file
-            await stream.close();
+            stream.close();
 
             await RNFetchBlob.fs.unlink(StorageBase.STORAGE_DIR.tmp + '/' + tmpFile);
         } catch (err) {
