@@ -78,6 +78,7 @@ module.exports.createFileReadStream = function (
                 set: (fn: null | (data: string | Array<number>) => void) => {
                     if (typeof fn === 'function') {
                         onData = fn;
+
                         // Workaround for RNFB's asynchronous creation of the stream object.
                         // Since it is a stream the caller won't notice that the setting takes
                         // place asynchronously - except if there should be a runtime error, but
@@ -105,6 +106,7 @@ module.exports.createFileReadStream = function (
                         });
                     } else {
                         onData = null;
+
                         streamCreationPromise
                         .then(stream => stream.onData(null))
                         .catch(err => undefined);
