@@ -62,7 +62,7 @@ module.exports.createFileReadStream = function (
                 enumerable: true,
                 configurable: false,
                 // The "listeners" array has 0 or 1 entry, we don't allow more
-                get: () => stream.onData || null,
+                get: () => stream._onData || null,
                 // This property needs a setter because having an event listener for the "data"
                 // event triggers "flow mode" in node.js streams, which means the underlying
                 // node.js ReadStream would send data but we don't have a callback to send the
