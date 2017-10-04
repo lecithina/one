@@ -61,7 +61,8 @@ module.exports.createFileReadStream = function (
             ondata: ({
                 enumerable: true,
                 configurable: false,
-                // The "listeners" array has 0 or 1 entry, we don't allow more
+                // See RNFB implementation of RNFetchBlobReadStream at
+                // https://github.com/wkh237/react-native-fetch-blob/blob/master/class/RNFetchBlobReadStream.js
                 get: () => stream._onData || null,
                 // This property needs a setter because having an event listener for the "data"
                 // event triggers "flow mode" in node.js streams, which means the underlying
