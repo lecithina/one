@@ -92,10 +92,15 @@ module.exports.createFileReadStream = function (
                             stream.open();
                         })
                         .catch((err: Error) => {
-                            // An error in the error handler? Might be the user-supplied
-                            // API.onerror function - in which case there is nobody left to
-                            // inform except ourselves.
                             err.stack += (new Error()).stack;
+
+                            // Tell the code actually using and controlling the stream. We expect
+                            // the onerror function to NOT throw an error - if it does it won't
+                            // get caught.
+                            if (API.onerror) {
+                                API.onerror(err);
+                            }
+
                             MessageBus.send('error', err);
                         });
                     } else {
@@ -151,8 +156,8 @@ module.exports.createFileReadStream = function (
         }
     ): any);  // Flow does not understand Object.create()'s return type
 
-    streamCreationPromise.then(streamObj => {
-        streamObj.onError = (err: Error) => {
+    streamCreationPromise.then(stream => {
+        stream.onError = (err: Error) => {
             err.stack += (new Error()).stack;
 
             if (API.onerror) {
@@ -162,7 +167,7 @@ module.exports.createFileReadStream = function (
             streamPromiseReject(err);
         };
 
-        streamObj.onEnd = () => {
+        stream.onEnd = () => {
             if (API.onfinished) {
                 API.onfinished();
             }
