@@ -157,7 +157,7 @@ module.exports.createFileReadStream = function (
     ): any);  // Flow does not understand Object.create()'s return type
 
     streamCreationPromise.then(stream => {
-        stream.onError = (err: Error) => {
+        stream.onError((err: Error) => {
             err.stack += (new Error()).stack;
 
             if (API.onerror) {
@@ -165,15 +165,15 @@ module.exports.createFileReadStream = function (
             }
 
             streamPromiseReject(err);
-        };
+        });
 
-        stream.onEnd = () => {
+        stream.onEnd(() => {
             if (API.onfinished) {
                 API.onfinished();
             }
 
             streamPromiseResolve();
-        };
+        });
     });
 
     return API;
