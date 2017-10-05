@@ -270,7 +270,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
 
             // Orderly end: Just finish with whatever we got thus far and then remove the temporary
             // stream file
-            stream.close();
+            await stream.close();
 
             await RNFetchBlob.fs.unlink(StorageBase.STORAGE_DIR.tmp + '/' + tmpFile);
         } catch (err) {
@@ -286,7 +286,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     const endFn = async (): Promise<FileCreation> => {
         try {
             const stream = await streamCreationPromise;
-            stream.close();
+            await stream.close();
 
             const hash: SHA256Hash = await RNFetchBlob.fs.hash(
                 StorageBase.STORAGE_DIR.tmp + '/' + tmpFile, 'sha256'
