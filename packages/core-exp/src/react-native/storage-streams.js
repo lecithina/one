@@ -285,7 +285,8 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
 
     const endFn = async (): Promise<FileCreation> => {
         try {
-            await RNFetchBlob.fs.close();
+            const stream = await streamCreationPromise;
+            stream.close();
 
             const hash: SHA256Hash = await RNFetchBlob.fs.hash(
                 StorageBase.STORAGE_DIR.tmp + '/' + tmpFile, 'sha256'
