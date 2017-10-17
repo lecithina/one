@@ -229,6 +229,7 @@ describe('Storage base test', () => {
 
     it('should FAIL to store a versioned object unversioned (INTERNAL API)', async () => {
         expect(
+            // $FlowExpectedError - This is a versioned object, deliberately
             await StorageUnversionedObjects.storeUnversionedObject({
                 type: 'Person',
                 email: 'dummy-123.123@dummy.com'

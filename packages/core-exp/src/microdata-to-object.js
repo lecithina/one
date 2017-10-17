@@ -515,6 +515,7 @@ module.exports.parseType = function (
     if (
         expectedType instanceof Set &&
         !(
+            // $FlowExpectedError - it is okay that type can be any string
             expectedType.has(type) ||
             expectedType.has('*')
         )

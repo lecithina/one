@@ -13,7 +13,7 @@ import type {LoadModule} from './module-loader';
 import type {
     BlobCreationResultObj,
     ClobCreationResultObj,
-    OneObjectTypes,
+    OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     PlanEndObj,
     PlanObj,
@@ -43,7 +43,7 @@ import type {SimpleWriteStream} from './storage-base-common';
  */
 type PlanResult = {|
     planEnd: PlanEndObj,
-    results: Array<ObjectCreation<*,*>>
+    results: Array<ObjectCreation<*, *>>
 |};
 
 /**
@@ -140,10 +140,14 @@ const calculatePlanEndHash = module.exports.calculatePlanEndHash;
 const createPreviousUnversionedObjectCreation = async (
     previousResult: UnversionedCreationResultObj
 ): Promise<UnversionedObjectCreation<*>> => {
-    let obj: OneObjectTypes;
+    let obj: OneUnversionedObjectTypes;
 
     try {
-        obj = await StorageUnversionedObjects.getObject(previousResult.object.hash);
+        // FLow type cast: We presume without check that this is an unversioned object, because
+        // we got the hash form the list of unversioned results in the PlanEnd object
+        obj = ((
+            (await StorageUnversionedObjects.getObject(previousResult.object.hash)): any
+            ): OneUnversionedObjectTypes);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -229,7 +233,7 @@ const getExistingPlanResult = async function (
     }: PlanOptions,
     planEndObj: PlanEndObj
 ): Promise<PlanResult> {
-    let results: Array<ObjectCreation<*,*>>;
+    let results: Array<ObjectCreation<*, *>>;
 
     const versionedResults: Array<VersionedCreationResultObj> = planEndObj.objectVersioned;
     const unversionedResults: Array<UnversionedCreationResultObj> = planEndObj.objectUnversioned;
@@ -237,7 +241,7 @@ const getExistingPlanResult = async function (
     try {
         results = await Promise.all(
             planEndObj.returns.map(
-                (hash: SHA256Hash): Promise<ObjectCreation<*,*>> => {
+                (hash: SHA256Hash): Promise<ObjectCreation<*, *>> => {
                     // MULTIPLE RETURN POINTS
                     // The hashes in "returns" can be of versioned or of unversioned objects. Since
                     // we kept separate records for those types we may have to look in two places.
@@ -327,7 +331,7 @@ const createPlanStorageApiObj = function (
 
             return stream;
         },
-        storeUnversionedObject: async function <T: OneObjectTypes> (
+        storeUnversionedObject: async function <T: OneUnversionedObjectTypes> (
             obj: T
         ): Promise<UnversionedObjectCreation<T>> {
             // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
@@ -713,7 +717,7 @@ const createPlanResult = async function (
         writeStorageApi, ...args
     );
 
-    let returnedObjResults: Array<ObjectCreation<*,*>>;
+    let returnedObjResults: Array<ObjectCreation<*, *>>;
 
     // This returns the promise if there is no timeout
     // NOTE: A timeout does not cancel the object creating function! It merely returns the
@@ -761,7 +765,7 @@ const createPlanResult = async function (
     // all we check is if it is there, if this looks like a(n) (Un)VersionedObjectCreation
     // return type.
     const everyResultIsOkay: boolean = returnedObjResults.every(
-        (result: ObjectCreation<*,*>): boolean =>
+        (result: ObjectCreation<*, *>): boolean =>
             typeof result === 'object' && result !== null &&
             typeof result.obj === 'object' && result.obj !== null &&
             typeof result.objHash === 'string' &&
@@ -808,7 +812,7 @@ const createPlanResult = async function (
         // actually returned by the object-creating function matters. This property has
         // "sequenceMatters:true" set in the PlanEnd recipe.
         returns: returnedObjResults.map(
-            (o: ObjectCreation<*,*>): SHA256Hash => o.objHash
+            (o: ObjectCreation<*, *>): SHA256Hash => o.objHash
         )
     };
 
@@ -1163,7 +1167,7 @@ module.exports.createManyObjects = async function (
     // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
-): Promise<Array<*>> {
+): Promise<Array<any>> {
     let planResult: PlanResult;
 
     try {
@@ -1208,7 +1212,7 @@ module.exports.createSingleObject = async function (
     // Flow return type contains "any" to prevent checking of the exact type of
     // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type.
-): Promise<*> {
+): Promise<any> {
     let planResult: PlanResult;
 
     try {

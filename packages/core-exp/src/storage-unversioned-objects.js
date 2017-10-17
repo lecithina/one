@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypes, SHA256Hash} from './object-recipes';
+import type {OneObjectTypes, OneUnversionedObjectTypes, SHA256Hash} from './object-recipes';
 import type {FileCreation, UnversionedObjectCreation} from './storage';
 
 const MessageBus = require('./message-bus.js').create('storage-unversioned-objects');
@@ -27,7 +27,7 @@ const ObjectRecipes = require('./object-recipes.js');
  * @returns {Promise.<UnversionedObjectCreation>} A promise with the result of the object
  * creation.
  */
-module.exports.storeUnversionedObject = async function <T: OneObjectTypes> (
+module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectTypes> (
     obj: T
 ): Promise<UnversionedObjectCreation<T>> {
     if (!ObjectRecipes.hasType(obj.type)) {
