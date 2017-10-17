@@ -83,6 +83,34 @@
  *
  * For example, this is how you could extract a single value in a long microdata object:
  *
+ * The example uses a `KeyValueMap` object that could be defined using these rules
+ *
+ * a) KeyValueMap
+ *
+ * ```javascript
+ * [
+ *    { type: 'RecipeRule', itemprop: 'name' },
+ *    { type: 'RecipeRule', itemprop: 'keyJsType' },
+ *    { type: 'RecipeRule', itemprop: 'valueJsType' },
+ *    {
+ *        type: 'RecipeRule',
+ *        itemprop: 'item',
+ *        includedType: new Set(['KeyValueMapItem']),
+ *        sequenceMatters: true,
+ *        multiple: true
+ *    }
+ * ]
+ * ```
+ *
+ * b) KeyValueMapItem
+ *
+ * ```javascript
+ * [
+ *     {type: 'RecipeRule', itemprop: 'key'},
+ *     {type: 'RecipeRule', itemprop: 'value', multiple: true}
+ * ]
+ * ```
+ *
  * ```javascript
  * const MicrodataToObject = require('One/lib/microdata-to-object.js');
  *
@@ -98,7 +126,6 @@
  * const microdata =
  * '<span itemscope itemtype="http://gecko.io/KeyValueMap">',
  *   '<span itemprop="name">MyKey =&gt; RandomText</span>' +
- *   '<span itemprop="valuesAreArrays">string</span>' +
  *   '<span itemprop="keyJsType">number</span>' +
  *   '<span itemprop="valueJsType">string</span>' +
  *   '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
@@ -139,7 +166,13 @@
  * @version 0.0.1
  */
 
-import type {JsTypeStrings, OneObjectTypeNames, OneObjectTypes, RecipeRuleObj} from './object-recipes';
+import type {
+    JsTypeStrings,
+    OneObjectTypeNames,
+    OneObjectTypes,
+    RecipeRuleObj
+} from './object-recipes';
+
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a

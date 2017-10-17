@@ -34,30 +34,29 @@ export type SHA256Hash = string;
  * The "type" property strings, not the Flow types.
  * @global
  * @typedef {
- *   "BlobCreationResult" | "ClobCreationResult" | "Grant" | "KeyValueMap" | "KeyValueMapItem" |
- *   "Link" | "Plan" | "PlanEnd" | "UnversionedObjectCreation" | "VersionedObjectCreation" |
- *   "Recipe" | "RecipeRule" | "Reference"
+ *   "BlobCreationResult" | "ClobCreationResult" | "Grant" | "Link" | "Plan" |
+ *   "PlanEnd" | "UnversionedObjectCreation" | "VersionedObjectCreation" | "Recipe" |
+ *   "RecipeRule" | "Reference"
  * } OneUnversionedObjectTypeNames
  */
 export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreationResult' |
-    'Grant' | 'KeyValueMap' | 'KeyValueMapItem' | 'Link' | 'Plan' | 'PlanEnd' |
-    'UnversionedCreationResult' | 'VersionedCreationResult' | 'Recipe' | 'RecipeRule' |
-    'Reference' | AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
+    'Grant' | 'Link' | 'Plan' | 'PlanEnd' | 'UnversionedCreationResult' |
+    'VersionedCreationResult' | 'Recipe' | 'RecipeRule' | 'Reference' |
+    AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
- * @typedef {BlobCreationResultObj | ClobCreationResultObj | GrantObj | KeyValueMapObj |
- *   KeyValueMapItemObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj |
- *   UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj |
- *   UnversionedCreationResultObj | VersionedCreationResultObj | VersionMapObj
+ * @typedef {BlobCreationResultObj | ClobCreationResultObj | GrantObj |
+ *   PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj | UnversionedReferenceObj |
+ *   VersionedReferenceObj | IdReferenceObj | UnversionedCreationResultObj |
+ *   VersionedCreationResultObj | VersionMapObj
  * } OneUnversionedObjectTypes
  */
 export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResultObj
-    | GrantObj | KeyValueMapObj<*, *> | KeyValueMapItemObj<*, *> | PlanObj
-    | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj | RecipeObj
-    | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
+    | GrantObj | PlanObj | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj
+    | RecipeObj | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
     | AppUnversionedObjectTypes | AppVersionedObjectTypes;
 
 /**
@@ -488,122 +487,6 @@ export type InstanceObj = {|
     ownerId: IdReferenceObj,
     recipe?: Array<UnversionedReferenceObj>,
     module?: Array<VersionedReferenceObj>
-|};
-
-/**
- * Below is an example for an map from "Person" to "Email" objects - the latter reference the
- * former. Finding the Person objects for a given Email object is easy, but finding (all)
- * Email objects that reference a Person object requires a map:
- *
- * The purpose of this type is to store map data meant to be a microdata-parsable HTML snippet.
- *
- * To store an object or array more efficiently in terms of both time and space we recommend you
- * simply declare a ONE object property ("`itemprop`") using the {@link RecipeRuleObj|RecipeRule}
- * property "`jsType`" with a value of "`object`". This saves the data as (deterministic)
- * JSON-stringified string that is automatically JSON-parsed back into the original structure
- * when you load the object.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'KeyValueMap',
- *     name: 'Person => Email'
- *     valuesAreArrays: true,
- *     item: [
- *         {
- *             type: 'KeyValueMapItem',
- *             key: personHash,
- *             value: [emailHash, emailHash, emailHash]
- *         },
- *         {
- *             type: 'KeyValueMapItem',
- *             key: personHash,
- *             value: [emailHash, emailHash]
- *         }
- *     ]
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * <span itemscope itemtype="http://gecko.io/KeyValueMap">
- *   <span itemprop="name">Person =&gt; Email</span>
- *   <span itemprop="valuesAreArrays">true</span>
- *   <span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">
- *     <span itemprop="key">${personHash}</span>
- *     <span itemprop="value">${emailHash}</span>
- *     <span itemprop="value">${emailHash}</span>
- *     <span itemprop="value">${emailHash}</span>
- *   </span>
- *   <span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">
- *     <span itemprop="key">${personHash}</span>
- *     <span itemprop="value">${emailHash}</span>
- *     <span itemprop="value">${emailHash}</span>
- *   </span>
- *     ...
- * </span>
- * ```
- * @global
- * @typedef {Object} KeyValueMapObj
- * @property {'KeyValueMap'} type
- * @property {string} name The name of the map
- * @property {boolean} valuesAreArrays If true it is a 1:N map, default is 1:1 map. In 1:N maps
- * the `value` property in the included {@link KeyValueMapItemObj|KeyValueMapItem} objects are
- * arrays.
- * @property {JsTypeStrings} keyJsType The format in storage always is "`string`". Here a type
- * can be specified so that automatic conversion from/to the "`string`" storage format takes
- * place when objects are saved and loaded.
- * @property {JsTypeStrings} valueJsType Similar to `keyJsType`
- * @property {KeyValueMapItemObj[]} [item] Array of {@link KeyValueMapItemObj|KeyValueMapItem}
- * objects with the actual data
- */
-export type KeyValueMapObj<K, V> = {|
-    type: 'KeyValueMap',
-    name: string,
-    valuesAreArrays: boolean,
-    keyJsType: JsTypeStrings,
-    valueJsType: JsTypeStrings,
-    item?: Array<KeyValueMapItemObj<K, V>>
-|};
-
-/**
- * This object does not (i.e. should not - the code does not prevent it) exist independently,
- * only as inclusions in "imploded" KeyValueMap objects.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'KeyValueMapItem',
- *     key: key1,
- *     value: value1
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * <span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">
- *   <span itemprop="key">${key1}</span>
- *   <span itemprop="value">${value1}</span>
- * </span>
- * ```
- * @global
- * @typedef {Object} KeyValueMapItemObj
- * @property {'KeyValueMapItem'} type
- * @property {*} key
- * @property {*|Array.<*>} value
- */
-export type KeyValueMapItemObj<K, V> = {|
-    type: 'KeyValueMapItem',
-    key: K,  // string, boolean, number, object
-    value: V  // string, boolean, number, object - or an array of those
 |};
 
 /**
@@ -1260,7 +1143,7 @@ export type IdReferenceObj = {|
  *         type: 'Reference',
  *         hash: hash
  *     },
- *     objType: 'KeyValueMap',
+ *     objType: 'CustomObjectType',
  *     status: 'exists'
  * };
  * ```
@@ -1272,7 +1155,7 @@ export type IdReferenceObj = {|
  *   <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *     <a itemprop="hash" href="${hash}">${hash}</a>
  *   </span>
- *   <span itemprop="objType">KeyValueMap</span>
+ *   <span itemprop="objType">CustomObjectType</span>
  *   <span itemprop="status">exists</span>
  * </span>
  * ```
@@ -1602,69 +1485,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'module',
                 includedType: new Set(['Reference', 'Module']),
-                multiple: true
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'KeyValueMap',
-        rule: [
-            {
-                type: 'RecipeRule',
-                // <span itemprop="name">${string}</span>
-                itemprop: 'name'
-            },
-            {
-                type: 'RecipeRule',
-                // This only determines what is returned when a value is accessed: If there only
-                // is a single value we could not tell if we are still supposed to return an
-                // array and having just one value is an exception.
-                // <span itemprop="valuesAreArrays">true|false</span>
-                itemprop: 'valuesAreArrays',
-                jsType: 'boolean'
-            },
-            {
-                type: 'RecipeRule',
-                // Same as "jsType" property for recipe rules. Default (when the property is
-                // omitted) is "string", valid values are "boolean", "number", "object" (=JSON),
-                // "Map" and "Set".
-                // <span itemprop="keyJsType">${string}</span>
-                itemprop: 'keyJsType'
-            },
-            {
-                type: 'RecipeRule',
-                // <span itemprop="valueJsType">${string}</span>
-                itemprop: 'valueJsType'
-            },
-            {
-                type: 'RecipeRule',
-                // <span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">
-                //   <span itemprop="key">${*}</span>
-                //   <span itemprop="value">${*}</span>
-                // </span>
-                itemprop: 'item',
-                includedType: new Set(['KeyValueMapItem']),
-                sequenceMatters: true,
-                multiple: true
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'KeyValueMapItem',
-        rule: [
-            {
-                type: 'RecipeRule',
-                // <span itemprop="key">${string}</span>
-                itemprop: 'key'
-            },
-            {
-                type: 'RecipeRule',
-                // <span itemprop="value">${string}</span>
-                itemprop: 'value',
                 multiple: true
             }
         ]
@@ -2180,7 +2000,7 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
  *         {
  *             type: 'RecipeRule',
  *             itemprop: 'uidEmailBlobMap',
- *             includedType: new Set(['Reference', 'KeyValueMap'])
+ *             jsType: 'object'
  *         }
  *     ]
  * }
@@ -2254,10 +2074,8 @@ module.exports.getRecipe = function (type: string): RecipeObj {
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.
  *             { itemprop: 'uidValidity', jsType: 'number' },
- *             // A SHA-256 hash pointing to a IMAP-UID => Email-BLOB map object to remember the
- *             // IMAP server's UID for each email that we retrieved to avoid double-retrieval
- *             // on each sync with the IMAP server
- *             { itemprop: 'uidEmailBlobMap', includedType: new Set(['Reference','KeyValueMap']) },
+ *             // A JSON-stringified UID => Email-BLOB-hash map
+ *             { itemprop: 'uidEmailBlobMap', jsType: 'object' },
  *         ]
  *     });
  * }
@@ -2271,7 +2089,7 @@ module.exports.getRecipe = function (type: string): RecipeObj {
  *   <span itemprop="account">8296cf598c1af767b5287....2bd96eae03448da3066aa</span>
  *   <span itemprop="name">INBOX</span>
  *   <span itemprop="uidValidity">1455785767</span>
- *   <span itemprop="uidEmailBlobMap">bc599098ea1c35189....760d66e699c1a664e4eab75c701a</span>
+ *   <span itemprop="uidEmailBlobMap">...[JSON]....</span>
  * </span>
  * ```
  * @param {RecipeObj} recipe A {@link RecipeObj|ONE "Recipe" object} with rules

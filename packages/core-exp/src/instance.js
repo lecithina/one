@@ -152,10 +152,8 @@ module.exports.init = async function (
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.
  *             { itemprop: 'uidValidity', jsType: 'number' },
- *             // A SHA-256 hash pointing to a IMAP-UID => Email-BLOB map object to remember the
- *             // IMAP server's UID for each email that we retrieved to avoid double-retrieval
- *             // on each sync with the IMAP server
- *             { itemprop: 'uidEmailBlobMap', includedType: new Set(['Reference','KeyValueMap']) },
+ *             // A JSON-stringified UID => Email-BLOB-hash map
+ *             { itemprop: 'uidEmailBlobMap', jsType: 'object' },
  *         ]
  *     });
  * }
@@ -169,7 +167,7 @@ module.exports.init = async function (
  *   <span itemprop="account">8296cf598c1af767b5287....2bd96eae03448da3066aa</span>
  *   <span itemprop="name">INBOX</span>
  *   <span itemprop="uidValidity">1455785767</span>
- *   <span itemprop="uidEmailBlobMap">bc599098ea1c35189....760d66e699c1a664e4eab75c701a</span>
+ *   <span itemprop="uidEmailBlobMap">...[JSON]...</span>
  * </span>
  * ```
  * @param {Array.<RecipeObj>} recipes Array of {@link RecipeObj|ONE "Recipe" objects} to add to the
