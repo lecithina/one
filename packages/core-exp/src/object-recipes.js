@@ -618,7 +618,6 @@ export type KeyValueMapItemObj<K, V> = {|
  *     version: '1.0',
  *     requires: [
  *         '@module/imap-promisifier.js',
- *         'lib/map-query.js',
  *         'lib/message-bus.js',
  *         'lib/storage.js'
  *     ],
@@ -633,7 +632,6 @@ export type KeyValueMapItemObj<K, V> = {|
  *   <span itemprop="name">@module/imap-mailbox-handler</span>
  *   <span itemprop="version">1.0</span>
  *   <span itemprop="requires">@module/imap-promisifier.js</span>
- *   <span itemprop="requires">lib/map-query.js</span>
  *   <span itemprop="requires">lib/message-bus.js</span>
  *   <span itemprop="requires">lib/storage.js</span>
  *   <span itemprop="code">${CLOB-hash}</span>

@@ -66,9 +66,7 @@
  *
  * In addition to the main conversion function the module also exports the converter's component
  * function, each responsible for part of a microdata object, so that other modules can use them
- * to parse sections of microdata without doing a full conversion of the entire object. A use
- * case for this are the map search functions in {@link module:map-query|map-query.js} that look
- * for a single key and return the associated value.
+ * to parse sections of microdata without doing a full conversion of the entire object.
  *
  * It is important to note that those functions were written first of all for this module, and
  * that exposing them via exports was an afterthought - quite deliberately. You notice this in
@@ -81,11 +79,9 @@
  * first find the correct position on its own and only then call `parseValue`. This is not a
  * disadvantage for performance, there is no way around searching through the microdata to find
  * that location in any case, and you still bypass the full microdata-to-object converter which
- * would parse every item up to that point. The {@link module:map-query|map-query.js} module has
- * examples how to use the component parsers.
+ * would parse every item up to that point.
  *
- * For example, this is how you could extract a single value in a long microdata object (this is
- * actually implemented in {@link module:map-query|map-query.js}):
+ * For example, this is how you could extract a single value in a long microdata object:
  *
  * ```javascript
  * const MicrodataToObject = require('One/lib/microdata-to-object.js');
