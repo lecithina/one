@@ -52,7 +52,7 @@ module.exports.createObjects = async function (
     const personCreation: Array<VersionedObjectCreation<PersonObj>> = [];
 
     try {
-        await StorageVersionedObjects.getObjectByIdHash(ownerIdHash);
+        await StorageVersionedObjects.getObjectByIdHash(ownerIdHash, 'Person');
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             try {
