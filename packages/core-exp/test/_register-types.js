@@ -5,6 +5,57 @@ const ObjectRecipes = require('../lib/object-recipes.js');
 
 module.exports.addTestTypes = function () {
 
+    if (!ObjectRecipes.hasType('KeyValueMap')) {
+        ObjectRecipes.addRecipe({
+            type: 'Recipe',
+            name: 'KeyValueMap',
+            rule: [
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'name'
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'valuesAreArrays',
+                    jsType: 'boolean'
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'keyJsType'
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'valueJsType'
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'item',
+                    includedType: new Set(['KeyValueMapItem']),
+                    sequenceMatters: true,
+                    multiple: true
+                }
+            ]
+        });
+    }
+
+    if (!ObjectRecipes.hasType('KeyValueMapItem')) {
+        ObjectRecipes.addRecipe({
+            type: 'Recipe',
+            name: 'KeyValueMapItem',
+            rule: [
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'key'
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'value',
+                    multiple: true
+                }
+            ]
+        });
+    }
+
     if (!ObjectRecipes.hasType('Email')) {
         ObjectRecipes.addRecipe({
             type: 'Recipe',

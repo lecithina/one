@@ -16,8 +16,8 @@
 // Here is an example statement when an app includes the ONE library in node_modules/One:
 // import type {JsTypeStrings, ReferenceObjUnion, SHA256Hash} from One/lib/object-recipes';
 
-declare type AppUnversionedObjectTypeNames = 'ReferenceTest' | 'Matryoschka';
-declare type AppUnversionedObjectTypes = OneTest$ReferenceTestObj | OneTest$MatryoschkaObj;
+declare type AppUnversionedObjectTypeNames = 'KeyValueMap' | 'KeyValueMapItem' | 'ReferenceTest' | 'Matryoschka';
+declare type AppUnversionedObjectTypes = OneTest$KeyValueMapObj | OneTest$ReferenceTestObj | OneTest$MatryoschkaObj;
 declare type AppVersionedObjectTypeNames = 'ImapAccount' | 'Mailbox' | 'Email';
 declare type AppVersionedObjectTypes = OneTest$ImapAccountObj |
     OneTest$MailboxObj | OneTest$EmailObj;
@@ -25,6 +25,10 @@ declare type AppVersionedObjectTypes = OneTest$ImapAccountObj |
 // These are the types we define and use for the ONE test suite. They don't have properties
 // because the test files don't have type annotations, but the "type" property is used by Flow
 // to recognize the individual object types in various union types.
+
+type OneTest$KeyValueMapObj = {
+    type: 'KeyValueMap'
+};
 
 type OneTest$ImapAccountObj = {
     type: 'ImapAccount'

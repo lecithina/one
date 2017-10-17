@@ -215,7 +215,6 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert invalid object with wrong included type to microdata', () => {
-        // $FlowExpectedError
         const microdataFn = () => ObjectToMicrodata.convert({
             type: 'KeyValueMap',
             name: 'foo bar',
@@ -223,7 +222,6 @@ describe('Object to Microdata conversion tests', () => {
             keyJsType: 'string',
             valueJsType: 'string',
             item: [
-                // $FlowExpectedError
                 {
                     // Wrong type: The rule for "KeyValueMap" says this must be a
                     // "KeyValueMapItem" object.
@@ -237,7 +235,6 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert invalid object with unexpected included type to microdata', () => {
-        // $FlowExpectedError - Test for failure
         const microdataFn = () => ObjectToMicrodata.convert({
             type: 'KeyValueMap',
             object: 'some hash',
@@ -329,7 +326,6 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should FAIL to convert to ID object if the object is not versioned', () => {
-        // $FlowExpectedError - Test for failure
         const microdataFn = () => ObjectToMicrodata.convert({
                 type: 'KeyValueMap',
                 object: 'ownerObjectHash',
@@ -379,6 +375,7 @@ describe('Object to Microdata conversion tests', () => {
         });
 
     it('should convert (a recursive) key-value map object to key-value map microdata', () => {
+        // $ FlowExpectedError
         const microdata = ObjectToMicrodata.convert({
             type: 'KeyValueMap',
             name: 'Person => Email',

@@ -5,10 +5,6 @@ import type {SHA256Hash} from '../src/object-recipes';
 
 /* eslint-disable no-unused-vars */
 
-/*::
-import type {KeyValueMapObj} from '../lib/object-recipes.js.flow';
- */
-
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -112,71 +108,6 @@ const email3 = {
 };
 const email3Hash = ObjectHelpers.calculateHashOfObj(email3);
 const email3IdHash = ObjectHelpers.calculateIdHashOfObj(email3);
-
-const uidEmailBlobMapObj/*: KeyValueMapObj<number, string>*/ = {
-    type: 'KeyValueMap',
-    name: 'UID => EmailBlob',
-    valuesAreArrays: false,
-    keyJsType: 'number',
-    valueJsType: 'string',
-    item: [
-        {
-            type: 'KeyValueMapItem',
-            key: 1,
-            value: '1111111111111111111111111111111111111111111111111111111111111111'
-        },
-        {
-            type: 'KeyValueMapItem',
-            key: 2,
-            value: '2222222222222222222222222222222222222222222222222222222222222222'
-        },
-        {
-            type: 'KeyValueMapItem',
-            key: 3,
-            value: '3333333333333333333333333333333333333333333333333333333333333333'
-        }
-    ]
-};
-
-const uidEmailMapObj/*: KeyValueMapObj<number, string>*/ = {
-    type: 'KeyValueMap',
-    name: 'UID => Email',
-    valuesAreArrays: false,
-    keyJsType: 'number',
-    valueJsType: 'string',
-    item: [
-        {
-            type: 'KeyValueMapItem',
-            key: 1,
-            value: '1111111111111111111111111111111111111111111111111111111111111111'
-        },
-        {
-            type: 'KeyValueMapItem',
-            key: 2,
-            value: '2222222222222222222222222222222222222222222222222222222222222222'
-        },
-        {
-            type: 'KeyValueMapItem',
-            key: 3,
-            value: '3333333333333333333333333333333333333333333333333333333333333333'
-        }
-    ]
-};
-
-const mailboxObj = {
-    type: 'Mailbox',
-    account: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-    name: 'INBOX',
-    uidValidity: 123,
-    uidEmailBlobMap: {
-        type: 'Reference',
-        hash: ''
-    },
-    uidEmailMap: {
-        type: 'Reference',
-        hash: ''
-    }
-};
 
 const unversionedObj = {
     type: 'Recipe',
