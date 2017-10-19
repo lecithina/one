@@ -30,7 +30,7 @@ import type {SHA256Hash} from './object-recipes';
 const StorageBase = require('./system/storage-base.js');
 
 /**
- * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID-hash of a
+ * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} index The zero-based integer index (0, 1,...) in the version map from which the
  * object hash should be returned. If the index is <i>negative</i> the count starts at the end
@@ -45,7 +45,7 @@ module.exports.getNthObjHash = async function (
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(idHash, 'VersionMap');
+        mapData = await StorageBase.readUTF8TextFile(idHash, 'version-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -75,8 +75,8 @@ module.exports.getNthObjHash = async function (
 };
 
 /**
- * Reads the version map with the given ID-hash
- * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID-hash of a
+ * Reads the version map with the given ID hash
+ * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns an array of [Plan-hash,object-hash]
  */
@@ -86,7 +86,7 @@ module.exports.allEntries = async function (
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(idHash, 'VersionMap');
+        mapData = await StorageBase.readUTF8TextFile(idHash, 'version-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -105,8 +105,8 @@ module.exports.allEntries = async function (
 const allEntries = module.exports.allEntries;
 
 /**
- * Reads the version map with the given ID-hash
- * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID-hash of a
+ * Reads the version map with the given ID hash
+ * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @returns {Promise.<Array.<SHA256Hash>>} Returns an array of object hashes
  */

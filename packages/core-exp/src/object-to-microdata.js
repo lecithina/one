@@ -308,7 +308,7 @@ const convertObject = function (
 ): string {
     // The function can be told to create an ID object from a normal one. This way we don't need
     // an extra step of creating a temporary ID-object for any given (full) ONE object on the
-    // way to creating an ID-hash. By only using ID rules we can use the regular object and
+    // way to creating an ID hash. By only using ID rules we can use the regular object and
     // because we use the rules to parse the object instead of iterating over all existing
     // object properties all non-ID properties are simply ignored.
     const filterRulesIfIdObj = (rules: RecipeRuleObj[]) => makeIdObject ?

@@ -16,10 +16,12 @@ import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
 import type {FileCreation, ObjectCreationStatus} from './storage';
 
 /**
- * Union type consisting of 'objects' | 'tmp' | 'VersionMap' | 'ReverseMap'
- * @typedef {'objects' | 'tmp' | 'VersionMap' | 'ReverseMap'} StorageDirTypes
+ * Union type consisting of 'objects' | 'blobs' | 'tmp' | 'version-maps' | 'reverse-maps'
+ * The storage space for "blobs" is shared across instances, all others belong to a specific
+ * Instance ID.
+ * @typedef {'objects' | 'blobs' | 'tmp' | 'version-maps' | 'reverse-maps'} StorageDirTypes
  */
-export type StorageDirTypes = 'objects' | 'tmp' | 'VersionMap' | 'ReverseMap';
+export type StorageDirTypes = 'objects' | 'blobs' | 'tmp' | 'version-maps' | 'reverse-maps';
 
 /**
  * `SystemReadStream` objects are created by factory function

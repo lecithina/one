@@ -65,7 +65,7 @@ const isHash = require('./type-checks.js').isHash;
  * We will have very few different Person identities to check access for, so the cache will remain
  * very small. On the other hand, we will have to do a lot of access checks. This makes it very
  * appealing to cache the search for the Grant object for a given Person hash, which not only
- * requires I/O but also requires us to find the ID-hash for the given Person hash, which may be
+ * requires I/O but also requires us to find the ID hash for the given Person hash, which may be
  * yet another I/O operation.
  *
  * The kind of ReverseMap that is cached: "Person => Grant". There can be more than one Grant
@@ -211,7 +211,7 @@ module.exports.findAccessibleObjHashes = async function (
         );
 
         // For each Access object
-        // - Find the ID-hash
+        // - Find the ID hash
         // - Get the latest version of the Access object
         latestAccessObjs = await Promise.all(
             accessObjs.map(
@@ -280,7 +280,7 @@ module.exports.findAccessibleObjHashes = async function (
  * @param {SHA256Hash} personIdHash Hash of a concrete (non-ID) "Person" object
  * @param {Object} obj
  * @param {SHA256Hash} [obj.hash] Hash of a concrete (non-ID) object of any type.
- * @param {SHA256Hash} [obj.idHash] The ID-hash of the object - only if that access-granting
+ * @param {SHA256Hash} [obj.idHash] The ID hash of the object - only if that access-granting
  * object is a versioned object (then this parameter is mandatory)
  * @returns {Promise.<boolean>} True if the person has access, false otherwise.
  */
@@ -344,7 +344,7 @@ const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): b
     }
 
     // If there is _any_ rule for which there is a property in the object that is a link (hash,
-    // ID-hash, CLOB or BLOB) that equals the given hash the link from the given object to the
+    // ID hash, CLOB or BLOB) that equals the given hash the link from the given object to the
     // object identified by the given hash can be confirmed to exist. All rules can be checked
     // independent of one another.
 
@@ -398,7 +398,7 @@ const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): b
  * @param {SHA256Hash} personIdHash ID hash of "Person" object
  * @param {SHA256Hash[]} path Array of hashes of concrete (non-ID) objects of any type. If there is
  * only a single hash in this array calling this function is equivalent to calling hasAccess().
- * @param {SHA256Hash} [objIdHash] The ID-hash of the top-level object (array position at index
+ * @param {SHA256Hash} [objIdHash] The ID hash of the top-level object (array position at index
  * 0) - only if that access-granting object is a versioned object (then this parameter is mandatory)
  * @returns {Promise.<boolean>} True if the person has access, false otherwise.
  */
@@ -430,7 +430,7 @@ module.exports.hasPathAccess = async function (
         return hasRootElementAccess;
     }
 
-    // If the parent object is accessible to the Person ID-hash check the given path from left to
+    // If the parent object is accessible to the Person ID hash check the given path from left to
     // right if each object in the path indeed contains a link to the next one.
 
     // OPTIMISTIC CHECKS: We expect the vast majority of requests, or even all of them, to

@@ -1027,7 +1027,7 @@ export type UnversionedReferenceObj = {|
  * would have to load the object pointed to by the given hash, which is expensive I/O that is
  * unnecessary if the code is correct.
  *
- * The ID-hash is necessary to find the correct reverse map pointing back from the referenced
+ * The ID hash is necessary to find the correct reverse map pointing back from the referenced
  * object to the referencing one (enabling lookups "back up the tree"). If the ID hash is
  * missing for a versioned object reference they will go astray (without an error).
  *

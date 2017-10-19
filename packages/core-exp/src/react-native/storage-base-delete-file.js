@@ -48,12 +48,12 @@ const SB = require('./storage-base');
  * check to return silently without error if the file does not exist.
  *
  * @param {string} filename Plain filename without directory
- * @param {('objects'|'tmp'|'ReverseMap'|'VersionMap')} [type='objects')]
+ * @param {('objects'|'blobs'|'tmp'|'reverse-maps'|'version-maps')} [type='objects')]
  * @returns {Promise.<undefined>} A promise resolving with `undefined`
  */
 module.exports.deleteFile = async function (
     filename: string,
-    type: 'objects' | 'tmp' | 'ReverseMap' | 'VersionMap' = 'objects'
+    type: 'objects' | 'blobs' | 'tmp' | 'reverse-maps' | 'version-maps' = 'objects'
 ): Promise<void> {
     if (filename === undefined) {
         throw new TypeError('No filename given');

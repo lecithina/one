@@ -63,6 +63,7 @@
 
 import type {ObjectCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
+import type {SHA256Hash} from '../object-recipes';
 
 /*
  * NOTE ABOUT ERRORS
@@ -76,6 +77,11 @@ import type {StorageDirTypes} from '../storage-base-common';
  */
 
 const SBC = require('../storage-base-common.js');
+
+const TypeChecks = require('../type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = TypeChecks.isHash;
 
 // For the delete() function in ./storage-base-delete.js and for the browser test runner
 // (an open IndexedDB database needs to be closed before it can be deleted after running a test).
@@ -93,11 +99,19 @@ let dbNameGlobal: string;
 // objects tmp ReverseMap VersionMap
 
 /**
+ * @param {SHA256Hash} instanceIdHash
  * @param {string} [name='OneDB')]
  * @returns {Promise.<undefined>}
  */
-module.exports.init = function (name: string = 'OneDB'): Promise<void> {
+module.exports.init = function (
+    instanceIdHash: SHA256Hash,
+    name: string = 'OneDB'
+): Promise<void> {
     return new Promise((resolve, reject): void => {
+        if (!isHash(instanceIdHash)) {
+            throw new TypeError('The first parameter is not an Instance ID hash');
+        }
+
         // Remember throughout the lifetime of this module instance.
         dbNameGlobal = name;
 
@@ -265,14 +279,14 @@ module.exports.writeUTF8TextFile = function (
  *
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR
- * @param {('VersionMap' | 'ReverseMap')} type
+ * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  */
 module.exports.writeUTF8SystemMapFile = function (
     contents: string,
     filename: string,
-    type: 'VersionMap' | 'ReverseMap'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise<ObjectCreationStatus> {
     return Promise.reject(new Error('dummy'));
 };
@@ -283,7 +297,7 @@ module.exports.writeUTF8SystemMapFile = function (
  * hash of their contents.
  * @param {string} contents The string to append
  * @param {string} filename Plain filename
- * @param {('ReverseMap'|'VersionMap')} type
+ * @param {('reverse-maps'|'version-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
@@ -291,7 +305,7 @@ module.exports.writeUTF8SystemMapFile = function (
 module.exports.appendUTF8SystemMapFile = function (
     contents: string,
     filename: string,
-    type: 'ReverseMap' | 'VersionMap'
+    type: 'reverse-maps' | 'version-maps'
 ): Promise<ObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
         if (contents === undefined) {
@@ -302,7 +316,7 @@ module.exports.appendUTF8SystemMapFile = function (
             throw new TypeError('No filename given');
         }
 
-        if (type !== 'ReverseMap' && type !== 'VersionMap') {
+        if (type !== 'reverse-maps' && type !== 'version-maps') {
             throw new TypeError(
                 `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
             );

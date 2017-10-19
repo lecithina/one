@@ -103,7 +103,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         throw new TypeError(`Object type "${obj.type}" is not versioned`);
     }
 
-    // Note #1: This is the ID-hash of the object, not the hash of the object. They are equal if
+    // Note #1: This is the ID hash of the object, not the hash of the object. They are equal if
     // the object only contains properties marked in object-recipes.js as ID properties. The
     // hash is available on the object if it was pre-computed.
     // The version map that stores the hashes of all versions of this object is stored under this
@@ -226,7 +226,7 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
 };
 
 /**
- * Returns the latest version of the object specified by the ID-hash or the version specified by
+ * Returns the latest version of the object specified by the ID hash or the version specified by
  * the optional planHash parameter, or a rejected promise if there is no such object.
  * @param {SHA256Hash} objId Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames} type Any one of the type string constant from ONE object
@@ -266,7 +266,7 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
 /**
  * Frontend for getObjectByIdHash() that accepts an ID object and calculates its crypto hash
  * before calling that function. Returns the latest version of the object specified by the
- * ID-hash, or a rejected promise if there is no such object. A type string parameter like in
+ * ID hash, or a rejected promise if there is no such object. A type string parameter like in
  * function {@link module:storage-versioned-objects.getObjectByIdHash|getObjectByIdHash} is not
  * needed because we can use the `type` property of the given object.
  * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
@@ -300,7 +300,7 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
  * This function does what
  * {@link module:storage-versioned-objects.getObjectByIdObj|getObjectByIdObj} does without the
  * step of actually loading the object. Instead, the intermediate steps information is returned:
- * The ID-hash of the given ID object as well as the hash of the concrete object, which if no
+ * The ID hash of the given ID object as well as the hash of the concrete object, which if no
  * <i>index</i> number is given specifying which version to pick will be the hash of the latest
  * version of the given ID object.
  * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
@@ -311,7 +311,7 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
- * @returns {Promise.<Array.<SHA256Hash>>} Returns a pair of SHA-256 hashes [object-hash, ID-hash].
+ * @returns {Promise.<Array.<SHA256Hash>>} Returns a pair of SHA-256 hashes [object-hash, ID hash].
  * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
  * exist.
  */
@@ -411,7 +411,7 @@ const listVersionsByIdHash = module.exports.listVersionsByIdHash;
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
  * @returns {Promise.<ListVersions[]>} A list of objects with the hashes of the Plans that
- * created them and the hash of the specific version of the object represented by the ID-hash.
+ * created them and the hash of the specific version of the object represented by the ID hash.
  * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
  * exist.
  */

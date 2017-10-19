@@ -185,7 +185,7 @@ module.exports.createObjects = async function (
     };
 
     // Note: Nothing is written if the object already exists and is the latest version of this
-    // module (by ID-hash).
+    // module (by ID hash).
     try {
         // The silly-looking "await" enables the try/catch for this promise
         return await WriteStorage.storeVersionedObject(module);

@@ -16,7 +16,15 @@ import type {
     VersionedObjectCreation,
     WriteStorageApiObj
 } from './storage';
-import type {InstanceObj, ModuleObj, PersonObj, RecipeObj, SHA256Hash} from './object-recipes';
+import type {
+    InstanceObj,
+    ModuleObj,
+    PersonObj,
+    RecipeObj,
+    SHA256Hash,
+    UnversionedReferenceObj,
+    VersionedReferenceObj
+} from './object-recipes';
 
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const ObjectHelpers = require('./object-helpers.js');
@@ -107,8 +115,8 @@ module.exports.createObjects = async function (
     }
 
     // For FLow, which assumes the object could be changed by any function that is called
-    const recipeConstRef = newInstanceObj.recipe;
-    const moduleConstRef = newInstanceObj.module;
+    const recipeConstRef: Array<UnversionedReferenceObj> = newInstanceObj.recipe;
+    const moduleConstRef: Array<VersionedReferenceObj> = newInstanceObj.module;
 
     let recipeCreation: Array<UnversionedObjectCreation<RecipeObj>>;
     let moduleCreation: Array<VersionedObjectCreation<ModuleObj>>;

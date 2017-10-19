@@ -14,17 +14,20 @@ import type {
     OneObjectTypeNames,
     PersonObj,
     RecipeObj,
+    SHA256Hash,
     UnversionedReferenceObj
 } from './object-recipes';
 import type {ObjectCreation, WriteStorageApiObj} from './storage';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const ObjectRecipes = require('./object-recipes.js');
+const ObjectHelpers = require('./object-helpers');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StoragePlan = require('./storage-plan.js');
 
+// GLOBAL INSTANCE VARIABLES
 // The Instance object representing the running instance. There can be only one.
 let Instance: null | InstanceObj = null;
 let OwnerId: null | PersonObj = null;
@@ -71,8 +74,25 @@ module.exports.init = async function (
         email: options.email
     };
 
+    // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
+    // Instance object creating instance-updater that would return that hash until after storage
+    // has been initialized. To escape this contradiction we have to do the hash calculation
+    // ourselves, even though the instance-updater will do the same later.
+    // Trying to micro-optimize and to avoid doing the same work twice is not worth it though,
+    // especially given that instance-updater doesn't do the calculation itself but it happens
+    // implicitly further down the call stack when it tries to load already existing owner and
+    // instance objects.
+    const instanceIdHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj({
+        type: 'Instance',
+        name: options.instanceName,
+        ownerId: {
+            type: 'Reference',
+            id: ObjectHelpers.calculateIdHashOfObj(OwnerId)
+        }
+    });
+
     try {
-        await StorageBase.init(options.directory);
+        await StorageBase.init(instanceIdHash, options.directory);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

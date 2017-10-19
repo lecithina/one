@@ -34,13 +34,16 @@ const path = require('path');
 // exports object will be empty. No problem if we keep the pointer to the exports object itself.
 const SBC = require('../storage-base-common.js');
 
+const TypeChecks = require('../type-checks.js');
+
 // Points to the sub-directories used to store data. The init() method sets the concrete values
 // and prepends the parent directory received from the outside.
 module.exports.STORAGE_DIR = {
     objects: '',
+    blobs: '',
     tmp: '',
-    ReverseMap: '',
-    VersionMap: ''
+    'reverse-maps': '',
+    'version-maps': ''
 };
 
 const STORAGE_DIR = module.exports.STORAGE_DIR;
@@ -125,32 +128,42 @@ const mkDirs = function (...directories: string[]): Promise<void> {
  * which platform specific version is in `lib/system/` so we need to keep the APIs of the
  * different platform files synchronized. That means no static typing, but there is a runtime
  * check anyway.
+ * @param {SHA256Hash} instanceIdHash
  * @param {string} [directory]
  * @returns {Promise.<undefined>}
  */
-module.exports.init = async function (directory?: string): Promise<void> {
+module.exports.init = async function (
+    instanceIdHash: SHA256Hash,
+    directory?: string
+): Promise<void> {
     if (directory === undefined) {
-        throw new Error('Required parameter "directory" is missing');
+        throw new TypeError('Required parameter "directory" is missing');
+    }
+
+    if (!TypeChecks.isHash(instanceIdHash)) {
+        throw new TypeError('The first parameter is not an Instance ID hash');
     }
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir: string = path.join(...directory.split('/'));
 
-    const initialValues: {[StorageDirTypes]: string} = {
-        objects: 'objects',
-        tmp: 'tmp',
-        ReverseMap: 'reverse-maps',
-        VersionMap: 'version-maps'
-    };
-
-    // Prepend the given directory to the already chosen sub-directory names
+    // Prepend the given directory to the already chosen sub-directory names. The storage space
+    // for BLOBs is shared across all instances, all others are per Instance ID hash.
+    // NOTE: We use the existing object already assigned to STORAGE_DIR instead of assigning a
+    // new object deliberately to avoid problems with other modules' imports of that
+    // object reference.
     for (const key: StorageDirTypes of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key] = path.join(normalizedBaseDir, initialValues[key]);
+        STORAGE_DIR[key] = path.join(
+            normalizedBaseDir,
+            (key === 'blobs' ? '' : instanceIdHash + '/'),
+            key
+        );
     }
 
     try {
         // Only try to create the base directory but nothing else. The parent must exist.
         await mkDirs(normalizedBaseDir);
+        await mkDirs(path.join(normalizedBaseDir, instanceIdHash));
         await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
         await cleanTempFiles();
     } catch (err) {
@@ -254,14 +267,14 @@ module.exports.writeUTF8TextFile = function (
  *
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR
- * @param {('VersionMap' | 'ReverseMap')} type
+ * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  */
 module.exports.writeUTF8SystemMapFile = function (
     contents: string,
     filename: string,
-    type: 'VersionMap' | 'ReverseMap'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise<ObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
@@ -273,7 +286,7 @@ module.exports.writeUTF8SystemMapFile = function (
             throw new TypeError('No filename given');
         }
 
-        if (type !== 'ReverseMap' && type !== 'VersionMap') {
+        if (type !== 'reverse-maps' && type !== 'version-maps') {
             throw new TypeError(
                 `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
             );
@@ -301,7 +314,7 @@ module.exports.writeUTF8SystemMapFile = function (
  * @see {@link module:system/storage-base.writeUTF8TextFile}
  * @param {string} contents
  * @param {string} filename Plain filename without directory
- * @param {('ReverseMap'|'VersionMap')} type
+ * @param {('reverse-maps'|'version-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
@@ -309,7 +322,7 @@ module.exports.writeUTF8SystemMapFile = function (
 module.exports.appendUTF8SystemMapFile = function (
     contents: string,
     filename: string,
-    type: 'ReverseMap' | 'VersionMap'
+    type: 'reverse-maps' | 'version-maps'
 ): Promise<ObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
@@ -321,7 +334,7 @@ module.exports.appendUTF8SystemMapFile = function (
             throw new TypeError('No filename given');
         }
 
-        if (type !== 'ReverseMap' && type !== 'VersionMap') {
+        if (type !== 'reverse-maps' && type !== 'version-maps') {
             throw new TypeError(
                 `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
             );
@@ -440,7 +453,7 @@ module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
  */
 module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR.VersionMap, (err: ?ErrnoError, files: string[]): void => {
+        fs.readdir(STORAGE_DIR['version-maps'], (err: ?ErrnoError, files: string[]): void => {
             if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);
@@ -456,7 +469,7 @@ module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
  */
 module.exports.listAllReverseMapNames = function (): Promise<string[]> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR.ReverseMap, (err: ?ErrnoError, files: string[]): void => {
+        fs.readdir(STORAGE_DIR['reverse-maps'], (err: ?ErrnoError, files: string[]): void => {
             if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);

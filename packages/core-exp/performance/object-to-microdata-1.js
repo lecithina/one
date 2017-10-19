@@ -267,7 +267,7 @@ const convertObject = function (
 )         {
     //The function can be told to create an ID object from a normal one. This way we don't need
     //an extra step of creating a temporary ID-object for any given (full) ONE object on the
-    //way to creating an ID-hash.
+    //way to creating an ID hash.
     const recipes                  = makeIdObject ?
         ObjectRecipes.getType(obj.type).filter((rule               )                 => rule.isId) :
         ObjectRecipes.getType(obj.type);

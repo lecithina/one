@@ -18,7 +18,7 @@
  * f1c9d7ac0738a8d....76c3dcb3d114dc,c1b2a79e188b919....582768952ae09f
  * ```
  *
- * The first entry of ID-hash,type-string (above "Email") is used when creating the hash of the
+ * The first entry of ID hash,type-string (above "Email") is used when creating the hash of the
  * ReverseMap. The ID hash is the versioned object the map is for (since it is the ID hash: for
  * all versions of the meta-object), the type string is a ONE object type and says that the map
  * points back to objects of this type.
@@ -119,7 +119,7 @@ const serializedAppendEntry = async function (
     let mapContents: string = '';
 
     try {
-        mapContents = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
+        mapContents = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
@@ -136,7 +136,7 @@ const serializedAppendEntry = async function (
     // "NEW" and the hash is fixed. Store with the original hash as name: Map object file
     // names are derived from a fixed object and not from their changing microdata.
     try {
-        await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'ReverseMap');
+        await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -209,7 +209,7 @@ const serializedRemoveEntry = async function (
     let mapContents: string;
 
     try {
-        mapContents = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
+        mapContents = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -228,7 +228,7 @@ const serializedRemoveEntry = async function (
 
     if (mapContents.length !== newMapContents.length) {
         try {
-            await StorageBase.writeUTF8SystemMapFile(newMapContents, mapName, 'ReverseMap');
+            await StorageBase.writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;

@@ -155,7 +155,7 @@ module.exports.createObjects = async function (WriteStorage) {
                     (
                         await Promise.all(
                             versionMapFilesAfterPlan.map(
-                                file => StorageBase.readUTF8TextFile(file, 'VersionMap')
+                                file => StorageBase.readUTF8TextFile(file, 'version-maps')
                             )
                         )
                     )
@@ -165,7 +165,7 @@ module.exports.createObjects = async function (WriteStorage) {
                     (
                         await Promise.all(
                             reverseMapFilesAfterPlan.map(
-                                file => StorageBase.readUTF8TextFile(file, 'ReverseMap')
+                                file => StorageBase.readUTF8TextFile(file, 'reverse-maps')
                             )
                         )
                     )

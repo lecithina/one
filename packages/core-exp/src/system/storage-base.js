@@ -16,9 +16,14 @@ import type {SHA256Hash} from '../object-recipes';
 /**
  * The arguments are different depending on the concrete platform. React Native and node.js want
  * a directory (string), for example, the browser wants a name of an IndexedDB database.
+ * @param {SHA256Hash} instanceIdHash
+ * @param {...*} optionalArgs
  * @returns {Promise.<undefined>}
  */
-module.exports.init = function (...optionalArgs: any): Promise<void> {
+module.exports.init = function (
+    instanceIdHash: SHA256Hash,
+    ...optionalArgs: any
+): Promise<void> {
     return Promise.reject(new Error('dummy'));
 };
 
@@ -65,14 +70,14 @@ module.exports.writeUTF8TextFile = function (
  *
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR
- * @param {('VersionMap' | 'ReverseMap')} type
+ * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  */
 module.exports.writeUTF8SystemMapFile = function (
     contents: string,
     filename: string,
-    type: 'VersionMap' | 'ReverseMap'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise<ObjectCreationStatus> {
     return Promise.reject(new Error('dummy'));
 };
@@ -83,7 +88,7 @@ module.exports.writeUTF8SystemMapFile = function (
  * hash of their contents.
  * @param {string} contents
  * @param {string} filename Plain filename without directory
- * @param {('ReverseMap'|'VersionMap')} type
+ * @param {('reverse-maps'|'version-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
@@ -91,7 +96,7 @@ module.exports.writeUTF8SystemMapFile = function (
 module.exports.appendUTF8SystemMapFile = function (
     contents: string,
     filename: string,
-    type: 'ReverseMap' | 'VersionMap'
+    type: 'reverse-maps' | 'version-maps'
 ): Promise<ObjectCreationStatus> {
     return Promise.reject(new Error('dummy'));
 };

@@ -87,7 +87,7 @@ const serializedAppendEntry = async function (
     // ALWAYS: Our default policy when none is set, or a new object - or explicitly set PLan policy
     if (versionMapUpdatePolicy === VERSION_UPDATES.ALWAYS) {
         try {
-            await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'VersionMap');
+            await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'version-maps');
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;
@@ -105,7 +105,7 @@ const serializedAppendEntry = async function (
     // is set to ALWAYS.
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(mapName, 'VersionMap');
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'version-maps');
     } catch (err) {
         // No need to check for ENOENT (no such file), if that happens it's a real bug
         err.stack += (new Error()).stack;
@@ -149,7 +149,7 @@ const serializedAppendEntry = async function (
     // Store with the original hash as name: Map object filenames are derived from a fixed
     // object and not from their changing contents.
     try {
-        await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'VersionMap');
+        await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'version-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -217,7 +217,7 @@ const serializedRemoveEntry = async function (
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(mapName, 'VersionMap');
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'version-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -235,7 +235,7 @@ const serializedRemoveEntry = async function (
 
     if (mapData.length !== newMapData.length) {
         try {
-            await StorageBase.writeUTF8SystemMapFile(newMapData, mapName, 'VersionMap');
+            await StorageBase.writeUTF8SystemMapFile(newMapData, mapName, 'version-maps');
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;

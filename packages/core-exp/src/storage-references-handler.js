@@ -60,7 +60,7 @@ const writeReverseIndex = async function (
     // - ID object reference: MANDATORY
     //
     // If the hash exists the reference is for that particular concrete object. Only if it does
-    // not exist and the ID-hash does is the Reference to a virtual "ID object", i.e. to all
+    // not exist and the ID hash does is the Reference to a virtual "ID object", i.e. to all
     // versions of an object at once.
 
     // NOTE: The hash that we want to use for the actual "from => to" map entry should be as

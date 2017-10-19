@@ -32,6 +32,7 @@
 
 import type {ObjectCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
+import type {SHA256Hash} from '../object-recipes';
 
 /*
  * NOTE ABOUT ERRORS
@@ -49,13 +50,16 @@ const RNFetchBlob = require('react-native-fetch-blob').default;
 
 const SBC = require('../storage-base-common.js');
 
+const TypeChecks = require('../type-checks.js');
+
 // This sets the names for the sub-directories - the init() method prepends the parent-level
 // storage directory.
 module.exports.STORAGE_DIR = {
-    objects: 'objects',
-    tmp: 'tmp',
-    ReverseMap: 'reverse-maps',
-    VersionMap: 'version-maps'
+    objects: '',
+    blobs: '',
+    tmp: '',
+    'reverse-maps': '',
+    'version-maps': ''
 };
 
 const STORAGE_DIR = module.exports.STORAGE_DIR;
@@ -102,30 +106,34 @@ const mkDirs = async function (...directories: string[]): Promise<void> {
  * which platform specific version is in `lib/system/` so we need to keep the APIs of the
  * different platform files synchronized. That means no static typing, but there is a runtime
  * check anyway.
+ * @param {SHA256Hash} instanceIdHash
  * @param {string} [directory='/storage/emulated/0/ONE/']
  * @returns {Promise.<undefined>}
  */
 module.exports.init = async function (
+    instanceIdHash: SHA256Hash,
     directory?: string = '/storage/emulated/0/ONE/'
 ): Promise<void> {
     if (directory === undefined) {
         throw new Error('Required parameter "directory" is missing');
     }
 
-    const initialValues: {[StorageDirTypes]: string} = {
-        objects: 'objects',
-        tmp: 'tmp',
-        ReverseMap: 'reverse-maps',
-        VersionMap: 'version-maps'
-    };
+    if (!TypeChecks.isHash(instanceIdHash)) {
+        throw new TypeError('The first parameter is not an Instance ID hash');
+    }
 
-    // Prepend the given directory to the already chosen sub-directory names
+    // Prepend the given directory to the already chosen sub-directory names. The storage space
+    // for BLOBs is shared across all instances, all others are per Instance ID hash.
+    // NOTE: We use the existing object already assigned to STORAGE_DIR instead of assigning a
+    // new object deliberately to avoid problems with other modules' imports of that
+    // object reference.
     for (const key: StorageDirTypes of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key] = directory + '/' + initialValues[key];
+        STORAGE_DIR[key] = directory + '/' + (key === 'blobs' ? '' : instanceIdHash + '/') + key;
     }
 
     try {
         await mkDirs(directory);
+        await mkDirs(directory + '/' + instanceIdHash);
         await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -221,14 +229,14 @@ module.exports.writeUTF8TextFile = async function (
  *
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR
- * @param {('VersionMap' | 'ReverseMap')} type
+ * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  */
 module.exports.writeUTF8SystemMapFile = async function (
     contents: string,
     filename: string,
-    type: 'VersionMap' | 'ReverseMap'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise<ObjectCreationStatus> {
     if (filename === undefined) {
         throw new TypeError('No filename given');
@@ -238,7 +246,7 @@ module.exports.writeUTF8SystemMapFile = async function (
         throw new TypeError('No contents given');
     }
 
-    if (type !== 'ReverseMap' && type !== 'VersionMap') {
+    if (type !== 'reverse-maps' && type !== 'version-maps') {
         throw new TypeError(
             `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
         );
@@ -261,7 +269,7 @@ module.exports.writeUTF8SystemMapFile = async function (
  * hash of their contents.
  * @param {string} contents
  * @param {string} filename Plain filename without directory
- * @param {('ReverseMap'|'VersionMap')} type
+ * @param {('reverse-maps'|'version-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method - for the purposes of ONE, a contents change indeed creates a "new file"
@@ -269,7 +277,7 @@ module.exports.writeUTF8SystemMapFile = async function (
 module.exports.appendUTF8SystemMapFile = async function (
     contents: string,
     filename: string,
-    type: 'ReverseMap' | 'VersionMap'
+    type: 'reverse-maps' | 'version-maps'
 ): Promise<ObjectCreationStatus> {
     if (contents === undefined) {
         throw new TypeError('No contents given');
@@ -279,7 +287,7 @@ module.exports.appendUTF8SystemMapFile = async function (
         throw new TypeError('No filename given');
     }
 
-    if (type !== 'ReverseMap' && type !== 'VersionMap') {
+    if (type !== 'reverse-maps' && type !== 'version-maps') {
         throw new TypeError(
             `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
         );
@@ -360,7 +368,7 @@ module.exports.listAllObjectHashes = async function (): Promise<string[]> {
 module.exports.listAllIdHashes = async function (): Promise<string[]> {
     try {
         // The silly-looking "await" enables the try/catch for the promise
-        return await RNFetchBlob.fs.ls(STORAGE_DIR.VersionMap);
+        return await RNFetchBlob.fs.ls(STORAGE_DIR['version-maps']);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -373,7 +381,7 @@ module.exports.listAllIdHashes = async function (): Promise<string[]> {
 module.exports.listAllReverseMapNames = async function (): Promise<string[]> {
     try {
         // The silly-looking "await" enables the try/catch for the promise
-        return await RNFetchBlob.fs.ls(STORAGE_DIR.ReverseMap);
+        return await RNFetchBlob.fs.ls(STORAGE_DIR['reverse-maps']);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
