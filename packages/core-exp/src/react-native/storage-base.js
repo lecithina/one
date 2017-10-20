@@ -333,16 +333,20 @@ module.exports.getNCharacters = async function (
 
 /**
  * @param {string} filename With full path
+ * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<boolean>}
  */
-module.exports.exists = async function (filename: string): Promise<boolean> {
+module.exports.exists = async function (
+    filename: string,
+    type?: StorageDirTypes = 'objects'
+): Promise<boolean> {
     if (filename === undefined) {
         throw new TypeError('No filename given');
     }
 
     try {
         // The silly-looking "await" enables the try/catch for the promise
-        return await RNFetchBlob.fs.exists(STORAGE_DIR.objects + '/' + filename);
+        return await RNFetchBlob.fs.exists(STORAGE_DIR[type] + '/' + filename);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

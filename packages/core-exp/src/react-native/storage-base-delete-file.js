@@ -32,7 +32,7 @@
 // Yes that module is not available, it's okay...
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
-// WARNING: NO DIRECT IMPORT!!!
+// WARNING: NO DIRECT IMPORT!!! We need to import the "exports" object in its entirety.
 // We want STORAGE_DIR which is only set during runtime. During module import it is not yet set!
 const SB = require('./storage-base');
 

@@ -211,7 +211,7 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
  * the given filename to one function (promise) at a time!</b>
  *
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {string} filename Plain filename relative to STORAGE_DIR[type]
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
@@ -278,7 +278,7 @@ module.exports.writeUTF8TextFile = function (
  * the given filename to one function (promise) at a time!</b>
  *
  * @param {string} contents
- * @param {string} filename Plain filename relative to STORAGE_DIR
+ * @param {string} filename Plain filename relative to STORAGE_DIR[type]
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).

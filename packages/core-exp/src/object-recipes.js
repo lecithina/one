@@ -1414,6 +1414,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
         rule: [
             {
                 type: 'RecipeRule',
+                // Reference to a concrete hash or to an ID hash of either a group or a person
                 // <span itemprop="accessIs..." itemscope itemtype="http://gecko.io/Reference">
                 //   <span itemprop="id">${hash}</a>
                 // </span>
