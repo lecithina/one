@@ -136,7 +136,7 @@ module.exports.init = async function () {
         email: 'test@test.com',
         instanceName: 'test',
         directory: isBrowser ? 'testDB' : 'test/testDB',
-        createDirectoryIfMissing: true
+        createIfMissing: true
     });
 
     TestTypes.addTestTypes();

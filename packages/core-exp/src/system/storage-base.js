@@ -17,11 +17,15 @@ import type {SHA256Hash} from '../object-recipes';
  * The arguments are different depending on the concrete platform. React Native and node.js want
  * a directory (string), for example, the browser wants a name of an IndexedDB database.
  * @param {SHA256Hash} instanceIdHash
+ * @param {boolean} [createIfMissing] If `true` and the instance does not yet exist it is
+ * created, including all directories. If `false` and the instance does not exist the promise is
+ * rejected with an error.
  * @param {...*} optionalArgs
  * @returns {Promise.<undefined>}
  */
 module.exports.init = function (
     instanceIdHash: SHA256Hash,
+    createIfMissing?: boolean = false,
     ...optionalArgs: any
 ): Promise<void> {
     return Promise.reject(new Error('dummy'));

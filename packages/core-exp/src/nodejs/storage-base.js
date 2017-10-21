@@ -118,6 +118,29 @@ const mkDirs = function (...directories: string[]): Promise<void> {
 };
 
 /**
+ * @param {string} file The file with the full path
+ * @returns {Promise<boolean>}
+ */
+const fileExists = function (file: string): Promise<boolean> {
+    return new Promise((resolve, reject): void => {
+        fs.access(
+            file,
+            fs.constants.F_OK,
+            (err: ?ErrnoError): void => {
+                if (err && err.code === 'ENOENT') {
+                    resolve(false);
+                } else if (err) {
+                    err.stack += (new Error()).stack;
+                    reject(err);
+                } else {
+                    resolve(true);
+                }
+            }
+        );
+    });
+};
+
+/**
  * The node.js specific storage initialization involves creation of the given directory if it
  * does not exist yet (but this is not recursive so the parent directory has to already exist).
  *
@@ -129,11 +152,15 @@ const mkDirs = function (...directories: string[]): Promise<void> {
  * different platform files synchronized. That means no static typing, but there is a runtime
  * check anyway.
  * @param {SHA256Hash} instanceIdHash
+ * @param {boolean} [createIfMissing] If `true` and the instance does not yet exist it is
+ * created, including all directories. If `false` and the instance does not exist the promise is
+ * rejected with an error.
  * @param {string} [directory]
  * @returns {Promise.<undefined>}
  */
 module.exports.init = async function (
     instanceIdHash: SHA256Hash,
+    createIfMissing?: boolean = false,
     directory?: string
 ): Promise<void> {
     if (directory === undefined) {
@@ -146,6 +173,12 @@ module.exports.init = async function (
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir: string = path.join(...directory.split('/'));
+
+    const instanceExists: boolean = await fileExists(path.join(normalizedBaseDir, instanceIdHash));
+
+    if (!instanceExists && !createIfMissing) {
+        throw new Error('Instance with ID hash ' + instanceIdHash + ' does not exist');
+    }
 
     // Prepend the given directory to the already chosen sub-directory names. The storage space
     // for BLOBs is shared across all instances, all others are per Instance ID hash.
@@ -409,27 +442,13 @@ module.exports.exists = function (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<boolean> {
-    return new Promise((resolve, reject): void => {
-        // Thrown inside the promise because this could legitimately happen outside of development.
-        if (filename === undefined) {
-            throw new TypeError('No filename given');
-        }
+    if (filename === undefined) {
+        return Promise.reject(new TypeError('No filename given'));
+    }
 
-        fs.access(
-            path.join(STORAGE_DIR.objects, filename),
-            fs.constants.F_OK,
-            (err: ?ErrnoError): void => {
-                if (err && err.code === 'ENOENT') {
-                    resolve(false);
-                } else if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(true);
-                }
-            }
-        );
-    });
+    return fileExists(
+        path.join(STORAGE_DIR.objects, filename)
+    );
 };
 
 /**

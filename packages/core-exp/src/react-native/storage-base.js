@@ -107,11 +107,15 @@ const mkDirs = async function (...directories: string[]): Promise<void> {
  * different platform files synchronized. That means no static typing, but there is a runtime
  * check anyway.
  * @param {SHA256Hash} instanceIdHash
+ * @param {boolean} [createIfMissing] If `true` and the instance does not yet exist it is
+ * created, including all directories. If `false` and the instance does not exist the promise is
+ * rejected with an error.
  * @param {string} [directory='/storage/emulated/0/ONE/']
  * @returns {Promise.<undefined>}
  */
 module.exports.init = async function (
     instanceIdHash: SHA256Hash,
+    createIfMissing?: boolean = false,
     directory?: string = '/storage/emulated/0/ONE/'
 ): Promise<void> {
     if (directory === undefined) {
@@ -120,6 +124,12 @@ module.exports.init = async function (
 
     if (!TypeChecks.isHash(instanceIdHash)) {
         throw new TypeError('The first parameter is not an Instance ID hash');
+    }
+
+    const instanceExists: boolean = await RNFetchBlob.fs.exists(directory + '/' + instanceIdHash);
+
+    if (!instanceExists && !createIfMissing) {
+        throw new Error('Instance with ID hash ' + instanceIdHash + ' does not exist');
     }
 
     // Prepend the given directory to the already chosen sub-directory names. The storage space
