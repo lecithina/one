@@ -45,19 +45,26 @@ let OwnerId: null | PersonObj = null;
  * @property {string} options.email The email address of the user owning this ONE application
  * instance
  * @property {string} options.instanceName A name given to the instance by the user
+ * @property {boolean} [options.createIfMissing] If `true` and the instance does not yet exist
+ * it is created, including all directories. If `false` and the instance does not exist the
+ * promise is rejected with an error.
  * @property {string} [options.directory] For filesystem based storage (node.js) the directory
  * where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
  * database, if this is not set a default of "OneDB" is used. This option is unused on mobile
  * (react-native).
  * @returns {Promise.<InstanceObj>} Returns the Instance object
  */
-module.exports.init = async function (
-    options: {
-        email: string,
-        instanceName: string,
-        directory?: string
-    }
-): Promise<InstanceObj> {
+module.exports.init = async function ({
+    email,
+    instanceName,
+    createIfMissing,
+    directory
+}: {
+    email: string,
+    instanceName: string,
+    createIfMissing?: boolean,
+    directory?: string
+}): Promise<InstanceObj> {
     // Our architecture is setup so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment.
@@ -65,13 +72,13 @@ module.exports.init = async function (
         throw new Error(`Instance "${Instance.name}" is already active`);
     }
 
-    MessageBus.send('log', `Initializing ${options.instanceName}`);
+    MessageBus.send('log', `Initializing ${instanceName}`);
 
     // Used as ID-object to find or reference an existing Person object - or, if none exists,
     // the same object is used to create a minimal Person object.
     OwnerId = {
         type: 'Person',
-        email: options.email
+        email: email
     };
 
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
@@ -84,7 +91,7 @@ module.exports.init = async function (
     // instance objects.
     const instanceIdHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj({
         type: 'Instance',
-        name: options.instanceName,
+        name: instanceName,
         ownerId: {
             type: 'Reference',
             id: ObjectHelpers.calculateIdHashOfObj(OwnerId)
@@ -92,7 +99,9 @@ module.exports.init = async function (
     });
 
     try {
-        await StorageBase.init(instanceIdHash, options.directory);
+        // Throws an error if createIfMissing is falsy and the instance (and its directories)
+        // does not exist
+        await StorageBase.init(instanceIdHash, createIfMissing, directory);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -105,7 +114,7 @@ module.exports.init = async function (
             module: 'lib/instance-updater',
             versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
         },
-        options.instanceName,
+        instanceName,
         OwnerId
     );
 
