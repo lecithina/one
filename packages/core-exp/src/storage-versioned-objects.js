@@ -251,8 +251,7 @@ module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
         // The silly-looking "await" enables the try/catch for this promise
         return await PromiseHelpers.serializeWithType(
             'Storage.versioned-objects',
-            (): Promise<T> =>
-                serializedFindVersionedObjByIdHash(objId, type, index)
+            (): Promise<T> => serializedFindVersionedObjByIdHash(objId, type, index)
         );
     } catch (err) {
         err.stack += (new Error()).stack;
