@@ -131,48 +131,6 @@ export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
 // ===========================================================================================
 
 /**
- * A pair in the form of an array with two elements:
- * <code>[{@link SHA256Hash}, {@link ObjectCreationStatus}]</code>
- *
- * When a object is created several system maps are created and/or updated too. First of all
- * there is the version map with key/value pairs consisting of Plan hash and object hash (the
- * just created object and the Plan responsible for it). This map belongs to the new object.
- *
- * The other maps that are created or updated are the <b>reverse maps</b>, and they do not belong
- * to the object. Instead, they belong to (other) objects that the current object points to
- * through {@link `VersionedReferenceObj`|Reference objects}.
- *
- * Given a ONE object the reverse maps that exist for it allow you to find objects referencing
- * it (with a "Reference" object), provided you know the type of referencing objects.
- *
- * Each object creation returns a record of all reverse maps that were created or updated by the
- * object creation, and those records are described by this type. They are saved in the
- * "returns" property of {@link PlanEndObj|PlanEnd} objects written at the end of a Plan (and
- * belonging to that Plan).
- *
- * Not all map updates result in an actual update of the map. Reverse map entries are unnecessary
- * if there already is an entry for the same key and value.
- *
- * In order to not waste space unnecessarily we only save two pieces of information through which
- * all others can be easily obtained: The hash of the referenced object and the status (NEW,
- * EXISTS). To find the hash of the {@link ReverseMap} file we need the ID hash of the
- * object the map belongs to if it is a reference to a versioned object, and just the hash
- * (which we already have) for references to unversioned objects, and the ID hash for references
- * to ID objects (which in that case also already have because the reference is an ID hash). We also
- * need the ONE object type name of the kinds of objects the map is for (there is a different
- * reverse map for each ONE object type that references the object).
- *
- * To find the exact entry that was added we need the hash of the object which has the reference in
- * addition to the hash of the referenced object.The ID hash can, if needed, be obtained by
- * loading the object and calculating the ID hash. The type of the object that has the reference
- * is part of the respective ...Creation structure in the PlanEnd object.
- *
- * @global
- * @typedef {Array.<string>} ReverseMapUpdate
- */
-export type ReverseMapUpdate = [SHA256Hash, ObjectCreationStatus];
-
-/**
  * The type returned by <i>write</i> operation(s) for <i>versioned</i> ONE objects. This is
  * similar to {@link UnversionedObjectCreation} - except that
  *

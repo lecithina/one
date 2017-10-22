@@ -41,23 +41,13 @@ import type {ObjectCreationStatus} from './storage';
  * For functions that use a reverse-map cache, for example storage-access and its "Person =>
  * Grant" cache which caches the hashes of all Grant objects referencing a concrete (non-ID)
  * Person object.
- *
- * Key: A reverse-map hash. When something is written to this exact map, call the update function.
- *
- * Value: A function that receives the referenced hash and the hash of the object referencing
- * it. The referenced hashes for one and the same reverse-map hash all belong to the same ID-object.
  * @global
  * @typedef {Function} ReverseMapUpdateFn
- * @param {SHA256Hash} hash A ONE ReverseMap object hash of a map whose contents is being
- * cached by some module. This is the hash the callback was registered for, sending it back as a
- * parameter makes it easier to use the exact same callback for different maps.
  * @param {SHA256Hash} newKey The key that was added to the Map object
  * @param {SHA256Hash} newValue The value that was added to the Map object
  * @returns {undefined} A possible return value is ignored
  */
 export type ReverseMapUpdateFn = (
-    // Filename of the reverse map
-    name: string,
     // e.g. Person hash belonging to to same (virtual) general Person-ID object
     newKey: SHA256Hash,
     // e.g Grant hash referencing the given (concrete) Person hash
@@ -74,10 +64,10 @@ const PromiseHelpers = require('./promise-helpers.js');
  * Person object.
  *
  * Key: A reverse-map name. When something is written to this exact map, call the update function.
- * Value: A function that receives the name of the map and the new key and value.
+ * Value: A function that receives the new key and value.
  *
  * @private
- * @type {Map.<string, function(string, newKey, newValue): undefined>}
+ * @type {Map.<string, function(newKey, newValue): undefined>}
  */
 const reverseMapCacheUpdates: Map<string, ReverseMapUpdateFn> = new Map();
 
@@ -107,13 +97,6 @@ const serializedAppendEntry = async function (
     fromHash: SHA256Hash,
     toHash: SHA256Hash
 ): Promise<ObjectCreationStatus> {
-    // IMPORTANT: The ';' marking the end of an entry is only added with another entry. This way
-    // there is no ';' at the very last position. This is important because when reading the
-    // data we use data.split(';'), and if we had a ';' at the very end we would get an empty
-    // string as the last array element after slitting. So now we always have one ';' less than
-    // entries!
-    // The new entry is created without the leading ';' entry separator for the duplicate check,
-    // which would miss the very first entry if the semicolon was there.
     const newEntry: string = fromHash + ',' + toHash + '\n';
 
     let mapContents: string = '';
@@ -216,8 +199,7 @@ const serializedRemoveEntry = async function (
     }
 
     const newMapContents: string = mapContents.replace(
-        // Match any SHA 256 hash + ',' separator plus the given "to" hash, plus entry separator
-        // ';' which is missing if the entry is the very last one.
+        // Match any SHA 256 hash + ',' separator plus the given "to" hash, plus line separator \n
         // "global" flag: If there is more than one entry it means the same (versioned) object has
         // "Reference" objects pointing to different versions of the same ID object. Probably
         // exceedingly rare but certainly not impossible.

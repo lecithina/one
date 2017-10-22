@@ -15,7 +15,7 @@ import type {
     ReferenceObjUnion,
     SHA256Hash
 } from './object-recipes';
-import type {FileCreation, ObjectCreationStatus, ReverseMapUpdate} from './storage';
+import type {FileCreation} from './storage';
 import type {LinkedObjectsList} from './object-helpers';
 
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -41,14 +41,14 @@ const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
  * @param {SHA256Hash} objHash Hash of the object that was written and is the target of the
  * reverse map entries.
  * @param {ReferenceObjUnion} refObj
- * @returns {Promise.<ReverseMapUpdate>} Resolves with the key and value, and with status EXISTS
- * or NEW if the ReverseMap exists and the new entry already exists or is appended
+ * @returns {Promise.<undefined>} Resolves with the key and value, and with status EXISTS or NEW
+ * if the ReverseMap exists and the new entry already exists or is appended
  */
 const writeReverseIndex = async function (
     fromType: OneObjectTypeNames,
     objHash: SHA256Hash,
     refObj: ReferenceObjUnion
-): Promise<ReverseMapUpdate> {
+): Promise<void> {
     // The hash:
     // - VERSIONED object reference: MANDATORY
     // - UNVERSIONED object reference: MANDATORY
@@ -82,13 +82,12 @@ const writeReverseIndex = async function (
     // same object-ID (hash).
     // TO: The freshly created object that we just wrote.
 
-    let writerResult: ObjectCreationStatus;
-
     try {
-        writerResult = await ReverseMapUpdater.createMapOrAppendEntry(
-            // In this place here the more general ID hash is needed if it is a versioned
-            // object. A reverse map is used for all versions of an object. An unversioned
-            // object only has its own hash.
+        // Ignore the returned ObjectCreationStatus value
+        await ReverseMapUpdater.createMapOrAppendEntry(
+            // Right here the more general ID hash is needed if it is a versioned object. A reverse
+            // map is used for all versions of an object. An unversioned object only has its own
+            // hash.
             refObj.id === undefined ?
                 refObj.hash + '.H.to.' + fromType :
                 refObj.id + '.I.to.' + fromType,
@@ -99,8 +98,6 @@ const writeReverseIndex = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-
-    return [refHash, writerResult];
 };
 
 /**
@@ -119,12 +116,12 @@ const writeReverseIndex = async function (
  *
  * @param {OneObjectTypes} obj
  * @param {FileCreation} writeResult
- * @returns {Promise.<Array.<ReverseMapUpdate>>}
+ * @returns {Promise.<Array.<undefined>>}
  */
 module.exports.referenceObjectsHandler = async function (
     obj: OneObjectTypes,
     writeResult: FileCreation
-): Promise<Array<ReverseMapUpdate>> {
+): Promise<Array<void>> {
     if (writeResult.status === CREATION_STATUS.EXISTS) {
         // There is no need to run the index updater if the exact same object already exists.
         return [];
@@ -133,7 +130,7 @@ module.exports.referenceObjectsHandler = async function (
     const allLinks: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
     // We want the synchronous promise creation itself outside the try/catch
-    const reverseIndexWriterPromises: Promise<Array<ReverseMapUpdate>> = Promise.all(
+    const reverseIndexWriterPromises: Promise<Array<void>> = Promise.all(
         [
             ...allLinks.unversionedReferences,
             ...allLinks.versionedReferences,
@@ -141,7 +138,7 @@ module.exports.referenceObjectsHandler = async function (
         ]
         // Constant: current object; Do for each "Reference" object: update the reverse index
         // belonging to the referenced object by adding an entry that points back to the
-        // current object => Result: Array<ReverseMapUpdate>
+        // current object => Result: Array<undefined>
         .map((refObj: ReferenceObjUnion) => writeReverseIndex(
             obj.type,
             writeResult.objHash,

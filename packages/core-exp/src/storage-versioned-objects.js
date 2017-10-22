@@ -18,7 +18,6 @@ import type {
 import type {
     FileCreation,
     ListVersions,
-    ReverseMapUpdate,
     VersionedObjectCreation,
     VersionUpdatePolicyValues
 } from './storage';
@@ -133,7 +132,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // IMPORTANT: WE DELIBERATELY DON'T USE "await" on this promise object because we want all of
     // these to run in parallel with the version map update instead of having that operation
     // wait for the ReverseMap updates for no reasons (they are completely independent).
-    const reverseMapUpdatersPromises: Promise<Array<ReverseMapUpdate>> =
+    const reverseMapUpdatersPromises: Promise<Array<void>> =
         StorageReferencesHandler.referenceObjectsHandler(
             obj, objFileWriteResult
         );
