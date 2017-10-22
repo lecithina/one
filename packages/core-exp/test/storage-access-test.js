@@ -405,8 +405,8 @@ describe('Storage access test', () => {
     });
 
     it('should find accessible top-level ONE object hashes', async () => {
-        const accessibleHashes1 = await StorageAccess.findAccessibleObjHashes(person1IdHash);
-        const accessibleHashes2 = await StorageAccess.findAccessibleObjHashes(person2IdHash);
+        const accessibleHashes1 = await StorageAccess.findAccessibleAccessObjHashes(person1IdHash);
+        const accessibleHashes2 = await StorageAccess.findAccessibleAccessObjHashes(person2IdHash);
 
         expect(accessibleHashes1.sort()).to.deep.equal(
             [email1Hash, email2Hash, refObjHash].sort()

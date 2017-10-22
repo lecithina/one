@@ -41,13 +41,19 @@ const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
  * @param {SHA256Hash} objHash Hash of the object that was written and is the target of the
  * reverse map entries.
  * @param {ReferenceObjUnion} refObj
+ * @param {SHA256Hash} [objIdHash] If the referencing object is versioned we get its ID hash
+ * too, and it will also be written to the reverse map. This hash represents the version map,
+ * which is useful to check if this reference comes from the most current version of the object.
+ * This in turn is needed for access checks, for example, where the versioned object types
+ * Access and Group determine access, but only there most current version should be used.
  * @returns {Promise.<undefined>} Resolves with the key and value, and with status EXISTS or NEW
  * if the ReverseMap exists and the new entry already exists or is appended
  */
 const writeReverseIndex = async function (
     fromType: OneObjectTypeNames,
     objHash: SHA256Hash,
-    refObj: ReferenceObjUnion
+    refObj: ReferenceObjUnion,
+    objIdHash?: SHA256Hash
 ): Promise<void> {
     // The hash:
     // - VERSIONED object reference: MANDATORY
@@ -92,7 +98,8 @@ const writeReverseIndex = async function (
                 refObj.hash + '.H.to.' + fromType :
                 refObj.id + '.I.to.' + fromType,
             refHash,   // to this object
-            objHash    // from this object
+            objHash,   // from this object
+            objIdHash  // from this ID object, if it is a versioned object
         );
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -115,12 +122,18 @@ const writeReverseIndex = async function (
  * file which are updated each time it is referenced.
  *
  * @param {OneObjectTypes} obj
- * @param {FileCreation} writeResult
+ * @param {FileCreation} writeResult Hash and creation status ("new", "exists")
+ * @param {SHA256Hash} [objIdHash] If the referencing object is versioned we get its ID hash
+ * too, and it will also be written to the reverse map. This hash represents the version map,
+ * which is useful to check if this reference comes from the most current version of the object.
+ * This in turn is needed for access checks, for example, where the versioned object types
+ * Access and Group determine access, but only there most current version should be used.
  * @returns {Promise.<Array.<undefined>>}
  */
 module.exports.referenceObjectsHandler = async function (
     obj: OneObjectTypes,
-    writeResult: FileCreation
+    writeResult: FileCreation,
+    objIdHash?: SHA256Hash
 ): Promise<Array<void>> {
     if (writeResult.status === CREATION_STATUS.EXISTS) {
         // There is no need to run the index updater if the exact same object already exists.
@@ -142,7 +155,8 @@ module.exports.referenceObjectsHandler = async function (
         .map((refObj: ReferenceObjUnion) => writeReverseIndex(
             obj.type,
             writeResult.objHash,
-            refObj
+            refObj,
+            objIdHash
         ))
     );
 

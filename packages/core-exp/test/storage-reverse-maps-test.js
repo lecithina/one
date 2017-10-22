@@ -271,7 +271,7 @@ module.exports.createObjects = async function (WriteStorage) {
             const expectedPersonVersionMapObj = expectedPlanObjHash + ',' + expectedPersonObjHash + '\n';
 
             expect(
-                actualVersionMaps.get(expectedPersonIdHash)
+                actualVersionMaps.get(expectedPersonIdHash).substr(17)
             ).to.equal(expectedPersonVersionMapObj);
 
             actualVersionMaps.delete(expectedPersonIdHash);
@@ -314,8 +314,8 @@ module.exports.createObjects = async function (WriteStorage) {
             // =============================================================================
 
             const expectedReverseMap1Obj =
-                expectedPersonObjHash + ',' + expectedReferenceTestObjHash + '\n' +
-                expectedPersonIdHash + ',' + expectedReferenceTestObjHash + '\n';
+                expectedPersonObjHash + ',,' + expectedReferenceTestObjHash + '\n' +
+                expectedPersonIdHash + ',,' + expectedReferenceTestObjHash + '\n';
 
             const expectedReverseMap1ObjHash = expectedPersonIdHash + '.I.to.ReferenceTest';
 
@@ -327,7 +327,7 @@ module.exports.createObjects = async function (WriteStorage) {
             // 7 Reverse map (KeyValueMap => ReferenceTest)
             // =============================================================================
 
-            const expectedReverseMap2Obj = expectedKeyValueMapObjHash + ',' + expectedReferenceTestObjHash + '\n';
+            const expectedReverseMap2Obj = expectedKeyValueMapObjHash + ',,' + expectedReferenceTestObjHash + '\n';
 
             const expectedReverseMap2ObjHash = expectedKeyValueMapObjHash + '.H.to.ReferenceTest';
 
@@ -398,7 +398,7 @@ module.exports.createObjects = async function (WriteStorage) {
             // 9 Reverse map (ReferenceTest => PlanEnd)
             // =============================================================================
 
-            const expectedReverseMap3Obj = expectedReferenceTestObjHash + ',' + expectedPlanEndObjHash + '\n';
+            const expectedReverseMap3Obj = expectedReferenceTestObjHash + ',,' + expectedPlanEndObjHash + '\n';
 
             const expectedReverseMap3ObjHash = expectedReferenceTestObjHash + '.H.to.PlanEnd';
 
@@ -410,7 +410,7 @@ module.exports.createObjects = async function (WriteStorage) {
             // 10 Reverse map (KeyValueMap => PlanEnd)
             // =============================================================================
 
-            const expectedReverseMap4Obj = expectedKeyValueMapObjHash + ',' + expectedPlanEndObjHash + '\n';
+            const expectedReverseMap4Obj = expectedKeyValueMapObjHash + ',,' + expectedPlanEndObjHash + '\n';
 
             const expectedReverseMap4ObjHash = expectedKeyValueMapObjHash + '.H.to.PlanEnd';
 
@@ -424,7 +424,7 @@ module.exports.createObjects = async function (WriteStorage) {
             // 11 Reverse map (Person => PlanEnd)
             // =============================================================================
 
-            const expectedReverseMap5Obj = expectedPersonObjHash + ',' + expectedPlanEndObjHash + '\n';
+            const expectedReverseMap5Obj = expectedPersonObjHash + ',,' + expectedPlanEndObjHash + '\n';
 
             const expectedReverseMap5ObjHash = expectedPersonIdHash + '.I.to.PlanEnd';
 
@@ -436,7 +436,7 @@ module.exports.createObjects = async function (WriteStorage) {
             // 12 Reverse map (Module => Plan)
             // =============================================================================
 
-            const expectedReverseMap6Obj = codeCreationResult.objHash + ',' + expectedPlanObjHash + '\n';
+            const expectedReverseMap6Obj = codeCreationResult.objHash + ',,' + expectedPlanObjHash + '\n';
 
             const expectedReverseMap6ObjHash = codeCreationResult.idHash + '.I.to.Plan';
 

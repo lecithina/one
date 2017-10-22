@@ -134,7 +134,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // wait for the ReverseMap updates for no reasons (they are completely independent).
     const reverseMapUpdatersPromises: Promise<Array<void>> =
         StorageReferencesHandler.referenceObjectsHandler(
-            obj, objFileWriteResult
+            obj, objFileWriteResult, objId
         );
 
     try {

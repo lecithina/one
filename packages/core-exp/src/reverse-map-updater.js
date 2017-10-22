@@ -38,20 +38,31 @@ import type {SHA256Hash} from './object-recipes';
 import type {ObjectCreationStatus} from './storage';
 
 /**
+ * A pair of hashes in an array structure `[SHA256Hash, SHA256Hash]`
+ * The first one is the concrete hash of an object containing the reference linking to the
+ * object the reverse map containing this entry belongs to. The second value is undefined if
+ * that first hash is of an unversioned object, but if it is of a versioned object it is the
+ * ID-hash of that object.
+ * @global
+ * @typedef {Array.<SHA256Hash>} ReverseMapValue
+ */
+export type ReverseMapValue = [SHA256Hash, ?SHA256Hash];
+
+/**
  * For functions that use a reverse-map cache, for example storage-access and its "Person =>
  * Grant" cache which caches the hashes of all Grant objects referencing a concrete (non-ID)
  * Person object.
  * @global
  * @typedef {Function} ReverseMapUpdateFn
- * @param {SHA256Hash} newKey The key that was added to the Map object
- * @param {SHA256Hash} newValue The value that was added to the Map object
+ * @param {SHA256Hash} newKey The key that was added
+ * @param {Array.<SHA256Hash>} newValue The pair of [hash, idHash] that was added
  * @returns {undefined} A possible return value is ignored
  */
 export type ReverseMapUpdateFn = (
     // e.g. Person hash belonging to to same (virtual) general Person-ID object
     newKey: SHA256Hash,
-    // e.g Grant hash referencing the given (concrete) Person hash
-    newValue: SHA256Hash
+    // e.g unversioned Grant hash referencing the given (concrete) Person hash
+    newValue: ReverseMapValue
 ) => void;
 
 const StorageBase = require('./system/storage-base.js');
@@ -90,14 +101,20 @@ module.exports.onReverseMapUpdate = function (mapName: string, fn: ReverseMapUpd
  * @param {string} mapName The filename of the version map
  * @param {SHA256Hash} fromHash
  * @param {(SHA256Hash|SHA256Hash[])} toHash
+ * @param {SHA256Hash} [toIdHash] If the referencing object is versioned we get its ID hash
+ * too, and it will also be written to the reverse map. This hash represents the version map,
+ * which is useful to check if this reference comes from the most current version of the object.
+ * This in turn is needed for access checks, for example, where the versioned object types
+ * Access and Group determine access, but only there most current version should be used.
  * @returns {Promise.<ObjectCreationStatus>}
  */
 const serializedAppendEntry = async function (
     mapName: string,
     fromHash: SHA256Hash,
-    toHash: SHA256Hash
+    toHash: SHA256Hash,
+    toIdHash?: SHA256Hash
 ): Promise<ObjectCreationStatus> {
-    const newEntry: string = fromHash + ',' + toHash + '\n';
+    const newEntry: string = fromHash + ',' + (toIdHash || '') + ',' + toHash + '\n';
 
     let mapContents: string = '';
 
@@ -132,7 +149,7 @@ const serializedAppendEntry = async function (
     const cacheUpdateFn: ?ReverseMapUpdateFn = reverseMapCacheUpdates.get(mapName);
 
     if (typeof cacheUpdateFn === 'function') {
-        cacheUpdateFn(fromHash, toHash);
+        cacheUpdateFn(fromHash, [toHash, toIdHash]);
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
@@ -143,6 +160,11 @@ const serializedAppendEntry = async function (
  * @param {string} mapName The filename of the (system) map to append to
  * @param {SHA256Hash} fromHash New map entry: key
  * @param {SHA256Hash} toHash New map entry: value
+ * @param {SHA256Hash} [toIdHash] If the referencing object is versioned we get its ID hash
+ * too, and it will also be written to the reverse map. This hash represents the version map,
+ * which is useful to check if this reference comes from the most current version of the object.
+ * This in turn is needed for access checks, for example, where the versioned object types
+ * Access and Group determine access, but only there most current version should be used.
  * @returns {Promise.<ObjectCreationStatus>} The returned status is
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (all key/value pairs to be added were already present in the map).
@@ -150,12 +172,12 @@ const serializedAppendEntry = async function (
 module.exports.createMapOrAppendEntry = function (
     mapName: string,
     fromHash: SHA256Hash,
-    toHash: SHA256Hash
+    toHash: SHA256Hash,
+    toIdHash?: SHA256Hash
 ): Promise<ObjectCreationStatus> {
     if (fromHash === undefined || toHash === undefined) {
         throw new TypeError(
-            'Missing required parameters, ' +
-            `fromHash: ${fromHash}, toHash: ${toHash}`
+            `Missing required parameters, fromHash: ${fromHash}, toHash: ${toHash}`
         );
     }
 
@@ -168,7 +190,7 @@ module.exports.createMapOrAppendEntry = function (
         'Storage.write ReverseMap ' + mapName,
         async (): Promise<ObjectCreationStatus> => {
             try {
-                return await serializedAppendEntry(mapName, fromHash, toHash);
+                return await serializedAppendEntry(mapName, fromHash, toHash, toIdHash);
             } catch (err) {
                 err.stack += (new Error()).stack;
                 throw err;
@@ -199,11 +221,11 @@ const serializedRemoveEntry = async function (
     }
 
     const newMapContents: string = mapContents.replace(
-        // Match any SHA 256 hash + ',' separator plus the given "to" hash, plus line separator \n
-        // "global" flag: If there is more than one entry it means the same (versioned) object has
-        // "Reference" objects pointing to different versions of the same ID object. Probably
-        // exceedingly rare but certainly not impossible.
-        new RegExp('[0-9a-f]{64},' + toHash + '\n', 'g'),
+        // Match any SHA 256 hash + ',' separator plus optional ID hash plus the given "to" hash,
+        // plus line separator \n "global" flag: If there is more than one entry it means the
+        // same (versioned) object has "Reference" objects pointing to different versions of the
+        // same ID object. Probably exceedingly rare but certainly not impossible.
+        new RegExp('[0-9a-f]{64},[0-9a-f]{64}?,' + toHash + '\n', 'g'),
         // remove the match(es)
         ''
     );

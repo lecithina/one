@@ -46,9 +46,9 @@
  * Format:
  *
  * ```
- * targetObjHash,referencingObjHash
- * targetObjHash,referencingObjHash
- * targetObjHash,referencingObjHash
+ * targetObjHash,referencingObjIdHash,referencingObjHash
+ * targetObjHash,referencingObjIdHash,referencingObjHash
+ * targetObjHash,referencingObjIdHash,referencingObjHash
  * ...
  * ```
  *
@@ -60,6 +60,7 @@
  */
 
 import type {SHA256Hash} from './object-recipes';
+import type {ReverseMapValue} from './reverse-map-updater';
 
 const StorageBase = require('./system/storage-base.js');
 
@@ -70,10 +71,13 @@ const StorageBase = require('./system/storage-base.js');
  * the values for all versions of an object for a versioned object reverse map, for an
  * unversioned one there is only one key to begin with).
  * @param {string} mapName The filename of the reverse map
- * @returns {Promise.<Array.<SHA256Hash>>} Returns an array of hashes of objects referencing the
- * object(s) the reverse map is for.
+ * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns an array of paris of hashes and ID
+ * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
+ * reverse map is for.
  */
-module.exports.allValues = async function (mapName: string): Promise<Array<SHA256Hash>> {
+module.exports.allValues = async function (
+    mapName: string
+): Promise<Array<ReverseMapValue>> {
     let mapData: string;
 
     try {
@@ -83,26 +87,45 @@ module.exports.allValues = async function (mapName: string): Promise<Array<SHA25
         throw err;
     }
 
-    return mapData
-    .slice(0, -1)  // remove the final newline character
-    .split('\n')
-    .map((line: string) => line.substr(-64));
+    // DUPLICATES: Since the map key (fromHash) is left out of the result there may be duplicates.
+    // Removal of duplicates is achieved by using a Map toHash => toIdHash, which prevents
+    // duplicate toHash, and since the ID-hash should be the same for any given object hash
+    // we can simply ignore it for the purpose of duplicate removal.
+    // Incidentally our Array of array-pairs is perfectly suited to be used to create exactly
+    // the Map we need, and below to turn the Map back into the array of pairs, now free of dupes.
+    const resultMap = new Map(
+        mapData
+        .slice(0, -1)  // Remove the final newline character
+        .split('\n')
+        // Exactly three hashes, 2nd can be '' for undefined
+        .map((line: string) => line.split(','))
+        // Ignore fromHash (map key), only return the value
+        .map(([fromHash, toIdHash, toHash]) => [
+            toHash,
+            toIdHash === '' ? undefined : toIdHash
+        ])
+    );
+
+    // [[toHash, toIdHash], [toHash, toIdHash], [toHash, toIdHash], ...]
+    return [...resultMap.entries()];
 };
 
 /**
  * Reads the given reverse map and returns the data in a 1:N hash to hashes form. It collects
- * the fromHash,toHash pairs where fromHash can occur many times. It puts all toHash values for
- * the same fromHash keys into an array for that from Hash. An unversioned object's reverse map
- * will contain only a single hash (key) because there are no other versions. A versioned object
- * will have an entry for each version.
- * @param {string} mapName The hash and filename of the map to be loaded
- * @returns {Promise.<Map.<SHA256Hash, Array.<SHA256Hash>>>} Returns a Map object where the
- * keys are object hashes of object versions under the ID hash the given map is for and the
- * values are arrays of hashes referencing the object the given reverse map is for.
+ * the fromHash,toIdHash,toHash tuples where fromHash can occur many times. It puts all toHash
+ * and toIdHash values for the same fromHash key into an array for that fromHash. An unversioned
+ * object's reverse map will contain only a single hash (key) because there are no other
+ * versions. A versioned object will have an entry for each version.
+ * @param {string} mapName The filename of the reverse map to be loaded
+ * @returns {Promise.<Map.<SHA256Hash, Array.<Array.<SHA256Hash>>>>} Returns a Map object where the
+ * keys are object hashes of all object versions the given map is for (exactly one for teh
+ * reverse map for an unversioned object). The values are arrays of pairs of hashes and ID
+ * hashes (undefined for unversioned object hashes) referencing the object the given reverse map
+ * is for.
  */
 module.exports.allEntries = async function (
     mapName: string
-): Promise<Map<SHA256Hash, Array<SHA256Hash>>> {
+): Promise<Map<SHA256Hash, Array<ReverseMapValue>>> {
     let mapData: string;
 
     try {
@@ -112,22 +135,28 @@ module.exports.allEntries = async function (
         throw err;
     }
 
-    const from1HashToNTargets: Map<SHA256Hash, Array<SHA256Hash>> = new Map();
+    const from1HashToNTargets: Map<SHA256Hash, Array<ReverseMapValue>> = new Map();
 
     mapData
-    .slice(0, -1)  // remove the final newline character
+    .slice(0, -1)  // Remove the final newline character
     .split('\n')
     .forEach((line: string) => {
-        // At the end we need to  "convince" Flow to accept our unproven ASSUMPTION that the line
-        // splits into two SHA-256 hashes
-        const [fromHash, toHash]: [SHA256Hash, SHA256Hash] = (line.split(','): any);
+        // Exactly three hashes, 1st is the map key, 2nd + 3rd are the map value
+        // The 2nd hash (ID hash) can be '' for undefined
+        const [fromHash, toIdHash, toHash] = line.split(',');
 
-        const targetsArray: ?SHA256Hash[] = from1HashToNTargets.get(fromHash);
+        const targetsArray: ?Array<ReverseMapValue> = from1HashToNTargets.get(fromHash);
+
+        const mapValue: ReverseMapValue = [
+            toHash,
+            toIdHash === '' ? undefined : toIdHash
+        ];
 
         if (targetsArray) {
-            targetsArray.push(toHash);
+            targetsArray.push(mapValue);
         } else {
-            from1HashToNTargets.set(fromHash, [toHash]);
+            // Value: Array of arrays (pair of values in an array)
+            from1HashToNTargets.set(fromHash, [mapValue]);
         }
     });
 
