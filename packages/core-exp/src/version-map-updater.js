@@ -78,9 +78,12 @@ const serializedAppendEntry = async function (
         return StorageBaseCommon.CREATION_STATUS.EXISTS;
     }
 
+    // Record a fixed-string-length timestamp showing when the version map was updated
+    const timestamp: string = Date.now().toString().padStart(16, '0');
+
     // Every character counts including the final newline. When we query this file we use the
-    // fixed hash string lengths and the knowledge that the last character of the file if a newline.
-    const newEntry: string = planHash + ',' + objectHash + '\n';
+    // fixed hash string lengths and the knowledge that the last character of the file is a newline.
+    const newEntry: string = timestamp + ',' + planHash + ',' + objectHash + '\n';
 
     // The FAST path and early exit - no reading of the map file plus we append instead of
     // writing the whole file. This also creates the file if it does not exist yet.
@@ -129,7 +132,8 @@ const serializedAppendEntry = async function (
             // Check if this entire map entry Plan-hash plus object-hash already exists somewhere in
             // the map. The position does not matter, only that there is an entry about this PLan
             // creating this object (the same object could be created by different Plans).
-            if (mapData.includes(newEntry)) {
+            // NOTE: We need to leave out the timestamp from the match string
+            if (mapData.includes(planHash + ',' + objectHash + '\n')) {
                 return StorageBaseCommon.CREATION_STATUS.EXISTS;
             }
 
@@ -224,11 +228,11 @@ const serializedRemoveEntry = async function (
     }
 
     const newMapData: string = mapData.replace(
-        // Match the given Plan hash + ',' separator plus the given object hash, plus entry
-        // separator ';' which is missing if the entry is the very last one.
-        // "global" flag: Duplicates are possible depending on the version map strategy option
-        // of the Plan.
-        new RegExp(planHash + ',' + objectHash + '\n?', 'g'),
+        // Match the 16 character timestamp plus the given Plan hash + ',' separator plus the given
+        // object hash, plus the entry separator \n
+        // "global" flag: Duplicates (but ignoring the value of the timestamp) are possible
+        // depending on the version map strategy option of the Plan.
+        new RegExp('\\d{16},' + planHash + ',' + objectHash + '\n', 'g'),
         // remove the match(es)
         ''
     );

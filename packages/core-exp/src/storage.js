@@ -162,10 +162,11 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
 
 /**
  * Result of listing all versions of a versioned ONE object. The version map that describes all
- * versions of a ONE object contains the hash of the Plan that created it and the hash of the
- * actual object. Using the position index you can then ask for a particular version of the
- * versioned ONE object. This type is an array of [SHA256Hash, SHA256Hash] pairs where the first
- * hash is the Plan hash and the second hash is the corresponding object hash.
+ * versions of a ONE object contains the millisecond timestamp of when the version map was
+ * updated, the hash of the Plan that created it and the hash of the actual object. Using the
+ * position index you can then ask for a particular version of the versioned ONE object. This
+ * type is an array of [SHA256Hash, SHA256Hash] pairs where the first hash is the Plan hash and
+ * the second hash is the corresponding object hash.
  *
  * <b>Note:</b> Plan hashes are not unique. Even complete pairs can be duplicated if the same
  * Plan creates the same object repeatedly and the version map update policy is to record all
@@ -173,9 +174,9 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
  * either use the object hash itself or (for example with `getObjectByIdObj`) use the index
  * position in the version map with 0 denoting the very first object version.
  * @global
- * @typedef {Array.<Array<SHA256Hash>>} ListVersions
+ * @typedef {Array.<Array<(number|SHA256Hash)>>} ListVersions
  */
-export type ListVersions = [SHA256Hash, SHA256Hash];
+export type ListVersions = [number, SHA256Hash, SHA256Hash];
 
 /**
  * The union of versioned and unversioned creation result objects

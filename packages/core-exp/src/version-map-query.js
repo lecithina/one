@@ -51,12 +51,12 @@ module.exports.getNthObjHash = async function (
         throw err;
     }
 
-    // Each entry is "hash,hash\n" where each SHA-256 hash is 64 (hexadecimal) characters
-    // Total: 64 + 1 + 64 + 1 = 130 characters per entry
-    // Remove the final newline character, and after finding the entry by simple multiplication
-    // skip the Plan hash and the ',' separating Plan and object hash (64 + 1 = 65 characters)
+    // Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters
+    // and each SHA-256 hash is 64 (hexadecimal) characters long.
+    // Total: 16 + 1 + 64 + 1 + 64 + 1 = 147 characters per entry
+    const LINE_LENGTH = 147;
 
-    const total: number = mapData.length / 130;
+    const total: number = mapData.length / LINE_LENGTH;
 
     if (index > total - 1 || index < -total) {
         throw new Error(
@@ -69,20 +69,24 @@ module.exports.getNthObjHash = async function (
         index = total + index;
     }
 
+    // Remove the final newline character, and after finding the entry by simple multiplication
+    // skip the timestamp and the Plan hash and the ',' separating Plan and object hash
+    // Total characters to skip: 16 + 1 + 64 + 1 = 82
     return mapData
     .slice(0, -1)
-    .substr((130 * index) + 65, 64);
+    .substr((LINE_LENGTH * index) + 82, 64);
 };
 
 /**
  * Reads the version map with the given ID hash
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns an array of [Plan-hash,object-hash]
+ * @returns {Promise.<Array.<Array.<(number|SHA256Hash)>>>} Returns an array of
+ * [number,Plan-hash,object-hash]
  */
 module.exports.allEntries = async function (
     idHash: SHA256Hash
-): Promise<Array<[SHA256Hash, SHA256Hash]>> {
+): Promise<Array<[number, SHA256Hash, SHA256Hash]>> {
     let mapData: string;
 
     try {
@@ -92,14 +96,13 @@ module.exports.allEntries = async function (
         throw err;
     }
 
-    // At the end we need to  "convince" Flow to accept our unproven ASSUMPTION that the line splits
-    // into two SHA-256 hashes
+    // At the end we need to  "convince" Flow to accept our unproven ASSUMPTION that the line
+    // splits into two SHA-256 hashes
     return mapData
-    .slice(0, -1)  // remove the final newline character
+    .slice(0, -1)  // Remove the final newline character
     .split('\n')
-    // The "any" type is used because we don't want to have to add code to check that the line
-    // splits into two items exactly
-    .map((line: string): [SHA256Hash, SHA256Hash] => (line.split(','): any));
+    .map((line: string) => line.split(','))  // Exactly three items per line
+    .map(([timestamp, planHash, objHash]) => [+timestamp, planHash, objHash]);  // timestamp: number
 };
 
 const allEntries = module.exports.allEntries;
@@ -113,9 +116,9 @@ const allEntries = module.exports.allEntries;
 module.exports.allObjHashes = async function (
     idHash: SHA256Hash
 ): Promise<Array<SHA256Hash>> {
-    const entries: Array<[SHA256Hash, SHA256Hash]> = await allEntries(idHash);
+    const entries: Array<[number, SHA256Hash, SHA256Hash]> = await allEntries(idHash);
 
     return entries.map(
-        ([planHash, objHash]: [SHA256Hash, SHA256Hash]) => objHash
+        ([timestamp, planHash, objHash]: [number, SHA256Hash, SHA256Hash]) => objHash
     );
 };
