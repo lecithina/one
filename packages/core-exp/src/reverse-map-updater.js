@@ -132,7 +132,7 @@ const serializedAppendEntry = async function (
     const cacheUpdateFn: ?ReverseMapUpdateFn = reverseMapCacheUpdates.get(mapName);
 
     if (typeof cacheUpdateFn === 'function') {
-        cacheUpdateFn(mapName, fromHash, toHash);
+        cacheUpdateFn(fromHash, toHash);
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
