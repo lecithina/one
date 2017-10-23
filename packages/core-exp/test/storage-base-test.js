@@ -414,7 +414,8 @@ describe('Storage base test', () => {
 
         // ...but those entries should all be the exact same key (Plan hash) and value (object hash)
         // Take the first key/value pair and then use it to compare with all the others
-        const [timestamp, planHash, objHash] = versions.shift();
+        const [/* timestamp */, planHash, objHash] = versions.shift();
+
         // noinspection BadExpressionStatementJS
         expect(
             versions.reduce(
