@@ -56,14 +56,14 @@ export type ReverseMapValue = [SHA256Hash, ?SHA256Hash];
  * @typedef {Function} ReverseMapUpdateFn
  * @param {SHA256Hash} newKey The key that was added
  * @param {Array.<SHA256Hash>} newValue The pair of [hash, idHash] that was added
- * @returns {undefined} A possible return value is ignored
+ * @returns {(undefined|Promise.<undefined>)} A possible return value is ignored
  */
 export type ReverseMapUpdateFn = (
     // e.g. Person hash belonging to to same (virtual) general Person-ID object
     newKey: SHA256Hash,
     // e.g unversioned Grant hash referencing the given (concrete) Person hash
     newValue: ReverseMapValue
-) => void;
+) => void | Promise<void>;
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -149,7 +149,7 @@ const serializedAppendEntry = async function (
     const cacheUpdateFn: ?ReverseMapUpdateFn = reverseMapCacheUpdates.get(mapName);
 
     if (typeof cacheUpdateFn === 'function') {
-        cacheUpdateFn(fromHash, [toHash, toIdHash]);
+        await cacheUpdateFn(fromHash, [toHash, toIdHash]);
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;

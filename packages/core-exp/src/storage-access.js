@@ -109,13 +109,15 @@ const personAndGrantCacheUpdateFn: ReverseMapUpdateFn = function (
  * @private
  * @param {SHA256Hash} personIdHash A Person ID hash
  * @param {SHA256Hash} newGrantHash A Group object hash referencing the Person (ID hash)
- * @param {SHA256Hash} groupIdHash The ID hash of the Group
- * @returns {void} Returns nothing
+ * @param {SHA256Hash} groupIdHash The ID hash of the Group - always available since this
+ * function gets called for Person => Group reverse map updates (Group => Person references) and
+ * Group is a versioned object type
+ * @returns {Promise.<undefined>} Returns a promise resolving with nothing
  */
-const personAndGroupCacheUpdateFn: ReverseMapUpdateFn = function (
+const personAndGroupCacheUpdateFn: ReverseMapUpdateFn = async function (
     personIdHash: SHA256Hash,
     [newGroupHash, groupIdHash]: ReverseMapValue
-): void {
+): Promise<void> {
     // We ignore the hash of the "Person => Grant" reverse-map, we look at the concrete Person
     // hash immediately: "newKey" is a concrete Person hash, "newValue" a Grant object hash
     const entry: ?Set<SHA256Hash> = personAndGrantCache.get(personIdHash);
@@ -124,7 +126,12 @@ const personAndGroupCacheUpdateFn: ReverseMapUpdateFn = function (
     // assume there will be enough cases that it will eventually be useful. For now, only
     // act if we already encountered this Person ID hash in an access-lookup.
     if (entry instanceof Set) {
-        // personAndGrantCache.set(personIdHash, entry.add(newGrantHash));
+        const grantHashes: Array<ReverseMapValue> = await ReverseMapQuery.allValues(
+            // $FlowExpectedError - We know groupIdHash always is available in this case
+            groupIdHash + '.I.to.Grant'
+        );
+
+        grantHashes.forEach(([hash]) => entry.add(hash));
     }
 };
 
