@@ -120,8 +120,10 @@ const allValues = module.exports.allValues;
  * where the hash is not the most current version of the versioned object identified by the ID
  * hash. If there is any entry without an ID hash a `TypeError` is thrown.
  * @private
- * @param {Array.<ReverseMapValue>} values
- * @returns {Array.<Array.<SHA256Hash>>} Array of SHA256Hash pairs (hash and ID hash)
+ * @param {Array.<ReverseMapValue>} values The raw values of a reverse map (hash and ID hash pairs)
+ * @returns {Array.<Array.<SHA256Hash>>} Array of SHA256Hash pairs (hash and ID hash). Both the
+ * hashes as well as the ID hashes will be unique by themselves, because there will be only and
+ * exactly one concrete object hash for any given ID hash!
  */
 const findOnlyCurrentObjLinks = async function (
     values: Array<ReverseMapValue>

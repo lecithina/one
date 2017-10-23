@@ -66,11 +66,12 @@ const isHash = require('./type-checks.js').isHash;
  * requires I/O but also requires us to find the ID hash for the given Person hash, which may be
  * yet another I/O operation.
  *
- * The kind of ReverseMap that is cached: "Person => Grant". There can be more than one Grant
- * object referencing any one concrete Person object, so it is a 1:n map.
- *
- * Key: Person hash
+ * Key: Person ID hash
  * Value: Set of Grant hashes
+ *
+ * NOTE: Set and not Array for values because of potential insertions through a cache update
+ * function after the cache was initially populated, and the Set ensures unique values without
+ * extra code.
  *
  * @private
  * @type {Map.<SHA256Hash, Set.<SHA256Hash>>}
@@ -78,30 +79,53 @@ const isHash = require('./type-checks.js').isHash;
 const personAndGrantCache: Map<SHA256Hash, Set<SHA256Hash>> = new Map();
 
 /**
- * Returns a function that when given a new key and value updates the personGrantCache. We put
- * the reference to "personAndGrantCache" into the closure even though it is available in the
- * module-scope. This is done to minimize the size of the closure, otherwise it would be the
- * whole module.
+ * Function that when given a new key (Person ID hash) and value (Grant hash) updates the
+ * personGrantCache - but only if we already encountered this Person ID.
  * @private
- * @param {Map.<SHA256Hash, Set.<SHA256Hash>>} cache
- * @returns {function(SHA256Hash, SHA256Hash, SHA256Hash):void} A function for onReverseUpdate
+ * @param {SHA256Hash} personIdHash A Person ID hash
+ * @param {SHA256Hash} newGrantHash A Grant object hash referencing the Person (ID hash)
+ * @param {SHA256Hash} unusedIdHash This will be `undefined` because Grant objects are unversioned
+ * @returns {void} Returns nothing
  */
-const createCacheUpdateFn = function (
-    cache: Map<SHA256Hash, Set<SHA256Hash>>
-): ReverseMapUpdateFn {
-    return (newKey: SHA256Hash, [newHashValue, newIdHashValue]: ReverseMapValue): void => {
-        // We ignore the hash of the "Person => Grant" reverse-map, we look at the concrete Person
-        // hash immediately: "newKey" is a concrete Person hash, "newValue" a Grant object hash
-        const entry: ?Set<SHA256Hash> = cache.get(newKey);
+const personAndGrantCacheUpdateFn: ReverseMapUpdateFn = function (
+    personIdHash: SHA256Hash,
+    [newGrantHash, unusedIdHash]: ReverseMapValue
+): void {
+    // We ignore the hash of the "Person => Grant" reverse-map, we look at the concrete Person
+    // hash immediately: "newKey" is a concrete Person hash, "newValue" a Grant object hash
+    const entry: ?Set<SHA256Hash> = personAndGrantCache.get(personIdHash);
 
-        // Note: We could create a new Set for any thus far not encountered Person hash if we
-        // assume there will be enough cases that it will eventually be useful. For now, only
-        // act if we already encountered this Person hash in an access-lookup.
+    // NOTE: We could create a new Set for any thus far not encountered Person hash if we
+    // assume there will be enough cases that it will eventually be useful. For now, only
+    // act if we already encountered this Person ID hash in an access-lookup.
+    if (entry instanceof Set) {
+        personAndGrantCache.set(personIdHash, entry.add(newGrantHash));
+    }
+};
 
-        if (entry instanceof Set) {
-            cache.set(newKey, entry.add(newHashValue));
-        }
-    };
+/**
+ * Function that when given a new key (Person ID hash) and value (Group ID hash) updates the
+ * personGrantCache - but only if we already encountered this Person ID.
+ * @private
+ * @param {SHA256Hash} personIdHash A Person ID hash
+ * @param {SHA256Hash} newGrantHash A Group object hash referencing the Person (ID hash)
+ * @param {SHA256Hash} groupIdHash The ID hash of the Group
+ * @returns {void} Returns nothing
+ */
+const personAndGroupCacheUpdateFn: ReverseMapUpdateFn = function (
+    personIdHash: SHA256Hash,
+    [newGroupHash, groupIdHash]: ReverseMapValue
+): void {
+    // We ignore the hash of the "Person => Grant" reverse-map, we look at the concrete Person
+    // hash immediately: "newKey" is a concrete Person hash, "newValue" a Grant object hash
+    const entry: ?Set<SHA256Hash> = personAndGrantCache.get(personIdHash);
+
+    // NOTE: We could create a new Set for any thus far not encountered Person hash if we
+    // assume there will be enough cases that it will eventually be useful. For now, only
+    // act if we already encountered this Person ID hash in an access-lookup.
+    if (entry instanceof Set) {
+        // personAndGrantCache.set(personIdHash, entry.add(newGrantHash));
+    }
 };
 
 /**
@@ -134,62 +158,66 @@ const findGrantObjHashes = async function (
     // the final component (here "Grant") shows which type of object has a link to the object
     // identified by the hash.
     const personGrantReverseMapName: string = personIdHash + '.I.to.Grant';
-    // const personGroupReverseMapName: string = personIdHash + '.I.to.Group';
+    const personGroupReverseMapName: string = personIdHash + '.I.to.Group';
 
     // Look for groups that include the person, include those groups in the Grant obj. search
-    // let groupHashes: Array<ReverseMapValue>;
-    //
-    // try {
-    //     groupHashes = await ReverseMapQuery.allValuesLinkingMostCurrent(
-    //         personGroupReverseMapName
-    //     );
-    // } catch (err) {
-    //     err.stack += (new Error()).stack;
-    //     throw err;
-    // }
-
-    // TODO Load _all_ Groups and find the most current one for each
-    // - Load Group object
-    // - Calculate ID hash (which then is also used to avoid double-loading)
-    // - Find most current Group hash using the group's version map
-
-    // Load the 1:n ReverseMap object with key/value pairs where the keys are hashes of instances
-    // of the Person identified by the ID hash. The respective values point to all Grant objects
-    // referencing that (concrete) person.
-    let grantHashes: Array<ReverseMapValue>;
+    let groupHashes: Array<[SHA256Hash, SHA256Hash]>;
 
     try {
-        grantHashes = await ReverseMapQuery.allValues(personGrantReverseMapName);
+        groupHashes = await ReverseMapQuery.allValuesLinkingMostCurrent(
+            personGroupReverseMapName
+        );
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    // Pairs of [hash, idHash], where teh ID hash is undefined for unversioned objects
-    const grantHashesForPerson: Set<SHA256Hash> = new Set(
-        grantHashes.map(([hash]) => hash)
-    );
+    const grantHashes: Set<SHA256Hash> = new Set();
 
-    personAndGrantCache.set(personIdHash, grantHashesForPerson);
+    try {
+        // 1) Hashes from Grant objects referencing the Person ID object directly. There is only
+        //    one reverse map to check, the one for the Person ID.
+        const directGrants = await ReverseMapQuery.allValues(personGrantReverseMapName);
 
-    // TODO Same for all groups the person is in
-    // TODO Oops - what about groups the person is not in yet?
+        directGrants.forEach(([hash]) => grantHashes.add(hash));
+
+        // 2) Hashes from Grant objects referencing Group objects that reference the Person ID.
+        //    There are as many reverse maps to check as there are (current) Group objects
+        //    referencing the Person ID.
+        const grantHashesFromGroups: Array<Array<ReverseMapValue>> = await Promise.all(
+            groupHashes.map(([hash, idHash]: [SHA256Hash, SHA256Hash]) =>
+                ReverseMapQuery.allValues(idHash + '.I.to.Grant')
+            )
+        );
+
+        grantHashesFromGroups
+        .reduce((prev, curr) => prev.concat(curr))
+        .forEach(([hash]) => grantHashes.add(hash));
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    personAndGrantCache.set(personIdHash, grantHashes);
 
     // We keep this cached forever so we need a way to update the cache in case the Person gets
-    // more Grants.
+    // more Grants or becomes a member of additional groups.
+
     ReverseMapUpdater.onReverseMapUpdate(
         personGrantReverseMapName,
-        // Will be called with two arguments (Person-hash, Grant-hash)
-        createCacheUpdateFn(personAndGrantCache)
+        // Will be called with two arguments: Person-ID-hash, [Grant-hash, undefined]
+        personAndGrantCacheUpdateFn
     );
 
-    // ReverseMapUpdater.onReverseMapUpdate(
-    //     personGroupReverseMapName,
-    //     // Will be called with two arguments (Person-hash, Group-hash)
-    //     //createCacheUpdateFn()
-    // );
+    // TODO: What about new Group object versions no longer referencing the Person? (revocations)
 
-    return grantHashesForPerson;
+    ReverseMapUpdater.onReverseMapUpdate(
+        personGroupReverseMapName,
+        // Will be called with two arguments: Person-ID-hash, [Group-hash, Group-ID-hash]
+        personAndGroupCacheUpdateFn
+    );
+
+    return grantHashes;
 };
 
 /**
