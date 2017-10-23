@@ -107,7 +107,7 @@ module.exports.createListAccessibleObjectsFn = function (
     return async (): Promise<Array<SHA256Hash>> => {
         try {
             // The silly-looking "await" enables the try/catch for this promise
-            return await StorageAccess.findAccessibleObjHashes(personIdHash);
+            return await StorageAccess.findAccessibleAccessObjHashes(personIdHash);
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;

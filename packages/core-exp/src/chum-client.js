@@ -216,14 +216,14 @@ module.exports.runChumClient = async function (
             versionedReferences: [],
             idReferences: [],
             // Remove entries for already existing files for which no transfer was done
-            // filter(Boolean) is a special hack - the only array filter(...) Fow accepts for type
-            // refinement of array elements
+            // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for
+            // type refinement of array elements
             hashes: (await blobTransfers).filter(Boolean)
         };
 
         // Remove entries for already existing files for which no transfer was done
-        // filter(Boolean) is a special hack - the only array filter(...) Fow accepts for type
-        // refinement of array elements
+        // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for
+        // type refinement of array elements
         (await objectTransfers)
         .filter(Boolean)
         .forEach((result: GetObjectResult) => {

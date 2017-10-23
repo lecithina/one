@@ -15,8 +15,8 @@
  *
  * There are three functions, and they are used in that sequence during a Chum exchange:
  *
- * 1. `findAccessibleObjHashes` finds all <i>versioned</i> ONE objects that a given Person hash has
- * access to. Unversioned objects, CLOBs and BLOBs don't have any direct access rights
+ * 1. `findAccessibleAccessObjHashes` finds all <i>versioned</i> ONE objects that a given Person
+ * hash has access to. Unversioned objects, CLOBs and BLOBs don't have any direct access rights
  * associated with them, they gain them from the versioned objects that link to them (by SHA-256)
  *
  * 2. `hasAccess` returns true or false to verify that a given Person hash has the right to
@@ -38,15 +38,13 @@ import type {
     AccessObj,
     OneObjectTypes,
     RecipeRuleObj,
-    ReferenceObjUnion,
     SHA256Hash,
     UnversionedReferenceObj
 } from './object-recipes';
-import type {ReverseMapUpdateFn} from './reverse-map-updater';
+import type {ReverseMapUpdateFn, ReverseMapValue} from './reverse-map-updater';
 
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const VersionMapQuery = require('./version-map-query.js');
 const ReverseMapQuery = require('./reverse-map-query.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');
 const ObjectRecipes = require('./object-recipes.js');
@@ -88,8 +86,10 @@ const personAndGrantCache: Map<SHA256Hash, Set<SHA256Hash>> = new Map();
  * @param {Map.<SHA256Hash, Set.<SHA256Hash>>} cache
  * @returns {function(SHA256Hash, SHA256Hash, SHA256Hash):void} A function for onReverseUpdate
  */
-const createCacheUpdateFn = function (cache: Map<SHA256Hash, Set<SHA256Hash>>): ReverseMapUpdateFn {
-    return (reverseMapName: string, newKey: SHA256Hash, newValue: SHA256Hash): void => {
+const createCacheUpdateFn = function (
+    cache: Map<SHA256Hash, Set<SHA256Hash>>
+): ReverseMapUpdateFn {
+    return (newKey: SHA256Hash, [newHashValue, newIdHashValue]: ReverseMapValue): void => {
         // We ignore the hash of the "Person => Grant" reverse-map, we look at the concrete Person
         // hash immediately: "newKey" is a concrete Person hash, "newValue" a Grant object hash
         const entry: ?Set<SHA256Hash> = cache.get(newKey);
@@ -99,7 +99,7 @@ const createCacheUpdateFn = function (cache: Map<SHA256Hash, Set<SHA256Hash>>): 
         // act if we already encountered this Person hash in an access-lookup.
 
         if (entry instanceof Set) {
-            cache.set(newKey, entry.add(newValue));
+            cache.set(newKey, entry.add(newHashValue));
         }
     };
 };
@@ -109,9 +109,11 @@ const createCacheUpdateFn = function (cache: Map<SHA256Hash, Set<SHA256Hash>>): 
  * objects for that person.
  * @private
  * @param {SHA256Hash} personIdHash
- * @returns {Promise.<Set.<SHA256Hash>>} Hashes of Grant objects.
+ * @returns {Promise.<Array<SHA256Hash>>} Hashes of Grant objects
  */
-const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Set<SHA256Hash>> {
+const findGrantObjHashes = async function (
+    personIdHash: SHA256Hash
+): Promise<Set<SHA256Hash>> {
     if (!isHash(personIdHash)) {
         throw new TypeError('Invalid "personIdHash" parameter: ' + String(personIdHash));
     }
@@ -123,7 +125,7 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
     // the cache but the list of Grant hashes is obsolete.
     const cachedHashes: ?Set<SHA256Hash> = personAndGrantCache.get(personIdHash);
 
-    if (cachedHashes instanceof Set) {
+    if (Array.isArray(cachedHashes)) {
         return cachedHashes;
     }
 
@@ -132,33 +134,60 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
     // the final component (here "Grant") shows which type of object has a link to the object
     // identified by the hash.
     const personGrantReverseMapName: string = personIdHash + '.I.to.Grant';
+    // const personGroupReverseMapName: string = personIdHash + '.I.to.Group';
+
+    // Look for groups that include the person, include those groups in the Grant obj. search
+    // let groupHashes: Array<ReverseMapValue>;
+    //
+    // try {
+    //     groupHashes = await ReverseMapQuery.allValuesLinkingMostCurrent(
+    //         personGroupReverseMapName
+    //     );
+    // } catch (err) {
+    //     err.stack += (new Error()).stack;
+    //     throw err;
+    // }
+
+    // TODO Load _all_ Groups and find the most current one for each
+    // - Load Group object
+    // - Calculate ID hash (which then is also used to avoid double-loading)
+    // - Find most current Group hash using the group's version map
 
     // Load the 1:n ReverseMap object with key/value pairs where the keys are hashes of instances
     // of the Person identified by the ID hash. The respective values point to all Grant objects
     // referencing that (concrete) person.
-    let personToGrantMap: Map<SHA256Hash, SHA256Hash[]>;
+    let grantHashes: Array<ReverseMapValue>;
 
     try {
-        personToGrantMap = await ReverseMapQuery.allEntries(personGrantReverseMapName);
+        grantHashes = await ReverseMapQuery.allValues(personGrantReverseMapName);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
+    // Pairs of [hash, idHash], where teh ID hash is undefined for unversioned objects
     const grantHashesForPerson: Set<SHA256Hash> = new Set(
-        Array.from(personToGrantMap.values())
-        .reduce((prev: SHA256Hash[], curr: SHA256Hash[]): SHA256Hash[] => prev.concat(curr))
+        grantHashes.map(([hash]) => hash)
     );
 
     personAndGrantCache.set(personIdHash, grantHashesForPerson);
+
+    // TODO Same for all groups the person is in
+    // TODO Oops - what about groups the person is not in yet?
 
     // We keep this cached forever so we need a way to update the cache in case the Person gets
     // more Grants.
     ReverseMapUpdater.onReverseMapUpdate(
         personGrantReverseMapName,
-        // Will be called with three arguments (reverse-map name, Person-hash, Grant-hash)
+        // Will be called with two arguments (Person-hash, Grant-hash)
         createCacheUpdateFn(personAndGrantCache)
     );
+
+    // ReverseMapUpdater.onReverseMapUpdate(
+    //     personGroupReverseMapName,
+    //     // Will be called with two arguments (Person-hash, Group-hash)
+    //     //createCacheUpdateFn()
+    // );
 
     return grantHashesForPerson;
 };
@@ -174,11 +203,11 @@ const findGrantObjHashes = async function (personIdHash: SHA256Hash): Promise<Se
  * of accessible objects, which can be unversioned, versioned or ID objects (i.e. all versions
  * of a versioned object)
  */
-module.exports.findAccessibleObjHashes = async function (
+module.exports.findAccessibleAccessObjHashes = async function (
     personIdHash: SHA256Hash
 ): Promise<Array<SHA256Hash>> {
     let grantHashes: Set<SHA256Hash>;
-    let latestAccessObjs: Array<AccessObj>;
+    let latestAccessObjHashes: Array<Array<[SHA256Hash, SHA256Hash]>>;
 
     // There are only asynchronous calls inside the try/catch. Okay - except for the array
     // operations that create the promises.
@@ -191,31 +220,11 @@ module.exports.findAccessibleObjHashes = async function (
         // - Find the hash (filename) for the Grant => Access ReverseMap
         // - Load the Grant => Access reverse 1:n map created and updated whenever the Grant object
         //   is referenced by an Access object.
-        const accessHashesReferecingGrants: Array<Array<SHA256Hash>> = await Promise.all(
-            Array.from(grantHashes).map(
-                (grantHash: SHA256Hash): Promise<Array<SHA256Hash>> =>
-                    ReverseMapQuery.allValues(grantHash + '.H.to.Access')
-            )
-        );
-
-        // Create a (flat) list of all Access objects from the access-(reverse-)maps from the Grant
-        // objects.
-        const accessObjs: AccessObj[] = await Promise.all(
-            accessHashesReferecingGrants
-            // Flatten: SHA256Hash[][] => SHA256Hash[]
-            .reduce((prev, curr): SHA256Hash[] => prev.concat(curr))
+        latestAccessObjHashes = await Promise.all(
+            Array.from(grantHashes)
             .map(
-                (hash: SHA256Hash): Promise<AccessObj> =>
-                    StorageUnversionedObjects.getObjectWithType(hash, 'Access')
-            )
-        );
-
-        // For each Access object
-        // - Find the ID hash
-        // - Get the latest version of the Access object
-        latestAccessObjs = await Promise.all(
-            accessObjs.map(
-                (obj: AccessObj): Promise<AccessObj> => StorageVersionedObjects.getObjectByIdObj(obj)
+                (grantHash: SHA256Hash): Promise<Array<[SHA256Hash, SHA256Hash]>> =>
+                    ReverseMapQuery.allValuesLinkingMostCurrent(grantHash + '.H.to.Access')
             )
         );
     } catch (err) {
@@ -223,52 +232,9 @@ module.exports.findAccessibleObjHashes = async function (
         throw err;
     }
 
-    // We don't want the synchronous code in the try/catch that adds to the stack trace.
-
-    const accessible: Array<ReferenceObjUnion> = latestAccessObjs
-    // It is not enough that we found an Access object, because since those are versioned a
-    // newer version could have removed access by removing the reference to the Grant. We need
-    // to test if any of the Grant objects of the Person are referenced by the latest Access
-    // object version. We test each (latest) Access object against the list of all Grant object
-    // hashes.
-    .filter(
-        (obj: AccessObj): boolean => {
-            if (Array.isArray(obj.grant)) {
-                // Is any of the Grant hashes for the given person listed in the Grant
-                // references of the latest Access object for the given object? If yes, access
-                // is granted.
-                return obj.grant.some(
-                    (grantReference: UnversionedReferenceObj): boolean =>
-                        grantHashes.has(grantReference.hash)
-                );
-            } else {
-                // There are no references to Grant objects.
-                return false;
-            }
-        }
-    )
-    .map((obj: AccessObj): ReferenceObjUnion => obj.object);
-
-    const accessibleObjects: Array<SHA256Hash> = [];
-    const accessibleIdObjects: Array<SHA256Hash> = [];
-
-    for (const obj: ReferenceObjUnion of accessible) {
-        if (obj.hash === undefined) {
-            accessibleIdObjects.push(obj.id);
-        } else {
-            accessibleObjects.push(obj.hash);
-        }
-    }
-
-    // Find all concrete object hashes for all ID hashes
-    const hashesFromIdObjects: Array<Array<SHA256Hash>> = await Promise.all(
-        accessibleIdObjects.map((idHash: SHA256Hash) => VersionMapQuery.allObjHashes(idHash))
-    );
-
-    // Insert the versioned object hashes accessible through their ID objects into the list
-    hashesFromIdObjects.forEach((hashes: Array<SHA256Hash>) => accessibleObjects.push(...hashes));
-
-    return accessibleObjects;
+    return latestAccessObjHashes
+    .reduce((prev, curr) => prev.concat(curr))
+    .map(([hash, idHash]: [SHA256Hash, SHA256Hash]) => hash);
 };
 
 /**
