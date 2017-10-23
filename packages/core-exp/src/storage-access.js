@@ -119,7 +119,7 @@ const findGrantObjHashes = async function (
     }
 
     // TODO: When Grant objects are extended to include conditions/limitations, filter out Grant
-    //       objects whose conditions are not met.
+    // objects whose conditions are not met.
 
     // Cached values for personIdHash and grantMapHash are used when we already have an entry in
     // the cache but the list of Grant hashes is obsolete.
