@@ -32,15 +32,16 @@ const StorageBase = require('./system/storage-base.js');
 /**
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @param {number} index The zero-based integer index (0, 1,...) in the version map from which the
- * object hash should be returned. If the index is <i>negative</i> the count starts at the end
- * of the list of versions. For example, to get the latest entry you can use an index of -1, -2
- * for the last but one, etc.
+ * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
+ * which the object hash should be returned. If the index is <i>negative</i> the count starts at
+ * the end of the list of versions. For example, to get the latest entry you can use an index of
+ * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
+ * version.
  * @returns {Promise.<SHA256Hash>} Returns the SHA-256 object hash stored for the given index
  */
 module.exports.getNthObjHash = async function (
     idHash: SHA256Hash,
-    index: number
+    index?: number = -1
 ): Promise<SHA256Hash> {
     let mapData: string;
 
