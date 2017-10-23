@@ -271,6 +271,7 @@ module.exports.createObjects = async function (WriteStorage) {
             const expectedPersonVersionMapObj = expectedPlanObjHash + ',' + expectedPersonObjHash + '\n';
 
             expect(
+                // $FlowExpectedError - ignore Flow's complaint about possible undefined
                 actualVersionMaps.get(expectedPersonIdHash).substr(17)
             ).to.equal(expectedPersonVersionMapObj);
 

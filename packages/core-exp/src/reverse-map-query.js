@@ -63,6 +63,7 @@ import type {SHA256Hash} from './object-recipes';
 import type {ReverseMapValue} from './reverse-map-updater';
 
 const StorageBase = require('./system/storage-base.js');
+const VersionMapQuery = require('./version-map-query.js');
 
 /**
  * Reads the given reverse map and returns only the <i>values</i> as a flat array. It collects
@@ -71,7 +72,7 @@ const StorageBase = require('./system/storage-base.js');
  * the values for all versions of an object for a versioned object reverse map, for an
  * unversioned one there is only one key to begin with).
  * @param {string} mapName The filename of the reverse map
- * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns an array of paris of hashes and ID
+ * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns an array of pairs of hashes and ID
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
  * reverse map is for.
  */
@@ -89,10 +90,12 @@ module.exports.allValues = async function (
 
     // DUPLICATES: Since the map key (fromHash) is left out of the result there may be duplicates.
     // Removal of duplicates is achieved by using a Map toHash => toIdHash, which prevents
-    // duplicate toHash, and since the ID-hash should be the same for any given object hash
+    // duplicate toHash, and since the ID hash should be the same for any given object hash
     // we can simply ignore it for the purpose of duplicate removal.
     // Incidentally our Array of array-pairs is perfectly suited to be used to create exactly
     // the Map we need, and below to turn the Map back into the array of pairs, now free of dupes.
+    // The original sequence of entries is maintained because the Map object preserves the
+    // insertion order.
     const resultMap = new Map(
         mapData
         .slice(0, -1)  // Remove the final newline character
@@ -110,6 +113,102 @@ module.exports.allValues = async function (
     return [...resultMap.entries()];
 };
 
+const allValues = module.exports.allValues;
+
+/**
+ * Frontend to {@link module:reverse-map-query.allValues|allValues} which only returns entries
+ * that point to the most current version of a referencing object.
+ *
+ * This function is only useful if the reverse map is for referencing objects that are
+ * <i>versioned</i>. If it is called for an unversioned referencing object type, where the
+ * reverse map has no entries for ID hashes (the 2nd hash is empty), it throws a `TypeError`.
+ *
+ * The function takes the results returned by {@link module:reverse-map-query.allValues|allValues},
+ * and uses the referencing object ID hashes (2nd reverse map column) to load the version maps for
+ * those objects. It then checks if any of the concrete version hashes for each ID hash is the
+ * most current version of that object. It returns only those concrete object hashes for which
+ * this is the case.
+ *
+ * The original use case for this function is checking access rights: Both
+ * {@link AccessObj|Access} and {@link GroupObj|Group} objects are versioned, and both only
+ * grant access through the latest version. If a {@link PersonObj|Person} once was member of a
+ * group but is not a member in the latest version of the group they should not get access.
+ * Similar for Access objects which revoke a previously granted right.
+ *
+ * @param {string} mapName The filename of the reverse map
+ * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns an array of pairs of hashes and ID
+ * hashes of versioned objects referencing the object(s) the reverse map is for. Note that this
+ * function guarantees that there always are ID hashes, since it throws a `TypeError` if invoked
+ * for unversioned object type reverse maps.
+ */
+module.exports.allValuesLinkingMostCurrent = async function (
+    mapName: string
+): Promise<Array<[SHA256Hash, SHA256Hash]>> {
+    let values: Array<ReverseMapValue>;
+
+    try {
+        values = await allValues(mapName);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    // This map is used to group reverse map entries by ID hash.
+    // Key: an ID hash, Value: Set of hashes (versions) for the ID hash for which there are
+    // entries in the reverse map
+    const idHashesMap: Map<SHA256Hash, Set<SHA256Hash>> = new Map();
+
+    values.forEach(([hash, idHash]: ReverseMapValue) => {
+        if (typeof idHash !== 'string') {
+            throw new TypeError('This reverse map is not for a versioned object');
+        }
+
+        // We have to keep ALL hashes per ID hash: "Latest version", i.e. last entry in the
+        // version map, does NOT mean it also has to be the last entry in the ReverseMap
+        // (provided all versions link to the object the current reverse map is for).
+        // Version maps can have duplicates while reverse maps don't. This means an old version
+        // that once had a link might have been superseded by one that didn't, but was later
+        // made the most current version again. This would leave the version that didn't have a
+        // link as the last entry in the reverse map, and the entry pointing to the actually
+        // most current version an earlier one.
+        const hashesSet: ?Set<SHA256Hash> = idHashesMap.get(idHash);
+
+        if (hashesSet instanceof Set) {
+            hashesSet.add(hash);
+        } else {
+            idHashesMap.set(idHash, new Set([hash]));
+        }
+    });
+
+    // The raw result will be one entry per ID hash with empty (undefined) items whenever the
+    // reverse links don't point to the latest version of the referencing versioned object
+    let rawResults: Array<?[SHA256Hash, SHA256Hash]>;
+
+    try {
+        rawResults = await Promise.all(
+            [...idHashesMap.keys()]
+            .map(async (idHash: SHA256Hash): Promise<?[SHA256Hash, SHA256Hash]> => {
+                const latest: SHA256Hash = await VersionMapQuery.getNthObjHash(idHash);
+
+                const hashesSet: ?Set<SHA256Hash> = idHashesMap.get(idHash);
+
+                if (hashesSet instanceof Set && hashesSet.has(latest)) {
+                    return [latest, idHash];
+                }
+            })
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    // Filter all reverse map entries for ID hashes where that ID object's latest version does
+    // not link to the object the current reverse map is for.
+    // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for type
+    // refinement of array elements
+    return rawResults.filter(Boolean);
+};
+
 /**
  * Reads the given reverse map and returns the data in a 1:N hash to hashes form. It collects
  * the fromHash,toIdHash,toHash tuples where fromHash can occur many times. It puts all toHash
@@ -118,10 +217,9 @@ module.exports.allValues = async function (
  * versions. A versioned object will have an entry for each version.
  * @param {string} mapName The filename of the reverse map to be loaded
  * @returns {Promise.<Map.<SHA256Hash, Array.<Array.<SHA256Hash>>>>} Returns a Map object where the
- * keys are object hashes of all object versions the given map is for (exactly one for teh
- * reverse map for an unversioned object). The values are arrays of pairs of hashes and ID
- * hashes (undefined for unversioned object hashes) referencing the object the given reverse map
- * is for.
+ * keys are object hashes of all object versions the given map is for (exactly one for the reverse
+ * map for an unversioned object). The values are arrays of pairs of hashes and ID hashes
+ * (undefined for unversioned object hashes) referencing the object the given reverse map is for.
  */
 module.exports.allEntries = async function (
     mapName: string
@@ -162,3 +260,5 @@ module.exports.allEntries = async function (
 
     return from1HashToNTargets;
 };
+
+const allEntries = module.exports.allEntries;

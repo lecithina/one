@@ -42,7 +42,7 @@ import type {ObjectCreationStatus} from './storage';
  * The first one is the concrete hash of an object containing the reference linking to the
  * object the reverse map containing this entry belongs to. The second value is undefined if
  * that first hash is of an unversioned object, but if it is of a versioned object it is the
- * ID-hash of that object.
+ * ID hash of that object.
  * @global
  * @typedef {Array.<SHA256Hash>} ReverseMapValue
  */
