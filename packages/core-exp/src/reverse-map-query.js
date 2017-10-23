@@ -113,59 +113,6 @@ module.exports.allValues = async function (
     return [...resultMap.entries()];
 };
 
-/**
- * Reads the given reverse map and returns the data in a 1:N hash to hashes form. It collects
- * the fromHash,toIdHash,toHash tuples where fromHash can occur many times. It puts all toHash
- * and toIdHash values for the same fromHash key into an array for that fromHash. An unversioned
- * object's reverse map will contain only a single hash (key) because there are no other
- * versions. A versioned object will have an entry for each version.
- * @param {string} mapName The filename of the reverse map to be loaded
- * @returns {Promise.<Map.<SHA256Hash, Array.<Array.<SHA256Hash>>>>} Returns a Map object where the
- * keys are object hashes of all object versions the given map is for (exactly one for the reverse
- * map for an unversioned object). The values are arrays of pairs of hashes and ID hashes
- * (undefined for unversioned object hashes) referencing the object the given reverse map is for.
- */
-module.exports.allEntries = async function (
-    mapName: string
-): Promise<Map<SHA256Hash, Array<ReverseMapValue>>> {
-    let mapData: string;
-
-    try {
-        mapData = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    const from1HashToNTargets: Map<SHA256Hash, Array<ReverseMapValue>> = new Map();
-
-    mapData
-    .slice(0, -1)  // Remove the final newline character
-    .split('\n')
-    .forEach((line: string) => {
-        // Exactly three hashes, 1st is the map key, 2nd + 3rd are the map value
-        // The 2nd hash (ID hash) can be '' for undefined
-        const [fromHash, toIdHash, toHash] = line.split(',');
-
-        const targetsArray: ?Array<ReverseMapValue> = from1HashToNTargets.get(fromHash);
-
-        const mapValue: ReverseMapValue = [
-            toHash,
-            toIdHash === '' ? undefined : toIdHash
-        ];
-
-        if (targetsArray) {
-            targetsArray.push(mapValue);
-        } else {
-            // Value: Array of arrays (pair of values in an array)
-            from1HashToNTargets.set(fromHash, [mapValue]);
-        }
-    });
-
-    return from1HashToNTargets;
-};
-
-const allEntries = module.exports.allEntries;
 const allValues = module.exports.allValues;
 
 /**
@@ -276,54 +223,53 @@ module.exports.allValuesLinkingMostCurrent = async function (
 };
 
 /**
- * Frontend to {@link module:reverse-map-query.allEntries|allEntries} which only returns entries
- * that point to the most current version of a referencing object.
- *
- * This function is only useful if the reverse map is for referencing objects that are
- * <i>versioned</i>. If it is called for an unversioned referencing object type, where the
- * reverse map has no entries for ID hashes (the 2nd hash is empty), it throws a `TypeError`.
- *
- * The function takes the results returned by
- * {@link module:reverse-map-query.allEntries|allEntries} and uses the referencing object ID
- * hashes (2nd reverse map column) to load the version maps for those objects. It then checks if
- * any of the concrete version hashes for each ID hash is the most current version of that
- * object. It returns only those concrete object hashes for which this is the case.
- *
- * The original use case for this function is checking access rights: Both
- * {@link AccessObj|Access} and {@link GroupObj|Group} objects are versioned, and both only
- * grant access through the latest version. If a {@link PersonObj|Person} once was member of a
- * group but is not a member in the latest version of the group they should not get access.
- * Similar for Access objects which revoke a previously granted right.
- *
- * @param {string} mapName The filename of the reverse map
+ * Reads the given reverse map and returns the data in a 1:N hash to hashes form. It collects
+ * the fromHash,toIdHash,toHash tuples where fromHash can occur many times. It puts all toHash
+ * and toIdHash values for the same fromHash key into an array for that fromHash. An unversioned
+ * object's reverse map will contain only a single hash (key) because there are no other
+ * versions. A versioned object will have an entry for each version.
+ * @param {string} mapName The filename of the reverse map to be loaded
  * @returns {Promise.<Map.<SHA256Hash, Array.<Array.<SHA256Hash>>>>} Returns a Map object where the
- * keys are object hashes of all object versions the given map is for. The values are arrays of
- * pairs of hashes and ID hashes referencing the object the given reverse map is for.
+ * keys are object hashes of all object versions the given map is for (exactly one for the reverse
+ * map for an unversioned object). The values are arrays of pairs of hashes and ID hashes
+ * (undefined for unversioned object hashes) referencing the object the given reverse map is for.
  */
-module.exports.allEntriesLinkingMostCurrent = async function (
+module.exports.allEntries = async function (
     mapName: string
-): Promise<Map<SHA256Hash, Array<[SHA256Hash, SHA256Hash]>>> {
-    try {
-        // This Map is not mutated - we create a new one with the filtered results
-        const entries: Map<SHA256Hash, Array<ReverseMapValue>> = await allEntries(mapName);
+): Promise<Map<SHA256Hash, Array<ReverseMapValue>>> {
+    let mapData: string;
 
-        // This looks a _little_ bit complicated because
-        // a) We decompose, process and the recompose the Map object in one (code) step
-        // b) The parts are asynchronous (and we need a single promise to wait on)
-        // If you ignore the bits that are for managing asynchronicity you are left with (a),
-        // which should be easy enough to understand if you consider how a Map decomposes into
-        // an array of arrays and how that same structure can afterwards be given to a Map
-        // constructor to create a new Map object.
-        return new Map(
-            await Promise.all(
-                [...entries.entries()].map(
-                    async ([hash, values]: [SHA256Hash, Array<ReverseMapValue>]) =>
-                        [hash, await findOnlyCurrentObjLinks(values)]
-                )
-            )
-        );
+    try {
+        mapData = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
+
+    const from1HashToNTargets: Map<SHA256Hash, Array<ReverseMapValue>> = new Map();
+
+    mapData
+    .slice(0, -1)  // Remove the final newline character
+    .split('\n')
+    .forEach((line: string) => {
+        // Exactly three hashes, 1st is the map key, 2nd + 3rd are the map value
+        // The 2nd hash (ID hash) can be '' for undefined
+        const [fromHash, toIdHash, toHash] = line.split(',');
+
+        const targetsArray: ?Array<ReverseMapValue> = from1HashToNTargets.get(fromHash);
+
+        const mapValue: ReverseMapValue = [
+            toHash,
+            toIdHash === '' ? undefined : toIdHash
+        ];
+
+        if (targetsArray) {
+            targetsArray.push(mapValue);
+        } else {
+            // Value: Array of arrays (pair of values in an array)
+            from1HashToNTargets.set(fromHash, [mapValue]);
+        }
+    });
+
+    return from1HashToNTargets;
 };
