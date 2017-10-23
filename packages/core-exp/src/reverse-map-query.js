@@ -296,10 +296,9 @@ module.exports.allValuesLinkingMostCurrent = async function (
  * Similar for Access objects which revoke a previously granted right.
  *
  * @param {string} mapName The filename of the reverse map
- * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns an array of pairs of hashes and ID
- * hashes of versioned objects referencing the object(s) the reverse map is for. Note that this
- * function guarantees that there always are ID hashes, since it throws a `TypeError` if invoked
- * for unversioned object type reverse maps.
+ * @returns {Promise.<Map.<SHA256Hash, Array.<Array.<SHA256Hash>>>>} Returns a Map object where the
+ * keys are object hashes of all object versions the given map is for. The values are arrays of
+ * pairs of hashes and ID hashes referencing the object the given reverse map is for.
  */
 module.exports.allEntriesLinkingMostCurrent = async function (
     mapName: string
