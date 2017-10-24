@@ -408,11 +408,119 @@ describe('Storage access test', () => {
         const accessibleHashes1 = await StorageAccess.findAccessibleAccessObjHashes(person1IdHash);
         const accessibleHashes2 = await StorageAccess.findAccessibleAccessObjHashes(person2IdHash);
 
-        expect(accessibleHashes1.sort()).to.deep.equal(
-            [email1Hash, email2Hash, refObjHash].sort()
+        const grantObjectHashes = await StorageTestInit.getAllFileHashesOfType('Grant');
+        const grantObjects = await Promise.all(
+            grantObjectHashes.sort().map((hash: SHA256Hash) => Storage.getObject(hash))
         );
+        expect(grantObjects).to.deep.equal([
+            {
+                type: 'Grant',
+                accessIsGrantedTo: {
+                    type: 'Reference',
+                    id: person1IdHash
+                }
+            },
+            {
+                type: 'Grant',
+                accessIsGrantedTo: {
+                    type: 'Reference',
+                    id: person2IdHash
+                }
+            }
+        ]);
+
+        const email1Access = {
+            'type': 'Access',
+            'object': {
+                'type': 'Reference',
+                'hash': email1Hash,
+                'id': email1IdHash
+            },
+            'grant': [
+                {
+                    type: 'Reference',
+                    hash: grantObjectHashes[0]
+                },
+                {
+                    type: 'Reference',
+                    hash: grantObjectHashes[1]
+                }
+            ]
+        };
+
+        const email2Access = {
+            'type': 'Access',
+            'object': {
+                'type': 'Reference',
+                'hash': email2Hash,
+                'id': email2IdHash
+            },
+            'grant': [
+                {
+                    type: 'Reference',
+                    hash: grantObjectHashes[0]
+                }
+            ]
+        };
+
+        const email3Access = {
+            'type': 'Access',
+            'object': {
+                'type': 'Reference',
+                'hash': email3Hash,
+                'id': email3IdHash
+            },
+            'grant': [
+                {
+                    type: 'Reference',
+                    hash: grantObjectHashes[1]
+                }
+            ]
+        };
+
+        const refObjAccess = {
+            'type': 'Access',
+            'object': {
+                'type': 'Reference',
+                'hash': refObjHash
+            },
+            'grant': [
+                {
+                    type: 'Reference',
+                    hash: grantObjectHashes[0]
+                }
+            ]
+        };
+
+        const unversionedObjAccess = {
+            'type': 'Access',
+            'object': {
+                'type': 'Reference',
+                'hash': unversionedObjHash
+            },
+            'grant': [
+                {
+                    type: 'Reference',
+                    hash: grantObjectHashes[1]
+                }
+            ]
+        };
+
+        // Access object hashes
+        expect(accessibleHashes1.sort()).to.deep.equal(
+            [
+                ObjectHelpers.calculateHashOfObj(email1Access),
+                ObjectHelpers.calculateHashOfObj(email2Access),
+                ObjectHelpers.calculateHashOfObj(refObjAccess)
+            ].sort()
+        );
+
         expect(accessibleHashes2.sort()).to.deep.equal(
-            [email1Hash, email3Hash, unversionedObjHash].sort()
+            [
+                ObjectHelpers.calculateHashOfObj(email1Access),
+                ObjectHelpers.calculateHashOfObj(email3Access),
+                ObjectHelpers.calculateHashOfObj(unversionedObjAccess)
+            ].sort()
         );
     });
 
@@ -591,48 +699,75 @@ describe('Storage access test', () => {
         });
     });
 
-    // it('should create a Access for a group', async () => {
-    //     const group = {
-    //         type: 'Group',
-    //         name: 'TestGroup1',
-    //         personId: [
-    //             {type: 'Reference', id: person1IdHash},
-    //             {type: 'Reference', id: person2IdHash}
-    //         ]
-    //     };
-    //
-    //     const groupResult = await Storage.createSingleObjectThroughPlan(
-    //         {
-    //             module: 'lib/identity',
-    //             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
-    //         },
-    //         group
-    //     );
-    //
-    //     const accessResult = await Storage.createSingleObjectThroughPlan(
-    //         {
-    //             module: 'lib/access',
-    //             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
-    //         },
-    //         [
-    //             {
-    //                 // Email 1
-    //                 object: {
-    //                     type: 'Reference',
-    //                     hash: email1Hash,
-    //                     id: email1IdHash
-    //                 },
-    //                 personOrGroup: [
-    //                     {
-    //                         type: 'Reference',
-    //                         id: groupResult.idHash
-    //                     }
-    //                 ]
-    //             }
-    //         ]
-    //     );
-    //
-    // });
+    it('should create a Access for a group', async () => {
+        const group = {
+            type: 'Group',
+            name: 'TestGroup1',
+            personId: [
+                {type: 'Reference', id: person1IdHash},
+                {type: 'Reference', id: person2IdHash}
+            ]
+        };
+
+        const groupResult = await Storage.createSingleObjectThroughPlan(
+            {
+                module: 'lib/identity',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            group
+        );
+
+        const accessResult = await Storage.createSingleObjectThroughPlan(
+            {
+                module: 'lib/access',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            [
+                {
+                    // Email 1
+                    object: {
+                        type: 'Reference',
+                        hash: email1Hash,
+                        id: email1IdHash
+                    },
+                    personOrGroup: [
+                        {
+                            type: 'Reference',
+                            id: groupResult.idHash
+                        }
+                    ]
+                }
+            ]
+        );
+
+        const expectedAccessObj = {
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: email1Hash,
+                id: email1IdHash
+            },
+            grant: [
+                {
+                    type: 'Reference',
+                    hash: ObjectHelpers.calculateHashOfObj({
+                        type: 'Grant',
+                        accessIsGrantedTo: {
+                            type: 'Reference',
+                            id: groupResult.idHash
+                        }
+                    })
+                }
+            ]
+        };
+
+        expect(accessResult).to.deep.equal({
+            obj: expectedAccessObj,
+            objHash: ObjectHelpers.calculateHashOfObj(expectedAccessObj),
+            idHash: ObjectHelpers.calculateIdHashOfObj(expectedAccessObj),
+            status: 'new'
+        });
+    });
 
     after(StorageTestInit.deleteTestDB);
 });
