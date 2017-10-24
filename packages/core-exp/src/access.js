@@ -18,6 +18,8 @@ import type {
     WriteStorageApiObj
 } from './storage';
 
+const StorageAccess = require('./storage-access.js');
+
 /**
  * The function creates an Access object
  * @private
@@ -29,6 +31,16 @@ const setAccessForOneObject = async function (
     WriteStorage: WriteStorageApiObj,
     accessRequest: SetAccessParam
 ): Promise<VersionedObjectCreation<AccessObj>> {
+    if (
+        accessRequest.mode !== StorageAccess.SET_ACCESS_MODE.ADD &&
+        accessRequest.mode !== StorageAccess.SET_ACCESS_MODE.REPLACE
+    ) {
+        throw new TypeError(
+            '"mode" parameter must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
+            'Set-Access request: ' + JSON.stringify(accessRequest)
+        );
+    }
+
     try {
         // One Grant object per Person
         const grantObjectResults: Array<UnversionedObjectCreation<GrantObj>> =
@@ -95,7 +107,8 @@ const setAccessForOneObject = async function (
  *                     type: 'Reference',
  *                     id: anotherPersonObjectIdHash
  *                 }
- *             ]
+ *             ],
+ *             mode: Storage.SET_ACCESS_MODE.ADD
  *         },
  *         {
  *             // Reference to a versioned object (has both "hash" and "id")
@@ -109,7 +122,8 @@ const setAccessForOneObject = async function (
  *                     type: 'Reference',
  *                     id: personObjectIdHash
  *                 }
- *             ]
+ *             ],
+ *             mode: Storage.SET_ACCESS_MODE.REPLACE
  *         }
  *     ]
  * );

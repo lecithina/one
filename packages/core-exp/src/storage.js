@@ -450,12 +450,24 @@ export type PlanOptions = {|
 |};
 
 /**
+ * @global
+ * @typedef {('replace'|'add')} SetAccessMode
+ */
+export type SetAccessMode = 'replace' | 'add';
+
+/**
  * An array of `SetAccessParam` objects is expected by the {@link module:access|"Lib/access"} Plan
  * module. For an example see {@link module:access.createObjects|"Lib/access"}
  * @global
  * @typedef {Object} SetAccessParam
  * @property {ReferenceObjUnion} object A reference (unversioned, versioned or ID) to the object
  * for which access rights are set
+ * @property {('replace'|'add')} mode If there already is an Access object, add to its list of
+ * grant hashes or ignore its contents and let the new Access object exclusively use the data
+ * from this new set-access request? The parameter is *mandatory* to force developers to add
+ * this piece of information each time access is set. This is to prevent errors when the code
+ * makes an assumption but during runtime the actual behaviro depends on if there is a previous
+ * Access object or not.
  * @property {Array.<IdReferenceObj>} personOrGroup An array of references to Person or
  * Group ID objects to whom access is granted. All versions of A reference Person ID object are
  * granted access, for Group ID objects only the latest version (at the time of actual access
@@ -464,7 +476,8 @@ export type PlanOptions = {|
  */
 export type SetAccessParam = {|
     object: ReferenceObjUnion,
-    personOrGroup: Array<IdReferenceObj>
+    personOrGroup: Array<IdReferenceObj>,
+    mode: SetAccessMode
 |};
 
 /**
@@ -528,6 +541,8 @@ const VersionMapQuery = require('./version-map-query.js');
 
 // Object creation is only allowed through Plans
 const StoragePlan = require('./storage-plan.js');
+
+const StorageAccess = require('./storage-access.js');
 
 
 // ===========================================================================================
@@ -727,3 +742,15 @@ module.exports.createManyObjectsThroughPlan = StoragePlan.createManyObjects;
  * @method
  */
 module.exports.createSingleObjectThroughPlan = StoragePlan.createSingleObject;
+
+/**
+ * String constants for {@link SetAccessParam}'s `mode` parameter.
+ * @type {{REPLACE: 'replace', ADD: 'add'}}
+ */
+module.exports.SET_ACCESS_MODE = StorageAccess.SET_ACCESS_MODE;
+
+/**
+ * @see {@link module:storage-access.hasPathAccess|storage-access.hasPathAccess}
+ * @method
+ */
+module.exports.hasPathAccess = StorageAccess.hasPathAccess;

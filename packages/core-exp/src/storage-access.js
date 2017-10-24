@@ -53,6 +53,15 @@ const ObjectRecipes = require('./object-recipes.js');
 const isHash = require('./type-checks.js').isHash;
 
 /**
+ * String constants for {@link SetAccessParam}'s `mode` parameter.
+ * @type {{REPLACE: 'replace', ADD: 'add'}}
+ */
+module.exports.SET_ACCESS_MODE = {
+    REPLACE: 'replace',
+    ADD: 'add'
+};
+
+/**
  * This caches the set of all Grant objects (i.e. their hashes) referencing a concrete (non-ID)
  * Person object (hash).
  *
