@@ -338,7 +338,7 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
                                     },
                                     curr.moduleDependencies
                                 ),
-                        []
+                        []  // Can be empty => needs initial value
                     )
                 )
             );
@@ -353,7 +353,7 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
                             curr.hash === undefined ?
                                 prev.concat(curr.name, curr.namedDependencies) :
                                 prev.concat(curr.namedDependencies),
-                        []
+                        []  // Can be empty => needs initial value
                     )
                 )
             );
