@@ -114,7 +114,7 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
             curr instanceof Error ?
                 prev.concat(planHashes[index]) :
                 prev,
-        []
+        []  // Can be empty => needs initial value
     );
 
     return {
