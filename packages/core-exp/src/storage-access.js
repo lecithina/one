@@ -194,8 +194,8 @@ const findGrantObjHashes = async function (
         //    There are as many reverse maps to check as there are (current) Group objects
         //    referencing the Person ID.
         const grantHashesFromGroups: Array<Array<ReverseMapValue>> = await Promise.all(
-            groupHashes.map(([hash, idHash]: [SHA256Hash, SHA256Hash]) =>
-                ReverseMapQuery.allValues(idHash + '.I.to.Grant')
+            groupHashes.map(([hash, groupIdHash]: [SHA256Hash, SHA256Hash]) =>
+                ReverseMapQuery.allValues(groupIdHash + '.I.to.Grant')
             )
         );
 
