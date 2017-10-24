@@ -18,7 +18,13 @@ import type {
     WriteStorageApiObj
 } from './storage';
 
+const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageAccess = require('./storage-access.js');
+
+const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isReferenceObject = TypeChecks.isReferenceObject;
 
 /**
  * The function creates an Access object
@@ -41,6 +47,19 @@ const setAccessForOneObject = async function (
         );
     }
 
+    if (
+        !Array.isArray(accessRequest.personOrGroup) ||
+        !accessRequest.personOrGroup.every(
+            // $FlowExpectedError - "item.hash" is okay because of the prior isReferenceObject(item)
+            (item: mixed): boolean => isReferenceObject(item) && item.hash === undefined
+        )
+    ) {
+        throw new TypeError(
+            '"personOrGroup" parameter must be an array of ID reference objects; ' +
+            'Set-Access request: ' + JSON.stringify(accessRequest)
+        );
+    }
+
     try {
         // One Grant object per Person
         const grantObjectResults: Array<UnversionedObjectCreation<GrantObj>> =
@@ -57,8 +76,7 @@ const setAccessForOneObject = async function (
                 )
             );
 
-        // The silly-looking "await" enables the try/catch for this promise
-        return await WriteStorage.storeVersionedObject({
+        const accessObj: AccessObj = {
             type: 'Access',
             // 'object' is the ID property of 'Access' objects, i.e. "grant" varies between versions
             object: accessRequest.object,  // unversioned, versioned or ID reference
@@ -68,7 +86,19 @@ const setAccessForOneObject = async function (
                     hash: grantObjResult.objHash
                 })
             )
-        });
+        };
+
+        if (accessRequest.mode === StorageAccess.SET_ACCESS_MODE.ADD) {
+            const previousAccessObj: AccessObj = await StorageVersionedObjects.getObjectByIdObj(
+                accessObj
+            );
+
+            // $FlowExpectedError - In this place "grant" always is an array, never undefined
+            accessObj.grant = [...previousAccessObj.grant, ...accessObj.grant];
+        }
+
+        // The silly-looking "await" enables the try/catch for this promise
+        return await WriteStorage.storeVersionedObject(accessObj);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
