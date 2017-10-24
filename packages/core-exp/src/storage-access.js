@@ -198,7 +198,7 @@ const findGrantObjHashes = async function (
         );
 
         grantHashesFromGroups
-        .reduce((prev, curr) => prev.concat(curr))
+        .reduce((prev, curr) => prev.concat(curr), [])  // Can be empty => needs initial value
         .forEach(([hash]) => grantHashes.add(hash));
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -268,7 +268,7 @@ module.exports.findAccessibleAccessObjHashes = async function (
     }
 
     return latestAccessObjHashes
-    .reduce((prev, curr) => prev.concat(curr))
+    .reduce((prev, curr) => prev.concat(curr), [])  // Can be empty => needs initial value
     .map(([hash, idHash]: [SHA256Hash, SHA256Hash]) => hash);
 };
 
