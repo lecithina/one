@@ -184,9 +184,11 @@ const findGrantObjHashes = async function (
     try {
         // 1) Hashes from Grant objects referencing the Person ID object directly. There is only
         //    one reverse map to check, the one for the Person ID.
-        const directGrants = await ReverseMapQuery.allValues(personGrantReverseMapName);
+        const directGrants: Array<ReverseMapValue> = await ReverseMapQuery.allValues(
+            personGrantReverseMapName
+        );
 
-        directGrants.forEach(([hash]) => grantHashes.add(hash));
+        directGrants.forEach(([hash]: ReverseMapValue) => grantHashes.add(hash));
 
         // 2) Hashes from Grant objects referencing Group objects that reference the Person ID.
         //    There are as many reverse maps to check as there are (current) Group objects
