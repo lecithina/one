@@ -71,19 +71,35 @@ const VersionMapQuery = require('./version-map-query.js');
  * once in unversioned ones. It collects all toHash values into a flat array (it concatenates
  * the values for all versions of an object for a versioned object reverse map, for an
  * unversioned one there is only one key to begin with).
+ *
+ * A non-existent map file is not an error, it simply means no object references the one the
+ * given reverse map is for.
+ *
+ * The given reverse map filename is checked against the expected pattern for these files, which is
+ *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
+ * and a `TypeError` is thrown if the pattern does not fit.
+ *
  * @param {string} mapName The filename of the reverse map
  * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns an array of pairs of hashes and ID
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
- * reverse map is for.
+ * reverse map is for. If the map file does not exist an empty array is returned.
  */
 module.exports.allValues = async function (
     mapName: string
 ): Promise<Array<ReverseMapValue>> {
+    if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
+        throw new TypeError(`The given map filename "${mapName}" is an invalid reverse map name`);
+    }
+
     let mapData: string;
 
     try {
         mapData = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
+        if (err.name === 'FileNotFoundError') {
+            return [];
+        }
+
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -230,6 +246,14 @@ module.exports.allValuesLinkingMostCurrent = async function (
  * and toIdHash values for the same fromHash key into an array for that fromHash. An unversioned
  * object's reverse map will contain only a single hash (key) because there are no other
  * versions. A versioned object will have an entry for each version.
+ *
+ * A non-existent map file is not an error, it simply means no object references the one the
+ * given reverse map is for.
+ *
+ * The given reverse map filename is checked against the expected pattern for these files, which is
+ *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
+ * and a `TypeError` is thrown if the pattern does not fit.
+ *
  * @param {string} mapName The filename of the reverse map to be loaded
  * @returns {Promise.<Map.<SHA256Hash, Array.<Array.<SHA256Hash>>>>} Returns a Map object where the
  * keys are object hashes of all object versions the given map is for (exactly one for the reverse
@@ -239,11 +263,19 @@ module.exports.allValuesLinkingMostCurrent = async function (
 module.exports.allEntries = async function (
     mapName: string
 ): Promise<Map<SHA256Hash, Array<ReverseMapValue>>> {
+    if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
+        throw new TypeError(`The given map filename "${mapName}" is an invalid reverse map name`);
+    }
+
     let mapData: string;
 
     try {
         mapData = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
+        if (err.name === 'FileNotFoundError') {
+            return new Map();
+        }
+
         err.stack += (new Error()).stack;
         throw err;
     }
