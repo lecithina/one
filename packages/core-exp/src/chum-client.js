@@ -424,6 +424,7 @@ module.exports.runChumClient = async function (
 
     if (accessible.length === 0) {
         MessageBus.send('log', 'No Accessible Objects');
+        await TypedWsApi.sendDoneRequest(results);
         return results;
     }
 
