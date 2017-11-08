@@ -60,11 +60,17 @@ module.exports.deleteFile = async function (
     }
 
     try {
-        // TODO What does this do in case of ENOENT???
         // The silly-looking "await" enables the try/catch for this promise
         return await RNFetchBlob.fs.unlink(SB.STORAGE_DIR[type] + '/' + filename);
     } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+        const exists: boolean = await RNFetchBlob.fs.exists(
+            SB.STORAGE_DIR[type] + '/' + filename
+        );
+
+        // Ignore errors if the file does not exist.
+        if (exists) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
     }
 };
