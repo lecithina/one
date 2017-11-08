@@ -46,8 +46,7 @@ const wrapStringValuesInQuotes = function (
     // See object-recipes: string, boolean, number, object, and the latter is a string too since
     // it was saved in JSON-stringified form in the microdata.
     if (type === 'string' || type === 'object') {
-        // TODO escape " inside?
-        return '"' + unescapeHtml(value) + '"';
+        return JSON.stringify(unescapeHtml(value));
     } else {
         return unescapeHtml(value);
     }
