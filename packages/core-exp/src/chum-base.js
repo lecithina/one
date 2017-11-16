@@ -144,11 +144,8 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
-     * Array of hashes of all ONE objects directly accessible on the other system. Not
-     * included are indirectly accessible objects, those included by the directly accessible
-     * ones to which we have access through these parents.
-     * Note: All directly accessible objects are ONE objects. Indirectly accessible objects
-     * can include CLOB and BLOB files.
+     * Array of hashes of all {@link AccessObj|ONE Access objects} directly accessible on the other
+     * system.
      * @returns {Promise.<Array.<ReferenceObjUnion>>}
      */
     const sendGetAccessibleObjectsListRequest = async function (): Promise<Array<SHA256Hash>> {
@@ -163,7 +160,7 @@ module.exports.createTypedWebsocketFunctions = function (
             throw err;
         }
 
-        if (Array.isArray(requestResult) && requestResult.every((item: mixed) => isHash(item))) {
+        if (Array.isArray(requestResult) && requestResult.every(isHash)) {
             return requestResult;
         } else {
             throw new Error(
@@ -247,7 +244,7 @@ module.exports.createTypedWebsocketFunctions = function (
             throw err;
         }
 
-        if (Array.isArray(requestResult) && requestResult.every((item: mixed) => isHash(item))) {
+        if (Array.isArray(requestResult) && requestResult.every(isHash)) {
             return requestResult;
         } else {
             throw new TypeError(

@@ -171,7 +171,7 @@ module.exports.createGetBLOBFn = function (
 
     // RECEIVES NETWORK DATA
     return async (path: mixed, encoding?: mixed): Promise<SimpleReadStream> => {
-        if (!Array.isArray(path) || !path.every((part: mixed) => isHash(part))) {
+        if (!Array.isArray(path) || !path.every(isHash)) {
             throw new TypeError('Bad request: Invalid "path" parameter: ' + JSON.stringify(path));
         }
 
@@ -242,7 +242,7 @@ module.exports.createGetObjectAsStringFn = function (
 
     // RECEIVES NETWORK DATA
     return async (path: mixed): Promise<string> => {
-        if (!Array.isArray(path) || !path.every((part: mixed) => isHash(part))) {
+        if (!Array.isArray(path) || !path.every(isHash)) {
             throw new TypeError('Bad request: Invalid "path" parameter: ' + JSON.stringify(path));
         }
 
@@ -310,7 +310,7 @@ module.exports.createGetIdObjectHashesFn = function (
 
     // RECEIVES NETWORK DATA
     return async (path: mixed): Promise<Array<SHA256Hash>> => {
-        if (!Array.isArray(path) || !path.every((part: mixed) => isHash(part))) {
+        if (!Array.isArray(path) || !path.every(isHash)) {
             throw new TypeError('Bad request: Invalid "path" parameter: ' + JSON.stringify(path));
         }
 
@@ -369,18 +369,18 @@ module.exports.createDoneFn = function (
 
             Object.keys(constRef).length === 4 &&
 
-            ['unversionedReferences', 'versionedReferences', 'idReferences'].every(
-                (prop: string): boolean =>
-                    Array.isArray(constRef[prop]) &&
-                    constRef[prop].every((item: mixed): boolean => isReferenceObject(item))
+            ['unversionedReferences', 'versionedReferences', 'idReferences']
+            .every((prop: string): boolean =>
+                Array.isArray(constRef[prop]) && constRef[prop].every(isReferenceObject)
             ) &&
 
-            Array.isArray(constRef.hashes) &&
-            constRef.hashes.every((item: mixed): boolean => isHash(item))
+            Array.isArray(constRef.hashes) && constRef.hashes.every(isHash)
         ) {
             serverPromiseResolve(constRef);
         } else {
-            serverPromiseReject(new Error('No or wrong type transfer-list'));
+            serverPromiseReject(
+                new Error('No or wrong type transfer-list: ' + JSON.stringify(constRef))
+            );
         }
     };
 };

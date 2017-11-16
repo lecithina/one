@@ -137,7 +137,7 @@ module.exports.isReferenceObject = isReferenceObject;
 
 // Set up a few constants for the checks of Recipe and RecipeRule objects
 
-// TODO Find a better solution
+// TODO Find a better solution for circular module import
 // CIRCULAR MODULE IMPORTS: object-recipes imports this module too, so we cannot run code that
 // depends on exports from there at the top level.
 

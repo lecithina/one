@@ -403,18 +403,12 @@ module.exports.runChumClient = async function (
     );
 
     if (!authenticated) {
-        throw new Error('Autnentication failed');
+        throw new Error('Authentication failed');
     }
 
+    // List of Access object hashes
     const accessible: Array<SHA256Hash> = await TypedWsApi.sendGetAccessibleObjectsListRequest();
 
-    // TODO: This may leave orphans in storage that no object links to if an included hash is
-    // retrieved but the object linking it later fails. Ultimately this requires a user
-    // decision, delete orphans or retry sync? We know they are orphans because if they weren't
-    // we would already have them.
-    // At least log failures and create a clean array without the Error objects (if there are
-    // any). Unfortunately Flow does not understand that an array.filter(...) can remove them so
-    // this also is a workaround for limitations in this type checker tool.
     const results: LinkedObjectsList = {
         unversionedReferences: [],
         versionedReferences: [],
@@ -423,7 +417,7 @@ module.exports.runChumClient = async function (
     };
 
     if (accessible.length === 0) {
-        MessageBus.send('log', 'No Accessible Objects');
+        MessageBus.send('log', 'No accessible Access objects');
         await TypedWsApi.sendDoneRequest(results);
         return results;
     }
@@ -435,7 +429,7 @@ module.exports.runChumClient = async function (
     // retrieved first. Any error trying to get and save them causes the parent object to fail
     // since we will only write an object if all its dependencies are there. Only files we
     // don't already have are requested.
-    const getObjectResults: Array<GetObjectResult | null | Error> = await PromiseHelpers.settleParallel(
+    const getAccessObjs: Array<GetObjectResult | null | Error> = await PromiseHelpers.settleParallel(
         accessible.map(async (hash: SHA256Hash): Promise<null | GetObjectResult> => {
             const exists: boolean = await StorageBase.exists(hash);
 
@@ -447,8 +441,8 @@ module.exports.runChumClient = async function (
         })
     );
 
-    getObjectResults.forEach((result: GetObjectResult | null | Error) => {
-        // We already had this object
+    getAccessObjs.forEach((result: GetObjectResult | null | Error) => {
+        // We already had this Access object
         if (result === null) {
             return;
         }

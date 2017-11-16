@@ -431,7 +431,7 @@ module.exports.hasPathAccess = async function (
     }
 
     if (!hasRootElementAccess) {
-        // We can stop right here since access rights derive from the root element
+        // We can stop right here since access rights derive from the root element (Access object)
         return false;
     }
 

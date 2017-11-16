@@ -1419,6 +1419,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 //   <span itemprop="id">${hash}</a>
                 // </span>
                 itemprop: 'accessIsGrantedTo',
+                // ID reference
                 includedType: new Set(['Reference', 'Group', 'Person'])
             }
         ]
@@ -1440,6 +1441,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 //   <span itemprop="id">${person-idHash}</a>
                 // </span>
                 itemprop: 'personId',
+                // ID reference
                 includedType: new Set(['Reference', 'Person']),
                 multiple: true
             }
@@ -1464,6 +1466,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 //   <span itemprop="id">${hash}</a>
                 // </span>
                 itemprop: 'ownerId',
+                // ID reference
                 includedType: new Set(['Reference', 'Person']),
                 isId: true
             },
