@@ -36,7 +36,7 @@ module.exports.createFileReadStream = function (
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
     const streamCreationPromise: Promise<*> = RNFetchBlob.fs.readStream(
-        StorageBase.STORAGE_DIR.blobs + '/' + hash,
+        StorageBase.STORAGE_DIR.objects + '/' + hash,
         'base64',
         // Fixed reading rate formula: BufferSize * (1000 / milliseconds)
         // 256 kB * (1000/200) = 1,280 kB/s = 1,25 MB/s
