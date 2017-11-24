@@ -198,7 +198,7 @@ class FileNotFoundError extends Error {
 
     constructor (file: string, type: StorageDirTypes) {
         super('File not found: ' + file + ', type "' + type + '"');
-        this.name = 'FileNotFoundError';
+        this.name = this.constructor.name;
         this.file = file;
         this.type = type;
     }

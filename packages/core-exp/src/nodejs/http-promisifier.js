@@ -47,7 +47,7 @@ const StorageStreams = require('./storage-streams.js');
 class ConnectError extends Error {
     constructor (err: ErrnoError) {
         super(err);
-        this.name = 'ConnectError';
+        this.name = this.constructor.name;
     }
 }
 
@@ -71,7 +71,7 @@ class HttpError extends Error {
 
     constructor (statusCode: number, options: RequestOptions) {
         super(ERRORS[statusCode.toString()] || 'Request failed');
-        this.name = 'HttpError';
+        this.name = this.constructor.name;
         this.statusCode = statusCode;
         this.options = options;
     }
