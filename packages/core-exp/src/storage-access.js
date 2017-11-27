@@ -165,7 +165,7 @@ const findGrantObjHashes = async function (
     // the cache but the list of Grant hashes is obsolete.
     const cachedHashes: ?Set<SHA256Hash> = personAndGrantCache.get(personIdHash);
 
-    if (Array.isArray(cachedHashes)) {
+    if (cachedHashes instanceof Set) {
         return cachedHashes;
     }
 
@@ -180,6 +180,8 @@ const findGrantObjHashes = async function (
     let groupHashes: Array<[SHA256Hash, SHA256Hash]>;
 
     try {
+        // Group objects are versioned ONE objects, and only the most current version grants any
+        // rights. Previous versions only record history.
         groupHashes = await ReverseMapQuery.allValuesLinkingMostCurrent(
             personGroupReverseMapName
         );
