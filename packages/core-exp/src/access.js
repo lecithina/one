@@ -47,6 +47,12 @@ const setAccessForOneObject = async function (
         );
     }
 
+    // NOTE: An empty array is allowed! This creates an Access objects without any grants, which
+    // revokes any grants set in the previous version of the Access object. We place no
+    // restriction on the `mode`, so it is possible to use mode="add" and an empty array to
+    // create a new Access object that is exactly the same as the last one. Whether this writes
+    // anything to storage - it would only affect the version map - depends on the Plan's
+    // `versionMapPolicy`.
     if (
         !Array.isArray(accessRequest.personOrGroup) ||
         !accessRequest.personOrGroup.every(
@@ -108,11 +114,18 @@ const setAccessForOneObject = async function (
 /**
  * Create one or more Grant objects and one Access object for a given versioned ONE object. Both
  * Grant and Access objects have "references" and not just a simple SHA-256 hash for linkage to
- * the target object because versioned objects should be linked through reference links, but more
- * importantly that triggers the writing of reverse maps, which makes it possible to start from
- * a given Person and find all Grant objects that reference it, and for a given Grant object all
- * Access objects referencing it, or for any given versioned object find all Access objects
- * referencing it (granting access to someone).
+ * the target object because objects should be linked through reference links, but more
+ * importantly, only Reference object links trigger the writing of reverse maps, which makes it
+ * possible to start from a given Person and find all Grant objects that reference it, and for a
+ * given Grant object all Access objects referencing it, or for any given versioned object find
+ * all Access objects referencing it (granting access to someone).
+ * If the `personOrGroup` array is empty an Access object without grants is created if no
+ * previous if no previous Access object existed for the given object, if there already is one
+ * and `mode` is `mode` is "add" (constant `Storage.SET_ACCESS_MODE.ADD`) only a new version
+ * map entry is created (depending on the Plan's options), if `mode` is "replace" a new most current
+ * Access object version is created without grants, thereby revoking any access rights that may
+ * previously have existed.
+ *
  * @example
  * // Set access right for two objects (Array of two SetAccessParam objects)
  * // Result: Array with two VersionedObjectCreation<AccessObj> objects
