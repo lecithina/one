@@ -17,7 +17,7 @@ import type {
     SHA256Hash,
     UnversionedReferenceObj
 } from './object-recipes';
-import type {ObjectCreation, WriteStorageApiObj} from './storage';
+import type {ObjectCreation, VersionedObjectCreation, WriteStorageApiObj} from './storage';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const ObjectRecipes = require('./object-recipes.js');
@@ -109,13 +109,16 @@ module.exports.init = async function ({
 
     // If this exact Instance object exists nothing is written.
     // Destructuring assignment to "Instance"
-    [{obj: Instance}] = await StoragePlan.createManyObjects(
-        {
-            module: 'lib/instance-updater',
-            versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
-        },
-        instanceName,
-        OwnerId
+    [{obj: Instance}] = (
+        // Flow type cast - createManyObjects() returns "any"
+        (await StoragePlan.createManyObjects(
+            {
+                module: 'lib/instance-updater',
+                versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
+            },
+            instanceName,
+            OwnerId
+        ): any): [VersionedObjectCreation<InstanceObj>, ?VersionedObjectCreation<PersonObj>]
     );
 
     // Load all registered recipes so that the instance from here on understands ONE objects of
@@ -210,7 +213,7 @@ module.exports.init = async function ({
 module.exports.registerRecipes = async function (
     recipes: Array<RecipeObj>,
     WriteStorageApiObj?: WriteStorageApiObj
-): Promise<Array<ObjectCreation<RecipeObj, InstanceObj>>> {
+): Promise<Array<ObjectCreation<RecipeObj, InstanceObj | PersonObj>>> {
     if (!Instance || !Instance.recipe) {
         throw new Error('Initialize instance first');
     }
@@ -230,14 +233,17 @@ module.exports.registerRecipes = async function (
 
     try {
         // The silly-looking "await" enables the try/catch for this promise
-        return await planFn(
-            {
-                module: 'lib/instance-updater',
-                versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
-            },
-            Instance.name,
-            OwnerId,
-            recipes
+        return (
+            // Flow type cast - createManyObjects() returns "any"
+            (await planFn(
+                {
+                    module: 'lib/instance-updater',
+                    versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
+                },
+                Instance.name,
+                OwnerId,
+                recipes
+            ): any): Array<ObjectCreation<RecipeObj, InstanceObj | PersonObj>>
         );
     } catch (err) {
         err.stack += (new Error()).stack;
