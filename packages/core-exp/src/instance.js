@@ -121,7 +121,7 @@ module.exports.init = async function ({
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
     await Promise.all(
-        Instance.recipe.map(async (ref: UnversionedReferenceObj): Promise<void> =>
+        (Instance.recipe || []).map(async (ref: UnversionedReferenceObj): Promise<void> =>
             ObjectRecipes.addRecipe(
                 await StorageUnversionedObjects.getObjectWithType(ref.hash, 'Recipe')
             )
