@@ -78,13 +78,62 @@ describe('Sorted-stringify tests', () => {
     it('Should FAIL to stringify objects with circular references', () => {
         const o = {
             foo: 'bar',
-            obj: undefined
+            circle: undefined
         };
-        o.obj = o;
-        // IE throws an Error, Chrome throws a RangeError
+
+        o.circle = o;
         expect(
             () => sortedStringify(o)
         ).to.throw(Error, 'Object cannot be stringified because it has a circle');
+
+        o.circle = new Map([[1, o], [2, o]]);
+        expect(
+            () => sortedStringify(o)
+        ).to.throw(Error, 'Object cannot be stringified because it has a circle');
+
+        o.circle = new Set([o, o]);
+        expect(
+            () => sortedStringify(o)
+        ).to.throw(Error, 'Object cannot be stringified because it has a circle');
+
+        o.circle = [o, o];
+        expect(
+            () => sortedStringify(o)
+        ).to.throw(Error, 'Object cannot be stringified because it has a circle');
+
+        const a = {
+            otherObj: o
+        };
+        o.circle = {
+            inner: {
+                foo: a
+            }
+        };
+        expect(
+            () => sortedStringify(o)
+        ).to.throw(Error, 'Object cannot be stringified because it has a circle');
+    });
+
+    it('Should stringify objects with repeated but non-circular references', () => {
+        const a = {
+            foobar: 42
+        };
+        const o = {
+            foo: 'bar',
+            obj1: a,
+            obj2: {
+                bar: a,
+                obj: {
+                    baz: [a, a],
+                    ball: new Map([[1, a], [2, a]])
+                }
+            },
+            obj3: a
+        };
+        // IE throws an Error, Chrome throws a RangeError
+        expect(sortedStringify(o)).to.equal(
+            '{"foo":"bar","obj1":{"foobar":42},"obj2":{"bar":{"foobar":42},"obj":{"ball":[[1,{"foobar":42}],[2,{"foobar":42}]],"baz":[{"foobar":42},{"foobar":42}]}},"obj3":{"foobar":42}}'
+        );
     });
 
     it('Should stringify Map objects', () => {

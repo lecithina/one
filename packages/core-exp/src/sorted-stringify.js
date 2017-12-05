@@ -13,19 +13,20 @@
  * Inner stringify function: The "seenObjects" parameter is not visible in the public function.
  * @private
  * @param {*} obj A value or an object.
- * @param {Array<Object>} seenObjects Circle detection
+ * @param {Set.<Object>} seenObjects
  * @returns {string} Returns a JSON string
  */
-const stringify = function (obj: any, seenObjects: Array<Object>): string {
+const stringify = function (obj: any, seenObjects: Set<Object>): string {
     let jsonStr = '';
 
     // Circle detection - Like the native stringify function we do not handle circles, but we want
     // to detect them early and not through a stack overflow
     if (typeof obj === 'object' && obj !== null) {
-        if (seenObjects.includes(obj)) {
+        if (seenObjects.has(obj)) {
             throw new Error('Object cannot be stringified because it has a circle');
+        } else {
+            seenObjects.add(obj);
         }
-        seenObjects.push(obj);
     }
 
     const escapeCharacters = {
@@ -42,7 +43,8 @@ const stringify = function (obj: any, seenObjects: Array<Object>): string {
             for (let i = 0; i < obj.length; i++) {
                 jsonStr += obj[i] === undefined ?
                     'null' :
-                    stringify(obj[i], seenObjects);
+                    // Each call needs an independent copy of "seenObjects"
+                    stringify(obj[i], new Set([...seenObjects]));
 
                 if (i < obj.length - 1) {
                     jsonStr += ',';
@@ -59,7 +61,11 @@ const stringify = function (obj: any, seenObjects: Array<Object>): string {
 
             for (let i = 0; i < keys.length; i++) {
                 if (obj[keys[i]] !== undefined) {
-                    jsonStr += '"' + keys[i] + '":' + stringify(obj[keys[i]], seenObjects);
+                    jsonStr += '"' + keys[i] + '":' + stringify(
+                        obj[keys[i]],
+                        // Each call needs an independent copy of "seenObjects"
+                        new Set([...seenObjects])
+                    );
 
                     if (i < keys.length - 1) {
                         jsonStr += ',';
@@ -88,11 +94,11 @@ const stringify = function (obj: any, seenObjects: Array<Object>): string {
             break;
 
         case '[object Set]':
-            jsonStr = stringify(Array.from(obj), seenObjects);
+            jsonStr = stringify([...obj], seenObjects);
             break;
 
         case '[object Map]':
-            jsonStr = stringify(Array.from(obj), seenObjects);
+            jsonStr = stringify([...obj], seenObjects);
             break;
 
         case '[object Undefined]':
@@ -143,5 +149,5 @@ const stringify = function (obj: any, seenObjects: Array<Object>): string {
  */
 module.exports.stringify = function (obj: any): string {
     // Use an inner function to hide the internal circle detection array parameter
-    return stringify(obj, []);
+    return stringify(obj, new Set());
 };
