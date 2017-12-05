@@ -286,24 +286,28 @@ module.exports.findAccessibleAccessObjHashes = async function (
 };
 
 /**
- * A person identified by the hash of the Person object has access to the object identified
+ * A person identified by the hash of the Person ID hash has access to the object identified
  * through its hash if there is a Grant object for the Person object (exactly one but it can
- * have different versions) that is listed in the most current version of the Access object for
- * the given object. If the optional type string and the ID hash of the object are not provided
- * we will get them - which requires actually loading the object.
+ * have different versions), or for a (current) Group object the person is part of, that is listed
+ * in the most current version of the Access object for the given object.
+ * @private
  * @param {SHA256Hash} personIdHash Hash of a concrete (non-ID) "Person" object
- * @param {Object} obj
- * @param {SHA256Hash} [obj.hash] Hash of a concrete (non-ID) object of any type.
- * @param {SHA256Hash} [obj.idHash] The ID hash of the object - only if that access-granting
- * object is a versioned object (then this parameter is mandatory)
+ * @param {Object} obj The hash and/or ID hash of the object access rights are checked for is a
+ * parameter object because either hash or ID may be undefined, and this fits the "Reference"
+ * ONE object model perfectly, which this parameter object mimics.
+ * @param {SHA256Hash} [obj.hash] Hash of a concrete (non-ID) object of any type. Undefined if
+ * only an ID hash is given.
+ * @param {SHA256Hash} [obj.idHash] ID hash - if the object access is granted to is a versioned
+ * object (then this parameter is mandatory). Undefined if the object is unversioned.
  * @returns {Promise.<boolean>} True if the person has access, false otherwise.
  */
-module.exports.hasAccess = async function (
+const hasAccess = async function (
     personIdHash: SHA256Hash,
-    {hash, idHash}: {hash?: SHA256Hash, idHash?: SHA256Hash}
+    {
+        hash,
+        idHash
+    }: {hash?: SHA256Hash, idHash?: SHA256Hash}
 ): Promise<boolean> {
-    // There is exactly one Grant object for a Person object. An Access object has to include a
-    // reference to that Grant object to grant access.
     let grantHashes: Set<SHA256Hash>;
     let accessObj: AccessObj;
 
@@ -329,19 +333,18 @@ module.exports.hasAccess = async function (
         }
     }
 
-    if (Array.isArray(accessObj.grant)) {
-        // Is any of the Grant hashes for the given person listed in the Grant-references of the
-        // latest Access object for the given object? If yes, access is granted.
-        return accessObj.grant.some(
-            (ref: UnversionedReferenceObj): boolean => grantHashes.has(ref.hash)
-        );
-    } else {
-        // There are no references to Grant objects.
+    if (!Array.isArray(accessObj.grant)) {
+        // There are no references to Grant objects. On the surface it seems to make no sense
+        // for an Access object to exist that has no grants, but first,
         return false;
     }
-};
 
-const hasAccess = module.exports.hasAccess;
+    // Is any of the Grant hashes for the given person listed in the Grant-references of the
+    // latest Access object for the given object? If yes, access is granted.
+    return accessObj.grant.some(
+        (ref: UnversionedReferenceObj): boolean => grantHashes.has(ref.hash)
+    );
+};
 
 /**
  * Checks all link-properties (incl. references) in the given object against the given hash. If
@@ -353,6 +356,7 @@ const hasAccess = module.exports.hasAccess;
  * @returns {boolean} True if the objects links to the given hash, false otherwise.
  */
 const isHashLinkedByObject = function (obj: OneObjectTypes, hash: SHA256Hash): boolean {
+    // No need to check the "obj" parameter - if it's missing there will be an exception below
     if (hash === undefined) {
         throw new TypeError('"hash" parameter is undefined');
     }
