@@ -82,7 +82,9 @@ describe('Sorted-stringify tests', () => {
         };
         o.obj = o;
         // IE throws an Error, Chrome throws a RangeError
-        expect(() => sortedStringify(o)).to.throw(Error);
+        expect(
+            () => sortedStringify(o)
+        ).to.throw(Error, 'Object cannot be stringified because it has a circle');
     });
 
     it('Should stringify Map objects', () => {

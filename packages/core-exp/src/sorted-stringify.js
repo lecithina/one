@@ -10,6 +10,106 @@
  */
 
 /**
+ * Inner stringify function: The "seenObjects" parameter is not visible in the public function.
+ * @private
+ * @param {*} obj A value or an object.
+ * @param {Array<Object>} seenObjects Circle detection
+ * @returns {string} Returns a JSON string
+ */
+const stringify = function (obj: any, seenObjects: Array<Object>): string {
+    let jsonStr = '';
+
+    // Circle detection - Like the native stringify function we do not handle circles, but we want
+    // to detect them early and not through a stack overflow
+    if (typeof obj === 'object' && obj !== null) {
+        if (seenObjects.includes(obj)) {
+            throw new Error('Object cannot be stringified because it has a circle');
+        }
+        seenObjects.push(obj);
+    }
+
+    const escapeCharacters = {
+        '"': '\\"',
+        '\\': '\\\\'
+    };
+
+    switch (Object.prototype.toString.call(obj)) {
+
+        case '[object Array]':
+            jsonStr = '[';
+
+            // NOTE: Before converting to a more "fancy" loop make a performance comparison
+            for (let i = 0; i < obj.length; i++) {
+                jsonStr += obj[i] === undefined ?
+                    'null' :
+                    stringify(obj[i], seenObjects);
+
+                if (i < obj.length - 1) {
+                    jsonStr += ',';
+                }
+            }
+
+            jsonStr += ']';
+            break;
+
+        case '[object Object]': {
+            const keys: string[] = Object.keys(obj);
+            keys.sort();
+            jsonStr = '{';
+
+            for (let i = 0; i < keys.length; i++) {
+                if (obj[keys[i]] !== undefined) {
+                    jsonStr += '"' + keys[i] + '":' + stringify(obj[keys[i]], seenObjects);
+
+                    if (i < keys.length - 1) {
+                        jsonStr += ',';
+                    }
+                }
+            }
+
+            jsonStr += '}';
+            break;
+        }
+
+        case '[object Null]':
+            jsonStr = 'null';
+            break;
+
+        case '[object Number]':
+            jsonStr = obj.toString();
+            break;
+
+        case '[object Boolean]':
+            jsonStr = obj ? 'true' : 'false';
+            break;
+
+        case '[object Date]':
+            jsonStr = '"' + obj.toJSON() + '"';
+            break;
+
+        case '[object Set]':
+            jsonStr = stringify(Array.from(obj), seenObjects);
+            break;
+
+        case '[object Map]':
+            jsonStr = stringify(Array.from(obj), seenObjects);
+            break;
+
+        case '[object Undefined]':
+            // jsonStr remains undefined, but no .toString() error from the default below
+            break;
+
+        default:
+            jsonStr = '"' + obj.toString().replace(/["\\]/g,
+                character => escapeCharacters[character]
+            ) + '"';
+
+    }
+
+    return jsonStr;
+};
+
+/**
  * A deterministic version of `JSON.stringify` that always creates the exact same string for the
  * same data. It also handles Map and Set objects for which the native method returns an empty
  * object "{}" by converting them to arrays.
@@ -41,86 +141,7 @@
  * @param {*} obj A value or an object.
  * @returns {string} Returns a JSON string
  */
-module.exports.stringify = function stringify (obj: any): string {
-    let jsonStr = '';
-
-    const escapeCharacters = {
-        '"': '\\"',
-        '\\': '\\\\'
-    };
-
-    switch (Object.prototype.toString.call(obj)) {
-
-        case '[object Array]':
-            jsonStr = '[';
-
-            // NOTE: Before converting to a more "fancy" loop make a performance comparison
-            for (let i = 0; i < obj.length; i++) {
-                jsonStr += obj[i] === undefined ?
-                    'null' :
-                    stringify(obj[i]);
-
-                if (i < obj.length - 1) {
-                    jsonStr += ',';
-                }
-            }
-
-            jsonStr += ']';
-            break;
-
-        case '[object Object]': {
-            const keys: string[] = Object.keys(obj);
-            keys.sort();
-            jsonStr = '{';
-
-            for (let i = 0; i < keys.length; i++) {
-                if (obj[keys[i]] !== undefined) {
-                    jsonStr += '"' + keys[i] + '":' + stringify(obj[keys[i]]);
-
-                    if (i < keys.length - 1) {
-                        jsonStr += ',';
-                    }
-                }
-            }
-
-            jsonStr += '}';
-            break;
-        }
-
-        case '[object Null]':
-            jsonStr = 'null';
-            break;
-
-        case '[object Number]':
-            jsonStr = obj.toString();
-            break;
-
-        case '[object Boolean]':
-            jsonStr = obj ? 'true' : 'false';
-            break;
-
-        case '[object Date]':
-            jsonStr = '"' + obj.toJSON() + '"';
-            break;
-
-        case '[object Set]':
-            jsonStr = stringify(Array.from(obj));
-            break;
-
-        case '[object Map]':
-            jsonStr = stringify(Array.from(obj));
-            break;
-
-        case '[object Undefined]':
-            // jsonStr remains undefined, but no .toString() error from the default below
-            break;
-
-        default:
-            jsonStr = '"' + obj.toString().replace(/["\\]/g,
-                    character => escapeCharacters[character]
-                ) + '"';
-
-    }
-
-    return jsonStr;
+module.exports.stringify = function (obj: any): string {
+    // Use an inner function to hide the internal circle detection array parameter
+    return stringify(obj, []);
 };
