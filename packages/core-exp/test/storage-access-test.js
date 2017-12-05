@@ -620,60 +620,6 @@ describe('Storage access test', () => {
         });
     });
 
-    it('should correctly report hasAccess', async () => {
-        const hasAccessPerson1Email1 = await StorageAccess.hasAccess(
-            person1IdHash, {hash: email1Hash, idHash: email1IdHash}
-        );
-
-        expect(hasAccessPerson1Email1).to.be.true;
-
-        const hasAccessPerson1Email2 = await StorageAccess.hasAccess(
-            person1IdHash, {hash: email2Hash, idHash: email2IdHash}
-        );
-
-        expect(hasAccessPerson1Email2).to.be.true;
-
-        const hasAccessPerson1Email3 = await StorageAccess.hasAccess(
-            person1IdHash, {hash: email3Hash, idHash: email3IdHash}
-        );
-
-        expect(hasAccessPerson1Email3).to.be.false;
-
-        const hasAccessPerson1RefObj = await StorageAccess.hasAccess(
-            person1IdHash, {hash: refObjHash}
-        );
-
-        expect(hasAccessPerson1RefObj).to.be.true;
-
-        const hasAccessPerson1RecipeObj = await StorageAccess.hasAccess(
-            person1IdHash, {hash: unversionedObjHash}
-        );
-
-        expect(hasAccessPerson1RecipeObj).to.be.false;
-
-        const hasAccessPerson2Email1 = await StorageAccess.hasAccess(
-            person2IdHash, {hash: email1Hash, idHash: email1IdHash}
-        );
-        const hasAccessPerson2Email2 = await StorageAccess.hasAccess(
-            person2IdHash, {hash: email2Hash, idHash: email2IdHash}
-        );
-        const hasAccessPerson2Email3 = await StorageAccess.hasAccess(
-            person2IdHash, {hash: email3Hash, idHash: email3IdHash}
-        );
-        const hasAccessPerson2RefObj = await StorageAccess.hasAccess(
-            person2IdHash, {hash: refObjHash}
-        );
-        const hasAccessPerson2RecipeObj = await StorageAccess.hasAccess(
-            person2IdHash, {hash: unversionedObjHash}
-        );
-
-        expect(hasAccessPerson2Email1).to.be.true;
-        expect(hasAccessPerson2Email2).to.be.false;
-        expect(hasAccessPerson2Email3).to.be.true;
-        expect(hasAccessPerson2RefObj).to.be.false;
-        expect(hasAccessPerson2RecipeObj).to.be.true;
-    });
-
     false && it('should correctly report hasPathAccess', async () => {
         // Person 1: Email 1, Email 2, ReferenceTest
 
