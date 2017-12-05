@@ -146,7 +146,10 @@ const compileModuleCode = (script: string, moduleName: string): void => {
     // providing it its own scope: (exports, require, module)
     compiled(moduleObj.exports, requireModule, moduleObj);
 
-    MessageBus.send('log', `Script ${moduleName} loaded, exports:`, module.exports);
+    MessageBus.send(
+        'log',
+        `Script ${moduleName} loaded, exports: ` + Object.keys(moduleObj.exports).join(', ')
+    );
 
     // Modules are pre-loaded, so at this point the exports are saved for when they are actually
     // "required" (imported).
