@@ -144,14 +144,15 @@ const log = function (level: LogLevels, src: string, messages: Array<*>): void {
                     .join(' ');
                 } else {
                     // A circle-proof JSON.stringify. Details are lost - better than a crash.
-                    const seenObjects: Array<Object> = [];
+                    // TODO: DETECTS ALL DUPLICATE REFERENCES - not just circles. Oh well.
+                    const seenObjects: Set<Object> = new Set();
 
                     return JSON.stringify(msg, (key: string, value: mixed): mixed => {
                         if (typeof value === 'object' && value !== null) {
-                            if (seenObjects.includes(value)) {
+                            if (seenObjects.has(value)) {
                                 return '[~CIRCLE]';
                             }
-                            seenObjects.push(value);
+                            seenObjects.add(value);
                         }
 
                         return value;
