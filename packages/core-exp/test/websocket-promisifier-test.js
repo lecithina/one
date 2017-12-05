@@ -23,6 +23,9 @@ const StorageTestInit = require('./_storage-helpers.js');
 
 require('./_register-types.js').addTestTypes();
 
+// Load the logger module - it will listen on the MessageBus and log certain events
+// require('../lib/logger.js').start();
+
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
 const UUID = Math.random().toString(36).substring(2) + (new Date()).getTime().toString(36);
 
@@ -108,12 +111,12 @@ describe('WebSocket promisifier tests', () => {
         [WS1, WS2] = await Promise.all(
             [
                 WSPromisifier.connectAndRegisterServices(
-                    'ws://localhost:8000/',
+                    'ws://127.0.0.1:8000/',
                     'tests-' + UUID,
                     new Map([])
                 ),
                 WSPromisifier.connectAndRegisterServices(
-                    'ws://localhost:8000/',
+                    'ws://127.0.0.1:8000/',
                     'tests-' + UUID,
                     new Map([
                         [MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream],
@@ -154,7 +157,7 @@ describe('WebSocket promisifier tests', () => {
     it('should fail to register 3rd client', async () => {
         try {
             await WSPromisifier.connectAndRegisterServices(
-                'ws://localhost:8000/',
+                'ws://127.0.0.1:8000/',
                 'tests-' + UUID,
                 new Map([])
             );
