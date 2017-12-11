@@ -173,18 +173,21 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
  */
 const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): string {
     return maybeSort(
-        values.map((v: any): string => {
-            if (typeof v === 'object' && v !== null) {
+        values.map((val: any): string => {
+            // Our policy: Keep the function parameter immutable
+            let newVal = val;
+
+            if (typeof newVal === 'object' && newVal !== null) {
                 if (rule.jsType === 'object' || rule.jsType === 'Map' || rule.jsType === 'Set') {
                     // The rule must say this is an object - but it must also actually BE an
                     // object. If it's just a regular type let its toString() method do the job.
                     // Note: We need a deterministic stringify that produces the exact same
                     // string for similar objects, regardless of object property insertion order.
-                    v = sortedStringify(v);
+                    newVal = sortedStringify(newVal);
                 } else {
                     throw new TypeError(
                         `Unexpected object as value for itemprop "${rule.itemprop}": ` +
-                        JSON.stringify(v)
+                        JSON.stringify(newVal)
                     );
                 }
             }
@@ -195,26 +198,27 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
             // links to be of exactly the fixed size of a hash (64 characters for SHA-256).
             if (
                 (
-                    // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+                    // Using an explicit check to satisfy Flow, the variable is "boolean |
+                    // undefined".
                     rule.hashLink === true ||
                     rule.idLink === true ||
                     rule.clobLink === true ||
                     rule.blobLink === true
                 ) &&
-                (typeof v !== 'string' || !CRYPTO_HASH_RE.test(v))
+                (typeof newVal !== 'string' || !CRYPTO_HASH_RE.test(newVal))
             ) {
-                throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${v}"`);
+                throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${newVal}"`);
             } else {
                 // On the other hand, regex-checked hashes don't need to be escaped so we can
                 // limit this to "everything else".
-                v = escapeHtml(v);
+                newVal = escapeHtml(newVal);
             }
 
             // Example: property "hash" in a Reference object should become a link
             // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
             return rule.makeHref === true ?
-                `<a itemprop="${rule.itemprop}" href="${v}">${v}</a>` :
-                `<span itemprop="${rule.itemprop}">${v}</span>`;
+                `<a itemprop="${rule.itemprop}" href="${newVal}">${newVal}</a>` :
+                `<span itemprop="${rule.itemprop}">${newVal}</span>`;
         }),
         rule.sequenceMatters
     ).join('');
@@ -223,15 +227,18 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
 /**
  * @private
  * @param {RecipeRuleObj} rule Link to the recipe to use (defined in this module above)
- * @param {Array.<(string|number|object|OneObjectTypes)>} value
+ * @param {Array.<(string|number|object|OneObjectTypes)>} val
  * @returns {string}
  * @throws {Error}
  */
-const convertValue = function (rule: RecipeRuleObj, value: any): string {
+const convertValue = function (rule: RecipeRuleObj, val: any): string {
+    // Our policy: Keep the function parameter immutable
+    let newVal = val;
+
     // If there is no value for a rule in the recipe then we simply leave out the output for that
     // rule - missing value on the input is reflected in the output. If this is an ID property a
     // missing value is an error.
-    if (value === undefined || value === null) {
+    if (newVal === undefined || newVal === null) {
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         if (rule.isId === true) {
             throw new Error(`mandatory property "${rule.itemprop}" missing`);
@@ -240,21 +247,21 @@ const convertValue = function (rule: RecipeRuleObj, value: any): string {
         }
     }
 
-    if (rule.multiple === true && !Array.isArray(value)) {
+    if (rule.multiple === true && !Array.isArray(newVal)) {
         throw new Error(`property "${rule.itemprop}" should be an array`);
     }
 
     // If value is a single item, make it an array so that it has a "map" function. This way we
     // don't need to differentiate between individual and array values - the output for both is
     // the same except for being multiplied.
-    if (!Array.isArray(value) || rule.jsType === 'object') {
-        value = [value];
+    if (!Array.isArray(newVal) || rule.jsType === 'object') {
+        newVal = [newVal];
     }
 
     // The opposite of "missing value": there are too many. Type coercion: a missing "multiple"
     // rule property is "falsy". If "jsType" is "object" the array is JSON-sorted-stringified.
     // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-    if (rule.multiple !== true && value.length > 1 && rule.jsType !== 'object') {
+    if (rule.multiple !== true && newVal.length > 1 && rule.jsType !== 'object') {
         throw new Error(`property "${rule.itemprop}" should be a single value`);
     }
 
@@ -263,11 +270,11 @@ const convertValue = function (rule: RecipeRuleObj, value: any): string {
     if (rule.includedType instanceof Set && rule.includedType.size > 0) {
         // Include another ONE object. We expect the value to be an array of objects of the
         // types given in the rule.
-        return convertIncludedObject(rule, value);
+        return convertIncludedObject(rule, newVal);
     } else {
         // A single value of type string, number, boolean or object. The first three have a
         // toString() method, objects have to be stringified.
-        return convertBasicType(rule, value);
+        return convertBasicType(rule, newVal);
     }
 };
 

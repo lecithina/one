@@ -43,6 +43,9 @@ module.exports.getNthObjHash = async function (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<SHA256Hash> {
+    // Our policy: Keep the function parameter immutable
+    let newIndex: number = index;
+
     let mapData: string;
 
     try {
@@ -59,15 +62,15 @@ module.exports.getNthObjHash = async function (
 
     const total: number = mapData.length / LINE_LENGTH;
 
-    if (index > total - 1 || index < -total) {
+    if (newIndex > total - 1 || newIndex < -total) {
         throw new Error(
-            `Index ${index} is too ${index < 0 ? 'small' : 'large'}, nr. of entries ${total}`
+            `Index ${newIndex} is too ${newIndex < 0 ? 'small' : 'large'}, nr. of entries ${total}`
         );
     }
 
-    if (index < 0) {
+    if (newIndex < 0) {
         // Note that this is a subtraction :-)
-        index = total + index;
+        newIndex = total + newIndex;
     }
 
     // Remove the final newline character, and after finding the entry by simple multiplication
@@ -75,7 +78,7 @@ module.exports.getNthObjHash = async function (
     // Total characters to skip: 16 + 1 + 64 + 1 = 82
     return mapData
     .slice(0, -1)
-    .substr((LINE_LENGTH * index) + 82, 64);
+    .substr((LINE_LENGTH * newIndex) + 82, 64);
 };
 
 /**

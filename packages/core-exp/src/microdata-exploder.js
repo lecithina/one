@@ -41,6 +41,9 @@ const ObjectRecipes = require('./object-recipes');
  * @returns {number} The start position of the endStr or -1 if not found
  */
 const findEndTag = function (html: string, position: number): number {
+    // Our policy: Keep the function parameters immutable
+    let newPos: number = position;
+
     // We start after the <span> at position 0 which we already know to be there
     let openTagsCount: number = 1;
 
@@ -50,14 +53,14 @@ const findEndTag = function (html: string, position: number): number {
     while (openTagsCount > 0) {
         // Look for the next HTML tag - opening or closing, starting from the last position.
         // indexOf() returns -1 if it cannot find "<" after the last position.
-        position = html.indexOf('<', position) + 1;
+        newPos = html.indexOf('<', newPos) + 1;
 
-        if (position === 0) {
+        if (newPos === 0) {
             return -1;
         }
 
         // Opening or closing?
-        if (html.charAt(position) === '/') {
+        if (html.charAt(newPos) === '/') {
             // This is a closing tag </span>
             openTagsCount -= 1;
         } else {
@@ -69,7 +72,7 @@ const findEndTag = function (html: string, position: number): number {
 
     // Return the position just at the START of the closing tag, NOT at the end. Reason: We want
     // to cut the string between the opening and closing tag - without those enclosing tags.
-    return position - 1;
+    return newPos - 1;
 };
 
 /**
@@ -84,6 +87,10 @@ const findEndTag = function (html: string, position: number): number {
  * derived from the input microdata
  */
 const explodeMicrodata = async function (microdata: string): Promise<string> {
+    if (microdata === undefined) {
+        throw new TypeError('No microdata found to run explode()');
+    }
+
     // 1 - Skipping the enclosing <span itemscope itemtype="http://gecko.io/Reference"> and
     //     </span> tags
     // 2 - Search for tags of the form
@@ -99,16 +106,15 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
     //     crypto-hash received after storing the included object
     // 9 - Store the new version of the original microdata
 
+    // Our policy: Keep the function parameter immutable
+    let newMicrodata: string = microdata;
+
     // To collect asynchronous operations that store included objects and return the hash of
     // the stored object and the start/end positions of the sections that are to be replaced
     // by a reference. Defined in the outer scope because this is needed a few steps further
     // down the promise chain and in this case I think it is clearer this way compared to pushing
     // this value down through the chain until it is actually used.
     const sections: MicrodataExploderSection[] = [];
-
-    if (microdata === undefined) {
-        throw new TypeError('No microdata found to run explode()');
-    }
 
     // <span itemprop="[NAME]"...
     const startStr: string = ' itemscope itemtype="http://gecko.io/';  // ...[TYPE]">
@@ -117,17 +123,17 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
     // <span itemscope itemtype="http://gecko.io/[TYPE]">. Skip the opening tag by starting
     // the search not before the first ">" - the closing character of the enclosing tag. We
     // are only interested in itemscope type tags _inside_ the enclosing <span>s.
-    let position: number = microdata.indexOf(startStr, microdata.indexOf('>'));
+    let position: number = newMicrodata.indexOf(startStr, newMicrodata.indexOf('>'));
 
     // 2 - Iterate over the string until no more included objects can be found. For every
     // one we do find, extract the object and process it.
     while (position > 0) {
         // First, find the type information, starting at the very end of startStr and ending
         // when the two closing characters of the tag are reached.
-        const type: OneObjectTypeNames = (microdata.substring(
+        const type: OneObjectTypeNames = (newMicrodata.substring(
             position + startStr.length,
             // Search for "> _after_ the starting position just above
-            microdata.indexOf('">', position + startStr.length)
+            newMicrodata.indexOf('">', position + startStr.length)
         ): any);
 
         // If type is "Reference" there is no included object. Also reject any type string
@@ -137,7 +143,7 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
             // This function returns the position of the _start_ of the end tag, because it
             // only looks for "</" and does not care what the actual tag is. So we simply
             // add the length of "span>" at the end.
-            const end = findEndTag(microdata, position) + '</span>'.length;
+            const end = findEndTag(newMicrodata, position) + '</span>'.length;
 
             // Collect the promises for all included objects extracted from the microdata.
             // This is recursive - it waits for objects included on lower levels. Include
@@ -145,14 +151,14 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
             sections.push({
                 // We didn't start with "<span" to skip the itemprop="[NAME]", which we
                 // don't want in the saved object since it's from the outer object.
-                exploded: explodeMicrodata('<span' + microdata.substring(position, end)),
+                exploded: explodeMicrodata('<span' + newMicrodata.substring(position, end)),
                 start: position,
                 end: end
             });
         }
 
         // Advance to the next included object, if there is one
-        position = microdata.indexOf(startStr, position + 1);
+        position = newMicrodata.indexOf(startStr, position + 1);
     }
 
     // Wait for all asynchronous writes of extracted objects to finish. If there are no
@@ -199,7 +205,7 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
         // visible outside this function so I decided it's okay. My choice: Do I add an
         // additional (string) variable, or do I add this explanation (I don't accept
         // doing neither)? Well, I chose.
-        microdata = microdata.substring(0, o.start) +
+        newMicrodata = newMicrodata.substring(0, o.start) +
             // NOTE: The match string starts _after_ <span itemprop="..."
             ' itemscope itemtype="http://gecko.io/Reference">' +
             `<a itemprop="hash" href="${'TODO'}">${'TODO'}</a>` +
@@ -208,7 +214,7 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
     });
 
     // If there were no included objects in the microdata the original string is returned.
-    return microdata;
+    return newMicrodata;
 };
 
 /**
