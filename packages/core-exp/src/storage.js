@@ -471,8 +471,16 @@ export type SetAccessMode = 'replace' | 'add';
  * @property {Array.<IdReferenceObj>} personOrGroup An array of references to Person or
  * Group ID objects to whom access is granted. All versions of A reference Person ID object are
  * granted access, for Group ID objects only the latest version (at the time of actual access
- * attempt) is granted - versions in space (Person) vs. versions in time (Group)
- * access
+ * attempt) is granted - versions in space (Person) vs. versions in time (Group) access.
+ *
+ * <b>Note</b> that an empty array is allowed! This creates an Access objects without any grants,
+ * which revokes any grants set in the previous version of the Access object. While this
+ * only seems to make sense when `mode` is "replace" there is no restriction on the `mode`
+ * parameter in this case, maybe an application deliberately wants to create a new Access object
+ * even when there is no change (`mode` is "add" and the `personOrGroup` array is empty).
+ * Whether this writes anything to storage - it would only affect the version map - depends on
+ * the {@link VersionMapUpdatePolicy} of the Plan through which the Access object is created (in
+ * the Plan's options).
  */
 export type SetAccessParam = {|
     object: ReferenceObjUnion,
