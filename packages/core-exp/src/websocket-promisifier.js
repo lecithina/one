@@ -52,24 +52,28 @@ export type WebsocketPromisifierAPI = {|
  * @typedef {Object} MsgObject
  */
 export type MsgObject = {|
-    // Not present in responses (responseId is set)
+    // Request type - present only in requests sent to the other party
     type?: number,
-    // Only present in requests
+    // Only present in requests: A strictly increasing integer ID for each request
     requestId?: number,
-    // Only present in requests (requestId is set)
+    // Only present in requests: Request data
     args?: Array<mixed>,
 
-    // Only present in responses to requests (same number as the request)
+    // Only present in responses to requests (same integer ID as the request)
     responseId?: number,
+    // Either "data" or "chunk" exists in responses. The former is for responses containing a
+    // JSON encoded Javascript object.
     data?: Object,
     // If it's binary there is no MsgObject, only a binary Buffer. "null" is used to signal the
     // end of a stream, "string" is used for the chunks of a binary stream encoded as base64.
     chunk?: null | string,
-
+    // If this exists it is interpreted as error. With the exception of errors of our local write
+    // streams for received file stream responses the error property is only set in responses to
+    // the other party signaling that a request they made could not be fulfilled.
     error?: string,
 
-    // Only used for communication with the proxy communication server
-    // Includes a requestId (to comm. server) or a responseId (from comm.server)
+    // Only used for communication with the proxy communication server. Includes a requestId
+    // (message sent to the comm. server) or a responseId (response from comm.server).
     groupName?: string,
     groupSize?: number,
     // Messages from the comm.server not sent in response to a request don't have requestId or
@@ -180,12 +184,14 @@ const createJsonMessageHandler = (
     // response, so we can only make a note, but we cannot find a specific request whose promise
     // we could reject as failed. Such an error always is an error of the connection as a whole.
 
+    // UNKNOWN NETWORK DATA
     let msg: mixed;
 
     try {
         msg = JSON.parse(data);
     } catch (err) {
-        MessageBus.send('alert', 'Received unparsable message: ' + data);
+        // POLICY DECISION: Ignore such messages
+        return MessageBus.send('alert', 'Received unparsable message: ' + data);
     }
 
     if (typeof msg !== 'object' || msg === null) {
@@ -204,6 +210,7 @@ const createJsonMessageHandler = (
         // Messages from the communication server.
         commServerHandler(msg);
     } else {
+        // POLICY DECISION: Ignore such messages
         MessageBus.send('alert', 'Received message is invalid:' + data);
     }
 };
@@ -374,14 +381,14 @@ module.exports.connectAndRegisterServices = function (
         // to the other side:
         const {
             // Responses to requests for files (chunks that are part of binary or BASE64 streams)
-            binaryMsgHandler,
+            binaryResponseMsgHandler,
             // JSON responses (everything that is not a binary message)
-            jsonMsgHandler,
+            jsonResponseMsgHandler,
             // Helper: Cancel all open write file streams for unfinished requests for files
             cancelWriteStreams
         }: {
-            binaryMsgHandler: BinaryMessageHandler,
-            jsonMsgHandler: JsonMessageHandler,
+            binaryResponseMsgHandler: BinaryMessageHandler,
+            jsonResponseMsgHandler: JsonMessageHandler,
             cancelWriteStreams: () => void
         } = WSResponseHandler.createHandlers(
             requests, ws
@@ -425,7 +432,7 @@ module.exports.connectAndRegisterServices = function (
 
         const handleJsonMsg = createJsonMessageHandler(
             WSRequestHandler.createHandler(services, ws),
-            jsonMsgHandler,
+            jsonResponseMsgHandler,
             createCommServerHandler(ws)
         );
 
@@ -437,7 +444,7 @@ module.exports.connectAndRegisterServices = function (
                     // These messages always are responses to our requests for files - if they are
                     // sent from a Buffer (we use base64 strings for binary file transfer due to
                     // limitations of the React Native platform)
-                    binaryMsgHandler(data);
+                    binaryResponseMsgHandler(data);
                 } else if (typeof data === 'string') {
                     // These messages can be responses to requests we sent, or requests sent to us,
                     // or parts of base64-encoded file streams that we receive

@@ -3,7 +3,6 @@
 
 import type {FileCreation} from './storage';
 import type {SimpleWriteStream} from './storage-base-common';
-// import type {MsgObject} from './websocket-promisifier';
 
 /**
  * Handles incoming WebSocket messages received in response to requests sent by us.
@@ -53,8 +52,8 @@ module.exports.createHandlers = function (
     requests: Map<number, [Function, Function]>,
     ws: WebSocket
 ): {
-    binaryMsgHandler: BinaryMessageHandler,
-    jsonMsgHandler: JsonMessageHandler,
+    binaryResponseMsgHandler: BinaryMessageHandler,
+    jsonResponseMsgHandler: JsonMessageHandler,
     cancelWriteStreams: () => void
 } {
     // Binary messages always are (are should be) responses to requests we sent (instead of
@@ -109,7 +108,7 @@ module.exports.createHandlers = function (
      * @param {ArrayBuffer} chunk
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
-    const binaryMsgHandler = (chunk: ArrayBuffer): void => {
+    const binaryResponseMsgHandler = (chunk: ArrayBuffer): void => {
         // The binary chunk consists of 8 bytes "number" and the rest is the actual data
 
         // Get the responseId stored in the first 8 bytes of the chunk which is the requestId this
@@ -131,7 +130,7 @@ module.exports.createHandlers = function (
      * WebSocket
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
-    const jsonMsgHandler = (msg: Object): void => {
+    const jsonResponseMsgHandler = (msg: Object): void => {
         const responseId: number = msg.responseId;
 
         const [resolve, reject] = requests.get(responseId) || [];
@@ -204,8 +203,8 @@ module.exports.createHandlers = function (
     };
 
     return {
-        binaryMsgHandler,
-        jsonMsgHandler,
+        binaryResponseMsgHandler,
+        jsonResponseMsgHandler,
         cancelWriteStreams
     };
 };
