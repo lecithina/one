@@ -3,8 +3,11 @@
 
 import type {FileCreation} from './storage';
 import type {SimpleWriteStream} from './storage-base-common';
+// import type {MsgObject} from './websocket-promisifier';
 
 /**
+ * Handles incoming WebSocket messages received in response to requests sent by us.
+ *
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017

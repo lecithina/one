@@ -45,6 +45,38 @@ export type WebsocketPromisifierAPI = {|
     close: () => Promise<void>
 |};
 
+/**
+ * Object type for JSON messages exchanged through the
+ * {@link module:websocket-promisifier|websocket-promisifier} module.
+ * @global
+ * @typedef {Object} MsgObject
+ */
+export type MsgObject = {|
+    // Not present in responses (responseId is set)
+    type?: number,
+    // Only present in requests
+    requestId?: number,
+    // Only present in requests (requestId is set)
+    args?: Array<mixed>,
+
+    // Only present in responses to requests (same number as the request)
+    responseId?: number,
+    data?: Object,
+    // If it's binary there is no MsgObject, only a binary Buffer. "null" is used to signal the
+    // end of a stream, "string" is used for the chunks of a binary stream encoded as base64.
+    chunk?: null | string,
+
+    error?: string,
+
+    // Only used for communication with the proxy communication server
+    // Includes a requestId (to comm. server) or a responseId (from comm.server)
+    groupName?: string,
+    groupSize?: number,
+    // Messages from the comm.server not sent in response to a request don't have requestId or
+    // responseId, instead they have this:
+    commServerMsg?: string
+|};
+
 const MessageBus = require('./message-bus.js').create('websocket-promisifier');
 const WSFactory = require('./system/websocket');
 const WSRequestHandler = require('./websocket-request-handler.js');
@@ -99,7 +131,11 @@ module.exports.CLOSE_EVENT = CLOSE_EVENT;
  * @param {WebSocket} ws
  * @returns {CommServerHandlerFn} Returns a {@link CommServerHandlerFn} function
  */
-const createCommServerHandler = (ws: WebSocket): JsonMessageHandler => (msg: Object): void => {
+const createCommServerHandler = (
+    ws: WebSocket
+): JsonMessageHandler => (
+    msg: $ReadOnly<MsgObject>
+): void => {
     switch (msg.commServerMsg) {
 
         case 'DISCONNECT':
