@@ -10,13 +10,8 @@
  */
 
 import type {
-    IdReferenceObj,
-    JsTypeStrings,
-    RecipeObj,
-    RecipeRuleObj,
-    SHA256Hash,
-    UnversionedReferenceObj,
-    VersionedReferenceObj
+    IdReferenceObj, JsTypeStrings, RecipeObj, RecipeRuleObj, SHA256Hash,
+    UnversionedReferenceObj, VersionedReferenceObj
 } from './object-recipes';
 
 /**
@@ -66,6 +61,16 @@ declare function isRecipeObj(x: mixed): boolean %checks(
 );
 declare function isRecipeRuleObj(x: mixed): boolean %checks(
     typeof x === 'object' && x !== null && x.type === 'RecipeRule'
+);
+declare function isSimpleReadStream(x: mixed): boolean %checks (
+    typeof x === 'object' && x !== null &&
+    typeof x.pause === 'function' &&
+    typeof x.resume === 'function' &&
+    typeof x.close === 'function' &&
+    x.promise instanceof Promise &&
+    x.ondata === null &&
+    x.onerror === null &&
+    x.onfinished === null
 );
 */
 //
@@ -290,3 +295,20 @@ function isRecipeObj (thing: mixed): boolean {
 }
 
 module.exports.isRecipeObj = isRecipeObj;
+
+/**
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isSimpleReadStream (thing: mixed): boolean {
+    return typeof thing === 'object' && thing !== null &&
+        typeof thing.pause === 'function' &&
+        typeof thing.resume === 'function' &&
+        typeof thing.close === 'function' &&
+        thing.promise instanceof Promise &&
+        thing.ondata === null &&
+        thing.onerror === null &&
+        thing.onfinished === null;
+}
+
+module.exports.isSimpleReadStream = isSimpleReadStream;
