@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {BinaryMessageHandler, JsonMessageHandler} from './websocket-response-handler';
+import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-response-handler';
 
 /**
  * The API assumes that all communication goes through a communication server that forwards
@@ -137,7 +137,7 @@ module.exports.CLOSE_EVENT = CLOSE_EVENT;
  */
 const createCommServerHandler = (
     ws: WebSocket
-): JsonMessageHandler => (
+): ObjectMessageHandler => (
     msg: $ReadOnly<MsgObject>
 ): void => {
     switch (msg.commServerMsg) {
@@ -170,16 +170,18 @@ const createCommServerHandler = (
  * - Responses to our requests
  * - Messages from the communication server
  * @private
- * @param {JsonMessageHandler} requestHandler
- * @param {JsonMessageHandler} responseHandler
- * @param {JsonMessageHandler} commServerHandler
- * @returns {JsonMessageHandler} Returns a {@link JsonMessageHandlerFn} function
+ * @param {ObjectMessageHandler} requestHandler
+ * @param {ObjectMessageHandler} responseHandler
+ * @param {ObjectMessageHandler} commServerHandler
+ * @returns {ObjectMessageHandler} Returns a {@link JsonMessageHandlerFn} function
  */
 const createJsonMessageHandler = (
-    requestHandler: JsonMessageHandler,
-    responseHandler: JsonMessageHandler,
-    commServerHandler: JsonMessageHandler
-) => (data: string): void => {
+    requestHandler: ObjectMessageHandler,
+    responseHandler: ObjectMessageHandler,
+    commServerHandler: ObjectMessageHandler
+) => (
+    data: string
+): void => {
     // In the error cases below there is no way to find which request may have lead to the
     // response, so we can only make a note, but we cannot find a specific request whose promise
     // we could reject as failed. Such an error always is an error of the connection as a whole.
@@ -388,7 +390,7 @@ module.exports.connectAndRegisterServices = function (
             cancelWriteStreams
         }: {
             binaryResponseMsgHandler: BinaryMessageHandler,
-            jsonResponseMsgHandler: JsonMessageHandler,
+            jsonResponseMsgHandler: ObjectMessageHandler,
             cancelWriteStreams: () => void
         } = WSResponseHandler.createHandlers(
             requests, ws

@@ -2,7 +2,7 @@
 'use strict';
 
 import type {SimpleReadStream} from './storage-base-common';
-import type {JsonMessageHandler} from './websocket-response-handler';
+import type {ObjectMessageHandler} from './websocket-response-handler';
 
 type ReadStreamHandler = (msg: Object, stream: SimpleReadStream) => void;
 
@@ -122,7 +122,7 @@ const createReadStreamHandler = (
 module.exports.createHandler = (
     services: Map<number, Function>,
     ws: WebSocket
-): JsonMessageHandler => {
+): ObjectMessageHandler => {
     // Keep a Map of all ongoing streams in case we have to cancel one
     const streams: Map<number, SimpleReadStream> = new Map();
 
