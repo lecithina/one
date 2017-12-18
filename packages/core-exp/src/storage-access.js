@@ -241,18 +241,21 @@ const findGrantObjHashes = async function (
 };
 
 /**
- * This function uses the reverse index "Person => Grant" that maps a Person ID hash to all Grant
- * object hashes for that user - one for each Person object belonging to the given person ID
- * hash. If an Access object references an ID object and not a concrete one all existing
- * versions of the ID object are included, so that the array of hashes returned by the function
- * only lists concrete objects.
+ * This function returns an array of Access object hashes that set a positive Access right for
+ * the given user - either directly or through a group membership. It only looks at the most
+ * current version of the versioned Access object. By specifying a cutoff timestamp you can
+ * limit the returned hashes to Access objects created after the given time (by timestamp entry
+ * in the Access object's version map).
  * @param {SHA256Hash} personIdHash The ID hash of a Person object
+ * @param {number} [cutoffTimestamp] Optional timestamp: Only include Access objects with a
+ * version map timestamp <i>after</i> this time
  * @return {Promise.<AccessibleObjects>} A promise resolving with an array of SHA-256 hashes
  * of accessible objects, which can be unversioned, versioned or ID objects (i.e. all versions
  * of a versioned object)
  */
 module.exports.findAccessibleAccessObjHashes = async function (
-    personIdHash: SHA256Hash
+    personIdHash: SHA256Hash,
+    cutoffTimestamp?: number
 ): Promise<Array<SHA256Hash>> {
     let grantHashes: Set<SHA256Hash>;
     let latestAccessObjHashes: Array<Array<[SHA256Hash, SHA256Hash]>>;
@@ -272,8 +275,10 @@ module.exports.findAccessibleAccessObjHashes = async function (
             Array.from(grantHashes)
             .map(
                 (grantHash: SHA256Hash): Promise<Array<[SHA256Hash, SHA256Hash]>> =>
-                    // TODO use cutoffTimestamp parameter to exclude earlier Access objects
-                    ReverseMapQuery.allValuesLinkingMostCurrent(grantHash + '.H.to.Access')
+                    ReverseMapQuery.allValuesLinkingMostCurrent(
+                        grantHash + '.H.to.Access',
+                        cutoffTimestamp
+                    )
             )
         );
     } catch (err) {
