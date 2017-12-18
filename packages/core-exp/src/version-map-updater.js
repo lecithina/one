@@ -78,7 +78,10 @@ const serializedAppendEntry = async function (
         return StorageBaseCommon.CREATION_STATUS.EXISTS;
     }
 
-    // Record a fixed-string-length timestamp showing when the version map was updated
+    // Record a fixed-string-length timestamp showing when the version map was updated. The
+    // normal length is 13 string characters, we use a fixed length for easier parsing, and 16
+    // characters will be enough until ca. the year 275760, assuming a milliseconds-since-1970
+    // timestamp as we have now (https://stackoverflow.com/a/11526569/544779).
     const timestamp: string = Date.now().toString().padStart(16, '0');
 
     // Every character counts including the final newline. When we query this file we use the
