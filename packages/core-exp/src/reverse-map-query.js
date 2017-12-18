@@ -61,6 +61,7 @@
 
 import type {SHA256Hash} from './object-recipes';
 import type {ReverseMapValue} from './reverse-map-updater';
+import type {TimestampAndHash} from './version-map-query';
 
 const StorageBase = require('./system/storage-base.js');
 const VersionMapQuery = require('./version-map-query.js');
@@ -137,12 +138,15 @@ const allValues = module.exports.allValues;
  * hash. If there is any entry without an ID hash a `TypeError` is thrown.
  * @private
  * @param {Array.<ReverseMapValue>} values The raw values of a reverse map (hash and ID hash pairs)
+ * @param {number} [cutoffTimestamp] Optional timestamp: The most current object is included
+ * into the final result only if it has a version map timestamp <i>after</i> this time
  * @returns {Array.<Array.<SHA256Hash>>} Array of SHA256Hash pairs (hash and ID hash). Both the
  * hashes as well as the ID hashes will be unique by themselves, because there will be only and
  * exactly one concrete object hash for any given ID hash!
  */
 const findOnlyCurrentObjLinks = async function (
-    values: Array<ReverseMapValue>
+    values: Array<ReverseMapValue>,
+    cutoffTimestamp?: number
 ): Promise<Array<[SHA256Hash, SHA256Hash]>> {
     // This map is used to group reverse map entries by ID hash.
     // Key: an ID hash, Value: Set of hashes (versions) for the ID hash for which there are
@@ -179,12 +183,17 @@ const findOnlyCurrentObjLinks = async function (
         rawResults = await Promise.all(
             [...idHashesMap.keys()]
             .map(async (idHash: SHA256Hash): Promise<?[SHA256Hash, SHA256Hash]> => {
-                const latest: SHA256Hash = await VersionMapQuery.getNthObjHash(idHash);
+                const latest: TimestampAndHash = await VersionMapQuery.getNthObjTimestamooAndHash(
+                    idHash
+                );
 
-                const hashesSet: ?Set<SHA256Hash> = idHashesMap.get(idHash);
+                // If a cutoff timestamp is given ignore any entries before that timestamp
+                if (typeof cutoffTimestamp !== 'number' || latest.timestamp > cutoffTimestamp) {
+                    const hashesSet: ?Set<SHA256Hash> = idHashesMap.get(idHash);
 
-                if (hashesSet instanceof Set && hashesSet.has(latest)) {
-                    return [latest, idHash];
+                    if (hashesSet instanceof Set && hashesSet.has(latest.hash)) {
+                        return [latest.hash, idHash];
+                    }
                 }
             })
         );
@@ -221,19 +230,22 @@ const findOnlyCurrentObjLinks = async function (
  * Similar for Access objects which revoke a previously granted right.
  *
  * @param {string} mapName The filename of the reverse map
+ * @param {number} [cutoffTimestamp] Optional timestamp: The most current object is included
+ * into the final result only if it has a version map timestamp <i>after</i> this time
  * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns an array of pairs of hashes and ID
  * hashes of versioned objects referencing the object(s) the reverse map is for. Note that this
  * function guarantees that there always are ID hashes, since it throws a `TypeError` if invoked
  * for unversioned object type reverse maps.
  */
 module.exports.allValuesLinkingMostCurrent = async function (
-    mapName: string
+    mapName: string,
+    cutoffTimestamp?: number
 ): Promise<Array<[SHA256Hash, SHA256Hash]>> {
     try {
         const values: Array<ReverseMapValue> = await allValues(mapName);
 
         // The silly-looking "await" enables the try/catch for this promise
-        return await findOnlyCurrentObjLinks(values);
+        return await findOnlyCurrentObjLinks(values, cutoffTimestamp);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
