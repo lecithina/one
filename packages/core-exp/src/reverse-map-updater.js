@@ -5,7 +5,7 @@
  * <b>This module provides functions to other ONE core modules. It should not be used by
  * applications.</b>
  *
- * Reverse maps are CSV files: Key/value maps of SHA 256 hashes. Entries are separated by newlines
+ * Reverse maps are CSV files: Key/value maps of SHA-256 hashes. Entries are separated by newlines
  * '\n' (Unix style, not \r\n Windows style) and key and value are separated by ','.
  *
  * ReverseMaps are unordered and have no duplicates (they would be redundant).
@@ -221,7 +221,7 @@ const serializedRemoveEntry = async function (
     }
 
     const newMapContents: string = mapContents.replace(
-        // Match any SHA 256 hash + ',' separator plus optional ID hash plus the given "to" hash,
+        // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to" hash,
         // plus line separator \n "global" flag: If there is more than one entry it means the
         // same (versioned) object has "Reference" objects pointing to different versions of the
         // same ID object. Probably exceedingly rare but certainly not impossible.
