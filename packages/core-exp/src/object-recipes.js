@@ -244,34 +244,9 @@ export type BlobCreationResultObj = {|
  *   <span itemprop="person">${hash2}</span>
  *   <span itemprop="password">${password-hash1}</span>
  *   <span itemprop="password">${password-hash2}</span>
- *   <span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
- *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *       <a itemprop="hash" href="${hash}">${hash}</a>
- *     </span>
- *     <span itemprop="referenceLink" itemscope itemtype="http://gecko.io/Link">
- *       <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *         <a itemprop="hash" href="${hash}">${hash}</a>
- *         <span itemprop="id">${idHash}</span>
- *       </span>
- *     </span>
- *     <span itemprop="referenceLink" itemscope itemtype="http://gecko.io/Link">
- *       <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *         <a itemprop="hash" href="${hash}">${hash}</a>
- *       </span>
- *     </span>
- *     <span itemprop="clobLink">${hash}</span>
- *     <span itemprop="clobLink">${hash}</span>
- *     <span itemprop="blobLink">${hash}</span>
- *   </span>
- *   <span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
- *         ...
- *   </span>
- *   <span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
- *     ...
- *   </span>
- *   <span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
- *     ...
- *   </span>
+ *   <span itemprop="highestAccessObjTimestampA">${timestampA}</span>
+ *   <span itemprop="highestAccessObjTimestampB">${timestampB}</span>
+ *   ...
  * </span>
  * ```
  * @global
@@ -281,6 +256,8 @@ export type BlobCreationResultObj = {|
  * @property {string[]} instance A pair of instance names
  * @property {SHA256Hash[]} person A pair of Person ID hashes
  * @property {string[]} password A pair of passwords
+ * @property {number} highestAccessObjTimestampA
+ * @property {number} highestAccessObjTimestampB
  * @property {(null|ReferenceObjUnion[])} AtoBObjects Record of all transfers from A to B
  * @property {(null|SHA256Hash[])} AtoBOther Record of all transfers from A to B
  * @property {(null|ReferenceObjUnion[])} BtoAObjects Record of all transfers from B to A
@@ -292,6 +269,8 @@ export type ChumObj = {|
     instance: [string, string],
     person: [SHA256Hash, SHA256Hash],
     password: [string, string],
+    highestAccessObjTimestampA: number,
+    highestAccessObjTimestampB: number,
     AtoBObjects: null | Array<ReferenceObjUnion>,
     AtoBOther: null | Array<SHA256Hash>,
     BtoAObjects: null | Array<ReferenceObjUnion>,
