@@ -272,6 +272,7 @@ module.exports.findAccessibleAccessObjHashes = async function (
             Array.from(grantHashes)
             .map(
                 (grantHash: SHA256Hash): Promise<Array<[SHA256Hash, SHA256Hash]>> =>
+                    // TODO use cutoffTimestamp parameter to exclude earlier Access objects
                     ReverseMapQuery.allValuesLinkingMostCurrent(grantHash + '.H.to.Access')
             )
         );
