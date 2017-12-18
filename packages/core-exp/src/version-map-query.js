@@ -8,16 +8,19 @@
  * map are versions of the same ID object.
  *
  * Since we only append to the file the latest version can be found at the very end, and the
- * order is a chronological log of version creation (timestamps can be found in the Plan object).
+ * order is a chronological log of version creation.
  *
  * Format:
  *
  * ```
- * planHash,objectHash
- * planHash,objectHash
- * planHash,objectHash
+ * timestamp,planHash,objectHash
+ * timestamp,planHash,objectHash
+ * timestamp,planHash,objectHash
  * ...
  * ```
+ *
+ * The `timestamp` is the time when the version map entry was made.
+ *
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
