@@ -30,7 +30,68 @@
 
 import type {SHA256Hash} from './object-recipes';
 
+/**
+ * @global
+ * @typedef {Object} TimestampAndHash
+ * @property {number} timestamp Milliseconds-since-1970 timestamp
+ * @property {SHA256Hash} hash SHA-256 hash
+ */
+export type TimestampAndHash = {|
+    timestamp: number,
+    hash: SHA256Hash
+|};
+
 const StorageBase = require('./system/storage-base.js');
+
+// Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters
+// and each SHA-256 hash is 64 (hexadecimal) characters long.
+// Total: 16 + 1 + 64 + 1 + 64 + 1 = 147 characters per entry
+const LINE_LENGTH = 147;
+
+/**
+ * @private
+ * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
+ * versioned object
+ * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
+ * which the object hash should be returned. If the index is <i>negative</i> the count starts at
+ * the end of the list of versions. For example, to get the latest entry you can use an index of
+ * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
+ * version.
+ * @returns {Promise.<string>} Returns the n-th entry (line) in the version map. THERE ARE NO
+ * SANITY CHECKS: We expect this data loaded from storage to be correct.
+ */
+const getNthEntry = async function (
+    idHash: SHA256Hash,
+    index?: number = -1
+): Promise<string> {
+    // Our policy: Keep the function parameter immutable
+    let newIndex: number = index;
+
+    let mapData: string;
+
+    try {
+        mapData = await StorageBase.readUTF8TextFile(idHash, 'version-maps');
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    const total: number = mapData.length / LINE_LENGTH;
+
+    if (newIndex > total - 1 || newIndex < -total) {
+        throw new Error(
+            `Index ${newIndex} is too ${newIndex < 0 ? 'small' : 'large'}, nr. of entries ${total}`
+        );
+    }
+
+    if (newIndex < 0) {
+        // Note that this is a subtraction :-)
+        newIndex = total + newIndex;
+    }
+
+    // NO CHECKS: We expect this data loaded from storage to be correct.
+    return mapData.substr((LINE_LENGTH * newIndex), LINE_LENGTH);
+};
 
 /**
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
@@ -46,42 +107,35 @@ module.exports.getNthObjHash = async function (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<SHA256Hash> {
-    // Our policy: Keep the function parameter immutable
-    let newIndex: number = index;
+    // timestamp,Plan-hash,object-hash\n
+    const entry: string = await getNthEntry(idHash, index);
 
-    let mapData: string;
+    // The object hash starts at position 16 + 1 + 64 + 1
+    return entry.substr(82, 64);
+};
 
-    try {
-        mapData = await StorageBase.readUTF8TextFile(idHash, 'version-maps');
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+/**
+ * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
+ * versioned object
+ * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
+ * which the object hash should be returned. If the index is <i>negative</i> the count starts at
+ * the end of the list of versions. For example, to get the latest entry you can use an index of
+ * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
+ * version.
+ * @returns {Promise.<{timestamp:number,hash:SHA256Hash}>} Returns an object with the numeric
+ * timestamp and the object hash of the n-th version map entry
+ */
+module.exports.getNthObjTimestamooAndHash = async function (
+    idHash: SHA256Hash,
+    index?: number = -1
+): Promise<TimestampAndHash> {
+    // timestamp,Plan-hash,object-hash\n
+    const entry: string = await getNthEntry(idHash, index);
 
-    // Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters
-    // and each SHA-256 hash is 64 (hexadecimal) characters long.
-    // Total: 16 + 1 + 64 + 1 + 64 + 1 = 147 characters per entry
-    const LINE_LENGTH = 147;
-
-    const total: number = mapData.length / LINE_LENGTH;
-
-    if (newIndex > total - 1 || newIndex < -total) {
-        throw new Error(
-            `Index ${newIndex} is too ${newIndex < 0 ? 'small' : 'large'}, nr. of entries ${total}`
-        );
-    }
-
-    if (newIndex < 0) {
-        // Note that this is a subtraction :-)
-        newIndex = total + newIndex;
-    }
-
-    // Remove the final newline character, and after finding the entry by simple multiplication
-    // skip the timestamp and the Plan hash and the ',' separating Plan and object hash
-    // Total characters to skip: 16 + 1 + 64 + 1 = 82
-    return mapData
-    .slice(0, -1)
-    .substr((LINE_LENGTH * newIndex) + 82, 64);
+    return {
+        timestamp: +entry.substr(0, 16),
+        hash: entry.substr(82, 64)
+    };
 };
 
 /**
