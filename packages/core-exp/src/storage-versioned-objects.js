@@ -208,20 +208,15 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
     type: OneVersionedObjectTypeNames,
     index: number
 ): Promise<T> {
-    let obj: T;
-
     try {
         const objHash: SHA256Hash = await VersionMapQuery.getNthObjHash(idHash, index);
 
-        obj = await StorageUnversionedObjects.getObjectWithType(objHash, type);
+        // The silly-looking "await" enables the try/catch for the promise
+        return await StorageUnversionedObjects.getObjectWithType(objHash, type);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
-
-    MessageBus.send('debug', `Loaded ${obj.type} ID & version map hash ${idHash}`);
-
-    return obj;
 };
 
 /**
@@ -319,16 +314,14 @@ module.exports.getHashAndIdHashByIdObj = async function (
 ): Promise<[SHA256Hash, SHA256Hash]> {
     const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
 
-    let objHash: SHA256Hash;
-
     try {
-        objHash = await VersionMapQuery.getNthObjHash(idHash, index);
+        const objHash: SHA256Hash = await VersionMapQuery.getNthObjHash(idHash, index);
+
+        return [objHash, idHash];
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
-
-    return [objHash, idHash];
 };
 
 /**
