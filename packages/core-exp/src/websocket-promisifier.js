@@ -9,6 +9,7 @@
  * @version 0.0.1
  */
 
+// eslint-disable-next-line no-unused-vars
 import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-response-handler';
 
 /**
@@ -52,10 +53,10 @@ export type WebsocketPromisifierAPI = {|
  * @typedef {Object} MsgObject
  */
 export type MsgObject = {|
-    // Request type - present only in requests sent to the other party
-    type?: number,
     // Only present in requests: A strictly increasing integer ID for each request
     requestId?: number,
+    // Request type - present only in requests sent to the other party
+    type?: number,
     // Only present in requests: Request data
     args?: Array<mixed>,
 
