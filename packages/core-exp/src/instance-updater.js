@@ -125,7 +125,7 @@ module.exports.createObjects = async function (
         recipeCreation = await Promise.all(
             recipes.map((recipe: RecipeObj): Promise<UnversionedObjectCreation<RecipeObj>> => {
                 // This will throw an error if a Recipe object is invalid
-                TypeChecks.isRecipeObj(recipe);
+                TypeChecks.ensureRecipeObj(recipe);
                 return WriteStorage.storeUnversionedObject(recipe);
             })
         );

@@ -2087,7 +2087,7 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
     }
 
     // Throws a TypeError if it is not a valid Recipe object
-    TypeChecks.isRecipeObj(recipe);
+    TypeChecks.ensureRecipeObj(recipe);
 
     if (recipe.rule.some((rule: RecipeRuleObj): boolean | void => rule.isId)) {
         VERSIONED_OBJECTS.add(recipe.name);

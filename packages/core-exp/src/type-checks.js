@@ -10,7 +10,7 @@
  */
 
 import type {
-    IdReferenceObj, JsTypeStrings, RecipeObj, RecipeRuleObj, SHA256Hash,
+    IdReferenceObj, JsTypeStrings, RecipeObj, RecipeRuleObj, ReferenceObjUnion, SHA256Hash,
     UnversionedReferenceObj, VersionedReferenceObj
 } from './object-recipes';
 
@@ -55,12 +55,6 @@ const StorageBaseCommon = require('./storage-base-common.js');
 declare function isHash(x: mixed): boolean %checks(typeof x === "string");
 declare function isReferenceObj(x: mixed): boolean %checks(
     typeof x === 'object' && x !== null && x.type === 'Reference'
-);
-declare function isRecipeObj(x: mixed): boolean %checks(
-    typeof x === 'object' && x !== null && x.type === 'Recipe'
-);
-declare function isRecipeRuleObj(x: mixed): boolean %checks(
-    typeof x === 'object' && x !== null && x.type === 'RecipeRule'
 );
 declare function isSimpleReadStream(x: mixed): boolean %checks (
     typeof x === 'object' && x !== null &&
@@ -154,6 +148,38 @@ function isReferenceObject (thing: mixed): boolean {
 
 module.exports.isReferenceObject = isReferenceObject;
 
+/**
+ * The function returns the given value after making sure it is a ONE Reference object. It throws
+ * a TypeError if this is not the case.
+ * @param {*} value
+ * @returns {ReferenceObjUnion} Returns the ONE Reference object
+ * @throws {TypeError}
+ */
+module.exports.ensureReferenceObject = function (value: mixed): ReferenceObjUnion {
+    if (isReferenceObject(value)) {
+        return ((value: any): ReferenceObjUnion);
+    }
+
+    throw new TypeError(`Value "${JSON.stringify(value)}" is not a ONE Reference object`);
+};
+
+/**
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isSimpleReadStream (thing: mixed): boolean {
+    return typeof thing === 'object' && thing !== null &&
+        typeof thing.pause === 'function' &&
+        typeof thing.resume === 'function' &&
+        typeof thing.close === 'function' &&
+        thing.promise instanceof Promise &&
+        thing.ondata === null &&
+        thing.onerror === null &&
+        thing.onfinished === null;
+}
+
+module.exports.isSimpleReadStream = isSimpleReadStream;
+
 
 // Set up a few constants for the checks of Recipe and RecipeRule objects
 
@@ -161,9 +187,6 @@ module.exports.isReferenceObject = isReferenceObject;
 const JS_TYPE_STRINGS: Set<JsTypeStrings> = new Set([
     'string', 'boolean', 'number', 'object', 'Map', 'Set'
 ]);
-
-// For Flow, see https://github.com/facebook/flow/issues/4040#issuecomment-304452973
-const TYPES: string = [...JS_TYPE_STRINGS].join(',');
 
 // TODO Find a better solution for circular module import
 // CIRCULAR MODULE IMPORTS: object-recipes imports this module too, so we cannot run code that
@@ -190,11 +213,11 @@ const setupIsRecipeRuleObjCache = function () {
  * @param {RecipeRuleObj} thing The particular rule to check
  * @param {number} [index=0] The position in the array of rules that is the entire recipe, used
  * to produce more useful error messages
- * @returns {undefined} Returns nothing
+ * @returns {RecipeRuleObj} Returns the RecipeRule ONE object
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-function isRecipeRuleObj (thing: mixed, index: number = 0): boolean {
+function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
     // Workaround, see CIRCULAR MODULE IMPORTS comment above
     if (!KNOWN_RULE_PROPERTIES) {
         setupIsRecipeRuleObjCache();
@@ -275,20 +298,21 @@ function isRecipeRuleObj (thing: mixed, index: number = 0): boolean {
 
     if (thing.jsType !== undefined && !JS_TYPE_STRINGS.has((thing.jsType: any))) {
         throw new TypeError(
-            `Rule #${index}: optional "jsType" must be one of ${TYPES} but is ${String(thing.jsType)}`
+            `Rule #${index}: optional "jsType" must be one of ${[...JS_TYPE_STRINGS].join(',')} ` +
+            `but is ${String(thing.jsType)}`
         );
     }
 
-    return true;
+    return ((thing: any): RecipeRuleObj);
 }
 
 /**
  * @param {*} thing
- * @returns {boolean}
+ * @returns {RecipeObj} Returns the Recipe ONE object
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-function isRecipeObj (thing: mixed): boolean {
+module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
     if (typeof thing !== 'object' || thing === null) {
         throw new TypeError(`Not an object but "${typeof thing}"`);
     }
@@ -307,26 +331,7 @@ function isRecipeObj (thing: mixed): boolean {
     }
 
     // This throws an error if a check fails or does nothing if all seems well.
-    thing.rule.forEach(isRecipeRuleObj);
+    thing.rule.forEach(ensureRecipeRuleObj);
 
-    return true;
-}
-
-module.exports.isRecipeObj = isRecipeObj;
-
-/**
- * @param {*} thing
- * @returns {boolean}
- */
-function isSimpleReadStream (thing: mixed): boolean {
-    return typeof thing === 'object' && thing !== null &&
-        typeof thing.pause === 'function' &&
-        typeof thing.resume === 'function' &&
-        typeof thing.close === 'function' &&
-        thing.promise instanceof Promise &&
-        thing.ondata === null &&
-        thing.onerror === null &&
-        thing.onfinished === null;
-}
-
-module.exports.isSimpleReadStream = isSimpleReadStream;
+    return ((thing: any): RecipeObj);
+};
