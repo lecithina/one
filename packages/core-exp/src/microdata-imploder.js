@@ -13,6 +13,8 @@ import type {SHA256Hash} from './object-recipes';
 
 const StorageBase = require('./system/storage-base.js');
 
+const ensureHash = require('./type-checks.js').ensureHash;
+
 /**
  * Helper function: In a given string of microdata it finds all hashes that are of type "Reference".
  * @param {string} microdata
@@ -48,11 +50,15 @@ const findAllReferenceHashes = function (microdata: string): Array<SHA256Hash> {
             // searched the string. For flexibility I don't make assumptions about the length of
             // the crypto hash string.
             position += startStrLen;
+
+            const value: string = microdata.substring(
+                position,  // from
+                microdata.indexOf(endStr, position)  // to
+            );
+
             hashes.push(
-                microdata.substring(
-                    position,  // from
-                    microdata.indexOf(endStr, position)  // to
-                )
+                // Throws an error if this is not a SHA-256 hex string
+                ensureHash(value)
             );
         }
     }

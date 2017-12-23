@@ -66,6 +66,8 @@ import type {TimestampAndHash} from './version-map-query';
 const StorageBase = require('./system/storage-base.js');
 const VersionMapQuery = require('./version-map-query.js');
 
+const ensureHash = require('./type-checks.js').ensureHash;
+
 /**
  * Reads the given reverse map and returns only the <i>values</i> as a flat array. It collects
  * the fromHash,toHash pairs where fromHash can occur many times in versioned objects - but only
@@ -121,8 +123,8 @@ module.exports.allValues = async function (
         .map((line: string) => line.split(','))
         // Ignore fromHash (map key), only return the value
         .map(([fromHash, toIdHash, toHash]) => [
-            toHash,
-            toIdHash === '' ? undefined : toIdHash
+            ensureHash(toHash),
+            toIdHash === '' ? undefined : ensureHash(toIdHash)
         ])
     );
 
@@ -300,7 +302,10 @@ module.exports.allEntries = async function (
     .forEach((line: string) => {
         // Exactly three hashes, 1st is the map key, 2nd + 3rd are the map value
         // The 2nd hash (ID hash) can be '' for undefined
-        const [fromHash, toIdHash, toHash] = line.split(',');
+        const [part1, part2, part3] = line.split(',');
+        const fromHash = ensureHash(part1);
+        const toIdHash = ensureHash(part2);
+        const toHash = ensureHash(part3);
 
         const targetsArray: ?Array<ReverseMapValue> = from1HashToNTargets.get(fromHash);
 

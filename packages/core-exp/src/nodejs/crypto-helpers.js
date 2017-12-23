@@ -20,10 +20,15 @@ const crypto = require('crypto');
  * @returns {SHA256Hash} Crypto-hash over the input string
  */
 module.exports.createCryptoHash = function (s: string): SHA256Hash {
-    return crypto
-    .createHash('sha256')
-    .update(s, 'utf8')
-    .digest('hex');
+    // Flow type-cast to SHA256Hash
+    return (
+        (
+            crypto
+            .createHash('sha256')
+            .update(s, 'utf8')
+            .digest('hex'): any
+        ): SHA256Hash
+    );
 };
 
 /**

@@ -123,7 +123,7 @@ module.exports.storeNodeJSReadStream = function (
 
         // Now we can determine the crypto-hash name for the blob (file):
         writeStream.once('finish', () => {
-            const hash: SHA256Hash = cryptoHashObj.digest('hex');
+            const hash: SHA256Hash = ((cryptoHashObj.digest('hex'): any): SHA256Hash);
 
             // I saw EPERM errors on MS Windows when the storage area was a directory that is being
             // synced by a background process. Wrapping the operation in PromiseHelpers.retry()
@@ -381,7 +381,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
             });
 
             stream.once('finish', (): void => {
-                const hash: SHA256Hash = cryptoHashObj.digest('hex');
+                const hash: SHA256Hash = ((cryptoHashObj.digest('hex'): any): SHA256Hash);
 
                 moveFromTempToObjectSpace(tmpFile, hash)
                 .then((status: ObjectCreationStatus) => {

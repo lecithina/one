@@ -43,6 +43,8 @@ export type TimestampAndHash = {|
 
 const StorageBase = require('./system/storage-base.js');
 
+const ensureHash = require('./type-checks.js').ensureHash;
+
 // Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters
 // and each SHA-256 hash is 64 (hexadecimal) characters long.
 // Total: 16 + 1 + 64 + 1 + 64 + 1 = 147 characters per entry
@@ -111,7 +113,7 @@ module.exports.getNthObjHash = async function (
     const entry: string = await getNthEntry(idHash, index);
 
     // The object hash starts at position 16 + 1 + 64 + 1
-    return entry.substr(82, 64);
+    return ensureHash(entry.substr(82, 64));
 };
 
 /**
@@ -134,7 +136,7 @@ module.exports.getNthObjTimestamooAndHash = async function (
 
     return {
         timestamp: +entry.substr(0, 16),
-        hash: entry.substr(82, 64)
+        hash: ensureHash(entry.substr(82, 64))
     };
 };
 
@@ -163,7 +165,11 @@ module.exports.allEntries = async function (
     .slice(0, -1)  // Remove the final newline character
     .split('\n')
     .map((line: string) => line.split(','))  // Exactly three items per line
-    .map(([timestamp, planHash, objHash]) => [+timestamp, planHash, objHash]);  // timestamp: number
+    .map(([timestamp, planHash, objHash]) => [
+        +timestamp,
+        ensureHash(planHash),
+        ensureHash(objHash)
+    ]);  // timestamp: number
 };
 
 const allEntries = module.exports.allEntries;

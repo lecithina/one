@@ -62,7 +62,7 @@ const ObjectRecipes = require('./object-recipes.js');
  * @returns {Array.<string>} Array of names of actually or potentially existing reverse map
  * files for the given hash.
  */
-const createAllReverseMapNamesHash = function (hash: string): Array<SHA256Hash> {
+const createAllReverseMapNamesHash = function (hash: string): Array<string> {
     // TODO: this can be limited severely if object-recipes parses all recipes to see who CAN
     // actually reference whom
     return ObjectRecipes.getKnownTypes()
@@ -125,7 +125,7 @@ const rollbackObject = async function (
         writeResult.object.id
     );
 
-    const reverseMaps: Map<SHA256Hash, Map<SHA256Hash, Array<ReverseMapValue>>> = new Map();
+    const reverseMaps: Map<string, Map<SHA256Hash, Array<ReverseMapValue>>> = new Map();
 
     // Try loading each potential ReverseMap file. If the ReverseMap exists store its text
     // contents in the map. If there is a FileNotFoundError remove the hash from the map. We end

@@ -59,6 +59,8 @@ const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
 const MicrodataToJSON = require('../microdata-to-json.js');
 
+const ensureHash = require('../type-checks.js').ensureHash;
+
 // The reason for using constants is 1) Easier editing of string constants used more than once,
 // 2) JS minifiers can reduce the size of variables but not of static strings.
 // Binary responses are for BLOB objects, plain text responses are for ONE microdata objects
@@ -112,7 +114,7 @@ module.exports.runJSONServer = function (
      * it resolves with an appropriate HTTP error code.
      */
     const getObjectFn = async function (
-        objHash: SHA256Hash = ''
+        objHash: SHA256Hash
     ): Promise<{status: number, body: string | fs.ReadStream}> {
         let type: OneObjectTypeNames | 'BINARY';
 
@@ -185,7 +187,8 @@ module.exports.runJSONServer = function (
 
                 case '/getObject.json':
                     try {
-                        const {status, body} = await getObjectFn(params.path);
+                        const hash: SHA256Hash = ensureHash(params.path);
+                        const {status, body} = await getObjectFn(hash);
                         ctx.response.status = status;
                         ctx.response.type = CONTENT_TYPES.JSON;
                         ctx.response.body = body;

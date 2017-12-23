@@ -117,6 +117,21 @@ function isHash (thing: mixed): boolean {
 module.exports.isHash = isHash;
 
 /**
+ * The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
+ * throws a TypeError if this is not the case.
+ * @param {*} value
+ * @returns {SHA256Hash}
+ * @throws {TypeError}
+ */
+module.exports.ensureHash = function (value: mixed): SHA256Hash {
+    if (isHash(value)) {
+        return ((value: any): SHA256Hash);
+    } else {
+        throw new TypeError(`Value "${String(value)}" is not a SHA-256 hash`);
+    }
+};
+
+/**
  * This is a thorough yet loose type check: If the minimum expected properties (type, hash and/or
  * id) are present and of the correct type true is returned. There is no check of additional
  * properties. The actual Reference object properties are checked, however.

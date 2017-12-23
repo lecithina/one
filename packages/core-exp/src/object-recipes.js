@@ -27,7 +27,7 @@ import type {FileCreationStatus, ObjectCreationStatus} from './storage';
  * @global
  * @typedef {string} SHA256Hash A SHA-256 hash in the form of 64 hexadecimal characters (lowercase)
  */
-export type SHA256Hash = string;
+export opaque type SHA256Hash: string = string;
 
 /**
  * A list of all string constants for all ONE object types for which we have a recipe.

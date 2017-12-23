@@ -461,7 +461,10 @@ module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {
-                resolve(files);
+                resolve(
+                    // No checks: We assume the storage state to be normal.
+                    ((files: any): Array<SHA256Hash>)
+                );
             }
         });
     });
@@ -477,7 +480,10 @@ module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {
-                resolve(files);
+                resolve(
+                    // No checks: We assume the storage state to be normal.
+                    ((files: any): Array<SHA256Hash>)
+                );
             }
         });
     });
