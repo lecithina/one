@@ -467,7 +467,7 @@ describe('Object to Microdata conversion tests', () => {
                 // clobLink: boolean,  // CLOB file link (plain hash)
                 // blobLink: boolean,  // BLOB file link (plain hash)
                 // sequenceMatters: boolean,
-                // jsType: JsTypeStrings
+                // jsType: JsTypeStringsType
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop1'

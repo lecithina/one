@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {JsTypeStrings, RecipeRuleObj} from './object-recipes';
+import type {JsTypeStringsType, RecipeRuleObj} from './object-recipes';
 
 import type {ValueAndPosition} from './microdata-to-object';
 
@@ -40,7 +40,7 @@ const unescapeHtml = function (html: string): string {
  * @returns {string}
  */
 const wrapStringValuesInQuotes = function (
-    type: JsTypeStrings = 'string',
+    type: JsTypeStringsType = 'string',
     value: string
 ): string {
     // See object-recipes: string, boolean, number, object, and the latter is a string too since

@@ -161,7 +161,7 @@ module.exports.init = async function ({
  * - clobLink: boolean -- CLOB file link (plain hash)
  * - blobLink: boolean -- BLOB file link (plain hash)
  * - sequenceMatters: boolean
- * - jsType: JsTypeStrings ('string' | 'boolean' | 'number' | 'object')
+ * - jsType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')
  *
  * ### Example
  *

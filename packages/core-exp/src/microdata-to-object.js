@@ -167,7 +167,7 @@
  */
 
 import type {
-    JsTypeStrings,
+    JsTypeStringsType,
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeRuleObj
@@ -218,13 +218,13 @@ const unescapeHtml = function (html: string): string {
  * The function is exported to be used by other modules. For example, the map-helper module uses
  * it to convert dynamic types. Those are not set in the rule-sets but stored with the actual
  * individual object (see map object definitions in the recipes).
- * @param {JsTypeStrings} type Default (if undefined): treat as string
+ * @param {JsTypeStringsType} type Default (if undefined): treat as string
  * @param {string} value The value string extracted from the ONE microdata object before
  * conversion to the target type
  * @returns {*}
  */
 module.exports.convertJsType = function (
-    type: JsTypeStrings,
+    type: JsTypeStringsType,
     value: string
 ): any {
     // Supported types: 'string' | 'boolean' | 'number' | 'object' | 'Map' | 'Set'

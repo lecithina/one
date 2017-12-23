@@ -102,7 +102,6 @@ export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObj
 export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes |
     AppUnversionedObjectTypes | AppVersionedObjectTypes;
 
-
 /**
  * ONE microdata object properties can store one of these types:
  *
@@ -124,9 +123,9 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * function}.
  *
  * @global
- * @typedef {("string"|"boolean"|"number"|"object"|"Map"|"Set")} JsTypeStrings
+ * @typedef {("string"|"boolean"|"number"|"object"|"Map"|"Set")} JsTypeStringsType
  */
-export type JsTypeStrings = 'string' | 'boolean' | 'number' | 'object' | 'Map' | 'Set';
+export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'Map' | 'Set';
 
 /**
  * ### Example
@@ -837,7 +836,7 @@ export type RecipeObj = {|
  * to have such a property.</b>
  * @property {boolean} [clobLink] If true this property is a hash that points to a UTF-8 CLOB file
  * @property {boolean} [blobLink] If true this property is a hash that points to a BLOB file
- * @property {JsTypeStrings} jsType The Javascript type of this property:
+ * @property {JsTypeStringsType} jsType The Javascript type of this property:
  * After reading microdata everything is a "string", settings this to "boolean", "number",
  * "object" (for JSON), "Map" or "Set" lets the Microdata => (JS) Object converter know that it
  * has to convert the strings to these types. The default is "string", because everything
@@ -880,7 +879,7 @@ export type RecipeRuleObj = {|
     clobLink?: boolean,  // CLOB file link (plain hash)
     blobLink?: boolean,  // BLOB file link (plain hash)
     sequenceMatters?: boolean,
-    jsType?: JsTypeStrings
+    jsType?: JsTypeStringsType
 |};
 
 /**
@@ -1803,7 +1802,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // jsType?: JsTypeStrings
+                // jsType?: JsTypeStringsType
                 // <span itemprop="jsType">${'string'|'boolean'|'number'|'object'}</span>
                 itemprop: 'jsType'
             }
@@ -1923,6 +1922,22 @@ for (const [type, recipe]: [string, RecipeObj] of RECIPES.entries()) {
     }
 }
 
+// Create an extra variable with a Flow type annotation because if we simply put the Set
+// directly on module.exports.JS_TYPE_STRINGS (below) Flow complains about a "missing annotation".
+const JS_TYPE_STRINGS: Set<JsTypeStringsType> = new Set([
+    'string' , 'boolean' , 'number' , 'object' , 'Map' , 'Set'
+]);
+
+/**
+ * The Javascript types supported in ONE object values. These type strings are used in ONE object
+ * recipes to describe values. ONE automatically converts from and to these values when writing
+ * or reading a ONE object microdata representation.
+ * Set object containing the values "string" | "boolean" | "number" | "object" | "Map" | "Set"
+ * @global
+ * @type {Set.<JsTypeStringsType>)}
+ */
+module.exports.JS_TYPE_STRINGS = JS_TYPE_STRINGS;
+
 /**
  * A simple function to check if a string corresponds to a ONE object type name for which we
  * have a recipe.
@@ -1946,9 +1961,9 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
     if (RECIPES.has(type)) {
         // Forced Flow type casting by going through "any"
         return ((type: any): OneObjectTypeNames);
-    } else {
-        throw new TypeError(`Detected type "${type}" is not in recipes`);
     }
+
+    throw new TypeError(`Detected type "${type}" is not in recipes`);
 };
 
 /**
@@ -2034,7 +2049,7 @@ module.exports.getRecipe = function (type: string): RecipeObj {
  * - clobLink: boolean -- CLOB file link (plain hash)
  * - blobLink: boolean -- BLOB file link (plain hash)
  * - sequenceMatters: boolean
- * - jsType: JsTypeStrings ('string' | 'boolean' | 'number' | 'object')
+ * - jsType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')
  *
  * ### Example
  *

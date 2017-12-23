@@ -10,7 +10,7 @@
  */
 
 import type {
-    IdReferenceObj, JsTypeStrings, RecipeObj, RecipeRuleObj, ReferenceObjUnion, SHA256Hash,
+    IdReferenceObj, RecipeObj, RecipeRuleObj, ReferenceObjUnion, SHA256Hash,
     UnversionedReferenceObj, VersionedReferenceObj
 } from './object-recipes';
 
@@ -40,6 +40,9 @@ export type LinkedObjectsList = {|
 const ObjectRecipes = require('./object-recipes.js');
 
 const StorageBaseCommon = require('./storage-base-common.js');
+
+// Shortcut
+const JS_TYPE_STRINGS = ObjectRecipes.JS_TYPE_STRINGS;
 
 // THIS IS FOR FLOW to accept isHash() as type refinement function
 //
@@ -183,11 +186,6 @@ module.exports.isSimpleReadStream = isSimpleReadStream;
 
 // Set up a few constants for the checks of Recipe and RecipeRule objects
 
-// Must equal the definition of type JsTypeStrings in object-recipes.js
-const JS_TYPE_STRINGS: Set<JsTypeStrings> = new Set([
-    'string', 'boolean', 'number', 'object', 'Map', 'Set'
-]);
-
 // TODO Find a better solution for circular module import
 // CIRCULAR MODULE IMPORTS: object-recipes imports this module too, so we cannot run code that
 // depends on exports from there at the top level.
@@ -296,10 +294,10 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         );
     }
 
-    if (thing.jsType !== undefined && !JS_TYPE_STRINGS.has((thing.jsType: any))) {
+    if (thing.jsType !== undefined && !ObjectRecipes.JS_TYPE_STRINGS.has((thing.jsType: any))) {
         throw new TypeError(
-            `Rule #${index}: optional "jsType" must be one of ${[...JS_TYPE_STRINGS].join(',')} ` +
-            `but is ${String(thing.jsType)}`
+            `Rule #${index}: optional "jsType" must be one of ` +
+            `${[...ObjectRecipes.JS_TYPE_STRINGS].join(',')} but is ${String(thing.jsType)}`
         );
     }
 
