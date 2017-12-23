@@ -1910,7 +1910,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
 ].map((recipe: RecipeObj) => [recipe.name, recipe]));
 
 // Make a note of which recipes belong to the core of ONE. Those are not allowed to be deleted.
-const CORE_TYPES: Array<string> = Array.from(RECIPES.keys());
+const CORE_TYPES: Set<string> = new Set(RECIPES.keys());
 
 // This Set object is created when this module is loaded and contains the "type" strings of all
 // recipes that have at least one ID property, which shows that it is a recipe for a versioned
@@ -2105,7 +2105,7 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
  * recipe does not exist or if it is a core type that must not be removed.
  */
 module.exports.removeRecipe = function (type: string): boolean {
-    if (CORE_TYPES.includes(type)) {
+    if (CORE_TYPES.has(type)) {
         return false;
     }
 

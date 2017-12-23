@@ -126,9 +126,9 @@ module.exports.isHash = isHash;
 module.exports.ensureHash = function (value: mixed): SHA256Hash {
     if (isHash(value)) {
         return ((value: any): SHA256Hash);
-    } else {
-        throw new TypeError(`Value "${String(value)}" is not a SHA-256 hash`);
     }
+
+    throw new TypeError(`Value "${String(value)}" is not a SHA-256 hash`);
 };
 
 /**
@@ -157,31 +157,33 @@ module.exports.isReferenceObject = isReferenceObject;
 
 // Set up a few constants for the checks of Recipe and RecipeRule objects
 
+// Must equal the definition of type JsTypeStrings in object-recipes.js
+const JS_TYPE_STRINGS: Set<JsTypeStrings> = new Set([
+    'string', 'boolean', 'number', 'object', 'Map', 'Set'
+]);
+
+// For Flow, see https://github.com/facebook/flow/issues/4040#issuecomment-304452973
+const TYPES: string = [...JS_TYPE_STRINGS].join(',');
+
 // TODO Find a better solution for circular module import
 // CIRCULAR MODULE IMPORTS: object-recipes imports this module too, so we cannot run code that
 // depends on exports from there at the top level.
 
-let KNOWN_RULE_PROPERTIES: $ReadOnlyArray<string>;
+let KNOWN_RULE_PROPERTIES: Set<string>;
 
 const setupIsRecipeRuleObjCache = function () {
     const recipeRuleObj: ?RecipeObj = ObjectRecipes.getRecipe('RecipeRule');
 
-    // This check is for Flow. We (humans) know we hard-coded that recipe.
+    // This check is for Flow. We (humans) know we hard-coded that recipe in object-recipes.js.
     if (!recipeRuleObj) {
         throw new Error('No "RecipeRule" recipe');
     }
 
-    KNOWN_RULE_PROPERTIES = ['type'].concat(
-        recipeRuleObj.rule.map((o: RecipeRuleObj): string => o.itemprop)
-    );
+    KNOWN_RULE_PROPERTIES = new Set([
+        'type',
+        ...recipeRuleObj.rule.map((o: RecipeRuleObj): string => o.itemprop)
+    ]);
 };
-
-// Must equal the definition of type JsTypeStrings in object-recipes.js
-const JS_TYPE_STRINGS_ARRAY: $ReadOnlyArray<JsTypeStrings> = [
-    'string', 'boolean', 'number', 'object', 'Map', 'Set'
-];
-// For Flow, see https://github.com/facebook/flow/issues/4040#issuecomment-304452973
-const TYPES: string = JS_TYPE_STRINGS_ARRAY.join(',');
 
 /**
  * @private
@@ -209,7 +211,7 @@ function isRecipeRuleObj (thing: mixed, index: number = 0): boolean {
     // Make sure there are no additional properties that we don't know (and therefore would not
     // otherwise check)
     for (const prop: string of Object.keys(thing)) {
-        if (!KNOWN_RULE_PROPERTIES.includes(prop)) {
+        if (!KNOWN_RULE_PROPERTIES.has(prop)) {
             throw new TypeError(`Rule #${index} has an unknown property ${prop}`);
         }
     }
@@ -271,7 +273,7 @@ function isRecipeRuleObj (thing: mixed, index: number = 0): boolean {
         );
     }
 
-    if (thing.jsType !== undefined && !JS_TYPE_STRINGS_ARRAY.includes((thing.jsType: any))) {
+    if (thing.jsType !== undefined && !JS_TYPE_STRINGS.has((thing.jsType: any))) {
         throw new TypeError(
             `Rule #${index}: optional "jsType" must be one of ${TYPES} but is ${String(thing.jsType)}`
         );
@@ -281,9 +283,10 @@ function isRecipeRuleObj (thing: mixed, index: number = 0): boolean {
 }
 
 /**
- *
  * @param {*} thing
  * @returns {boolean}
+ * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
+ * (incomplete) tests detect
  */
 function isRecipeObj (thing: mixed): boolean {
     if (typeof thing !== 'object' || thing === null) {
