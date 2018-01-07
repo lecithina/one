@@ -480,7 +480,7 @@ const parseData = module.exports.parseData;
  * to make it more flexible to accommodate `parseObject`, which also uses a `Set` that it in
  * turn receives from the recipe used to parse a <i>sub-</i>object.
  * @param {string} html The full original HTML string
- * @param {Set.<OneObjectTypeNames|"*">|null} expectedType Expect certain type strings, or null if
+ * @param {null|Set.<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start
@@ -581,7 +581,7 @@ const parseType = module.exports.parseType;
  * because it needs to be more flexible: It uses the recipe rule's `type` property which is a
  * `Set` object.
  * @param {string} html The full original HTML string
- * @param {Set.<OneObjectTypeNames|"*">|null} expectedType Expect certain type strings, or null if
+ * @param {null|Set.<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start
