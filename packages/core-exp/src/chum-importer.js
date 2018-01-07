@@ -23,7 +23,7 @@ import type {
     WriteStorageApiObj
 } from './storage';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {TypedWebSocketRequestFunctions} from './chum-base';
+import type {ChumEventEmitter, TypedWebSocketRequestFunctions} from './chum-base';
 import type {LinkedObjectsList} from './object-helpers';
 
 /**
@@ -70,13 +70,15 @@ const Instance = require('./instance.js');
  *
  * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
  * @param {WebsocketPromisifierAPI} WebsocketApi
+ * @param {ChumEventEmitter} chumExporterEvents
  * @param {SHA256Hash} personIdHash
  * @param {string} personPassword
  * @returns {Promise.<LinkedObjectsList>}
  */
-module.exports.runChumClient = async function (
+module.exports.runChumImporter = async function (
     WriteStorageApiObj: WriteStorageApiObj,
     WebsocketApi: WebsocketPromisifierAPI,
+    chumExporterEvents: ChumEventEmitter,
     personIdHash: SHA256Hash,
     personPassword: string
 ): Promise<LinkedObjectsList> {
@@ -105,16 +107,16 @@ module.exports.runChumClient = async function (
     /*
      * "GLOBAL VARIABLE ALERT" (coding style)
      *
-     * runChumClient() should be seen as providing the equivalent to a class in OOP only with
+     * runChumImporter() should be seen as providing the equivalent to a class in OOP only with
      * much more flexibility, and variables in its scope are like private class variables.
      *
-     * Instead of having the functions declared outside I place them inside runChumClient(), and
+     * Instead of having the functions declared outside I place them inside runChumImporter(), and
      * I take advantage of parameters host and port being readily available inside its scope.
      * In addition I use this "scope-function-global" variable to hold the connection token,
      * ignoring any zealous cries about the purity of functions that it violates, and what
      * happens if the token isn't set as I expect?
      *
-     * My opinion is that this WHOLE function runChumClient() should be tested as one unit and
+     * My opinion is that this WHOLE function runChumImporter() should be tested as one unit and
      * not its components. It makes no sense to me to break it down. It is one sequential flow,
      * from authentication to "done".
      *
@@ -406,8 +408,11 @@ module.exports.runChumClient = async function (
         throw new Error('Authentication failed');
     }
 
-    // List of Access object hashes
-    const accessible: Array<SHA256Hash> = await TypedWsApi.sendGetAccessibleObjectsListRequest();
+    // List of Access object hashes (and subscribe to updates while connected)
+    const accessible: Array<SHA256Hash> = await TypedWsApi.sendGetAccessibleObjectsListRequest({
+        since: 0,
+        sendUpdateEvents: true
+    });
 
     const results: LinkedObjectsList = {
         unversionedReferences: [],

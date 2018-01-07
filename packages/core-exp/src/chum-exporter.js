@@ -2,8 +2,16 @@
 'use strict';
 
 /**
- * Functions in this module will be called by other (remote) ONE instances through WebSocket
- * connections (see module {@link module:websocket-promisifier|websocket-promisifier}.
+ * This module provides a number of function-generating functions. The generated functions will be
+ * called by other (remote) ONE instances through WebSocket connections (see module
+ * {@link module:websocket-promisifier|websocket-promisifier}. Code importing this module must
+ * provide the context and call the generator functions to get the actual Chum-exporter
+ * functions providing export services.
+ *
+ * The functions will be bound to a specific websocket connection. Initially only the
+ * authentication function should be available. Only after successful authentication should the
+ * other functions be made available on that same websocket, now bound to the specific Person ID
+ * hash the remote ONE instance used for authentication.
  *
  * @module
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
@@ -14,6 +22,7 @@
 
 import type {OneObjectTypeNames, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
+import type {GetAccessibleObjectsListRequestOptions} from './chum-base';
 
 // const MessageBus = require('./message-bus.js').create('chum-server');
 
@@ -30,6 +39,7 @@ const VersionMapQuery = require('./version-map-query.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = TypeChecks.isHash;
+const ensureHash = TypeChecks.ensureHash;
 const isReferenceObject = TypeChecks.isReferenceObject;
 
 
@@ -39,14 +49,19 @@ const isReferenceObject = TypeChecks.isReferenceObject;
 
 /**
  * Creates a function that handles the authentication of the remote site
- * @param {Function} authenticatePromiseResolve
- * @param {Function} authenticatePromiseReject
+ * @param {Function} authenticatePromiseResolve The `resolve` function of a
+ * {@link module:promise-helpers.createTrackingPromise|tracking promise}
+ * @param {Function} authenticatePromiseReject The `reject` function of a
+ * {@link module:promise-helpers.createTrackingPromise|tracking promise}
  * @returns {function} Returns "authenticate" handler function
  */
 module.exports.createAuthenticateFn = function (
     authenticatePromiseResolve: Function,
     authenticatePromiseReject: Function
-): (personIdHash: mixed, personSecret: mixed) => Promise<boolean> {
+): (
+    personIdHash: mixed,
+    personSecret: mixed
+) => Promise<boolean> {
     if (
         typeof authenticatePromiseResolve !== 'function' ||
         typeof authenticatePromiseReject !== 'function'
@@ -64,7 +79,9 @@ module.exports.createAuthenticateFn = function (
         }
 
         try {
-            storedPerson = await StorageVersionedObjects.getObjectByIdHash(personIdHash, 'Person');
+            storedPerson = await StorageVersionedObjects.getObjectByIdHash(
+                ensureHash(personIdHash), 'Person'
+            );
         } catch (err) {
             authenticatePromiseReject(new Error('Unauthorized'));
             err.stack += (new Error()).stack;
@@ -93,21 +110,36 @@ module.exports.createAuthenticateFn = function (
 };
 
 /**
- * @returns {function(): Promise.<Array.<ReferenceObjUnion>>} Returns "listAccessibleObjects"
- * handler function
+ * If parameter "sendUpdateEvents" is set to true during the lifetime of the websocket
+ * connection the Chum exporter will send `EVENT_ACCESSIBLE_OBJECTS` events whenever new objects
+ * are created by this instance that are accessible to the connected instance.
+ * @returns {function(GetAccessibleObjectsListRequestOptions):Promise.<Array.<SHA256Hash>>}
+ * Returns "listAccessibleObjects" handler function (optional SIDE EFFECT: trigger update events)
  */
 module.exports.createListAccessibleObjectsFn = function (
     personIdHash: SHA256Hash
-): () => Promise<Array<SHA256Hash>> {
+): (
+    options?: GetAccessibleObjectsListRequestOptions
+) => Promise<Array<SHA256Hash>> {
     if (!isHash(personIdHash)) {
         throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
     }
 
     // RECEIVES (no) NETWORK DATA
-    return async (): Promise<Array<SHA256Hash>> => {
+    return async ({
+        since,
+        sendUpdateEvents = false
+    }: GetAccessibleObjectsListRequestOptions = {}): Promise<Array<SHA256Hash>> => {
+        // While we are connected any new objects created by this instance that are accessible
+        // to the remote instance trigger a notification sent to the other instance, which can
+        // then decide to download the new object(s).
+        if (sendUpdateEvents) {
+            // ...
+        }
+
         try {
             // The silly-looking "await" enables the try/catch for this promise
-            return await StorageAccess.findAccessibleAccessObjHashes(personIdHash);
+            return await StorageAccess.findAccessibleAccessObjHashes(personIdHash, since);
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;
@@ -124,7 +156,9 @@ module.exports.createListAccessibleObjectsFn = function (
  */
 module.exports.createGetRecipeFn = function (
     sentFilesLog: Set<SHA256Hash>
-): (type: mixed) => string {
+): (
+    type: mixed
+) => string {
     if (!(sentFilesLog instanceof Set)) {
         throw new TypeError('Invalid "sentFilesLog" parameter: ' + JSON.stringify(sentFilesLog));
     }
@@ -160,7 +194,10 @@ module.exports.createGetRecipeFn = function (
 module.exports.createGetBLOBFn = function (
     personIdHash: SHA256Hash,
     sentFilesLog: Set<SHA256Hash>
-): (path: mixed, encoding?: mixed) => Promise<SimpleReadStream> {
+): (
+    path: mixed,
+    encoding?: mixed
+) => Promise<SimpleReadStream> {
     if (!isHash(personIdHash)) {
         throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
     }
@@ -231,7 +268,9 @@ module.exports.createGetBLOBFn = function (
 module.exports.createGetObjectAsStringFn = function (
     personIdHash: SHA256Hash,
     sentFilesLog: Set<SHA256Hash>
-): (path: mixed) => Promise<string> {
+): (
+    path: mixed
+) => Promise<string> {
     if (!isHash(personIdHash)) {
         throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
     }
@@ -292,18 +331,16 @@ module.exports.createGetObjectAsStringFn = function (
 };
 
 /**
- * ONE microdata objects could be returned through a read stream using the getBLOB method, or
- * they can be returned as UTF-8 string all at once with this method.
- * The point of sending ONE objects as strings is that before they are saved their
- * dependencies or possibly their type definition can be obtained and saved first and checks can be
- * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
- * in the BLOB object having been created right away on the receiving side.
+ * Returns a function that given a SHA-256 hash path returns a list of all SHA-256 hashes of all
+ * versions of the specified ID hash.
  * @returns {function(string,?string): Promise.<string>} Returns "getObjectAsString" handler
  * function
  */
 module.exports.createGetIdObjectHashesFn = function (
     personIdHash: SHA256Hash
-): (path: mixed) => Promise<Array<SHA256Hash>> {
+): (
+    path: mixed
+) => Promise<Array<SHA256Hash>> {
     if (!isHash(personIdHash)) {
         throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
     }
@@ -353,7 +390,9 @@ module.exports.createGetIdObjectHashesFn = function (
 module.exports.createDoneFn = function (
     serverPromiseResolve: Function,
     serverPromiseReject: Function
-): (clientTransferList: mixed) => void {
+): (
+    clientTransferList: mixed
+) => void {
     if (typeof serverPromiseResolve !== 'function' || typeof serverPromiseReject !== 'function') {
         throw new TypeError('Invalid parameters, expected promise resolve and reject functions');
     }
