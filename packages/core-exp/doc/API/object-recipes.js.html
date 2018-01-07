@@ -55,37 +55,36 @@ import type {FileCreationStatus, ObjectCreationStatus} from './storage';
  * @global
  * @typedef {string} SHA256Hash A SHA-256 hash in the form of 64 hexadecimal characters (lowercase)
  */
-export type SHA256Hash = string;
+export opaque type SHA256Hash: string = string;
 
 /**
  * A list of all string constants for all ONE object types for which we have a recipe.
  * The "type" property strings, not the Flow types.
  * @global
  * @typedef {
- *   "BlobCreationResult" | "ClobCreationResult" | "Grant" | "KeyValueMap" | "KeyValueMapItem" |
- *   "Link" | "Plan" | "PlanEnd" | "UnversionedObjectCreation" | "VersionedObjectCreation" |
- *   "Recipe" | "RecipeRule" | "Reference"
+ *   "BlobCreationResult" | "ClobCreationResult" | "Grant" | "Link" | "Plan" |
+ *   "PlanEnd" | "UnversionedObjectCreation" | "VersionedObjectCreation" | "Recipe" |
+ *   "RecipeRule" | "Reference"
  * } OneUnversionedObjectTypeNames
  */
 export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreationResult' |
-    'Grant' | 'KeyValueMap' | 'KeyValueMapItem' | 'Link' | 'Plan' | 'PlanEnd' |
-    'UnversionedCreationResult' | 'VersionedCreationResult' | 'Recipe' | 'RecipeRule' |
-    'Reference' | AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
+    'Grant' | 'Link' | 'Plan' | 'PlanEnd' | 'UnversionedCreationResult' |
+    'VersionedCreationResult' | 'Recipe' | 'RecipeRule' | 'Reference' |
+    AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
- * @typedef {BlobCreationResultObj | ClobCreationResultObj | GrantObj | KeyValueMapObj |
- *   KeyValueMapItemObj | PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj |
- *   UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj |
- *   UnversionedCreationResultObj | VersionedCreationResultObj | VersionMapObj
+ * @typedef {BlobCreationResultObj | ClobCreationResultObj | GrantObj |
+ *   PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj | UnversionedReferenceObj |
+ *   VersionedReferenceObj | IdReferenceObj | UnversionedCreationResultObj |
+ *   VersionedCreationResultObj | VersionMapObj
  * } OneUnversionedObjectTypes
  */
 export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResultObj
-    | GrantObj | KeyValueMapObj&lt;*, *> | KeyValueMapItemObj&lt;*, *> | PlanObj
-    | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj | RecipeObj
-    | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
+    | GrantObj | PlanObj | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj
+    | RecipeObj | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
     | AppUnversionedObjectTypes | AppVersionedObjectTypes;
 
 /**
@@ -131,7 +130,6 @@ export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObj
 export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes |
     AppUnversionedObjectTypes | AppVersionedObjectTypes;
 
-
 /**
  * ONE microdata object properties can store one of these types:
  *
@@ -153,9 +151,9 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * function}.
  *
  * @global
- * @typedef {("string"|"boolean"|"number"|"object"|"Map"|"Set")} JsTypeStrings
+ * @typedef {("string"|"boolean"|"number"|"object"|"Map"|"Set")} JsTypeStringsType
  */
-export type JsTypeStrings = 'string' | 'boolean' | 'number' | 'object' | 'Map' | 'Set';
+export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'Map' | 'Set';
 
 /**
  * ### Example
@@ -273,34 +271,9 @@ export type BlobCreationResultObj = {|
  *   &lt;span itemprop="person">${hash2}&lt;/span>
  *   &lt;span itemprop="password">${password-hash1}&lt;/span>
  *   &lt;span itemprop="password">${password-hash2}&lt;/span>
- *   &lt;span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
- *     &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *       &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
- *     &lt;/span>
- *     &lt;span itemprop="referenceLink" itemscope itemtype="http://gecko.io/Link">
- *       &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *         &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
- *         &lt;span itemprop="id">${idHash}&lt;/span>
- *       &lt;/span>
- *     &lt;/span>
- *     &lt;span itemprop="referenceLink" itemscope itemtype="http://gecko.io/Link">
- *       &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *         &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
- *       &lt;/span>
- *     &lt;/span>
- *     &lt;span itemprop="clobLink">${hash}&lt;/span>
- *     &lt;span itemprop="clobLink">${hash}&lt;/span>
- *     &lt;span itemprop="blobLink">${hash}&lt;/span>
- *   &lt;/span>
- *   &lt;span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
- *         ...
- *   &lt;/span>
- *   &lt;span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
- *     ...
- *   &lt;/span>
- *   &lt;span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
- *     ...
- *   &lt;/span>
+ *   &lt;span itemprop="highestAccessObjTimestampA">${timestampA}&lt;/span>
+ *   &lt;span itemprop="highestAccessObjTimestampB">${timestampB}&lt;/span>
+ *   ...
  * &lt;/span>
  * ```
  * @global
@@ -310,6 +283,8 @@ export type BlobCreationResultObj = {|
  * @property {string[]} instance A pair of instance names
  * @property {SHA256Hash[]} person A pair of Person ID hashes
  * @property {string[]} password A pair of passwords
+ * @property {number} highestAccessObjTimestampA
+ * @property {number} highestAccessObjTimestampB
  * @property {(null|ReferenceObjUnion[])} AtoBObjects Record of all transfers from A to B
  * @property {(null|SHA256Hash[])} AtoBOther Record of all transfers from A to B
  * @property {(null|ReferenceObjUnion[])} BtoAObjects Record of all transfers from B to A
@@ -321,6 +296,8 @@ export type ChumObj = {|
     instance: [string, string],
     person: [SHA256Hash, SHA256Hash],
     password: [string, string],
+    highestAccessObjTimestampA: number,
+    highestAccessObjTimestampB: number,
     AtoBObjects: null | Array&lt;ReferenceObjUnion>,
     AtoBOther: null | Array&lt;SHA256Hash>,
     BtoAObjects: null | Array&lt;ReferenceObjUnion>,
@@ -519,122 +496,6 @@ export type InstanceObj = {|
 |};
 
 /**
- * Below is an example for an map from "Person" to "Email" objects - the latter reference the
- * former. Finding the Person objects for a given Email object is easy, but finding (all)
- * Email objects that reference a Person object requires a map:
- *
- * The purpose of this type is to store map data meant to be a microdata-parsable HTML snippet.
- *
- * To store an object or array more efficiently in terms of both time and space we recommend you
- * simply declare a ONE object property ("`itemprop`") using the {@link RecipeRuleObj|RecipeRule}
- * property "`jsType`" with a value of "`object`". This saves the data as (deterministic)
- * JSON-stringified string that is automatically JSON-parsed back into the original structure
- * when you load the object.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'KeyValueMap',
- *     name: 'Person => Email'
- *     valuesAreArrays: true,
- *     item: [
- *         {
- *             type: 'KeyValueMapItem',
- *             key: personHash,
- *             value: [emailHash, emailHash, emailHash]
- *         },
- *         {
- *             type: 'KeyValueMapItem',
- *             key: personHash,
- *             value: [emailHash, emailHash]
- *         }
- *     ]
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * &lt;span itemscope itemtype="http://gecko.io/KeyValueMap">
- *   &lt;span itemprop="name">Person =&amp;gt; Email&lt;/span>
- *   &lt;span itemprop="valuesAreArrays">true&lt;/span>
- *   &lt;span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">
- *     &lt;span itemprop="key">${personHash}&lt;/span>
- *     &lt;span itemprop="value">${emailHash}&lt;/span>
- *     &lt;span itemprop="value">${emailHash}&lt;/span>
- *     &lt;span itemprop="value">${emailHash}&lt;/span>
- *   &lt;/span>
- *   &lt;span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">
- *     &lt;span itemprop="key">${personHash}&lt;/span>
- *     &lt;span itemprop="value">${emailHash}&lt;/span>
- *     &lt;span itemprop="value">${emailHash}&lt;/span>
- *   &lt;/span>
- *     ...
- * &lt;/span>
- * ```
- * @global
- * @typedef {Object} KeyValueMapObj
- * @property {'KeyValueMap'} type
- * @property {string} name The name of the map
- * @property {boolean} valuesAreArrays If true it is a 1:N map, default is 1:1 map. In 1:N maps
- * the `value` property in the included {@link KeyValueMapItemObj|KeyValueMapItem} objects are
- * arrays.
- * @property {JsTypeStrings} keyJsType The format in storage always is "`string`". Here a type
- * can be specified so that automatic conversion from/to the "`string`" storage format takes
- * place when objects are saved and loaded.
- * @property {JsTypeStrings} valueJsType Similar to `keyJsType`
- * @property {KeyValueMapItemObj[]} [item] Array of {@link KeyValueMapItemObj|KeyValueMapItem}
- * objects with the actual data
- */
-export type KeyValueMapObj&lt;K, V> = {|
-    type: 'KeyValueMap',
-    name: string,
-    valuesAreArrays: boolean,
-    keyJsType: JsTypeStrings,
-    valueJsType: JsTypeStrings,
-    item?: Array&lt;KeyValueMapItemObj&lt;K, V>>
-|};
-
-/**
- * This object does not (i.e. should not - the code does not prevent it) exist independently,
- * only as inclusions in "imploded" KeyValueMap objects.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'KeyValueMapItem',
- *     key: key1,
- *     value: value1
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * &lt;span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">
- *   &lt;span itemprop="key">${key1}&lt;/span>
- *   &lt;span itemprop="value">${value1}&lt;/span>
- * &lt;/span>
- * ```
- * @global
- * @typedef {Object} KeyValueMapItemObj
- * @property {'KeyValueMapItem'} type
- * @property {*} key
- * @property {*|Array.&lt;*>} value
- */
-export type KeyValueMapItemObj&lt;K, V> = {|
-    type: 'KeyValueMapItem',
-    key: K,  // string, boolean, number, object
-    value: V  // string, boolean, number, object - or an array of those
-|};
-
-/**
  * ### Example
  *
  * Javascript representation:
@@ -646,7 +507,6 @@ export type KeyValueMapItemObj&lt;K, V> = {|
  *     version: '1.0',
  *     requires: [
  *         '@module/imap-promisifier.js',
- *         'lib/map-query.js',
  *         'lib/message-bus.js',
  *         'lib/storage.js'
  *     ],
@@ -661,7 +521,6 @@ export type KeyValueMapItemObj&lt;K, V> = {|
  *   &lt;span itemprop="name">@module/imap-mailbox-handler&lt;/span>
  *   &lt;span itemprop="version">1.0&lt;/span>
  *   &lt;span itemprop="requires">@module/imap-promisifier.js&lt;/span>
- *   &lt;span itemprop="requires">lib/map-query.js&lt;/span>
  *   &lt;span itemprop="requires">lib/message-bus.js&lt;/span>
  *   &lt;span itemprop="requires">lib/storage.js&lt;/span>
  *   &lt;span itemprop="code">${CLOB-hash}&lt;/span>
@@ -1005,7 +864,7 @@ export type RecipeObj = {|
  * to have such a property.&lt;/b>
  * @property {boolean} [clobLink] If true this property is a hash that points to a UTF-8 CLOB file
  * @property {boolean} [blobLink] If true this property is a hash that points to a BLOB file
- * @property {JsTypeStrings} jsType The Javascript type of this property:
+ * @property {JsTypeStringsType} jsType The Javascript type of this property:
  * After reading microdata everything is a "string", settings this to "boolean", "number",
  * "object" (for JSON), "Map" or "Set" lets the Microdata => (JS) Object converter know that it
  * has to convert the strings to these types. The default is "string", because everything
@@ -1048,7 +907,7 @@ export type RecipeRuleObj = {|
     clobLink?: boolean,  // CLOB file link (plain hash)
     blobLink?: boolean,  // BLOB file link (plain hash)
     sequenceMatters?: boolean,
-    jsType?: JsTypeStrings
+    jsType?: JsTypeStringsType
 |};
 
 /**
@@ -1174,7 +1033,7 @@ export type UnversionedReferenceObj = {|
  * would have to load the object pointed to by the given hash, which is expensive I/O that is
  * unnecessary if the code is correct.
  *
- * The ID-hash is necessary to find the correct reverse map pointing back from the referenced
+ * The ID hash is necessary to find the correct reverse map pointing back from the referenced
  * object to the referencing one (enabling lookups "back up the tree"). If the ID hash is
  * missing for a versioned object reference they will go astray (without an error).
  *
@@ -1290,7 +1149,7 @@ export type IdReferenceObj = {|
  *         type: 'Reference',
  *         hash: hash
  *     },
- *     objType: 'KeyValueMap',
+ *     objType: 'CustomObjectType',
  *     status: 'exists'
  * };
  * ```
@@ -1302,7 +1161,7 @@ export type IdReferenceObj = {|
  *   &lt;span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *     &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
  *   &lt;/span>
- *   &lt;span itemprop="objType">KeyValueMap&lt;/span>
+ *   &lt;span itemprop="objType">CustomObjectType&lt;/span>
  *   &lt;span itemprop="status">exists&lt;/span>
  * &lt;/span>
  * ```
@@ -1561,10 +1420,12 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
         rule: [
             {
                 type: 'RecipeRule',
+                // Reference to a concrete hash or to an ID hash of either a group or a person
                 // &lt;span itemprop="accessIs..." itemscope itemtype="http://gecko.io/Reference">
                 //   &lt;span itemprop="id">${hash}&lt;/a>
                 // &lt;/span>
                 itemprop: 'accessIsGrantedTo',
+                // ID reference
                 includedType: new Set(['Reference', 'Group', 'Person'])
             }
         ]
@@ -1586,6 +1447,7 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
                 //   &lt;span itemprop="id">${person-idHash}&lt;/a>
                 // &lt;/span>
                 itemprop: 'personId',
+                // ID reference
                 includedType: new Set(['Reference', 'Person']),
                 multiple: true
             }
@@ -1610,6 +1472,7 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
                 //   &lt;span itemprop="id">${hash}&lt;/a>
                 // &lt;/span>
                 itemprop: 'ownerId',
+                // ID reference
                 includedType: new Set(['Reference', 'Person']),
                 isId: true
             },
@@ -1632,69 +1495,6 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
                 // &lt;/span>
                 itemprop: 'module',
                 includedType: new Set(['Reference', 'Module']),
-                multiple: true
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'KeyValueMap',
-        rule: [
-            {
-                type: 'RecipeRule',
-                // &lt;span itemprop="name">${string}&lt;/span>
-                itemprop: 'name'
-            },
-            {
-                type: 'RecipeRule',
-                // This only determines what is returned when a value is accessed: If there only
-                // is a single value we could not tell if we are still supposed to return an
-                // array and having just one value is an exception.
-                // &lt;span itemprop="valuesAreArrays">true|false&lt;/span>
-                itemprop: 'valuesAreArrays',
-                jsType: 'boolean'
-            },
-            {
-                type: 'RecipeRule',
-                // Same as "jsType" property for recipe rules. Default (when the property is
-                // omitted) is "string", valid values are "boolean", "number", "object" (=JSON),
-                // "Map" and "Set".
-                // &lt;span itemprop="keyJsType">${string}&lt;/span>
-                itemprop: 'keyJsType'
-            },
-            {
-                type: 'RecipeRule',
-                // &lt;span itemprop="valueJsType">${string}&lt;/span>
-                itemprop: 'valueJsType'
-            },
-            {
-                type: 'RecipeRule',
-                // &lt;span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">
-                //   &lt;span itemprop="key">${*}&lt;/span>
-                //   &lt;span itemprop="value">${*}&lt;/span>
-                // &lt;/span>
-                itemprop: 'item',
-                includedType: new Set(['KeyValueMapItem']),
-                sequenceMatters: true,
-                multiple: true
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'KeyValueMapItem',
-        rule: [
-            {
-                type: 'RecipeRule',
-                // &lt;span itemprop="key">${string}&lt;/span>
-                itemprop: 'key'
-            },
-            {
-                type: 'RecipeRule',
-                // &lt;span itemprop="value">${string}&lt;/span>
-                itemprop: 'value',
                 multiple: true
             }
         ]
@@ -2030,7 +1830,7 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // jsType?: JsTypeStrings
+                // jsType?: JsTypeStringsType
                 // &lt;span itemprop="jsType">${'string'|'boolean'|'number'|'object'}&lt;/span>
                 itemprop: 'jsType'
             }
@@ -2137,18 +1937,34 @@ const RECIPES: Map&lt;string, RecipeObj> = new Map([
 ].map((recipe: RecipeObj) => [recipe.name, recipe]));
 
 // Make a note of which recipes belong to the core of ONE. Those are not allowed to be deleted.
-const CORE_TYPES: Array&lt;string> = Array.from(RECIPES.keys());
+const CORE_TYPES: Set&lt;string> = new Set(RECIPES.keys());
 
 // This Set object is created when this module is loaded and contains the "type" strings of all
 // recipes that have at least one ID property, which shows that it is a recipe for a versioned
 // object.
-const versionedObjects: Set&lt;string> = new Set();
+const VERSIONED_OBJECTS: Set&lt;string> = new Set();
 
 for (const [type, recipe]: [string, RecipeObj] of RECIPES.entries()) {
     if (recipe.rule.some((rule: RecipeRuleObj): boolean | void => rule.isId)) {
-        versionedObjects.add(type);
+        VERSIONED_OBJECTS.add(type);
     }
 }
+
+// Create an extra variable with a Flow type annotation because if we simply put the Set
+// directly on module.exports.JS_TYPE_STRINGS (below) Flow complains about a "missing annotation".
+const JS_TYPE_STRINGS: Set&lt;JsTypeStringsType> = new Set([
+    'string' , 'boolean' , 'number' , 'object' , 'Map' , 'Set'
+]);
+
+/**
+ * The Javascript types supported in ONE object values. These type strings are used in ONE object
+ * recipes to describe values. ONE automatically converts from and to these values when writing
+ * or reading a ONE object microdata representation.
+ * Set object containing the values "string" | "boolean" | "number" | "object" | "Map" | "Set"
+ * @global
+ * @type {Set.&lt;JsTypeStringsType>}
+ */
+module.exports.JS_TYPE_STRINGS = JS_TYPE_STRINGS;
 
 /**
  * A simple function to check if a string corresponds to a ONE object type name for which we
@@ -2173,9 +1989,9 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
     if (RECIPES.has(type)) {
         // Forced Flow type casting by going through "any"
         return ((type: any): OneObjectTypeNames);
-    } else {
-        throw new TypeError(`Detected type "${type}" is not in recipes`);
     }
+
+    throw new TypeError(`Detected type "${type}" is not in recipes`);
 };
 
 /**
@@ -2210,7 +2026,7 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
  *         {
  *             type: 'RecipeRule',
  *             itemprop: 'uidEmailBlobMap',
- *             includedType: new Set(['Reference', 'KeyValueMap'])
+ *             jsType: 'object'
  *         }
  *     ]
  * }
@@ -2261,7 +2077,7 @@ module.exports.getRecipe = function (type: string): RecipeObj {
  * - clobLink: boolean -- CLOB file link (plain hash)
  * - blobLink: boolean -- BLOB file link (plain hash)
  * - sequenceMatters: boolean
- * - jsType: JsTypeStrings ('string' | 'boolean' | 'number' | 'object')
+ * - jsType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')
  *
  * ### Example
  *
@@ -2284,10 +2100,8 @@ module.exports.getRecipe = function (type: string): RecipeObj {
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.
  *             { itemprop: 'uidValidity', jsType: 'number' },
- *             // A SHA-256 hash pointing to a IMAP-UID => Email-BLOB map object to remember the
- *             // IMAP server's UID for each email that we retrieved to avoid double-retrieval
- *             // on each sync with the IMAP server
- *             { itemprop: 'uidEmailBlobMap', includedType: new Set(['Reference','KeyValueMap']) },
+ *             // A JSON-stringified UID => Email-BLOB-hash map
+ *             { itemprop: 'uidEmailBlobMap', jsType: 'object' },
  *         ]
  *     });
  * }
@@ -2301,7 +2115,7 @@ module.exports.getRecipe = function (type: string): RecipeObj {
  *   &lt;span itemprop="account">8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
  *   &lt;span itemprop="name">INBOX&lt;/span>
  *   &lt;span itemprop="uidValidity">1455785767&lt;/span>
- *   &lt;span itemprop="uidEmailBlobMap">bc599098ea1c35189....760d66e699c1a664e4eab75c701a&lt;/span>
+ *   &lt;span itemprop="uidEmailBlobMap">...[JSON]....&lt;/span>
  * &lt;/span>
  * ```
  * @param {RecipeObj} recipe A {@link RecipeObj|ONE "Recipe" object} with rules
@@ -2316,10 +2130,10 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
     }
 
     // Throws a TypeError if it is not a valid Recipe object
-    TypeChecks.isRecipeObj(recipe);
+    TypeChecks.ensureRecipeObj(recipe);
 
     if (recipe.rule.some((rule: RecipeRuleObj): boolean | void => rule.isId)) {
-        versionedObjects.add(recipe.name);
+        VERSIONED_OBJECTS.add(recipe.name);
     }
 
     RECIPES.set(recipe.name, recipe);
@@ -2334,7 +2148,7 @@ module.exports.addRecipe = function (recipe: RecipeObj): void {
  * recipe does not exist or if it is a core type that must not be removed.
  */
 module.exports.removeRecipe = function (type: string): boolean {
-    if (CORE_TYPES.includes(type)) {
+    if (CORE_TYPES.has(type)) {
         return false;
     }
 
@@ -2344,8 +2158,7 @@ module.exports.removeRecipe = function (type: string): boolean {
 /**
  * Any ONE object with a recipe where any one rule is for a property where `isId: true` is a
  * &lt;i>versioned object&lt;/i> with an idHash common to all versions, a version map (stored using
- * the idHash) pointing to all versions and reverse maps pointing back to all other (versioned)
- * objects pointing to it.
+ * the idHash) pointing to all versions.
  *
  * ### Example
  *
@@ -2365,29 +2178,25 @@ module.exports.removeRecipe = function (type: string): boolean {
 module.exports.isVersionedObjectType = function (type: string): boolean {
     // First make sure the type is actually known at all.
     if (RECIPES.has(type)) {
-        return versionedObjects.has(type);
+        return VERSIONED_OBJECTS.has(type);
     } else {
         throw new TypeError(`Type "${type}" not found in recipes`);
     }
 };
 
-const isVersionedObjectType = module.exports.isVersionedObjectType;
+// const isVersionedObjectType = module.exports.isVersionedObjectType;
 
 /**
- * Get an array with all known types. This could for example be used to find all possible
- * reverse maps for a given ID-object, of which there can be one per ID-object and one for each
- * known type.
- *
+ * Get an array with all known types.
  * @returns {Array.&lt;OneObjectTypeNames>} Returns an array of names of currently known (registered)
  * ONE object types.
  */
 module.exports.getKnownTypes = function (): Array&lt;OneObjectTypeNames> {
-    // For Flow: we use "string" for the keys because things like asking if some string we got
-    // from storage is a valid object type string already lead to Flow errors. Here we want to
-    // be specific though and "convert" the Flow type from string to OneObjectTypeNames
+    // For Flow: In general we use "string" for the keys because things like asking if some string
+    // we got from storage is a valid object type string already leads to Flow errors.
+    // However, here we want to be specific, so we apply a type-cast
     return ((Array.from(RECIPES.keys()): any): Array&lt;OneObjectTypeNames>);
 };
-
 
 /**
  * TODO What about recursion (included types)
@@ -2399,6 +2208,7 @@ module.exports.getKnownTypes = function (): Array&lt;OneObjectTypeNames> {
  * @returns {Array.&lt;OneObjectTypeNames>} Returns an array of names of currently known (registered)
  * ONE object types.
  */
+/*
 module.exports.getTypesReferencingType = function (
     type: OneVersionedObjectTypeNames
 ): Array&lt;OneVersionedObjectTypeNames> {
@@ -2431,6 +2241,7 @@ module.exports.getTypesReferencingType = function (
 
     return names;
 };
+*/
 </code></pre>
         </article>
     </section>
@@ -2441,7 +2252,7 @@ module.exports.getTypesReferencingType = function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

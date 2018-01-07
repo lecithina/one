@@ -199,7 +199,7 @@ Allowed rule properties are explained in <a href="global.html#RecipeRuleObj">Rec
 <li>clobLink: boolean -- CLOB file link (plain hash)</li>
 <li>blobLink: boolean -- BLOB file link (plain hash)</li>
 <li>sequenceMatters: boolean</li>
-<li>jsType: JsTypeStrings ('string' | 'boolean' | 'number' | 'object')</li>
+<li>jsType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')</li>
 </ul>
 <h3 id="example">Example</h3>
 <p>The following code adds a recipe for a ONE object type &quot;Mailbox&quot;:</p>
@@ -219,10 +219,8 @@ if (!ObjectRecipes.hasType('Mailbox')) {
             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
             // still valid. This 32 bit integer can be fully represented by a Javascript number.
             { itemprop: 'uidValidity', jsType: 'number' },
-            // A SHA-256 hash pointing to a IMAP-UID => Email-BLOB map object to remember the
-            // IMAP server's UID for each email that we retrieved to avoid double-retrieval
-            // on each sync with the IMAP server
-            { itemprop: 'uidEmailBlobMap', includedType: new Set(['Reference','KeyValueMap']) },
+            // A JSON-stringified UID => Email-BLOB-hash map
+            { itemprop: 'uidEmailBlobMap', jsType: 'object' },
         ]
     });
 }</code></pre><p>A ONE object created using this recipe would look like this (indentation and newlines added
@@ -231,7 +229,7 @@ fore readability, not present in the actual microdata):</p>
   &lt;span itemprop=&quot;account&quot;>8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
   &lt;span itemprop=&quot;name&quot;>INBOX&lt;/span>
   &lt;span itemprop=&quot;uidValidity&quot;>1455785767&lt;/span>
-  &lt;span itemprop=&quot;uidEmailBlobMap&quot;>bc599098ea1c35189....760d66e699c1a664e4eab75c701a&lt;/span>
+  &lt;span itemprop=&quot;uidEmailBlobMap&quot;>...[JSON]....&lt;/span>
 &lt;/span></code></pre>
 </div>
 
@@ -325,7 +323,7 @@ fore readability, not present in the actual microdata):</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line2022">line 2022</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1858">line 1858</a>
     </li></ul></dd>
     
 
@@ -514,7 +512,7 @@ OneObjectTypeNames value.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1881">line 1881</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1719">line 1719</a>
     </li></ul></dd>
     
 
@@ -608,9 +606,7 @@ OneObjectTypeNames</p>
 
 
 <div class="description">
-    <p>Get an array with all known types. This could for example be used to find all possible
-reverse maps for a given ID-object, of which there can be one per ID-object and one for each
-known type.</p>
+    <p>Get an array with all known types.</p>
 </div>
 
 
@@ -654,7 +650,7 @@ known type.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line2093">line 2093</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1925">line 1925</a>
     </li></ul></dd>
     
 
@@ -743,7 +739,7 @@ versioned ONE object. Using that example of a <code>Mailbox</code> object the fo
         {
             type: 'RecipeRule',
             itemprop: 'uidEmailBlobMap',
-            includedType: new Set(['Reference', 'KeyValueMap'])
+            jsType: 'object'
         }
     ]
 }</code></pre>
@@ -842,7 +838,7 @@ versioned ONE object. Using that example of a <code>Mailbox</code> object the fo
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1931">line 1931</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1769">line 1769</a>
     </li></ul></dd>
     
 
@@ -910,171 +906,6 @@ versioned ONE object. Using that example of a <code>Mailbox</code> object the fo
     <dd>
         
 <span class="param-type"><a href="global.html#RecipeObj">RecipeObj</a></span>
-
-
-    </dd>
-</dl>
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".getTypesReferencingType"><span class="type-signature">(static) </span>getTypesReferencingType<span class="signature">()</span><span class="type-signature"> &rarr; {Array.&lt;<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>>}</span></h4>
-    
-
-    
-
-
-
-<div class="description">
-    <p>TODO What about recursion (included types)
-Get an array with all types whose rules allow Reference objects to the given type. References
-can only be made from versioned to other versioned objects because only those objects have
-ReverseMaps (i.e. they can be referenced) and only for those objects ReverseMaps are created and
-updated (i.e. they can do the referencing).</p>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#OneVersionedObjectTypeNames">OneVersionedObjectTypeNames</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>The name of a versioned object</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line2110">line 2110</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-<div class="param-desc">
-    <p>Returns an array of names of currently known (registered)
-ONE object types.</p>
-</div>
-
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type">Array.&lt;<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>></span>
 
 
     </dd>
@@ -1194,7 +1025,7 @@ have a recipe.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1869">line 1869</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1707">line 1707</a>
     </li></ul></dd>
     
 
@@ -1261,8 +1092,7 @@ recipe consisting of an array of rules for.</p>
 <div class="description">
     <p>Any ONE object with a recipe where any one rule is for a property where <code>isId: true</code> is a
 <i>versioned object</i> with an idHash common to all versions, a version map (stored using
-the idHash) pointing to all versions and reverse maps pointing back to all other (versioned)
-objects pointing to it.</p>
+the idHash) pointing to all versions.</p>
 <h3 id="example">Example</h3>
 <p>See <a href="module-object-recipes.html#.addRecipe">addRecipe</a> for an example of a definition of a
 versioned ONE object. Using that example of a <code>Mailbox</code> object the following call would
@@ -1362,7 +1192,7 @@ return <code>true</code> and the output would be <code>&quot;Mailbox&quot; is a 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line2074">line 2074</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1909">line 1909</a>
     </li></ul></dd>
     
 
@@ -1549,7 +1379,7 @@ otherwise.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line2045">line 2045</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1881">line 1881</a>
     </li></ul></dd>
     
 
@@ -1616,7 +1446,7 @@ recipe does not exist or if it is a core type that must not be removed.</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

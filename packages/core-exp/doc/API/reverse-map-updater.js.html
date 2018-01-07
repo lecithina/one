@@ -33,7 +33,7 @@
  * &lt;b>This module provides functions to other ONE core modules. It should not be used by
  * applications.&lt;/b>
  *
- * Reverse maps are CSV files: Key/value maps of SHA 256 hashes. Entries are separated by newlines
+ * Reverse maps are CSV files: Key/value maps of SHA-256 hashes. Entries are separated by newlines
  * '\n' (Unix style, not \r\n Windows style) and key and value are separated by ','.
  *
  * ReverseMaps are unordered and have no duplicates (they would be redundant).
@@ -46,7 +46,7 @@
  * f1c9d7ac0738a8d....76c3dcb3d114dc,c1b2a79e188b919....582768952ae09f
  * ```
  *
- * The first entry of ID-hash,type-string (above "Email") is used when creating the hash of the
+ * The first entry of ID hash,type-string (above "Email") is used when creating the hash of the
  * ReverseMap. The ID hash is the versioned object the map is for (since it is the ID hash: for
  * all versions of the meta-object), the type string is a ONE object type and says that the map
  * points back to objects of this type.
@@ -66,31 +66,32 @@ import type {SHA256Hash} from './object-recipes';
 import type {ObjectCreationStatus} from './storage';
 
 /**
+ * A pair of hashes in an array structure `[SHA256Hash, SHA256Hash]`
+ * The first one is the concrete hash of an object containing the reference linking to the
+ * object the reverse map containing this entry belongs to. The second value is undefined if
+ * that first hash is of an unversioned object, but if it is of a versioned object it is the
+ * ID hash of that object.
+ * @global
+ * @typedef {Array.&lt;SHA256Hash>} ReverseMapValue
+ */
+export type ReverseMapValue = [SHA256Hash, ?SHA256Hash];
+
+/**
  * For functions that use a reverse-map cache, for example storage-access and its "Person =>
  * Grant" cache which caches the hashes of all Grant objects referencing a concrete (non-ID)
  * Person object.
- *
- * Key: A reverse-map hash. When something is written to this exact map, call the update function.
- *
- * Value: A function that receives the referenced hash and the hash of the object referencing
- * it. The referenced hashes for one and the same reverse-map hash all belong to the same ID-object.
  * @global
  * @typedef {Function} ReverseMapUpdateFn
- * @param {SHA256Hash} hash A ONE ReverseMap object hash of a map whose contents is being
- * cached by some module. This is the hash the callback was registered for, sending it back as a
- * parameter makes it easier to use the exact same callback for different maps.
- * @param {SHA256Hash} newKey The key that was added to the Map object
- * @param {SHA256Hash} newValue The value that was added to the Map object
- * @returns {undefined} A possible return value is ignored
+ * @param {SHA256Hash} newKey The key that was added
+ * @param {Array.&lt;SHA256Hash>} newValue The pair of [hash, idHash] that was added
+ * @returns {(undefined|Promise.&lt;undefined>)} A possible return value is ignored
  */
 export type ReverseMapUpdateFn = (
-    // Filename of the reverse map
-    name: string,
     // e.g. Person hash belonging to to same (virtual) general Person-ID object
     newKey: SHA256Hash,
-    // e.g Grant hash referencing the given (concrete) Person hash
-    newValue: SHA256Hash
-) => void;
+    // e.g unversioned Grant hash referencing the given (concrete) Person hash
+    newValue: ReverseMapValue
+) => void | Promise&lt;void>;
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -102,10 +103,10 @@ const PromiseHelpers = require('./promise-helpers.js');
  * Person object.
  *
  * Key: A reverse-map name. When something is written to this exact map, call the update function.
- * Value: A function that receives the name of the map and the new key and value.
+ * Value: A function that receives the new key and value.
  *
  * @private
- * @type {Map.&lt;string, function(string, newKey, newValue): undefined>}
+ * @type {Map.&lt;string, function(newKey, newValue): undefined>}
  */
 const reverseMapCacheUpdates: Map&lt;string, ReverseMapUpdateFn> = new Map();
 
@@ -128,26 +129,25 @@ module.exports.onReverseMapUpdate = function (mapName: string, fn: ReverseMapUpd
  * @param {string} mapName The filename of the version map
  * @param {SHA256Hash} fromHash
  * @param {(SHA256Hash|SHA256Hash[])} toHash
+ * @param {SHA256Hash} [toIdHash] If the referencing object is versioned we get its ID hash
+ * too, and it will also be written to the reverse map. This hash represents the version map,
+ * which is useful to check if this reference comes from the most current version of the object.
+ * This in turn is needed for access checks, for example, where the versioned object types
+ * Access and Group determine access, but only there most current version should be used.
  * @returns {Promise.&lt;ObjectCreationStatus>}
  */
 const serializedAppendEntry = async function (
     mapName: string,
     fromHash: SHA256Hash,
-    toHash: SHA256Hash
+    toHash: SHA256Hash,
+    toIdHash?: SHA256Hash
 ): Promise&lt;ObjectCreationStatus> {
-    // IMPORTANT: The ';' marking the end of an entry is only added with another entry. This way
-    // there is no ';' at the very last position. This is important because when reading the
-    // data we use data.split(';'), and if we had a ';' at the very end we would get an empty
-    // string as the last array element after slitting. So now we always have one ';' less than
-    // entries!
-    // The new entry is created without the leading ';' entry separator for the duplicate check,
-    // which would miss the very first entry if the semicolon was there.
-    const newEntry: string = fromHash + ',' + toHash + '\n';
+    const newEntry: string = fromHash + ',' + (toIdHash || '') + ',' + toHash + '\n';
 
     let mapContents: string = '';
 
     try {
-        mapContents = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
+        mapContents = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
@@ -164,7 +164,7 @@ const serializedAppendEntry = async function (
     // "NEW" and the hash is fixed. Store with the original hash as name: Map object file
     // names are derived from a fixed object and not from their changing microdata.
     try {
-        await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'ReverseMap');
+        await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -177,7 +177,7 @@ const serializedAppendEntry = async function (
     const cacheUpdateFn: ?ReverseMapUpdateFn = reverseMapCacheUpdates.get(mapName);
 
     if (typeof cacheUpdateFn === 'function') {
-        cacheUpdateFn(mapName, fromHash, toHash);
+        await cacheUpdateFn(fromHash, [toHash, toIdHash]);
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
@@ -188,6 +188,11 @@ const serializedAppendEntry = async function (
  * @param {string} mapName The filename of the (system) map to append to
  * @param {SHA256Hash} fromHash New map entry: key
  * @param {SHA256Hash} toHash New map entry: value
+ * @param {SHA256Hash} [toIdHash] If the referencing object is versioned we get its ID hash
+ * too, and it will also be written to the reverse map. This hash represents the version map,
+ * which is useful to check if this reference comes from the most current version of the object.
+ * This in turn is needed for access checks, for example, where the versioned object types
+ * Access and Group determine access, but only there most current version should be used.
  * @returns {Promise.&lt;ObjectCreationStatus>} The returned status is
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (all key/value pairs to be added were already present in the map).
@@ -195,12 +200,12 @@ const serializedAppendEntry = async function (
 module.exports.createMapOrAppendEntry = function (
     mapName: string,
     fromHash: SHA256Hash,
-    toHash: SHA256Hash
+    toHash: SHA256Hash,
+    toIdHash?: SHA256Hash
 ): Promise&lt;ObjectCreationStatus> {
     if (fromHash === undefined || toHash === undefined) {
         throw new TypeError(
-            'Missing required parameters, ' +
-            `fromHash: ${fromHash}, toHash: ${toHash}`
+            `Missing required parameters, fromHash: ${fromHash}, toHash: ${toHash}`
         );
     }
 
@@ -213,7 +218,7 @@ module.exports.createMapOrAppendEntry = function (
         'Storage.write ReverseMap ' + mapName,
         async (): Promise&lt;ObjectCreationStatus> => {
             try {
-                return await serializedAppendEntry(mapName, fromHash, toHash);
+                return await serializedAppendEntry(mapName, fromHash, toHash, toIdHash);
             } catch (err) {
                 err.stack += (new Error()).stack;
                 throw err;
@@ -237,26 +242,25 @@ const serializedRemoveEntry = async function (
     let mapContents: string;
 
     try {
-        mapContents = await StorageBase.readUTF8TextFile(mapName, 'ReverseMap');
+        mapContents = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
     const newMapContents: string = mapContents.replace(
-        // Match any SHA 256 hash + ',' separator plus the given "to" hash, plus entry separator
-        // ';' which is missing if the entry is the very last one.
-        // "global" flag: If there is more than one entry it means the same (versioned) object has
-        // "Reference" objects pointing to different versions of the same ID object. Probably
-        // exceedingly rare but certainly not impossible.
-        new RegExp('[0-9a-f]{64},' + toHash + '\n', 'g'),
+        // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to" hash,
+        // plus line separator \n "global" flag: If there is more than one entry it means the
+        // same (versioned) object has "Reference" objects pointing to different versions of the
+        // same ID object. Probably exceedingly rare but certainly not impossible.
+        new RegExp('[0-9a-f]{64},[0-9a-f]{64}?,' + toHash + '\n', 'g'),
         // remove the match(es)
         ''
     );
 
     if (mapContents.length !== newMapContents.length) {
         try {
-            await StorageBase.writeUTF8SystemMapFile(newMapContents, mapName, 'ReverseMap');
+            await StorageBase.writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;
@@ -318,7 +322,7 @@ module.exports.removeEntry = function (mapName: string, toHash: SHA256Hash): Pro
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

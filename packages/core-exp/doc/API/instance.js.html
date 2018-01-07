@@ -42,17 +42,20 @@ import type {
     OneObjectTypeNames,
     PersonObj,
     RecipeObj,
+    SHA256Hash,
     UnversionedReferenceObj
 } from './object-recipes';
-import type {ObjectCreation, WriteStorageApiObj} from './storage';
+import type {ObjectCreation, VersionedObjectCreation, WriteStorageApiObj} from './storage';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const ObjectRecipes = require('./object-recipes.js');
+const ObjectHelpers = require('./object-helpers');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StoragePlan = require('./storage-plan.js');
 
+// GLOBAL INSTANCE VARIABLES
 // The Instance object representing the running instance. There can be only one.
 let Instance: null | InstanceObj = null;
 let OwnerId: null | PersonObj = null;
@@ -70,19 +73,26 @@ let OwnerId: null | PersonObj = null;
  * @property {string} options.email The email address of the user owning this ONE application
  * instance
  * @property {string} options.instanceName A name given to the instance by the user
+ * @property {boolean} [options.createIfMissing] If `true` and the instance does not yet exist
+ * it is created, including all directories. If `false` and the instance does not exist the
+ * promise is rejected with an error.
  * @property {string} [options.directory] For filesystem based storage (node.js) the directory
  * where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
  * database, if this is not set a default of "OneDB" is used. This option is unused on mobile
  * (react-native).
  * @returns {Promise.&lt;InstanceObj>} Returns the Instance object
  */
-module.exports.init = async function (
-    options: {
-        email: string,
-        instanceName: string,
-        directory?: string
-    }
-): Promise&lt;InstanceObj> {
+module.exports.init = async function ({
+    email,
+    instanceName,
+    createIfMissing,
+    directory
+}: {
+    email: string,
+    instanceName: string,
+    createIfMissing?: boolean,
+    directory?: string
+}): Promise&lt;InstanceObj> {
     // Our architecture is setup so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment.
@@ -90,37 +100,59 @@ module.exports.init = async function (
         throw new Error(`Instance "${Instance.name}" is already active`);
     }
 
-    MessageBus.send('log', `Initializing ${options.instanceName}`);
+    MessageBus.send('log', `Initializing ${instanceName}`);
 
     // Used as ID-object to find or reference an existing Person object - or, if none exists,
     // the same object is used to create a minimal Person object.
     OwnerId = {
         type: 'Person',
-        email: options.email
+        email: email
     };
 
+    // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
+    // Instance object creating instance-updater that would return that hash until after storage
+    // has been initialized. To escape this contradiction we have to do the hash calculation
+    // ourselves, even though the instance-updater will do the same later.
+    // Trying to micro-optimize and to avoid doing the same work twice is not worth it though,
+    // especially given that instance-updater doesn't do the calculation itself but it happens
+    // implicitly further down the call stack when it tries to load already existing owner and
+    // instance objects.
+    const instanceIdHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj({
+        type: 'Instance',
+        name: instanceName,
+        ownerId: {
+            type: 'Reference',
+            id: ObjectHelpers.calculateIdHashOfObj(OwnerId)
+        }
+    });
+
     try {
-        await StorageBase.init(options.directory);
+        // Throws an error if createIfMissing is falsy and the instance (and its directories)
+        // does not exist
+        await StorageBase.init(instanceIdHash, createIfMissing, directory);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    // If this exact Instance object exists nothing is written
-    // The outer () enable the destructuring assignment to "Instance"
-    [{obj: Instance}] = await StoragePlan.createManyObjects(
-        {
-            module: 'lib/instance-updater',
-            versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
-        },
-        options.instanceName,
-        OwnerId
+    // If this exact Instance object exists nothing is written.
+    // Destructuring assignment to "Instance"
+    [{obj: Instance}] = (
+        // Flow type cast - createManyObjects() returns "any"
+        (await StoragePlan.createManyObjects(
+            {
+                module: 'lib/instance-updater',
+                versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
+            },
+            instanceName,
+            OwnerId
+        ): any): [VersionedObjectCreation&lt;InstanceObj>, ?VersionedObjectCreation&lt;PersonObj>]
     );
 
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
     await Promise.all(
-        Instance.recipe.map(async (ref: UnversionedReferenceObj) =>
+        (Instance.recipe || []).map(async (ref: UnversionedReferenceObj): Promise&lt;void> =>
             ObjectRecipes.addRecipe(
                 await StorageUnversionedObjects.getObjectWithType(ref.hash, 'Recipe')
             )
@@ -157,7 +189,7 @@ module.exports.init = async function (
  * - clobLink: boolean -- CLOB file link (plain hash)
  * - blobLink: boolean -- BLOB file link (plain hash)
  * - sequenceMatters: boolean
- * - jsType: JsTypeStrings ('string' | 'boolean' | 'number' | 'object')
+ * - jsType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')
  *
  * ### Example
  *
@@ -180,10 +212,8 @@ module.exports.init = async function (
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.
  *             { itemprop: 'uidValidity', jsType: 'number' },
- *             // A SHA-256 hash pointing to a IMAP-UID => Email-BLOB map object to remember the
- *             // IMAP server's UID for each email that we retrieved to avoid double-retrieval
- *             // on each sync with the IMAP server
- *             { itemprop: 'uidEmailBlobMap', includedType: new Set(['Reference','KeyValueMap']) },
+ *             // A JSON-stringified UID => Email-BLOB-hash map
+ *             { itemprop: 'uidEmailBlobMap', jsType: 'object' },
  *         ]
  *     });
  * }
@@ -197,7 +227,7 @@ module.exports.init = async function (
  *   &lt;span itemprop="account">8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
  *   &lt;span itemprop="name">INBOX&lt;/span>
  *   &lt;span itemprop="uidValidity">1455785767&lt;/span>
- *   &lt;span itemprop="uidEmailBlobMap">bc599098ea1c35189....760d66e699c1a664e4eab75c701a&lt;/span>
+ *   &lt;span itemprop="uidEmailBlobMap">...[JSON]...&lt;/span>
  * &lt;/span>
  * ```
  * @param {Array.&lt;RecipeObj>} recipes Array of {@link RecipeObj|ONE "Recipe" objects} to add to the
@@ -211,7 +241,7 @@ module.exports.init = async function (
 module.exports.registerRecipes = async function (
     recipes: Array&lt;RecipeObj>,
     WriteStorageApiObj?: WriteStorageApiObj
-): Promise&lt;Array&lt;ObjectCreation&lt;RecipeObj, InstanceObj>>> {
+): Promise&lt;Array&lt;ObjectCreation&lt;RecipeObj, InstanceObj | PersonObj>>> {
     if (!Instance || !Instance.recipe) {
         throw new Error('Initialize instance first');
     }
@@ -231,14 +261,17 @@ module.exports.registerRecipes = async function (
 
     try {
         // The silly-looking "await" enables the try/catch for this promise
-        return await planFn(
-            {
-                module: 'lib/instance-updater',
-                versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
-            },
-            Instance.name,
-            OwnerId,
-            recipes
+        return (
+            // Flow type cast - createManyObjects() returns "any"
+            (await planFn(
+                {
+                    module: 'lib/instance-updater',
+                    versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
+                },
+                Instance.name,
+                OwnerId,
+                recipes
+            ): any): Array&lt;ObjectCreation&lt;RecipeObj, InstanceObj | PersonObj>>
         );
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -257,7 +290,7 @@ module.exports.close = function (): void {
 
     // Core recipes that must not be deleted are skipped (removeRecipe() returns false), return
     // values (boolean, indicating recipe removal/failure) are ignored
-    types.map((type: OneObjectTypeNames) => ObjectRecipes.removeRecipe(type));
+    types.map((type: OneObjectTypeNames): boolean => ObjectRecipes.removeRecipe(type));
 
     Instance = null;
 };
@@ -271,7 +304,7 @@ module.exports.close = function (): void {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

@@ -62,13 +62,16 @@ const path = require('path');
 // exports object will be empty. No problem if we keep the pointer to the exports object itself.
 const SBC = require('../storage-base-common.js');
 
+const TypeChecks = require('../type-checks.js');
+
 // Points to the sub-directories used to store data. The init() method sets the concrete values
 // and prepends the parent directory received from the outside.
 module.exports.STORAGE_DIR = {
     objects: '',
+    blobs: '',
     tmp: '',
-    ReverseMap: '',
-    VersionMap: ''
+    'reverse-maps': '',
+    'version-maps': ''
 };
 
 const STORAGE_DIR = module.exports.STORAGE_DIR;
@@ -143,6 +146,29 @@ const mkDirs = function (...directories: string[]): Promise&lt;void> {
 };
 
 /**
+ * @param {string} file The file with the full path
+ * @returns {Promise&lt;boolean>}
+ */
+const fileExists = function (file: string): Promise&lt;boolean> {
+    return new Promise((resolve, reject): void => {
+        fs.access(
+            file,
+            fs.constants.F_OK,
+            (err: ?ErrnoError): void => {
+                if (err &amp;&amp; err.code === 'ENOENT') {
+                    resolve(false);
+                } else if (err) {
+                    err.stack += (new Error()).stack;
+                    reject(err);
+                } else {
+                    resolve(true);
+                }
+            }
+        );
+    });
+};
+
+/**
  * The node.js specific storage initialization involves creation of the given directory if it
  * does not exist yet (but this is not recursive so the parent directory has to already exist).
  *
@@ -153,32 +179,52 @@ const mkDirs = function (...directories: string[]): Promise&lt;void> {
  * which platform specific version is in `lib/system/` so we need to keep the APIs of the
  * different platform files synchronized. That means no static typing, but there is a runtime
  * check anyway.
+ * @param {SHA256Hash} instanceIdHash
+ * @param {boolean} [createIfMissing] If `true` and the instance does not yet exist it is
+ * created, including all directories. If `false` and the instance does not exist the promise is
+ * rejected with an error.
  * @param {string} [directory]
  * @returns {Promise.&lt;undefined>}
  */
-module.exports.init = async function (directory?: string): Promise&lt;void> {
+module.exports.init = async function (
+    instanceIdHash: SHA256Hash,
+    createIfMissing?: boolean = false,
+    directory?: string
+): Promise&lt;void> {
     if (directory === undefined) {
-        throw new Error('Required parameter "directory" is missing');
+        throw new TypeError('Required parameter "directory" is missing');
+    }
+
+    if (!TypeChecks.isHash(instanceIdHash)) {
+        throw new TypeError('The first parameter is not an Instance ID hash');
     }
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir: string = path.join(...directory.split('/'));
 
-    const initialValues: {[StorageDirTypes]: string} = {
-        objects: 'objects',
-        tmp: 'tmp',
-        ReverseMap: 'reverse-maps',
-        VersionMap: 'version-maps'
-    };
+    const instanceExists: boolean = await fileExists(path.join(normalizedBaseDir, instanceIdHash));
 
-    // Prepend the given directory to the already chosen sub-directory names
+    if (!instanceExists &amp;&amp; !createIfMissing) {
+        throw new Error('Instance with ID hash ' + instanceIdHash + ' does not exist');
+    }
+
+    // Prepend the given directory to the already chosen sub-directory names. The storage space
+    // for BLOBs is shared across all instances, all others are per Instance ID hash.
+    // NOTE: We use the existing object already assigned to STORAGE_DIR instead of assigning a
+    // new object deliberately to avoid problems with other modules' imports of that
+    // object reference.
     for (const key: StorageDirTypes of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key] = path.join(normalizedBaseDir, initialValues[key]);
+        STORAGE_DIR[key] = path.join(
+            normalizedBaseDir,
+            (key === 'blobs' ? '' : instanceIdHash + '/'),
+            key
+        );
     }
 
     try {
         // Only try to create the base directory but nothing else. The parent must exist.
         await mkDirs(normalizedBaseDir);
+        await mkDirs(path.join(normalizedBaseDir, instanceIdHash));
         await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
         await cleanTempFiles();
     } catch (err) {
@@ -282,14 +328,14 @@ module.exports.writeUTF8TextFile = function (
  *
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR
- * @param {('VersionMap' | 'ReverseMap')} type
+ * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise.&lt;ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  */
 module.exports.writeUTF8SystemMapFile = function (
     contents: string,
     filename: string,
-    type: 'VersionMap' | 'ReverseMap'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise&lt;ObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
@@ -301,7 +347,7 @@ module.exports.writeUTF8SystemMapFile = function (
             throw new TypeError('No filename given');
         }
 
-        if (type !== 'ReverseMap' &amp;&amp; type !== 'VersionMap') {
+        if (type !== 'reverse-maps' &amp;&amp; type !== 'version-maps') {
             throw new TypeError(
                 `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
             );
@@ -329,7 +375,7 @@ module.exports.writeUTF8SystemMapFile = function (
  * @see {@link module:system/storage-base.writeUTF8TextFile}
  * @param {string} contents
  * @param {string} filename Plain filename without directory
- * @param {('ReverseMap'|'VersionMap')} type
+ * @param {('reverse-maps'|'version-maps')} type
  * @returns {Promise.&lt;ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
@@ -337,7 +383,7 @@ module.exports.writeUTF8SystemMapFile = function (
 module.exports.appendUTF8SystemMapFile = function (
     contents: string,
     filename: string,
-    type: 'ReverseMap' | 'VersionMap'
+    type: 'reverse-maps' | 'version-maps'
 ): Promise&lt;ObjectCreationStatus> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
@@ -349,7 +395,7 @@ module.exports.appendUTF8SystemMapFile = function (
             throw new TypeError('No filename given');
         }
 
-        if (type !== 'ReverseMap' &amp;&amp; type !== 'VersionMap') {
+        if (type !== 'reverse-maps' &amp;&amp; type !== 'version-maps') {
             throw new TypeError(
                 `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
             );
@@ -424,27 +470,13 @@ module.exports.exists = function (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise&lt;boolean> {
-    return new Promise((resolve, reject): void => {
-        // Thrown inside the promise because this could legitimately happen outside of development.
-        if (filename === undefined) {
-            throw new TypeError('No filename given');
-        }
+    if (filename === undefined) {
+        return Promise.reject(new TypeError('No filename given'));
+    }
 
-        fs.access(
-            path.join(STORAGE_DIR.objects, filename),
-            fs.constants.F_OK,
-            (err: ?ErrnoError): void => {
-                if (err &amp;&amp; err.code === 'ENOENT') {
-                    resolve(false);
-                } else if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(true);
-                }
-            }
-        );
-    });
+    return fileExists(
+        path.join(STORAGE_DIR.objects, filename)
+    );
 };
 
 /**
@@ -457,7 +489,10 @@ module.exports.listAllObjectHashes = function (): Promise&lt;SHA256Hash[]> {
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {
-                resolve(files);
+                resolve(
+                    // No checks: We assume the storage state to be normal.
+                    ((files: any): Array&lt;SHA256Hash>)
+                );
             }
         });
     });
@@ -468,12 +503,15 @@ module.exports.listAllObjectHashes = function (): Promise&lt;SHA256Hash[]> {
  */
 module.exports.listAllIdHashes = function (): Promise&lt;SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR.VersionMap, (err: ?ErrnoError, files: string[]): void => {
+        fs.readdir(STORAGE_DIR['version-maps'], (err: ?ErrnoError, files: string[]): void => {
             if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {
-                resolve(files);
+                resolve(
+                    // No checks: We assume the storage state to be normal.
+                    ((files: any): Array&lt;SHA256Hash>)
+                );
             }
         });
     });
@@ -484,7 +522,7 @@ module.exports.listAllIdHashes = function (): Promise&lt;SHA256Hash[]> {
  */
 module.exports.listAllReverseMapNames = function (): Promise&lt;string[]> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR.ReverseMap, (err: ?ErrnoError, files: string[]): void => {
+        fs.readdir(STORAGE_DIR['reverse-maps'], (err: ?ErrnoError, files: string[]): void => {
             if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);
@@ -504,7 +542,7 @@ module.exports.listAllReverseMapNames = function (): Promise&lt;string[]> {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-client.html">chum-client</a></li><li><a href="module-chum-server.html">chum-server</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-map-query.html">map-query</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">
