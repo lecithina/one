@@ -1934,7 +1934,7 @@ const JS_TYPE_STRINGS: Set<JsTypeStringsType> = new Set([
  * or reading a ONE object microdata representation.
  * Set object containing the values "string" | "boolean" | "number" | "object" | "Map" | "Set"
  * @global
- * @type {Set.<JsTypeStringsType>)}
+ * @type {Set.<JsTypeStringsType>}
  */
 module.exports.JS_TYPE_STRINGS = JS_TYPE_STRINGS;
 
