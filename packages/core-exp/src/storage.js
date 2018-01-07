@@ -181,7 +181,7 @@ export type ListVersions = [number, SHA256Hash, SHA256Hash];
 /**
  * The union of versioned and unversioned creation result objects
  * @global
- * @typedef {(UnversionedObjectCreation|VersionedObjectCreation)}
+ * @typedef {(UnversionedObjectCreation|VersionedObjectCreation)} ObjectCreation
  */
 export type ObjectCreation<+U: OneUnversionedObjectTypes, +V: OneVersionedObjectTypes> =
     UnversionedObjectCreation<U> |
