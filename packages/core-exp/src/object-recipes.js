@@ -1336,7 +1336,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // References a ONE Object (versioned, unversioned or by ID)
                 // <span itemprop="AtoBObjects" itemscope itemtype="http://gecko.io/Reference">
-                //     ....
+                //     .... (id, versioned, unversioned reference)
                 // </span>
                 itemprop: 'AtoBObjects',
                 includedType: new Set(['Reference', '*']),
@@ -1345,9 +1345,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             {
                 type: 'RecipeRule',
                 // Links to CLOBs or BLOBs
-                // <span itemprop="AtoB" itemscope itemtype="http://gecko.io/Link">
-                //     ....
-                // </span>
+                // <span itemprop="AtoBOther">hash</span>
                 itemprop: 'AtoBOther',
                 hashLink: true,
                 multiple: true
@@ -1356,7 +1354,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // References a ONE Object (versioned, unversioned or by ID)
                 // <span itemprop="BtoAObjects" itemscope itemtype="http://gecko.io/Reference">
-                //     ....
+                //     .... (id, versioned, unversioned reference)
                 // </span>
                 itemprop: 'BtoAObjects',
                 includedType: new Set(['Reference', '*']),
@@ -1365,9 +1363,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             {
                 type: 'RecipeRule',
                 // Links to CLOBs or BLOBs
-                // <span itemprop="BtoA" itemscope itemtype="http://gecko.io/Link">
-                //     ....
-                // </span>
+                // <span itemprop="BtoAOther">hash</span>
                 itemprop: 'BtoAOther',
                 hashLink: true,
                 multiple: true
