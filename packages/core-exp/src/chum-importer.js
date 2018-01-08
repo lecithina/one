@@ -375,18 +375,13 @@ const getBLOB = (
  * granted access to.
  *
  * 1) Authentication
- * 2) Get list of accessible objects
- * 3) For each object
+ * 2) Subscribe to the optional update events for new accessible objects on the Chum exporter
+ * 3) Get list of accessible objects (optional: request update event notifications)
+ * 4) For each object
  *    - Check if it already exists, if not
  *    - Retrieve the object
  *    - Retrieve all objects pointed to or referenced by this object
  *    - Save the initial object only after all its children were successfully transferred and saved
- *
- * ### Coding Style
- *
- * This function provides a lexical per-function scope for an entire Chum client (vs. module
- * scope, or no scope and everything is given to individual functions as parameters). Also see
- * comment "GLOBAL VARIABLE ALERT" inside the function.
  *
  * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
  * @param {WebsocketPromisifierAPI} WebsocketApi
