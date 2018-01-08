@@ -243,8 +243,8 @@ export type BlobCreationResultObj = {|
  *   <span itemprop="person">${hash2}</span>
  *   <span itemprop="password">${password-hash1}</span>
  *   <span itemprop="password">${password-hash2}</span>
- *   <span itemprop="highestAccessObjTimestampA">${timestampA}</span>
- *   <span itemprop="highestAccessObjTimestampB">${timestampB}</span>
+ *   <span itemprop="highestObjectTimestampA">${timestampA}</span>
+ *   <span itemprop="highestObjectTimestampB">${timestampB}</span>
  *   ...
  * </span>
  * ```
@@ -255,8 +255,8 @@ export type BlobCreationResultObj = {|
  * @property {string[]} instance A pair of instance names
  * @property {SHA256Hash[]} person A pair of Person ID hashes
  * @property {string[]} password A pair of passwords
- * @property {number} highestAccessObjTimestampA
- * @property {number} highestAccessObjTimestampB
+ * @property {number} highestObjectTimestampA
+ * @property {number} highestObjectTimestampB
  * @property {(null|ReferenceObjUnion[])} AtoBObjects Record of all transfers from A to B
  * @property {(null|SHA256Hash[])} AtoBOther Record of all transfers from A to B
  * @property {(null|ReferenceObjUnion[])} BtoAObjects Record of all transfers from B to A
@@ -268,8 +268,8 @@ export type ChumObj = {|
     instance: [string, string],
     person: [SHA256Hash, SHA256Hash],
     password: [string, string],
-    highestAccessObjTimestampA: number,
-    highestAccessObjTimestampB: number,
+    highestObjectTimestampA: number,
+    highestObjectTimestampB: number,
     AtoBObjects: null | Array<ReferenceObjUnion>,
     AtoBOther: null | Array<SHA256Hash>,
     BtoAObjects: null | Array<ReferenceObjUnion>,
@@ -1317,6 +1317,20 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 itemprop: 'password',
                 sequenceMatters: true,
                 multiple: true // always 2
+            },
+            {
+                type: 'RecipeRule',
+                // Milliseconds-since 1/1/1970 timestamp
+                // <span itemprop="highestObjectTimestampA">timestamp</span>
+                itemprop: 'highestObjectTimestampA',
+                jsType: 'number'
+            },
+            {
+                type: 'RecipeRule',
+                // Milliseconds-since 1/1/1970 timestamp
+                // <span itemprop="highestObjectTimestampB">timestamp</span>
+                itemprop: 'highestObjectTimestampB',
+                jsType: 'number'
             },
             {
                 type: 'RecipeRule',

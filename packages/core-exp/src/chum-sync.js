@@ -303,8 +303,8 @@ module.exports.createObjects = async function (
         instance: [localInstanceName, remoteInstanceName],
         person: [localPersonIdHash, remotePersonIdHash],
         password: [localPersonSecret, remotePersonSecret],
-        highestAccessObjTimestampA: 0,  // TODO
-        highestAccessObjTimestampB: 0,
+        highestObjectTimestampA: 0,  // TODO
+        highestObjectTimestampB: 0,
         AtoBObjects: localTransferList ?
             [
                 ...localTransferList.unversionedReferences,
