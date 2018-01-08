@@ -41,7 +41,8 @@ type GetObjectResult = {|
  * Manually constructed execution context for the functions called to do the Chum importer's
  * work. If we used OO those would be fields on a ChumImporter class, said functions would
  * be instance methods, and they would access the fields through the implicit "this". See
- * "coding style" discussion - yes that would work just fine, we are experimenting with styles.
+ * "coding style" discussion - yes that would work just fine, we are experimenting with styles
+ * and can easily and relatively quickly refactor everything to a class style.
  *
  * About the Map object properties used as transfer request cache:
  *
