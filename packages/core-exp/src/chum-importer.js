@@ -92,7 +92,7 @@ const Instance = require('./instance.js');
  * unversioned objects, and to ID objects, which means all or the latest version of a
  * versioned object), UTF-8 CLOBs (hash), BLOBs (hash).
  * If the linked object does not yet exist in our storage we retrieve it.
- * @param {ContextObj} Context
+ * @param {ContextObj} context
  * @param {OneObjectTypes} obj A ONE object.
  * @param {SHA256Hash[]} path The hash-to-hash link path to the given object starting from
  * one of the directly accessible objects (for which there was a direct access grant on the
@@ -101,7 +101,7 @@ const Instance = require('./instance.js');
  * CLOBs/BLOBs <i>that were transferred from the remote instance</i>
  */
 const getLinkedObjects = async (
-    Context: $ReadOnly<ContextObj>,
+    context: $ReadOnly<ContextObj>,
     obj: OneObjectTypes,
     path: SHA256Hash[] = []
 ): Promise<LinkedObjectsList> => {
@@ -112,7 +112,7 @@ const getLinkedObjects = async (
     // WAIT: Here we "await" the results before continuing because if we receive an object
     // before the the recipe is "active" there will be an error (unknown object type).
     if (!ObjectRecipes.hasType(obj.type)) {
-        const recipeMicrodata: string = await Context.TypedWsApi.sendGetRecipeAsMicrodataRequest(
+        const recipeMicrodata: string = await context.TypedWsApi.sendGetRecipeAsMicrodataRequest(
             obj.type
         );
 
@@ -123,7 +123,7 @@ const getLinkedObjects = async (
 
         try {
             [, recipeCreation] = (
-                await Instance.registerRecipes([recipe], Context.WriteStorageApiObj): any
+                await Instance.registerRecipes([recipe], context.WriteStorageApiObj): any
             );
         } catch (err) {
             err.stack += (new Error()).stack;
@@ -155,7 +155,7 @@ const getLinkedObjects = async (
                     return null;
                 }
 
-                return getObject(Context, [...path, ref.hash]);
+                return getObject(context, [...path, ref.hash]);
             }
         )
     );
@@ -169,7 +169,7 @@ const getLinkedObjects = async (
                     return null;
                 }
 
-                return getBLOB(Context, [...path, hash]);
+                return getBLOB(context, [...path, hash]);
             }
         )
     );
@@ -221,19 +221,19 @@ const getLinkedObjects = async (
 /**
  * INNER promise-producing function of getObject that does the actual work. The code was
  * extracted into its own function to be able to use async/await.
- * @param {ContextObj} Context
+ * @param {ContextObj} context
  * @param {SHA256Hash} objHash Convenience parameter, same as path[path.length - 1]
  * @param {SHA256Hash[]} path
  * @returns {Promise.<GetObjectResult>}
  */
 const getObjectdoTheWork = async (
-    Context: $ReadOnly<ContextObj>,
+    context: $ReadOnly<ContextObj>,
     objHash: SHA256Hash,
     path: SHA256Hash[]
 ): Promise<GetObjectResult> => {
     // A ONE object in microdata format - at least it should be, we need to check it
     // before we can safe it.
-    const microdata: string = await Context.TypedWsApi.sendGetObjectAsMicrodataRequest(
+    const microdata: string = await context.TypedWsApi.sendGetObjectAsMicrodataRequest(
         path
     );
 
@@ -269,14 +269,14 @@ const getObjectdoTheWork = async (
     // that we already have the "Email" object and not request it again, so that the linked
     // files would again not be obtained and the local copy of the "Email" object would end
     // up pointing to files we don't have forever.
-    const linkedObjectsList: LinkedObjectsList = await getLinkedObjects(Context, obj, path);
+    const linkedObjectsList: LinkedObjectsList = await getLinkedObjects(context, obj, path);
 
     // Once all referenced/linked sub-objects have been stored it is finally okay to store
     // the object.
     const objResult: ObjectCreation<*, *> = await (
         ObjectRecipes.isVersionedObjectType(obj.type) ?
-            Context.WriteStorageApiObj.storeVersionedObject((obj: any)) :
-            Context.WriteStorageApiObj.storeUnversionedObject((obj: any))
+            context.WriteStorageApiObj.storeVersionedObject((obj: any)) :
+            context.WriteStorageApiObj.storeUnversionedObject((obj: any))
     );
 
     return {
@@ -295,26 +295,26 @@ const getObjectdoTheWork = async (
  * retrievals are recursive - referenced and linked objects/CLOBs/BLOBs are retrieved first,
  * and any error trying to get and save them causes the parent object to fail, since we will
  * only write an object if all its dependencies are there.
- * @param {ContextObj} Context
+ * @param {ContextObj} context
  * @param {SHA256Hash[]} path
  * @returns {Promise.<GetObjectResult>} Returns result of saving the object as well as lists
  * of ONE objects and CLOBs/BLOBs linked by this object - <i>if they had to be transferred</i>
  */
 const getObject = (
-    Context: $ReadOnly<ContextObj>,
+    context: $ReadOnly<ContextObj>,
     path: SHA256Hash[] = []
 ): Promise<GetObjectResult> => {
     const objHash: SHA256Hash = path[path.length - 1];
 
-    const cached: ?Promise<GetObjectResult> = Context.objectTransferRequestCache.get(objHash);
+    const cached: ?Promise<GetObjectResult> = context.objectTransferRequestCache.get(objHash);
 
     if (cached instanceof Promise) {
         return cached;
     }
 
-    const promise: Promise<GetObjectResult> = getObjectdoTheWork(Context, objHash, path);
+    const promise: Promise<GetObjectResult> = getObjectdoTheWork(context, objHash, path);
 
-    Context.objectTransferRequestCache.set(objHash, promise);
+    context.objectTransferRequestCache.set(objHash, promise);
 
     return promise;
 };
@@ -322,17 +322,17 @@ const getObject = (
 /**
  * INNER promise-producing function of getBLOB that does the actual work. The code was
  * extracted into its own function to be able to use async/await.
- * @param {ContextObj} Context
+ * @param {ContextObj} context
  * @param {SHA256Hash} blobHash
  * @param {SHA256Hash[]} path
  * @returns {Promise.<SHA256Hash>}
  */
 const getBLOBdoTheWork = async (
-    Context: $ReadOnly<ContextObj>,
+    context: $ReadOnly<ContextObj>,
     blobHash: SHA256Hash,
     path: SHA256Hash[]
 ): Promise<SHA256Hash> => {
-    const blobResult: FileCreation = await Context.TypedWsApi.sendGetBlobRequest(path);
+    const blobResult: FileCreation = await context.TypedWsApi.sendGetBlobRequest(path);
 
     if (blobResult.objHash === blobHash) {
         return blobHash;
@@ -345,25 +345,25 @@ const getBLOBdoTheWork = async (
 };
 
 /**
- * @param {ContextObj} Context
+ * @param {ContextObj} context
  * @param {SHA256Hash[]} path
  * @returns {Promise.<SHA256Hash>}
  */
 const getBLOB = (
-    Context: $ReadOnly<ContextObj>,
+    context: $ReadOnly<ContextObj>,
     path: SHA256Hash[]
 ): Promise<SHA256Hash> => {
     const blobHash: SHA256Hash = path[path.length - 1];
 
-    const cached: ?Promise<SHA256Hash> = Context.blobTransferRequestCache.get(blobHash);
+    const cached: ?Promise<SHA256Hash> = context.blobTransferRequestCache.get(blobHash);
 
     if (cached instanceof Promise) {
         return cached;
     }
 
-    const promise = getBLOBdoTheWork(Context, blobHash, path);
+    const promise = getBLOBdoTheWork(context, blobHash, path);
 
-    Context.blobTransferRequestCache.set(blobHash, promise);
+    context.blobTransferRequestCache.set(blobHash, promise);
 
     return promise;
 };
@@ -438,7 +438,7 @@ module.exports.runChumImporter = async function (
     MessageBus.send('log', `Accessible objects: ${accessible.toString()}`);
 
     // See JSDoc comment for the type definition for explanation.
-    const Context: $ReadOnly<ContextObj> = {
+    const context: $ReadOnly<ContextObj> = {
         WriteStorageApiObj,
         TypedWsApi,
         objectTransferRequestCache: new Map(),
@@ -459,7 +459,7 @@ module.exports.runChumImporter = async function (
                 return null;
             }
 
-            return getObject(Context, [hash]);
+            return getObject(context, [hash]);
         })
     );
 
