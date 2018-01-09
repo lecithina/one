@@ -137,5 +137,4 @@ module.exports.walk = async function walk (
         err.stack += (new Error()).stack;
         throw err;
     }
-
 };
