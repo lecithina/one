@@ -3,7 +3,7 @@
 
 /**
  * System-internal reverse maps are used to search backwards (upwards) in the ONE object tree.
- * It is easy to follow the links in objects to find a leave node, but to go the other way and
+ * It is easy to follow the links in objects to find a leaf node, but to go the other way and
  * find which higher level objects link to a (given) lower-level one is made possible by these
  * maps. Each time a ONE object is written that links to another object the reverse map
  * belonging to the linked (targeted) object is updated.
