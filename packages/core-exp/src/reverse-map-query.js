@@ -185,7 +185,7 @@ const findOnlyCurrentObjLinks = async function (
         rawResults = await Promise.all(
             [...idHashesMap.keys()]
             .map(async (idHash: SHA256Hash): Promise<?[SHA256Hash, SHA256Hash]> => {
-                const latest: TimestampAndHash = await VersionMapQuery.getNthObjTimestamooAndHash(
+                const latest: TimestampAndHash = await VersionMapQuery.getNthObjTimestampAndHash(
                     idHash
                 );
 

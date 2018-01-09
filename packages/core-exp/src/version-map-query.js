@@ -127,7 +127,7 @@ module.exports.getNthObjHash = async function (
  * @returns {Promise.<{timestamp:number,hash:SHA256Hash}>} Returns an object with the numeric
  * timestamp and the object hash of the n-th version map entry
  */
-module.exports.getNthObjTimestamooAndHash = async function (
+module.exports.getNthObjTimestampAndHash = async function (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<TimestampAndHash> {
