@@ -88,6 +88,8 @@ module.exports.walk = async function walk (
 
     let idObjHashes: Array<SHA256Hash>;
 
+    // TODO ID object link cycle detection
+
     try {
         if (idObjectsLatestOnly) {
             idObjHashes = await Promise.all(
