@@ -243,8 +243,8 @@ export type BlobCreationResultObj = {|
  *   <span itemprop="person">${hash2}</span>
  *   <span itemprop="password">${password-hash1}</span>
  *   <span itemprop="password">${password-hash2}</span>
- *   <span itemprop="highestObjectTimestampA">${timestampA}</span>
- *   <span itemprop="highestObjectTimestampB">${timestampB}</span>
+ *   <span itemprop="highestTimestamp">${timestamp1}</span>
+ *   <span itemprop="highestTimestamp">${timestamp2}</span>
  *   ...
  * </span>
  * ```
@@ -255,8 +255,7 @@ export type BlobCreationResultObj = {|
  * @property {string[]} instance A pair of instance names
  * @property {SHA256Hash[]} person A pair of Person ID hashes
  * @property {string[]} password A pair of passwords
- * @property {number} highestObjectTimestampA
- * @property {number} highestObjectTimestampB
+ * @property {Array.<number>} highestTimestamp A pair of numeric timestamps
  * @property {(null|ReferenceObjUnion[])} AtoBObjects Record of all transfers from A to B
  * @property {(null|SHA256Hash[])} AtoBOther Record of all transfers from A to B
  * @property {(null|ReferenceObjUnion[])} BtoAObjects Record of all transfers from B to A
@@ -268,8 +267,7 @@ export type ChumObj = {|
     instance: [string, string],
     person: [SHA256Hash, SHA256Hash],
     password: [string, string],
-    highestObjectTimestampA: number,
-    highestObjectTimestampB: number,
+    highestTimestamp: [number, number],
     AtoBObjects: null | Array<ReferenceObjUnion>,
     AtoBOther: null | Array<SHA256Hash>,
     BtoAObjects: null | Array<ReferenceObjUnion>,
@@ -1297,7 +1295,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 itemprop: 'instance',
                 isId: true,
                 sequenceMatters: true,
-                multiple: true // always 2
+                multiple: true  // always 2
             },
             {
                 type: 'RecipeRule',
@@ -1307,7 +1305,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 itemprop: 'person',
                 isId: true,
                 sequenceMatters: true,
-                multiple: true // always 2
+                multiple: true  // always 2
             },
             {
                 type: 'RecipeRule',
@@ -1316,22 +1314,20 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="password">password</span>
                 itemprop: 'password',
                 sequenceMatters: true,
-                multiple: true // always 2
+                multiple: true  // always 2
             },
             {
                 type: 'RecipeRule',
                 // Milliseconds-since 1/1/1970 timestamp
-                // <span itemprop="highestObjectTimestampA">timestamp</span>
-                itemprop: 'highestObjectTimestampA',
-                jsType: 'number'
+                // <span itemprop="highestTimestamp">timestamp</span>
+                itemprop: 'highestTimestamp',
+                jsType: 'number',
+                multiple: true  // always 2
             },
-            {
-                type: 'RecipeRule',
-                // Milliseconds-since 1/1/1970 timestamp
-                // <span itemprop="highestObjectTimestampB">timestamp</span>
-                itemprop: 'highestObjectTimestampB',
-                jsType: 'number'
-            },
+            // The transfer lists cannot be saved as "array of two" (pairs) because they already
+            // are arrays (multiple:true), and saving them as JSON-encoded strings is not
+            // possible since that would prevent the reverse-map updates for the reference links
+            // as well as any other hash-link based functionality.
             {
                 type: 'RecipeRule',
                 // References a ONE Object (versioned, unversioned or by ID)
@@ -1935,7 +1931,7 @@ for (const [type, recipe]: [string, RecipeObj] of RECIPES.entries()) {
 // Create an extra variable with a Flow type annotation because if we simply put the Set
 // directly on module.exports.JS_TYPE_STRINGS (below) Flow complains about a "missing annotation".
 const JS_TYPE_STRINGS: Set<JsTypeStringsType> = new Set([
-    'string' , 'boolean' , 'number' , 'object' , 'Map' , 'Set'
+    'string', 'boolean', 'number', 'object', 'Map', 'Set'
 ]);
 
 /**
