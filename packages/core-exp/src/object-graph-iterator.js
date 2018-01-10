@@ -8,13 +8,14 @@ import type {
 import type {LinkedObjectsList} from './object-helpers';
 
 /**
- * ONE objects in storage form a tree. When ID object links are used they may form a graph (with
- * cycles), without ID links cycles are not possible (one would have to calculate the SHA-256
+ * ONE objects in storage form a directed graph. When ID object links are used they may form
+ * cycles, without ID links cycles are not possible (one would have to calculate the SHA-256
  * hashes of objects directly or indirectly pointing at one another).
  *
- * This module implements a general ONE object tree walker: It takes the hash of a concrete ONE
- * object and then iterates over every single node in the tree DEPTH FIRST and BOTTOM UP. It
- * calls the given callback function for each ONE object tree node that it visits.
+ * This module implements a general ONE object object graph iterator. It takes the hash of a
+ * concrete ONE object and then iterates over every single reachable node in the graph using a DEPTH
+ * FIRST strategy to avoid too much parallelism (too many open paths, potentially too much
+ * memory usage). It calls the given callback function for each ONE object node that it visits.
  *
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
@@ -28,7 +29,7 @@ const VersionMapQuery = require('./version-map-query.js');
 const ObjectHelpers = require('./object-helpers.js');
 
 /**
- * Internal tree iteration function that takes a lot of purely internal arguments for the recursion
+ * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
  * @private
  * @param {SHA256Hash} hash
  * @param {function(OneObjectTypes,LinkedObjectsList):undefined|Promise.<undefined>} fn
@@ -120,7 +121,7 @@ const walk = async function (
 };
 
 /**
- * Function to iterate over a ONE object tree in storage starting from a given root node. The
+ * Function to iterate over a ONE object graph in storage starting from a given root node. The
  * function returns a promise that resolves when all nodes have been visited, or rejects when
  * there was an error - for example in the given per-node callback function.
  *
@@ -128,7 +129,11 @@ const walk = async function (
  *   it went all the way down and visited all nodes on the linked object does it visit the next
  *   link in the current object.
  *
- * - Bottom up: The algorithm only calls the given callback function for each node <b>after</b> it
+ * - Direction either is top-down (default) or bottom-up.
+ *   Top down: The algorithm calls the given callback function for each node <b>before</b> it
+ *   visits any linked nodes. That means the callback function is first called for parent nodes,
+ *   and then for the children (descending into the graph).
+ *   Bottom up: The algorithm only calls the given callback function for each node <b>after</b> it
  *   has visited all its linked nodes. That means the callback function is called for leaf nodes
  *   first, then for its parents.
  *
@@ -146,71 +151,27 @@ const walk = async function (
  *   parameter). The callback function is called for each version or only for the latest
  *   version. Cycles created by ID object links are detected and iterated over only once.
  *
- * @param {SHA256Hash} hash Hash of the ONE object tree's root element
+ * @param {SHA256Hash} hash Hash of the ONE object to be used as the starting point (root node)
  * @param {function(OneObjectTypes,LinkedObjectsList):undefined|Promise.<undefined>} fn Callback
  * function called for each ONE object node. It receives the ONE object and an object with lists
  * of hash links found in the object as arguments. If the callback function returns a promise
  * the iteration waits until the promise resolves before proceeding. Return values are ignored.
  * @param {Object} [options] An optional object with options
+ * @param {boolean} [options.topDown=true] The iteration direction: top-down (default) or bottom up
  * @param {boolean} [options.idObjectsLatestOnly=false] How to treat ID object links: If `true`
  * only the latest version of the linked object is visited, if `false` all versions are visited.
  * @returns {Promise.<undefined>}
  */
-module.exports.walkTreeTopDown = function (
+module.exports.iterate = function (
     hash: SHA256Hash,
     fn: (obj: OneObjectTypes, links: LinkedObjectsList) => void | Promise<void>,
     {
+        topDown = true,
         idObjectsLatestOnly = false
     }: {
+        topDown: boolean,
         idObjectsLatestOnly?: boolean
     } = {}
 ): Promise<void> {
-    return walk(hash, fn, true, idObjectsLatestOnly);
-};
-
-/**
- * Function to iterate over a ONE object tree in storage starting from a given root node. The
- * function returns a promise that resolves when all nodes have been visited, or rejects when
- * there was an error - for example in the given per-node callback function.
- *
- * - Depth first: The algorithm descends down the first link it finds in an object, and only when
- *   it went all the way down and visited all nodes on the linked object does it visit the next
- *   link in the current object.
- *
- * - Bottom up: The algorithm only calls the given callback function for each node <b>after</b> it
- *   has visited all its linked nodes. That means the callback function is called for leaf nodes
- *   first, then for its parents.
- *
- * - Child node iteration order is unspecified and implementation dependent (which can change).
- *
- * - Versioned and unversioned concrete object hash links: The callback is called for both kinds
- *   of ONE objects. The objects are loaded from storage and the callback is called.
- *
- * - Clob/Blob hash links: Those are ignored, i.e. the callback is NOT called and those files
- *   are not loaded.
- *
- * - ID object links: The behavior when iterating over ID links is configurable (option
- *   parameter). The callback function is called for each version or only for the latest
- *   version. Cycles created by ID object links are detected and iterated over only once.
- *
- * @param {SHA256Hash} hash Hash of the ONE object tree's root element
- * @param {function(OneObjectTypes,LinkedObjectsList):undefined|Promise.<undefined>} fn Callback
- * function called for each ONE object node. It receives the ONE object and an object with lists
- * of hash links found in the object as arguments. If the callback function returns a promise
- * the iteration waits until the promise resolves before proceeding. Return values are ignored.
- * @param {Object} [options] An optional object with options
- * @param {boolean} [options.idObjectsLatestOnly=false] How to treat ID object links: If `true`
- * only the latest version of the linked object is visited, if `false` all versions are visited.
- * @returns {Promise.<undefined>}
- */
-module.exports.walkTreeBottomUp = function (
-    hash: SHA256Hash,
-    fn: (obj: OneObjectTypes, links: LinkedObjectsList) => void | Promise<void>,
-    {
-        idObjectsLatestOnly = false
-    }: {
-        idObjectsLatestOnly?: boolean
-    } = {}
-): Promise<void> {
-    return walk(hash, fn, false, idObjectsLatestOnly);
+    return walk(hash, fn, topDown, idObjectsLatestOnly);
 };

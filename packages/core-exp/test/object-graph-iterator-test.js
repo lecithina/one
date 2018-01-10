@@ -7,7 +7,7 @@ const expect = chai.expect;
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 const Storage = require('../lib/storage.js');
-const DepthFirstTreeIterator = require('../lib/depth-first-tree-iterator.js');
+const ObjectGraphIterator = require('../lib/object-graph-iterator.js');
 
 const clone = require('../lib/clone-object.js').clone;
 
@@ -314,11 +314,11 @@ const createTestObjects = function (WriteStorage) {
 };
 
 
-describe('Depth-first tree iterator test', () => {
+describe('Object graph iterator test', () => {
     // eslint-disable-next-line no-console
     before(() => StorageTestInit.init().catch(console.error));
 
-    it('Should create test object tree', async () => {
+    it('Should create test object graph', async () => {
         const moduleCode = '"use strict;"\n' +
             'const clone = require(\'lib/clone-object.js\').clone;\n' +
             'const ObjectHelpers = require(\'lib/object-helpers.js\');\n' +
@@ -354,15 +354,29 @@ describe('Depth-first tree iterator test', () => {
 
         const seqBottomUp = [];
 
-        await DepthFirstTreeIterator.walkTreeBottomUp(rootHash, (obj, links) => {
-            seqBottomUp.push(obj.name);
-        }, {idObjectsLatestOnly: false});
+        await ObjectGraphIterator.iterate(
+            rootHash,
+            (obj, links) => {
+                seqBottomUp.push(obj.name);
+            },
+            {
+                topDown: false,
+                idObjectsLatestOnly: false
+            }
+        );
 
         const seqTopDown = [];
 
-        await DepthFirstTreeIterator.walkTreeTopDown(rootHash, (obj, links) => {
-            seqTopDown.push(obj.name);
-        }, {idObjectsLatestOnly: false});
+        await ObjectGraphIterator.iterate(
+            rootHash,
+            (obj, links) => {
+                seqTopDown.push(obj.name);
+            },
+            {
+                topDown: true,
+                idObjectsLatestOnly: false
+            }
+        );
 
         expect(seqBottomUp.length).to.equal(21);
         expect(seqBottomUp).to.deep.equal([
@@ -424,15 +438,29 @@ describe('Depth-first tree iterator test', () => {
 
         const seqBottomUp = [];
 
-        await DepthFirstTreeIterator.walkTreeBottomUp(rootHash, (obj, links) => {
-            seqBottomUp.push(obj.name);
-        }, {idObjectsLatestOnly: true});
+        await ObjectGraphIterator.iterate(
+            rootHash,
+            (obj, links) => {
+                seqBottomUp.push(obj.name);
+            },
+            {
+                topDown: false,
+                idObjectsLatestOnly: true
+            }
+        );
 
         const seqTopDown = [];
 
-        await DepthFirstTreeIterator.walkTreeTopDown(rootHash, (obj, links) => {
-            seqTopDown.push(obj.name);
-        }, {idObjectsLatestOnly: true});
+        await ObjectGraphIterator.iterate(
+            rootHash,
+            (obj, links) => {
+                seqTopDown.push(obj.name);
+            },
+            {
+                topDown: true,
+                idObjectsLatestOnly: true
+            }
+        );
 
         // Missing from the 21 total: "semiOrphan" and the old version of "0311"
 
