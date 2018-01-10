@@ -34,7 +34,7 @@ const ObjectHelpers = require('./object-helpers.js');
  * @param {function(OneObjectTypes,LinkedObjectsList):undefined|Promise.<undefined>} fn
  * @param {boolean} topDown
  * @param {boolean} idObjectsLatestOnly
- * @param {Set.<SHA256Hash>} seenHashes Internal parameter for cycle detection
+ * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
  * @returns {Promise.<undefined>} Returns nothing
  */
 const walk = async function (
@@ -44,11 +44,11 @@ const walk = async function (
     idObjectsLatestOnly: boolean,
     seenHashes: Set<SHA256Hash> = new Set()
 ): Promise<void> {
-    // Cycles can only be formed by using at least one ID object link, i.e. it would be fine to
-    // only look at versioned object hashes. However, it's simpler to just check them all and/or
-    // the cost of doing so is negligible, since each Set object only has to hold hashes for a
-    // depth-first path. We buy not having to add additional conditions with a tiny amount of
-    // memory.
+    // Every node is iterated over only once no matter how often it is linked
+    if (seenHashes.has(hash)) {
+        return;
+    }
+
     seenHashes.add(hash);
 
     let obj: OneObjectTypes;
@@ -65,20 +65,23 @@ const walk = async function (
     let idObjHashes: Array<SHA256Hash>;
 
     try {
-        if (idObjectsLatestOnly) {
-            idObjHashes = await Promise.all(
+        idObjHashes = idObjectsLatestOnly ?
+
+            // Array<SHA256Hash>
+            await Promise.all(
                 links.idReferences.map((ref: IdReferenceObj): Promise<SHA256Hash> =>
                     VersionMapQuery.getNthObjHash(ref.id)
                 )
-            );
-        } else {
-            idObjHashes = (await Promise.all(
+            ) :
+
+            // Array<Array<SHA256Hash>>
+            (await Promise.all(
                 links.idReferences.map((ref: IdReferenceObj): Promise<Array<SHA256Hash>> =>
                     VersionMapQuery.allObjHashes(ref.id)
                 )
             ))
-            .reduce((prev, curr) => prev.concat(curr), []);  // Flatten
-        }
+            // Flatten: Array<SHA256Hash>
+            .reduce((prev, curr) => prev.concat(curr), []);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -99,15 +102,11 @@ const walk = async function (
         // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
         // we follow a single path to a single leaf node to the end before exploring the next path.
         for (const childHash: SHA256Hash of objHashes) {
-            // CYCLE DETECTION  - Cycles are possible through the use of ID hash links. It's not
-            // an error, we just have to ignore them after walking that path once already.
-            if (!seenHashes.has(childHash)) {
-                // The last parameter for cycle detection must be cloned - it has to be a
-                // different Set object for each path being walked or it also detects duplicates
-                // (which are perfectly okay) and not just actual cycles!
-                // eslint-disable-next-line no-await-in-loop
-                await walk(childHash, fn, topDown, idObjectsLatestOnly, new Set(seenHashes));
-            }
+            // The last parameter for cycle detection must be cloned - it has to be a
+            // different Set object for each path being walked or it also detects duplicates
+            // (which are perfectly okay) and not just actual cycles!
+            // eslint-disable-next-line no-await-in-loop
+            await walk(childHash, fn, topDown, idObjectsLatestOnly, seenHashes);
         }
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -132,6 +131,8 @@ const walk = async function (
  * - Bottom up: The algorithm only calls the given callback function for each node <b>after</b> it
  *   has visited all its linked nodes. That means the callback function is called for leaf nodes
  *   first, then for its parents.
+ *
+ * - Every node is sent only once even if it is linked more than once.
  *
  * - Child node iteration order is unspecified and implementation dependent (which can change).
  *

@@ -282,6 +282,50 @@ module.exports.addTestTypes = function () {
         });
     }
 
+    if (!ObjectRecipes.hasType('VersionedReferenceTest')) {
+        ObjectRecipes.addRecipe({
+            type: 'Recipe',
+            name: 'VersionedReferenceTest',
+            rule: [
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'name',
+                    isId: true
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'versionedRef',
+                    includedType: new Set(['Reference', '*']),
+                    multiple: true
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'unversionedRef',
+                    includedType: new Set(['Reference', '*']),
+                    multiple: true
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'idRef',
+                    includedType: new Set(['Reference', '*']),
+                    multiple: true
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'clob',
+                    clobLink: true,
+                    multiple: true
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'blob',
+                    blobLink: true,
+                    multiple: true
+                }
+            ]
+        });
+    }
+
     if (!ObjectRecipes.hasType('Matryoschka')) {
         ObjectRecipes.addRecipe({
             type: 'Recipe',

@@ -4,38 +4,381 @@
 const chai = require('chai');
 const expect = chai.expect;
 
+const CryptoHelpers = require('../lib/system/crypto-helpers.js');
+const ObjectHelpers = require('../lib/object-helpers.js');
 const Storage = require('../lib/storage.js');
+const DepthFirstTreeIterator = require('../lib/depth-first-tree-iterator.js');
+
+const clone = require('../lib/clone-object.js').clone;
 
 const StorageTestInit = require('./_storage-helpers.js');
 
-const o1 = {
-    type: 'ReferenceTest',
-    versionedRef: [
-        ['person1Hash', 'person1IdHash'],
-    ].map(([objHash, idHash]) => ({
-        type: 'Reference',
-        hash: objHash,
-        id: idHash
-    })),
-    unversionedRef: [
+/**
+ * INCOMPLETE PICTURE: The actual graph below has several cross-links, it is NOT A TREE.
+ *
+ *                             root
+ *      o1                 o2                          o3
+ *  o11  o12      o21  o22  o23  o24                   o31
+ * o111          o211                          o311           o312
+ *               o2111                     o3111  o3112
+ *               o21111
+ */
+const createTestObjects = function (WriteStorage) {
+    const writes = [];
+
+    // TEMPLATE
+    const o = {
+        type: 'VersionedReferenceTest',
+        name: '',
+        versionedRef: [],
+        unversionedRef: [],
+        idRef: []
+    };
+
+    // Start with the leaf nodes - we need their hashes to construct the parent
+
+    // o1
+
+    const o111 = clone(o);
+    o111.name = 'o111';
+    writes.push(WriteStorage.storeVersionedObject(o111));
+
+    const o11 = clone(o);
+    o11.name = 'o11';
+    o11.versionedRef = [
         {
             type: 'Reference',
-            hash: 'unversionedObjHash'
+            hash: ObjectHelpers.calculateHashOfObj(o111),
+            id: ObjectHelpers.calculateIdHashOfObj(o111)
         }
-    ],
-    idRef: [
+    ];
+    o11.idRef = [
+        // LOOP
         {
             type: 'Reference',
-            id: 'email3IdHash'
+            // o1 is not yet defined, let's do it manually - we just need the ID hash
+            id: ObjectHelpers.calculateIdHashOfObj({
+                type: 'VersionedReferenceTest',
+                name: 'o1'
+            })
         }
-    ],
-    clob: [],
-    blob: []
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o11));
+
+    const o12 = clone(o);
+    o12.name = 'o12';
+    writes.push(WriteStorage.storeVersionedObject(o12));
+
+    const o1 = clone(o);
+    o1.name = 'o1';
+    o1.versionedRef = [
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o11),
+            id: ObjectHelpers.calculateIdHashOfObj(o11)
+        },
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o12),
+            id: ObjectHelpers.calculateIdHashOfObj(o12)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o1));
+
+
+    // o2
+
+    const o21111 = clone(o);
+    o21111.name = 'o21111';
+    o21111.idRef = [
+        {
+            type: 'Reference',
+            id: ObjectHelpers.calculateIdHashOfObj(o1)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o21111));
+
+    const o2111 = clone(o);
+    o2111.name = 'o2111';
+    o2111.versionedRef = [
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o21111),
+            id: ObjectHelpers.calculateIdHashOfObj(o21111)
+        }
+    ];
+    o2111.idRef = [
+        // ID hash LOOP (to self)
+        {
+            type: 'Reference',
+            id: ObjectHelpers.calculateIdHashOfObj(o2111)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o2111));
+
+    const o211 = clone(o);
+    o211.name = 'o211';
+    o211.versionedRef = [
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o2111),
+            id: ObjectHelpers.calculateIdHashOfObj(o2111)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o211));
+
+    const o21 = clone(o);
+    o21.name = 'o21';
+    o21.versionedRef = [
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o211),
+            id: ObjectHelpers.calculateIdHashOfObj(o211)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o21));
+
+    const o22 = clone(o);
+    o22.name = 'o22';
+    writes.push(WriteStorage.storeVersionedObject(o22));
+
+    const o23 = clone(o);
+    o23.name = 'o23';
+    o23.idRef = [
+        {
+            type: 'Reference',
+            id: ObjectHelpers.calculateIdHashOfObj(o21111)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o23));
+
+    const o24 = clone(o);
+    o24.name = 'o24';
+    o24.versionedRef = [
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o1),
+            id: ObjectHelpers.calculateIdHashOfObj(o1)
+        }
+    ];
+    o24.idRef = [
+        {
+            type: 'Reference',
+            id: ObjectHelpers.calculateIdHashOfObj(o1)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o24));
+
+    const o2 = clone(o);
+    o2.name = 'o2';
+    o2.versionedRef = [
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o21),
+            id: ObjectHelpers.calculateIdHashOfObj(o21)
+        },
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o22),
+            id: ObjectHelpers.calculateIdHashOfObj(o22)
+        },
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o23),
+            id: ObjectHelpers.calculateIdHashOfObj(o23)
+        },
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o24),
+            id: ObjectHelpers.calculateIdHashOfObj(o24)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o2));
+
+
+    // o3
+
+    const o3111 = clone(o);
+    o3111.name = 'o3111';
+    writes.push(WriteStorage.storeVersionedObject(o3111));
+
+    const o3112 = clone(o);
+    o3112.name = 'o3112';
+    writes.push(WriteStorage.storeVersionedObject(o3112));
+
+    const o311 = clone(o);
+    o311.name = 'o311';
+    o311.versionedRef = [
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o3111),
+            id: ObjectHelpers.calculateIdHashOfObj(o3111)
+        },
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o3112),
+            id: ObjectHelpers.calculateIdHashOfObj(o3112)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o311));
+
+    const o312 = clone(o);
+    o312.name = 'o312';
+    writes.push(WriteStorage.storeVersionedObject(o312));
+
+    const o31 = clone(o);
+    o31.name = 'o31';
+    o31.versionedRef = [
+        {
+            type: 'Reference',
+            id: ObjectHelpers.calculateIdHashOfObj(o2111)
+        },
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o311),
+            id: ObjectHelpers.calculateIdHashOfObj(o311)
+        },
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o312),
+            id: ObjectHelpers.calculateIdHashOfObj(o312)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o31));
+
+    const o3 = clone(o);
+    o3.name = 'o3';
+    o3.versionedRef = [
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o31),
+            id: ObjectHelpers.calculateIdHashOfObj(o31)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o3));
+
+
+    // ROOT
+
+    const root = clone(o);
+    root.name = 'root';
+    root.versionedRef = [
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o1),
+            id: ObjectHelpers.calculateIdHashOfObj(o1)
+        },
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o2),
+            id: ObjectHelpers.calculateIdHashOfObj(o2)
+        },
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o3),
+            id: ObjectHelpers.calculateIdHashOfObj(o3)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(root));
+
+    return Promise.all(writes);
 };
 
-// Overwrite the storage method so that the test does not actually store anything.
+
 describe('Depth-first tree iterator test', () => {
-    it('Should detect a loop to self (single object)', () => {
-        expect(42).to.equal(42);
+    // eslint-disable-next-line no-console
+    before(() => StorageTestInit.init().catch(console.error));
+
+    it('Should create test object tree', async () => {
+        const moduleCode = '"use strict;"\n' +
+            'const clone = require(\'lib/clone-object.js\').clone;\n' +
+            'const ObjectHelpers = require(\'lib/object-helpers.js\');\n' +
+            'module.exports.createObjects = ' +
+            createTestObjects.toString();
+
+        const result = await StorageTestInit.createCodeModule(
+            'CreateTestObjects', moduleCode
+        );
+        expect(result.obj.type).to.equal('Module');
+        expect(result.obj.name).to.equal('@module/CreateTestObjects');
+        expect(result.obj.requires).to.deep.equal(['lib/clone-object.js','lib/object-helpers.js']);
+        expect(result.obj.code).to.equal(
+            CryptoHelpers.createCryptoHash(moduleCode)
+        );
+
+        const planResults = await Storage.createManyObjectsThroughPlan(
+            {
+                module: '@module/CreateTestObjects',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            }
+        );
+
+        expect(planResults.length).to.equal(19);
     });
+
+    it('Should detect a loop to self (single object)', async () => {
+        // [SHA256Hash, SHA256Hash]
+        const [rootHash] = await Storage.getHashAndIdHashByIdObj({
+            type: 'VersionedReferenceTest',
+            name: 'root'
+        });
+
+        const seqBottomUp = [];
+
+        await DepthFirstTreeIterator.walkTreeBottomUp(rootHash, (obj, links) => {
+            seqBottomUp.push(obj.name);
+        });
+
+        const seqTopDown = [];
+
+        await DepthFirstTreeIterator.walkTreeTopDown(rootHash, (obj, links) => {
+            seqTopDown.push(obj.name);
+        });
+
+        expect(seqBottomUp).to.deep.equal([
+            'o3111',
+            'o3112',
+            'o311',
+            'o312',
+            'o111',
+            'o11',
+            'o12',
+            'o1',
+            'o21111',
+            'o2111',
+            'o31',
+            'o3',
+            'o23',
+            'o22',
+            'o24',
+            'o211',
+            'o21',
+            'o2',
+            'root'
+        ]);
+
+        expect(seqTopDown).to.deep.equal([
+            'root',
+            'o3',
+            'o31',
+            'o311',
+            'o3111',
+            'o3112',
+            'o312',
+            'o2111',
+            'o21111',
+            'o1',
+            'o11',
+            'o111',
+            'o12',
+            'o2',
+            'o23',
+            'o22',
+            'o24',
+            'o21',
+            'o211'
+        ]);
+    });
+
+    after(StorageTestInit.deleteTestDB);
 });
