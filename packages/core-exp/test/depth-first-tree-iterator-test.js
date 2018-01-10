@@ -17,10 +17,10 @@ const StorageTestInit = require('./_storage-helpers.js');
  * INCOMPLETE PICTURE: The actual graph below has several cross-links, it is NOT A TREE.
  *
  *                             root
- *      o1                 o2                          o3
- *  o11  o12      o21  o22  o23  o24                   o31
- * o111          o211                          o311           o312
- *               o2111                     o3111  o3112
+ *      o1                 o2                              o3
+ *  o11  o12      o21  o22  o23  o24                       o31
+ * o111          o211                          o311                  o312
+ *               o2111                 o3111  o3112  [semiOrphan]
  *               o21111
  */
 const createTestObjects = function (WriteStorage) {
@@ -206,9 +206,21 @@ const createTestObjects = function (WriteStorage) {
     o3112.name = 'o3112';
     writes.push(WriteStorage.storeVersionedObject(o3112));
 
-    const o311 = clone(o);
-    o311.name = 'o311';
-    o311.versionedRef = [
+
+    // EXTRA: This will be connected to the graph only by an old version of node o311
+    const semiOrphan = clone(o);
+    semiOrphan.name = 'semiOrphan';
+    writes.push(WriteStorage.storeVersionedObject(semiOrphan));
+
+    const o311v1 = clone(o);
+    o311v1.name = 'o311';
+    // VERSION #1
+    o311v1.versionedRef = [
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(semiOrphan),
+            id: ObjectHelpers.calculateIdHashOfObj(semiOrphan)
+        },
         {
             type: 'Reference',
             hash: ObjectHelpers.calculateHashOfObj(o3111),
@@ -220,7 +232,23 @@ const createTestObjects = function (WriteStorage) {
             id: ObjectHelpers.calculateIdHashOfObj(o3112)
         }
     ];
-    writes.push(WriteStorage.storeVersionedObject(o311));
+    writes.push(WriteStorage.storeVersionedObject(o311v1));
+
+    // VERSION #2
+    const o311v2 = clone(o311v1);
+    o311v2.versionedRef = [
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o3111),
+            id: ObjectHelpers.calculateIdHashOfObj(o3111)
+        },
+        {
+            type: 'Reference',
+            hash: ObjectHelpers.calculateHashOfObj(o3112),
+            id: ObjectHelpers.calculateIdHashOfObj(o3112)
+        }
+    ];
+    writes.push(WriteStorage.storeVersionedObject(o311v2));
 
     const o312 = clone(o);
     o312.name = 'o312';
@@ -235,13 +263,14 @@ const createTestObjects = function (WriteStorage) {
         },
         {
             type: 'Reference',
-            hash: ObjectHelpers.calculateHashOfObj(o311),
-            id: ObjectHelpers.calculateIdHashOfObj(o311)
-        },
-        {
-            type: 'Reference',
             hash: ObjectHelpers.calculateHashOfObj(o312),
             id: ObjectHelpers.calculateIdHashOfObj(o312)
+        }
+    ];
+    o31.idRef = [
+        {
+            type: 'Reference',
+            id: ObjectHelpers.calculateIdHashOfObj(o311v1)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o31));
@@ -301,7 +330,7 @@ describe('Depth-first tree iterator test', () => {
         );
         expect(result.obj.type).to.equal('Module');
         expect(result.obj.name).to.equal('@module/CreateTestObjects');
-        expect(result.obj.requires).to.deep.equal(['lib/clone-object.js','lib/object-helpers.js']);
+        expect(result.obj.requires).to.deep.equal(['lib/clone-object.js', 'lib/object-helpers.js']);
         expect(result.obj.code).to.equal(
             CryptoHelpers.createCryptoHash(moduleCode)
         );
@@ -313,10 +342,10 @@ describe('Depth-first tree iterator test', () => {
             }
         );
 
-        expect(planResults.length).to.equal(19);
+        expect(planResults.length).to.equal(21);
     });
 
-    it('Should detect a loop to self (single object)', async () => {
+    it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
         // [SHA256Hash, SHA256Hash]
         const [rootHash] = await Storage.getHashAndIdHashByIdObj({
             type: 'VersionedReferenceTest',
@@ -327,18 +356,16 @@ describe('Depth-first tree iterator test', () => {
 
         await DepthFirstTreeIterator.walkTreeBottomUp(rootHash, (obj, links) => {
             seqBottomUp.push(obj.name);
-        });
+        }, {idObjectsLatestOnly: false});
 
         const seqTopDown = [];
 
         await DepthFirstTreeIterator.walkTreeTopDown(rootHash, (obj, links) => {
             seqTopDown.push(obj.name);
-        });
+        }, {idObjectsLatestOnly: false});
 
+        expect(seqBottomUp.length).to.equal(21);
         expect(seqBottomUp).to.deep.equal([
-            'o3111',
-            'o3112',
-            'o311',
             'o312',
             'o111',
             'o11',
@@ -346,6 +373,11 @@ describe('Depth-first tree iterator test', () => {
             'o1',
             'o21111',
             'o2111',
+            'o3111',
+            'semiOrphan',
+            'o3112',
+            'o311',  // v1
+            'o311',  // v2
             'o31',
             'o3',
             'o23',
@@ -357,13 +389,11 @@ describe('Depth-first tree iterator test', () => {
             'root'
         ]);
 
+        expect(seqTopDown.length).to.equal(21);
         expect(seqTopDown).to.deep.equal([
             'root',
             'o3',
             'o31',
-            'o311',
-            'o3111',
-            'o3112',
             'o312',
             'o2111',
             'o21111',
@@ -371,6 +401,79 @@ describe('Depth-first tree iterator test', () => {
             'o11',
             'o111',
             'o12',
+            'o311',  // v1
+            'o3111',
+            'semiOrphan',
+            'o3112',
+            'o311',  // v2
+            'o2',
+            'o23',
+            'o22',
+            'o24',
+            'o21',
+            'o211'
+        ]);
+    });
+
+    it('Should ignore duplicates and use all versions of versioned objects', async () => {
+        // [SHA256Hash, SHA256Hash]
+        const [rootHash] = await Storage.getHashAndIdHashByIdObj({
+            type: 'VersionedReferenceTest',
+            name: 'root'
+        });
+
+        const seqBottomUp = [];
+
+        await DepthFirstTreeIterator.walkTreeBottomUp(rootHash, (obj, links) => {
+            seqBottomUp.push(obj.name);
+        }, {idObjectsLatestOnly: true});
+
+        const seqTopDown = [];
+
+        await DepthFirstTreeIterator.walkTreeTopDown(rootHash, (obj, links) => {
+            seqTopDown.push(obj.name);
+        }, {idObjectsLatestOnly: true});
+
+        // Missing from the 21 total: "semiOrphan" and the old version of "0311"
+
+        expect(seqBottomUp.length).to.equal(19);
+        expect(seqBottomUp).to.deep.equal([
+            'o312',
+            'o111',
+            'o11',
+            'o12',
+            'o1',
+            'o21111',
+            'o2111',
+            'o3111',
+            'o3112',
+            'o311',  // v2
+            'o31',
+            'o3',
+            'o23',
+            'o22',
+            'o24',
+            'o211',
+            'o21',
+            'o2',
+            'root'
+        ]);
+
+        expect(seqTopDown.length).to.equal(19);
+        expect(seqTopDown).to.deep.equal([
+            'root',
+            'o3',
+            'o31',
+            'o312',
+            'o2111',
+            'o21111',
+            'o1',
+            'o11',
+            'o111',
+            'o12',
+            'o311',
+            'o3111',
+            'o3112',
             'o2',
             'o23',
             'o22',
