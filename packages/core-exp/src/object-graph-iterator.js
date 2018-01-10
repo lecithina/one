@@ -63,10 +63,10 @@ const walk = async function (
 
     const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
-    let idObjHashes: Array<SHA256Hash>;
+    let hashesFromIdHash: Array<SHA256Hash>;
 
     try {
-        idObjHashes = idObjectsLatestOnly ?
+        hashesFromIdHash = idObjectsLatestOnly ?
 
             // Array<SHA256Hash>
             await Promise.all(
@@ -91,7 +91,7 @@ const walk = async function (
     const objHashes: Array<SHA256Hash> = [
         ...links.unversionedReferences.map((ref: UnversionedReferenceObj) => ref.hash),
         ...links.versionedReferences.map((ref: VersionedReferenceObj) => ref.hash),
-        ...idObjHashes
+        ...hashesFromIdHash
     ];
 
     // Parent before children
