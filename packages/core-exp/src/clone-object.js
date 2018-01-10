@@ -12,7 +12,7 @@
  */
 
 /**
- * Method for deep-cloning a Javscript object
+ * Method for deep-cloning a Javascript object
  *
  * The use case this was designed to deal with is Javascript objects that are used to hold
  * <i>data</i>, without functions, symbols and non-standard property descriptors.
