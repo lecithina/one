@@ -411,18 +411,18 @@ module.exports.runChumImporter = async function (
         throw new Error('Authentication failed');
     }
 
-    // List of Access object hashes (and subscribe to updates while connected)
-    const accessible: Array<SHA256Hash> = await TypedWsApi.sendGetAccessibleObjectsListRequest({
-        since: 0,
-        sendUpdateEvents: true
-    });
-
     const results: LinkedObjectsList = {
         unversionedReferences: [],
         versionedReferences: [],
         idReferences: [],
         hashes: []
     };
+
+    // List of Access object hashes (and subscribe to updates while connected)
+    const accessible: Array<SHA256Hash> = await TypedWsApi.sendGetAccessibleObjectsListRequest({
+        since: 0,
+        sendUpdateEvents: true
+    });
 
     if (accessible.length === 0) {
         MessageBus.send('log', 'No accessible Access objects');
@@ -432,7 +432,8 @@ module.exports.runChumImporter = async function (
 
     MessageBus.send('log', `Accessible objects: ${accessible.toString()}`);
 
-    // See JSDoc comment for the type definition for explanation.
+    // Common context (object) for all functions that we call. See JSDoc comment for the type
+    // definition for explanation.
     const context: $ReadOnly<ContextObj> = {
         WriteStorageApiObj,
         TypedWsApi,

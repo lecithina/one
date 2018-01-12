@@ -126,10 +126,12 @@ module.exports.createListAccessibleObjectsFn = function (
     }
 
     // RECEIVES (no) NETWORK DATA
-    return async ({
-        since,
-        sendUpdateEvents = false
-    }: GetAccessibleObjectsListRequestOptions = {}): Promise<Array<SHA256Hash>> => {
+    return async (
+        {
+            since,
+            sendUpdateEvents = false
+        }: GetAccessibleObjectsListRequestOptions = {}
+    ): Promise<Array<SHA256Hash>> => {
         // While we are connected any new objects created by this instance that are accessible
         // to the remote instance trigger a notification sent to the other instance, which can
         // then decide to download the new object(s).
