@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: object-graph-iterator.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: object-graph-iterator.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+import type {
+    IdReferenceObj, OneObjectTypes, SHA256Hash, UnversionedReferenceObj,
+    VersionedReferenceObj
+} from './object-recipes';
+import type {LinkedObjectsList} from './object-helpers';
+
+/**
+ * ONE objects in storage form a directed graph. When ID object links are used they may form
+ * cycles, without ID links cycles are not possible (one would have to calculate the SHA-256
+ * hashes of objects directly or indirectly pointing at one another).
+ *
+ * This module implements a general ONE object object graph iterator. It takes the hash of a
+ * concrete ONE object and then iterates over every single reachable node in the graph using a DEPTH
+ * FIRST strategy to avoid too much parallelism (too many open paths, potentially too much
+ * memory usage). It calls the given callback function for each ONE object node that it visits.
+ *
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
+const VersionMapQuery = require('./version-map-query.js');
+const ObjectHelpers = require('./object-helpers.js');
+
+/**
+ * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
+ * @private
+ * @param {SHA256Hash} hash
+ * @param {function(OneObjectTypes,LinkedObjectsList):undefined|Promise.&lt;undefined>} fn
+ * @param {boolean} topDown
+ * @param {boolean} idObjectsLatestOnly
+ * @param {Set.&lt;SHA256Hash>} seenHashes Internal parameter to avoid duplicates
+ * @returns {Promise.&lt;undefined>} Returns nothing
+ */
+const walk = async function (
+    hash: SHA256Hash,
+    fn: (obj: OneObjectTypes, links: LinkedObjectsList) => void | Promise&lt;void>,
+    topDown: boolean,
+    idObjectsLatestOnly: boolean,
+    seenHashes: Set&lt;SHA256Hash> = new Set()
+): Promise&lt;void> {
+    // Every node is iterated over only once no matter how often it is linked
+    if (seenHashes.has(hash)) {
+        return;
+    }
+
+    seenHashes.add(hash);
+
+    let obj: OneObjectTypes;
+
+    try {
+        obj = await StorageUnversionedObjects.getObject(hash);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
+
+    let hashesFromIdHash: Array&lt;SHA256Hash>;
+
+    try {
+        hashesFromIdHash = idObjectsLatestOnly ?
+
+            // Array&lt;SHA256Hash>
+            await Promise.all(
+                links.idReferences.map((ref: IdReferenceObj): Promise&lt;SHA256Hash> =>
+                    VersionMapQuery.getNthObjHash(ref.id)
+                )
+            ) :
+
+            // Array&lt;Array&lt;SHA256Hash>>
+            (await Promise.all(
+                links.idReferences.map((ref: IdReferenceObj): Promise&lt;Array&lt;SHA256Hash>> =>
+                    VersionMapQuery.allObjHashes(ref.id)
+                )
+            ))
+            // Flatten: Array&lt;SHA256Hash>
+            .reduce((prev, curr) => prev.concat(curr), []);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    const objHashes: Array&lt;SHA256Hash> = [
+        ...links.unversionedReferences.map((ref: UnversionedReferenceObj) => ref.hash),
+        ...links.versionedReferences.map((ref: VersionedReferenceObj) => ref.hash),
+        ...hashesFromIdHash
+    ];
+
+    // Parent before children
+    if (topDown) {
+        await fn(obj, links);
+    }
+
+    try {
+        // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
+        // we follow a single path to a single leaf node to the end before exploring the next path.
+        for (const childHash: SHA256Hash of objHashes) {
+            // The last parameter for cycle detection must be cloned - it has to be a
+            // different Set object for each path being walked or it also detects duplicates
+            // (which are perfectly okay) and not just actual cycles!
+            // eslint-disable-next-line no-await-in-loop
+            await walk(childHash, fn, topDown, idObjectsLatestOnly, seenHashes);
+        }
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    // Parent after children (bottom up)
+    if (!topDown) {
+        await fn(obj, links);
+    }
+};
+
+/**
+ * Function to iterate over a ONE object graph in storage starting from a given root node. The
+ * function returns a promise that resolves when all nodes have been visited, or rejects when
+ * there was an error - for example in the given per-node callback function.
+ *
+ * - Depth first: The algorithm descends down the first link it finds in an object, and only when
+ *   it went all the way down and visited all nodes on the linked object does it visit the next
+ *   link in the current object.
+ *
+ * - Direction either is top-down (default) or bottom-up.
+ *   Top down: The algorithm calls the given callback function for each node &lt;b>before&lt;/b> it
+ *   visits any linked nodes. That means the callback function is first called for parent nodes,
+ *   and then for the children (descending into the graph).
+ *   Bottom up: The algorithm only calls the given callback function for each node &lt;b>after&lt;/b> it
+ *   has visited all its linked nodes. That means the callback function is called for leaf nodes
+ *   first, then for its parents.
+ *
+ * - Every node is sent only once even if it is linked more than once.
+ *
+ * - Child node iteration order is unspecified and implementation dependent (which can change).
+ *
+ * - Versioned and unversioned concrete object hash links: The callback is called for both kinds
+ *   of ONE objects. The objects are loaded from storage and the callback is called.
+ *
+ * - Clob/Blob hash links: Those are ignored, i.e. the callback is NOT called and those files
+ *   are not loaded.
+ *
+ * - ID object links: The behavior when iterating over ID links is configurable (option
+ *   parameter). The callback function is called for each version or only for the latest
+ *   version. Cycles created by ID object links are detected and iterated over only once.
+ *
+ * @param {SHA256Hash} hash Hash of the ONE object to be used as the starting point (root node)
+ * @param {function(OneObjectTypes,LinkedObjectsList):undefined|Promise.&lt;undefined>} fn Callback
+ * function called for each ONE object node. It receives the ONE object and an object with lists
+ * of hash links found in the object as arguments. If the callback function returns a promise
+ * the iteration waits until the promise resolves before proceeding. Return values are ignored.
+ * @param {Object} [options] An optional object with options
+ * @param {boolean} [options.topDown=true] The iteration direction: top-down (default) or bottom up
+ * @param {boolean} [options.idObjectsLatestOnly=false] How to treat ID object links: If `true`
+ * only the latest version of the linked object is visited, if `false` all versions are visited.
+ * @returns {Promise.&lt;undefined>}
+ */
+module.exports.iterate = function (
+    hash: SHA256Hash,
+    fn: (obj: OneObjectTypes, links: LinkedObjectsList) => void | Promise&lt;void>,
+    {
+        topDown = true,
+        idObjectsLatestOnly = false
+    }: {
+        topDown: boolean,
+        idObjectsLatestOnly?: boolean
+    } = {}
+): Promise&lt;void> {
+    return walk(hash, fn, topDown, idObjectsLatestOnly);
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
