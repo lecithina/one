@@ -11,7 +11,7 @@ const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 
-require('./_register-types.js').addTestTypes();
+const TestTypes = require('./_register-types.js');
 
 /**
  * The simulated filesystem
@@ -19,32 +19,16 @@ require('./_register-types.js').addTestTypes();
  */
 const files = {};
 
-describe('Object helpers tests', () => {
-    // Make sure the test file about to be created does not exist yet. We can just
-    // blindly delete it because the name is the crypto hash of content that won't
-    // occur anywhere else and is therefore unique to this test.
-    before(() => {
-        sinon
-        .stub(StorageUnversionedObjects, 'getObject')
-        .callsFake(
-            hash => Promise.resolve(MicrodataToObject.convert(files[hash]))
-        );
-    });
+const obj = {
+    type: 'ImapAccount',
+    'DUMMY': 42,
+    'email': 'hasenstein@yahoo.com',
+    'host': 'demo.somewhere.com',
+    'user': 'testuser'
+};
 
-    const obj = {
-        type: 'ImapAccount',
-        'DUMMY': 42,
-        'email': 'hasenstein@yahoo.com',
-        'host': 'demo.somewhere.com',
-        'user': 'testuser'
-    };
-
-    const idHash = CryptoHelpers.createCryptoHash(
-        ObjectToMicrodata.convert(obj, true)
-    );
-
-    const testMicrodata = [
-        /*eslint-disable indent*/ // @formatter:off
+const testMicrodata = [
+    /*eslint-disable indent*/ // @formatter:off
         '<span itemscope itemtype="http://gecko.io/Email">',
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
             '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
@@ -74,55 +58,69 @@ describe('Object helpers tests', () => {
             '<span itemprop="rawEmail">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</span>',
         '</span>'
         /*eslint-enabled indent*/ // @formatter:on
-    ].join('');
+].join('');
 
-    const testMicrodataHash = CryptoHelpers.createCryptoHash(testMicrodata);
+const testMicrodataHash = CryptoHelpers.createCryptoHash(testMicrodata);
 
-    files[testMicrodataHash] = testMicrodata;
+files[testMicrodataHash] = testMicrodata;
 
-    const refTestObj = {
-        type: 'ReferenceTest',
-        versionedRef: [
-            {
-                type: 'Reference',
-                hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
-                id: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
-            }
-        ],
-        unversionedRef: [
-            {
-                type: 'Reference',
-                hash: '63458d0ffd052c2dae1283a86f443be67ffc55544382d4c5cc28946c5725d0d1'
-            },
-            {
-                type: 'Reference',
-                hash: 'b434d5c0b11d867a54a14d50e3ec476e3e806d4b133f1a96deed518af853b784'
-            },
-            {
-                type: 'Reference',
-                hash: '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
-            }
-        ],
-        idRef: [
-            {
-                type: 'Reference',
-                id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
-            },
-            {
-                type: 'Reference',
-                id: '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45'
-            }
-        ],
-        clob: [
-            'f146357922940cac14f7d7854d7644785d4b30d570e4b1e74bfe08b09b0f80f6',
-            '8a00bb61caa1a995d45fa82f8061af9e1c6daf384e46e43166b6876fd6d25219'
-        ],
-        blob: [
-            '4a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803',
-            '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
-            'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-        ]
-    };
+const refTestObj = {
+    type: 'ReferenceTest',
+    versionedRef: [
+        {
+            type: 'Reference',
+            hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
+            id: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
+        }
+    ],
+    unversionedRef: [
+        {
+            type: 'Reference',
+            hash: '63458d0ffd052c2dae1283a86f443be67ffc55544382d4c5cc28946c5725d0d1'
+        },
+        {
+            type: 'Reference',
+            hash: 'b434d5c0b11d867a54a14d50e3ec476e3e806d4b133f1a96deed518af853b784'
+        },
+        {
+            type: 'Reference',
+            hash: '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
+        }
+    ],
+    idRef: [
+        {
+            type: 'Reference',
+            id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
+        },
+        {
+            type: 'Reference',
+            id: '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45'
+        }
+    ],
+    clob: [
+        'f146357922940cac14f7d7854d7644785d4b30d570e4b1e74bfe08b09b0f80f6',
+        '8a00bb61caa1a995d45fa82f8061af9e1c6daf384e46e43166b6876fd6d25219'
+    ],
+    blob: [
+        '4a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803',
+        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
+        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+    ]
+};
+
+describe('Object helpers tests', () => {
+    // Make sure the test file about to be created does not exist yet. We can just
+    // blindly delete it because the name is the crypto hash of content that won't
+    // occur anywhere else and is therefore unique to this test.
+    before(() => {
+        sinon
+        .stub(StorageUnversionedObjects, 'getObject')
+        .callsFake(
+            hash => Promise.resolve(MicrodataToObject.convert(files[hash]))
+        );
+
+        TestTypes.addTestTypes();
+    });
 
     it('calculateIdHashOfObj should create ID obj. different from one with only ID properties',
         () => {
@@ -132,7 +130,12 @@ describe('Object helpers tests', () => {
         });
 
     it('calculateObjIdHash should create object ID', () => {
-        expect(ObjectHelpers.calculateIdHashOfObj(obj)).to.equal(idHash);
+        expect(ObjectHelpers.calculateIdHashOfObj(obj)).to.equal(
+            // ID hash
+            CryptoHelpers.createCryptoHash(
+                ObjectToMicrodata.convert(obj, true)
+            )
+        );
     });
 
     it('should calculate the SHA256 hash of the test microdata', () => {

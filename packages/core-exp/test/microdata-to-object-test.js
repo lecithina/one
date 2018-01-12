@@ -6,9 +6,13 @@ const expect = require('chai').expect;
 const MicrodataToObject = require('../lib/microdata-to-object.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 
-require('./_register-types.js').addTestTypes();
+const TestTypes = require('./_register-types.js');
 
 describe('Microdata to Object conversion tests', () => {
+    before(() => {
+        TestTypes.addTestTypes();
+    });
+
     it('should convert microdata of type "Email" to a JS object', () => {
         const obj = MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off

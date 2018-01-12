@@ -17,21 +17,21 @@ const StorageAccess = require('../lib/storage-access.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
-require('./_register-types.js').addTestTypes();
+const TestTypes = require('./_register-types.js');
 
 const person1 = {
     type: 'Person',
     email: 'winfried@mail.com'
 };
-const person1Hash = ObjectHelpers.calculateHashOfObj(person1);
-const person1IdHash = ObjectHelpers.calculateIdHashOfObj(person1);
+let person1Hash;
+let person1IdHash;
 
 const person2 = {
     type: 'Person',
     email: 'foo@test.com'
 };
-const person2Hash = ObjectHelpers.calculateHashOfObj(person2);
-const person2IdHash = ObjectHelpers.calculateIdHashOfObj(person2);
+let person2Hash;
+let person2IdHash;
 
 const email1 = {
     type: 'Email',
@@ -60,8 +60,8 @@ const email1 = {
         'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
     ]
 };
-const email1Hash = ObjectHelpers.calculateHashOfObj(email1);
-const email1IdHash = ObjectHelpers.calculateIdHashOfObj(email1);
+let email1Hash;
+let email1IdHash;
 
 const email2 = {
     type: 'Email',
@@ -83,8 +83,8 @@ const email2 = {
         '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
     ]
 };
-const email2Hash = ObjectHelpers.calculateHashOfObj(email2);
-const email2IdHash = ObjectHelpers.calculateIdHashOfObj(email2);
+let email2Hash;
+let email2IdHash;
 
 const email3 = {
     type: 'Email',
@@ -106,8 +106,8 @@ const email3 = {
         '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
     ]
 };
-const email3Hash = ObjectHelpers.calculateHashOfObj(email3);
-const email3IdHash = ObjectHelpers.calculateIdHashOfObj(email3);
+let email3Hash;
+let email3IdHash;
 
 const unversionedObj = {
     type: 'Recipe',
@@ -119,7 +119,7 @@ const unversionedObj = {
         }
     ]
 };
-const unversionedObjHash = ObjectHelpers.calculateHashOfObj(unversionedObj);
+let unversionedObjHash;
 
 const clobHash1 = CryptoHelpers.createRandomHexString(64);
 const clobHash2 = CryptoHelpers.createRandomHexString(64);
@@ -127,6 +127,7 @@ const blobHash1 = CryptoHelpers.createRandomHexString(64);
 const blobHash2 = CryptoHelpers.createRandomHexString(64);
 
 let refObjHash;
+
 
 describe('Storage access test', () => {
     before(async () => {
@@ -187,6 +188,18 @@ describe('Storage access test', () => {
             console.error(err);
             throw err;
         }
+
+        person1Hash = ObjectHelpers.calculateHashOfObj(person1);
+        person1IdHash = ObjectHelpers.calculateIdHashOfObj(person1);
+        person2Hash = ObjectHelpers.calculateHashOfObj(person2);
+        person2IdHash = ObjectHelpers.calculateIdHashOfObj(person2);
+        email1Hash = ObjectHelpers.calculateHashOfObj(email1);
+        email1IdHash = ObjectHelpers.calculateIdHashOfObj(email1);
+        email2Hash = ObjectHelpers.calculateHashOfObj(email2);
+        email2IdHash = ObjectHelpers.calculateIdHashOfObj(email2);
+        email3Hash = ObjectHelpers.calculateHashOfObj(email3);
+        email3IdHash = ObjectHelpers.calculateIdHashOfObj(email3);
+        unversionedObjHash = ObjectHelpers.calculateHashOfObj(unversionedObj);
     });
 
     it('should create access rights', async () => {
