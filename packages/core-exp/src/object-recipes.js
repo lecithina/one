@@ -269,8 +269,8 @@ export type ChumObj = {|
     password: [string, string],
     highestTimestamp: [number, number],
     AtoBObjects: null | Array<ReferenceObjUnion>,
-    AtoBOther: null | Array<SHA256Hash>,
     BtoAObjects: null | Array<ReferenceObjUnion>,
+    AtoBOther: null | Array<SHA256Hash>,
     BtoAOther: null | Array<SHA256Hash>
 |};
 
@@ -1340,20 +1340,21 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // Links to CLOBs or BLOBs
-                // <span itemprop="AtoBOther">hash</span>
-                itemprop: 'AtoBOther',
-                hashLink: true,
-                multiple: true
-            },
-            {
-                type: 'RecipeRule',
                 // References a ONE Object (versioned, unversioned or by ID)
                 // <span itemprop="BtoAObjects" itemscope itemtype="http://gecko.io/Reference">
                 //     .... (id, versioned, unversioned reference)
                 // </span>
                 itemprop: 'BtoAObjects',
                 includedType: new Set(['Reference', '*']),
+                multiple: true
+            },
+            // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
+            {
+                type: 'RecipeRule',
+                // Links to CLOBs or BLOBs
+                // <span itemprop="AtoBOther">hash</span>
+                itemprop: 'AtoBOther',
+                hashLink: true,
                 multiple: true
             },
             {
