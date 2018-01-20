@@ -23,22 +23,22 @@
  * first argument to the fn function is used.
  * @returns {Function} Returns a function that returns the cached result if it is available
  */
-module.exports.memoize = function <T> (
-    fn: () => T,
-    hashFn: Function = (...args) => args[0]
-): () => T {
-    const cache: Map<mixed, T> = new Map();
-
-    return (...args): T => {
-        const hashKey = hashFn(args);
-        const cachedResult: void | T = cache.get(hashKey);
-
-        if (cachedResult === undefined) {
-            const result: T = fn(...args);
-            cache.set(hashKey, result);
-            return result;
-        } else {
-            return cachedResult;
-        }
-    };
-};
+// module.exports.memoize = function <T> (
+//     fn: () => T,
+//     hashFn: Function = (...args) => args[0]
+// ): () => T {
+//     const cache: Map<mixed, T> = new Map();
+//
+//     return (...args): T => {
+//         const hashKey = hashFn(args);
+//         const cachedResult: void | T = cache.get(hashKey);
+//
+//         if (cachedResult === undefined) {
+//             const result: T = fn(...args);
+//             cache.set(hashKey, result);
+//             return result;
+//         } else {
+//             return cachedResult;
+//         }
+//     };
+// };
