@@ -21,8 +21,6 @@ const Storage = require('../lib/storage.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
-const TestTypes = require('./_register-types.js');
-
 // Load the logger module - it will listen on the MessageBus and log certain events
 // require('../lib/logger.js').start();
 
