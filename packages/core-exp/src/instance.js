@@ -204,7 +204,7 @@ module.exports.init = async function ({
  * ```
  * @param {Array.<RecipeObj>} recipes Array of {@link RecipeObj|ONE "Recipe" objects} to add to the
  * currently active instance <b>permanently</b>
- * @param {WriteStorageApiObj} [WriteStorageApiObj] Optional storage API object with write
+ * @param {WriteStorageApiObj} [WriteAPI] Optional storage API object with write
  * functions, supplied when the calling code is executed from a Plan and wants the Instance
  * object update to appear in that Plan. If not present the function executes its own Plan
  * @returns {Array.<ObjectCreation>} Returns the result of creating the new Instance object
@@ -212,7 +212,7 @@ module.exports.init = async function ({
  */
 module.exports.registerRecipes = async function (
     recipes: Array<RecipeObj>,
-    WriteStorageApiObj?: WriteStorageApiObj
+    WriteAPI?: WriteStorageApiObj
 ): Promise<Array<ObjectCreation<RecipeObj, InstanceObj | PersonObj>>> {
     if (!Instance || !Instance.recipe) {
         throw new Error('Initialize instance first');
@@ -227,8 +227,8 @@ module.exports.registerRecipes = async function (
     // appears as sub-Plan in the results of the calling Plan.
     // NOTE: We have no way to detect if this is run from a Plan, this requires that the
     // programmer provides this parameter. We have to believe what we are told.
-    const planFn = typeof WriteStorageApiObj === 'object' ?
-        WriteStorageApiObj.createManyObjectsThroughSubPlan :
+    const planFn = typeof WriteAPI === 'object' ?
+        WriteAPI.createManyObjectsThroughSubPlan :
         StoragePlan.createManyObjects;
 
     try {
