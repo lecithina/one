@@ -51,8 +51,8 @@ module.exports.createFileReadStream = function (
         reject: streamPromiseReject
     }: {
         promise: Promise<void>,
-        resolve: Function,
-        reject: Function
+        resolve: (result: Promise<void> | void) => void,
+        reject: (error: any) => void
     } = PromiseHelpers.createTrackingPromise();
 
     // This is a workaround: Since RNFB creates the WriteStream API object only asynchronously
@@ -217,8 +217,8 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         reject: streamPromiseReject
     }: {
         promise: Promise<FileCreation>,
-        resolve: Function,
-        reject: Function
+        resolve: (result: Promise<FileCreation> | FileCreation) => void,
+        reject: (error: any) => void
     } = PromiseHelpers.createTrackingPromise();
 
     // This function may look a little strange - but that is because the platform-independent

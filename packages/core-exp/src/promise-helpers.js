@@ -397,10 +397,10 @@ module.exports.retry = async function <T> (
  *
  * @returns {{promise: Promise.<*>,resolve:Function,reject:Function}}
  */
-module.exports.createTrackingPromise = function (): {|
-    promise: Promise<*>,
-    resolve: Function,
-    reject: Function
+module.exports.createTrackingPromise = function <T> (): {|
+    promise: Promise<T>,
+    resolve: (result: Promise<T> | T) => void,
+    reject: (error: any) => void
 |} {
     // The variables will immediately be assigned to just below when the newly created promise
     // synchronously executes the function it is given. Reminder: Promise creation itself is
@@ -408,18 +408,19 @@ module.exports.createTrackingPromise = function (): {|
     // asynchronous. If we were to wait for the resolution of the promise it would not happen in
     // this "tick" of the Javascript runtime even if the promise contained no asynchronous code,
     // but the promise function itself is run synchronously in the current tick!
-    let resolver: Function;
-    let rejecter: Function;
+    let resolver: (result: Promise<T> | T) => void;
+    let rejecter: (error: any) => void;
 
     // TRACKING PROMISE (passive)
     // Note that the promise is "bare metal", it does not have any code apart from what is
     // needed to export its internal resolve/reject callbacks.
-    const promise: Promise<*> = new Promise((resolve, reject): void => {
+    const promise: Promise<T> = new Promise((resolve, reject): void => {
         resolver = resolve;
         rejecter = reject;
     });
 
-    // Flow insists
+    // Flow insists - but we know that the PROMISE CREATION ABOVE IS SYNCHRONOUS! The
+    // resolve/reject functions are created synchronously.
     if (!resolver || !rejecter) {
         throw new Error('resolve or reject function were not created');
     }
