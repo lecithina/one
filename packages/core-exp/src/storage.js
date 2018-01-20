@@ -466,7 +466,7 @@ export type SetAccessMode = 'replace' | 'add';
  * grant hashes or ignore its contents and let the new Access object exclusively use the data
  * from this new set-access request? The parameter is *mandatory* to force developers to add
  * this piece of information each time access is set. This is to prevent errors when the code
- * makes an assumption but during runtime the actual behaviro depends on if there is a previous
+ * makes an assumption but during runtime the actual behavior depends on if there is a previous
  * Access object or not.
  * @property {Array.<IdReferenceObj>} personOrGroup An array of references to Person or
  * Group ID objects to whom access is granted. All versions of A reference Person ID object are

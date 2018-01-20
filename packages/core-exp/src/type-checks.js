@@ -41,9 +41,6 @@ const ObjectRecipes = require('./object-recipes.js');
 
 const StorageBaseCommon = require('./storage-base-common.js');
 
-// Shortcut
-const JS_TYPE_STRINGS = ObjectRecipes.JS_TYPE_STRINGS;
-
 // THIS IS FOR FLOW to accept isHash() as type refinement function
 //
 // This is much more complicated than usual because... well, Flow. If we only checked for typeof
