@@ -38,6 +38,7 @@
     <inspection_tool class="ChainedFunctionCallJS" enabled="false" level="WARNING" enabled_by_default="false">
       <scope name="One Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
+    <inspection_tool class="CheckTagEmptyBody" enabled="false" level="WARNING" enabled_by_default="false" />
     <inspection_tool class="CodeAssistanceForRequiredModule" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="One Source and Tests" level="WARNING" enabled="true" />
     </inspection_tool>
@@ -298,7 +299,7 @@
     </inspection_tool>
     <inspection_tool class="JSMismatchedCollectionQueryUpdate" enabled="false" level="WARNING" enabled_by_default="false">
       <scope name="One Source and Tests" level="WARNING" enabled="false">
-        <option name="queries" value="trace,write,forEach" />
+        <option name="queries" value="trace,write,forEach,map,reduce,filter,entries,length" />
         <option name="updates" value="pop,push,shift,splice,unshift" />
       </scope>
       <option name="queries" value="trace,write,forEach" />
@@ -357,11 +358,11 @@
     <inspection_tool class="JSUnusedAssignment" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="One Source and Tests" level="WARNING" enabled="true" />
     </inspection_tool>
-    <inspection_tool class="JSUnusedGlobalSymbols" enabled="true" level="WARNING" enabled_by_default="false">
-      <scope name="One Source and Tests" level="WARNING" enabled="true" />
+    <inspection_tool class="JSUnusedGlobalSymbols" enabled="false" level="WARNING" enabled_by_default="false">
+      <scope name="One Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
-    <inspection_tool class="JSUnusedLocalSymbols" enabled="true" level="WARNING" enabled_by_default="false">
-      <scope name="One Source and Tests" level="WARNING" enabled="true">
+    <inspection_tool class="JSUnusedLocalSymbols" enabled="false" level="WARNING" enabled_by_default="false">
+      <scope name="One Source and Tests" level="WARNING" enabled="false">
         <option name="myIgnoreUnusedFunctionParameters" value="true" />
       </scope>
       <option name="myIgnoreUnusedFunctionParameters" value="true" />
