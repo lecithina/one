@@ -258,11 +258,12 @@ module.exports.registerRecipes = async function (
  * @returns {undefined}
  */
 module.exports.close = function (): void {
-    const types: Array<OneObjectTypeNames> = ObjectRecipes.getKnownTypes();
-
     // Core recipes that must not be deleted are skipped (removeRecipe() returns false), return
     // values (boolean, indicating recipe removal/failure) are ignored
-    types.map((type: OneObjectTypeNames): boolean => ObjectRecipes.removeRecipe(type));
+    ObjectRecipes.getKnownTypes()
+    .forEach(
+        (type: OneObjectTypeNames): boolean => ObjectRecipes.removeRecipe(type)
+    );
 
     Instance = null;
 };
