@@ -17,20 +17,55 @@ import type {FileCreation} from './storage';
 
 /**
  * Options object for Chum importer function
- * {@link module:chum-base.sendGetAccessibleObjectsListRequest|sendGetAccessibleObjectsListRequest}
+ * {@link module:chum-base.sendAccessibleObjectsEventsRequest|sendAccessibleObjectsEventsRequest}
  * @global
- * @typedef {Object} GetAccessibleObjectsListRequestOptions
+ * @typedef {Object} AccessibleObjectsRequestOptions
  * @property {number} [since] Numeric millisecond timestamp (since 1/1/1970) to only list
  * accessible objects created later than this
- * @property {boolean} [sendUpdateEvents] Triggers the sending of update events while the
+ * @property {boolean} [idObjectsLatestOnly=false] How to treat ID object links: If `true` only the
+ * latest version of the linked object is visited, if `false` all versions are visited.
+ * @property {boolean} [sendUpdateEvents=false] Triggers the sending of update events while the
  * websocket connection and the Chum exchange remain active, informing the Chum importer of any
  * newly created objects that it has access to (may overlap with the initial list of accessible
  * objects depending on millisecond timing - but the Chum importer has double-download prevention)
  */
-export type GetAccessibleObjectsListRequestOptions = {|
+export type AccessibleObjectsRequestOptions = {|
     since?: number,
+    idObjectsLatestOnly?: boolean,
     sendUpdateEvents?: boolean
 |};
+
+/**
+ * Options object for Chum exporter function
+ * {@link module:chum-exporter.createAccessibleObjectsEventsRequestFn|createAccessibleObjectsEventsRequestFn}
+ * @global
+ * @typedef {Object} AccessibleObjectsEventData
+ * @property {Array.<SHA256Hash>} objects List of hashes of ONE objects (this is microdata)
+ * @property {Array.<SHA256Hash>} blobs List of hashes of anything that is not a ONE object
+ */
+export type AccessibleObjectsEventData = {|
+    objects: Array<SHA256Hash>,
+    blobs: Array<SHA256Hash>
+|};
+
+/**
+ * Response object for Chum exporter function
+ * {@link module:chum-exporter.createAccessibleObjectsEventsRequestFn|createAccessibleObjectsEventsRequestFn}
+ *
+ * Array of hash/boolean pairs, where each boolean value indicates whether the Chum importer needs
+ * the object or not. This only serves to inform the exporter so that it can remove hashes marked
+ * "needed:false" from its cache used to grant access when the importer tries to download that
+ * particular object (identified by the hash). The actual downloads are performed in independent
+ * requests. Hashes marked "needed:true" are kept in the cache created during graph-traversal to
+ * find accessible objects and allow the exporter to recognize that the importer has access to that
+ * object without having to check access rights (again).
+ * @global
+ * @typedef {Array.<{hash:SHA256Hash,needed:boolean}>} AccessibleObjectsEventResponse
+ */
+export type AccessibleObjectsEventResponse = Array<{|
+    hash: SHA256Hash,
+    needed: boolean
+|}>;
 
 /**
  * Wrapper functions for {@link module:websocket-promisifier|websocket-promisifier} module's
@@ -40,37 +75,23 @@ export type GetAccessibleObjectsListRequestOptions = {|
  * @global
  * @typedef {Object} TypedWebSocketRequestFunctions
  * @property {function(SHA256Hash,string): Promise.<boolean>} sendAuthenticationRequest
- * @property {function(GetAccessibleObjectsListRequestOptions): Promise.<Array.<SHA256Hash>>}
- *   sendGetAccessibleObjectsListRequest
- * @property {function(Array.<SHA256Hash>): Promise.<undefined>} sendAccessibleObjectsListEvent
+ * @property {function(AccessibleObjectsRequestOptions): Promise.<undefined>}
+ *   sendAccessibleObjectsEventsRequest
+ * @property {function(AccessibleObjectsEventData): Promise.<AccessibleObjectsEventResponse>}
+ *     sendAccessibleObjectsEvent
  * @property {function(string): Promise.<string>} sendGetRecipeAsMicrodataRequest
  * @property {function(Array.<SHA256Hash[]>): Promise.<string>} sendGetObjectAsMicrodataRequest
- * @property {function(Array.<SHA256Hash[]>): Promise.<SHA256Hash[]>} sendGetIdObjectHashesRequest
  * @property {function(Array.<SHA256Hash[]>): Promise.<FileCreation>} sendGetBlobRequest
  * @property {function(Array.<LinkedObjectsList>): Promise.<undefined>} sendDoneRequest
  */
 export type TypedWebSocketRequestFunctions = {|
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: string) => Promise<boolean>,
-    sendGetAccessibleObjectsListRequest: (options?: GetAccessibleObjectsListRequestOptions) => Promise<Array<SHA256Hash>>,
-    sendAccessibleObjectsListEvent: (list: Array<SHA256Hash>) => Promise<void>,
+    sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<void>,
+    sendAccessibleObjectsEvent: (list: AccessibleObjectsEventData) => Promise<AccessibleObjectsEventResponse>,
     sendGetRecipeAsMicrodataRequest: (type: string) => Promise<string>,
     sendGetObjectAsMicrodataRequest: (path: Array<SHA256Hash>) => Promise<string>,
-    sendGetIdObjectHashesRequest: (path: Array<SHA256Hash>) => Promise<Array<SHA256Hash>>,
     sendGetBlobRequest: (path: Array<SHA256Hash>) => Promise<FileCreation>,
     sendDoneRequest: (transferList: LinkedObjectsList) => Promise<void>
-|};
-
-/**
- * Type for the event emitter object used to simulate/implement events on top of the (purely
- * promise-based) websocket-promisifier API. The emitter object will have a property for each
- * type of event. The initial value will be `null` because nobody has assigned an event handler yet.
- * @global
- * @typedef {Object} ChumEventEmitter
- * @property {(null|Function)} onAccessibleObject Event handler function for the "accessible
- * objects" event. The function receives a list of SHA-256 hashes of accessible objects as argument.
- */
-export type ChumEventEmitter = {|
-    onAccessibleObject: null | (Array<SHA256Hash>) => void
 |};
 
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -85,12 +106,10 @@ const isHash = TypeChecks.isHash;
 /**
  * @type {{
  *   AUTHENTICATE: 1,
- *   LIST_ACCESSIBLE_OBJECTS: 2,
- *   SUBSCRIBE_TO_NEW_ACCESSIBLE_OBJECTS: 3,
- *   EVENT_ACCESSIBLE_OBJECTS: 4,
+ *   ACCESSIBLE_OBJECTS_EVENTS_REQUEST: 2,
+ *   ACCESSIBLE_OBJECTS_EVENT: 4,
  *   RECIPE: 5,
  *   GET_OBJECT: 6,
- *   GET_ID_OBJECT_VERSIONS_HASHES: 7,
  *   GET_BLOB: 8,
  *   DONE: 100
  * }}
@@ -100,12 +119,12 @@ const MESSAGE_TYPES = {
     // string. Error example: password doesn't match, person not found.
     AUTHENTICATE: 1,
 
-    // Returns the list of directly accessible objects
-    LIST_ACCESSIBLE_OBJECTS: 2,
+    // Ask the exporter to send lists of accessible objects as events to the importer
+    ACCESSIBLE_OBJECTS_EVENTS_REQUEST: 2,
 
-    // EVENT: Chum exporter sends a list of Access object hashes pointing to directly accessible
-    // objects to the Chum importer one or more times during a Chum exchange
-    EVENT_ACCESSIBLE_OBJECTS: 4,
+    // EVENT: Chum exporter sends a list of accessible object hashes to the Chum importer one or
+    // more times during a Chum exchange
+    ACCESSIBLE_OBJECTS_EVENT: 4,
 
     // Allows the remote instance to request a Recipe object for a ONE object type it has
     // received but for which it does not already have a recipe.
@@ -114,9 +133,6 @@ const MESSAGE_TYPES = {
     // Get ONE microdata (UTF-8 string) object with hash, path (path needed for the server to check
     // if the access is legit)
     GET_OBJECT: 6,
-
-    // Get a list of all SHA-256 hashes of all versions of a given ID object hash
-    GET_ID_OBJECT_VERSIONS_HASHES: 7,
 
     // Get BLOB with hash, path (path needed for the server to check if the access is legit)
     GET_BLOB: 8,
@@ -161,7 +177,6 @@ module.exports.createTypedWebsocketFunctions = function (
         let authenticated: mixed;
 
         try {
-            // The silly-looking "await" enables the try/catch for this promise
             authenticated = await WebsocketApi.send(
                 MESSAGE_TYPES.AUTHENTICATE,
                 personIdHash,
@@ -182,41 +197,19 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
-     * NOTE the different communication direction for these EVENTS: Chum exporter => Chum importer
-     * @param {Array.<SHA256Hash>} list List of hashes of "Access" objects that give access to
-     * ONE objects for thee currently logged in user
-     * @returns {Promise.<undefined>} There is no return value, a resolving promise merely
-     * indicates successful reception of the event by the Chum importer and happens immediately
-     * before any processing that the event may or may not trigger.
-     */
-    const sendAccessibleObjectsListEvent = async function (list: Array<SHA256Hash>): Promise<void> {
-        try {
-            await WebsocketApi.send(
-                MESSAGE_TYPES.EVENT_ACCESSIBLE_OBJECTS,
-                list
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    };
-
-    /**
      * Array of hashes of all {@link AccessObj|ONE Access objects} directly accessible on the other
      * system.
-     * @param {Object} [options]
-     * @param {number} [options.since]
-     * @param {boolean} [options.sendUpdateEvents]
+     * @param {AccessibleObjectsRequestOptions} [options]
      * @returns {Promise.<Array.<ReferenceObjUnion>>}
      */
-    const sendGetAccessibleObjectsListRequest = async function (
-        options?: GetAccessibleObjectsListRequestOptions
-    ): Promise<Array<SHA256Hash>> {
-        let requestResult: mixed;
+    const sendAccessibleObjectsEventsRequest = async function (
+        options?: AccessibleObjectsRequestOptions
+    ): Promise<void> {
+        let response: mixed;
 
         try {
-            requestResult = await WebsocketApi.send(
-                MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS,
+            response = await WebsocketApi.send(
+                MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
                 options
             );
         } catch (err) {
@@ -224,11 +217,51 @@ module.exports.createTypedWebsocketFunctions = function (
             throw err;
         }
 
-        if (Array.isArray(requestResult) && requestResult.every(isHash)) {
-            return requestResult;
+        // It may seem excessive to check "nothing", but if we get something else this is worth
+        // checking out, because whoever made the function return something probably assumes we
+        // use that value. Since this network-crossing traffic of values cannot be caught by
+        // static type checks we add a dynamic type check.
+        if (response !== undefined) {
+            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+        }
+    };
+
+    /**
+     * NOTE the different communication direction for these EVENTS: Chum exporter => Chum importer
+     * @param {AccessibleObjectsEventData} lists Two lists of hashes of accessible objects, for ONE
+     * objects and for BLOBs
+     * @returns {Promise.<AccessibleObjectsEventResponse>} There is no return value, a resolving
+     * promise merely indicates successful reception of the event by the Chum importer and
+     * happens immediately before any processing that the event may or may not trigger.
+     */
+    const sendAccessibleObjectsEvent = async function (
+        lists: AccessibleObjectsEventData
+    ): Promise<AccessibleObjectsEventResponse> {
+        let response: mixed;
+
+        try {
+            response = await WebsocketApi.send(
+                MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
+                lists
+            );
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        if (
+            Array.isArray(response) &&
+            response.every(item =>
+                typeof item === 'object' && item !== null &&
+                Object.keys(item).length === 2 &&
+                isHash(item.hash) &&
+                typeof item.needed === 'boolean')
+        ) {
+            // Flow type cast: type has been checked (Flow does not recognize this)
+            return ((response: any): AccessibleObjectsEventResponse);
         } else {
-            throw new Error(
-                'Expected array of SHA-256 hashes but got: ' + JSON.stringify(requestResult)
+            throw new TypeError(
+                'Expected AccessibleObjectsEventResponse, got ' + JSON.stringify(response)
             );
         }
     };
@@ -255,10 +288,9 @@ module.exports.createTypedWebsocketFunctions = function (
             return microdata;
         } else {
             throw new TypeError(
-                'Expected ONE Recipe object microdata string, got ' + String(microdata)
+                'Expected ONE Recipe object microdata string, got ' + JSON.stringify(microdata)
             );
         }
-
     };
 
     /**
@@ -284,35 +316,7 @@ module.exports.createTypedWebsocketFunctions = function (
             return microdata;
         } else {
             throw new TypeError(
-                'Expected ONE object microdata string, got ' + String(microdata)
-            );
-        }
-    };
-
-    /**
-     * @param {Array.<string>} path
-     * @returns {Promise.<Array.<SHA256Hash>>}
-     */
-    const sendGetIdObjectHashesRequest = async function (
-        path: Array<SHA256Hash>
-    ): Promise<Array<SHA256Hash>> {
-        let requestResult: mixed;
-
-        try {
-            requestResult = await WebsocketApi.send(
-                MESSAGE_TYPES.GET_ID_OBJECT_VERSIONS_HASHES,
-                path
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        if (Array.isArray(requestResult) && requestResult.every(isHash)) {
-            return requestResult;
-        } else {
-            throw new TypeError(
-                'Expected array of ONE object hashes, got ' + String(requestResult)
+                'Expected ONE object microdata string, got ' + JSON.stringify(microdata)
             );
         }
     };
@@ -327,7 +331,6 @@ module.exports.createTypedWebsocketFunctions = function (
         const encoding = 'base64';
 
         try {
-            // $FlowIssue - Flow does not understand the thorough type check below
             blobResult = await WebsocketApi.send(
                 MESSAGE_TYPES.GET_BLOB,
                 path,
@@ -359,8 +362,11 @@ module.exports.createTypedWebsocketFunctions = function (
      * @returns {Promise.<void>}
      */
     const sendDoneRequest = async function (transferList: LinkedObjectsList): Promise<void> {
+        let response: mixed;
+
         try {
-            await WebsocketApi.send(
+            // The silly-looking "await" enables the try/catch for this promise
+            response = await WebsocketApi.send(
                 MESSAGE_TYPES.DONE,
                 transferList
             );
@@ -368,15 +374,20 @@ module.exports.createTypedWebsocketFunctions = function (
             err.stack += (new Error()).stack;
             throw err;
         }
+
+        // It may seem excessive to check "nothing", but if we get something else this is worth
+        // reporting - there should not be any value.
+        if (response !== undefined) {
+            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+        }
     };
 
     return {
         sendAuthenticationRequest,
-        sendGetAccessibleObjectsListRequest,
-        sendAccessibleObjectsListEvent,
+        sendAccessibleObjectsEventsRequest,
+        sendAccessibleObjectsEvent,
         sendGetRecipeAsMicrodataRequest,
         sendGetObjectAsMicrodataRequest,
-        sendGetIdObjectHashesRequest,
         sendGetBlobRequest,
         sendDoneRequest
     };
