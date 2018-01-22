@@ -23,8 +23,24 @@ import type {
     WriteStorageApiObj
 } from './storage';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {ChumEventEmitter, TypedWebSocketRequestFunctions} from './chum-base';
+import type {
+    AccessibleObjectsEventData,
+    AccessibleObjectsEventResponse,
+    TypedWebSocketRequestFunctions
+} from './chum-base';
 import type {LinkedObjectsList} from './object-helpers';
+
+/**
+ * @typedef {Object} ChumImporterApi
+ * @property {function(*):Promise.<AccessibleObjectsEventResponse>} onAccessibleObjectsEvent
+ * @property {function():undefined} stop
+ * @property {function():Promise.<LinkedObjectsList>} run
+ */
+export type ChumImporterApi = {|
+    onAccessibleObjectsEvent: (data: mixed) => Promise<AccessibleObjectsEventResponse>,
+    stop: () => void,
+    run: () => Promise<LinkedObjectsList>
+|};
 
 /**
  * @private
@@ -62,30 +78,38 @@ type GetObjectResult = {|
  * @typedef {Object} ContextObj
  * @property {TypedWebSocketRequestFunctions} TypedWsApi
  * @property {WriteStorageApiObj} WriteStorageApiObj
+ * @property {SHA256Hash} personIdHash
+ * @property {string} personPassword
  * @property {Map.<SHA256Hash, Promise.<GetObjectResult>>} objectTransferRequestCache
  * @property {Map.<SHA256Hash, Promise.<Array.<GetObjectResult>>>} idObjectTransferRequestCache
  * @property {Map.<SHA256Hash, Promise.<SHA256Hash>>} blobTransferRequestCache
+ * @property {function():boolean} isCanceled Initially the flag is set to `false`. When it is
+ * `true` all running promises are rejected and no new downloads are started.
  */
 type ContextObj = {|
     TypedWsApi: TypedWebSocketRequestFunctions,
     WriteStorageApiObj: WriteStorageApiObj,
+    personIdHash: SHA256Hash,
+    personPassword: string,
     objectTransferRequestCache: Map<SHA256Hash, Promise<GetObjectResult>>,
     idObjectTransferRequestCache: Map<SHA256Hash, Promise<Array<GetObjectResult>>>,
-    blobTransferRequestCache: Map<SHA256Hash, Promise<SHA256Hash>>
+    blobTransferRequestCache: Map<SHA256Hash, Promise<SHA256Hash>>,
+    isCanceled: () => boolean
 |};
-
 
 const MessageBus = require('./message-bus.js').create('chum-client');
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const MicrodataToObject = require('./microdata-to-object.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
-const PromiseHelpers = require('./promise-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectHelpers = require('./object-helpers.js');
 const ChumBase = require('./chum-base.js');
 const Instance = require('./instance.js');
+const TypeChecks = require('./type-checks.js');
 
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = TypeChecks.isHash;
 
 /**
  * Finds all hashes linking to other ONE objects ("Reference" links to versioned or
@@ -369,6 +393,119 @@ const getBLOB = (
 };
 
 /**
+ * @param {ContextObj} context
+ * @param {AccessibleObjectsEventData} list
+ * @returns {Promise.<AccessibleObjectsEventResponse>}
+ */
+const accessibleObjectsEventHandler = async (
+    context: $ReadOnly<ContextObj>,
+    list: AccessibleObjectsEventData
+): Promise<AccessibleObjectsEventResponse> => {
+    let hashesWeDontHave: AccessibleObjectsEventResponse;
+
+    try {
+        // Check for each hash if we already have such an object. Inform the Chum exporter -
+        // it keeps all hashes that it sent us in a cache in RAM which it uses to grant us
+        // (the importer) access when we request the object. Informing it about objects that
+        // we don't need allows the exporter to remove those hashes from the cache, keeping
+        // it small(er).
+        // The silly-looking "await" enables the try/catch for this promise
+        hashesWeDontHave = await Promise.all(
+            list.map(
+                async ({hash}: {hash: SHA256Hash}) => ({
+                    hash,
+                    needed: !(await StorageBase.exists(hash))
+                })
+            )
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    // DECOUPLE the actual processing
+    // This function ends right here and now, which means the promise of this
+    // function resolves and the communication partner on the other end of the
+    // websocket receives a positive response that its ACCESSIBLE_OBJECTS_EVENT
+    // message was received and handled. It sent an event - if there are any errors
+    // in how we react to the event the sender is not interested in them, only that
+    // we received the event.
+    setTimeout(() => {
+        // ...
+    });
+
+    return hashesWeDontHave;
+};
+
+/**
+ * @param {ContextObj} context
+ * @returns {Promise.<undefined>}
+ */
+const authenticate = async (
+    context: $ReadOnly<ContextObj>
+): Promise<void> => {
+    const authenticated: boolean = await context.TypedWsApi.sendAuthenticationRequest(
+        context.personIdHash, context.personPassword
+    );
+
+    if (!authenticated) {
+        throw new Error('Authentication failed');
+    }
+};
+
+/**
+ * @param {ContextObj} context
+ * @returns {Promise.<LinkedObjectsList>}
+ */
+const run = async (
+    context: $ReadOnly<ContextObj>
+): Promise<LinkedObjectsList> => {
+    const results: LinkedObjectsList = {
+        unversionedReferences: [],
+        versionedReferences: [],
+        idReferences: [],
+        hashes: []
+    };
+
+    // List of Access object hashes (and subscribe to updates while connected)
+    await context.TypedWsApi.sendAccessibleObjectsEventsRequest({
+        since: 0,
+        sendUpdateEvents: true
+    });
+
+    // Array of null (object already exists in local storage), GetObjectResult and Error objects
+    // (for failed object retrievals). The retrievals are recursive - linked objects or BLOBs are
+    // retrieved first. Any error trying to get and save them causes the parent object to fail
+    // since we will only write an object if all its dependencies are there. Only files we
+    // don't already have are requested.
+    // const getAccessObjs: Array<GetObjectResult | null | Error> = await
+    // PromiseHelpers.settleParallel( accessible.map(async (hash: SHA256Hash): Promise<null |
+    // GetObjectResult> => { const exists: boolean = await StorageBase.exists(hash);  if (exists) {
+    // return null; }  return getObject(context, [hash]); }) );  getAccessObjs.forEach((result:
+    // GetObjectResult | null | Error) => { // We already had this Access object if (result ===
+    // null) { return; }  // NOTE: We only need to look at the top level because any errors in
+    // lower level objects // are escalated upwards. if (result instanceof Error) { return
+    // MessageBus.send('error', 'Error while retrieving object', result); }  // Add the directly
+    // accessible object first - always a ONE object (i.e. add as ref.) // Three possible ref.
+    // types (union): only the hash, only the id, or both are present const objResult:
+    // ObjectCreation<*, *> = result.objResult;  if (objResult.objHash !== undefined &&
+    // objResult.idHash !== undefined) { results.versionedReferences.push({ type: 'Reference',
+    // hash: objResult.objHash, id: objResult.idHash }); } else if (objResult.objHash === undefined
+    // && objResult.idHash !== undefined) { results.idReferences.push({ type: 'Reference', id:
+    // objResult.idHash }); } else if (objResult.objHash !== undefined && objResult.idHash ===
+    // undefined) { results.unversionedReferences.push({ type: 'Reference', hash: objResult.objHash
+    // }); }  // Objects linked from that object for (const prop: string of Object.keys(results)) {
+    // results[prop].push(...result.links[prop]); } });
+
+    await context.TypedWsApi.sendDoneRequest(results);
+
+    return results;
+};
+
+/**
+ * Function that creates a ChumImporter instance. It returns an object with API functions to use
+ * the importer.
+ *
  * The Chum-server listens on the given WebSocket for connections from a Chum-client. Upon
  * connecting the client should supply the ID (hash) and the password for the user it is
  * connecting as. The Chum server is going to locate all objects that that user (ID) has been
@@ -385,121 +522,80 @@ const getBLOB = (
  *
  * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
  * @param {WebsocketPromisifierAPI} WebsocketApi
- * @param {ChumEventEmitter} chumExporterEvents
  * @param {SHA256Hash} personIdHash
  * @param {string} personPassword
  * @returns {Promise.<LinkedObjectsList>}
  */
-module.exports.runChumImporter = async function (
+module.exports.createChumImporter = function (
     WriteStorageApiObj: WriteStorageApiObj,
     WebsocketApi: WebsocketPromisifierAPI,
-    chumExporterEvents: ChumEventEmitter,
     personIdHash: SHA256Hash,
     personPassword: string
-): Promise<LinkedObjectsList> {
+): ChumImporterApi {
     // For static type checks and for more code clarity: Create individual typed wrapper functions
     // for the untyped WriteStorageApiObj.send()
     const TypedWsApi: TypedWebSocketRequestFunctions = ChumBase.createTypedWebsocketFunctions(
         WebsocketApi
     );
 
-    const authenticated: boolean = await TypedWsApi.sendAuthenticationRequest(
-        personIdHash, personPassword
-    );
+    // Used read-only through the context object, but placed here so that it can be written only
+    // from code within this function.
+    let cancelFlag: boolean = false;
 
-    if (!authenticated) {
-        throw new Error('Authentication failed');
-    }
-
-    const results: LinkedObjectsList = {
-        unversionedReferences: [],
-        versionedReferences: [],
-        idReferences: [],
-        hashes: []
-    };
-
-    // List of Access object hashes (and subscribe to updates while connected)
-    const accessible: Array<SHA256Hash> = await TypedWsApi.sendGetAccessibleObjectsListRequest({
-        since: 0,
-        sendUpdateEvents: true
-    });
-
-    if (accessible.length === 0) {
-        MessageBus.send('log', 'No accessible Access objects');
-        await TypedWsApi.sendDoneRequest(results);
-        return results;
-    }
-
-    MessageBus.send('log', `Accessible objects: ${accessible.toString()}`);
-
-    // Common context (object) for all functions that we call. See JSDoc comment for the type
-    // definition for explanation.
+    // Common context (object) for all functions that we call. See JSDoc comment for the
+    // ContextObj type definition.
     const context: $ReadOnly<ContextObj> = {
         WriteStorageApiObj,
         TypedWsApi,
+        personIdHash,
+        personPassword,
         objectTransferRequestCache: new Map(),
         idObjectTransferRequestCache: new Map(),
-        blobTransferRequestCache: new Map()
+        blobTransferRequestCache: new Map(),
+        isCanceled: () => cancelFlag
     };
 
-    // Array of null (object already exists in local storage), GetObjectResult and Error objects
-    // (for failed object retrievals). The retrievals are recursive - linked objects or BLOBs are
-    // retrieved first. Any error trying to get and save them causes the parent object to fail
-    // since we will only write an object if all its dependencies are there. Only files we
-    // don't already have are requested.
-    const getAccessObjs: Array<GetObjectResult | null | Error> = await PromiseHelpers.settleParallel(
-        accessible.map(async (hash: SHA256Hash): Promise<null | GetObjectResult> => {
-            const exists: boolean = await StorageBase.exists(hash);
-
-            if (exists) {
-                return null;
+    return {
+        onAccessibleObjectsEvent: (
+            data: mixed  // expect AccessibleObjectsEventData
+        ): Promise<AccessibleObjectsEventResponse> => {
+            // NETWORK DATA: Check before use
+            if (
+                Array.isArray(data) &&
+                data.every(
+                    (item: mixed): boolean =>
+                        typeof item === 'object' && item !== null &&
+                        isHash(item.hash) &&
+                        typeof item.type === 'string' &&
+                        (item.type === 'BIN' || ObjectRecipes.hasType(item.type))
+                )
+            ) {
+                return accessibleObjectsEventHandler(
+                    context,
+                    ((data: any): AccessibleObjectsEventData)
+                );
             }
 
-            return getObject(context, [hash]);
-        })
-    );
+            throw new TypeError(
+                'Bad request: Invalid "list" parameter: ' + JSON.stringify(data)
+            );
+        },
 
-    getAccessObjs.forEach((result: GetObjectResult | null | Error) => {
-        // We already had this Access object
-        if (result === null) {
-            return;
+        stop: () => {
+            cancelFlag = true;
+        },
+
+        run: async () => {
+            try {
+                await authenticate(context);
+
+                // The silly-looking "await" enables the try/catch for the promise generated by
+                // te run() function
+                return await run(context);
+            } catch (err) {
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         }
-
-        // NOTE: We only need to look at the top level because any errors in lower level objects
-        // are escalated upwards.
-        if (result instanceof Error) {
-            return MessageBus.send('error', 'Error while retrieving object', result);
-        }
-
-        // Add the directly accessible object first - always a ONE object (i.e. add as ref.)
-        // Three possible ref. types (union): only the hash, only the id, or both are present
-        const objResult: ObjectCreation<*, *> = result.objResult;
-
-        if (objResult.objHash !== undefined && objResult.idHash !== undefined) {
-            results.versionedReferences.push({
-                type: 'Reference',
-                hash: objResult.objHash,
-                id: objResult.idHash
-            });
-        } else if (objResult.objHash === undefined && objResult.idHash !== undefined) {
-            results.idReferences.push({
-                type: 'Reference',
-                id: objResult.idHash
-            });
-        } else if (objResult.objHash !== undefined && objResult.idHash === undefined) {
-            results.unversionedReferences.push({
-                type: 'Reference',
-                hash: objResult.objHash
-            });
-        }
-
-        // Objects linked from that object
-        for (const prop: string of Object.keys(results)) {
-            results[prop].push(...result.links[prop]);
-        }
-    });
-
-    await TypedWsApi.sendDoneRequest(results);
-
-    return results;
+    };
 };

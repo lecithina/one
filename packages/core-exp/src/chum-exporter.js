@@ -22,7 +22,8 @@
 
 import type {OneObjectTypeNames, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
-import type {GetAccessibleObjectsListRequestOptions} from './chum-base';
+import type {LinkedObjectsList} from './object-helpers';
+// import type {AccessibleObjectsRequestOptions} from './chum-base';
 
 // const MessageBus = require('./message-bus.js').create('chum-server');
 
@@ -35,11 +36,10 @@ const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
-const VersionMapQuery = require('./version-map-query.js');
+// const VersionMapQuery = require('./version-map-query.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = TypeChecks.isHash;
-const ensureHash = TypeChecks.ensureHash;
 const isReferenceObject = TypeChecks.isReferenceObject;
 
 
@@ -56,8 +56,8 @@ const isReferenceObject = TypeChecks.isReferenceObject;
  * @returns {function} Returns "authenticate" handler function
  */
 module.exports.createAuthenticateFn = function (
-    authenticatePromiseResolve: Function,
-    authenticatePromiseReject: Function
+    authenticatePromiseResolve: (result: Promise<SHA256Hash> | SHA256Hash) => void,
+    authenticatePromiseReject: (error: any) => void
 ): (
     personIdHash: mixed,
     personSecret: mixed
@@ -70,17 +70,20 @@ module.exports.createAuthenticateFn = function (
     }
 
     // RECEIVES NETWORK DATA
-    return async (personIdHash: mixed, personSecret: mixed): Promise<boolean> => {
+    return async (data: mixed, personSecret: mixed): Promise<boolean> => {
         let storedPerson: PersonObj;
 
-        if (!isHash(personIdHash) || typeof personSecret !== 'string') {
+        if (!isHash(data) || typeof personSecret !== 'string') {
             authenticatePromiseReject(new Error('Unauthorized'));
-            throw new TypeError('Bad request:');
+            throw new TypeError('Bad request: Invalid personIdHash and/or personSecret parameter');
         }
+
+        // For Flow, which does not understand that the above is a type refinement check
+        const personIdHash: SHA256Hash = ((data: any): SHA256Hash);
 
         try {
             storedPerson = await StorageVersionedObjects.getObjectByIdHash(
-                ensureHash(personIdHash), 'Person'
+                personIdHash, 'Person'
             );
         } catch (err) {
             authenticatePromiseReject(new Error('Unauthorized'));
@@ -111,27 +114,40 @@ module.exports.createAuthenticateFn = function (
 
 /**
  * If parameter "sendUpdateEvents" is set to true during the lifetime of the websocket
- * connection the Chum exporter will send `EVENT_ACCESSIBLE_OBJECTS` events whenever new objects
+ * connection the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT` events whenever new objects
  * are created by this instance that are accessible to the connected instance.
- * @returns {function(GetAccessibleObjectsListRequestOptions):Promise.<Array.<SHA256Hash>>}
+ * @returns {function(AccessibleObjectsRequestOptions):Promise.<Array.<SHA256Hash>>}
  * Returns "listAccessibleObjects" handler function (optional SIDE EFFECT: trigger update events)
  */
-module.exports.createListAccessibleObjectsFn = function (
+module.exports.createAccessibleObjectsEventsRequestFn = function (
     personIdHash: SHA256Hash
 ): (
-    options?: GetAccessibleObjectsListRequestOptions
-) => Promise<Array<SHA256Hash>> {
+    options: mixed  // expecting type AccessibleObjectsRequestOptions
+) => Promise<void> {
     if (!isHash(personIdHash)) {
         throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
     }
 
     // RECEIVES (no) NETWORK DATA
-    return async (
-        {
-            since,
-            sendUpdateEvents = false
-        }: GetAccessibleObjectsListRequestOptions = {}
-    ): Promise<Array<SHA256Hash>> => {
+    return async (options: mixed = {}): Promise<void> => {
+        if (typeof options !== 'object' || options === null) {
+            throw new TypeError('Bad request: expected options object');
+        }
+
+        // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
+
+        const since: number = typeof options.since === 'number' ?
+            options.since :
+            0;
+
+        const idObjectsLatestOnly: boolean = typeof options.idObjectsLatestOnly === 'boolean' ?
+            options.idObjectsLatestOnly :
+            false;
+
+        const sendUpdateEvents: boolean = typeof options.sendUpdateEvents === 'boolean' ?
+            options.sendUpdateEvents :
+            false;
+
         // While we are connected any new objects created by this instance that are accessible
         // to the remote instance trigger a notification sent to the other instance, which can
         // then decide to download the new object(s).
@@ -139,13 +155,7 @@ module.exports.createListAccessibleObjectsFn = function (
             // ...
         }
 
-        try {
-            // The silly-looking "await" enables the try/catch for this promise
-            return await StorageAccess.findAccessibleAccessObjHashes(personIdHash, since);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        await StorageAccess.findAccessibleAccessObjHashes(personIdHash, since);
     };
 };
 
@@ -333,94 +343,44 @@ module.exports.createGetObjectAsStringFn = function (
 };
 
 /**
- * Returns a function that given a SHA-256 hash path returns a list of all SHA-256 hashes of all
- * versions of the specified ID hash.
- * @returns {function(string,?string): Promise.<string>} Returns "getObjectAsString" handler
- * function
- */
-module.exports.createGetIdObjectHashesFn = function (
-    personIdHash: SHA256Hash
-): (
-    path: mixed
-) => Promise<Array<SHA256Hash>> {
-    if (!isHash(personIdHash)) {
-        throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
-    }
-
-    // RECEIVES NETWORK DATA
-    return async (path: mixed): Promise<Array<SHA256Hash>> => {
-        if (!Array.isArray(path) || !path.every(isHash)) {
-            throw new TypeError('Bad request: Invalid "path" parameter: ' + JSON.stringify(path));
-        }
-
-        // The actual ID object the client wants
-        // $FlowExpectedError - Flow does not understand our type refinement for "path" above
-        const idHash: SHA256Hash = path[path.length - 1];
-
-        let hasAccess: boolean;
-
-        try {
-            // $FlowExpectedError - Flow does not understand our type refinement for "path" above
-            hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        if (!hasAccess) {
-            // NOTE: The remote instance will not receive the concrete error message
-            throw new Error('Unauthorized');
-        }
-
-        try {
-            // The silly-looking "await" enables the try/catch for this promise
-            return await VersionMapQuery.allObjHashes(idHash);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    };
-};
-
-/**
  * Creates a function that handles the final "done" post of the remote site, in which it sends
  * the transfer list it created of all the objects it successfully received and saved from us
- * @param {Function} serverPromiseResolve
- * @param {Function} serverPromiseReject
+ * @param {Function} chumExporterPromiseResolve
+ * @param {Function} chumExporterPromiseReject
  * @returns {function(Array.<LinkedObjectsList>): undefined} Returns "done" handler function
  */
 module.exports.createDoneFn = function (
-    serverPromiseResolve: Function,
-    serverPromiseReject: Function
+    chumExporterPromiseResolve: (result: Promise<LinkedObjectsList> | LinkedObjectsList) => void,
+    chumExporterPromiseReject: (error: any) => void
 ): (
-    clientTransferList: mixed
+    clientTransferList: mixed  // Expect LinkedObjectsList
 ) => void {
-    if (typeof serverPromiseResolve !== 'function' || typeof serverPromiseReject !== 'function') {
+    if (typeof chumExporterPromiseResolve !== 'function' || typeof chumExporterPromiseReject !== 'function') {
         throw new TypeError('Invalid parameters, expected promise resolve and reject functions');
     }
 
     // RECEIVES NETWORK DATA
-    return (clientTransferList: mixed): void => {
-        // For Flow - it assumes the reference is mutable inside the sub-functions used inside the
-        // checks, that something outside those functions could change it
-        const constRef: mixed = clientTransferList;
-
+    return (data: mixed): void => {
+        // Type check for LinkedObjectsList
         if (
-            typeof constRef === 'object' && constRef !== null &&
+            typeof data === 'object' && data !== null &&
 
-            Object.keys(constRef).length === 4 &&
+            Object.keys(data).length === 4 &&
 
             ['unversionedReferences', 'versionedReferences', 'idReferences']
             .every((prop: string): boolean =>
-                Array.isArray(constRef[prop]) && constRef[prop].every(isReferenceObject)
+                Array.isArray(data[prop]) && data[prop].every(isReferenceObject)
             ) &&
 
-            Array.isArray(constRef.hashes) && constRef.hashes.every(isHash)
+            Array.isArray(data.hashes) && data.hashes.every(isHash)
         ) {
-            serverPromiseResolve(constRef);
+            // Flow type cast to force it to accept our type refinement check
+            chumExporterPromiseResolve(
+                ((data: any): LinkedObjectsList)
+            );
         } else {
-            serverPromiseReject(
-                new Error('No or wrong type transfer-list: ' + JSON.stringify(constRef))
+            chumExporterPromiseReject(
+                new Error('No or wrong type transfer-list: ' + JSON.stringify(data))
             );
         }
     };

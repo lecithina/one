@@ -57,17 +57,13 @@ import type {VersionedObjectCreation, WriteStorageApiObj} from './storage';
 import type {ChumObj, SHA256Hash} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {LinkedObjectsList} from './object-helpers';
-import type {ChumEventEmitter} from './chum-base';
+import type {ChumImporterApi} from './chum-importer';
 
 const MessageBus = require('./message-bus.js').create('chum-sync');
 const ChumImporter = require('./chum-importer.js');
 const ChumExporter = require('./chum-exporter.js');
 const PromiseHelpers = require('./promise-helpers.js');
-const TypeChecks = require('./type-checks.js');
 const WebsocketPromisifier = require('./websocket-promisifier.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
 
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
@@ -119,18 +115,18 @@ module.exports.createObjects = async function (
         reject: authenticatePromiseReject
     }: {
         promise: Promise<SHA256Hash>,
-        resolve: Function,
-        reject: Function
+        resolve: (result: Promise<SHA256Hash> | SHA256Hash) => void,
+        reject: (error: any) => void
     } = PromiseHelpers.createTrackingPromise();
 
     const {
-        promise: serverPromise,
-        resolve: serverPromiseResolve,
-        reject: serverPromiseReject
+        promise: chumExporterPromise,
+        resolve: chumExporterPromiseResolve,
+        reject: chumExporterPromiseReject
     }: {
         promise: Promise<LinkedObjectsList>,
-        resolve: Function,
-        reject: Function
+        resolve: (result: Promise<LinkedObjectsList> | LinkedObjectsList) => void,
+        reject: (error: any) => void
     } = PromiseHelpers.createTrackingPromise();
 
     // These are the services we make available to remote ONE instances. Initially only the
@@ -141,6 +137,21 @@ module.exports.createObjects = async function (
             ChumExporter.createAuthenticateFn(authenticatePromiseResolve, authenticatePromiseReject)
         ]
     ]);
+
+    let WebsocketApi: WebsocketPromisifierAPI;
+
+    try {
+        WebsocketApi = await WebsocketPromisifier.connectAndRegisterServices(
+            commServerUrl, commServerGroupName, CommunicationServices
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    const ChumImporterObj: ChumImporterApi = ChumImporter.createChumImporter(
+        WriteStorage, WebsocketApi, remotePersonIdHash, remotePersonSecret
+    );
 
     // The chum-sync partner is supposed to tell us at the end which files it successfully
     // received. This is because if we used the list of files we sent there may be errors on the
@@ -163,48 +174,6 @@ module.exports.createObjects = async function (
     // - The Chum importer's handler function for the given event is called (decoupled from the
     //   original network event).
 
-    // We need the references to the event handler functions *right now*, but the Chum importer
-    // that has them has not been instantiated yet. Solution: This event emitter object with
-    // properties for event handler callbacks, one for each event type. We can give this
-    // container to the Chum importer to assign its event handler functions.
-    const chumExporterEvents: ChumEventEmitter = {
-        onAccessibleObject: null
-    };
-
-    // We forward Chum exporter events to the Chum client - after vetting the data and after
-    // decoupling the Chum importer's event handler function.
-    // eslint-disable-next-line require-await
-    const accessibleObjectsEventHandler = async (data: mixed): Promise<void> => {
-        // NETWORK DATA: Check before use
-        if (!Array.isArray(data) || !data.every(isHash)) {
-            throw new TypeError(
-                'Bad request: Invalid "list" parameter: ' + JSON.stringify(data)
-            );
-        }
-
-        // Let Flow know that we are sure of the type
-        const list: Array<SHA256Hash> = ((data: any): Array<SHA256Hash>);
-
-        // DECOUPLE the actual processing
-
-        // This function ends right here and now, which means the promise of this
-        // function resolves and the communication partner on the other end of the
-        // websocket receives a positive response that its EVENT_ACCESSIBLE_OBJECTS
-        // message was received and handled. It sent an event - if there are any errors
-        // in how we react to the event the sender is not interested in them, only that
-        // we received the event.
-        setTimeout(() => {
-            if (typeof chumExporterEvents.onAccessibleObject === 'function') {
-                // The event handler must handle all its asynchronous errors
-                chumExporterEvents.onAccessibleObject(list);
-            } else {
-                // Code error: This should never happen, there should not be an event
-                // occurring before an event handler was assigned
-                throw new Error('No event handler for "accessible objects" event');
-            }
-        });
-    };
-
     // No "await" - this server function should run in parallel and independent of anything else
     // here. Only after successful authentication enable the other Chum server functions, using
     // the personIdHash the remote instance proved it has access rights for.
@@ -219,20 +188,16 @@ module.exports.createObjects = async function (
             ChumExporter.createGetRecipeFn(sentFilesLog)
         );
         CommunicationServices.set(
-            MESSAGE_TYPES.LIST_ACCESSIBLE_OBJECTS,
-            ChumExporter.createListAccessibleObjectsFn(personIdHash)
+            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+            ChumExporter.createAccessibleObjectsEventsRequestFn(personIdHash)
         );
         CommunicationServices.set(
-            MESSAGE_TYPES.EVENT_ACCESSIBLE_OBJECTS,
-            accessibleObjectsEventHandler
+            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
+            ChumImporterObj.onAccessibleObjectsEvent  // Note: for the IMPORTER!
         );
         CommunicationServices.set(
             MESSAGE_TYPES.GET_OBJECT,
             ChumExporter.createGetObjectAsStringFn(personIdHash, sentFilesLog)
-        );
-        CommunicationServices.set(
-            MESSAGE_TYPES.GET_ID_OBJECT_VERSIONS_HASHES,
-            ChumExporter.createGetIdObjectHashesFn(personIdHash)
         );
         CommunicationServices.set(
             MESSAGE_TYPES.GET_BLOB,
@@ -240,7 +205,7 @@ module.exports.createObjects = async function (
         );
         CommunicationServices.set(
             MESSAGE_TYPES.DONE,
-            ChumExporter.createDoneFn(serverPromiseResolve, serverPromiseReject)
+            ChumExporter.createDoneFn(chumExporterPromiseResolve, chumExporterPromiseReject)
         );
     })
     .catch((err: Error) => {
@@ -251,19 +216,8 @@ module.exports.createObjects = async function (
         // Whatever the error actually is, since it happened during authentication we have to
         // assume authentication went wrong, which means there is no way we are going to provide
         // the server functionality to this client.
-        serverPromiseReject(err);
+        chumExporterPromiseReject(err);
     });
-
-    let WebsocketApi: WebsocketPromisifierAPI;
-
-    try {
-        WebsocketApi = await WebsocketPromisifier.connectAndRegisterServices(
-            commServerUrl, commServerGroupName, CommunicationServices
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
 
     // WHAT HAPPENS WHEN THE CONNECTION IS CLOSED PREMATURELY
     // Server: Nothing, the functions just don't get called any more
@@ -276,9 +230,7 @@ module.exports.createObjects = async function (
     try {
         // The client's last action is to send the locally created transfer list to the remote
         // instance.
-        localTransferList = await ChumImporter.runChumImporter(
-            WriteStorage, WebsocketApi, chumExporterEvents, remotePersonIdHash, remotePersonSecret
-        );
+        localTransferList = await ChumImporterObj.run();
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -290,7 +242,7 @@ module.exports.createObjects = async function (
     try {
         // localTransferList is available - now wait for remoteTransferList (unless it's already
         // done)
-        remoteTransferList = await serverPromise;
+        remoteTransferList = await chumExporterPromise;
     } catch (err) {
         // TODO If there was an error we still have to write our local results?
         err.stack += (new Error()).stack;
@@ -304,6 +256,8 @@ module.exports.createObjects = async function (
         person: [localPersonIdHash, remotePersonIdHash],
         password: [localPersonSecret, remotePersonSecret],
         highestTimestamp: [0, 0],  // TODO
+        // We use references instead of plain hashes in order to get reverse maps from the object
+        // back to the Chum
         AtoBObjects: localTransferList ?
             [
                 ...localTransferList.unversionedReferences,
@@ -311,7 +265,6 @@ module.exports.createObjects = async function (
                 ...localTransferList.idReferences
             ] :
             null,
-        AtoBOther: localTransferList ? localTransferList.hashes : null,
         BtoAObjects: remoteTransferList ?
             [
                 ...remoteTransferList.unversionedReferences,
@@ -319,6 +272,8 @@ module.exports.createObjects = async function (
                 ...remoteTransferList.idReferences
             ] :
             null,
+        // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
+        AtoBOther: localTransferList ? localTransferList.hashes : null,
         BtoAOther: remoteTransferList ? remoteTransferList.hashes : null
     };
 
