@@ -10,7 +10,7 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash} from './object-recipes';
+import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
 import type {LinkedObjectsList} from './object-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {FileCreation} from './storage';
@@ -39,14 +39,12 @@ export type AccessibleObjectsRequestOptions = {|
  * Options object for Chum exporter function
  * {@link module:chum-exporter.createAccessibleObjectsEventsRequestFn|createAccessibleObjectsEventsRequestFn}
  * @global
- * @typedef {Object} AccessibleObjectsEventData
- * @property {Array.<SHA256Hash>} objects List of hashes of ONE objects (this is microdata)
- * @property {Array.<SHA256Hash>} blobs List of hashes of anything that is not a ONE object
+ * @typedef {Array.<{hash:SHA256Hash,type:OneObjectTypeNames|'BIN'}>} AccessibleObjectsEventData
  */
-export type AccessibleObjectsEventData = {|
-    objects: Array<SHA256Hash>,
-    blobs: Array<SHA256Hash>
-|};
+export type AccessibleObjectsEventData = Array<{|
+    hash: SHA256Hash,
+    type: OneObjectTypeNames | 'BIN'
+|}>;
 
 /**
  * Response object for Chum exporter function
