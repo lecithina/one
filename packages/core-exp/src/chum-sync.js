@@ -61,7 +61,7 @@ import type {ChumImporterApi} from './chum-importer';
 
 const MessageBus = require('./message-bus.js').create('chum-sync');
 const ChumImporter = require('./chum-importer.js');
-const ChumExporter = require('./chum-exporter.js');
+const ChumExporterServices = require('./chum-exporter-services.js');
 const PromiseHelpers = require('./promise-helpers.js');
 const WebsocketPromisifier = require('./websocket-promisifier.js');
 
@@ -134,7 +134,9 @@ module.exports.createObjects = async function (
     const CommunicationServices: Map<number, Function> = new Map([
         [
             MESSAGE_TYPES.AUTHENTICATE,
-            ChumExporter.createAuthenticateFn(authenticatePromiseResolve, authenticatePromiseReject)
+            ChumExporterServices.createAuthenticateFn(
+                authenticatePromiseResolve, authenticatePromiseReject
+            )
         ]
     ]);
 
@@ -185,11 +187,11 @@ module.exports.createObjects = async function (
         // ... instead, now provide the actual services.
         CommunicationServices.set(
             MESSAGE_TYPES.RECIPE,
-            ChumExporter.createGetRecipeFn(sentFilesLog)
+            ChumExporterServices.createGetRecipeFn(sentFilesLog)
         );
         CommunicationServices.set(
             MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            ChumExporter.createAccessibleObjectsEventsRequestFn(personIdHash)
+            ChumExporterServices.createAccessibleObjectsEventsRequestFn(personIdHash)
         );
         CommunicationServices.set(
             MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
@@ -197,15 +199,15 @@ module.exports.createObjects = async function (
         );
         CommunicationServices.set(
             MESSAGE_TYPES.GET_OBJECT,
-            ChumExporter.createGetObjectAsStringFn(personIdHash, sentFilesLog)
+            ChumExporterServices.createGetObjectAsStringFn(personIdHash, sentFilesLog)
         );
         CommunicationServices.set(
             MESSAGE_TYPES.GET_BLOB,
-            ChumExporter.createGetBLOBFn(personIdHash, sentFilesLog)
+            ChumExporterServices.createGetBLOBFn(personIdHash, sentFilesLog)
         );
         CommunicationServices.set(
             MESSAGE_TYPES.DONE,
-            ChumExporter.createDoneFn(chumExporterPromiseResolve, chumExporterPromiseReject)
+            ChumExporterServices.createDoneFn(chumExporterPromiseResolve, chumExporterPromiseReject)
         );
     })
     .catch((err: Error) => {
