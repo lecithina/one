@@ -111,16 +111,21 @@ describe('WebSocket promisifier tests', () => {
                 WSPromisifier.connectAndRegisterServices(
                     'ws://127.0.0.1:8000/',
                     'tests-' + UUID,
-                    new Map([])
+                    () => {}  // no services
                 ),
                 WSPromisifier.connectAndRegisterServices(
                     'ws://127.0.0.1:8000/',
                     'tests-' + UUID,
-                    new Map([
-                        [MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream],
-                        [MESSAGE_TYPES.DO_MATH, doMath],
-                        [MESSAGE_TYPES.DO_NOTHING, doNothing]
-                    ])
+                    (id: number) => {
+                        switch (id) {
+                            case MESSAGE_TYPES.GET_OBJECT:
+                                return getObjectThroughStream;
+                            case MESSAGE_TYPES.DO_MATH:
+                                return doMath;
+                            case MESSAGE_TYPES.DO_NOTHING:
+                                return doNothing;
+                        }
+                    }
                 )
             ]
         )
@@ -157,7 +162,7 @@ describe('WebSocket promisifier tests', () => {
             await WSPromisifier.connectAndRegisterServices(
                 'ws://127.0.0.1:8000/',
                 'tests-' + UUID,
-                new Map([])
+                () => {}  // no services
             );
         } catch (err) {
             expect(err.message).to.equal('Group is already full (4001)');
