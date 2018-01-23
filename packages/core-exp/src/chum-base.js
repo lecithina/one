@@ -72,23 +72,23 @@ export type AccessibleObjectsEventResponse = Array<{|
  * in response to a request sent through a WebSocket connection.
  * @global
  * @typedef {Object} TypedWebSocketRequestFunctions
- * @property {function(SHA256Hash,string): Promise.<boolean>} sendAuthenticationRequest
- * @property {function(AccessibleObjectsRequestOptions): Promise.<undefined>}
+ * @property {function(SHA256Hash,string):Promise.<boolean>} sendAuthenticationRequest
+ * @property {function(AccessibleObjectsRequestOptions):Promise.<undefined>}
  *   sendAccessibleObjectsEventsRequest
- * @property {function(AccessibleObjectsEventData): Promise.<AccessibleObjectsEventResponse>}
- *     sendAccessibleObjectsEvent
- * @property {function(string): Promise.<string>} sendGetRecipeAsMicrodataRequest
- * @property {function(Array.<SHA256Hash[]>): Promise.<string>} sendGetObjectAsMicrodataRequest
- * @property {function(Array.<SHA256Hash[]>): Promise.<FileCreation>} sendGetBlobRequest
- * @property {function(Array.<LinkedObjectsList>): Promise.<undefined>} sendDoneRequest
+ * @property {function(AccessibleObjectsEventData):Promise.<AccessibleObjectsEventResponse>}
+ *   sendAccessibleObjectsEvent
+ * @property {function(string):Promise.<string>} sendGetRecipeAsMicrodataRequest
+ * @property {function(SHA256Hash):Promise.<string>} sendGetObjectAsMicrodataRequest
+ * @property {function(SHA256Hash):Promise.<FileCreation>} sendGetBlobRequest
+ * @property {function(Array.<LinkedObjectsList>):Promise.<undefined>} sendDoneRequest
  */
 export type TypedWebSocketRequestFunctions = {|
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: string) => Promise<boolean>,
     sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<void>,
     sendAccessibleObjectsEvent: (list: AccessibleObjectsEventData) => Promise<AccessibleObjectsEventResponse>,
     sendGetRecipeAsMicrodataRequest: (type: string) => Promise<string>,
-    sendGetObjectAsMicrodataRequest: (path: Array<SHA256Hash>) => Promise<string>,
-    sendGetBlobRequest: (path: Array<SHA256Hash>) => Promise<FileCreation>,
+    sendGetObjectAsMicrodataRequest: (hash: SHA256Hash) => Promise<string>,
+    sendGetBlobRequest: (hash: SHA256Hash) => Promise<FileCreation>,
     sendDoneRequest: (transferList: LinkedObjectsList) => Promise<void>
 |};
 
@@ -292,18 +292,18 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
-     * @param {Array.<SHA256Hash>} path
+     * @param {SHA256Hash} hash
      * @returns {Promise.<string>}
      */
     const sendGetObjectAsMicrodataRequest = async function (
-        path: Array<SHA256Hash>
+        hash: SHA256Hash
     ): Promise<string> {
         let microdata: mixed;
 
         try {
             microdata = await WebsocketApi.send(
                 MESSAGE_TYPES.GET_OBJECT,
-                path
+                hash
             );
         } catch (err) {
             err.stack += (new Error()).stack;
@@ -320,10 +320,10 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
-     * @param {Array.<SHA256Hash>} path
+     * @param {SHA256Hash} hash
      * @returns {Promise.<FileCreation>}
      */
-    const sendGetBlobRequest = async function (path: Array<SHA256Hash>): Promise<FileCreation> {
+    const sendGetBlobRequest = async function (hash: SHA256Hash): Promise<FileCreation> {
         let blobResult: mixed;
 
         const encoding = 'base64';
@@ -331,7 +331,7 @@ module.exports.createTypedWebsocketFunctions = function (
         try {
             blobResult = await WebsocketApi.send(
                 MESSAGE_TYPES.GET_BLOB,
-                path,
+                hash,
                 encoding
             );
         } catch (err) {
