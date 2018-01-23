@@ -115,12 +115,15 @@ const createReadStreamHandler = (
 
 /**
  * Create a handler function for received messages that are requests sent to us
- * @param {Map.<number,Function>} services The locally available services and their functions
+ * @param {function(number):Function} getServiceById A function that maps the requested service
+ * ID (integer) to a function that is executed. The result of the function execution is returned
+ * to the communication partner. If the result is a promise we wait for the promise to resolve
+ * (or reject).
  * @param {WebSocket} ws The connection to send results to
  * @returns {RequestHandler} Returns a {@link RequestHandler} function
  */
 module.exports.createHandler = (
-    services: Map<number, Function>,
+    getServiceById: (id: number) => Function,
     ws: WebSocket
 ): ObjectMessageHandler => {
     // Keep a Map of all ongoing streams in case we have to cancel one
@@ -149,13 +152,16 @@ module.exports.createHandler = (
             }
         }
 
-        const fn: ?Function = services.get(msg.type);
+        const fn: ?Function = getServiceById(msg.type);
 
         if (typeof fn !== 'function') {
             return ws.send(
                 JSON.stringify({
                     responseId: msg.requestId,
-                    error: 'Unknown service "' + msg.type + '"'
+                    error: 'Unknown service ' + msg.type +
+                    typeof msg.type === 'number' ?
+                        '' :
+                        ', expected "type" to be a number but it is "' + typeof msg.type + '"'
                 })
             );
         }

@@ -220,20 +220,21 @@ const createJsonMessageHandler = (
 
 /**
  * TODO Reuse of connection for different purposes: add channels, create only one connection
+ *
  * @param {string} commServerUrl The URL of the WebSocket communication server that allows two
  * WebSocket clients to talk to each other.
  * @param {string} commServerGroupName The group name for the communication server intermediary
- * @param {Map.<number,Function>} services List of service functions available to the
- * communication partner by sending requests for the given service type string (the keys in this
- * object). The registered services are used only for this particular connection, not globally.
- * That means it is possible to offer different services to different communication partners.
+ * @param {function(number):Function} getServiceById A function that maps the requested service
+ * ID (integer) to a function that is executed. The result of the function execution is returned
+ * to the communication partner. If the result is a promise we wait for the promise to resolve
+ * (or reject).
  * @returns {Promise.<WebsocketPromisifierAPI>} Returns a promise resolving with a
  * {@link WebsocketPromisifierAPI} object
  */
 module.exports.connectAndRegisterServices = function (
     commServerUrl: string,
     commServerGroupName: string,
-    services: Map<number, Function>
+    getServiceById: (id: number) => Function
 ): Promise<WebsocketPromisifierAPI> {
     // NOTE that this promise is for obtaining an API object for a by then established
     // WebSocket connection - it is NOT a promise for the connection!
@@ -434,7 +435,7 @@ module.exports.connectAndRegisterServices = function (
         // occurs.
 
         const handleJsonMsg = createJsonMessageHandler(
-            WSRequestHandler.createHandler(services, ws),
+            WSRequestHandler.createHandler(getServiceById, ws),
             jsonResponseMsgHandler,
             createCommServerHandler(ws)
         );
