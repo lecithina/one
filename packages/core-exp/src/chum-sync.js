@@ -58,14 +58,14 @@ import type {ChumObj, SHA256Hash} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {LinkedObjectsList} from './object-helpers';
 import type {ChumImporterApi} from './chum-importer';
+import type {ChumExporterApi} from './chum-exporter';
+import type {TypedWebSocketRequestFunctions} from './chum-base';
 
 const MessageBus = require('./message-bus.js').create('chum-sync');
+const ChumBase = require('./chum-base.js');
 const ChumImporter = require('./chum-importer.js');
-const ChumExporterServices = require('./chum-exporter-services.js');
-const PromiseHelpers = require('./promise-helpers.js');
+const ChumExporter = require('./chum-exporter.js');
 const WebsocketPromisifier = require('./websocket-promisifier.js');
-
-const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 /**
  * This function executes a Chum synchronization between two ONE instances and when done stores
@@ -107,62 +107,28 @@ module.exports.createObjects = async function (
         remotePersonSecret: string
     }
 ): Promise<VersionedObjectCreation<ChumObj>> {
-    // Create passive "tracking promises" (see creation function for explanation) for the
-    // server's "authenticate" and "done" functions.
-    const {
-        promise: authenticatePromise,
-        resolve: authenticatePromiseResolve,
-        reject: authenticatePromiseReject
-    }: {
-        promise: Promise<SHA256Hash>,
-        resolve: (result: Promise<SHA256Hash> | SHA256Hash) => void,
-        reject: (error: any) => void
-    } = PromiseHelpers.createTrackingPromise();
-
-    const {
-        promise: chumExporterPromise,
-        resolve: chumExporterPromiseResolve,
-        reject: chumExporterPromiseReject
-    }: {
-        promise: Promise<LinkedObjectsList>,
-        resolve: (result: Promise<LinkedObjectsList> | LinkedObjectsList) => void,
-        reject: (error: any) => void
-    } = PromiseHelpers.createTrackingPromise();
-
-    // These are the services we make available to remote ONE instances. Initially only the
-    // "authenticate" service is available!
-    const CommunicationServices: Map<number, Function> = new Map([
-        [
-            MESSAGE_TYPES.AUTHENTICATE,
-            ChumExporterServices.createAuthenticateFn(
-                authenticatePromiseResolve, authenticatePromiseReject
-            )
-        ]
-    ]);
+    const ChumExporterObj: ChumExporterApi = ChumExporter.create();
 
     let WebsocketApi: WebsocketPromisifierAPI;
 
     try {
         WebsocketApi = await WebsocketPromisifier.connectAndRegisterServices(
-            commServerUrl, commServerGroupName, CommunicationServices
+            commServerUrl, commServerGroupName, ChumExporterObj.getService
         );
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    const ChumImporterObj: ChumImporterApi = ChumImporter.createChumImporter(
-        WriteStorage, WebsocketApi, remotePersonIdHash, remotePersonSecret
+    // For static type checks and for more code clarity: Create individual typed wrapper functions
+    // for the untyped WriteStorageApiObj.send()
+    const TypedWsApi: TypedWebSocketRequestFunctions = ChumBase.createTypedWebsocketFunctions(
+        WebsocketApi
     );
 
-    // The chum-sync partner is supposed to tell us at the end which files it successfully
-    // received. This is because if we used the list of files we sent there may be errors on the
-    // remote preventing it from saving them, or any other decisions, e.g. made by user
-    // intervention, that they decide not to keep a file that was transferred during the sync.
-    // Since we don't want to completely rely on what the sync partner tells us we still keep
-    // our own log though.
-    // TODO: actually use it
-    const sentFilesLog: Set<SHA256Hash> = new Set();
+    const ChumImporterObj: ChumImporterApi = ChumImporter.create(
+        WriteStorage, TypedWsApi, remotePersonIdHash, remotePersonSecret
+    );
 
     // IMPLEMENT CHUM EXPORTER => CHUM IMPORTER EVENTS
     //
@@ -175,51 +141,6 @@ module.exports.createObjects = async function (
     //   to send the event resolves.
     // - The Chum importer's handler function for the given event is called (decoupled from the
     //   original network event).
-
-    // No "await" - this server function should run in parallel and independent of anything else
-    // here. Only after successful authentication enable the other Chum server functions, using
-    // the personIdHash the remote instance proved it has access rights for.
-    authenticatePromise
-    .then((personIdHash: SHA256Hash) => {
-        // The authentication service is no longer needed...
-        CommunicationServices.delete(MESSAGE_TYPES.AUTHENTICATE);
-
-        // ... instead, now provide the actual services.
-        CommunicationServices.set(
-            MESSAGE_TYPES.RECIPE,
-            ChumExporterServices.createGetRecipeFn(sentFilesLog)
-        );
-        CommunicationServices.set(
-            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            ChumExporterServices.createAccessibleObjectsEventsRequestFn(personIdHash)
-        );
-        CommunicationServices.set(
-            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-            ChumImporterObj.onAccessibleObjectsEvent  // Note: for the IMPORTER!
-        );
-        CommunicationServices.set(
-            MESSAGE_TYPES.GET_OBJECT,
-            ChumExporterServices.createGetObjectAsStringFn(personIdHash, sentFilesLog)
-        );
-        CommunicationServices.set(
-            MESSAGE_TYPES.GET_BLOB,
-            ChumExporterServices.createGetBLOBFn(personIdHash, sentFilesLog)
-        );
-        CommunicationServices.set(
-            MESSAGE_TYPES.DONE,
-            ChumExporterServices.createDoneFn(chumExporterPromiseResolve, chumExporterPromiseReject)
-        );
-    })
-    .catch((err: Error) => {
-        err.stack += (new Error()).stack;
-
-        MessageBus.send('error', err);
-
-        // Whatever the error actually is, since it happened during authentication we have to
-        // assume authentication went wrong, which means there is no way we are going to provide
-        // the server functionality to this client.
-        chumExporterPromiseReject(err);
-    });
 
     // WHAT HAPPENS WHEN THE CONNECTION IS CLOSED PREMATURELY
     // Server: Nothing, the functions just don't get called any more
@@ -244,7 +165,7 @@ module.exports.createObjects = async function (
     try {
         // localTransferList is available - now wait for remoteTransferList (unless it's already
         // done)
-        remoteTransferList = await chumExporterPromise;
+        remoteTransferList = await ChumExporterObj.run();
     } catch (err) {
         // TODO If there was an error we still have to write our local results?
         err.stack += (new Error()).stack;
@@ -263,15 +184,13 @@ module.exports.createObjects = async function (
         AtoBObjects: localTransferList ?
             [
                 ...localTransferList.unversionedReferences,
-                ...localTransferList.versionedReferences,
-                ...localTransferList.idReferences
+                ...localTransferList.versionedReferences
             ] :
             null,
         BtoAObjects: remoteTransferList ?
             [
                 ...remoteTransferList.unversionedReferences,
-                ...remoteTransferList.versionedReferences,
-                ...remoteTransferList.idReferences
+                ...remoteTransferList.versionedReferences
             ] :
             null,
         // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
