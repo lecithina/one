@@ -256,9 +256,11 @@ export type BlobCreationResultObj = {|
  * @property {SHA256Hash[]} person A pair of Person ID hashes
  * @property {string[]} password A pair of passwords
  * @property {Array.<number>} highestTimestamp A pair of numeric timestamps
- * @property {(null|ReferenceObjUnion[])} AtoBObjects Record of all transfers from A to B
+ * @property {(null|Array.<UnversionedReferenceObj|VersionedReferenceObj>)} AtoBObjects Record
+ * of all transfers from A to B
  * @property {(null|SHA256Hash[])} AtoBOther Record of all transfers from A to B
- * @property {(null|ReferenceObjUnion[])} BtoAObjects Record of all transfers from B to A
+ * @property {(null|Array.<UnversionedReferenceObj|VersionedReferenceObj>)} BtoAObjects Record
+ * of all transfers from B to A
  * @property {(null|SHA256Hash[])} BtoAOther Record of all transfers from B to A
  */
 export type ChumObj = {|
@@ -268,8 +270,8 @@ export type ChumObj = {|
     person: [SHA256Hash, SHA256Hash],
     password: [string, string],
     highestTimestamp: [number, number],
-    AtoBObjects: null | Array<ReferenceObjUnion>,
-    BtoAObjects: null | Array<ReferenceObjUnion>,
+    AtoBObjects: null | Array<UnversionedReferenceObj | VersionedReferenceObj>,
+    BtoAObjects: null | Array<UnversionedReferenceObj | VersionedReferenceObj>,
     AtoBOther: null | Array<SHA256Hash>,
     BtoAOther: null | Array<SHA256Hash>
 |};
