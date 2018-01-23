@@ -9,33 +9,7 @@
  * @version 0.0.1
  */
 
-import type {
-    IdReferenceObj, RecipeObj, RecipeRuleObj, ReferenceObjUnion, SHA256Hash,
-    UnversionedReferenceObj, VersionedReferenceObj
-} from './object-recipes';
-
-/**
- * This type is for an object that lists the collected links of one or more ONE objects,
- * separated into ONE object references (versioned, unversioned or ID-references) and BLOB or
- * CLOB links (only a hash, links to files that are not ONE microdata objects).
- *
- * The way this type is used the lists may include all or only a subset of the links found in a ONE
- * object. All links are present in the lists returned by
- * {@link module:object-helpers.findLinks|`findLinks`}, the Chum-sync modules using this type list
- * only those links that had to be transferred from the remote instance.
- * @global
- * @typedef {Object} LinkedObjectsList
- * @property {Array.<UnversionedReferenceObj>} unversionedReferences Array of Reference objects
- * @property {Array.<VersionedReferenceObj>} versionedReferences Array of Reference objects
- * @property {Array.<IdReferenceObj>} idReferences Array of Reference objects
- * @property {Array.<SHA256Hash>} hashes Array of SHA-256 hashes
- */
-export type LinkedObjectsList = {|
-    unversionedReferences: Array<UnversionedReferenceObj>,
-    versionedReferences: Array<VersionedReferenceObj>,
-    idReferences: Array<IdReferenceObj>,
-    hashes: Array<SHA256Hash>
-|};
+import type {RecipeObj, RecipeRuleObj, ReferenceObjUnion, SHA256Hash} from './object-recipes';
 
 const ObjectRecipes = require('./object-recipes.js');
 
