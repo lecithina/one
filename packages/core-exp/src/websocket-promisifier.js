@@ -234,7 +234,7 @@ const createJsonMessageHandler = (
 module.exports.connectAndRegisterServices = function (
     commServerUrl: string,
     commServerGroupName: string,
-    getServiceById: (id: number) => Function
+    getServiceById: (id: number) => ?Function
 ): Promise<WebsocketPromisifierAPI> {
     // NOTE that this promise is for obtaining an API object for a by then established
     // WebSocket connection - it is NOT a promise for the connection!

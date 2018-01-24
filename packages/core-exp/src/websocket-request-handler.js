@@ -123,7 +123,7 @@ const createReadStreamHandler = (
  * @returns {RequestHandler} Returns a {@link RequestHandler} function
  */
 module.exports.createHandler = (
-    getServiceById: (id: number) => Function,
+    getServiceById: (id: number) => ?Function,
     ws: WebSocket
 ): ObjectMessageHandler => {
     // Keep a Map of all ongoing streams in case we have to cancel one
