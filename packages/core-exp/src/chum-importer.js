@@ -211,14 +211,44 @@ const getBLOB = (
 
 /**
  * @param {ContextObj} context
- * @param {AccessibleObjectsEventData} list
+ * @param {Array<SHA256Hash>} hashes
+ * @returns {undefined}
+ */
+const processAccessibleMissingHashes = (
+    context: $ReadOnly<ContextObj>,
+    hashes: Array<SHA256Hash>
+): void => {
+
+};
+
+/**
+ * @param {ContextObj} context
+ * @param {*} data UNTRUSTED NETWORK DATA - expecting AccessibleObjectsEventData
  * @returns {Promise.<AccessibleObjectsEventResponse>}
  */
 const accessibleObjectsEventHandler = async (
     context: $ReadOnly<ContextObj>,
-    list: AccessibleObjectsEventData
+    data: mixed  // expected: AccessibleObjectsEventData
 ): Promise<AccessibleObjectsEventResponse> => {
-    let hashesWeDontHave: AccessibleObjectsEventResponse;
+    // NETWORK DATA: Check before use
+    if (
+        !Array.isArray(data) ||
+        !data.every(
+            (item: mixed): boolean =>
+                typeof item === 'object' && item !== null &&
+                isHash(item.hash) &&
+                typeof item.type === 'string' &&
+                (item.type === 'BIN' || ObjectRecipes.hasType(item.type))
+        )
+    ) {
+        throw new TypeError(
+            'Bad request: Invalid "list" parameter: ' + JSON.stringify(data)
+        );
+    }
+
+    const list: AccessibleObjectsEventData = ((data: any): AccessibleObjectsEventData);
+
+    let hashesStatus: AccessibleObjectsEventResponse;
 
     try {
         // Check for each hash if we already have such an object. Inform the Chum exporter -
@@ -227,7 +257,7 @@ const accessibleObjectsEventHandler = async (
         // we don't need allows the exporter to remove those hashes from the cache, keeping
         // it small(er).
         // The silly-looking "await" enables the try/catch for this promise
-        hashesWeDontHave = await Promise.all(
+        hashesStatus = await Promise.all(
             list.map(
                 async ({hash}: {hash: SHA256Hash}) => ({
                     hash,
@@ -247,11 +277,14 @@ const accessibleObjectsEventHandler = async (
     // message was received and handled. It sent an event - if there are any errors
     // in how we react to the event the sender is not interested in them, only that
     // we received the event.
-    setTimeout(() => {
-        // ...
-    });
+    setTimeout(() =>
+        processAccessibleMissingHashes(
+            context,
+            []
+        )
+    );
 
-    return hashesWeDontHave;
+    return hashesStatus;
 };
 
 /**
@@ -366,30 +399,8 @@ module.exports.create = function (
     };
 
     return {
-        onAccessibleObjectsEvent: (
-            data: mixed  // expect AccessibleObjectsEventData
-        ): Promise<AccessibleObjectsEventResponse> => {
-            // NETWORK DATA: Check before use
-            if (
-                Array.isArray(data) &&
-                data.every(
-                    (item: mixed): boolean =>
-                        typeof item === 'object' && item !== null &&
-                        isHash(item.hash) &&
-                        typeof item.type === 'string' &&
-                        (item.type === 'BIN' || ObjectRecipes.hasType(item.type))
-                )
-            ) {
-                return accessibleObjectsEventHandler(
-                    context,
-                    ((data: any): AccessibleObjectsEventData)
-                );
-            }
-
-            throw new TypeError(
-                'Bad request: Invalid "list" parameter: ' + JSON.stringify(data)
-            );
-        },
+        onAccessibleObjectsEvent: (data: mixed): Promise<AccessibleObjectsEventResponse> =>
+            accessibleObjectsEventHandler(context, data),
 
         stop: () => {
             cancelFlag = true;
