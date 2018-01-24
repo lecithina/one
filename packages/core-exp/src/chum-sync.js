@@ -130,6 +130,11 @@ module.exports.createObjects = async function (
         WriteStorage, TypedWsApi, remotePersonIdHash, remotePersonSecret
     );
 
+    ChumExporterObj.setEventHandler(
+        ChumBase.MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
+        ChumImporterObj.onAccessibleObjectsEvent
+    );
+
     // IMPLEMENT CHUM EXPORTER => CHUM IMPORTER EVENTS
     //
     // The websocket-promisifier module only implements one request => one response style requests.
@@ -160,17 +165,7 @@ module.exports.createObjects = async function (
     }
 
     // "null" means we failed to receive the transfer list from the remote ONE instance
-    let remoteTransferList: LinkedObjectsList;
-
-    try {
-        // localTransferList is available - now wait for remoteTransferList (unless it's already
-        // done)
-        remoteTransferList = await ChumExporterObj.run();
-    } catch (err) {
-        // TODO If there was an error we still have to write our local results?
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+    const remoteTransferList: LinkedObjectsList = ChumExporterObj.stop();
 
     const chumObj: ChumObj = {
         type: 'Chum',

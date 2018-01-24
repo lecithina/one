@@ -26,12 +26,18 @@ import type {LinkedObjectsList} from './object-helpers';
 
 /**
  * @typedef {Object} ChumExporterApi
- * @property {function(number):Function} getService
- * @property {function():Promise.<LinkedObjectsList>} run
+ * @property {function(number,Function):undefined} setEventHandler If the communication partner
+ * sends a message that is not treated as a request but as an event then we don't handle it in
+ * this module. We instead allow the caller of this module (chum-sync) to set event handlers for
+ * those types of messages. If the Chum Exporter instance receives
+ * @property {function(number):Function} getService This function is given to the websocket
+ * promisifier instance to find the appropriate function for incoming requests.
+ * @property {function():LinkedObjectsList} done
  */
 export type ChumExporterApi = {|
+    setEventHandler: (id: number, fn: Function) => void,
     getService: (id: number) => ?Function,
-    run: () => Promise<LinkedObjectsList>
+    stop: () => LinkedObjectsList
 |};
 
 /**
@@ -39,7 +45,9 @@ export type ChumExporterApi = {|
  * services.
  * @private
  * @typedef {Object} ContextObj
- * @property {Map.<number,Function>} CommunicationServices
+ * @property {Map.<number,Function>} communicationServices These are the services we make
+ * available to remote ONE instances. Initially only the "authenticate" service is available.
+ * @property {function(SHA256Hash): undefined} setAuthenticated
  * @property {SHA256Hash} authenticatedPersonId
  * @property {Set.<SHA256Hash>} accessibleHashes
  * @property {Set.<SHA256Hash>} sentFilesLog The chum-sync partner is supposed to tell us at the
@@ -54,15 +62,16 @@ export type ChumExporterApi = {|
  * `true` all running promises are rejected and no new downloads are started.
  */
 type ContextObj = {|
-    CommunicationServices: Map<number, Function>,
-    authenticatedId: () => SHA256Hash,
     accessibleHashes: Set<SHA256Hash>,
+    communicationServices: Map<number, Function>,
     sentFilesLog: Set<SHA256Hash>,
+    setAuthenticated: (personId: SHA256Hash) => void,
+    authenticatedId: () => SHA256Hash,
     stop: () => void,
     isCanceled: () => boolean
 |};
 
-// const MessageBus = require('./message-bus.js').create('chum-server');
+// const MessageBus = require('./message-bus.js').create('chum-exporter');
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -90,7 +99,7 @@ const isReferenceObject = TypeChecks.isReferenceObject;
  * @param {ContextObj} context
  * @param {*} data Untrusted network data - expecting a Person ID hash
  * @param {*} personSecret Untrusted network data - expecting a password
- * @returns {Promise<boolean>}
+ * @returns {Promise.<boolean>}
  */
 const authenticate = async function (
     context: $ReadOnly<ContextObj>,
@@ -98,14 +107,14 @@ const authenticate = async function (
     personSecret: mixed
 ): Promise<boolean> {
     // RECEIVES NETWORK DATA
-    let storedPerson: PersonObj;
-
     if (!isHash(data) || typeof personSecret !== 'string') {
         throw new TypeError('Bad request: Invalid personIdHash and/or personSecret parameter');
     }
 
     // For Flow, which does not understand that the above is a type refinement check
     const personIdHash: SHA256Hash = ((data: any): SHA256Hash);
+
+    let storedPerson: PersonObj;
 
     try {
         storedPerson = await StorageVersionedObjects.getObjectByIdHash(
@@ -124,7 +133,28 @@ const authenticate = async function (
     // because a fixed string could be found in the source code. Of course this should not be
     // the security strategy, but it's a quick, cheap and easy _additional_ protection against
     // somebody messing up somewhere else. There should not be any missing secrets.
-    return personSecret === (storedPerson.secret || String(Math.random()));
+    if (personSecret === (storedPerson.secret || String(Math.random()))) {
+        context.setAuthenticated(personIdHash);
+
+        // Switch offered services: The authentication service is no longer needed, but now all
+        // the other functions are made available
+        context.communicationServices.delete(MESSAGE_TYPES.AUTHENTICATE);
+
+        [
+            [MESSAGE_TYPES.RECIPE, getRecipe],
+            [MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, accessibleObjectsEventsRequest],
+            [MESSAGE_TYPES.GET_OBJECT, getObjectAsString],
+            [MESSAGE_TYPES.GET_BLOB, getBLOB],
+            [MESSAGE_TYPES.DONE, done]
+        ]
+        .forEach(([id, fn]: [number, Function]) =>
+            context.communicationServices.set(id, fn.bind(null, context))
+        );
+
+        return true;
+    }
+
+    return false;
 };
 
 /**
@@ -334,6 +364,16 @@ const done = function (
     }
 };
 
+// Static array: Used by Chum exporter API function setEventHandler
+const messageIdsHandledByChumExporter: Array<number> = [
+    MESSAGE_TYPES.AUTHENTICATE,
+    MESSAGE_TYPES.RECIPE,
+    MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+    MESSAGE_TYPES.GET_OBJECT,
+    MESSAGE_TYPES.GET_BLOB,
+    MESSAGE_TYPES.DONE
+];
+
 /**
  * Function that creates a ChumExporter instance. It returns an object with API functions to use
  * the exporter.
@@ -347,63 +387,73 @@ module.exports.create = function (): ChumExporterApi {
 
     let authenticatedPersonId: SHA256Hash;
 
+    // Waiting area for event handler registrations occurring before authentication is done
+    const delayedEventHandlerRegistration: Map<number, Function> = new Map();
+
+    const setAuthenticated = (personId: SHA256Hash) => {
+        authenticatedPersonId = personId;
+
+        // If the caller of Chum exporter tried to register event handlers before
+        // authentication was finished they were added to this unused map and not to the one
+        // used to resolve services, in order to prevent those functions being available on
+        // the network before authentication. We must add them now.
+        delayedEventHandlerRegistration.forEach((fn, id) =>
+            // SYMBOL IS DEFINED BELOW - This works because by the time this function can be
+            // executed "context" will have been defined
+            context.communicationServices.set(id, fn)
+        );
+    };
+
     // Common context (object) for all functions that we call. See JSDoc comment for the
     // ContextObj type definition.
-    const context: $ReadOnly<ContextObj> = {
-        CommunicationServices: new Map(),
-        authenticatedId: () => authenticatedPersonId,
+    const context: ContextObj = {
         accessibleHashes: new Set(),
+        communicationServices: new Map(),
         sentFilesLog: new Set(),
+        setAuthenticated,
+        authenticatedId: () => authenticatedPersonId,
         stop: () => {
             cancelFlag = true;
         },
         isCanceled: () => cancelFlag
     };
 
-    // These are the services we make available to remote ONE instances. Initially only the
-    // "authenticate" service is available!
-    context.CommunicationServices.set(
-        MESSAGE_TYPES.AUTHENTICATE,
-        authenticate
-    );
+    // Initially only the authentication service is offered
+    context.communicationServices.set(MESSAGE_TYPES.AUTHENTICATE, authenticate.bind(null, context));
+
+    // API functions
+
+    const setEventHandler = (id: number, fn: Function): void => {
+        // Check for programmer error (this may be unnecessary code, but let's protect the
+        // module against its functions being accidentally - or deliberately - hijacked)
+        if (messageIdsHandledByChumExporter.includes(id)) {
+            throw new Error(`Message ID ${id} is handled by Chum exporter (not overridable)`);
+        }
+
+        // Prevent these services from becoming available on the network before authentication
+        // by putting them into a "waiting area" map object instead of the active one
+        const map: Map<number, Function> = authenticatedPersonId === undefined ?
+            delayedEventHandlerRegistration :
+            context.communicationServices;
+
+        map.set(id, fn);
+    };
+
+    const getService = (id: number): ?Function => context.communicationServices.get(id);
+
+    const stop = (): LinkedObjectsList => {
+        // TODO
+        return {
+            unversionedReferences: [],
+            versionedReferences: [],
+            idReferences: [],
+            hashes: []
+        };
+    };
 
     return {
-        getService: (id: number): ?Function => context.CommunicationServices.get(id),
-
-        run: async (): Promise<LinkedObjectsList> => {
-            // CommunicationServices.delete(MESSAGE_TYPES.AUTHENTICATE);
-
-            // ... instead, now provide the actual services.
-            // CommunicationServices.set(
-            //     MESSAGE_TYPES.RECIPE,
-            //     ChumExporter.createGetRecipeFn()
-            // );
-            // CommunicationServices.set(
-            //     MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            //     ChumExporter.createAccessibleObjectsEventsRequestFn(personIdHash)
-            // );
-            // CommunicationServices.set(
-            //     MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-            //     onAccessibleObjectsEvent
-            // );
-            // CommunicationServices.set(
-            //     MESSAGE_TYPES.GET_OBJECT,
-            //     getObjectAsString
-            // );
-            // CommunicationServices.set(
-            //     MESSAGE_TYPES.GET_BLOB,
-            //     getBLOB
-            // );
-            // CommunicationServices.set(
-            //     MESSAGE_TYPES.DONE,
-            //     done
-            // );
-            return {
-                unversionedReferences: [],
-                versionedReferences: [],
-                idReferences: [],
-                hashes: []
-            };
-        }
+        setEventHandler,
+        getService,
+        stop
     };
 };
