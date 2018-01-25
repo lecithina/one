@@ -47,7 +47,6 @@ export type ChumExporterApi = {|
  * @typedef {Object} ContextObj
  * @property {Map.<number,Function>} communicationServices These are the services we make
  * available to remote ONE instances. Initially only the "authenticate" service is available.
- * @property {function(SHA256Hash): undefined} setAuthenticated
  * @property {SHA256Hash} authenticatedPersonId
  * @property {Set.<SHA256Hash>} accessibleHashes
  * @property {Set.<SHA256Hash>} sentFilesLog The chum-sync partner is supposed to tell us at the
@@ -65,7 +64,6 @@ type ContextObj = {|
     accessibleHashes: Set<SHA256Hash>,
     communicationServices: Map<number, Function>,
     sentFilesLog: Set<SHA256Hash>,
-    setAuthenticated: (personId: SHA256Hash) => void,
     authenticatedId: () => SHA256Hash,
     stop: () => void,
     isCanceled: () => boolean
@@ -97,17 +95,19 @@ const isReferenceObject = TypeChecks.isReferenceObject;
  * Creates a function that handles the authentication of the remote site
  * @private
  * @param {ContextObj} context
+ * @param {function(SHA256Hash):undefined} onAuthenticated
  * @param {*} data Untrusted network data - expecting a Person ID hash
  * @param {*} personSecret Untrusted network data - expecting a password
  * @returns {Promise.<boolean>}
  */
 const authenticate = async function (
     context: $ReadOnly<ContextObj>,
+    onAuthenticated: (personId: SHA256Hash) => void,
     data: mixed,
-    personSecret: mixed
-): Promise<boolean> {
+    personSecret: mixed  // expecting SHA256Hash (of a password string)
+): Promise<void> {
     // RECEIVES NETWORK DATA
-    if (!isHash(data) || typeof personSecret !== 'string') {
+    if (!isHash(data) || !isHash(personSecret)) {
         throw new TypeError('Bad request: Invalid personIdHash and/or personSecret parameter');
     }
 
@@ -125,36 +125,13 @@ const authenticate = async function (
         throw err;
     }
 
-    if (storedPerson.type !== 'Person') {
-        return false;
-    }
-
     // The Math.random() is a quick protection against a missing secret. We chose random()
     // because a fixed string could be found in the source code. Of course this should not be
     // the security strategy, but it's a quick, cheap and easy _additional_ protection against
     // somebody messing up somewhere else. There should not be any missing secrets.
     if (personSecret === (storedPerson.secret || String(Math.random()))) {
-        context.setAuthenticated(personIdHash);
-
-        // Switch offered services: The authentication service is no longer needed, but now all
-        // the other functions are made available
-        context.communicationServices.delete(MESSAGE_TYPES.AUTHENTICATE);
-
-        [
-            [MESSAGE_TYPES.RECIPE, getRecipe],
-            [MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, accessibleObjectsEventsRequest],
-            [MESSAGE_TYPES.GET_OBJECT, getObjectAsString],
-            [MESSAGE_TYPES.GET_BLOB, getBLOB],
-            [MESSAGE_TYPES.DONE, done]
-        ]
-        .forEach(([id, fn]: [number, Function]) =>
-            context.communicationServices.set(id, fn.bind(null, context))
-        );
-
-        return true;
+        onAuthenticated(personIdHash);
     }
-
-    return false;
 };
 
 /**
@@ -294,7 +271,7 @@ const getBLOB = async function (
  * @param {ContextObj} context
  * @param {*} data Untrusted network data - expecting a SHA-256 hash (hex.) identifying a BLOB
  * @returns {Promise.<string>} Returns a promise that resolves with the ONE object microdata
- * string of the ONE object identified by the given SHA 256 hash
+ * string of the ONE object identified by the given SHA-256 hash
  */
 const getObjectAsString = async function (
     context: $ReadOnly<ContextObj>,
@@ -390,27 +367,12 @@ module.exports.create = function (): ChumExporterApi {
     // Waiting area for event handler registrations occurring before authentication is done
     const delayedEventHandlerRegistration: Map<number, Function> = new Map();
 
-    const setAuthenticated = (personId: SHA256Hash) => {
-        authenticatedPersonId = personId;
-
-        // If the caller of Chum exporter tried to register event handlers before
-        // authentication was finished they were added to this unused map and not to the one
-        // used to resolve services, in order to prevent those functions being available on
-        // the network before authentication. We must add them now.
-        delayedEventHandlerRegistration.forEach((fn, id) =>
-            // SYMBOL IS DEFINED BELOW - This works because by the time this function can be
-            // executed "context" will have been defined
-            context.communicationServices.set(id, fn)
-        );
-    };
-
     // Common context (object) for all functions that we call. See JSDoc comment for the
     // ContextObj type definition.
     const context: ContextObj = {
         accessibleHashes: new Set(),
         communicationServices: new Map(),
         sentFilesLog: new Set(),
-        setAuthenticated,
         authenticatedId: () => authenticatedPersonId,
         stop: () => {
             cancelFlag = true;
@@ -418,8 +380,40 @@ module.exports.create = function (): ChumExporterApi {
         isCanceled: () => cancelFlag
     };
 
+    const onAuthenticated = (personId: SHA256Hash) => {
+        authenticatedPersonId = personId;
+
+        // Switch offered services: The authentication service is no longer needed, but now all
+        // the other functions are made available
+        context.communicationServices.delete(MESSAGE_TYPES.AUTHENTICATE);
+
+        [
+            [MESSAGE_TYPES.RECIPE, getRecipe],
+            [MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, accessibleObjectsEventsRequest],
+            [MESSAGE_TYPES.GET_OBJECT, getObjectAsString],
+            [MESSAGE_TYPES.GET_BLOB, getBLOB],
+            [MESSAGE_TYPES.DONE, done]
+        ]
+        .forEach(([id, fn]: [number, Function]) =>
+            context.communicationServices.set(id, fn.bind(null, context))
+        );
+
+        // If the caller of Chum exporter tried to register event handlers before authentication
+        // was finished they were added to this unused map and not to the one used to resolve
+        // services, in order to prevent those functions being available on the network before
+        // authentication. We must add them now.
+        delayedEventHandlerRegistration.forEach((fn, id) =>
+            // SYMBOL IS DEFINED BELOW - This works because by the time this function can be
+            // executed "context" will have been defined
+            context.communicationServices.set(id, fn)
+        );
+    };
+
     // Initially only the authentication service is offered
-    context.communicationServices.set(MESSAGE_TYPES.AUTHENTICATE, authenticate.bind(null, context));
+    context.communicationServices.set(
+        MESSAGE_TYPES.AUTHENTICATE,
+        authenticate.bind(null, context, onAuthenticated)
+    );
 
     // API functions
 
