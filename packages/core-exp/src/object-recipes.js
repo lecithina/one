@@ -542,9 +542,9 @@ export type ModuleObj = {|
  * @typedef {Object} PersonObj
  * @property {'Person'} type
  * @property {string} email ID property: All Person objects with the same email address are
- * versioned of the same Person object
+ * versions of the same Person object
  * @property {string} [name]
- * @property {string} [secret]
+ * @property {string} [secret] SHA-256 hash of a password
  */
 export type PersonObj = {|
     type: 'Person',
@@ -1582,6 +1582,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
+                // SHA-256 hash of a password
                 // <span itemprop="secret">secret to authenticate</span>
                 itemprop: 'secret'
             }
