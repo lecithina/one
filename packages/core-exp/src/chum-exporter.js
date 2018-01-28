@@ -22,7 +22,7 @@
 
 import type {PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
-import type {LinkedObjectsList} from './object-helpers';
+import type {ChumListOfTransfers} from './chum-base';
 
 /**
  * @typedef {Object} ChumExporterApi
@@ -32,12 +32,12 @@ import type {LinkedObjectsList} from './object-helpers';
  * those types of messages. If the Chum Exporter instance receives
  * @property {function(number):Function} getService This function is given to the websocket
  * promisifier instance to find the appropriate function for incoming requests.
- * @property {function():LinkedObjectsList} done
+ * @property {function():ChumListOfTransfers} done
  */
 export type ChumExporterApi = {|
     setEventHandler: (id: number, fn: Function) => void,
     getService: (id: number) => ?Function,
-    stop: () => LinkedObjectsList
+    stop: () => ChumListOfTransfers
 |};
 
 /**
@@ -45,8 +45,6 @@ export type ChumExporterApi = {|
  * services.
  * @private
  * @typedef {Object} ContextObj
- * @property {Map.<number,Function>} communicationServices These are the services we make
- * available to remote ONE instances. Initially only the "authenticate" service is available.
  * @property {SHA256Hash} authenticatedPersonId
  * @property {Set.<SHA256Hash>} accessibleHashes
  * @property {Set.<SHA256Hash>} sentFilesLog The chum-sync partner is supposed to tell us at the
@@ -62,7 +60,6 @@ export type ChumExporterApi = {|
  */
 type ContextObj = {|
     accessibleHashes: Set<SHA256Hash>,
-    communicationServices: Map<number, Function>,
     sentFilesLog: Set<SHA256Hash>,
     authenticatedId: () => SHA256Hash,
     stop: () => void,
@@ -92,18 +89,21 @@ const isReferenceObject = TypeChecks.isReferenceObject;
 
 
 /**
- * Creates a function that handles the authentication of the remote site
+ * This function handles the authentication request of the remote Chum importer instance. If it
+ * cannot successfully complete the authentication it returns a rejected promise. Note that as
+ * for all exceptions the error message actually sent to the other instance is replaced by a
+ * generic one, but on our side we log the real error (message-bus "log" service).
  * @private
  * @param {ContextObj} context
  * @param {function(SHA256Hash):undefined} onAuthenticated
- * @param {*} data Untrusted network data - expecting a Person ID hash
- * @param {*} personSecret Untrusted network data - expecting a password
- * @returns {Promise.<boolean>}
+ * @param {*} data NETWORK DATA - expecting a Person ID hash
+ * @param {*} personSecret NETWORK DATA - expecting SHA256Hash of a password string
+ * @returns {Promise.<undefined>}
  */
 const authenticate = async function (
     context: $ReadOnly<ContextObj>,
     onAuthenticated: (personId: SHA256Hash) => void,
-    data: mixed,
+    data: mixed,  // expecting SHA256Hash (Person ID hash)
     personSecret: mixed  // expecting SHA256Hash (of a password string)
 ): Promise<void> {
     // RECEIVES NETWORK DATA
@@ -114,38 +114,32 @@ const authenticate = async function (
     // For Flow, which does not understand that the above is a type refinement check
     const personIdHash: SHA256Hash = ((data: any): SHA256Hash);
 
-    let storedPerson: PersonObj;
+    // Raises an error on failure which we deliberately don't catch here
+    const storedPerson: PersonObj = await StorageVersionedObjects.getObjectByIdHash(
+        personIdHash, 'Person'
+    );
 
-    try {
-        storedPerson = await StorageVersionedObjects.getObjectByIdHash(
-            personIdHash, 'Person'
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+    if (personSecret !== storedPerson.secret) {
+        throw new Error('Cannot authenticate ' + personIdHash);
     }
 
-    // The Math.random() is a quick protection against a missing secret. We chose random()
-    // because a fixed string could be found in the source code. Of course this should not be
-    // the security strategy, but it's a quick, cheap and easy _additional_ protection against
-    // somebody messing up somewhere else. There should not be any missing secrets.
-    if (personSecret === (storedPerson.secret || String(Math.random()))) {
-        onAuthenticated(personIdHash);
-    }
+    // Switches the available service handlers from "authentication" (only) to "all services
+    // except authentication"
+    onAuthenticated(personIdHash);
 };
 
 /**
- * If parameter "sendUpdateEvents" is set to true during the lifetime of the websocket
+ * If parameter "keepRunning" is set to true during the lifetime of the websocket
  * connection the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT` events whenever new objects
  * are created by this instance that are accessible to the connected instance.
  * @private
  * @param {ContextObj} context
- * @param {AccessibleObjectsRequestOptions} options
+ * @param {*} options NETWORK DATA - expecting AccessibleObjectsRequestOptions
  * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`
  */
 const accessibleObjectsEventsRequest = async function (
     context: $ReadOnly<ContextObj>,
-    options: mixed = {}  // expecting type AccessibleObjectsRequestOptions
+    options: mixed
 ): Promise<void> {
     // RECEIVES (no) NETWORK DATA
     if (typeof options !== 'object' || options === null) {
@@ -162,14 +156,14 @@ const accessibleObjectsEventsRequest = async function (
         options.idObjectsLatestOnly :
         false;
 
-    const sendUpdateEvents: boolean = typeof options.sendUpdateEvents === 'boolean' ?
-        options.sendUpdateEvents :
+    const keepRunning: boolean = typeof options.keepRunning === 'boolean' ?
+        options.keepRunning :
         false;
 
     // While we are connected any new objects created by this instance that are accessible
     // to the remote instance trigger a notification sent to the other instance, which can
     // then decide to download the new object(s).
-    if (sendUpdateEvents) {
+    if (keepRunning) {
         // ...
     }
 
@@ -183,7 +177,7 @@ const accessibleObjectsEventsRequest = async function (
  * transferred ONE object.
  * @private
  * @param {ContextObj} context
- * @param {*} type Untrusted network data - expecting a ONE object type string
+ * @param {*} type NETWORK DATA - expecting a ONE object type string
  * @returns {string} Returns a ONE "Recipe" object in microdata string format
  */
 const getRecipe = function (
@@ -215,13 +209,13 @@ const getRecipe = function (
  * in the BLOB object having been created right away on the receiving side.
  * @private
  * @param {ContextObj} context
- * @param {*} data Untrusted network data - expecting a SHA-256 hash (hex.) identifying a BLOB
- * @param {'base64'} [encoding]
+ * @param {*} data NETWORK DATA - expecting a SHA-256 hash identifying a BLOB
+ * @param {*} [encoding] NETWORK DATA - expecting 'base64' (or nothing)
  * @returns {Promise.<SimpleReadStream>}
  */
 const getBLOB = async function (
     context: $ReadOnly<ContextObj>,
-    data: mixed,  // expected: SHA256Hash
+    data: mixed,
     encoding?: mixed
 ): Promise<SimpleReadStream> {
     if (!isHash(data)) {
@@ -238,7 +232,7 @@ const getBLOB = async function (
 
     if (encoding !== undefined && encoding !== 'base64') {
         throw new TypeError(
-            'Bad request: Invalid "encoding" parameter: ' + String(encoding)
+            'Bad request: Invalid "encoding" parameter: ' + JSON.stringify(encoding)
         );
     }
 
@@ -251,7 +245,8 @@ const getBLOB = async function (
         throw err;
     }
 
-    // Ignore stream errors, we are only interested in the success event
+    // This runs in parallel (no "await"): Ignore stream errors, we are only interested in the
+    // success event
     stream.promise
     .then(() => context.sentFilesLog.add(hash))
     .catch(() => undefined);
@@ -269,7 +264,7 @@ const getBLOB = async function (
  * in the BLOB object having been created right away on the receiving side.
  * @private
  * @param {ContextObj} context
- * @param {*} data Untrusted network data - expecting a SHA-256 hash (hex.) identifying a BLOB
+ * @param {*} data NETWORK DATA - expecting a SHA-256 hash identifying a ONE object
  * @returns {Promise.<string>} Returns a promise that resolves with the ONE object microdata
  * string of the ONE object identified by the given SHA-256 hash
  */
@@ -311,28 +306,23 @@ const getObjectAsString = async function (
  * Creates a function that handles the final "done" post of the remote site, in which it sends
  * the transfer list it created of all the objects it successfully received and saved from us
  * @private
- * @returns {function(Array.<LinkedObjectsList>):undefined} Returns "done" handler function
+ * @property {*} data NETWORK DATA - expecting ChumListOfTransfers
+ * @returns {undefined} Returns nothing
  */
 const done = function (
     context: $ReadOnly<ContextObj>,
-    data: mixed  // Expect LinkedObjectsList
+    data: mixed
 ): void {
-    // RECEIVES NETWORK DATA - check type to ensure LinkedObjectsList
+    // RECEIVES NETWORK DATA - check that it is a ChumListOfTransfers
     if (
         typeof data === 'object' && data !== null &&
-
         Object.keys(data).length === 4 &&
-
-        ['unversionedReferences', 'versionedReferences']
-        .every((prop: string): boolean =>
-            Array.isArray(data[prop]) && data[prop].every(isReferenceObject)
-        ) &&
-
+        Array.isArray(data.objects) && data.objects.every(isReferenceObject) &&
         Array.isArray(data.hashes) && data.hashes.every(isHash)
     ) {
         // Flow type cast to force it to accept our type refinement check
         // chumExporterPromiseResolve(
-        //     ((data: any): LinkedObjectsList)
+        //     ((data: any): ChumListOfTransfers)
         // );
     } else {
         // chumExporterPromiseReject(
@@ -367,11 +357,13 @@ module.exports.create = function (): ChumExporterApi {
     // Waiting area for event handler registrations occurring before authentication is done
     const delayedEventHandlerRegistration: Map<number, Function> = new Map();
 
+    // These are the services we make available to remote ONE instances.
+    const communicationServices: Map<number, Function> = new Map();
+
     // Common context (object) for all functions that we call. See JSDoc comment for the
     // ContextObj type definition.
     const context: ContextObj = {
         accessibleHashes: new Set(),
-        communicationServices: new Map(),
         sentFilesLog: new Set(),
         authenticatedId: () => authenticatedPersonId,
         stop: () => {
@@ -385,7 +377,7 @@ module.exports.create = function (): ChumExporterApi {
 
         // Switch offered services: The authentication service is no longer needed, but now all
         // the other functions are made available
-        context.communicationServices.delete(MESSAGE_TYPES.AUTHENTICATE);
+        communicationServices.delete(MESSAGE_TYPES.AUTHENTICATE);
 
         [
             [MESSAGE_TYPES.RECIPE, getRecipe],
@@ -395,7 +387,7 @@ module.exports.create = function (): ChumExporterApi {
             [MESSAGE_TYPES.DONE, done]
         ]
         .forEach(([id, fn]: [number, Function]) =>
-            context.communicationServices.set(id, fn.bind(null, context))
+            communicationServices.set(id, fn.bind(null, context))
         );
 
         // If the caller of Chum exporter tried to register event handlers before authentication
@@ -405,12 +397,12 @@ module.exports.create = function (): ChumExporterApi {
         delayedEventHandlerRegistration.forEach((fn, id) =>
             // SYMBOL IS DEFINED BELOW - This works because by the time this function can be
             // executed "context" will have been defined
-            context.communicationServices.set(id, fn)
+            communicationServices.set(id, fn)
         );
     };
 
     // Initially only the authentication service is offered
-    context.communicationServices.set(
+    communicationServices.set(
         MESSAGE_TYPES.AUTHENTICATE,
         authenticate.bind(null, context, onAuthenticated)
     );
@@ -428,20 +420,18 @@ module.exports.create = function (): ChumExporterApi {
         // by putting them into a "waiting area" map object instead of the active one
         const map: Map<number, Function> = authenticatedPersonId === undefined ?
             delayedEventHandlerRegistration :
-            context.communicationServices;
+            communicationServices;
 
         map.set(id, fn);
     };
 
-    const getService = (id: number): ?Function => context.communicationServices.get(id);
+    const getService = (id: number): ?Function => communicationServices.get(id);
 
-    const stop = (): LinkedObjectsList => {
+    const stop = (): ChumListOfTransfers => {
         // TODO
         return {
-            unversionedReferences: [],
-            versionedReferences: [],
-            idReferences: [],
-            hashes: []
+            objects: new Set(),
+            hashes: new Set()
         };
     };
 

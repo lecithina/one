@@ -56,10 +56,9 @@
 import type {VersionedObjectCreation, WriteStorageApiObj} from './storage';
 import type {ChumObj, SHA256Hash} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {LinkedObjectsList} from './object-helpers';
 import type {ChumImporterApi} from './chum-importer';
 import type {ChumExporterApi} from './chum-exporter';
-import type {TypedWebSocketRequestFunctions} from './chum-base';
+import type {ChumListOfTransfers, TypedWebSocketRequestFunctions} from './chum-base';
 
 const MessageBus = require('./message-bus.js').create('chum-sync');
 const ChumBase = require('./chum-base.js');
@@ -80,6 +79,12 @@ const WebsocketPromisifier = require('./websocket-promisifier.js');
  * @param {string} obj.localPersonSecret
  * @param {SHA256Hash} obj.remotePersonIdHash
  * @param {string} obj.remotePersonSecret
+ * @param {boolean} [obj.keepRunning=false] If `true` the Chum importer will tell the other
+ * instance's Chum exporter to watch the storage system for new accessible objects and send
+ * events back to the importer whenever there are any. In this case both side's importer and
+ * exporter will be kept running until stopped explicitly.
+ * @param {boolean} [obj.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
+ * property of the same name
  * @returns {Promise.<VersionedObjectCreation>} Resolves with the result of storing the new Chum
  * object.
  */
@@ -94,7 +99,9 @@ module.exports.createObjects = async function (
         localPersonIdHash,
         localPersonSecret,
         remotePersonIdHash,
-        remotePersonSecret
+        remotePersonSecret,
+        keepRunning = false,
+        idObjectsLatestOnly = false
     }: {
         commServerUrl: string,
         commServerGroupName: string,
@@ -104,15 +111,17 @@ module.exports.createObjects = async function (
         localPersonIdHash: SHA256Hash,
         localPersonSecret: string,
         remotePersonIdHash: SHA256Hash,
-        remotePersonSecret: string
+        remotePersonSecret: string,
+        keepRunning?: boolean,
+        idObjectsLatestOnly?: boolean
     }
 ): Promise<VersionedObjectCreation<ChumObj>> {
     const ChumExporterObj: ChumExporterApi = ChumExporter.create();
 
-    let WebsocketApi: WebsocketPromisifierAPI;
+    let WebsocketObj: WebsocketPromisifierAPI;
 
     try {
-        WebsocketApi = await WebsocketPromisifier.connectAndRegisterServices(
+        WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices(
             commServerUrl, commServerGroupName, ChumExporterObj.getService
         );
     } catch (err) {
@@ -123,11 +132,16 @@ module.exports.createObjects = async function (
     // For static type checks and for more code clarity: Create individual typed wrapper functions
     // for the untyped WriteStorageApiObj.send()
     const TypedWsApi: TypedWebSocketRequestFunctions = ChumBase.createTypedWebsocketFunctions(
-        WebsocketApi
+        WebsocketObj
     );
 
     const ChumImporterObj: ChumImporterApi = ChumImporter.create(
-        WriteStorage, TypedWsApi, remotePersonIdHash, remotePersonSecret
+        WriteStorage,
+        TypedWsApi,
+        remotePersonIdHash,
+        remotePersonSecret,
+        keepRunning,
+        idObjectsLatestOnly
     );
 
     ChumExporterObj.setEventHandler(
@@ -153,7 +167,7 @@ module.exports.createObjects = async function (
     // are not going to be executed and rejected
 
     // "null" is going to indicate a failure
-    let localTransferList: LinkedObjectsList;
+    let localTransferList: ChumListOfTransfers;
 
     try {
         // The client's last action is to send the locally created transfer list to the remote
@@ -165,7 +179,7 @@ module.exports.createObjects = async function (
     }
 
     // "null" means we failed to receive the transfer list from the remote ONE instance
-    const remoteTransferList: LinkedObjectsList = ChumExporterObj.stop();
+    const remoteTransferList: ChumListOfTransfers = ChumExporterObj.stop();
 
     const chumObj: ChumObj = {
         type: 'Chum',
@@ -177,20 +191,14 @@ module.exports.createObjects = async function (
         // We use references instead of plain hashes in order to get reverse maps from the object
         // back to the Chum
         AtoBObjects: localTransferList ?
-            [
-                ...localTransferList.unversionedReferences,
-                ...localTransferList.versionedReferences
-            ] :
+            [...localTransferList.objects] :
             null,
         BtoAObjects: remoteTransferList ?
-            [
-                ...remoteTransferList.unversionedReferences,
-                ...remoteTransferList.versionedReferences
-            ] :
+            [...remoteTransferList.objects] :
             null,
         // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
-        AtoBOther: localTransferList ? localTransferList.hashes : null,
-        BtoAOther: remoteTransferList ? remoteTransferList.hashes : null
+        AtoBOther: localTransferList ? [...localTransferList.hashes] : null,
+        BtoAOther: remoteTransferList ? [...remoteTransferList.hashes] : null
     };
 
     let newChumResult: VersionedObjectCreation<ChumObj>;
@@ -203,7 +211,7 @@ module.exports.createObjects = async function (
     }
 
     // Errors are logged but ignored - the actual work is over at this point.
-    await WebsocketApi.close().catch(
+    await WebsocketObj.close().catch(
         (err: Error) => {
             err.stack += (new Error()).stack;
             MessageBus.send('error', err);

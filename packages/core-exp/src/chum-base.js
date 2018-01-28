@@ -10,8 +10,12 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
-import type {LinkedObjectsList} from './object-helpers';
+import type {
+    OneObjectTypeNames,
+    SHA256Hash,
+    UnversionedReferenceObj,
+    VersionedReferenceObj
+} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {FileCreation} from './storage';
 
@@ -24,7 +28,7 @@ import type {FileCreation} from './storage';
  * accessible objects created later than this
  * @property {boolean} [idObjectsLatestOnly=false] How to treat ID object links: If `true` only the
  * latest version of the linked object is visited, if `false` all versions are visited.
- * @property {boolean} [sendUpdateEvents=false] Triggers the sending of update events while the
+ * @property {boolean} [keepRunning=false] Triggers the sending of update events while the
  * websocket connection and the Chum exchange remain active, informing the Chum importer of any
  * newly created objects that it has access to (may overlap with the initial list of accessible
  * objects depending on millisecond timing - but the Chum importer has double-download prevention)
@@ -32,7 +36,7 @@ import type {FileCreation} from './storage';
 export type AccessibleObjectsRequestOptions = {|
     since?: number,
     idObjectsLatestOnly?: boolean,
-    sendUpdateEvents?: boolean
+    keepRunning?: boolean
 |};
 
 /**
@@ -66,13 +70,30 @@ export type AccessibleObjectsEventResponse = Array<{|
 |}>;
 
 /**
+ * Chum exporter and importer both keep a log of all files sent or received. At the end of a
+ * Chum synchronization those lists are written into the Chum object to get a permanent log of
+ * what was exchanged. The Chum exporter log of each instance is sent to the respective other
+ * instance, so that both sides can have the exact same log, and so that they can compare that
+ * what was sent by one instance was successfully imported by the other. There are different
+ * entries for different kinds of objects because in the Chum object links to ONE objects will
+ * be written as "Reference".
+ * @typedef {Object} ChumListOfTransfers
+ * @property {Set.<UnversionedReferenceObj | VersionedReferenceObj>} objects
+ * @property {Set.<SHA256Hash>} hashes
+ */
+export type ChumListOfTransfers = {|
+    objects: Set<UnversionedReferenceObj | VersionedReferenceObj>,
+    hashes: Set<SHA256Hash>
+|};
+
+/**
  * Wrapper functions for {@link module:websocket-promisifier|websocket-promisifier} module's
  * `send` function, which has a `mixed` return type (we don't know what data we get from a
  * remote instance). These functions check the type of the data received from a remote instance
  * in response to a request sent through a WebSocket connection.
  * @global
  * @typedef {Object} TypedWebSocketRequestFunctions
- * @property {function(SHA256Hash,string):Promise.<boolean>} sendAuthenticationRequest
+ * @property {function(SHA256Hash,string):Promise.<undefined>} sendAuthenticationRequest
  * @property {function(AccessibleObjectsRequestOptions):Promise.<undefined>}
  *   sendAccessibleObjectsEventsRequest
  * @property {function(AccessibleObjectsEventData):Promise.<AccessibleObjectsEventResponse>}
@@ -80,16 +101,16 @@ export type AccessibleObjectsEventResponse = Array<{|
  * @property {function(string):Promise.<string>} sendGetRecipeAsMicrodataRequest
  * @property {function(SHA256Hash):Promise.<string>} sendGetObjectAsMicrodataRequest
  * @property {function(SHA256Hash):Promise.<FileCreation>} sendGetBlobRequest
- * @property {function(Array.<LinkedObjectsList>):Promise.<undefined>} sendDoneRequest
+ * @property {function(Array.<ChumListOfTransfers>):Promise.<undefined>} sendDoneRequest
  */
 export type TypedWebSocketRequestFunctions = {|
-    sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: string) => Promise<boolean>,
+    sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: string) => Promise<void>,
     sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<void>,
     sendAccessibleObjectsEvent: (list: AccessibleObjectsEventData) => Promise<AccessibleObjectsEventResponse>,
     sendGetRecipeAsMicrodataRequest: (type: string) => Promise<string>,
     sendGetObjectAsMicrodataRequest: (hash: SHA256Hash) => Promise<string>,
     sendGetBlobRequest: (hash: SHA256Hash) => Promise<FileCreation>,
-    sendDoneRequest: (transferList: LinkedObjectsList) => Promise<void>
+    sendDoneRequest: (transferList: ChumListOfTransfers) => Promise<void>
 |};
 
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -171,11 +192,11 @@ module.exports.createTypedWebsocketFunctions = function (
     const sendAuthenticationRequest = async function (
         personIdHash: SHA256Hash,
         personPassword: string
-    ): Promise<boolean> {
-        let authenticated: mixed;
+    ): Promise<void> {
+        let response: mixed;
 
         try {
-            authenticated = await WebsocketApi.send(
+            response = await WebsocketApi.send(
                 MESSAGE_TYPES.AUTHENTICATE,
                 personIdHash,
                 personPassword
@@ -185,12 +206,12 @@ module.exports.createTypedWebsocketFunctions = function (
             throw err;
         }
 
-        const type: string = typeof authenticated;
-
-        if (type === 'boolean') {
-            return authenticated;
-        } else {
-            throw new TypeError('Expected boolean, got ' + type);
+        // It may seem excessive to check "nothing", but if we get something else this is worth
+        // checking out, because whoever made the function return something probably assumes we
+        // use that value. Since this network-crossing traffic of values cannot be caught by
+        // static type checks we add a dynamic type check.
+        if (response !== undefined) {
+            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
         }
     };
 
@@ -356,10 +377,10 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
-     * @param {LinkedObjectsList} transferList
+     * @param {ChumListOfTransfers} transferList
      * @returns {Promise.<void>}
      */
-    const sendDoneRequest = async function (transferList: LinkedObjectsList): Promise<void> {
+    const sendDoneRequest = async function (transferList: ChumListOfTransfers): Promise<void> {
         let response: mixed;
 
         try {
