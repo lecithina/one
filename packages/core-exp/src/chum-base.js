@@ -93,7 +93,7 @@ export type ChumListOfTransfers = {|
  * in response to a request sent through a WebSocket connection.
  * @global
  * @typedef {Object} TypedWebSocketRequestFunctions
- * @property {function(SHA256Hash,string):Promise.<undefined>} sendAuthenticationRequest
+ * @property {function(SHA256Hash,SHA256Hash):Promise.<undefined>} sendAuthenticationRequest
  * @property {function(AccessibleObjectsRequestOptions):Promise.<undefined>}
  *   sendAccessibleObjectsEventsRequest
  * @property {function(AccessibleObjectsEventData):Promise.<AccessibleObjectsEventResponse>}
@@ -101,16 +101,18 @@ export type ChumListOfTransfers = {|
  * @property {function(string):Promise.<string>} sendGetRecipeAsMicrodataRequest
  * @property {function(SHA256Hash):Promise.<string>} sendGetObjectAsMicrodataRequest
  * @property {function(SHA256Hash):Promise.<FileCreation>} sendGetBlobRequest
- * @property {function(Array.<ChumListOfTransfers>):Promise.<undefined>} sendDoneRequest
+ * @property {function(Array.<SHA256Hash>):Promise.<undefined>} sendAcknowledgement
+ * @property {function():Promise.<undefined>} sendDone
  */
 export type TypedWebSocketRequestFunctions = {|
-    sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: string) => Promise<void>,
+    sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: SHA256Hash) => Promise<void>,
     sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<void>,
     sendAccessibleObjectsEvent: (list: AccessibleObjectsEventData) => Promise<AccessibleObjectsEventResponse>,
     sendGetRecipeAsMicrodataRequest: (type: string) => Promise<string>,
     sendGetObjectAsMicrodataRequest: (hash: SHA256Hash) => Promise<string>,
     sendGetBlobRequest: (hash: SHA256Hash) => Promise<FileCreation>,
-    sendDoneRequest: (transferList: ChumListOfTransfers) => Promise<void>
+    sendAcknowledgement: (List: Array<SHA256Hash>) => Promise<void>,
+    sendDone: () => Promise<void>
 |};
 
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -130,6 +132,7 @@ const isHash = TypeChecks.isHash;
  *   RECIPE: 5,
  *   GET_OBJECT: 6,
  *   GET_BLOB: 8,
+ *   ACKNOWLEDGE: 9,
  *   DONE: 100
  * }}
  */
@@ -155,6 +158,9 @@ const MESSAGE_TYPES = {
 
     // Get BLOB with hash, path (path needed for the server to check if the access is legit)
     GET_BLOB: 8,
+
+    // Acknowledge reception of objects (after they have been saved locally)
+    ACKNOWLEDGE: 9,
 
     // Signal the partner that there won't be any more requests from this side, and send the
     // list of objects successfully transferred to us
@@ -186,12 +192,12 @@ module.exports.createTypedWebsocketFunctions = function (
     /**
      * The Chum importer identifies itself to the Chum exporter.
      * @param {SHA256Hash} personIdHash
-     * @param {string} personPassword
+     * @param {SHA256Hash} personPasswordHash
      * @returns {Promise.<boolean>}
      */
     const sendAuthenticationRequest = async function (
         personIdHash: SHA256Hash,
-        personPassword: string
+        personPasswordHash: SHA256Hash
     ): Promise<void> {
         let response: mixed;
 
@@ -199,7 +205,7 @@ module.exports.createTypedWebsocketFunctions = function (
             response = await WebsocketApi.send(
                 MESSAGE_TYPES.AUTHENTICATE,
                 personIdHash,
-                personPassword
+                personPasswordHash
             );
         } catch (err) {
             err.stack += (new Error()).stack;
@@ -216,8 +222,7 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
-     * Array of hashes of all {@link AccessObj|ONE Access objects} directly accessible on the other
-     * system.
+     * Request an array of hashes of all ONE objects accessible to us on the other system.
      * @param {AccessibleObjectsRequestOptions} [options]
      * @returns {Promise.<Array.<ReferenceObjUnion>>}
      */
@@ -246,7 +251,8 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
-     * NOTE the different communication direction for these EVENTS: Chum exporter => Chum importer
+     * <b>NOTE</b> the different communication direction for these EVENTS: Chum exporter => Chum
+     * importer
      * @param {AccessibleObjectsEventData} lists Two lists of hashes of accessible objects, for ONE
      * objects and for BLOBs
      * @returns {Promise.<AccessibleObjectsEventResponse>} There is no return value, a resolving
@@ -286,7 +292,7 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
-     * Get a ONE Recipe object for a ONE object type that this instance does not yet know
+     * Get a ONE "Recipe" object for a ONE object type that this instance does not yet know.
      * @param {string} type Name of a ONE object type not yet known to this instance
      * @returns {Promise.<string>}
      */
@@ -313,6 +319,7 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
+     * Request a ONE object in UTF-8 microdata format by hash.
      * @param {SHA256Hash} hash
      * @returns {Promise.<string>}
      */
@@ -341,6 +348,7 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
+     * Request a BLOB file by hash.
      * @param {SHA256Hash} hash
      * @returns {Promise.<FileCreation>}
      */
@@ -377,17 +385,46 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
-     * @param {ChumListOfTransfers} transferList
+     * After they have been fully written to disk by teh Chum importer use this function to
+     * acknowledge receipt of ONE objects and BLOBs to the Chum exporter.
+     * @param {Array.<SHA256Hash>} List
      * @returns {Promise.<void>}
      */
-    const sendDoneRequest = async function (transferList: ChumListOfTransfers): Promise<void> {
+    const sendAcknowledgement = async function (List: Array<SHA256Hash>): Promise<void> {
         let response: mixed;
 
         try {
             // The silly-looking "await" enables the try/catch for this promise
             response = await WebsocketApi.send(
-                MESSAGE_TYPES.DONE,
-                transferList
+                MESSAGE_TYPES.ACKNOWLEDGE,
+                List
+            );
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        // It may seem excessive to check "nothing", but if we get something else this is worth
+        // reporting - there should not be any value.
+        if (response !== undefined) {
+            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+        }
+    };
+
+    /**
+     * Tell the other side - exporter or importer - that the connections is about to be closed.
+     * No further communication will take place in this session. All exporter services will
+     * become unavailable, and importers should not send any new requests. Any still running
+     * requests may or may not succeed.
+     * @returns {Promise.<void>}
+     */
+    const sendDone = async function (): Promise<void> {
+        let response: mixed;
+
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            response = await WebsocketApi.send(
+                MESSAGE_TYPES.DONE
             );
         } catch (err) {
             err.stack += (new Error()).stack;
@@ -408,6 +445,7 @@ module.exports.createTypedWebsocketFunctions = function (
         sendGetRecipeAsMicrodataRequest,
         sendGetObjectAsMicrodataRequest,
         sendGetBlobRequest,
-        sendDoneRequest
+        sendAcknowledgement,
+        sendDone
     };
 };

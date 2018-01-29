@@ -11,16 +11,16 @@
  * Changes to group memberships performed while a Chum is active are ignored. The Chum uses the
  * group memberships it finds when the exchange is initialized.
  *
- * Writes to storage while a chum synchronization is running may or may not influence it
- * depending on mode and on timing. For example, in mode A (see below) the list of all
+ * Writes to storage while a synchronization is running may or may not influence it depending on
+ * mode and on timing. For example, in mode "keepRunning = false" (see below) the list of all
  * {@link AccessObj|Access objects} accessible by the given person (by ID hash) are calculated
  * at the start. If an Access object is for an ID hash, i.e. for all versions of a versioned
  * object, any new versions written while the synchronization is running <i>may</i> be
- * transferred (or not!) depending on if the object was written before that particular object
- * was transferred or after. In mode B it will be transferred for certain, oif the write occurs
- * before the synchronization is explicitly ended.
+ * transferred (or not) depending on if the object was written before that particular object
+ * was transferred or after. In mode "keepRunning = true" it will be transferred for certain if
+ * the write occurs before the synchronization is explicitly ended.
  *
- * ## Mode A
+ * ## keepRunning = false
  *
  * The Chum synchronizes all currently accessible objects and then exits.
  *
@@ -32,9 +32,9 @@
  * easy (easier, cheaper) for the application to be programmed in such a way that continued
  * writing to ONE storage while an exchange is running has no undesirable consequences.
  *
- * ## Mode B
+ * ## keepRunning = true
  *
- * The Chum performs a mode A synchronization and then keeps the connection open and keeps
+ * The Chum performs a full synchronization and then keeps the connection open and keeps
  * synchronizing any objects as they become available <i>and accessible</i>. Only when the
  * synchronization is explicitly ended are the final Chum log objects written by both sides. It
  * will not lose any relevant writes because immediately after the initial calculation of
@@ -42,13 +42,10 @@
  * what ONE objects are written and, if relevant, adds them to the transfer list and also
  * informs the synchronizing ONE instance.
  *
- * If the end of the synchronization is requested before the end of the mode A part of the
- * exchange the mode B is switched to a mode A, and at least this initial transfer is finished.
- *
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
- * @copyright REFINIO GmbH & Maximilian Wisgickl 2017
+ * @copyright REFINIO GmbH & Maximilian Wisgickl 2018
  * @license MIT License
  * @version 0.0.1
  */
@@ -83,6 +80,10 @@ const WebsocketPromisifier = require('./websocket-promisifier.js');
  * instance's Chum exporter to watch the storage system for new accessible objects and send
  * events back to the importer whenever there are any. In this case both side's importer and
  * exporter will be kept running until stopped explicitly.
+ * @param {function(Function):undefined} [obj.getStopFunction] Only used (and required!) when
+ * `keepRunning=true`. "Ping-pong" function to get the stop() function that can be used to stop
+ * non-ending Chum synchronizations from the outside. it's "ping-pong" because we give a
+ * function to get a function back (preferable over using a mutable function parameter).
  * @param {boolean} [obj.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
  * property of the same name
  * @returns {Promise.<VersionedObjectCreation>} Resolves with the result of storing the new Chum
@@ -101,6 +102,7 @@ module.exports.createObjects = async function (
         remotePersonIdHash,
         remotePersonSecret,
         keepRunning = false,
+        getStopFunction,
         idObjectsLatestOnly = false
     }: {
         commServerUrl: string,
@@ -113,9 +115,14 @@ module.exports.createObjects = async function (
         remotePersonIdHash: SHA256Hash,
         remotePersonSecret: string,
         keepRunning?: boolean,
+        getStopFunction?: (() => void) => void,
         idObjectsLatestOnly?: boolean
     }
 ): Promise<VersionedObjectCreation<ChumObj>> {
+    if (keepRunning && typeof getStopFunction !== 'function') {
+        throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
+    }
+
     const ChumExporterObj: ChumExporterApi = ChumExporter.create();
 
     let WebsocketObj: WebsocketPromisifierAPI;
@@ -144,67 +151,60 @@ module.exports.createObjects = async function (
         idObjectsLatestOnly
     );
 
+    // IMPLEMENT CHUM EXPORTER (other instance) => CHUM IMPORTER (this instance) EVENTS
+    // The websocket-promisifier module only implements one request => one response style requests.
+    // We need to also have events, i.e. no or a single request leading to an undetermined
+    // number of responses at arbitrary later times.
+    // The Chum exporter owns the function given to the websocket-promisifier to find the
+    // service function to call for a given incoming request. Event handlers belong to the
+    // importer (logically as well as lexically).
     ChumExporterObj.setEventHandler(
         ChumBase.MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         ChumImporterObj.onAccessibleObjectsEvent
     );
 
-    // IMPLEMENT CHUM EXPORTER => CHUM IMPORTER EVENTS
-    //
-    // The websocket-promisifier module only implements one request => one response style requests.
-    // We need to also have events, i.e. no or a single request leading to an undetermined
-    // number of responses at arbitrary later times.
-    //
-    // - The Chum exporter sends messages ("events" incl. data) to the Chum importer.
-    // - The Chum importer acknowledges the receipt - the promise created on the Chum exporter
-    //   to send the event resolves.
-    // - The Chum importer's handler function for the given event is called (decoupled from the
-    //   original network event).
+    // Allow the caller to tell us when to stop when Chum sync is told to run forever. This is
+    // ping-pong style because this module is called through a Plan and can only return the ONE
+    // Chum object it creates.
+    if (keepRunning && typeof getStopFunction === 'function') {
+        getStopFunction((): void => {
+            ChumImporterObj.stop();
+        });
+    }
 
-    // WHAT HAPPENS WHEN THE CONNECTION IS CLOSED PREMATURELY
-    // Server: Nothing, the functions just don't get called any more
-    // Client: All send() commands end with a rejected promise, so that all still open requests
-    // are not going to be executed and rejected
-
-    // "null" is going to indicate a failure
     let localTransferList: ChumListOfTransfers;
 
     try {
         // The client's last action is to send the locally created transfer list to the remote
-        // instance.
+        // instance. It finishes when either
+        // keepRunning=false: After all currently accessible objects have been retrieved
+        // keepRunning=true: After ChumImporterObj.stop()
         localTransferList = await ChumImporterObj.run();
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    // "null" means we failed to receive the transfer list from the remote ONE instance
-    const remoteTransferList: ChumListOfTransfers = ChumExporterObj.stop();
-
-    const chumObj: ChumObj = {
-        type: 'Chum',
-        name: chumName,
-        instance: [localInstanceName, remoteInstanceName],
-        person: [localPersonIdHash, remotePersonIdHash],
-        password: [localPersonSecret, remotePersonSecret],
-        highestTimestamp: [0, 0],  // TODO
-        // We use references instead of plain hashes in order to get reverse maps from the object
-        // back to the Chum
-        AtoBObjects: localTransferList ?
-            [...localTransferList.objects] :
-            null,
-        BtoAObjects: remoteTransferList ?
-            [...remoteTransferList.objects] :
-            null,
-        // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
-        AtoBOther: localTransferList ? [...localTransferList.hashes] : null,
-        BtoAOther: remoteTransferList ? [...remoteTransferList.hashes] : null
-    };
+    const remoteTransferList: ChumListOfTransfers = await ChumExporterObj.onFinish();
 
     let newChumResult: VersionedObjectCreation<ChumObj>;
 
     try {
-        newChumResult = await WriteStorage.storeVersionedObject(chumObj);
+        newChumResult = await WriteStorage.storeVersionedObject({
+            type: 'Chum',
+            name: chumName,
+            instance: [localInstanceName, remoteInstanceName],
+            person: [localPersonIdHash, remotePersonIdHash],
+            password: [localPersonSecret, remotePersonSecret],
+            highestTimestamp: [0, 0],  // TODO
+            // We use references instead of plain hashes in order to get reverse maps from the
+            // object back to the Chum
+            AtoBObjects: [...localTransferList.objects],
+            BtoAObjects: [...remoteTransferList.objects],
+            // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
+            AtoBOther: [...localTransferList.hashes],
+            BtoAOther: [...remoteTransferList.hashes]
+        });
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

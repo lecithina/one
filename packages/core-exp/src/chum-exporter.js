@@ -2,20 +2,9 @@
 'use strict';
 
 /**
- * This module provides a number of function-generating functions. The generated functions will be
- * called by other (remote) ONE instances through WebSocket connections (see module
- * {@link module:websocket-promisifier|websocket-promisifier}. Code importing this module must
- * provide the context and call the generator functions to get the actual Chum-exporter
- * functions providing export services.
- *
- * The functions will be bound to a specific websocket connection. Initially only the
- * authentication function should be available. Only after successful authentication should the
- * other functions be made available on that same websocket, now bound to the specific Person ID
- * hash the remote ONE instance used for authentication.
- *
  * @module
- * @author Maximilian Wisgickl <wisgicklma@gmail.com>
- * @copyright REFINIO GmbH & Maximilian Wisgickl 2017
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
  * @license MIT License
  * @version 0.0.1
  */
@@ -32,43 +21,20 @@ import type {ChumListOfTransfers} from './chum-base';
  * those types of messages. If the Chum Exporter instance receives
  * @property {function(number):Function} getService This function is given to the websocket
  * promisifier instance to find the appropriate function for incoming requests.
- * @property {function():ChumListOfTransfers} done
+ * @property {function():Promise.<ChumListOfTransfers>} onFinish
+ * @property {function():undefined} stop
  */
 export type ChumExporterApi = {|
     setEventHandler: (id: number, fn: Function) => void,
     getService: (id: number) => ?Function,
-    stop: () => ChumListOfTransfers
-|};
-
-/**
- * Manually constructed execution context for the functions called to provide the Chum exporter
- * services.
- * @private
- * @typedef {Object} ContextObj
- * @property {SHA256Hash} authenticatedPersonId
- * @property {Set.<SHA256Hash>} accessibleHashes
- * @property {Set.<SHA256Hash>} sentFilesLog The chum-sync partner is supposed to tell us at the
- * end which files it successfully received. This is because if we used the list of files we
- * sent there may be errors on the remote preventing it from saving them, or any other
- * decisions, e.g. made by user intervention, that they decide not to keep a file that was
- * transferred during the sync. Since we don't want to completely rely on what the sync partner
- * tells us we still keep our own log though.
- * @property {function():undefined} stop Set the "cancel" Flag to true to signal to any running
- * asynchronous functions to stop
- * @property {function():boolean} isCanceled Initially the flag is set to `false`. When it is
- * `true` all running promises are rejected and no new downloads are started.
- */
-type ContextObj = {|
-    accessibleHashes: Set<SHA256Hash>,
-    sentFilesLog: Set<SHA256Hash>,
-    authenticatedId: () => SHA256Hash,
-    stop: () => void,
-    isCanceled: () => boolean
+    onFinish: () => Promise<ChumListOfTransfers>,
+    stop: () => void
 |};
 
 // const MessageBus = require('./message-bus.js').create('chum-exporter');
 
 const StorageBase = require('./system/storage-base.js');
+const PromiseHelpers = require('./promise-helpers');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageStreams = require('./system/storage-streams.js');
@@ -94,14 +60,12 @@ const isReferenceObject = TypeChecks.isReferenceObject;
  * for all exceptions the error message actually sent to the other instance is replaced by a
  * generic one, but on our side we log the real error (message-bus "log" service).
  * @private
- * @param {ContextObj} context
  * @param {function(SHA256Hash):undefined} onAuthenticated
  * @param {*} data NETWORK DATA - expecting a Person ID hash
  * @param {*} personSecret NETWORK DATA - expecting SHA256Hash of a password string
  * @returns {Promise.<undefined>}
  */
 const authenticate = async function (
-    context: $ReadOnly<ContextObj>,
     onAuthenticated: (personId: SHA256Hash) => void,
     data: mixed,  // expecting SHA256Hash (Person ID hash)
     personSecret: mixed  // expecting SHA256Hash (of a password string)
@@ -133,12 +97,10 @@ const authenticate = async function (
  * connection the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT` events whenever new objects
  * are created by this instance that are accessible to the connected instance.
  * @private
- * @param {ContextObj} context
  * @param {*} options NETWORK DATA - expecting AccessibleObjectsRequestOptions
  * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`
  */
-const accessibleObjectsEventsRequest = async function (
-    context: $ReadOnly<ContextObj>,
+const findAccessibleObjects = async function (
     options: mixed
 ): Promise<void> {
     // RECEIVES (no) NETWORK DATA
@@ -176,12 +138,14 @@ const accessibleObjectsEventsRequest = async function (
  * has to get (and locally register) the recipe before it can proceed with the processing of the
  * transferred ONE object.
  * @private
- * @param {ContextObj} context
+ * @param {function(SHA256Hash):undefined} logSentObject
+ * @param {function(SHA256Hash):boolean} isAccessible
  * @param {*} type NETWORK DATA - expecting a ONE object type string
  * @returns {string} Returns a ONE "Recipe" object in microdata string format
  */
-const getRecipe = function (
-    context: $ReadOnly<ContextObj>,
+const sendRecipe = function (
+    logSentObject: (hash: SHA256Hash) => void,
+    isAccessible: (hash: SHA256Hash) => boolean,
     type: mixed
 ): string {
     // RECEIVES NETWORK DATA
@@ -193,14 +157,14 @@ const getRecipe = function (
         ObjectRecipes.getRecipe(type)
     );
 
-    context.sentFilesLog.add(CryptoHelpers.createCryptoHash(microdata));
+    logSentObject(CryptoHelpers.createCryptoHash(microdata));
 
     return microdata;
 };
 
 /**
  * This function may return <i>any</i> object, including ONE microdata objects, through a read
- * stream. Unlike in getObjectAsString where we make sure it can only be used to return ONE
+ * stream. Unlike in sendObjectAsString where we make sure it can only be used to return ONE
  * object microdata, here we don't check that the file really is a BLOB. There is no technical
  * reason to prevent sending a ONE microdata object through a stream, so this should be up to
  * the client. The point of sending ONE objects as strings is that before they are saved their
@@ -208,13 +172,15 @@ const getRecipe = function (
  * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
  * in the BLOB object having been created right away on the receiving side.
  * @private
- * @param {ContextObj} context
+ * @param {function(SHA256Hash):undefined} logSentBlob
+ * @param {function(SHA256Hash):boolean} isAccessible
  * @param {*} data NETWORK DATA - expecting a SHA-256 hash identifying a BLOB
  * @param {*} [encoding] NETWORK DATA - expecting 'base64' (or nothing)
  * @returns {Promise.<SimpleReadStream>}
  */
-const getBLOB = async function (
-    context: $ReadOnly<ContextObj>,
+const sendBLOB = async function (
+    logSentBlob: (hash: SHA256Hash) => void,
+    isAccessible: (hash: SHA256Hash) => boolean,
     data: mixed,
     encoding?: mixed
 ): Promise<SimpleReadStream> {
@@ -225,7 +191,7 @@ const getBLOB = async function (
     // For Flow, which does not understand that the above is a type refinement check
     const hash: SHA256Hash = ((data: any): SHA256Hash);
 
-    if (!context.accessibleHashes.has(hash)) {
+    if (!isAccessible(hash)) {
         // NOTE: The remote instance will not receive the concrete error message
         throw new Error('Unauthorized');
     }
@@ -248,7 +214,7 @@ const getBLOB = async function (
     // This runs in parallel (no "await"): Ignore stream errors, we are only interested in the
     // success event
     stream.promise
-    .then(() => context.sentFilesLog.add(hash))
+    .then(() => logSentBlob(hash))
     .catch(() => undefined);
 
     return stream;
@@ -256,20 +222,22 @@ const getBLOB = async function (
 
 
 /**
- * ONE microdata objects could be returned through a read stream using the getBLOB method, or
+ * ONE microdata objects could be returned through a read stream using the sendBLOB method, or
  * they can be returned as UTF-8 string all at once with this method.
  * The point of sending ONE objects as strings is that before they are saved their
  * dependencies or possibly their type definition can be obtained and saved first and checks can be
  * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
  * in the BLOB object having been created right away on the receiving side.
  * @private
- * @param {ContextObj} context
+ * @param {function(SHA256Hash):undefined} logSentObject
+ * @param {function(SHA256Hash):boolean} isAccessible
  * @param {*} data NETWORK DATA - expecting a SHA-256 hash identifying a ONE object
  * @returns {Promise.<string>} Returns a promise that resolves with the ONE object microdata
  * string of the ONE object identified by the given SHA-256 hash
  */
-const getObjectAsString = async function (
-    context: $ReadOnly<ContextObj>,
+const sendObjectAsString = async function (
+    logSentObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
+    isAccessible: (hash: SHA256Hash) => boolean,
     data: mixed
 ): Promise<string> {
     if (!isHash(data)) {
@@ -279,7 +247,7 @@ const getObjectAsString = async function (
     // For Flow, which does not understand that the above is a type refinement check
     const hash: SHA256Hash = ((data: any): SHA256Hash);
 
-    if (!context.accessibleHashes.has(hash)) {
+    if (!isAccessible(hash)) {
         // NOTE: The remote instance will not receive the concrete error message
         throw new Error('Unauthorized');
     }
@@ -297,7 +265,8 @@ const getObjectAsString = async function (
         throw new Error('Requested file is not a ONE microdata object');
     }
 
-    context.sentFilesLog.add(hash);
+    // TODO need ID hash for versioned objects
+    logSentObject(hash);
 
     return microdata;
 };
@@ -306,11 +275,16 @@ const getObjectAsString = async function (
  * Creates a function that handles the final "done" post of the remote site, in which it sends
  * the transfer list it created of all the objects it successfully received and saved from us
  * @private
+ * @property {function(Promise.<ChumListOfTransfers>|ChumListOfTransfers)} onFinishPromiseResolve
+ * @property {function(*)} onFinishPromiseReject
+ * @property {function(ChumListOfTransfers)} stopFn
  * @property {*} data NETWORK DATA - expecting ChumListOfTransfers
  * @returns {undefined} Returns nothing
  */
 const done = function (
-    context: $ReadOnly<ContextObj>,
+    onFinishPromiseResolve: (result: Promise<ChumListOfTransfers> | ChumListOfTransfers) => void,
+    onFinishPromiseReject: (error: any) => void,
+    stopFn: (remoteListOfImports?: ChumListOfTransfers) => void,
     data: mixed
 ): void {
     // RECEIVES NETWORK DATA - check that it is a ChumListOfTransfers
@@ -321,13 +295,15 @@ const done = function (
         Array.isArray(data.hashes) && data.hashes.every(isHash)
     ) {
         // Flow type cast to force it to accept our type refinement check
-        // chumExporterPromiseResolve(
-        //     ((data: any): ChumListOfTransfers)
-        // );
+        onFinishPromiseResolve(
+            ((data: any): ChumListOfTransfers)
+        );
+        stopFn();
     } else {
-        // chumExporterPromiseReject(
-        //     new Error('No or wrong type transfer-list: ' + JSON.stringify(data))
-        // );
+        onFinishPromiseReject(
+            new Error('No or wrong type transfer-list: ' + JSON.stringify(data))
+        );
+        stopFn();
     }
 };
 
@@ -348,9 +324,25 @@ const messageIdsHandledByChumExporter: Array<number> = [
  * @returns {ChumExporterApi} Returns an object with methods of the Chum exporter instance
  */
 module.exports.create = function (): ChumExporterApi {
-    // Used read-only through the context object, but placed here so that it can be written only
-    // from code within this function.
+    const listOfExports: ChumListOfTransfers = {
+        objects: new Set(),
+        hashes: new Set()
+    };
+
+    const logSentObject = (hash: SHA256Hash, id?: SHA256Hash): void => {
+        listOfExports.objects.add(({
+            type: 'Reference',
+            hash,
+            id
+        }: any));
+    };
+
+    const logSentBlob = (hash: SHA256Hash): void => {
+        listOfExports.hashes.add(hash);
+    };
+
     let cancelFlag: boolean = false;
+    const isCanceled = () => cancelFlag;
 
     let authenticatedPersonId: SHA256Hash;
 
@@ -360,16 +352,30 @@ module.exports.create = function (): ChumExporterApi {
     // These are the services we make available to remote ONE instances.
     const communicationServices: Map<number, Function> = new Map();
 
-    // Common context (object) for all functions that we call. See JSDoc comment for the
-    // ContextObj type definition.
-    const context: ContextObj = {
-        accessibleHashes: new Set(),
-        sentFilesLog: new Set(),
-        authenticatedId: () => authenticatedPersonId,
-        stop: () => {
-            cancelFlag = true;
-        },
-        isCanceled: () => cancelFlag
+    // Create a passive "tracking promise" (see creation function for explanation)
+    const {
+        promise: onFinishPromise,
+        resolve: onFinishPromiseResolve,
+        reject: onFinishPromiseReject
+    }: {
+        promise: Promise<ChumListOfTransfers>,
+        resolve: (result: Promise<ChumListOfTransfers> | ChumListOfTransfers) => void,
+        reject: (error: any) => void
+    } = PromiseHelpers.createTrackingPromise();
+
+    // The parameter is set when this function is called from the "done" handler, i.e. we
+    // received the other instance's log of what it successfully imported
+    const stop = (): void => {
+        cancelFlag = true;
+
+        messageIdsHandledByChumExporter.forEach((id: number) => communicationServices.delete(id));
+
+        // If the "done" message handler was called by the remote instance with the list of its
+        // successful imports this promise will already have been resolved using that list. It
+        // is more authoritative because what the other instance actually saved is more
+        // important than what we sent.
+        // TODO: Compare the remote and our version of the list
+        onFinishPromiseResolve(listOfExports);
     };
 
     const onAuthenticated = (personId: SHA256Hash) => {
@@ -380,14 +386,29 @@ module.exports.create = function (): ChumExporterApi {
         communicationServices.delete(MESSAGE_TYPES.AUTHENTICATE);
 
         [
-            [MESSAGE_TYPES.RECIPE, getRecipe],
-            [MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, accessibleObjectsEventsRequest],
-            [MESSAGE_TYPES.GET_OBJECT, getObjectAsString],
-            [MESSAGE_TYPES.GET_BLOB, getBLOB],
-            [MESSAGE_TYPES.DONE, done]
+            [
+                MESSAGE_TYPES.RECIPE,
+                sendRecipe.bind(null, logSentObject)
+            ],
+            [
+                MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+                findAccessibleObjects
+            ],
+            [
+                MESSAGE_TYPES.GET_OBJECT,
+                sendObjectAsString.bind(null, logSentObject)
+            ],
+            [
+                MESSAGE_TYPES.GET_BLOB,
+                sendBLOB.bind(null, logSentBlob)
+            ],
+            [
+                MESSAGE_TYPES.DONE,
+                done.bind(null, onFinishPromiseResolve, onFinishPromiseReject, stop)
+            ]
         ]
         .forEach(([id, fn]: [number, Function]) =>
-            communicationServices.set(id, fn.bind(null, context))
+            communicationServices.set(id, fn)
         );
 
         // If the caller of Chum exporter tried to register event handlers before authentication
@@ -395,7 +416,7 @@ module.exports.create = function (): ChumExporterApi {
         // services, in order to prevent those functions being available on the network before
         // authentication. We must add them now.
         delayedEventHandlerRegistration.forEach((fn, id) =>
-            // SYMBOL IS DEFINED BELOW - This works because by the time this function can be
+            // nSYMBOL IS DEFINED BELOW - This works because by the time this function can be
             // executed "context" will have been defined
             communicationServices.set(id, fn)
         );
@@ -404,7 +425,7 @@ module.exports.create = function (): ChumExporterApi {
     // Initially only the authentication service is offered
     communicationServices.set(
         MESSAGE_TYPES.AUTHENTICATE,
-        authenticate.bind(null, context, onAuthenticated)
+        authenticate.bind(null, onAuthenticated)
     );
 
     // API functions
@@ -425,19 +446,10 @@ module.exports.create = function (): ChumExporterApi {
         map.set(id, fn);
     };
 
-    const getService = (id: number): ?Function => communicationServices.get(id);
-
-    const stop = (): ChumListOfTransfers => {
-        // TODO
-        return {
-            objects: new Set(),
-            hashes: new Set()
-        };
-    };
-
     return {
         setEventHandler,
-        getService,
+        getService: (id: number): ?Function => communicationServices.get(id),
+        onFinish: (): Promise<ChumListOfTransfers> => onFinishPromise,
         stop
     };
 };

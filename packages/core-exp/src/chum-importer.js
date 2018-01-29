@@ -4,7 +4,7 @@
 /**
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
+ * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
@@ -28,6 +28,7 @@ import type {
  */
 export type ChumImporterApi = {|
     onAccessibleObjectsEvent: (data: mixed) => Promise<AccessibleObjectsEventResponse>,
+    stop: () => void,
     run: () => Promise<ChumListOfTransfers>
 |};
 
@@ -420,7 +421,7 @@ module.exports.create = function (
         accessibleObjectsEventHandler(
             // Pre-apply all but one remaining parameter of type AccessibleObjectsEventData
             processAccessibleMissingHashes.bind(
-                null,
+                null,  // we don't use "this"
                 WriteStorageApiObj,
                 TypedWsApi,
                 logSavedObject,
@@ -429,6 +430,10 @@ module.exports.create = function (
             // The remaining parameter will be a subset of the data in this one
             data
         );
+
+    const stop = () => {
+
+    };
 
     const run = (): Promise<ChumListOfTransfers> => runImporter(
         WriteStorageApiObj,
@@ -441,6 +446,7 @@ module.exports.create = function (
 
     return {
         onAccessibleObjectsEvent,
+        stop,
         run
     };
 };
