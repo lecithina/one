@@ -33,11 +33,13 @@ export type ChumExporterApi = {|
 
 // const MessageBus = require('./message-bus.js').create('chum-exporter');
 
+const MicrodataToObject = require('./microdata-to-object.js');
 const StorageBase = require('./system/storage-base.js');
 const PromiseHelpers = require('./promise-helpers');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageStreams = require('./system/storage-streams.js');
+const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
@@ -144,7 +146,7 @@ const findAccessibleObjects = async function (
  * @returns {string} Returns a ONE "Recipe" object in microdata string format
  */
 const sendRecipe = function (
-    logSentObject: (hash: SHA256Hash) => void,
+    logSentObject: (hash: SHA256Hash) => any,
     isAccessible: (hash: SHA256Hash) => boolean,
     type: mixed
 ): string {
@@ -179,7 +181,7 @@ const sendRecipe = function (
  * @returns {Promise.<SimpleReadStream>}
  */
 const sendBLOB = async function (
-    logSentBlob: (hash: SHA256Hash) => void,
+    logSentBlob: (hash: SHA256Hash) => any,
     isAccessible: (hash: SHA256Hash) => boolean,
     data: mixed,
     encoding?: mixed
@@ -265,51 +267,54 @@ const sendObjectAsString = async function (
         throw new Error('Requested file is not a ONE microdata object');
     }
 
-    // TODO need ID hash for versioned objects
-    logSentObject(hash);
+    // If it is a versioned object we need the ID hash because the transfer log stored in the Chum
+    // object will have references
+
+    const isVersioned: boolean = ObjectRecipes.isVersionedObjectType(
+        // Extracts the TYPE string from the opening span tag:
+        // <span itemscope itemtype="http://gecko.io/TYPE">
+        microdata.slice(
+            StorageBaseCommon.MICRODATA_START.length,  // from
+            microdata.indexOf('">', StorageBaseCommon.MICRODATA_START.length)  // to
+        )
+    );
+
+    if (isVersioned) {
+        logSentObject(
+            hash,
+            ObjectHelpers.calculateIdHashOfObj(
+                MicrodataToObject.convert(microdata)
+            )
+        );
+    } else {
+        logSentObject(hash);
+    }
 
     return microdata;
 };
 
 /**
- * Creates a function that handles the final "done" post of the remote site, in which it sends
- * the transfer list it created of all the objects it successfully received and saved from us
  * @private
- * @property {function(Promise.<ChumListOfTransfers>|ChumListOfTransfers)} onFinishPromiseResolve
- * @property {function(*)} onFinishPromiseReject
- * @property {function(ChumListOfTransfers)} stopFn
- * @property {*} data NETWORK DATA - expecting ChumListOfTransfers
+ * @param {function(SHA256Hash)} addToAcknowledgedList
+ * @param {*} data NETWORK DATA - expecting Array<SHA256Hash>
  * @returns {undefined} Returns nothing
  */
-const done = function (
-    onFinishPromiseResolve: (result: Promise<ChumListOfTransfers> | ChumListOfTransfers) => void,
-    onFinishPromiseReject: (error: any) => void,
-    stopFn: (remoteListOfImports?: ChumListOfTransfers) => void,
+const acknowledge = function (
+    addToAcknowledgedList: (hash: SHA256Hash) => any,
     data: mixed
 ): void {
     // RECEIVES NETWORK DATA - check that it is a ChumListOfTransfers
-    if (
-        typeof data === 'object' && data !== null &&
-        Object.keys(data).length === 4 &&
-        Array.isArray(data.objects) && data.objects.every(isReferenceObject) &&
-        Array.isArray(data.hashes) && data.hashes.every(isHash)
-    ) {
-        // Flow type cast to force it to accept our type refinement check
-        onFinishPromiseResolve(
-            ((data: any): ChumListOfTransfers)
-        );
-        stopFn();
-    } else {
-        onFinishPromiseReject(
-            new Error('No or wrong type transfer-list: ' + JSON.stringify(data))
-        );
-        stopFn();
+    if (!Array.isArray(data)) {
+        throw new TypeError('Expected Array<SHA256Hash>, got ' + JSON.stringify(data));
     }
+
+    data.forEach((item: mixed) => addToAcknowledgedList(TypeChecks.ensureHash(item)));
 };
 
 // Static array: Used by Chum exporter API function setEventHandler
 const messageIdsHandledByChumExporter: Array<number> = [
     MESSAGE_TYPES.AUTHENTICATE,
+    MESSAGE_TYPES.ACKNOWLEDGE,
     MESSAGE_TYPES.RECIPE,
     MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
     MESSAGE_TYPES.GET_OBJECT,
@@ -325,12 +330,12 @@ const messageIdsHandledByChumExporter: Array<number> = [
  */
 module.exports.create = function (): ChumExporterApi {
     const listOfExports: ChumListOfTransfers = {
-        objects: new Set(),
-        hashes: new Set()
+        objects: [],
+        hashes: []
     };
 
     const logSentObject = (hash: SHA256Hash, id?: SHA256Hash): void => {
-        listOfExports.objects.add(({
+        listOfExports.objects.push(({
             type: 'Reference',
             hash,
             id
@@ -338,8 +343,15 @@ module.exports.create = function (): ChumExporterApi {
     };
 
     const logSentBlob = (hash: SHA256Hash): void => {
-        listOfExports.hashes.add(hash);
+        listOfExports.hashes.push(hash);
     };
+
+    // Collect hashes for files we sent and that we now know have been successfully stored by
+    // the importing instance
+    const acknowledgedByImporter: Set<SHA256Hash> = new Set();
+
+    // To log all errors
+    const listOfErrors: Array<Error> = [];
 
     let cancelFlag: boolean = false;
     const isCanceled = () => cancelFlag;
@@ -400,11 +412,17 @@ module.exports.create = function (): ChumExporterApi {
             ],
             [
                 MESSAGE_TYPES.GET_BLOB,
-                sendBLOB.bind(null, logSentBlob)
+                sendBLOB.bind(null, listOfExports.hashes.push)
             ],
             [
+                MESSAGE_TYPES.ACKNOWLEDGE,
+                acknowledge.bind(null, acknowledgedByImporter.add)
+            ],
+            [
+                // There will be no more incoming requests after this one, and there should not
+                // be any still running requests - the Chum importer sending "done" should know
                 MESSAGE_TYPES.DONE,
-                done.bind(null, onFinishPromiseResolve, onFinishPromiseReject, stop)
+                stop
             ]
         ]
         .forEach(([id, fn]: [number, Function]) =>

@@ -78,12 +78,12 @@ export type AccessibleObjectsEventResponse = Array<{|
  * entries for different kinds of objects because in the Chum object links to ONE objects will
  * be written as "Reference".
  * @typedef {Object} ChumListOfTransfers
- * @property {Set.<UnversionedReferenceObj | VersionedReferenceObj>} objects
- * @property {Set.<SHA256Hash>} hashes
+ * @property {Array.<UnversionedReferenceObj | VersionedReferenceObj>} objects
+ * @property {Array.<SHA256Hash>} hashes
  */
 export type ChumListOfTransfers = {|
-    objects: Set<UnversionedReferenceObj | VersionedReferenceObj>,
-    hashes: Set<SHA256Hash>
+    objects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
+    hashes: Array<SHA256Hash>
 |};
 
 /**

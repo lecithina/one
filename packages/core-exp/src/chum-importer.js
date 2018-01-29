@@ -408,12 +408,12 @@ module.exports.create = function (
     idObjectsLatestOnly?: boolean
 ): ChumImporterApi {
     const listOfImports: ChumListOfTransfers = {
-        objects: new Set(),
-        hashes: new Set()
+        objects: [],
+        hashes: []
     };
 
     const logSavedObject = (hash: SHA256Hash, id?: SHA256Hash): void => {
-        listOfImports.objects.add(({
+        listOfImports.objects.push(({
             type: 'Reference',
             hash,
             id
@@ -421,7 +421,7 @@ module.exports.create = function (
     };
 
     const logSavedBlob = (hash: SHA256Hash): void => {
-        listOfImports.hashes.add(hash);
+        listOfImports.hashes.push(hash);
     };
 
     const onAccessibleObjectsEvent = (data: mixed): Promise<AccessibleObjectsEventResponse> =>
