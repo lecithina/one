@@ -96,7 +96,7 @@ module.exports.ensureHash = function (value: mixed): SHA256Hash {
         return ((value: any): SHA256Hash);
     }
 
-    throw new TypeError(`Value "${String(value)}" is not a SHA-256 hash`);
+    throw new TypeError(`Value "${JSON.stringify(value)}" is not a SHA-256 hash`);
 };
 
 /**
