@@ -113,7 +113,7 @@ module.exports.createObjects = async function (
         localPersonIdHash: SHA256Hash,
         localPersonSecret: string,
         remotePersonIdHash: SHA256Hash,
-        remotePersonSecret: string,
+        remotePersonSecret: SHA256Hash,
         keepRunning?: boolean,
         getStopFunction?: (() => void) => void,
         idObjectsLatestOnly?: boolean

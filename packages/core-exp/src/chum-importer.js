@@ -166,14 +166,13 @@ const getBLOBdoTheWork = async (
 ): Promise<SHA256Hash> => {
     const blobResult: FileCreation = await TypedWsApi.sendGetBlobRequest(hash);
 
-    if (blobResult.objHash === hash) {
-        return hash;
-    } else {
-        MessageBus.send('error', `BLOB ${blobResult.objHash}`);
+    if (blobResult.objHash !== hash) {
         throw new Error(
             `Hash mismatch, expected: ${hash}, actual: ${blobResult.objHash}`
         );
     }
+
+    return hash;
 };
 
 /**
@@ -239,11 +238,22 @@ const processAccessibleMissingHashes = (
     // }); }  // Objects linked from that object for (const prop: string of Object.keys(results)) {
     // results[prop].push(...result.links[prop]); } });
 
+    // We send an acknowledgement to increase the quality of the data in the Chum object
+    // transfer log. With the importer's acknowledgement the exporter can be sure files that it
+    // sent were successfully imported by the recipient.
+    TypedWsApi.sendAcknowledgement(
+        hashAndTypeList.map(({hash}) => hash)
+    )
+    .catch((err: Error) => {
+        err.stack += (new Error()).stack;
+        MessageBus.send('error', err);
+    });
 };
 
 /**
  * @private
- * @param {function(AccessibleObjectsEventData):undefined} processHashes
+ * @param {function(AccessibleObjectsEventData):undefined} processHashes An already partially
+ * applied function pre-bound to parameters for a specific importer instance
  * @param {*} data UNTRUSTED NETWORK DATA - expecting AccessibleObjectsEventData
  * @returns {Promise.<AccessibleObjectsEventResponse>}
  */
@@ -312,7 +322,7 @@ const accessibleObjectsEventHandler = async (
  * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
  * @param {TypedWebSocketRequestFunctions} TypedWsApi
  * @param {SHA256Hash} personIdHash
- * @param {string} personPassword
+ * @param {SHA256Hash} personPasswordHash
  * @param {boolean} [idObjectsLatestOnly] See {@link AccessibleObjectsRequestOptions} property
  * of the same name
  * @param {ChumListOfTransfers} listOfImports
@@ -326,7 +336,7 @@ const runImporter = async (
     WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketRequestFunctions,
     personIdHash: SHA256Hash,
-    personPassword: string,
+    personPasswordHash: SHA256Hash,
     listOfImports: ChumListOfTransfers,
     keepRunning?: boolean,
     idObjectsLatestOnly?: boolean
@@ -334,7 +344,7 @@ const runImporter = async (
     try {
         // This throws an error if authentication fails (we don't get an exact reason)
         await TypedWsApi.sendAuthenticationRequest(
-            personIdHash, personPassword
+            personIdHash, personPasswordHash
         );
     } catch (err) {
         // Replace the generic error message that we received (the remote
@@ -353,10 +363,7 @@ const runImporter = async (
     });
 
     if (!keepRunning) {
-        await TypedWsApi.sendDoneRequest({
-            objects: new Set(),
-            hashes: new Set()
-        });
+        await TypedWsApi.sendDone();
     }
 
     return listOfImports;
@@ -383,7 +390,7 @@ const runImporter = async (
  * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
  * @param {TypedWebSocketRequestFunctions} TypedWsApi
  * @param {SHA256Hash} personIdHash
- * @param {string} personPassword
+ * @param {SHA256Hash} personPasswordHash
  * @param {boolean} [keepRunning=false] If `true` the Chum importer will tell the other
  * instance's Chum exporter to watch the storage system for new accessible objects and send
  * events back to the importer whenever there are any. In this case both side's importer and
@@ -396,7 +403,7 @@ module.exports.create = function (
     WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketRequestFunctions,
     personIdHash: SHA256Hash,
-    personPassword: string,
+    personPasswordHash: SHA256Hash,
     keepRunning?: boolean,
     idObjectsLatestOnly?: boolean
 ): ChumImporterApi {
@@ -432,14 +439,20 @@ module.exports.create = function (
         );
 
     const stop = () => {
-
+        // "Fire and forget" - the caller does not care about the result, so we must handle
+        // errors right here. Which means to log them, at this point we have no other use for them.
+        TypedWsApi.sendDone()
+        .catch((err: Error) => {
+            err.stack += (new Error()).stack;
+            MessageBus.send('error', err);
+        });
     };
 
     const run = (): Promise<ChumListOfTransfers> => runImporter(
         WriteStorageApiObj,
         TypedWsApi,
         personIdHash,
-        personPassword,
+        personPasswordHash,
         listOfImports,
         idObjectsLatestOnly
     );
