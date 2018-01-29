@@ -146,7 +146,7 @@ const findAccessibleObjects = async function (
  * @returns {string} Returns a ONE "Recipe" object in microdata string format
  */
 const sendRecipe = function (
-    logSentObject: (hash: SHA256Hash) => any,
+    logSentObject: (hash: SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean,
     type: mixed
 ): string {
@@ -181,7 +181,7 @@ const sendRecipe = function (
  * @returns {Promise.<SimpleReadStream>}
  */
 const sendBLOB = async function (
-    logSentBlob: (hash: SHA256Hash) => any,
+    logSentBlob: (hash: SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean,
     data: mixed,
     encoding?: mixed
@@ -295,12 +295,12 @@ const sendObjectAsString = async function (
 
 /**
  * @private
- * @param {function(SHA256Hash)} addToAcknowledgedList
+ * @param {function(SHA256Hash)} removeFromUnacknowledgedList
  * @param {*} data NETWORK DATA - expecting Array<SHA256Hash>
  * @returns {undefined} Returns nothing
  */
 const acknowledge = function (
-    addToAcknowledgedList: (hash: SHA256Hash) => any,
+    removeFromUnacknowledgedList: (hash: SHA256Hash) => any,
     data: mixed
 ): void {
     // RECEIVES NETWORK DATA - check that it is a ChumListOfTransfers
@@ -308,7 +308,7 @@ const acknowledge = function (
         throw new TypeError('Expected Array<SHA256Hash>, got ' + JSON.stringify(data));
     }
 
-    data.forEach((item: mixed) => addToAcknowledgedList(TypeChecks.ensureHash(item)));
+    data.forEach((item: mixed) => removeFromUnacknowledgedList(TypeChecks.ensureHash(item)));
 };
 
 // Static array: Used by Chum exporter API function setEventHandler
@@ -334,21 +334,24 @@ module.exports.create = function (): ChumExporterApi {
         hashes: []
     };
 
+    // Collect hashes for files we sent and when we get the importer's acknowledgement that they
+    // were successfully stored on the remote instance remove them
+    // TODO include in onFinish promise result
+    const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
+
     const logSentObject = (hash: SHA256Hash, id?: SHA256Hash): void => {
         listOfExports.objects.push(({
             type: 'Reference',
             hash,
             id
         }: any));
+        unacknowledgedByImporter.add(hash);
     };
 
     const logSentBlob = (hash: SHA256Hash): void => {
         listOfExports.hashes.push(hash);
+        unacknowledgedByImporter.add(hash);
     };
-
-    // Collect hashes for files we sent and that we now know have been successfully stored by
-    // the importing instance
-    const acknowledgedByImporter: Set<SHA256Hash> = new Set();
 
     // To log all errors
     const listOfErrors: Array<Error> = [];
@@ -412,11 +415,11 @@ module.exports.create = function (): ChumExporterApi {
             ],
             [
                 MESSAGE_TYPES.GET_BLOB,
-                sendBLOB.bind(null, listOfExports.hashes.push)
+                sendBLOB.bind(null, logSentBlob)
             ],
             [
                 MESSAGE_TYPES.ACKNOWLEDGE,
-                acknowledge.bind(null, acknowledgedByImporter.add)
+                acknowledge.bind(null, unacknowledgedByImporter.delete)
             ],
             [
                 // There will be no more incoming requests after this one, and there should not
