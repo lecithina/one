@@ -123,7 +123,7 @@ module.exports.createObjects = async function (
         throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
     }
 
-    const ChumExporterObj: ChumExporterApi = ChumExporter.create();
+    const ChumExporterObj: ChumExporterApi = ChumExporter.create(keepRunning);
 
     let WebsocketObj: WebsocketPromisifierAPI;
 

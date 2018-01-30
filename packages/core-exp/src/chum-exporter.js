@@ -44,6 +44,7 @@ const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
+const Iterator = require('./chum-exporter-iterator.js');
 
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
@@ -99,10 +100,12 @@ const authenticate = async function (
  * connection the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT` events whenever new objects
  * are created by this instance that are accessible to the connected instance.
  * @private
+ * @param {boolean} keepRunningLocalSetting
  * @param {*} options NETWORK DATA - expecting AccessibleObjectsRequestOptions
  * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`
  */
 const findAccessibleObjects = async function (
+    keepRunningLocalSetting: boolean,
     options: mixed
 ): Promise<void> {
     // RECEIVES (no) NETWORK DATA
@@ -123,6 +126,13 @@ const findAccessibleObjects = async function (
     const keepRunning: boolean = typeof options.keepRunning === 'boolean' ?
         options.keepRunning :
         false;
+
+    if (keepRunningLocalSetting !== keepRunning) {
+        throw new Error(
+            'Local and remote setting for "keepRunning" differ, ' +
+            `local: ${String(keepRunningLocalSetting)}/${String(keepRunning)}`
+        );
+    }
 
     // While we are connected any new objects created by this instance that are accessible
     // to the remote instance trigger a notification sent to the other instance, which can
@@ -325,10 +335,11 @@ const messageIdsHandledByChumExporter: Array<number> = [
 /**
  * Function that creates a ChumExporter instance. It returns an object with API functions to use
  * the exporter.
- *
+ * @param {boolean} keepRunningLocalSetting To compare with the setting sent by the remote
+ * instance's importer when it requests accessible object hashes. It should be the same.
  * @returns {ChumExporterApi} Returns an object with methods of the Chum exporter instance
  */
-module.exports.create = function (): ChumExporterApi {
+module.exports.create = function (keepRunningLocalSetting: boolean): ChumExporterApi {
     const listOfExports: ChumListOfTransfers = {
         objects: [],
         hashes: []
@@ -407,7 +418,7 @@ module.exports.create = function (): ChumExporterApi {
             ],
             [
                 MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-                findAccessibleObjects
+                findAccessibleObjects.bind(null, keepRunningLocalSetting)
             ],
             [
                 MESSAGE_TYPES.GET_OBJECT,
