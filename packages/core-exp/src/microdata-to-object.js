@@ -398,7 +398,7 @@ module.exports.parseArrayOfValues = function (
     return {
         value: values.length > 0 ?
             values :
-            undefined,
+            [],
         position: newPosition
     };
 };
