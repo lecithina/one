@@ -468,10 +468,12 @@ export type SetAccessMode = 'replace' | 'add';
  * this piece of information each time access is set. This is to prevent errors when the code
  * makes an assumption but during runtime the actual behavior depends on if there is a previous
  * Access object or not.
- * @property {Array.<IdReferenceObj>} personOrGroup An array of references to Person or
- * Group ID objects to whom access is granted. All versions of A reference Person ID object are
- * granted access, for Group ID objects only the latest version (at the time of actual access
- * attempt) is granted - versions in space (Person) vs. versions in time (Group) access.
+ * @property {Array.<IdReferenceObj>} person An array of references to Person ID objects to whom
+ * access is granted. All versions of A reference Person ID object are granted access - versions
+ * in space (Person) vs. versions in time (Group) access.
+ * @property {Array.<IdReferenceObj>} group An array of references to  Group ID objects to whom
+ * access is granted. Only the latest version (at the time of actual access attempt) is granted
+ * access - versions in space (Person) vs. versions in time (Group) access.
  *
  * <b>Note</b> that an empty array is allowed! This creates an Access objects without any grants,
  * which revokes any grants set in the previous version of the Access object. While this
@@ -484,7 +486,8 @@ export type SetAccessMode = 'replace' | 'add';
  */
 export type SetAccessParam = {|
     object: ReferenceObjUnion,
-    personOrGroup: Array<IdReferenceObj>,
+    person: Array<IdReferenceObj>,
+    group: Array<IdReferenceObj>,
     mode: SetAccessMode
 |};
 
@@ -756,9 +759,3 @@ module.exports.createSingleObjectThroughPlan = StoragePlan.createSingleObject;
  * @type {{REPLACE: 'replace', ADD: 'add'}}
  */
 module.exports.SET_ACCESS_MODE = StorageAccess.SET_ACCESS_MODE;
-
-/**
- * @see {@link module:storage-access.hasPathAccess|storage-access.hasPathAccess}
- * @method
- */
-module.exports.hasPathAccess = StorageAccess.hasPathAccess;

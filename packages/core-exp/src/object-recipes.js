@@ -34,13 +34,13 @@ export opaque type SHA256Hash: string = string;
  * The "type" property strings, not the Flow types.
  * @global
  * @typedef {
- *   "BlobCreationResult" | "ClobCreationResult" | "Grant" | "Link" | "Plan" |
+ *   "BlobCreationResult" | "ClobCreationResult" | "Link" | "Plan" |
  *   "PlanEnd" | "UnversionedObjectCreation" | "VersionedObjectCreation" | "Recipe" |
  *   "RecipeRule" | "Reference"
  * } OneUnversionedObjectTypeNames
  */
 export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreationResult' |
-    'Grant' | 'Link' | 'Plan' | 'PlanEnd' | 'UnversionedCreationResult' |
+    'Link' | 'Plan' | 'PlanEnd' | 'UnversionedCreationResult' |
     'VersionedCreationResult' | 'Recipe' | 'RecipeRule' | 'Reference' |
     AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
@@ -48,14 +48,14 @@ export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreation
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
- * @typedef {BlobCreationResultObj | ClobCreationResultObj | GrantObj |
+ * @typedef {BlobCreationResultObj | ClobCreationResultObj |
  *   PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj | UnversionedReferenceObj |
  *   VersionedReferenceObj | IdReferenceObj | UnversionedCreationResultObj |
  *   VersionedCreationResultObj | VersionMapObj
  * } OneUnversionedObjectTypes
  */
 export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResultObj
-    | GrantObj | PlanObj | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj
+    | PlanObj | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj
     | RecipeObj | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
     | AppUnversionedObjectTypes | AppVersionedObjectTypes;
 
@@ -174,13 +174,16 @@ export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'Ma
  * @property {'Access'} type
  * @property {ReferenceObjUnion} object A reference (versioned, unversioned or ID) to the object
  * access rights are being set for
- * @property {VersionedReferenceObj[]} [grant] An array of references to Grant objects. The
- * Grant object shows which groups and/or persons are granted access.
+ * @property {Array.<IdReferenceObj>} [person] An array of ID references to Person  objects. The
+ * right is granted to <i>all</i> versions of a referenced Person ID object.
+ * @property {Array.<IdReferenceObj>} [group] An array of ID references to Group objects. <i>Only
+ * the latest version</i> of a group is granted access!
  */
 export type AccessObj = {|
     type: 'Access',
     object: ReferenceObjUnion,
-    grant?: Array<UnversionedReferenceObj>
+    person: Array<IdReferenceObj>,
+    group: Array<IdReferenceObj>
 |};
 
 /**
@@ -322,46 +325,7 @@ export type ClobCreationResultObj = {|
 |};
 
 /**
- * {@link AccessObj|Access} objects link to `Grant` objects to grant rights. Grant objects are
- * unversioned.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'Grant',
- *     accessIsGrantedTo: {
- *         type: 'Reference',
- *         id: Person-idHash
- *     }
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * <span itemprop="item" itemscope itemtype="http://gecko.io/Grant">
- *   <span itemprop="accessIsGrantedTo" itemscope itemtype="http://gecko.io/Reference">
- *     <span itemprop="id">${Person-idHash}</span>
- *   </span>
- * </span>
- * ```
- * @global
- * @typedef {Object} GrantObj
- * @property {'Grant'} type
- * @property {IdReferenceObj} accessIsGrantedTo Reference to ID Person or ID Group object to whom a
- * right is to be granted. The right is granted to <i>all</i> versions of a referenced Person id
- * object. If the reference is to a Group object only the latest version is granted access.
- */
-export type GrantObj = {|
-    type: 'Grant',
-    accessIsGrantedTo: IdReferenceObj
-|};
-
-/**
- * {@link GrantObj|Grant} objects link to `Group` objects to grant rights.
+ * {@link AccessObj|Access} objects link to `Group` objects to grant access rights.
  *
  * ### Example
  *
@@ -1244,11 +1208,24 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // <span itemprop="grant" itemscope itemtype="http://gecko.io/Reference">
-                //   <a itemprop="hash" href="${hash}">${hash}</a>
+                // Reference to ID hashes of persons
+                // <span itemprop="person" itemscope itemtype="http://gecko.io/Reference">
+                //   <span itemprop="id">${hash}</a>
                 // </span>
-                itemprop: 'grant',
-                includedType: new Set(['Reference', 'Grant']),
+                itemprop: 'person',
+                // ID reference
+                includedType: new Set(['Reference', 'Person']),
+                multiple: true
+            },
+            {
+                type: 'RecipeRule',
+                // References to ID hashes of groups
+                // <span itemprop="group" itemscope itemtype="http://gecko.io/Reference">
+                //   <span itemprop="id">${hash}</a>
+                // </span>
+                itemprop: 'group',
+                // ID reference
+                includedType: new Set(['Reference', 'Group']),
                 multiple: true
             }
         ]
@@ -1391,23 +1368,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // well.
                 // <span itemprop="status">${"new"|"exists"}</span>
                 itemprop: 'status'
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'Grant',
-        rule: [
-            {
-                type: 'RecipeRule',
-                // Reference to a concrete hash or to an ID hash of either a group or a person
-                // <span itemprop="accessIs..." itemscope itemtype="http://gecko.io/Reference">
-                //   <span itemprop="id">${hash}</a>
-                // </span>
-                itemprop: 'accessIsGrantedTo',
-                // ID reference
-                includedType: new Set(['Reference', 'Group', 'Person'])
             }
         ]
     },

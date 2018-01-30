@@ -10,13 +10,8 @@
  * @version 0.0.1
  */
 
-import type {AccessObj, GrantObj, IdReferenceObj, UnversionedReferenceObj} from './object-recipes';
-import type {
-    SetAccessParam,
-    UnversionedObjectCreation,
-    VersionedObjectCreation,
-    WriteStorageApiObj
-} from './storage';
+import type {AccessObj} from './object-recipes';
+import type {SetAccessParam, VersionedObjectCreation, WriteStorageApiObj} from './storage';
 
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageAccess = require('./storage-access.js');
@@ -54,44 +49,25 @@ const setAccessForOneObject = async function (
     // anything to storage - it would only affect the version map - depends on the Plan's
     // `versionMapPolicy`.
     if (
-        !Array.isArray(accessRequest.personOrGroup) ||
-        !accessRequest.personOrGroup.every(
+        !(Array.isArray(accessRequest.person) || Array.isArray(accessRequest.group)) ||
+        ![...accessRequest.person, ...accessRequest.group].every(
             // $FlowExpectedError - "item.hash" is okay because of the prior isReferenceObject(item)
             (item: mixed): boolean => isReferenceObject(item) && item.hash === undefined
         )
     ) {
         throw new TypeError(
-            '"personOrGroup" parameter must be an array of ID reference objects; ' +
+            '"person" and "group" parameters must be arrays of ID reference objects; ' +
             'Set-Access request: ' + JSON.stringify(accessRequest)
         );
     }
 
     try {
-        // One Grant object per Person
-        const grantObjectResults: Array<UnversionedObjectCreation<GrantObj>> =
-            await Promise.all(
-                accessRequest.personOrGroup.map(
-                    ({id}: IdReferenceObj): Promise<UnversionedObjectCreation<GrantObj>> =>
-                        WriteStorage.storeUnversionedObject({
-                            type: 'Grant',
-                            accessIsGrantedTo: {
-                                type: 'Reference',
-                                id: id
-                            }
-                        })
-                )
-            );
-
         const accessObj: AccessObj = {
             type: 'Access',
-            // 'object' is the ID property of 'Access' objects, i.e. "grant" varies between versions
+            // 'object' is the (only) ID property of 'Access' objects
             object: accessRequest.object,  // unversioned, versioned or ID reference
-            grant: grantObjectResults.map(
-                (grantObjResult: UnversionedObjectCreation<GrantObj>): UnversionedReferenceObj => ({
-                    type: 'Reference',
-                    hash: grantObjResult.objHash
-                })
-            )
+            person: accessRequest.person,
+            group: accessRequest.group
         };
 
         if (accessRequest.mode === StorageAccess.SET_ACCESS_MODE.ADD) {
@@ -99,8 +75,13 @@ const setAccessForOneObject = async function (
                 accessObj
             );
 
-            // $FlowExpectedError - In this place "grant" always is an array, never undefined
-            accessObj.grant = [...previousAccessObj.grant, ...accessObj.grant];
+            // Inefficiency: Creates a new array. However, if I push(...array) to an existing
+            // one it may very well create a new one internally anyway, and - although it is
+            // unlikely we hit that limit - the spread syntax with push may hit the limit
+            // (runtime-dependent: https://stackoverflow.com/a/22747272/544779) of possible
+            // function parameters.
+            accessObj.person = [...previousAccessObj.person, ...accessObj.person];
+            accessObj.group = [...previousAccessObj.group, ...accessObj.group];
         }
 
         // The silly-looking "await" enables the try/catch for this promise
@@ -112,18 +93,17 @@ const setAccessForOneObject = async function (
 };
 
 /**
- * Create one or more Grant objects and one Access object for a given versioned ONE object. Both
- * Grant and Access objects have "references" and not just a simple SHA-256 hash for linkage to
- * the target object because objects should be linked through reference links, but more
- * importantly, only Reference object links trigger the writing of reverse maps, which makes it
- * possible to start from a given Person and find all Grant objects that reference it, and for a
- * given Grant object all Access objects referencing it, or for any given versioned object find
- * all Access objects referencing it (granting access to someone).
- * If the `personOrGroup` array is empty an Access object without grants is created if no
- * previous if no previous Access object existed for the given object, if there already is one
- * and `mode` is `mode` is "add" (constant `Storage.SET_ACCESS_MODE.ADD`) only a new version
- * map entry is created (depending on the Plan's options), if `mode` is "replace" a new most current
- * Access object version is created without grants, thereby revoking any access rights that may
+ * Create one Access object for a given versioned ONE object.  Access objects have "references"
+ * and not just a simple SHA-256 hash for linkage to the target object because objects should be
+ * linked through reference links, but more importantly, only Reference object links trigger the
+ * writing of reverse maps, which makes it possible to start from a given Person and find all
+ * Access objects that reference it. For any given versioned object find all Access objects
+ * referencing it (granting access to someone).
+ * If the `person` or `group` array is empty an Access object without grants is created if no
+ * previous Access object existed for the given object. If there already is one and `mode` is
+ * `mode` is "add" (constant `Storage.SET_ACCESS_MODE.ADD`) only a new version map entry is
+ * created (depending on the Plan's options), if `mode` is "replace" a new most current Access
+ * object version is created without grants, thereby revoking any access rights that may
  * previously have existed.
  *
  * @example
@@ -174,8 +154,7 @@ const setAccessForOneObject = async function (
  * @param {Array.<SetAccessParam>} accessRequests An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.
  * @returns {Promise.<Array.<VersionedObjectCreation>>} Returns the result of writing the Access
- * object. Note: The results of the Grant objects are not included since a) they are secondary,
- * b) they are indirectly included through the references in the Access objects.
+ * object.
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,

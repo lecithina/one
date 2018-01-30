@@ -48,53 +48,9 @@ import type {ObjectCreationStatus} from './storage';
  */
 export type ReverseMapValue = [SHA256Hash, ?SHA256Hash];
 
-/**
- * For functions that use a reverse-map cache, for example storage-access and its "Person =>
- * Grant" cache which caches the hashes of all Grant objects referencing a concrete (non-ID)
- * Person object.
- * @global
- * @typedef {Function} ReverseMapUpdateFn
- * @param {SHA256Hash} newKey The key that was added
- * @param {Array.<SHA256Hash>} newValue The pair of [hash, idHash] that was added
- * @returns {(undefined|Promise.<undefined>)} A possible return value is ignored
- */
-export type ReverseMapUpdateFn = (
-    // e.g. Person hash belonging to to same (virtual) general Person-ID object
-    newKey: SHA256Hash,
-    // e.g unversioned Grant hash referencing the given (concrete) Person hash
-    newValue: ReverseMapValue
-) => void | Promise<void>;
-
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const PromiseHelpers = require('./promise-helpers.js');
-
-/**
- * For functions that use a reverse-map cache, for example storage-access and its "Person =>
- * Grant" cache which caches the hashes of all Grant objects referencing a concrete (non-ID)
- * Person object.
- *
- * Key: A reverse-map name. When something is written to this exact map, call the update function.
- * Value: A function that receives the new key and value.
- *
- * @private
- * @type {Map.<string, function(newKey, newValue): undefined>}
- */
-const reverseMapCacheUpdates: Map<string, ReverseMapUpdateFn> = new Map();
-
-/**
- * This function is for other storage modules like storage-access.js to be able to access this
- * map object. They can register a callback function that is called whenever the given map
- * identified by its SHA-256 is updated (i.e. appended to).
- * @param {string} mapName The hash of a ONE Map object that should be updated
- * @param {ReverseMapUpdateFn} fn A callback function that
- * performs the update
- * @returns {undefined}
- */
-module.exports.onReverseMapUpdate = function (mapName: string, fn: ReverseMapUpdateFn): void {
-    // Note: DON'T put a "return" in front of this line - this would expose the Map object.
-    reverseMapCacheUpdates.set(mapName, fn);
-};
 
 /**
  * @private
@@ -140,16 +96,6 @@ const serializedAppendEntry = async function (
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
-    }
-
-    // Intermediate step before returning the result: If the map we just updated is being
-    // cached run a custom cache update function given to us by the code that did the
-    // caching somewhere. The cache update below will be skipped automatically because there
-    // will not be an entry for a brand new map.
-    const cacheUpdateFn: ?ReverseMapUpdateFn = reverseMapCacheUpdates.get(mapName);
-
-    if (typeof cacheUpdateFn === 'function') {
-        await cacheUpdateFn(fromHash, [toHash, toIdHash]);
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
