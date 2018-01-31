@@ -262,13 +262,11 @@ describe('Object to Microdata conversion tests', () => {
                 subject: 'Betreff',
                 rawEmail: '5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c'
             },
-            grant: [
+            person: [
                 {
-                    type: 'Grant',
-                    accessIsGrantedTo: {
-                        type: 'Reference',
-                        hash: '222222222222222221111111111111111111111cccccccccccccccdddddddddd'
-                    }
+                    type: 'Reference',
+                    hash: '222222222222222221111111111111111111111cccccccccccccccdddddddddd',
+                    id: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
                 }
             ]
         });
@@ -281,12 +279,11 @@ describe('Object to Microdata conversion tests', () => {
                     '<span itemprop="subject">Betreff</span>',
                     '<span itemprop="rawEmail">5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c</span>',
                 '</span>',
-                '<span itemprop="grant" itemscope itemtype="http://gecko.io/Grant">',
-                    '<span itemprop="accessIsGrantedTo" itemscope itemtype="http://gecko.io/Reference">',
-                        '<a itemprop="hash" href="222222222222222221111111111111111111111cccccccccccccccdddddddddd">' +
-                            '222222222222222221111111111111111111111cccccccccccccccdddddddddd' +
-                        '</a>',
-                    '</span>',
+                '<span itemprop="person" itemscope itemtype="http://gecko.io/Reference">',
+                    '<a itemprop="hash" href="222222222222222221111111111111111111111cccccccccccccccdddddddddd">' +
+                        '222222222222222221111111111111111111111cccccccccccccccdddddddddd' +
+                    '</a>',
+                    '<span itemprop="id">3426326432132432ffed3426326432132432ffed3426326432132432ffed2222</span>',
                 '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -296,8 +293,8 @@ describe('Object to Microdata conversion tests', () => {
     it('should convert imploded object with correct reference type', () => {
         // $FlowFixMe - Imploded objects don't yet have Flow support
         const microdata = ObjectToMicrodata.convert({
-            type: 'Grant',
-            accessIsGrantedTo: {
+            type: 'Access',
+            object: {
                 type: 'Person',
                 email: 'michael@onehq.net'
             }
@@ -305,8 +302,8 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Grant">',
-                '<span itemprop="accessIsGrantedTo" itemscope itemtype="http://gecko.io/Person">',
+            '<span itemscope itemtype="http://gecko.io/Access">',
+                '<span itemprop="object" itemscope itemtype="http://gecko.io/Person">',
                     '<span itemprop="email">michael@onehq.net</span>',
                 '</span>',
             '</span>'

@@ -104,12 +104,16 @@ describe('Storage base test', () => {
                 type: 'Reference',
                 id: ownerIdHash
             },
-            name: 'test'
+            name: 'test',
+            module: [],
+            recipe: []
         });
         expect(planObj).to.deep.equal({
             type: 'Plan',
             parameters: '["test",{"email":"test@test.com","type":"Person"}]',
-            moduleName: 'lib/instance-updater'
+            moduleName: 'lib/instance-updater',
+            moduleDependency: [],
+            namedDependency: []
         });
         // We don't know the exact timestamp, checking for "number" should be enough
         expect(typeof planEndObj.startTime).to.equal('number');
@@ -141,6 +145,10 @@ describe('Storage base test', () => {
                     type: 'VersionedCreationResult'
                 }
             ],
+            blob: [],
+            child: [],
+            clob: [],
+            objectUnversioned: [],
             returns: [
                 instanceObjVersionMap[0][2],
                 ownerObjVersionMap[0][2]
@@ -260,9 +268,10 @@ describe('Storage base test', () => {
             },
             status: 'new'
         }],
-        // objectUnversioned: [],
-        // clob: [],
-        // blob: [],
+        blob: [],
+        child: [],
+        clob: [],
+        objectUnversioned: [],
         returns: [
             '2222222222222222222222222222222222222222222222222222222222222222'
         ]

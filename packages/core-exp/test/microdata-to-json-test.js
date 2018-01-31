@@ -113,8 +113,8 @@ describe('Microdata to JSON conversion tests', () => {
     it('should convert imploded microdata with correct reference type', () => {
         const json = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Grant">',
-                '<span itemprop="accessIsGrantedTo" itemscope itemtype="http://gecko.io/Person">',
+            '<span itemscope itemtype="http://gecko.io/Access">',
+                '<span itemprop="object" itemscope itemtype="http://gecko.io/Person">',
                     '<span itemprop="email">michael@onehq.net</span>',
                 '</span>',
             '</span>'
@@ -122,8 +122,8 @@ describe('Microdata to JSON conversion tests', () => {
         ].join(''));
 
         expect(json).to.equal(JSON.stringify({
-            type: 'Grant',
-            accessIsGrantedTo: {
+            type: 'Access',
+            object: {
                 type: 'Person',
                 email: 'michael@onehq.net'
             }
