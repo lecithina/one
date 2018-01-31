@@ -10,7 +10,7 @@
  * @version 0.0.1
  */
 
-import type {AccessObj} from './object-recipes';
+import type {AccessObj, IdReferenceObj} from './object-recipes';
 import type {SetAccessParam, VersionedObjectCreation, WriteStorageApiObj} from './storage';
 
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
@@ -37,10 +37,18 @@ const setAccessForOneObject = async function (
         accessRequest.mode !== StorageAccess.SET_ACCESS_MODE.REPLACE
     ) {
         throw new TypeError(
-            '"mode" parameter must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
+            '"mode" must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
             'Set-Access request: ' + JSON.stringify(accessRequest)
         );
     }
+
+    const personIdRefs: Array<IdReferenceObj> = accessRequest.person === undefined ?
+        [] :
+        accessRequest.person;
+
+    const groupIdRefs: Array<IdReferenceObj> = accessRequest.group === undefined ?
+        [] :
+        accessRequest.group;
 
     // NOTE: An empty array is allowed! This creates an Access objects without any grants, which
     // revokes any grants set in the previous version of the Access object. We place no
@@ -49,8 +57,8 @@ const setAccessForOneObject = async function (
     // anything to storage - it would only affect the version map - depends on the Plan's
     // `versionMapPolicy`.
     if (
-        !(Array.isArray(accessRequest.person) || Array.isArray(accessRequest.group)) ||
-        ![...accessRequest.person, ...accessRequest.group].every(
+        !(Array.isArray(personIdRefs) && Array.isArray(groupIdRefs)) ||
+        ![...personIdRefs, ...groupIdRefs].every(
             // $FlowExpectedError - "item.hash" is okay because of the prior isReferenceObject(item)
             (item: mixed): boolean => isReferenceObject(item) && item.hash === undefined
         )
@@ -66,8 +74,8 @@ const setAccessForOneObject = async function (
             type: 'Access',
             // 'object' is the (only) ID property of 'Access' objects
             object: accessRequest.object,  // unversioned, versioned or ID reference
-            person: accessRequest.person,
-            group: accessRequest.group
+            person: personIdRefs,
+            group: groupIdRefs
         };
 
         if (accessRequest.mode === StorageAccess.SET_ACCESS_MODE.ADD) {
@@ -80,8 +88,8 @@ const setAccessForOneObject = async function (
             // unlikely we hit that limit - the spread syntax with push may hit the limit
             // (runtime-dependent: https://stackoverflow.com/a/22747272/544779) of possible
             // function parameters.
-            accessObj.person = [...previousAccessObj.person, ...accessObj.person];
-            accessObj.group = [...previousAccessObj.group, ...accessObj.group];
+            accessObj.person = [...previousAccessObj.person, ...personIdRefs];
+            accessObj.group = [...previousAccessObj.group, ...groupIdRefs];
         }
 
         // The silly-looking "await" enables the try/catch for this promise
