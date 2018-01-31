@@ -1,8 +1,6 @@
 // @flow
 'use strict';
 
-import type {SHA256Hash} from '../src/object-recipes';
-
 /* eslint-disable no-unused-vars */
 
 const expect = require('chai').expect;
@@ -216,7 +214,7 @@ describe('Storage access test', () => {
                         hash: email1Hash,
                         id: email1IdHash
                     },
-                    personOrGroup: [
+                    person: [
                         {
                             // Person 1: winfried@mail.com
                             type: 'Reference',
@@ -237,7 +235,7 @@ describe('Storage access test', () => {
                         hash: email2Hash,
                         id: email2IdHash
                     },
-                    personOrGroup: [
+                    person: [
                         {
                             // Person 1: winfried@mail.com
                             type: 'Reference',
@@ -253,7 +251,7 @@ describe('Storage access test', () => {
                         hash: email3Hash,
                         id: email3IdHash
                     },
-                    personOrGroup: [
+                    person: [
                         {
                             // Person 2: foo@test.com
                             type: 'Reference',
@@ -268,7 +266,7 @@ describe('Storage access test', () => {
                         type: 'Reference',
                         hash: refObjHash
                     },
-                    personOrGroup: [
+                    person: [
                         {
                             // Person 1: winfried@mail.com
                             type: 'Reference',
@@ -283,7 +281,7 @@ describe('Storage access test', () => {
                         type: 'Reference',
                         hash: unversionedObjHash
                     },
-                    personOrGroup: [
+                    person: [
                         {
                             // Person 2: foo@test.com
                             type: 'Reference',
@@ -297,128 +295,91 @@ describe('Storage access test', () => {
 
         expect(accessResult.length).to.equal(5);
 
-        const grantObjectHashes = await StorageTestInit.getAllFileHashesOfType('Grant');
-        const grantObjects = await Promise.all(
-            grantObjectHashes.sort().map((hash: SHA256Hash) => Storage.getObject(hash))
-        );
-        expect(grantObjects).to.deep.equal([
-            {
-                type: 'Grant',
-                accessIsGrantedTo: {
-                    type: 'Reference',
-                    id: person1IdHash
-                }
-            },
-            {
-                type: 'Grant',
-                accessIsGrantedTo: {
-                    type: 'Reference',
-                    id: person2IdHash
-                }
-            }
-        ]);
-
-        // A single "Access" object creation result looks like this:
-        // {
-        //     "obj": {
-        //         "type": "Access",
-        //         "object": {
-        //             "type": "Reference",
-        //             "hash": "...",
-        //             "id": "..."
-        //         },
-        //         "grant": [
-        //             {
-        //                 "type": "Reference",
-        //                 "hash": "..."
-        //             }
-        //         ]
-        //     },
-        //     "idHash": "...",
-        //     "objHash": "...",
-        //     "status": "new"
-        // }
-
         // Email 1 <= Person 1 and 2
         expect(accessResult[0].obj).to.deep.equal({
-            'type': 'Access',
-            'object': {
-                'type': 'Reference',
-                'hash': email1Hash,
-                'id': email1IdHash
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: email1Hash,
+                id: email1IdHash
             },
-            'grant': [
+            person: [
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[0]
+                    id: person1IdHash
                 },
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[1]
+                    id: person2IdHash
                 }
-            ]
+            ],
+            group: []
         });
 
         // Email 2 <= Person 1
         expect(accessResult[1].obj).to.deep.equal({
-            'type': 'Access',
-            'object': {
-                'type': 'Reference',
-                'hash': email2Hash,
-                'id': email2IdHash
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: email2Hash,
+                id: email2IdHash
             },
-            'grant': [
+            person: [
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[0]
+                    id: person1IdHash
                 }
-            ]
+            ],
+            group: []
         });
 
         // Email 3 <= Person 2
         expect(accessResult[2].obj).to.deep.equal({
-            'type': 'Access',
-            'object': {
-                'type': 'Reference',
-                'hash': email3Hash,
-                'id': email3IdHash
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: email3Hash,
+                id: email3IdHash
             },
-            'grant': [
+            person: [
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[1]
+                    id: person2IdHash
                 }
-            ]
+            ],
+            group: []
         });
 
         // ReferenceTest <= Person 1
         expect(accessResult[3].obj).to.deep.equal({
-            'type': 'Access',
-            'object': {
-                'type': 'Reference',
-                'hash': refObjHash
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: refObjHash
             },
-            'grant': [
+            person: [
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[0]
+                    id: person1IdHash
                 }
-            ]
+            ],
+            group: []
         });
 
         // ReferenceTest <= Recipe
         expect(accessResult[4].obj).to.deep.equal({
-            'type': 'Access',
-            'object': {
-                'type': 'Reference',
-                'hash': unversionedObjHash
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: unversionedObjHash
             },
-            'grant': [
+            person: [
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[1]
+                    id: person2IdHash
                 }
-            ]
+            ],
+            group: []
         });
     });
 
@@ -426,106 +387,89 @@ describe('Storage access test', () => {
         const accessibleHashes1 = await StorageAccess.findAccessibleAccessObjHashes(person1IdHash);
         const accessibleHashes2 = await StorageAccess.findAccessibleAccessObjHashes(person2IdHash);
 
-        const grantObjectHashes = await StorageTestInit.getAllFileHashesOfType('Grant');
-        const grantObjects = await Promise.all(
-            grantObjectHashes.sort().map((hash: SHA256Hash) => Storage.getObject(hash))
-        );
-        expect(grantObjects).to.deep.equal([
-            {
-                type: 'Grant',
-                accessIsGrantedTo: {
-                    type: 'Reference',
-                    id: person1IdHash
-                }
-            },
-            {
-                type: 'Grant',
-                accessIsGrantedTo: {
-                    type: 'Reference',
-                    id: person2IdHash
-                }
-            }
-        ]);
-
         const email1Access = {
-            'type': 'Access',
-            'object': {
-                'type': 'Reference',
-                'hash': email1Hash,
-                'id': email1IdHash
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: email1Hash,
+                id: email1IdHash
             },
-            'grant': [
+            person: [
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[0]
+                    id: person1IdHash
                 },
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[1]
+                    id: person2IdHash
                 }
-            ]
+            ],
+            group: []
         };
 
         const email2Access = {
-            'type': 'Access',
-            'object': {
-                'type': 'Reference',
-                'hash': email2Hash,
-                'id': email2IdHash
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: email2Hash,
+                id: email2IdHash
             },
-            'grant': [
+            person: [
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[0]
+                    id: person1IdHash
                 }
-            ]
+            ],
+            group: []
         };
 
         const email3Access = {
-            'type': 'Access',
-            'object': {
-                'type': 'Reference',
-                'hash': email3Hash,
-                'id': email3IdHash
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: email3Hash,
+                id: email3IdHash
             },
-            'grant': [
+            person: [
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[1]
+                    id: person2IdHash
                 }
             ]
         };
 
         const refObjAccess = {
-            'type': 'Access',
-            'object': {
-                'type': 'Reference',
-                'hash': refObjHash
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: refObjHash
             },
-            'grant': [
+            person: [
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[0]
+                    id: person1IdHash
                 }
-            ]
+            ],
+            group: []
         };
 
         const unversionedObjAccess = {
-            'type': 'Access',
-            'object': {
-                'type': 'Reference',
-                'hash': unversionedObjHash
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: unversionedObjHash
             },
-            'grant': [
+            person: [
                 {
                     type: 'Reference',
-                    hash: grantObjectHashes[1]
+                    id: person2IdHash
                 }
-            ]
+            ],
+            group: []
         };
 
         // Access object hashes
-        expect(accessibleHashes1.sort()).to.deep.equal(
+        expect([...accessibleHashes1].sort()).to.deep.equal(
             [
                 ObjectHelpers.calculateHashOfObj(email1Access),
                 ObjectHelpers.calculateHashOfObj(email2Access),
@@ -533,7 +477,7 @@ describe('Storage access test', () => {
             ].sort()
         );
 
-        expect(accessibleHashes2.sort()).to.deep.equal(
+        expect([...accessibleHashes2].sort()).to.deep.equal(
             [
                 ObjectHelpers.calculateHashOfObj(email1Access),
                 ObjectHelpers.calculateHashOfObj(email3Access),
@@ -579,11 +523,13 @@ describe('Storage access test', () => {
                         hash: email1Hash,
                         id: email1IdHash
                     },
-                    personOrGroup: [
+                    person: [
                         {
                             type: 'Reference',
                             id: person1IdHash
-                        },
+                        }
+                    ],
+                    group: [
                         {
                             type: 'Reference',
                             id: groupResult.idHash
@@ -601,26 +547,16 @@ describe('Storage access test', () => {
                 hash: email1Hash,
                 id: email1IdHash
             },
-            grant: [
+            person: [
                 {
                     type: 'Reference',
-                    hash: ObjectHelpers.calculateHashOfObj({
-                        type: 'Grant',
-                        accessIsGrantedTo: {
-                            type: 'Reference',
-                            id: person1IdHash
-                        }
-                    })
-                },
+                    id: person1IdHash
+                }
+            ],
+            group: [
                 {
                     type: 'Reference',
-                    hash: ObjectHelpers.calculateHashOfObj({
-                        type: 'Grant',
-                        accessIsGrantedTo: {
-                            type: 'Reference',
-                            id: groupResult.idHash
-                        }
-                    })
+                    id: groupResult.idHash
                 }
             ]
         };
@@ -631,109 +567,6 @@ describe('Storage access test', () => {
             idHash: ObjectHelpers.calculateIdHashOfObj(expectedAccessObj),
             status: 'new'
         });
-    });
-
-    false && it('should correctly report hasPathAccess', async () => {
-        // Person 1: Email 1, Email 2, ReferenceTest
-
-        expect(
-            await StorageAccess.hasPathAccess(person1IdHash, [email1Hash], email1IdHash)
-        ).to.be.true;
-        expect(
-            await StorageAccess.hasPathAccess(person1IdHash, [email2Hash], email2IdHash)
-        ).to.be.true;
-        expect(
-            await StorageAccess.hasPathAccess(person1IdHash, [email3Hash], email3IdHash)
-        ).to.be.false;
-        expect(
-            await StorageAccess.hasPathAccess(person1IdHash, [refObjHash])
-        ).to.be.true;
-        expect(
-            await StorageAccess.hasPathAccess(person1IdHash, [unversionedObjHash])
-        ).to.be.false;
-
-        expect(
-            await StorageAccess.hasPathAccess(
-                person1IdHash,
-                [email1Hash, '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'],
-                email1IdHash
-            )
-        ).to.be.true;
-        expect(
-            await StorageAccess.hasPathAccess(
-                person1IdHash,
-                [email2Hash, '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'],
-                email2IdHash
-            )
-        ).to.be.true;
-        expect(
-            await StorageAccess.hasPathAccess(
-                person1IdHash,
-                [email3Hash, '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'],
-                email3IdHash
-            )
-        ).to.be.false;
-
-        // Person 2: Email 1, Email 3
-
-        expect(
-            await StorageAccess.hasPathAccess(person2IdHash, [email1Hash], email1IdHash)
-        ).to.be.true;
-        expect(
-            await StorageAccess.hasPathAccess(person2IdHash, [email2Hash], email2IdHash)
-        ).to.be.false;
-        expect(
-            await StorageAccess.hasPathAccess(person2IdHash, [email3Hash], email3IdHash)
-        ).to.be.true;
-        expect(
-            await StorageAccess.hasPathAccess(person2IdHash, [refObjHash])
-        ).to.be.false;
-        expect(
-            await StorageAccess.hasPathAccess(person2IdHash, [unversionedObjHash])
-        ).to.be.true;
-
-        expect(
-            await StorageAccess.hasPathAccess(
-                person2IdHash,
-                [email1Hash, '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'],
-                email1IdHash
-            )
-        ).to.be.true;
-        expect(
-            await StorageAccess.hasPathAccess(
-                person2IdHash,
-                [email2Hash, '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'],
-                email2IdHash
-            )
-        ).to.be.false;
-        expect(
-            await StorageAccess.hasPathAccess(
-                person2IdHash,
-                [email3Hash, '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'],
-                email3IdHash
-            )
-        ).to.be.true;
-
-        // Person 1: ReferenceTest object
-
-        expect(
-            await StorageAccess.hasPathAccess(person1IdHash, [refObjHash, email3Hash])
-        ).to.be.true;
-
-        expect(
-            await StorageAccess.hasPathAccess(
-                person1IdHash,
-                [
-                    refObjHash,
-                    email3Hash,
-                    '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
-                ]
-            )
-        ).to.be.true;
-
-        expect(
-            await StorageAccess.hasPathAccess(person1IdHash, [refObjHash, email3Hash, person2Hash])
-        ).to.be.true;
     });
 
     after(StorageTestInit.deleteTestDB);
