@@ -64,7 +64,7 @@ const findAccessObjHashes = async function (
     // hash component shows which object (or objects, for versioned objects) they are for, the
     // the final component (here "Access") shows which type of object has a link to the object
     // identified by the hash.
-    const personAccessReverseMapName: string = personIdHash + '.I.to.Person';
+    const personAccessReverseMapName: string = personIdHash + '.I.to.Access';
     const personGroupReverseMapName: string = personIdHash + '.I.to.Group';
 
     // Look for groups that include the person, include those groups in the Access obj. search
