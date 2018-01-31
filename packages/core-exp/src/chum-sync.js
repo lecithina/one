@@ -123,6 +123,7 @@ module.exports.createObjects = async function (
         throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
     }
 
+    // Initially only the authentication service function is made available
     const ChumExporterObj: ChumExporterApi = ChumExporter.create(keepRunning);
 
     let WebsocketObj: WebsocketPromisifierAPI;
@@ -137,7 +138,8 @@ module.exports.createObjects = async function (
     }
 
     // For static type checks and for more code clarity: Create individual typed wrapper functions
-    // for the untyped WriteStorageApiObj.send()
+    // for the untyped WebsocketObj.send(). The functions also ensure that the correct "type"
+    // parameter is set that tells the recipient what service (function) should handle the message.
     const TypedWsApi: TypedWebSocketRequestFunctions = ChumBase.createTypedWebsocketFunctions(
         WebsocketObj
     );
