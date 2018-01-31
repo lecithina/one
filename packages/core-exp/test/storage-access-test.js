@@ -383,7 +383,7 @@ describe('Storage access test', () => {
         });
     });
 
-    it('should find accessible top-level ONE object hashes', async () => {
+    it('should find all accessible object hashes (no group)', async () => {
         const accessibleHashes1 = await StorageAccess.findAccessibleAccessObjHashes(person1IdHash);
         const accessibleHashes2 = await StorageAccess.findAccessibleAccessObjHashes(person2IdHash);
 
@@ -567,6 +567,75 @@ describe('Storage access test', () => {
             idHash: ObjectHelpers.calculateIdHashOfObj(expectedAccessObj),
             status: 'new'
         });
+    });
+
+    it('should find all accessible Access object hashes (with group)', async () => {
+        const accessibleHashes = await StorageAccess.findAccessibleAccessObjHashes(person2IdHash);
+
+        const email1Access = {
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: email1Hash,
+                id: email1IdHash
+            },
+            person: [
+                {
+                    type: 'Reference',
+                    id: person1IdHash
+                }
+            ],
+            group: [
+                {
+                    type: 'Reference',
+                    id: ObjectHelpers.calculateIdHashOfObj({
+                        type: 'Group',
+                        name: 'TestGroup1',
+                        personId: [
+                            {type: 'Reference', id: person2IdHash}
+                        ]
+                    })
+                }
+            ]
+        };
+
+        const email3Access = {
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: email3Hash,
+                id: email3IdHash
+            },
+            person: [
+                {
+                    type: 'Reference',
+                    id: person2IdHash
+                }
+            ]
+        };
+
+        const unversionedObjAccess = {
+            type: 'Access',
+            object: {
+                type: 'Reference',
+                hash: unversionedObjHash
+            },
+            person: [
+                {
+                    type: 'Reference',
+                    id: person2IdHash
+                }
+            ],
+            group: []
+        };
+
+        expect([...accessibleHashes].sort()).to.deep.equal(
+            [
+                ObjectHelpers.calculateHashOfObj(email1Access),
+                ObjectHelpers.calculateHashOfObj(email3Access),
+                ObjectHelpers.calculateHashOfObj(unversionedObjAccess)
+            ].sort()
+        );
     });
 
     after(StorageTestInit.deleteTestDB);
