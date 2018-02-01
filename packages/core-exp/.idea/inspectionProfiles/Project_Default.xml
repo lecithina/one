@@ -595,8 +595,8 @@
       </scope>
       <option name="m_ignoreCatchBlocksWithComments" value="false" />
     </inspection_tool>
-    <inspection_tool class="VoidExpressionJS" enabled="true" level="WARNING" enabled_by_default="false">
-      <scope name="One Source and Tests" level="WARNING" enabled="true" />
+    <inspection_tool class="VoidExpressionJS" enabled="false" level="WARNING" enabled_by_default="false">
+      <scope name="One Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
     <inspection_tool class="WithStatementJS" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="One Source and Tests" level="WARNING" enabled="true" />
