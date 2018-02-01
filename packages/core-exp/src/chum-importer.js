@@ -387,26 +387,34 @@ const runImporter = async (
  *    - Retrieve all objects pointed to or referenced by this object
  *    - Save the initial object only after all its children were successfully transferred and saved
  *
- * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
- * @param {TypedWebSocketRequestFunctions} TypedWsApi
- * @param {SHA256Hash} personIdHash
- * @param {SHA256Hash} personPasswordHash
- * @param {boolean} [keepRunning=false] If `true` the Chum importer will tell the other
+ * @param {Object} options
+ * @param {WriteStorageApiObj} options.WriteStorageApiObj Storage API object with write functions
+ * @param {TypedWebSocketRequestFunctions} options.TypedWsApi
+ * @param {SHA256Hash} options.personIdHash
+ * @param {SHA256Hash} options.personPasswordHash
+ * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
  * instance's Chum exporter to watch the storage system for new accessible objects and send
  * events back to the importer whenever there are any. In this case both side's importer and
  * exporter will be kept running until stopped explicitly.
- * @param {boolean} [idObjectsLatestOnly] See {@link AccessibleObjectsRequestOptions} property
+ * @param {boolean} [options.idObjectsLatestOnly] See {@link AccessibleObjectsRequestOptions} property
  * of the same name
  * @returns {ChumImporterApi} Returns an object with methods of the Chum importer instance
  */
-module.exports.create = function (
+module.exports.create = function ({
+    WriteStorageApiObj,
+    TypedWsApi,
+    personIdHash,
+    personPasswordHash,
+    keepRunning,
+    idObjectsLatestOnly
+}: {|
     WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketRequestFunctions,
     personIdHash: SHA256Hash,
     personPasswordHash: SHA256Hash,
     keepRunning?: boolean,
     idObjectsLatestOnly?: boolean
-): ChumImporterApi {
+|}): ChumImporterApi {
     const listOfImports: ChumListOfTransfers = {
         objects: [],
         hashes: []

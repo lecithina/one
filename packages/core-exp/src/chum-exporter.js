@@ -15,18 +15,10 @@ import type {ChumListOfTransfers} from './chum-base';
 
 /**
  * @typedef {Object} ChumExporterApi
- * @property {function(number,Function):undefined} setEventHandler If the communication partner
- * sends a message that is not treated as a request but as an event then we don't handle it in
- * this module. We instead allow the caller of this module (chum-sync) to set event handlers for
- * those types of messages. If the Chum Exporter instance receives
- * @property {function(number):Function} getService This function is given to the websocket
- * promisifier instance to find the appropriate function for incoming requests.
  * @property {function():Promise.<ChumListOfTransfers>} onFinish
  * @property {function():undefined} stop
  */
 export type ChumExporterApi = {|
-    setEventHandler: (id: number, fn: Function) => void,
-    getService: (id: number) => ?Function,
     onFinish: () => Promise<ChumListOfTransfers>,
     stop: () => void
 |};
@@ -37,9 +29,11 @@ const MicrodataToObject = require('./microdata-to-object.js');
 const StorageBase = require('./system/storage-base.js');
 const PromiseHelpers = require('./promise-helpers');
 const StorageBaseCommon = require('./storage-base-common.js');
+const StorageAccess = require('./storage-access.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageStreams = require('./system/storage-streams.js');
 const ObjectHelpers = require('./object-helpers.js');
+const ObjectGraphIterator = require('./object-graph-iterator.js');
 const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
@@ -50,31 +44,27 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = TypeChecks.isHash;
-const isReferenceObject = TypeChecks.isReferenceObject;
-
 
 // NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
 // checked!
-
 
 /**
  * This function handles the authentication request of the remote Chum importer instance. If it
  * cannot successfully complete the authentication it returns a rejected promise. Note that as
  * for all exceptions the error message actually sent to the other instance is replaced by a
  * generic one, but on our side we log the real error (message-bus "log" service).
- * @private
- * @param {function(SHA256Hash):undefined} onAuthenticated
- * @param {*} data NETWORK DATA - expecting a Person ID hash
- * @param {*} personSecret NETWORK DATA - expecting SHA256Hash of a password string
- * @returns {Promise.<undefined>}
+ * @param {function():undefined} onAuthenticated
+ * @returns {function(SHA256Hash,SHA256Hash):Promise.<undefined>} Returns a function to handle
+ * authentication of the remote Chum importer
  */
-const authenticate = async function (
-    onAuthenticated: (personId: SHA256Hash) => void,
+const authenticate = (
+    onAuthenticated: () => void
+) => async (
     data: mixed,  // expecting SHA256Hash (Person ID hash)
-    personSecret: mixed  // expecting SHA256Hash (of a password string)
-): Promise<void> {
+    passwordHash: mixed  // expecting SHA256Hash (of a password string)
+): Promise<void> => {
     // RECEIVES NETWORK DATA
-    if (!isHash(data) || !isHash(personSecret)) {
+    if (!isHash(data) || !isHash(passwordHash)) {
         throw new TypeError('Bad request: Invalid personIdHash and/or personSecret parameter');
     }
 
@@ -86,13 +76,11 @@ const authenticate = async function (
         personIdHash, 'Person'
     );
 
-    if (personSecret !== storedPerson.secret) {
+    if (passwordHash !== storedPerson.secret) {
         throw new Error('Cannot authenticate ' + personIdHash);
     }
 
-    // Switches the available service handlers from "authentication" (only) to "all services
-    // except authentication"
-    onAuthenticated(personIdHash);
+    onAuthenticated();
 };
 
 /**
@@ -100,14 +88,19 @@ const authenticate = async function (
  * connection the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT` events whenever new objects
  * are created by this instance that are accessible to the connected instance.
  * @private
+ * @param {function(SHA256Hash)} addAccessibleHash
  * @param {boolean} keepRunningLocalSetting
- * @param {*} options NETWORK DATA - expecting AccessibleObjectsRequestOptions
- * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`
+ * @param {SHA256Hash} personId
+ * @returns {function(boolean,SHA256Hash):function(Object):Promise.<undefined>} Returns an
+ * asynchronous function that handles Chum importer requests
  */
-const findAccessibleObjects = async function (
+const findAccessibleObjects = (
+    addAccessibleHash: (hash: SHA256Hash) => mixed,
     keepRunningLocalSetting: boolean,
+    personId: SHA256Hash
+) => async (
     options: mixed
-): Promise<void> {
+): Promise<void> => {
     // RECEIVES (no) NETWORK DATA
     if (typeof options !== 'object' || options === null) {
         throw new TypeError('Bad request: expected options object');
@@ -138,10 +131,24 @@ const findAccessibleObjects = async function (
     // to the remote instance trigger a notification sent to the other instance, which can
     // then decide to download the new object(s).
     if (keepRunning) {
-        // ...
+        // TODO ...
     }
 
-    // await StorageAccess.findAccessibleAccessObjHashes(personIdHash, since);
+    const hashes: Set<SHA256Hash> = await StorageAccess.findAccessibleAccessObjHashes(
+        personId,
+        since
+    );
+
+    hashes.forEach((hash: SHA256Hash) => ObjectGraphIterator.iterate(
+        hash,
+        () => {
+            // TODO Iterator...
+        },
+        {
+            topDown: false,
+            idObjectsLatestOnly
+        }
+    ));
 };
 
 /**
@@ -151,15 +158,14 @@ const findAccessibleObjects = async function (
  * transferred ONE object.
  * @private
  * @param {function(SHA256Hash):undefined} logSentObject
- * @param {function(SHA256Hash):boolean} isAccessible
- * @param {*} type NETWORK DATA - expecting a ONE object type string
- * @returns {string} Returns a ONE "Recipe" object in microdata string format
+ * @returns {function(string):string} Returns a function that takes a ONE object type string
+ * and returns a ONE Recipe object in microdata form
  */
-const sendRecipe = function (
-    logSentObject: (hash: SHA256Hash) => void,
-    isAccessible: (hash: SHA256Hash) => boolean,
+const sendRecipe = (
+    logSentObject: (hash: SHA256Hash) => void
+) => (
     type: mixed
-): string {
+): string => {
     // RECEIVES NETWORK DATA
     if (typeof type !== 'string') {
         throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
@@ -169,7 +175,11 @@ const sendRecipe = function (
         ObjectRecipes.getRecipe(type)
     );
 
-    logSentObject(CryptoHelpers.createCryptoHash(microdata));
+    // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
+
+    logSentObject(
+        CryptoHelpers.createCryptoHash(microdata)
+    );
 
     return microdata;
 };
@@ -186,16 +196,16 @@ const sendRecipe = function (
  * @private
  * @param {function(SHA256Hash):undefined} logSentBlob
  * @param {function(SHA256Hash):boolean} isAccessible
- * @param {*} data NETWORK DATA - expecting a SHA-256 hash identifying a BLOB
- * @param {*} [encoding] NETWORK DATA - expecting 'base64' (or nothing)
- * @returns {Promise.<SimpleReadStream>}
+ * @returns {function(SHA256Hash,?'base64'):Promise.<SimpleReadStream>} Returns an asynchronous
+ * function that handles a Chum importer's request to send a BLOB as a stream
  */
-const sendBLOB = async function (
+const sendBLOB = (
     logSentBlob: (hash: SHA256Hash) => void,
-    isAccessible: (hash: SHA256Hash) => boolean,
+    isAccessible: (hash: SHA256Hash) => boolean
+) => async (
     data: mixed,
     encoding?: mixed
-): Promise<SimpleReadStream> {
+): Promise<SimpleReadStream> => {
     if (!isHash(data)) {
         throw new TypeError('Bad request: Invalid "hash" parameter: ' + JSON.stringify(data));
     }
@@ -243,15 +253,16 @@ const sendBLOB = async function (
  * @private
  * @param {function(SHA256Hash):undefined} logSentObject
  * @param {function(SHA256Hash):boolean} isAccessible
- * @param {*} data NETWORK DATA - expecting a SHA-256 hash identifying a ONE object
- * @returns {Promise.<string>} Returns a promise that resolves with the ONE object microdata
- * string of the ONE object identified by the given SHA-256 hash
+ * @returns {function(SHA256Hash):Promise.<string>} Returns a function returns an asynchronous
+ * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
+ * microdata string of the ONE object identified by the given SHA-256 hash
  */
-const sendObjectAsString = async function (
+const sendObjectAsString = (
     logSentObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
-    isAccessible: (hash: SHA256Hash) => boolean,
+    isAccessible: (hash: SHA256Hash) => boolean
+) => async (
     data: mixed
-): Promise<string> {
+): Promise<string> => {
     if (!isHash(data)) {
         throw new TypeError('Bad request: Invalid "hash" parameter: ' + JSON.stringify(data));
     }
@@ -306,44 +317,60 @@ const sendObjectAsString = async function (
 /**
  * @private
  * @param {function(SHA256Hash)} removeFromUnacknowledgedList
- * @param {*} data NETWORK DATA - expecting Array<SHA256Hash>
- * @returns {undefined} Returns nothing
+ * @returns {function(Array.<SHA256Hash>)} Returns a function that expects an array of SHA-256
+ * hashes and removes them from the list of un-acknowledged transfers (files we sent). It
+ * returns `undefined` when there is no error.
  */
-const acknowledge = function (
-    removeFromUnacknowledgedList: (hash: SHA256Hash) => any,
+const acknowledge = (
+    removeFromUnacknowledgedList: (hash: SHA256Hash) => mixed
+) => (
     data: mixed
-): void {
-    // RECEIVES NETWORK DATA - check that it is a ChumListOfTransfers
+): void => {
+    // RECEIVES NETWORK DATA - check that it is an array (hashes are checked on the fly below)
     if (!Array.isArray(data)) {
         throw new TypeError('Expected Array<SHA256Hash>, got ' + JSON.stringify(data));
     }
 
-    data.forEach((item: mixed) => removeFromUnacknowledgedList(TypeChecks.ensureHash(item)));
+    data.forEach((item: mixed) =>
+        removeFromUnacknowledgedList(
+            TypeChecks.ensureHash(item)
+        )
+    );
 };
-
-// Static array: Used by Chum exporter API function setEventHandler
-const messageIdsHandledByChumExporter: Array<number> = [
-    MESSAGE_TYPES.AUTHENTICATE,
-    MESSAGE_TYPES.ACKNOWLEDGE,
-    MESSAGE_TYPES.RECIPE,
-    MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-    MESSAGE_TYPES.GET_OBJECT,
-    MESSAGE_TYPES.GET_BLOB,
-    MESSAGE_TYPES.DONE
-];
 
 /**
  * Function that creates a ChumExporter instance. It returns an object with API functions to use
  * the exporter.
- * @param {boolean} keepRunningLocalSetting To compare with the setting sent by the remote
- * instance's importer when it requests accessible object hashes. It should be the same.
+ * @param {ChumExporterOptions} options
+ * @param {function(number,Function)} options.addService The exporter decides itself which services
+ * it offers (initially only authentication)
+ * @param {function(number)} options.removeService After authentication that service is removed,
+ * when told to stop all exporter services are removed
+ * @param {function():undefined} options.onAuthenticated This state change is communicated to the
+ * caller, e.g. so that it can start offering event handler services handled by the importer
+ * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
+ * @param {SHA256Hash} options.remotePersonId The remote is expected to authenticate with this ID
  * @returns {ChumExporterApi} Returns an object with methods of the Chum exporter instance
  */
-module.exports.create = function (keepRunningLocalSetting: boolean): ChumExporterApi {
+module.exports.create = function ({
+    addService,
+    removeService,
+    onAuthenticated,
+    localKeepRunningSetting,
+    remotePersonId
+}: {|
+    addService: (id: number, fn: Function) => mixed,
+    removeService: (id: number) => mixed,
+    onAuthenticated: () => void,
+    localKeepRunningSetting: boolean,
+    remotePersonId: SHA256Hash
+|}): ChumExporterApi {
     const listOfExports: ChumListOfTransfers = {
         objects: [],
         hashes: []
     };
+
+    const accessibleHashes: Set<SHA256Hash> = new Set();
 
     // Collect hashes for files we sent and when we get the importer's acknowledgement that they
     // were successfully stored on the remote instance remove them
@@ -370,14 +397,6 @@ module.exports.create = function (keepRunningLocalSetting: boolean): ChumExporte
     let cancelFlag: boolean = false;
     const isCanceled = () => cancelFlag;
 
-    let authenticatedPersonId: SHA256Hash;
-
-    // Waiting area for event handler registrations occurring before authentication is done
-    const delayedEventHandlerRegistration: Map<number, Function> = new Map();
-
-    // These are the services we make available to remote ONE instances.
-    const communicationServices: Map<number, Function> = new Map();
-
     // Create a passive "tracking promise" (see creation function for explanation)
     const {
         promise: onFinishPromise,
@@ -394,7 +413,16 @@ module.exports.create = function (keepRunningLocalSetting: boolean): ChumExporte
     const stop = (): void => {
         cancelFlag = true;
 
-        messageIdsHandledByChumExporter.forEach((id: number) => communicationServices.delete(id));
+        [
+            MESSAGE_TYPES.AUTHENTICATE,
+            MESSAGE_TYPES.RECIPE,
+            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+            MESSAGE_TYPES.GET_OBJECT,
+            MESSAGE_TYPES.GET_BLOB,
+            MESSAGE_TYPES.ACKNOWLEDGE,
+            MESSAGE_TYPES.DONE
+        ]
+        .forEach(removeService);
 
         // If the "done" message handler was called by the remote instance with the list of its
         // successful imports this promise will already have been resolved using that list. It
@@ -404,83 +432,50 @@ module.exports.create = function (keepRunningLocalSetting: boolean): ChumExporte
         onFinishPromiseResolve(listOfExports);
     };
 
-    const onAuthenticated = (personId: SHA256Hash) => {
-        authenticatedPersonId = personId;
-
-        // Switch offered services: The authentication service is no longer needed, but now all
-        // the other functions are made available
-        communicationServices.delete(MESSAGE_TYPES.AUTHENTICATE);
+    const onRemoteAuthenticated = (): void => {
+        removeService(MESSAGE_TYPES.AUTHENTICATE);
 
         [
             [
                 MESSAGE_TYPES.RECIPE,
-                sendRecipe.bind(null, logSentObject)
+                sendRecipe(logSentObject)
             ],
             [
                 MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-                findAccessibleObjects.bind(null, keepRunningLocalSetting)
+                findAccessibleObjects(accessibleHashes.add, localKeepRunningSetting, remotePersonId)
             ],
             [
                 MESSAGE_TYPES.GET_OBJECT,
-                sendObjectAsString.bind(null, logSentObject)
+                sendObjectAsString(logSentObject, accessibleHashes.has)
             ],
             [
                 MESSAGE_TYPES.GET_BLOB,
-                sendBLOB.bind(null, logSentBlob)
+                sendBLOB(logSentBlob, accessibleHashes.has)
             ],
             [
                 MESSAGE_TYPES.ACKNOWLEDGE,
-                acknowledge.bind(null, unacknowledgedByImporter.delete)
+                acknowledge(unacknowledgedByImporter.delete)
             ],
             [
-                // There will be no more incoming requests after this one, and there should not
-                // be any still running requests - the Chum importer sending "done" should know
                 MESSAGE_TYPES.DONE,
                 stop
             ]
         ]
         .forEach(([id, fn]: [number, Function]) =>
-            communicationServices.set(id, fn)
+            addService(id, fn)
         );
 
-        // If the caller of Chum exporter tried to register event handlers before authentication
-        // was finished they were added to this unused map and not to the one used to resolve
-        // services, in order to prevent those functions being available on the network before
-        // authentication. We must add them now.
-        delayedEventHandlerRegistration.forEach((fn, id) =>
-            // nSYMBOL IS DEFINED BELOW - This works because by the time this function can be
-            // executed "context" will have been defined
-            communicationServices.set(id, fn)
-        );
+        // This gives the caller a chance to add any other services such as event handlers
+        // handled by the importer
+        onAuthenticated();
     };
 
-    // Initially only the authentication service is offered
-    communicationServices.set(
+    addService(
         MESSAGE_TYPES.AUTHENTICATE,
-        authenticate.bind(null, onAuthenticated)
+        authenticate(onRemoteAuthenticated)
     );
 
-    // API functions
-
-    const setEventHandler = (id: number, fn: Function): void => {
-        // Check for programmer error (this may be unnecessary code, but let's protect the
-        // module against its functions being accidentally - or deliberately - hijacked)
-        if (messageIdsHandledByChumExporter.includes(id)) {
-            throw new Error(`Message ID ${id} is handled by Chum exporter (not overridable)`);
-        }
-
-        // Prevent these services from becoming available on the network before authentication
-        // by putting them into a "waiting area" map object instead of the active one
-        const map: Map<number, Function> = authenticatedPersonId === undefined ?
-            delayedEventHandlerRegistration :
-            communicationServices;
-
-        map.set(id, fn);
-    };
-
     return {
-        setEventHandler,
-        getService: (id: number): ?Function => communicationServices.get(id),
         onFinish: (): Promise<ChumListOfTransfers> => onFinishPromise,
         stop
     };

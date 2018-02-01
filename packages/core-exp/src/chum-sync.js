@@ -123,14 +123,15 @@ module.exports.createObjects = async function (
         throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
     }
 
-    // Initially only the authentication service function is made available
-    const ChumExporterObj: ChumExporterApi = ChumExporter.create(keepRunning);
+    // These are the services we make available to remote ONE instances. Both importer and
+    // exporter offer services.
+    const services: Map<number, Function> = new Map();
 
     let WebsocketObj: WebsocketPromisifierAPI;
 
     try {
         WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices(
-            commServerUrl, commServerGroupName, ChumExporterObj.getService
+            commServerUrl, commServerGroupName, services.get
         );
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -144,26 +145,26 @@ module.exports.createObjects = async function (
         WebsocketObj
     );
 
-    const ChumImporterObj: ChumImporterApi = ChumImporter.create(
-        WriteStorage,
+    const ChumImporterObj: ChumImporterApi = ChumImporter.create({
+        WriteStorageApiObj: WriteStorage,
         TypedWsApi,
-        remotePersonIdHash,
-        remotePersonSecret,
+        personIdHash: remotePersonIdHash,
+        personPasswordHash: remotePersonSecret,
         keepRunning,
         idObjectsLatestOnly
-    );
+    });
 
-    // IMPLEMENT CHUM EXPORTER (other instance) => CHUM IMPORTER (this instance) EVENTS
-    // The websocket-promisifier module only implements one request => one response style requests.
-    // We need to also have events, i.e. no or a single request leading to an undetermined
-    // number of responses at arbitrary later times.
-    // The Chum exporter owns the function given to the websocket-promisifier to find the
-    // service function to call for a given incoming request. Event handlers belong to the
-    // importer (logically as well as lexically).
-    ChumExporterObj.setEventHandler(
-        ChumBase.MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-        ChumImporterObj.onAccessibleObjectsEvent
-    );
+    const ChumExporterObj: ChumExporterApi = ChumExporter.create({
+        addService: services.set,
+        removeService: services.delete,
+        // "void" turns the return into undefined to avoid leaking the Map object.
+        onAuthenticated: () => void services.set(
+                ChumBase.MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
+                ChumImporterObj.onAccessibleObjectsEvent
+        ),
+        localKeepRunningSetting: keepRunning,
+        remotePersonId: remotePersonIdHash
+    });
 
     // Allow the caller to tell us when to stop when Chum sync is told to run forever. This is
     // ping-pong style because this module is called through a Plan and can only return the ONE
