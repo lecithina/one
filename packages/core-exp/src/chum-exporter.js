@@ -91,8 +91,8 @@ const createAuthenticateFn = (
  * @param {function(SHA256Hash)} addAccessibleHash
  * @param {boolean} keepRunningLocalSetting
  * @param {SHA256Hash} personId
- * @returns {function(boolean,SHA256Hash):function(Object):Promise.<undefined>} Returns an
- * asynchronous function that handles Chum importer requests
+ * @returns {function({since:number,idObjectsLatestOnly:boolean,keepRunning:boolean}):Promise.<undefined>}
+ *     Returns an asynchronous function that handles Chum importer requests
  */
 const createFindAccessibleObjectsFn = (
     addAccessibleHash: (hash: SHA256Hash) => mixed,

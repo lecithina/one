@@ -157,10 +157,10 @@ module.exports.createObjects = async function (
     const ChumExporterObj: ChumExporterApi = ChumExporter.create({
         addService: services.set,
         removeService: services.delete,
-        // "void" turns the return into undefined to avoid leaking the Map object.
+        // "void" changes the return value to undefined to avoid leaking the Map object.
         onAuthenticated: () => void services.set(
-                ChumBase.MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-                ChumImporterObj.onAccessibleObjectsEvent
+            ChumBase.MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
+            ChumImporterObj.onAccessibleObjectsEvent
         ),
         localKeepRunningSetting: keepRunning,
         remotePersonId: remotePersonIdHash
