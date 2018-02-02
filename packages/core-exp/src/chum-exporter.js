@@ -57,7 +57,7 @@ const isHash = TypeChecks.isHash;
  * @returns {function(SHA256Hash,SHA256Hash):Promise.<undefined>} Returns a function to handle
  * authentication of the remote Chum importer
  */
-const authenticate = (
+const createAuthenticateFn = (
     onAuthenticated: () => void
 ) => async (
     data: mixed,  // expecting SHA256Hash (Person ID hash)
@@ -94,7 +94,7 @@ const authenticate = (
  * @returns {function(boolean,SHA256Hash):function(Object):Promise.<undefined>} Returns an
  * asynchronous function that handles Chum importer requests
  */
-const findAccessibleObjects = (
+const createFindAccessibleObjectsFn = (
     addAccessibleHash: (hash: SHA256Hash) => mixed,
     keepRunningLocalSetting: boolean,
     personId: SHA256Hash
@@ -161,7 +161,7 @@ const findAccessibleObjects = (
  * @returns {function(string):string} Returns a function that takes a ONE object type string
  * and returns a ONE Recipe object in microdata form
  */
-const sendRecipe = (
+const createSendRecipeFn = (
     logSentObject: (hash: SHA256Hash) => void
 ) => (
     type: mixed
@@ -199,7 +199,7 @@ const sendRecipe = (
  * @returns {function(SHA256Hash,?'base64'):Promise.<SimpleReadStream>} Returns an asynchronous
  * function that handles a Chum importer's request to send a BLOB as a stream
  */
-const sendBLOB = (
+const createSendBlobFn = (
     logSentBlob: (hash: SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean
 ) => async (
@@ -257,7 +257,7 @@ const sendBLOB = (
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
  * microdata string of the ONE object identified by the given SHA-256 hash
  */
-const sendObjectAsString = (
+const createSendObjectFn = (
     logSentObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean
 ) => async (
@@ -321,7 +321,7 @@ const sendObjectAsString = (
  * hashes and removes them from the list of un-acknowledged transfers (files we sent). It
  * returns `undefined` when there is no error.
  */
-const acknowledge = (
+const createAcknowledgeFn = (
     removeFromUnacknowledgedList: (hash: SHA256Hash) => mixed
 ) => (
     data: mixed
@@ -391,9 +391,6 @@ module.exports.create = function ({
         unacknowledgedByImporter.add(hash);
     };
 
-    // To log all errors
-    const listOfErrors: Array<Error> = [];
-
     let cancelFlag: boolean = false;
     const isCanceled = () => cancelFlag;
 
@@ -432,47 +429,52 @@ module.exports.create = function ({
         onFinishPromiseResolve(listOfExports);
     };
 
-    const onRemoteAuthenticated = (): void => {
-        removeService(MESSAGE_TYPES.AUTHENTICATE);
-
-        [
-            [
-                MESSAGE_TYPES.RECIPE,
-                sendRecipe(logSentObject)
-            ],
-            [
-                MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-                findAccessibleObjects(accessibleHashes.add, localKeepRunningSetting, remotePersonId)
-            ],
-            [
-                MESSAGE_TYPES.GET_OBJECT,
-                sendObjectAsString(logSentObject, accessibleHashes.has)
-            ],
-            [
-                MESSAGE_TYPES.GET_BLOB,
-                sendBLOB(logSentBlob, accessibleHashes.has)
-            ],
-            [
-                MESSAGE_TYPES.ACKNOWLEDGE,
-                acknowledge(unacknowledgedByImporter.delete)
-            ],
-            [
-                MESSAGE_TYPES.DONE,
-                stop
-            ]
-        ]
-        .forEach(([id, fn]: [number, Function]) =>
-            addService(id, fn)
-        );
-
-        // This gives the caller a chance to add any other services such as event handlers
-        // handled by the importer
-        onAuthenticated();
-    };
-
+    // Initially this is the only service offered by the exporter
     addService(
         MESSAGE_TYPES.AUTHENTICATE,
-        authenticate(onRemoteAuthenticated)
+        createAuthenticateFn(
+            (): void => {
+                removeService(MESSAGE_TYPES.AUTHENTICATE);
+
+                [
+                    [
+                        MESSAGE_TYPES.RECIPE,
+                        createSendRecipeFn(logSentObject)
+                    ],
+                    [
+                        MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+                        createFindAccessibleObjectsFn(
+                            accessibleHashes.add,
+                            localKeepRunningSetting,
+                            remotePersonId
+                        )
+                    ],
+                    [
+                        MESSAGE_TYPES.GET_OBJECT,
+                        createSendObjectFn(logSentObject, accessibleHashes.has)
+                    ],
+                    [
+                        MESSAGE_TYPES.GET_BLOB,
+                        createSendBlobFn(logSentBlob, accessibleHashes.has)
+                    ],
+                    [
+                        MESSAGE_TYPES.ACKNOWLEDGE,
+                        createAcknowledgeFn(unacknowledgedByImporter.delete)
+                    ],
+                    [
+                        MESSAGE_TYPES.DONE,
+                        stop
+                    ]
+                ]
+                .forEach(([id, fn]: [number, Function]) =>
+                    addService(id, fn)
+                );
+
+                // This gives the caller a chance to add any other services such as event handlers
+                // handled by the importer
+                onAuthenticated();
+            }
+        )
     );
 
     return {
