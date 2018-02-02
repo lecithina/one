@@ -343,9 +343,10 @@ const createAcknowledgeFn = (
  * the exporter.
  * @param {ChumExporterOptions} options
  * @param {function(number,Function)} options.addService The exporter decides itself which services
- * it offers (initially only authentication)
- * @param {function(number)} options.removeService After authentication that service is removed,
- * when told to stop all exporter services are removed
+ * it offers (initially only authentication), but the caller controls the data structure controlling
+ * the services because it also controls the websocket-promisifier that uses it. We get a
+ * function to add or remove services.
+ * @param {function(number)} options.removeService See description of option parameter `addService`
  * @param {function():undefined} options.onAuthenticated This state change is communicated to the
  * caller, e.g. so that it can start offering event handler services handled by the importer
  * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
@@ -466,9 +467,7 @@ module.exports.create = function ({
                         stop
                     ]
                 ]
-                .forEach(([id, fn]: [number, Function]) =>
-                    addService(id, fn)
-                );
+                .forEach(([id, fn]: [number, Function]) => addService(id, fn));
 
                 // This gives the caller a chance to add any other services such as event handlers
                 // handled by the importer
