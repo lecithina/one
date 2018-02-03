@@ -14,14 +14,6 @@ import type {SimpleReadStream} from './storage-base-common';
 import type {ChumListOfTransfers} from './chum-base';
 import type {LinkedObjectsList} from './object-helpers';
 
-/**
- * @typedef {Object} ChumExporterApi
- * @property {function():Promise.<ChumListOfTransfers>} onFinish
- */
-export type ChumExporterApi = {|
-    onFinish: () => Promise<ChumListOfTransfers>
-|};
-
 // const MessageBus = require('./message-bus.js').create('chum-exporter');
 
 const MicrodataToObject = require('./microdata-to-object.js');

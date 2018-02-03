@@ -17,18 +17,6 @@ import type {
     TypedWebSocketRequestFunctions
 } from './chum-base';
 
-/**
- * @typedef {Object} ChumImporterApi
- * @property {function(*):Promise.<AccessibleObjectsEventResponse>} onAccessibleObjectsEvent This
- * event handler function is called when the Chum exporter sends an ACCESSIBLE_OBJECTS_EVENT
- * message.
- * @property {function():undefined} stop
- */
-export type ChumImporterApi = {|
-    onAccessibleObjectsEvent: (data: mixed) => Promise<AccessibleObjectsEventResponse>,
-    stop: () => void
-|};
-
 const MessageBus = require('./message-bus.js').create('chum-client');
 const StorageBase = require('./system/storage-base.js');
 const MicrodataToObject = require('./microdata-to-object.js');
@@ -203,14 +191,14 @@ const getBLOB = (
  * @param {TypedWebSocketRequestFunctions} TypedWsApi
  * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
- * @param {AccessibleObjectsEventData} hashAndTypeList
- * @returns {undefined}
+ * @returns {function(AccessibleObjectsEventData)}
  */
-const processAccessibleMissingHashes = (
+const createProcessAccessibleMissingHashesFn = (
     WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketRequestFunctions,
     onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
-    onBlobSaved: (hash: SHA256Hash) => void,
+    onBlobSaved: (hash: SHA256Hash) => void
+) => (
     hashAndTypeList: AccessibleObjectsEventData
 ): void => {
     // Array of null (object already exists in local storage), GetObjectResult and Error objects
@@ -394,9 +382,7 @@ module.exports.create = async function ({
     addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): Promise<AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
-            // Pre-apply all but one remaining parameter of type AccessibleObjectsEventData
-            processAccessibleMissingHashes.bind(
-                null,  // we don't use "this"
+            createProcessAccessibleMissingHashesFn(
                 WriteStorageApiObj,
                 TypedWsApi,
                 logSavedObject,
