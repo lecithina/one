@@ -340,9 +340,10 @@ const convertObject = function (
             '' :
             ` itemprop="${itemprop}"`
         }${
-        // What we add does not really matter, but when creating microdata for an ID object we
-        // want a different result for the string and therefor for the resulting SHA-256 hash
-        // compared to what a regular object with only ID-properties would be converted into.
+        // What (string) we use does not really matter, but when creating microdata for an ID
+        // object we want a different result for the string compared to the microdata of an actual
+        // versioned ONE object with only ID properties. The resulting SHA-256 hash now differs
+        // from the one we get for that real object. This keeps ID objects (and hashes) "virtual".
         makeIdObject ?
             ' data-id-object="true"' :
             ''
