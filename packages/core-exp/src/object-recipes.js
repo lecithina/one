@@ -475,8 +475,8 @@ export type InstanceObj = {|
 export type ModuleObj = {|
     type: 'Module',
     name: string,
-    provides?: string[],
-    requires?: string[],
+    provides?: Array<string>,
+    requires?: Array<string>,
     version?: string,
     code?: SHA256Hash
 |};
@@ -571,9 +571,9 @@ export type PlanObj = {|
     type: 'Plan',
     parameters: string,
     moduleName: string,
-    moduleHash: ?VersionedReferenceObj,
-    moduleDependency: VersionedReferenceObj[],
-    namedDependency: string[]
+    moduleHash?: VersionedReferenceObj,
+    moduleDependency?: Array<VersionedReferenceObj>,
+    namedDependency?: Array<string>
 |};
 
 /**
