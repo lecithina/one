@@ -114,9 +114,9 @@ const createLogSentBlobFn = (
  * instance's Chum exporter to watch the storage system for new accessible objects and send
  * events back to the importer whenever there are any. In this case both side's importer and
  * exporter will be kept running until stopped explicitly.
- * @param {function(Function):undefined} [obj.getStopFunction] Only used (and required!) when
- * `keepRunning=true`. "Ping-pong" function to get the stop() function that can be used to stop
- * non-ending Chum synchronizations from the outside. it's "ping-pong" because we give a
+ * @param {function(Function):Promise.<undefined>} [obj.getStopFunction] Only used (and required!)
+ * when `keepRunning=true`. "Ping-pong" function to get the stop() function that can be used to
+ * stop non-ending Chum synchronizations from the outside. it's "ping-pong" because we give a
  * function to get a function back (preferable over using a mutable function parameter).
  * @param {boolean} [obj.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
  * property of the same name
@@ -149,7 +149,7 @@ module.exports.createObjects = async function (
         remotePersonIdHash: SHA256Hash,
         remotePersonSecret: SHA256Hash,
         keepRunning?: boolean,
-        getStopFunction?: (() => void) => void,
+        getStopFunction?: (() => Promise<void>) => void,
         idObjectsLatestOnly?: boolean
     }
 ): Promise<VersionedObjectCreation<ChumObj>> {
@@ -198,6 +198,12 @@ module.exports.createObjects = async function (
         throw err;
     }
 
+    const stop = () => WebsocketObj.close();
+
+    if (typeof getStopFunction === 'function') {
+        getStopFunction(stop);
+    }
+
     const importerPromise: Promise<void> = ChumImporter.create({
         WriteStorageApiObj: WriteStorage,
         TypedWsApi: ChumBase.createTypedWebsocketFunctions(WebsocketObj),
@@ -231,7 +237,7 @@ module.exports.createObjects = async function (
     }
 
     // Errors at this point are logged but ignored - I don't see another option (or purpose)
-    await WebsocketObj.close().catch(
+    await stop().catch(
         (err: Error) => {
             err.stack += (new Error()).stack;
             MessageBus.send('error', err);
