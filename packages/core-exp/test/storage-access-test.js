@@ -468,22 +468,31 @@ describe('Storage access test', () => {
             group: []
         };
 
-        // Access object hashes
-        expect([...accessibleHashes1].sort()).to.deep.equal(
+        // Map object: keys are the Access object hashes, values are the timestamps
+        expect([...accessibleHashes1.keys()].sort()).to.deep.equal(
             [
                 ObjectHelpers.calculateHashOfObj(email1Access),
                 ObjectHelpers.calculateHashOfObj(email2Access),
                 ObjectHelpers.calculateHashOfObj(refObjAccess)
             ].sort()
         );
+        expect(
+            [...accessibleHashes1.values()]
+            .map(i => typeof i)
+        ).to.deep.equal(['number','number','number']);
 
-        expect([...accessibleHashes2].sort()).to.deep.equal(
+        // Map object: keys are the Access object hashes, values are the timestamps
+        expect([...accessibleHashes2.keys()].sort()).to.deep.equal(
             [
                 ObjectHelpers.calculateHashOfObj(email1Access),
                 ObjectHelpers.calculateHashOfObj(email3Access),
                 ObjectHelpers.calculateHashOfObj(unversionedObjAccess)
             ].sort()
         );
+        expect(
+            [...accessibleHashes2.values()]
+            .map(i => typeof i)
+        ).to.deep.equal(['number','number','number']);
     });
 
     it('should create a Access for a group', async () => {
@@ -629,13 +638,18 @@ describe('Storage access test', () => {
             group: []
         };
 
-        expect([...accessibleHashes].sort()).to.deep.equal(
+        // Map object: keys are the Access object hashes, values are the timestamps
+        expect([...accessibleHashes.keys()].sort()).to.deep.equal(
             [
                 ObjectHelpers.calculateHashOfObj(email1Access),
                 ObjectHelpers.calculateHashOfObj(email3Access),
                 ObjectHelpers.calculateHashOfObj(unversionedObjAccess)
             ].sort()
         );
+        expect(
+            [...accessibleHashes.values()]
+            .map(i => typeof i)
+        ).to.deep.equal(['number','number','number']);
     });
 
     after(StorageTestInit.deleteTestDB);
