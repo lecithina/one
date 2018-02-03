@@ -11,7 +11,6 @@
 
 import type {OneObjectTypes, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
-import type {ChumListOfTransfers} from './chum-base';
 import type {LinkedObjectsList} from './object-helpers';
 
 // const MessageBus = require('./message-bus.js').create('chum-exporter');
