@@ -51,17 +51,51 @@
  */
 
 import type {VersionedObjectCreation, WriteStorageApiObj} from './storage';
-import type {ChumObj, SHA256Hash} from './object-recipes';
+import type {
+    ChumObj,
+    SHA256Hash,
+    UnversionedReferenceObj,
+    VersionedReferenceObj
+} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {ChumImporterApi} from './chum-importer';
-import type {ChumExporterApi} from './chum-exporter';
-import type {ChumListOfTransfers, TypedWebSocketRequestFunctions} from './chum-base';
 
 const MessageBus = require('./message-bus.js').create('chum-sync');
 const ChumBase = require('./chum-base.js');
 const ChumImporter = require('./chum-importer.js');
 const ChumExporter = require('./chum-exporter.js');
+const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const WebsocketPromisifier = require('./websocket-promisifier.js');
+
+/**
+ * @private
+ * @param {Array.<UnversionedReferenceObj|VersionedReferenceObj>} objects
+ * @returns {function(SHA256Hash,SHA256Hash=)}
+ */
+const createLogSentObjectFn = (
+    objects: Array<UnversionedReferenceObj | VersionedReferenceObj>
+) => (
+    hash: SHA256Hash,
+    id?: SHA256Hash
+): void => {
+    objects.push(({
+        type: 'Reference',
+        hash,
+        id
+    }: any));
+};
+
+/**
+ * @private
+ * @param {Array.<SHA256Hash>} hashes
+ * @returns {function(SHA256Hash)}
+ */
+const createLogSentBlobFn = (
+    hashes: Array<SHA256Hash>
+) => (
+    hash: SHA256Hash
+): void => {
+    hashes.push(hash);
+};
 
 /**
  * This function executes a Chum synchronization between two ONE instances and when done stores
@@ -123,6 +157,32 @@ module.exports.createObjects = async function (
         throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
     }
 
+    const ChumObj: ChumObj = {
+        type: 'Chum',
+        name: chumName,
+        instance: [localInstanceName, remoteInstanceName],
+        person: [localPersonIdHash, remotePersonIdHash],
+        password: [localPersonSecret, remotePersonSecret],
+        highestTimestamp: [0, 0],  // TODO update it
+        // The importer and exporter are configured below to add their transfers directly to
+        // these arrays
+        AtoBObjects: [],
+        BtoAObjects: [],
+        AtoBOther: [],
+        BtoAOther: []
+    };
+
+    try {
+        const prevChumObj: ChumObj = await StorageVersionedObjects.getObjectByIdObj(ChumObj);
+        // In case we don't get a synchronization and therefore no new highest timestamp
+        ChumObj.highestTimestamp = prevChumObj.highestTimestamp;
+    } catch (err) {
+        if (err.name !== 'FileNotFoundError') {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    }
+
     // These are the services we make available to remote ONE instances. Both importer and
     // exporter offer services.
     const services: Map<number, Function> = new Map();
@@ -138,82 +198,39 @@ module.exports.createObjects = async function (
         throw err;
     }
 
-    // For static type checks and for more code clarity: Create individual typed wrapper functions
-    // for the untyped WebsocketObj.send(). The functions also ensure that the correct "type"
-    // parameter is set that tells the recipient what service (function) should handle the message.
-    const TypedWsApi: TypedWebSocketRequestFunctions = ChumBase.createTypedWebsocketFunctions(
-        WebsocketObj
-    );
-
-    const ChumImporterObj: ChumImporterApi = ChumImporter.create({
+    const importerPromise: Promise<void> = ChumImporter.create({
         WriteStorageApiObj: WriteStorage,
-        TypedWsApi,
+        TypedWsApi: ChumBase.createTypedWebsocketFunctions(WebsocketObj),
+        addService: services.set,
+        removeService: services.delete,
+        logSavedObject: createLogSentObjectFn(ChumObj.AtoBObjects),
+        logSavedBlob: createLogSentBlobFn(ChumObj.AtoBOther),
         personIdHash: remotePersonIdHash,
         personPasswordHash: remotePersonSecret,
         keepRunning,
         idObjectsLatestOnly
     });
 
-    const ChumExporterObj: ChumExporterApi = ChumExporter.create({
+    const exporterPromise: Promise<void> = ChumExporter.create({
         addService: services.set,
         removeService: services.delete,
-        // "void" changes the return value to undefined to avoid leaking the Map object.
-        onAuthenticated: () => void services.set(
-            ChumBase.MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-            ChumImporterObj.onAccessibleObjectsEvent
-        ),
+        logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
+        logSentBlob: createLogSentBlobFn(ChumObj.BtoAOther),
         localKeepRunningSetting: keepRunning,
         remotePersonId: remotePersonIdHash
     });
 
-    // Allow the caller to tell us when to stop when Chum sync is told to run forever. This is
-    // ping-pong style because this module is called through a Plan and can only return the ONE
-    // Chum object it creates.
-    if (keepRunning && typeof getStopFunction === 'function') {
-        getStopFunction((): void => {
-            ChumImporterObj.stop();
-        });
-    }
-
-    let localTransferList: ChumListOfTransfers;
-
-    try {
-        // The client's last action is to send the locally created transfer list to the remote
-        // instance. It finishes when either
-        // keepRunning=false: After all currently accessible objects have been retrieved
-        // keepRunning=true: After ChumImporterObj.stop()
-        localTransferList = await ChumImporterObj.run();
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    const remoteTransferList: ChumListOfTransfers = await ChumExporterObj.onFinish();
-
     let newChumResult: VersionedObjectCreation<ChumObj>;
 
     try {
-        newChumResult = await WriteStorage.storeVersionedObject({
-            type: 'Chum',
-            name: chumName,
-            instance: [localInstanceName, remoteInstanceName],
-            person: [localPersonIdHash, remotePersonIdHash],
-            password: [localPersonSecret, remotePersonSecret],
-            highestTimestamp: [0, 0],  // TODO
-            // We use references instead of plain hashes in order to get reverse maps from the
-            // object back to the Chum
-            AtoBObjects: [...localTransferList.objects],
-            BtoAObjects: [...remoteTransferList.objects],
-            // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
-            AtoBOther: [...localTransferList.hashes],
-            BtoAOther: [...remoteTransferList.hashes]
-        });
+        await Promise.all([importerPromise, exporterPromise]);
+        newChumResult = await WriteStorage.storeVersionedObject(ChumObj);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    // Errors are logged but ignored - the actual work is over at this point.
+    // Errors at this point are logged but ignored - I don't see another option (or purpose)
     await WebsocketObj.close().catch(
         (err: Error) => {
             err.stack += (new Error()).stack;

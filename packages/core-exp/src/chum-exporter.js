@@ -9,25 +9,24 @@
  * @version 0.0.1
  */
 
-import type {PersonObj, SHA256Hash} from './object-recipes';
+import type {OneObjectTypes, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import type {ChumListOfTransfers} from './chum-base';
+import type {LinkedObjectsList} from './object-helpers';
 
 /**
  * @typedef {Object} ChumExporterApi
  * @property {function():Promise.<ChumListOfTransfers>} onFinish
- * @property {function():undefined} stop
  */
 export type ChumExporterApi = {|
-    onFinish: () => Promise<ChumListOfTransfers>,
-    stop: () => void
+    onFinish: () => Promise<ChumListOfTransfers>
 |};
 
 // const MessageBus = require('./message-bus.js').create('chum-exporter');
 
 const MicrodataToObject = require('./microdata-to-object.js');
+const PromiseHelpers = require('./promise-helpers.js');
 const StorageBase = require('./system/storage-base.js');
-const PromiseHelpers = require('./promise-helpers');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageAccess = require('./storage-access.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
@@ -84,15 +83,15 @@ const createAuthenticateFn = (
 };
 
 /**
- * If parameter "keepRunning" is set to true during the lifetime of the websocket
- * connection the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT` events whenever new objects
- * are created by this instance that are accessible to the connected instance.
+ * If parameter "keepRunning" is set to true the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT`
+ * events whenever new objects are created by this instance that are accessible to the connected
+ * instance during the lifetime of the websocket connection.
  * @private
  * @param {function(SHA256Hash)} addAccessibleHash
  * @param {boolean} keepRunningLocalSetting
  * @param {SHA256Hash} personId
- * @returns {function({since:number,idObjectsLatestOnly:boolean,keepRunning:boolean}):Promise.<undefined>}
- *     Returns an asynchronous function that handles Chum importer requests
+ * @returns {function({AccessibleObjectsRequestOptions}):Promise.<undefined>} Returns an
+ * asynchronous function that handles Chum importer requests
  */
 const createFindAccessibleObjectsFn = (
     addAccessibleHash: (hash: SHA256Hash) => mixed,
@@ -101,7 +100,7 @@ const createFindAccessibleObjectsFn = (
 ) => async (
     options: mixed
 ): Promise<void> => {
-    // RECEIVES (no) NETWORK DATA
+    // RECEIVES NETWORK DATA
     if (typeof options !== 'object' || options === null) {
         throw new TypeError('Bad request: expected options object');
     }
@@ -141,8 +140,9 @@ const createFindAccessibleObjectsFn = (
 
     hashes.forEach((hash: SHA256Hash) => ObjectGraphIterator.iterate(
         hash,
-        () => {
-            // TODO Iterator...
+        async (obj: OneObjectTypes, links: LinkedObjectsList) => {
+            // TODO
+            // PromiseHelpers.serializeWithType('Storage.read', ...);
         },
         {
             topDown: false,
@@ -196,12 +196,14 @@ const createSendRecipeFn = (
  * @private
  * @param {function(SHA256Hash):undefined} logSentBlob
  * @param {function(SHA256Hash):boolean} isAccessible
+ * @param {function(SHA256Hash)} addToUnacknowledgedList
  * @returns {function(SHA256Hash,?'base64'):Promise.<SimpleReadStream>} Returns an asynchronous
  * function that handles a Chum importer's request to send a BLOB as a stream
  */
 const createSendBlobFn = (
     logSentBlob: (hash: SHA256Hash) => void,
-    isAccessible: (hash: SHA256Hash) => boolean
+    isAccessible: (hash: SHA256Hash) => boolean,
+    addToUnacknowledgedList: (hash: SHA256Hash) => mixed
 ) => async (
     data: mixed,
     encoding?: mixed
@@ -236,12 +238,14 @@ const createSendBlobFn = (
     // This runs in parallel (no "await"): Ignore stream errors, we are only interested in the
     // success event
     stream.promise
-    .then(() => logSentBlob(hash))
+    .then(() => {
+        logSentBlob(hash);
+        addToUnacknowledgedList(hash);
+    })
     .catch(() => undefined);
 
     return stream;
 };
-
 
 /**
  * ONE microdata objects could be returned through a read stream using the sendBLOB method, or
@@ -253,13 +257,15 @@ const createSendBlobFn = (
  * @private
  * @param {function(SHA256Hash):undefined} logSentObject
  * @param {function(SHA256Hash):boolean} isAccessible
+ * @param {function(SHA256Hash)} addToUnacknowledgedList
  * @returns {function(SHA256Hash):Promise.<string>} Returns a function returns an asynchronous
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
  * microdata string of the ONE object identified by the given SHA-256 hash
  */
 const createSendObjectFn = (
     logSentObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
-    isAccessible: (hash: SHA256Hash) => boolean
+    isAccessible: (hash: SHA256Hash) => boolean,
+    addToUnacknowledgedList: (hash: SHA256Hash) => mixed
 ) => async (
     data: mixed
 ): Promise<string> => {
@@ -311,6 +317,8 @@ const createSendObjectFn = (
         logSentObject(hash);
     }
 
+    addToUnacknowledgedList(hash);
+
     return microdata;
 };
 
@@ -339,7 +347,7 @@ const createAcknowledgeFn = (
 };
 
 /**
- * Function that creates a ChumExporter instance. It returns an object with API functions to use
+ * Function that creates a Chum exporter instance. It returns an object with API functions to use
  * the exporter.
  * @param {ChumExporterOptions} options
  * @param {function(number,Function)} options.addService The exporter decides itself which services
@@ -347,137 +355,79 @@ const createAcknowledgeFn = (
  * the services because it also controls the websocket-promisifier that uses it. We get a
  * function to add or remove services.
  * @param {function(number)} options.removeService See description of option parameter `addService`
- * @param {function():undefined} options.onAuthenticated This state change is communicated to the
- * caller, e.g. so that it can start offering event handler services handled by the importer
+ * @param {function(SHA256Hash,SHA256Hash=)} logSentObject
+ * @param {function(SHA256Hash)} logSentBlob
  * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
  * @param {SHA256Hash} options.remotePersonId The remote is expected to authenticate with this ID
- * @returns {ChumExporterApi} Returns an object with methods of the Chum exporter instance
+ * @returns {Promise.<undefined>}
  */
 module.exports.create = function ({
     addService,
     removeService,
-    onAuthenticated,
+    logSentObject,
+    logSentBlob,
     localKeepRunningSetting,
     remotePersonId
 }: {|
     addService: (id: number, fn: Function) => mixed,
     removeService: (id: number) => mixed,
-    onAuthenticated: () => void,
+    logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
+    logSentBlob: (hash: SHA256Hash) => void,
     localKeepRunningSetting: boolean,
     remotePersonId: SHA256Hash
-|}): ChumExporterApi {
-    const listOfExports: ChumListOfTransfers = {
-        objects: [],
-        hashes: []
-    };
+|}): Promise<void> {
+    return new Promise((resolve, reject): void => {
+        const accessibleHashes: Set<SHA256Hash> = new Set();
 
-    const accessibleHashes: Set<SHA256Hash> = new Set();
+        // Collect hashes for files we sent and when we get the importer's acknowledgement that they
+        // were successfully stored on the remote instance remove them
+        // TODO include in onFinish promise result
+        const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
 
-    // Collect hashes for files we sent and when we get the importer's acknowledgement that they
-    // were successfully stored on the remote instance remove them
-    // TODO include in onFinish promise result
-    const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
+        const onAuthenticated = (): void => {
+            removeService(MESSAGE_TYPES.AUTHENTICATE);
 
-    const logSentObject = (hash: SHA256Hash, id?: SHA256Hash): void => {
-        listOfExports.objects.push(({
-            type: 'Reference',
-            hash,
-            id
-        }: any));
-        unacknowledgedByImporter.add(hash);
-    };
-
-    const logSentBlob = (hash: SHA256Hash): void => {
-        listOfExports.hashes.push(hash);
-        unacknowledgedByImporter.add(hash);
-    };
-
-    let cancelFlag: boolean = false;
-    const isCanceled = () => cancelFlag;
-
-    // Create a passive "tracking promise" (see creation function for explanation)
-    const {
-        promise: onFinishPromise,
-        resolve: onFinishPromiseResolve,
-        reject: onFinishPromiseReject
-    }: {
-        promise: Promise<ChumListOfTransfers>,
-        resolve: (result: Promise<ChumListOfTransfers> | ChumListOfTransfers) => void,
-        reject: (error: any) => void
-    } = PromiseHelpers.createTrackingPromise();
-
-    // The parameter is set when this function is called from the "done" handler, i.e. we
-    // received the other instance's log of what it successfully imported
-    const stop = (): void => {
-        cancelFlag = true;
-
-        [
-            MESSAGE_TYPES.AUTHENTICATE,
-            MESSAGE_TYPES.RECIPE,
-            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            MESSAGE_TYPES.GET_OBJECT,
-            MESSAGE_TYPES.GET_BLOB,
-            MESSAGE_TYPES.ACKNOWLEDGE,
-            MESSAGE_TYPES.DONE
-        ]
-        .forEach(removeService);
-
-        // If the "done" message handler was called by the remote instance with the list of its
-        // successful imports this promise will already have been resolved using that list. It
-        // is more authoritative because what the other instance actually saved is more
-        // important than what we sent.
-        // TODO: Compare the remote and our version of the list
-        onFinishPromiseResolve(listOfExports);
-    };
-
-    // Initially this is the only service offered by the exporter
-    addService(
-        MESSAGE_TYPES.AUTHENTICATE,
-        createAuthenticateFn(
-            (): void => {
-                removeService(MESSAGE_TYPES.AUTHENTICATE);
-
+            [
                 [
-                    [
-                        MESSAGE_TYPES.RECIPE,
-                        createSendRecipeFn(logSentObject)
-                    ],
-                    [
-                        MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-                        createFindAccessibleObjectsFn(
-                            accessibleHashes.add,
-                            localKeepRunningSetting,
-                            remotePersonId
-                        )
-                    ],
-                    [
-                        MESSAGE_TYPES.GET_OBJECT,
-                        createSendObjectFn(logSentObject, accessibleHashes.has)
-                    ],
-                    [
-                        MESSAGE_TYPES.GET_BLOB,
-                        createSendBlobFn(logSentBlob, accessibleHashes.has)
-                    ],
-                    [
-                        MESSAGE_TYPES.ACKNOWLEDGE,
-                        createAcknowledgeFn(unacknowledgedByImporter.delete)
-                    ],
-                    [
-                        MESSAGE_TYPES.DONE,
-                        stop
-                    ]
+                    MESSAGE_TYPES.RECIPE,
+                    createSendRecipeFn(logSentObject)
+                ],
+                [
+                    MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+                    createFindAccessibleObjectsFn(
+                        accessibleHashes.add,
+                        localKeepRunningSetting,
+                        remotePersonId
+                    )
+                ],
+                [
+                    MESSAGE_TYPES.GET_OBJECT,
+                    createSendObjectFn(
+                        logSentObject,
+                        accessibleHashes.has,
+                        unacknowledgedByImporter.add
+                    )
+                ],
+                [
+                    MESSAGE_TYPES.GET_BLOB,
+                    createSendBlobFn(
+                        logSentBlob,
+                        accessibleHashes.has,
+                        unacknowledgedByImporter.add
+                    )
+                ],
+                [
+                    MESSAGE_TYPES.ACKNOWLEDGE,
+                    createAcknowledgeFn(unacknowledgedByImporter.delete)
                 ]
-                .forEach(([id, fn]: [number, Function]) => addService(id, fn));
+            ]
+            .forEach(([id, fn]: [number, Function]) => addService(id, fn));
+        };
 
-                // This gives the caller a chance to add any other services such as event handlers
-                // handled by the importer
-                onAuthenticated();
-            }
-        )
-    );
-
-    return {
-        onFinish: (): Promise<ChumListOfTransfers> => onFinishPromise,
-        stop
-    };
+        // Initially this is the only service offered by the exporter
+        addService(
+            MESSAGE_TYPES.AUTHENTICATE,
+            createAuthenticateFn(onAuthenticated)
+        );
+    });
 };

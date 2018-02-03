@@ -14,7 +14,6 @@ import type {FileCreation, ObjectCreation, WriteStorageApiObj} from './storage';
 import type {
     AccessibleObjectsEventData,
     AccessibleObjectsEventResponse,
-    ChumListOfTransfers,
     TypedWebSocketRequestFunctions
 } from './chum-base';
 
@@ -24,12 +23,10 @@ import type {
  * event handler function is called when the Chum exporter sends an ACCESSIBLE_OBJECTS_EVENT
  * message.
  * @property {function():undefined} stop
- * @property {function():Promise.<ChumListOfTransfers>} run
  */
 export type ChumImporterApi = {|
     onAccessibleObjectsEvent: (data: mixed) => Promise<AccessibleObjectsEventResponse>,
-    stop: () => void,
-    run: () => Promise<ChumListOfTransfers>
+    stop: () => void
 |};
 
 const MessageBus = require('./message-bus.js').create('chum-client');
@@ -38,6 +35,8 @@ const MicrodataToObject = require('./microdata-to-object.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
+
+const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = TypeChecks.isHash;
@@ -318,58 +317,6 @@ const accessibleObjectsEventHandler = async (
 };
 
 /**
- * @private
- * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
- * @param {TypedWebSocketRequestFunctions} TypedWsApi
- * @param {SHA256Hash} personIdHash
- * @param {SHA256Hash} personPasswordHash
- * @param {boolean} [idObjectsLatestOnly] See {@link AccessibleObjectsRequestOptions} property
- * of the same name
- * @param {ChumListOfTransfers} listOfImports
- * @param {boolean} [keepRunning=false] If `true` the Chum importer will tell the other
- * instance's Chum exporter to watch the storage system for new accessible objects and send
- * events back to the importer whenever there are any. In this case both side's importer and
- * exporter will be kept running until stopped explicitly.
- * @returns {Promise.<ChumListOfTransfers>}
- */
-const runImporter = async (
-    WriteStorageApiObj: WriteStorageApiObj,
-    TypedWsApi: TypedWebSocketRequestFunctions,
-    personIdHash: SHA256Hash,
-    personPasswordHash: SHA256Hash,
-    listOfImports: ChumListOfTransfers,
-    keepRunning?: boolean,
-    idObjectsLatestOnly?: boolean
-): Promise<ChumListOfTransfers> => {
-    try {
-        // This throws an error if authentication fails (we don't get an exact reason)
-        await TypedWsApi.sendAuthenticationRequest(
-            personIdHash, personPasswordHash
-        );
-    } catch (err) {
-        // Replace the generic error message that we received (the remote
-        // websocket-request-handler only sends "Error", the local
-        // websocket-request-handler module creates an Error with just that word as text)
-        err.message = 'Authentication failure - Chum importer aborted';
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    // List of Access object hashes (and subscribe to updates while connected)
-    await TypedWsApi.sendAccessibleObjectsEventsRequest({
-        since: 0,
-        idObjectsLatestOnly,
-        keepRunning
-    });
-
-    if (!keepRunning) {
-        await TypedWsApi.sendDone();
-    }
-
-    return listOfImports;
-};
-
-/**
  * Function that creates a ChumImporter instance. It returns an object with API functions to use
  * the importer.
  *
@@ -390,19 +337,30 @@ const runImporter = async (
  * @param {Object} options
  * @param {WriteStorageApiObj} options.WriteStorageApiObj Storage API object with write functions
  * @param {TypedWebSocketRequestFunctions} options.TypedWsApi
+ * @param {function(number,Function)} options.addService The exporter decides itself which services
+ * it offers (initially only authentication), but the caller controls the data structure controlling
+ * the services because it also controls the websocket-promisifier that uses it. We get a
+ * function to add or remove services.
+ * @param {function(number)} options.removeService See description of option parameter `addService`
+ * @param {function(SHA256Hash,SHA256Hash=)} logSavedObject
+ * @param {function(SHA256Hash)} logSavedBlob
  * @param {SHA256Hash} options.personIdHash
  * @param {SHA256Hash} options.personPasswordHash
  * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
  * instance's Chum exporter to watch the storage system for new accessible objects and send
  * events back to the importer whenever there are any. In this case both side's importer and
  * exporter will be kept running until stopped explicitly.
- * @param {boolean} [options.idObjectsLatestOnly] See {@link AccessibleObjectsRequestOptions} property
- * of the same name
- * @returns {ChumImporterApi} Returns an object with methods of the Chum importer instance
+ * @param {boolean} [options.idObjectsLatestOnly] See {@link AccessibleObjectsRequestOptions}
+ *     property of the same name
+ * @returns {Promise.<undefined>}
  */
-module.exports.create = function ({
+module.exports.create = async function ({
     WriteStorageApiObj,
     TypedWsApi,
+    addService,
+    removeService,
+    logSavedObject,
+    logSavedBlob,
     personIdHash,
     personPasswordHash,
     keepRunning,
@@ -410,64 +368,54 @@ module.exports.create = function ({
 }: {|
     WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketRequestFunctions,
+    addService: (id: number, fn: Function) => mixed,
+    removeService: (id: number) => mixed,
+    logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
+    logSavedBlob: (hash: SHA256Hash) => void,
     personIdHash: SHA256Hash,
     personPasswordHash: SHA256Hash,
     keepRunning?: boolean,
     idObjectsLatestOnly?: boolean
-|}): ChumImporterApi {
-    const listOfImports: ChumListOfTransfers = {
-        objects: [],
-        hashes: []
-    };
-
-    const logSavedObject = (hash: SHA256Hash, id?: SHA256Hash): void => {
-        listOfImports.objects.push(({
-            type: 'Reference',
-            hash,
-            id
-        }: any));
-    };
-
-    const logSavedBlob = (hash: SHA256Hash): void => {
-        listOfImports.hashes.push(hash);
-    };
-
-    const onAccessibleObjectsEvent = (data: mixed): Promise<AccessibleObjectsEventResponse> =>
-        accessibleObjectsEventHandler(
-            // Pre-apply all but one remaining parameter of type AccessibleObjectsEventData
-            processAccessibleMissingHashes.bind(
-                null,  // we don't use "this"
-                WriteStorageApiObj,
-                TypedWsApi,
-                logSavedObject,
-                logSavedBlob
-            ),
-            // The remaining parameter will be a subset of the data in this one
-            data
+|}): Promise<void> {
+    try {
+        // This throws an error if authentication fails (we don't get an exact reason)
+        await TypedWsApi.sendAuthenticationRequest(
+            personIdHash, personPasswordHash
         );
+    } catch (err) {
+        // Replace the generic error message that we received (the remote
+        // websocket-request-handler only sends "Error", the local
+        // websocket-request-handler module creates an Error with just that word as text)
+        err.message = 'Authentication failure - Chum importer aborted';
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
-    const stop = () => {
-        // "Fire and forget" - the caller does not care about the result, so we must handle
-        // errors right here. Which means to log them, at this point we have no other use for them.
-        TypedWsApi.sendDone()
-        .catch((err: Error) => {
-            err.stack += (new Error()).stack;
-            MessageBus.send('error', err);
-        });
-    };
-
-    const run = (): Promise<ChumListOfTransfers> => runImporter(
-        WriteStorageApiObj,
-        TypedWsApi,
-        personIdHash,
-        personPasswordHash,
-        listOfImports,
-        idObjectsLatestOnly
+    addService(
+        MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
+        (data: mixed): Promise<AccessibleObjectsEventResponse> =>
+            accessibleObjectsEventHandler(
+                // Pre-apply all but one remaining parameter of type AccessibleObjectsEventData
+                processAccessibleMissingHashes.bind(
+                    null,  // we don't use "this"
+                    WriteStorageApiObj,
+                    TypedWsApi,
+                    logSavedObject,
+                    logSavedBlob
+                ),
+                // The remaining parameter will be a subset of the data in this one
+                data
+            )
     );
 
-    return {
-        onAccessibleObjectsEvent,
-        stop,
-        run
-    };
+    // List of Access object hashes (and subscribe to updates while connected)
+    await TypedWsApi.sendAccessibleObjectsEventsRequest({
+        since: 0,
+        idObjectsLatestOnly,
+        keepRunning
+    });
+
+    if (keepRunning) {
+        // TODO await SOMETHING...
+    }
 };

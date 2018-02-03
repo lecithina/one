@@ -102,7 +102,6 @@ export type ChumListOfTransfers = {|
  * @property {function(SHA256Hash):Promise.<string>} sendGetObjectAsMicrodataRequest
  * @property {function(SHA256Hash):Promise.<FileCreation>} sendGetBlobRequest
  * @property {function(Array.<SHA256Hash>):Promise.<undefined>} sendAcknowledgement
- * @property {function():Promise.<undefined>} sendDone
  */
 export type TypedWebSocketRequestFunctions = {|
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: SHA256Hash) => Promise<void>,
@@ -111,8 +110,7 @@ export type TypedWebSocketRequestFunctions = {|
     sendGetRecipeAsMicrodataRequest: (type: string) => Promise<string>,
     sendGetObjectAsMicrodataRequest: (hash: SHA256Hash) => Promise<string>,
     sendGetBlobRequest: (hash: SHA256Hash) => Promise<FileCreation>,
-    sendAcknowledgement: (List: Array<SHA256Hash>) => Promise<void>,
-    sendDone: () => Promise<void>
+    sendAcknowledgement: (List: Array<SHA256Hash>) => Promise<void>
 |};
 
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -132,8 +130,7 @@ const isHash = TypeChecks.isHash;
  *   RECIPE: 5,
  *   GET_OBJECT: 6,
  *   GET_BLOB: 8,
- *   ACKNOWLEDGE: 9,
- *   DONE: 100
+ *   ACKNOWLEDGE: 9
  * }}
  */
 const MESSAGE_TYPES = {
@@ -160,11 +157,7 @@ const MESSAGE_TYPES = {
     GET_BLOB: 8,
 
     // Acknowledge reception of objects (after they have been saved locally)
-    ACKNOWLEDGE: 9,
-
-    // Signal the partner that there won't be any more requests from this side, and send the
-    // list of objects successfully transferred to us
-    DONE: 100
+    ACKNOWLEDGE: 9
 };
 
 module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
@@ -411,33 +404,6 @@ module.exports.createTypedWebsocketFunctions = function (
         }
     };
 
-    /**
-     * Tell the other side - exporter or importer - that the connections is about to be closed.
-     * No further communication will take place in this session. All exporter services will
-     * become unavailable, and importers should not send any new requests. Any still running
-     * requests may or may not succeed.
-     * @returns {Promise.<void>}
-     */
-    const sendDone = async function (): Promise<void> {
-        let response: mixed;
-
-        try {
-            // The silly-looking "await" enables the try/catch for this promise
-            response = await WebsocketApi.send(
-                MESSAGE_TYPES.DONE
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        // It may seem excessive to check "nothing", but if we get something else this is worth
-        // reporting - there should not be any value.
-        if (response !== undefined) {
-            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
-        }
-    };
-
     return {
         sendAuthenticationRequest,
         sendAccessibleObjectsEventsRequest,
@@ -445,7 +411,6 @@ module.exports.createTypedWebsocketFunctions = function (
         sendGetRecipeAsMicrodataRequest,
         sendGetObjectAsMicrodataRequest,
         sendGetBlobRequest,
-        sendAcknowledgement,
-        sendDone
+        sendAcknowledgement
     };
 };
