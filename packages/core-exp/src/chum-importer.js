@@ -393,19 +393,18 @@ module.exports.create = async function ({
 
     addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-        (data: mixed): Promise<AccessibleObjectsEventResponse> =>
-            accessibleObjectsEventHandler(
-                // Pre-apply all but one remaining parameter of type AccessibleObjectsEventData
-                processAccessibleMissingHashes.bind(
-                    null,  // we don't use "this"
-                    WriteStorageApiObj,
-                    TypedWsApi,
-                    logSavedObject,
-                    logSavedBlob
-                ),
-                // The remaining parameter will be a subset of the data in this one
-                data
-            )
+        (data: mixed): Promise<AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
+            // Pre-apply all but one remaining parameter of type AccessibleObjectsEventData
+            processAccessibleMissingHashes.bind(
+                null,  // we don't use "this"
+                WriteStorageApiObj,
+                TypedWsApi,
+                logSavedObject,
+                logSavedBlob
+            ),
+            // The remaining parameter will be a subset of the data in this one
+            data
+        )
     );
 
     // List of Access object hashes (and subscribe to updates while connected)

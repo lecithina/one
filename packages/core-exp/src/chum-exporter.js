@@ -133,22 +133,28 @@ const createFindAccessibleObjectsFn = (
         // TODO ...
     }
 
-    const hashes: Set<SHA256Hash> = await StorageAccess.findAccessibleAccessObjHashes(
+    const hashes: Map<SHA256Hash, number> = await StorageAccess.findAccessibleAccessObjHashes(
         personId,
         since
     );
 
-    hashes.forEach((hash: SHA256Hash) => ObjectGraphIterator.iterate(
-        hash,
-        async (obj: OneObjectTypes, links: LinkedObjectsList) => {
-            // TODO
-            // PromiseHelpers.serializeWithType('Storage.read', ...);
-        },
-        {
-            topDown: false,
-            idObjectsLatestOnly
+    hashes.forEach((timestamp: number, hash: SHA256Hash) => {
+        if (timestamp <= since) {
+            return;
         }
-    ));
+
+        return ObjectGraphIterator.iterate(
+            hash,
+            async (obj: OneObjectTypes, links: LinkedObjectsList) => {
+                // TODO
+                // PromiseHelpers.serializeWithType('Storage.read', ...);
+            },
+            {
+                topDown: false,
+                idObjectsLatestOnly
+            }
+        );
+    });
 };
 
 /**

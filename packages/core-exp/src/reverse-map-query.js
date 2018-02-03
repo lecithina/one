@@ -142,14 +142,15 @@ const allValues = module.exports.allValues;
  * @param {Array.<ReverseMapValue>} values The raw values of a reverse map (hash and ID hash pairs)
  * @param {number} [cutoffTimestamp] Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp <i>after</i> this time
- * @returns {Array.<Array.<SHA256Hash>>} Array of SHA256Hash pairs (hash and ID hash). Both the
+ * @returns {Array.<Array.<SHA256Hash|number>>} Array of SHA256Hash pairs (hash and ID hash).
+ * Both the
  * hashes as well as the ID hashes will be unique by themselves, because there will be only and
  * exactly one concrete object hash for any given ID hash!
  */
 const findOnlyCurrentObjLinks = async function (
     values: Array<ReverseMapValue>,
     cutoffTimestamp?: number
-): Promise<Array<[SHA256Hash, SHA256Hash]>> {
+): Promise<Array<[SHA256Hash, SHA256Hash, number]>> {
     // This map is used to group reverse map entries by ID hash.
     // Key: an ID hash, Value: Set of hashes (versions) for the ID hash for which there are
     // entries in the reverse map
@@ -179,12 +180,12 @@ const findOnlyCurrentObjLinks = async function (
 
     // The raw result will be one entry per ID hash with empty (undefined) items whenever the
     // reverse links don't point to the latest version of the referencing versioned object
-    let rawResults: Array<?[SHA256Hash, SHA256Hash]>;
+    let rawResults: Array<?[SHA256Hash, SHA256Hash, number]>;
 
     try {
         rawResults = await Promise.all(
             [...idHashesMap.keys()]
-            .map(async (idHash: SHA256Hash): Promise<?[SHA256Hash, SHA256Hash]> => {
+            .map(async (idHash: SHA256Hash): Promise<?[SHA256Hash, SHA256Hash, number]> => {
                 const latest: TimestampAndHash = await VersionMapQuery.getNthObjTimestampAndHash(
                     idHash
                 );
@@ -194,7 +195,7 @@ const findOnlyCurrentObjLinks = async function (
                     const hashesSet: ?Set<SHA256Hash> = idHashesMap.get(idHash);
 
                     if (hashesSet instanceof Set && hashesSet.has(latest.hash)) {
-                        return [latest.hash, idHash];
+                        return [latest.hash, idHash, latest.timestamp];
                     }
                 }
             })
@@ -234,15 +235,15 @@ const findOnlyCurrentObjLinks = async function (
  * @param {string} mapName The filename of the reverse map
  * @param {number} [cutoffTimestamp] Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp <i>after</i> this time
- * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns an array of pairs of hashes and ID
- * hashes of versioned objects referencing the object(s) the reverse map is for. Note that this
+ * @returns {Promise.<Array.<Array.<SHA256Hash|number>>>} Returns an array of pairs of hashes and
+ * ID hashes of versioned objects referencing the object(s) the reverse map is for. Note that this
  * function guarantees that there always are ID hashes, since it throws a `TypeError` if invoked
  * for unversioned object type reverse maps.
  */
 module.exports.allValuesLinkingMostCurrent = async function (
     mapName: string,
     cutoffTimestamp?: number
-): Promise<Array<[SHA256Hash, SHA256Hash]>> {
+): Promise<Array<[SHA256Hash, SHA256Hash, number]>> {
     try {
         const values: Array<ReverseMapValue> = await allValues(mapName);
 
