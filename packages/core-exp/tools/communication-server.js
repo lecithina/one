@@ -102,7 +102,7 @@ const broadcastMessageToGroup = function (
     for (const memberWs            of allMemberWs.values()) {
         // Don't send the message to the client that sent it in the first place - unless
         // "excludeWs" is false, in which case the broadcast goes to all group members.
-        if (memberWs !== msgOriginWs) {
+        if (memberWs !== msgOriginWs && memberWs.readyState === memberWs.OPEN) {
             memberWs.send(message);
         }
     }
