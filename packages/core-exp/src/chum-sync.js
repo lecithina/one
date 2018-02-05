@@ -163,7 +163,7 @@ module.exports.createObjects = async function (
         instance: [localInstanceName, remoteInstanceName],
         person: [localPersonIdHash, remotePersonIdHash],
         password: [localPersonSecret, remotePersonSecret],
-        highestTimestamp: [0, 0],  // TODO update it
+        highestTimestamp: [0, 0],
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
         AtoBObjects: [],
@@ -222,7 +222,7 @@ module.exports.createObjects = async function (
         idObjectsLatestOnly
     });
 
-    const exporterPromise: Promise<void> = ChumExporter.create({
+    const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
         addService: services.set,
         removeService: services.delete,
         logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
@@ -234,8 +234,16 @@ module.exports.createObjects = async function (
 
     let newChumResult: VersionedObjectCreation<ChumObj>;
 
+    // TODO What are we going to do with this information?
+    let unacknowledgedExports: Set<SHA256Hash>;
+
     try {
-        await Promise.all([importerPromise, exporterPromise]);
+        // LONG WAIT: This is where we wait for the entire exchange of files to be over
+        [, unacknowledgedExports] = await Promise.all([
+            importerPromise,
+            exporterPromise
+        ]);
+
         newChumResult = await WriteStorage.storeVersionedObject(ChumObj);
     } catch (err) {
         err.stack += (new Error()).stack;

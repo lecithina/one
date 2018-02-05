@@ -124,28 +124,26 @@ const createFindAccessibleObjectsFn = (
         // TODO ...
     }
 
-    const hashes: Map<SHA256Hash, number> = await StorageAccess.findAccessibleAccessObjHashes(
+    // Map of Access object hashes and their respective creation timestamp. The timestamps are
+    // used to find the timestamp that after synchronization has finished is going to indicate
+    // the cutoff timestamp for future synchronizations because we already exchanged everything
+    // created before the given date-time
+    const accessible: Map<SHA256Hash, number> = await StorageAccess.findAccessibleAccessObjHashes(
         personId,
         since
     );
 
-    hashes.forEach((timestamp: number, hash: SHA256Hash) => {
-        if (timestamp <= since) {
-            return;
+    accessible.forEach((timestamp: number, hash: SHA256Hash) => ObjectGraphIterator.iterate(
+        hash,
+        async (obj: OneObjectTypes, links: LinkedObjectsList) => {
+            // TODO
+            // PromiseHelpers.serializeWithType('Storage.read', ...);
+        },
+        {
+            topDown: false,
+            idObjectsLatestOnly
         }
-
-        return ObjectGraphIterator.iterate(
-            hash,
-            async (obj: OneObjectTypes, links: LinkedObjectsList) => {
-                // TODO
-                // PromiseHelpers.serializeWithType('Storage.read', ...);
-            },
-            {
-                topDown: false,
-                idObjectsLatestOnly
-            }
-        );
-    });
+    ));
 };
 
 /**
@@ -358,7 +356,9 @@ const createAcknowledgeFn = (
  * events with a callback function
  * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
  * @param {SHA256Hash} options.remotePersonId The remote is expected to authenticate with this ID
- * @returns {Promise.<undefined>}
+ * @returns {Promise.<Set.<SHA256Hash>>} Returns a promise that resolves with a Set object
+ * containing the hashes of objects we sent but did not receive an acknowledgement for, so we
+ * don't know if the recipient was able to successfully add them to their storage
  */
 module.exports.create = function ({
     addService,
@@ -376,13 +376,12 @@ module.exports.create = function ({
     subscribeToWsCloseEvent: (fn: (isNormalClose: boolean) => void) => mixed,
     localKeepRunningSetting: boolean,
     remotePersonId: SHA256Hash
-|}): Promise<void> {
+|}): Promise<Set<SHA256Hash>> {
     return new Promise((resolve, reject): void => {
         const accessibleHashes: Set<SHA256Hash> = new Set();
 
         // Collect hashes for files we sent and when we get the importer's acknowledgement that
         // they were successfully stored on the remote instance remove them
-        // TODO include in onFinish promise result
         const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
 
         const onAuthenticated = (): void => {
@@ -430,5 +429,9 @@ module.exports.create = function ({
             MESSAGE_TYPES.AUTHENTICATE,
             createAuthenticateFn(onAuthenticated)
         );
+
+        subscribeToWsCloseEvent((isNormalClose: boolean) => {
+            resolve(unacknowledgedByImporter);
+        });
     });
 };
