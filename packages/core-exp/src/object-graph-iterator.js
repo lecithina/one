@@ -9,7 +9,7 @@ import type {
     VersionedReferenceObj
 } from './object-recipes';
 import type {LinkedObjectsList} from './object-helpers';
-import type {VersionListEntry} from './storage';
+import type {VersionMapEntry} from './storage';
 
 /**
  * ONE objects in storage form a directed graph. When ID object links are used they may form
@@ -67,25 +67,25 @@ const walk = async function (
 
     const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
-    let hashesFromIdHash: Array<VersionListEntry>;
+    let hashesFromIdHash: Array<VersionMapEntry>;
 
     try {
         hashesFromIdHash = idObjectsLatestOnly ?
 
             // Array<TimestampAndHash>
             await Promise.all(
-                links.idReferences.map((ref: IdReferenceObj): Promise<VersionListEntry> =>
+                links.idReferences.map((ref: IdReferenceObj): Promise<VersionMapEntry> =>
                     VersionMapQuery.getNthEntry(ref.id)
                 )
             ) :
 
             // Array<Array<SHA256Hash>>
             (await Promise.all(
-                links.idReferences.map((ref: IdReferenceObj): Promise<Array<VersionListEntry>> =>
+                links.idReferences.map((ref: IdReferenceObj): Promise<Array<VersionMapEntry>> =>
                     VersionMapQuery.getAllEntries(ref.id)
                 )
             ))
-            // Flatten: Array<VersionListEntry>
+            // Flatten: Array<VersionMapEntry>
             .reduce((prev, curr) => prev.concat(curr), []);
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -95,7 +95,7 @@ const walk = async function (
     const objHashes: Array<SHA256Hash> = [
         ...links.unversionedReferences.map((ref: UnversionedReferenceObj) => ref.hash),
         ...links.versionedReferences.map((ref: VersionedReferenceObj) => ref.hash),
-        ...hashesFromIdHash.map((o: VersionListEntry): SHA256Hash => o.objHash)
+        ...hashesFromIdHash.map((o: VersionMapEntry): SHA256Hash => o.objHash)
     ];
 
     // Parent before children

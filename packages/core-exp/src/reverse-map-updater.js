@@ -44,9 +44,12 @@ import type {ObjectCreationStatus} from './storage';
  * that first hash is of an unversioned object, but if it is of a versioned object it is the
  * ID hash of that object.
  * @global
- * @typedef {Array.<SHA256Hash>} ReverseMapValue
+ * @typedef {{hash:SHA256Hash,idHash:SHA256Hash=}} ReverseMapEntry
  */
-export type ReverseMapValue = [SHA256Hash, ?SHA256Hash];
+export type ReverseMapEntry = {|
+    hash: SHA256Hash,
+    idHash?: SHA256Hash
+|};
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');

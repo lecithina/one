@@ -29,7 +29,7 @@
  */
 
 import type {SHA256Hash} from './object-recipes';
-import type {VersionListEntry} from './storage';
+import type {VersionMapEntry} from './storage';
 
 const StorageBase = require('./system/storage-base.js');
 
@@ -114,12 +114,12 @@ module.exports.getNthHash = async function (
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
- * @returns {Promise.<VersionListEntry>} Returns a VersionListEntry object
+ * @returns {Promise.<VersionMapEntry>} Returns a VersionMapEntry object
  */
 module.exports.getNthEntry = async function (
     idHash: SHA256Hash,
     index?: number = -1
-): Promise<VersionListEntry> {
+): Promise<VersionMapEntry> {
     // timestamp,Plan-hash,object-hash\n
     const entry: string = await getNthLine(idHash, index);
 
@@ -134,11 +134,11 @@ module.exports.getNthEntry = async function (
  * Reads the version map with the given ID hash
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @returns {Promise.<Array.<VersionListEntry>>} Returns an array VersionListEntry objects
+ * @returns {Promise.<Array.<VersionMapEntry>>} Returns an array VersionMapEntry objects
  */
 module.exports.getAllEntries = async function (
     idHash: SHA256Hash
-): Promise<Array<VersionListEntry>> {
+): Promise<Array<VersionMapEntry>> {
     let mapData: string;
 
     try {
@@ -154,7 +154,7 @@ module.exports.getAllEntries = async function (
     .slice(0, -1)  // Remove the final newline character
     .split('\n')
     .map((line: string) => line.split(','))  // Exactly three items per line
-    .map(([timestamp, planHash, objHash]): VersionListEntry => ({
+    .map(([timestamp, planHash, objHash]): VersionMapEntry => ({
         timestamp: +timestamp,
         planHash: ensureHash(planHash),
         objHash: ensureHash(objHash)

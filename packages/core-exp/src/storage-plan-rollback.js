@@ -12,14 +12,14 @@
 import type {
     BlobCreationResultObj,
     ClobCreationResultObj,
-    PlanEndObj,
     OneObjectTypeNames,
+    PlanEndObj,
     SHA256Hash,
     UnversionedCreationResultObj,
     UnversionedReferenceObj,
     VersionedCreationResultObj
 } from './object-recipes';
-import type {ReverseMapValue} from './reverse-map-updater';
+import type {ReverseMapEntry} from './reverse-map-updater';
 
 /**
  * @private
@@ -115,7 +115,7 @@ const rollbackObject = async function (
     writeResult: VersionedCreationResultObj,
     versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>>
 ): Promise<void> {
-    // const versionMapEntries: Array<ReverseMapValue> = await VersionMapQuery.getAllEntries(
+    // const versionMapEntries: Array<ReverseMapEntry> = await VersionMapQuery.getAllEntries(
     //     writeResult.object.id
     // );
 
@@ -125,7 +125,7 @@ const rollbackObject = async function (
         writeResult.object.id
     );
 
-    const reverseMaps: Map<string, Map<SHA256Hash, Array<ReverseMapValue>>> = new Map();
+    const reverseMaps: Map<string, Map<SHA256Hash, Array<ReverseMapEntry>>> = new Map();
 
     // Try loading each potential ReverseMap file. If the ReverseMap exists store its text
     // contents in the map. If there is a FileNotFoundError remove the hash from the map. We end
@@ -138,7 +138,7 @@ const rollbackObject = async function (
                     try {
                         reverseMaps.set(
                             mapName,
-                            await ReverseMapQuery.allEntries(mapName)
+                            await ReverseMapQuery.getAllEntries(mapName)
                         );
                     } catch (err) {
                         // Ignore non-existent reverse maps

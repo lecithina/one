@@ -74,7 +74,7 @@ const findAccessObjHashes = async function (
     try {
         // Group objects are versioned ONE objects, and only the most current version grants any
         // rights. Previous versions only record history.
-        groupHashes = await ReverseMapQuery.allValuesLinkingMostCurrent(
+        groupHashes = await ReverseMapQuery.getAllValuesLinkingMostCurrent(
             personGroupReverseMapName
         );
     } catch (err) {
@@ -87,7 +87,7 @@ const findAccessObjHashes = async function (
     try {
         // 1) Hashes from Access objects referencing the Person ID object directly. There is only
         //    one reverse map to check, the one for the Person ID.
-        const directAccess: Array<[SHA256Hash, SHA256Hash, number]> = await ReverseMapQuery.allValuesLinkingMostCurrent(
+        const directAccess: Array<[SHA256Hash, SHA256Hash, number]> = await ReverseMapQuery.getAllValuesLinkingMostCurrent(
             personAccessReverseMapName
         );
 
@@ -98,7 +98,7 @@ const findAccessObjHashes = async function (
         //    referencing the Person ID.
         const accessHashesFromGroups: Array<Array<[SHA256Hash, SHA256Hash, number]>> = await Promise.all(
             groupHashes.map(([hash, groupIdHash]: [SHA256Hash, SHA256Hash, number]) =>
-                ReverseMapQuery.allValuesLinkingMostCurrent(groupIdHash + '.I.to.Access')
+                ReverseMapQuery.getAllValuesLinkingMostCurrent(groupIdHash + '.I.to.Access')
             )
         );
 

@@ -172,12 +172,25 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
  * either use the object hash itself or (for example with `getObjectByIdObj`) use the index
  * position in the version map with 0 denoting the very first object version.
  * @global
- * @typedef {{timestamp:number,planHash:SHA256Hash,objHash:SHA256Hash}} VersionListEntry
+ * @typedef {{timestamp:number,planHash:SHA256Hash,objHash:SHA256Hash}} VersionMapEntry
  */
-export type VersionListEntry = {|
+export type VersionMapEntry = {|
     timestamp: number,
     planHash: SHA256Hash,
     objHash: SHA256Hash
+|};
+
+/**
+ * Result of querying {@link ReverseMap}s.
+ * @typedef {Object} ReverseMapEntry
+ * @property {number} timestamp
+ * @property {SHA256Hash} objHash
+ * @property {SHA256Hash} idHash
+ */
+export type ReverseMapEntry = {|
+    timestamp: number,
+    objHash: SHA256Hash,
+    idHash: SHA256Hash
 |};
 
 /**
@@ -754,7 +767,7 @@ module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
  */
 module.exports.listVersionsByIdObj = async function (
     obj: OneVersionedObjectTypes
-): Promise<Array<VersionListEntry>> {
+): Promise<Array<VersionMapEntry>> {
     const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
 
     try {
