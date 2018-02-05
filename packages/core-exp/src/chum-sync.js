@@ -59,7 +59,8 @@ import type {
 } from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
-const MessageBus = require('./message-bus.js').create('chum-sync');
+// const MessageBus = require('./message-bus.js').create('chum-sync');
+
 const ChumBase = require('./chum-base.js');
 const ChumImporter = require('./chum-importer.js');
 const ChumExporter = require('./chum-exporter.js');
@@ -149,7 +150,7 @@ module.exports.createObjects = async function (
         remotePersonIdHash: SHA256Hash,
         remotePersonSecret: SHA256Hash,
         keepRunning?: boolean,
-        getStopFunction?: (() => Promise<void>) => void,
+        getStopFunction?: (() => void) => void,
         idObjectsLatestOnly?: boolean
     }
 ): Promise<VersionedObjectCreation<ChumObj>> {
@@ -169,7 +170,8 @@ module.exports.createObjects = async function (
         AtoBObjects: [],
         BtoAObjects: [],
         AtoBOther: [],
-        BtoAOther: []
+        BtoAOther: [],
+        unacknowledged: null
     };
 
     try {
@@ -202,12 +204,6 @@ module.exports.createObjects = async function (
         getStopFunction(WebsocketObj.close);
     }
 
-    const closeEventSubscribers: Set<(isNormalClose: boolean) => void> = new Set();
-
-    WebsocketObj.onclose = (code: number, reason: string): void => {
-        closeEventSubscribers.forEach(fn => fn(code === WebsocketPromisifier.CLOSE_EVENT.NORMAL));
-    };
-
     const importerPromise: Promise<void> = ChumImporter.create({
         WriteStorageApiObj: WriteStorage,
         TypedWsApi: ChumBase.createTypedWebsocketFunctions(WebsocketObj),
@@ -215,7 +211,7 @@ module.exports.createObjects = async function (
         removeService: services.delete,
         logSavedObject: createLogSentObjectFn(ChumObj.AtoBObjects),
         logSavedBlob: createLogSentBlobFn(ChumObj.AtoBOther),
-        subscribeToWsCloseEvent: closeEventSubscribers.add,
+        websocketPromise: WebsocketObj.promise,
         personIdHash: remotePersonIdHash,
         personPasswordHash: remotePersonSecret,
         keepRunning,
@@ -227,36 +223,24 @@ module.exports.createObjects = async function (
         removeService: services.delete,
         logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(ChumObj.BtoAOther),
-        subscribeToWsCloseEvent: closeEventSubscribers.add,
+        websocketPromise: WebsocketObj.promise,
         localKeepRunningSetting: keepRunning,
         remotePersonId: remotePersonIdHash
     });
 
     let newChumResult: VersionedObjectCreation<ChumObj>;
 
-    // TODO What are we going to do with this information?
-    let unacknowledgedExports: Set<SHA256Hash>;
-
+    // LONG WAIT: This is where we wait for the entire exchange of files to be over
     try {
-        // LONG WAIT: This is where we wait for the entire exchange of files to be over
-        [, unacknowledgedExports] = await Promise.all([
-            importerPromise,
-            exporterPromise
-        ]);
+        await importerPromise;
+
+        ChumObj.unacknowledged = await exporterPromise;
 
         newChumResult = await WriteStorage.storeVersionedObject(ChumObj);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
-
-    // Errors at this point are logged but ignored - I don't see another option (or purpose)
-    await WebsocketObj.close().catch(
-        (err: Error) => {
-            err.stack += (new Error()).stack;
-            MessageBus.send('error', err);
-        }
-    );
 
     return newChumResult;
 };

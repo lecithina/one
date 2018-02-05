@@ -16,7 +16,7 @@ import type {LinkedObjectsList} from './object-helpers';
 // const MessageBus = require('./message-bus.js').create('chum-exporter');
 
 const MicrodataToObject = require('./microdata-to-object.js');
-const PromiseHelpers = require('./promise-helpers.js');
+// const PromiseHelpers = require('./promise-helpers.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageAccess = require('./storage-access.js');
@@ -352,20 +352,20 @@ const createAcknowledgeFn = (
  * @param {function(number)} options.removeService See description of `addService`
  * @param {function(SHA256Hash,SHA256Hash=)} logSentObject Log ONE objects
  * @param {function(SHA256Hash)} logSentBlob Log BLOBs and CLOBs
- * @param {function(function(boolean))} subscribeToWsCloseEvent Subscribe to WebSocket "close"
- * events with a callback function
+ * @param {Promise.<*>} websocketPromise Promise of the websocket that resolves or rejects when
+ * the websocket is closed
  * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
  * @param {SHA256Hash} options.remotePersonId The remote is expected to authenticate with this ID
  * @returns {Promise.<Set.<SHA256Hash>>} Returns a promise that resolves with a Set object
  * containing the hashes of objects we sent but did not receive an acknowledgement for, so we
  * don't know if the recipient was able to successfully add them to their storage
  */
-module.exports.create = function ({
+module.exports.create = async function ({
     addService,
     removeService,
     logSentObject,
     logSentBlob,
-    subscribeToWsCloseEvent,
+    websocketPromise,
     localKeepRunningSetting,
     remotePersonId
 }: {|
@@ -373,65 +373,69 @@ module.exports.create = function ({
     removeService: (id: number) => mixed,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
-    subscribeToWsCloseEvent: (fn: (isNormalClose: boolean) => void) => mixed,
+    websocketPromise: Promise<*>,
     localKeepRunningSetting: boolean,
     remotePersonId: SHA256Hash
 |}): Promise<Set<SHA256Hash>> {
-    return new Promise((resolve, reject): void => {
-        const accessibleHashes: Set<SHA256Hash> = new Set();
+    const accessibleHashes: Set<SHA256Hash> = new Set();
 
-        // Collect hashes for files we sent and when we get the importer's acknowledgement that
-        // they were successfully stored on the remote instance remove them
-        const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
+    // Collect hashes for files we sent and when we get the importer's acknowledgement that
+    // they were successfully stored on the remote instance remove them
+    const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
 
-        const onAuthenticated = (): void => {
-            removeService(MESSAGE_TYPES.AUTHENTICATE);
+    const onAuthenticated = (): void => {
+        removeService(MESSAGE_TYPES.AUTHENTICATE);
 
+        [
             [
-                [
-                    MESSAGE_TYPES.RECIPE,
-                    createSendRecipeFn(logSentObject)
-                ],
-                [
-                    MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-                    createFindAccessibleObjectsFn(
-                        accessibleHashes.add,
-                        localKeepRunningSetting,
-                        remotePersonId
-                    )
-                ],
-                [
-                    MESSAGE_TYPES.GET_OBJECT,
-                    createSendObjectFn(
-                        logSentObject,
-                        accessibleHashes.has,
-                        unacknowledgedByImporter.add
-                    )
-                ],
-                [
-                    MESSAGE_TYPES.GET_BLOB,
-                    createSendBlobFn(
-                        logSentBlob,
-                        accessibleHashes.has,
-                        unacknowledgedByImporter.add
-                    )
-                ],
-                [
-                    MESSAGE_TYPES.ACKNOWLEDGE,
-                    createAcknowledgeFn(unacknowledgedByImporter.delete)
-                ]
+                MESSAGE_TYPES.RECIPE,
+                createSendRecipeFn(logSentObject)
+            ],
+            [
+                MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+                createFindAccessibleObjectsFn(
+                    accessibleHashes.add,
+                    localKeepRunningSetting,
+                    remotePersonId
+                )
+            ],
+            [
+                MESSAGE_TYPES.GET_OBJECT,
+                createSendObjectFn(
+                    logSentObject,
+                    accessibleHashes.has,
+                    unacknowledgedByImporter.add
+                )
+            ],
+            [
+                MESSAGE_TYPES.GET_BLOB,
+                createSendBlobFn(
+                    logSentBlob,
+                    accessibleHashes.has,
+                    unacknowledgedByImporter.add
+                )
+            ],
+            [
+                MESSAGE_TYPES.ACKNOWLEDGE,
+                createAcknowledgeFn(unacknowledgedByImporter.delete)
             ]
-            .forEach(([id, fn]: [number, Function]) => addService(id, fn));
-        };
+        ]
+        .forEach(([id, fn]: [number, Function]) => addService(id, fn));
+    };
 
-        // Initially this is the only service offered by the exporter
-        addService(
-            MESSAGE_TYPES.AUTHENTICATE,
-            createAuthenticateFn(onAuthenticated)
-        );
+    // Initially this is the only service offered by the exporter
+    addService(
+        MESSAGE_TYPES.AUTHENTICATE,
+        createAuthenticateFn(onAuthenticated)
+    );
 
-        subscribeToWsCloseEvent((isNormalClose: boolean) => {
-            resolve(unacknowledgedByImporter);
-        });
-    });
+    try {
+        await websocketPromise;
+    } catch (unused) {
+        // Here we don't care about the reason (error or not), only that the websocket is gone now
+    }
+
+    // TODO clean up: stop all activities, like accessible object events
+
+    return unacknowledgedByImporter;
 };
