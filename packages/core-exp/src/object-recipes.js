@@ -265,6 +265,8 @@ export type BlobCreationResultObj = {|
  * @property {Array.<UnversionedReferenceObj|VersionedReferenceObj>} BtoAObjects Record
  * of all transfers from B to A
  * @property {Array.<SHA256Hash>} BtoAOther Record of all transfers from B to A
+ * @property {Set.<SHA256Hash>} [unacknowledged] List of hashes of files sent for which we did not
+ * receive an acknowledgement that it was successfully stored by the importer
  */
 export type ChumObj = {|
     type: 'Chum',
@@ -276,7 +278,8 @@ export type ChumObj = {|
     AtoBObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
     BtoAObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
     AtoBOther: Array<SHA256Hash>,
-    BtoAOther: Array<SHA256Hash>
+    BtoAOther: Array<SHA256Hash>,
+    unacknowledged?: Set<SHA256Hash>
 |};
 
 /**
@@ -1343,6 +1346,14 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 itemprop: 'BtoAOther',
                 hashLink: true,
                 multiple: true
+            },
+            {
+                type: 'RecipeRule',
+                // For logging purposes: List of hashes of files sent for which we did not
+                // receive an acknowledgement
+                // <span itemprop="unacknowledged">["hash1","hash2"]</span>
+                itemprop: 'unacknowledged',
+                jsType: 'Set'
             }
         ]
     },
