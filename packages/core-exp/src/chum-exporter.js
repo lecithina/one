@@ -351,9 +351,11 @@ const createAcknowledgeFn = (
  * it offers (initially only authentication), but the caller controls the data structure controlling
  * the services because it also controls the websocket-promisifier that uses it. We get a
  * function to add or remove services.
- * @param {function(number)} options.removeService See description of option parameter `addService`
- * @param {function(SHA256Hash,SHA256Hash=)} logSentObject
- * @param {function(SHA256Hash)} logSentBlob
+ * @param {function(number)} options.removeService See description of `addService`
+ * @param {function(SHA256Hash,SHA256Hash=)} logSentObject Log ONE objects
+ * @param {function(SHA256Hash)} logSentBlob Log BLOBs and CLOBs
+ * @param {function(function(boolean))} subscribeToWsCloseEvent Subscribe to WebSocket "close"
+ * events with a callback function
  * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
  * @param {SHA256Hash} options.remotePersonId The remote is expected to authenticate with this ID
  * @returns {Promise.<undefined>}
@@ -363,6 +365,7 @@ module.exports.create = function ({
     removeService,
     logSentObject,
     logSentBlob,
+    subscribeToWsCloseEvent,
     localKeepRunningSetting,
     remotePersonId
 }: {|
@@ -370,14 +373,15 @@ module.exports.create = function ({
     removeService: (id: number) => mixed,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
+    subscribeToWsCloseEvent: (fn: (isNormalClose: boolean) => void) => mixed,
     localKeepRunningSetting: boolean,
     remotePersonId: SHA256Hash
 |}): Promise<void> {
     return new Promise((resolve, reject): void => {
         const accessibleHashes: Set<SHA256Hash> = new Set();
 
-        // Collect hashes for files we sent and when we get the importer's acknowledgement that they
-        // were successfully stored on the remote instance remove them
+        // Collect hashes for files we sent and when we get the importer's acknowledgement that
+        // they were successfully stored on the remote instance remove them
         // TODO include in onFinish promise result
         const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
 

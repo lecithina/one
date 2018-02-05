@@ -332,6 +332,8 @@ const accessibleObjectsEventHandler = async (
  * @param {function(number)} options.removeService See description of option parameter `addService`
  * @param {function(SHA256Hash,SHA256Hash=)} logSavedObject
  * @param {function(SHA256Hash)} logSavedBlob
+ * @param {function(function(boolean))} subscribeToWsCloseEvent Subscribe to WebSocket "close"
+ * events with a callback function
  * @param {SHA256Hash} options.personIdHash
  * @param {SHA256Hash} options.personPasswordHash
  * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
@@ -349,6 +351,7 @@ module.exports.create = async function ({
     removeService,
     logSavedObject,
     logSavedBlob,
+    subscribeToWsCloseEvent,
     personIdHash,
     personPasswordHash,
     keepRunning,
@@ -360,6 +363,7 @@ module.exports.create = async function ({
     removeService: (id: number) => mixed,
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
+    subscribeToWsCloseEvent: (fn: (isNormalClose: boolean) => void) => mixed,
     personIdHash: SHA256Hash,
     personPasswordHash: SHA256Hash,
     keepRunning?: boolean,

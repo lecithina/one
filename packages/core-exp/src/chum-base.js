@@ -119,6 +119,8 @@ const TypeChecks = require('./type-checks.js');
 const MICRODATA_START = StorageBaseCommon.MICRODATA_START;
 const FileCreationStatusValues = Object.values(StorageBaseCommon.CREATION_STATUS);
 
+const WS_CLOSE_EVENT = require('./websocket-promisifier.js').CLOSE_EVENT;
+
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = TypeChecks.isHash;
 

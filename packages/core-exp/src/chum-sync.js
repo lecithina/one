@@ -204,6 +204,12 @@ module.exports.createObjects = async function (
         getStopFunction(stop);
     }
 
+    const closeEventSubscribers: Set<(isNormalClose: boolean) => void> = new Set();
+
+    WebsocketObj.onclose = (code: number, reason: string): void => {
+        closeEventSubscribers.forEach(fn => fn(code === WebsocketPromisifier.CLOSE_EVENT.NORMAL));
+    };
+
     const importerPromise: Promise<void> = ChumImporter.create({
         WriteStorageApiObj: WriteStorage,
         TypedWsApi: ChumBase.createTypedWebsocketFunctions(WebsocketObj),
@@ -211,6 +217,7 @@ module.exports.createObjects = async function (
         removeService: services.delete,
         logSavedObject: createLogSentObjectFn(ChumObj.AtoBObjects),
         logSavedBlob: createLogSentBlobFn(ChumObj.AtoBOther),
+        subscribeToWsCloseEvent: closeEventSubscribers.add,
         personIdHash: remotePersonIdHash,
         personPasswordHash: remotePersonSecret,
         keepRunning,
@@ -222,6 +229,7 @@ module.exports.createObjects = async function (
         removeService: services.delete,
         logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(ChumObj.BtoAOther),
+        subscribeToWsCloseEvent: () => {},
         localKeepRunningSetting: keepRunning,
         remotePersonId: remotePersonIdHash
     });
