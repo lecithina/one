@@ -122,8 +122,8 @@ const findAccessObjHashes = async function (
  * @param {SHA256Hash} personIdHash The ID hash of a Person object
  * @param {number} [cutoffTimestamp] Optional timestamp: Only include Access objects with a
  * version map timestamp <i>after</i> this time
- * @return {Promise.<Map.<SHA256Hash,number>>} A promise resolving with a Set of SHA-256 hashes
- * of Access objects granting access to the given person
+ * @return {Promise.<Map.<SHA256Hash,number>>} A promise resolving with a Map of SHA-256 hashes
+ * of Access objects and their creation timestamp according to their ID object's version map
  */
 module.exports.findAccessibleAccessObjHashes = async function (
     personIdHash: SHA256Hash,
