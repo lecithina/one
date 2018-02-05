@@ -36,9 +36,9 @@ import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-respo
  *
  * @global
  * @typedef {Object} WebsocketPromisifierAPI
- * @property {Function} [onclose] `(code: number, reason: string) => void`
- * @property {Function} send `(type: number, ...args: Array<*>) => Promise<*>`
- * @property {Function} close Function: `() => Promise<void>`
+ * @property {function(number,string)} [onclose] `(code: number, reason: string) => void`
+ * @property {function(number,Array.<*>)} send `(type: number, ...args: Array<*>) => Promise<*>`
+ * @property {function():Promise.<undefined>} close Function: `() => Promise<void>`
  */
 export type WebsocketPromisifierAPI = {|
     onclose: (code: number, reason: string) => void,
@@ -298,6 +298,8 @@ module.exports.connectAndRegisterServices = function (
             return new Promise((resolve, reject): void => {
                 const oncloseOrig = API.onclose;
 
+                // Override of whatever is assigned to the API object to intercept the onclose
+                // call caused by closing the websocket right below
                 API.onclose = (code: number, reason: string) => {
                     if (code === CLOSE_EVENT.NORMAL || code === CLOSE_EVENT.NO_STATUS) {
                         resolve();
@@ -312,6 +314,9 @@ module.exports.connectAndRegisterServices = function (
                     if (oncloseOrig) {
                         oncloseOrig(code, reason);
                     }
+
+                    // It's useless now but let's restore the original state
+                    API.onclose = oncloseOrig;
                 };
 
                 ws.close(CLOSE_EVENT.NORMAL, 'Application called close()');
@@ -422,6 +427,8 @@ module.exports.connectAndRegisterServices = function (
             // Inform the code using the websocket-promisifier module. This requires that that
             // code provided its own callback function - our default upon API object creation
             // is an empty NOOP function.
+            // NOTE (detail): I deliberately don't check with typeof ... === 'function', if it
+            // isn't a function an unexpected exception is good
             if (API.onclose) {
                 API.onclose(
                     ev.code || CLOSE_EVENT.ERROR,
@@ -433,7 +440,6 @@ module.exports.connectAndRegisterServices = function (
         // The message handler function creation has to happen outside the "onmessage" event
         // handler using them. We don't want to create a new handler function each time an event
         // occurs.
-
         const handleJsonMsg = createJsonMessageHandler(
             WSRequestHandler.createHandler(getServiceById, ws),
             jsonResponseMsgHandler,
