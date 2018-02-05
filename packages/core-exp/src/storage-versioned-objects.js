@@ -15,12 +15,7 @@ import type {
     OneVersionedObjectTypes,
     SHA256Hash
 } from './object-recipes';
-import type {
-    FileCreation,
-    ListVersions,
-    VersionedObjectCreation,
-    VersionUpdatePolicyValues
-} from './storage';
+import type {FileCreation, VersionedObjectCreation, VersionUpdatePolicyValues} from './storage';
 
 const MessageBus = require('./message-bus.js').create('storage-versioned-objects');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -209,7 +204,7 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
     index: number
 ): Promise<T> {
     try {
-        const objHash: SHA256Hash = await VersionMapQuery.getNthObjHash(idHash, index);
+        const objHash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);
 
         // The silly-looking "await" enables the try/catch for the promise
         return await StorageUnversionedObjects.getObjectWithType(objHash, type);
@@ -315,7 +310,7 @@ module.exports.getHashAndIdHashByIdObj = async function (
     const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
 
     try {
-        const objHash: SHA256Hash = await VersionMapQuery.getNthObjHash(idHash, index);
+        const objHash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);
 
         return [objHash, idHash];
     } catch (err) {
@@ -354,68 +349,5 @@ module.exports.getVersionedObjectByHash = async function (
         return ((obj: any): OneVersionedObjectTypes);
     } else {
         throw new TypeError(`Obj. of type ${obj.type} is not a versioned object`);
-    }
-};
-
-/**
- * This function allows to retrieve a list of available versions for a given object ID. It returns
- * an array of [SHA256Hash, SHA256Hash] pairs where the first hash is the Plan hash and the second
- * hash is the corresponding object hash.
- *
- * <b>Note:</b> Plan hashes are not unique. Even complete pairs can be duplicated if the same
- * Plan creates the same object repeatedly and the version map update policy is to record all
- * those object creations even if the object already exists. Therefore, to select a version
- * either use the object hash itself or (for example with `getObjectByIdObj`) use the index
- * position in the version map with 0 denoting the very first object version.
- * @param {SHA256Hash} idHash Hash of a ONE ID object
- * @returns {Promise.<ListVersions[]>} An array of [Plan-hash,object-hash] tuples with the
- * hashes of the Plans that created the respective object. The position in the array (numeric
- * index 0, 1,...) can be used to retrieve a specific version. The promise is rejected with
- * StorageBaseCommon.FileNotFoundError if the idHash does not exist.
- */
-module.exports.listVersionsByIdHash = async function (
-    idHash: SHA256Hash
-): Promise<ListVersions[]> {
-    // The "type" string is the same for the write and for read function for versioned
-    // objects, so that they also don't interrupt one another.
-    try {
-        // The silly-looking "await" enables the try/catch for this promise
-        return await PromiseHelpers.serializeWithType(
-            'Storage.versioned-objects',
-            (): Promise<ListVersions[]> => VersionMapQuery.allEntries(idHash)
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-};
-
-const listVersionsByIdHash = module.exports.listVersionsByIdHash;
-
-/**
- * Frontend for listVersionsByIdHash() that accepts an ID object and calculates its crypto hash
- * before calling that function. This function allows to retrieve a list of available versions
- * for a given object ID. It returns an array of numbers (dates in milliseconds since 1/1/1970)
- * and object hashes which can then be used to retrieve a specific version.
- * @see {@link module:storage-versioned-objects~listVersionsByIdHash|listVersionsByIdHash}
- * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
- * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
- * just ID properties, they will be ignored.
- * @returns {Promise.<ListVersions[]>} A list of objects with the hashes of the Plans that
- * created them and the hash of the specific version of the object represented by the ID hash.
- * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
- * exist.
- */
-module.exports.listVersionsByIdObj = async function (
-    obj: OneVersionedObjectTypes
-): Promise<ListVersions[]> {
-    const hash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
-
-    try {
-        // The silly-looking "await" enables the try/catch for this promise
-        return await listVersionsByIdHash(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
     }
 };

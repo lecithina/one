@@ -115,7 +115,7 @@ const rollbackObject = async function (
     writeResult: VersionedCreationResultObj,
     versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>>
 ): Promise<void> {
-    // const versionMapEntries: Array<ReverseMapValue> = await VersionMapQuery.allEntries(
+    // const versionMapEntries: Array<ReverseMapValue> = await VersionMapQuery.getAllEntries(
     //     writeResult.object.id
     // );
 

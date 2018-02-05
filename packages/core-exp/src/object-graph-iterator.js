@@ -2,10 +2,14 @@
 'use strict';
 
 import type {
-    IdReferenceObj, OneObjectTypes, SHA256Hash, UnversionedReferenceObj,
+    IdReferenceObj,
+    OneObjectTypes,
+    SHA256Hash,
+    UnversionedReferenceObj,
     VersionedReferenceObj
 } from './object-recipes';
 import type {LinkedObjectsList} from './object-helpers';
+import type {VersionListEntry} from './storage';
 
 /**
  * ONE objects in storage form a directed graph. When ID object links are used they may form
@@ -63,25 +67,25 @@ const walk = async function (
 
     const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
-    let hashesFromIdHash: Array<SHA256Hash>;
+    let hashesFromIdHash: Array<VersionListEntry>;
 
     try {
         hashesFromIdHash = idObjectsLatestOnly ?
 
-            // Array<SHA256Hash>
+            // Array<TimestampAndHash>
             await Promise.all(
-                links.idReferences.map((ref: IdReferenceObj): Promise<SHA256Hash> =>
-                    VersionMapQuery.getNthObjHash(ref.id)
+                links.idReferences.map((ref: IdReferenceObj): Promise<VersionListEntry> =>
+                    VersionMapQuery.getNthEntry(ref.id)
                 )
             ) :
 
             // Array<Array<SHA256Hash>>
             (await Promise.all(
-                links.idReferences.map((ref: IdReferenceObj): Promise<Array<SHA256Hash>> =>
-                    VersionMapQuery.allObjHashes(ref.id)
+                links.idReferences.map((ref: IdReferenceObj): Promise<Array<VersionListEntry>> =>
+                    VersionMapQuery.getAllEntries(ref.id)
                 )
             ))
-            // Flatten: Array<SHA256Hash>
+            // Flatten: Array<VersionListEntry>
             .reduce((prev, curr) => prev.concat(curr), []);
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -91,7 +95,7 @@ const walk = async function (
     const objHashes: Array<SHA256Hash> = [
         ...links.unversionedReferences.map((ref: UnversionedReferenceObj) => ref.hash),
         ...links.versionedReferences.map((ref: VersionedReferenceObj) => ref.hash),
-        ...hashesFromIdHash
+        ...hashesFromIdHash.map((o: VersionListEntry): SHA256Hash => o.objHash)
     ];
 
     // Parent before children

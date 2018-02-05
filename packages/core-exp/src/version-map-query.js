@@ -29,17 +29,7 @@
  */
 
 import type {SHA256Hash} from './object-recipes';
-
-/**
- * @global
- * @typedef {Object} TimestampAndHash
- * @property {number} timestamp Milliseconds-since-1970 timestamp
- * @property {SHA256Hash} hash SHA-256 hash
- */
-export type TimestampAndHash = {|
-    timestamp: number,
-    hash: SHA256Hash
-|};
+import type {VersionListEntry} from './storage';
 
 const StorageBase = require('./system/storage-base.js');
 
@@ -62,7 +52,7 @@ const LINE_LENGTH = 147;
  * @returns {Promise.<string>} Returns the n-th entry (line) in the version map. THERE ARE NO
  * SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
-const getNthEntry = async function (
+const getNthLine = async function (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<string> {
@@ -105,12 +95,12 @@ const getNthEntry = async function (
  * version.
  * @returns {Promise.<SHA256Hash>} Returns the SHA-256 object hash stored for the given index
  */
-module.exports.getNthObjHash = async function (
+module.exports.getNthHash = async function (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<SHA256Hash> {
     // timestamp,Plan-hash,object-hash\n
-    const entry: string = await getNthEntry(idHash, index);
+    const entry: string = await getNthLine(idHash, index);
 
     // The object hash starts at position 16 + 1 + 64 + 1
     return ensureHash(entry.substr(82, 64));
@@ -124,19 +114,19 @@ module.exports.getNthObjHash = async function (
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
- * @returns {Promise.<{timestamp:number,hash:SHA256Hash}>} Returns an object with the numeric
- * timestamp and the object hash of the n-th version map entry
+ * @returns {Promise.<VersionListEntry>} Returns a VersionListEntry object
  */
-module.exports.getNthObjTimestampAndHash = async function (
+module.exports.getNthEntry = async function (
     idHash: SHA256Hash,
     index?: number = -1
-): Promise<TimestampAndHash> {
+): Promise<VersionListEntry> {
     // timestamp,Plan-hash,object-hash\n
-    const entry: string = await getNthEntry(idHash, index);
+    const entry: string = await getNthLine(idHash, index);
 
     return {
         timestamp: +entry.substr(0, 16),
-        hash: ensureHash(entry.substr(82, 64))
+        planHash: ensureHash(entry.substr(17, 64)),
+        objHash: ensureHash(entry.substr(82, 64))
     };
 };
 
@@ -144,12 +134,11 @@ module.exports.getNthObjTimestampAndHash = async function (
  * Reads the version map with the given ID hash
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @returns {Promise.<Array.<Array.<(number|SHA256Hash)>>>} Returns an array of
- * [number,Plan-hash,object-hash]
+ * @returns {Promise.<Array.<VersionListEntry>>} Returns an array VersionListEntry objects
  */
-module.exports.allEntries = async function (
+module.exports.getAllEntries = async function (
     idHash: SHA256Hash
-): Promise<Array<[number, SHA256Hash, SHA256Hash]>> {
+): Promise<Array<VersionListEntry>> {
     let mapData: string;
 
     try {
@@ -165,27 +154,9 @@ module.exports.allEntries = async function (
     .slice(0, -1)  // Remove the final newline character
     .split('\n')
     .map((line: string) => line.split(','))  // Exactly three items per line
-    .map(([timestamp, planHash, objHash]) => [
-        +timestamp,
-        ensureHash(planHash),
-        ensureHash(objHash)
-    ]);  // timestamp: number
-};
-
-const allEntries = module.exports.allEntries;
-
-/**
- * Reads the version map with the given ID hash
- * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
- * versioned object
- * @returns {Promise.<Array.<SHA256Hash>>} Returns an array of object hashes
- */
-module.exports.allObjHashes = async function (
-    idHash: SHA256Hash
-): Promise<Array<SHA256Hash>> {
-    const entries: Array<[number, SHA256Hash, SHA256Hash]> = await allEntries(idHash);
-
-    return entries.map(
-        ([timestamp, planHash, objHash]: [number, SHA256Hash, SHA256Hash]) => objHash
-    );
+    .map(([timestamp, planHash, objHash]): VersionListEntry => ({
+        timestamp: +timestamp,
+        planHash: ensureHash(planHash),
+        objHash: ensureHash(objHash)
+    }));  // timestamp: number
 };

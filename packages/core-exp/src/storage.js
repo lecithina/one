@@ -164,9 +164,7 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
  * Result of listing all versions of a versioned ONE object. The version map that describes all
  * versions of a ONE object contains the millisecond timestamp of when the version map was
  * updated, the hash of the Plan that created it and the hash of the actual object. Using the
- * position index you can then ask for a particular version of the versioned ONE object. This
- * type is an array of [SHA256Hash, SHA256Hash] pairs where the first hash is the Plan hash and
- * the second hash is the corresponding object hash.
+ * position index you can then ask for a particular version of the versioned ONE object.
  *
  * <b>Note:</b> Plan hashes are not unique. Even complete pairs can be duplicated if the same
  * Plan creates the same object repeatedly and the version map update policy is to record all
@@ -174,9 +172,13 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
  * either use the object hash itself or (for example with `getObjectByIdObj`) use the index
  * position in the version map with 0 denoting the very first object version.
  * @global
- * @typedef {Array.<Array<(number|SHA256Hash)>>} ListVersions
+ * @typedef {{timestamp:number,planHash:SHA256Hash,objHash:SHA256Hash}} VersionListEntry
  */
-export type ListVersions = [number, SHA256Hash, SHA256Hash];
+export type VersionListEntry = {|
+    timestamp: number,
+    planHash: SHA256Hash,
+    objHash: SHA256Hash
+|};
 
 /**
  * The union of versioned and unversioned creation result objects
@@ -531,6 +533,8 @@ export type WriteStorageApiObj = {
     ) => Promise<Array<VersionedObjectCreation<any>>>,
 };
 
+const ObjectHelpers = require('./object-helpers.js');
+
 // Those two belong together, the platform-independent code was put into a separate file to
 // avoid duplication. They import one another (circular dependency) which has no impact here.
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -718,7 +722,7 @@ module.exports.getHashAndIdHashByIdObj = StorageVersionedObjects.getHashAndIdHas
  * @see {@link module:version-map-query.getNthObjHash|version-map-query.getNthObjHash}
  * @method
  */
-module.exports.getHashByIdHash = VersionMapQuery.getNthObjHash;
+module.exports.getHashByIdHash = VersionMapQuery.getNthHash;
 
 /**
  * @see {@link module:storage-versioned-objects.getVersionedObjectByHash|storage-versioned-objects.getVersionedObjectByHash}
@@ -732,13 +736,35 @@ module.exports.getVersionedObjectByHash = StorageVersionedObjects.getVersionedOb
  * @see {@link module:storage-versioned-objects.listVersionsByIdHash|storage-versioned-objects.listVersionsByIdHash}
  * @method
  */
-module.exports.listVersionsByIdHash = StorageVersionedObjects.listVersionsByIdHash;
+module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
 
 /**
- * @see {@link module:storage-versioned-objects.listVersionsByIdObj|storage-versioned-objects.listVersionsByIdObj}
- * @method
+ * Frontend for VersionMapQuery.allEntries() that accepts an ID object and calculates its crypto
+ * hash before calling that function. This function allows to retrieve a list of available versions
+ * for a given object ID. It returns an array of numbers (dates in milliseconds since 1/1/1970)
+ * and object hashes which can then be used to retrieve a specific version.
+ * @see {@link module:storage-versioned-objects~listVersionsByIdHash|listVersionsByIdHash}
+ * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
+ * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
+ * just ID properties, they will be ignored.
+ * @returns {Promise.<ListVersions[]>} A list of objects with the hashes of the Plans that
+ * created them and the hash of the specific version of the object represented by the ID hash.
+ * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
+ * exist.
  */
-module.exports.listVersionsByIdObj = StorageVersionedObjects.listVersionsByIdObj;
+module.exports.listVersionsByIdObj = async function (
+    obj: OneVersionedObjectTypes
+): Promise<Array<VersionListEntry>> {
+    const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+
+    try {
+        // The silly-looking "await" enables the try/catch for this promise
+        return await VersionMapQuery.getAllEntries(idHash);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
 
 // Create versioned objects with a Plan
 
