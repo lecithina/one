@@ -229,7 +229,7 @@ module.exports.createObjects = async function (
         removeService: services.delete,
         logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(ChumObj.BtoAOther),
-        subscribeToWsCloseEvent: () => {},
+        subscribeToWsCloseEvent: closeEventSubscribers.add,
         localKeepRunningSetting: keepRunning,
         remotePersonId: remotePersonIdHash
     });
