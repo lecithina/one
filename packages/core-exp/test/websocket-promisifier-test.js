@@ -135,15 +135,15 @@ describe('WebSocket promisifier tests', () => {
             throw err;
         });
 
-        WS1.onclose = (code, reason) => {
-            console.log('Client #1 unexpected early close event:', code, '"' + reason + '"');
-        };
+        WS1.promise.catch(err => {
+            console.log('Client #1 unexpected early close event:', err.code, '"' + err.message + '"');
+        });
 
-        WS2.onclose = (code, reason) => {
-            console.log('Client #2 unexpected early close event:', code, '"' + reason + '"');
-        };
+        WS2.promise.catch(err => {
+            console.log('Client #2 unexpected early close event:', err.code, '"' + err.message + '"');
+        });
 
-        await StorageTestInit.init().catch(console.error);
+        await StorageTestInit.init();
 
         await StorageTestInit.createCodeModule(
             'TestFileCreation', moduleCodeForTestFileCreation
@@ -158,6 +158,11 @@ describe('WebSocket promisifier tests', () => {
     });
 
     it('should fail to register 3rd client', async () => {
+        let error = {
+            message: '',
+            code: 0
+        };
+
         try {
             await WSPromisifier.connectAndRegisterServices(
                 'ws://127.0.0.1:8000/',
@@ -165,11 +170,11 @@ describe('WebSocket promisifier tests', () => {
                 () => {}  // no services
             );
         } catch (err) {
-            expect(err.message).to.equal('Group is already full (4001)');
-            return;
+            error = err;
         }
 
-        expect(true).to.equal(false);
+        expect(error.message).to.equal('Group is already full');
+        expect(error.code).to.equal(4001);
     });
 
     it('should have created a WS object for clients 1 and 2', () => {
@@ -290,18 +295,12 @@ describe('WebSocket promisifier tests', () => {
     });
 
     it('should close the connection', async () => {
-        WS1.onclose = (code, reason) => {
-            // console.log('Client #1 close event:', code, '"' + reason + '"');
-            expect(code).to.equal(1000);
-        };
+        WS1.close();
+        WS2.close();
 
-        WS2.onclose = (code, reason) => {
-            // console.log('Client #2 close event:', code, '"' + reason + '"');
-            expect(code).to.equal(1000);
-        };
+        const result1 = await WS1.promise.catch(err => err);
+        const result2 = await WS2.promise.catch(err => err);
 
-        const result1 = await WS1.close();
-        const result2 = await WS2.close();
         expect(result1).to.be.undefined;
         expect(result2).to.be.undefined;
     });

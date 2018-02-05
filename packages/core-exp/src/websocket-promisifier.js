@@ -23,27 +23,24 @@ import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-respo
  * Use `send()` to send requests, use `close()` to end the connection. The final close status
  * consisting of code and reason from the WebSocket's CloseEvent (see
  * {@link https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent}) are available
- * directly through the `onclose` event handler, or, if the CloseEvent was the result of calling
+ * directly through the `promise`. If the CloseEvent was the result of calling
  * `close()` as either a resolved promise if the code was 1000 (`NORMAL`), or a rejected
  * promise with an Error object with code and reason in the Error's `message` string property.
  *
- * ### The `onclose` event handler
- *
- * Assign an event handler function to the `onclose` property. It receives a code (number) and a
- * reason (string), any returned values are ignored. The possible codes and reasons are
- *
- * See {@link module:websocket-promisifier~CLOSE_EVENT|websocket-promisifier~CLOSE_EVENT}
+ * The possible close codes and reasons are described at
+ * {@link module:websocket-promisifier~CLOSE_EVENT|websocket-promisifier~CLOSE_EVENT}
  *
  * @global
  * @typedef {Object} WebsocketPromisifierAPI
- * @property {function(number,string)} [onclose] `(code: number, reason: string) => void`
+ * @property {Promise.<{code:number,reason:string}>} promise Promise tracking the websocket that
+ * resolves when the websocket is closed
  * @property {function(number,Array.<*>)} send `(type: number, ...args: Array<*>) => Promise<*>`
  * @property {function():Promise.<undefined>} close Function: `() => Promise<void>`
  */
 export type WebsocketPromisifierAPI = {|
-    onclose: (code: number, reason: string) => void,
+    promise: Promise<void>,
     send: (type: number, ...args: Array<mixed>) => Promise<mixed>,
-    close: () => Promise<void>
+    close: () => void
 |};
 
 /**
@@ -82,7 +79,23 @@ export type MsgObject = {|
     commServerMsg?: string
 |};
 
+/**
+ * @extends Error
+ * @property {'ConnectError'} name
+ * @property {number} code
+ */
+class WebsocketError extends Error {
+    code: number;
+
+    constructor (msg: string, code?: number = CLOSE_EVENT.ERROR) {
+        super(msg);
+        this.name = 'WebsocketError';
+        this.code = code;
+    }
+}
+
 const MessageBus = require('./message-bus.js').create('websocket-promisifier');
+const PromiseHelpers = require('./promise-helpers.js');
 const WSFactory = require('./system/websocket');
 const WSRequestHandler = require('./websocket-request-handler.js');
 const WSResponseHandler = require('./websocket-response-handler.js');
@@ -90,7 +103,7 @@ const WSResponseHandler = require('./websocket-response-handler.js');
 /**
  * WebSocket CloseEvent codes used by
  * {@link module:websocket-promisifier|module websocket-promisifier}.
- * These are the codes that may occur in the `onclose` event handler.
+ * These are the codes that may occur in the as the final closing code of the websocket promise.
  *
  * At least in browsers we cannot use values <3000 (except for code 1000) - if we try we get an
  * error:
@@ -109,7 +122,6 @@ const WSResponseHandler = require('./websocket-response-handler.js');
  *   NO_STATUS: 1005,
  *   COMM_SERVER_ABNORMAL: 4000,
  *   COMM_SERVER_REGISTRATION_FAILED: 4001,
- *   COMM_SERVER_GROUP_FULL: 4002,
  *   ERROR: 4010,
  *   PARTNER_DISCONNECT: 4011
  * }}
@@ -147,8 +159,8 @@ const createCommServerHandler = (
             if (msg.groupSize === 1) {
                 // We are the only one left in the group. We just exit too, which in turn rejects
                 // all still open request-promises. If this was a normal closing that all parties
-                // expect there will be no open promises. The "onclose" event handler available in
-                // the API object will be called to inform the code that used the connection.
+                // expect there will be no open promises. The websocket promise available in
+                // the API object will be resolved - or rejected - with that code.
                 ws.close(
                     CLOSE_EVENT.PARTNER_DISCONNECT,
                     'All communication partners disconnected from the communication server'
@@ -241,6 +253,19 @@ module.exports.connectAndRegisterServices = function (
     return new Promise((resolve, reject): void => {
         MessageBus.send('log', 'Connect to ' + commServerUrl + ' , group: ' + commServerGroupName);
 
+        // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
+        // only. The one created here is for the entire websocket connection. The creation of
+        // passive "tracking promises" is explained at PromiseHelpers.createTrackingPromise
+        const {
+            promise: wsPromise,
+            resolve: wsPromiseResolve,
+            reject: wsPromiseReject
+        }: {
+            promise: Promise<void>,
+            resolve: (result: Promise<void> | void) => void,
+            reject: (error: any) => void
+        } = PromiseHelpers.createTrackingPromise();
+
         // The key, a number, is a numeric request ID. The value is a pair of functions: the send
         // request's promise's resolve() and reject() functions, respectively. The promise is
         // created when a request is sent. It can be resolved when a message with the same request
@@ -270,7 +295,7 @@ module.exports.connectAndRegisterServices = function (
         const sendFn = (type: number, ...args: Array<mixed>): Promise<mixed> => {
             return new Promise((resolve, reject): void => {
                 if (ws.readyState !== ws.OPEN) {
-                    return reject(new Error('Connection is not open'));
+                    return reject(new WebsocketError('Connection is not open'));
                 }
 
                 // These messages will be passed on to the actual communication partner even
@@ -294,33 +319,8 @@ module.exports.connectAndRegisterServices = function (
             });
         };
 
-        const closeFn = (): Promise<void> => {
-            return new Promise((resolve, reject): void => {
-                const oncloseOrig = API.onclose;
-
-                // Override of whatever is assigned to the API object to intercept the onclose
-                // call caused by closing the websocket right below
-                API.onclose = (code: number, reason: string) => {
-                    if (code === CLOSE_EVENT.NORMAL || code === CLOSE_EVENT.NO_STATUS) {
-                        resolve();
-                    } else {
-                        reject(new Error('WebSocket closed with error: ' + code + ', ' + reason));
-                    }
-
-                    // Also send the close code and reason via the event handler attached by the
-                    // caller - they have the option to use either the promise created here or
-                    // the event handler. Both have only slightly overlapping but overall
-                    // different purposes
-                    if (oncloseOrig) {
-                        oncloseOrig(code, reason);
-                    }
-
-                    // It's useless now but let's restore the original state
-                    API.onclose = oncloseOrig;
-                };
-
-                ws.close(CLOSE_EVENT.NORMAL, 'Application called close()');
-            });
+        const closeFn = (): void => {
+            ws.close(CLOSE_EVENT.NORMAL, 'Application called close()');
         };
 
         // The API object is used to resolve the current promise of connectAndRegisterServices()
@@ -329,12 +329,11 @@ module.exports.connectAndRegisterServices = function (
         const API: WebsocketPromisifierAPI = (Object.create(
             null,
             {
-                // Set a default empty function. The caller should override it.
-                onclose: {
+                promise: {
                     enumerable: true,
                     configurable: false,
-                    writable: true,
-                    value: null
+                    writable: false,
+                    value: wsPromise
                 },
                 send: {
                     enumerable: true,
@@ -374,15 +373,15 @@ module.exports.connectAndRegisterServices = function (
             requestId += 1;
         };
 
-        // The error leads to the closing of the connection, so the onclose handler gets called
+        // The error leads to the closing of the connection, so the wsPromise will be rejected
         ws.onerror = (ev: Event): void => {
             MessageBus.send('alert', 'Websocket Error', ev);
 
-            // Promise-rejection is a pointless NOOP after the "onopen" event, of course. This
-            // is meaningful only for errors occurring before the "onopen" event fires.
-            // NOTE: There is no error message (see https://stackoverflow.com/a/18804298/544779)
-            reject(new Error('Websocket Error'));
-
+            reject(new WebsocketError('Unspecified Error'));
+            // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
+            // pointless NOOP after the "onopen" event, of course. This is meaningful only for
+            // errors occurring before the "onopen" event fires.
+            // NOTE: onerror does not have a message (https://stackoverflow.com/a/18804298/544779)
             ws.close(CLOSE_EVENT.ERROR, 'WebSocket Error');
         };
 
@@ -406,35 +405,46 @@ module.exports.connectAndRegisterServices = function (
         // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
         // Not usually set: ev.code (number), ev.reason (string)
         ws.onclose = (ev: CloseEvent): void => {
-            // This is part of the public API: The functions using this module will be notified.
-            // There should not be any open requests if the closing is a normal end of
-            // communication between the communicating parties.
-            requests.forEach(
-                ([resolveFn, rejectFn]: [Function, Function], requestId: number): void =>
-                    rejectFn(
-                        new Error(
-                            `${ev.reason || 'Unknown reason'} (${ev.code || CLOSE_EVENT.ERROR})`
-                        )
-                    )
+            const error = new WebsocketError(
+                ev.reason || 'Unknown reason',
+                ev.code || CLOSE_EVENT.ERROR
             );
 
-            requests.clear();
+            // This always is a rejected promise regardless of websocket close code since we don't
+            // have the result that was requested
+            requests.forEach(
+                ([resolveFn, rejectFn]: [Function, Function], requestId: number): void =>
+                    rejectFn(error)
+            );
+
+            // Special case: Our registration request is answered with rejection and closing of
+            // the connection by the communication server
+            if (ev.code === CLOSE_EVENT.COMM_SERVER_REGISTRATION_FAILED) {
+                // The initial request won't be fulfilled because the comm.server closed the
+                // connection and didn't sent a response. Lets not be that request the cause of
+                // a "Request pending upon close" error message (added below).
+                requests.delete(0);
+                // The wsPromise in the API object is going to remain hidden from the caller and it
+                // would be rejected below, leading to a Javascript runtime error reporting an
+                // uncaught promise. Let's resolve it to prevent that.
+                wsPromiseResolve();
+            }
 
             // This is a purely internal cleanup canceling any open write-streams and is
-            // independent of request rejection above
+            // independent of rejection of all open requests above
             cancelWriteStreams();
 
-            // Inform the code using the websocket-promisifier module. This requires that that
-            // code provided its own callback function - our default upon API object creation
-            // is an empty NOOP function.
-            // NOTE (detail): I deliberately don't check with typeof ... === 'function', if it
-            // isn't a function an unexpected exception is good
-            if (API.onclose) {
-                API.onclose(
-                    ev.code || CLOSE_EVENT.ERROR,
-                    ev.reason || 'Unknown reason'
-                );
+            if (requests.size > 0) {
+                error.message += '; Requests pending upon close: ' + requests.size.toString();
             }
+
+            if (ev.code === CLOSE_EVENT.NORMAL || ev.code === CLOSE_EVENT.PARTNER_DISCONNECT) {
+                wsPromiseResolve();
+            } else {
+                wsPromiseReject(error);
+            }
+
+            requests.clear();
         };
 
         // The message handler function creation has to happen outside the "onmessage" event
