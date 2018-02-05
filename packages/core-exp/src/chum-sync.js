@@ -198,10 +198,8 @@ module.exports.createObjects = async function (
         throw err;
     }
 
-    const stop = () => WebsocketObj.close();
-
     if (typeof getStopFunction === 'function') {
-        getStopFunction(stop);
+        getStopFunction(WebsocketObj.close);
     }
 
     const closeEventSubscribers: Set<(isNormalClose: boolean) => void> = new Set();
@@ -245,7 +243,7 @@ module.exports.createObjects = async function (
     }
 
     // Errors at this point are logged but ignored - I don't see another option (or purpose)
-    await stop().catch(
+    await WebsocketObj.close().catch(
         (err: Error) => {
             err.stack += (new Error()).stack;
             MessageBus.send('error', err);
