@@ -400,7 +400,7 @@ module.exports.retry = async function <T> (
 module.exports.createTrackingPromise = function <T> (): {|
     promise: Promise<T>,
     resolve: (result: Promise<T> | T) => void,
-    reject: (error: any) => void
+    reject: (error: Error) => void
 |} {
     // The variables will immediately be assigned to just below when the newly created promise
     // synchronously executes the function it is given. Reminder: Promise creation itself is
@@ -409,7 +409,7 @@ module.exports.createTrackingPromise = function <T> (): {|
     // this "tick" of the Javascript runtime even if the promise contained no asynchronous code,
     // but the promise function itself is run synchronously in the current tick!
     let resolver: (result: Promise<T> | T) => void;
-    let rejecter: (error: any) => void;
+    let rejecter: (error: Error) => void;
 
     // TRACKING PROMISE (passive)
     // Note that the promise is "bare metal", it does not have any code apart from what is

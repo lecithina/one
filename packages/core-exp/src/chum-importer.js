@@ -340,8 +340,8 @@ const accessibleObjectsEventHandler = async (
  * instance's Chum exporter to watch the storage system for new accessible objects and send
  * events back to the importer whenever there are any. In this case both side's importer and
  * exporter will be kept running until stopped explicitly.
- * @param {boolean} [options.idObjectsLatestOnly] See {@link AccessibleObjectsRequestOptions}
- *     property of the same name
+ * @param {boolean} [options.idObjectsLatestOnly=true] See {@link AccessibleObjectsRequestOptions}
+ * property of the same name
  * @returns {Promise.<undefined>}
  */
 module.exports.create = async function ({
@@ -354,8 +354,8 @@ module.exports.create = async function ({
     websocketPromise,
     personIdHash,
     personPasswordHash,
-    keepRunning,
-    idObjectsLatestOnly
+    keepRunning = false,
+    idObjectsLatestOnly = true
 }: {|
     WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketRequestFunctions,
@@ -403,6 +403,8 @@ module.exports.create = async function ({
         idObjectsLatestOnly,
         keepRunning
     });
+
+    // TODO If !keepRunning, how do we know when we are done?
 
     if (keepRunning) {
         // TODO await SOMETHING...

@@ -54,12 +54,7 @@ const createAuthenticateFn = (
     passwordHash: mixed  // expecting SHA256Hash (of a password string)
 ): Promise<void> => {
     // RECEIVES NETWORK DATA
-    if (!isHash(data) || !isHash(passwordHash)) {
-        throw new TypeError('Bad request: Invalid personIdHash and/or personSecret parameter');
-    }
-
-    // For Flow, which does not understand that the above is a type refinement check
-    const personIdHash: SHA256Hash = ((data: any): SHA256Hash);
+    const personIdHash: SHA256Hash = TypeChecks.ensureHash(data);
 
     // Raises an error on failure which we deliberately don't catch here
     const storedPerson: PersonObj = await StorageVersionedObjects.getObjectByIdHash(
@@ -203,12 +198,7 @@ const createSendBlobFn = (
     data: mixed,
     encoding?: mixed
 ): Promise<SimpleReadStream> => {
-    if (!isHash(data)) {
-        throw new TypeError('Bad request: Invalid "hash" parameter: ' + JSON.stringify(data));
-    }
-
-    // For Flow, which does not understand that the above is a type refinement check
-    const hash: SHA256Hash = ((data: any): SHA256Hash);
+    const hash: SHA256Hash = TypeChecks.ensureHash(data);
 
     if (!isAccessible(hash)) {
         // NOTE: The remote instance will not receive the concrete error message
@@ -264,12 +254,7 @@ const createSendObjectFn = (
 ) => async (
     data: mixed
 ): Promise<string> => {
-    if (!isHash(data)) {
-        throw new TypeError('Bad request: Invalid "hash" parameter: ' + JSON.stringify(data));
-    }
-
-    // For Flow, which does not understand that the above is a type refinement check
-    const hash: SHA256Hash = ((data: any): SHA256Hash);
+    const hash: SHA256Hash = TypeChecks.ensureHash(data);
 
     if (!isAccessible(hash)) {
         // NOTE: The remote instance will not receive the concrete error message

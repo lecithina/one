@@ -452,11 +452,11 @@ module.exports.exists = function (
 };
 
 /**
- * @returns {Promise.<string[]>}
+ * @returns {Promise.<Array.<string>>}
  */
-module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
+module.exports.listAllObjectHashes = function (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR.objects, (err: ?ErrnoError, files: string[]): void => {
+        fs.readdir(STORAGE_DIR.objects, (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);
@@ -473,9 +473,9 @@ module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
 /**
  * @returns {Promise.<string[]>}
  */
-module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
+module.exports.listAllIdHashes = function (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR['version-maps'], (err: ?ErrnoError, files: string[]): void => {
+        fs.readdir(STORAGE_DIR['version-maps'], (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);
@@ -492,9 +492,9 @@ module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
 /**
  * @returns {Promise.<string[]>}
  */
-module.exports.listAllReverseMapNames = function (): Promise<string[]> {
+module.exports.listAllReverseMapNames = function (): Promise<Array<string>> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR['reverse-maps'], (err: ?ErrnoError, files: string[]): void => {
+        fs.readdir(STORAGE_DIR['reverse-maps'], (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);

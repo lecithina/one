@@ -263,7 +263,7 @@ module.exports.connectAndRegisterServices = function (
         }: {
             promise: Promise<void>,
             resolve: (result: Promise<void> | void) => void,
-            reject: (error: any) => void
+            reject: (error: Error) => void
         } = PromiseHelpers.createTrackingPromise();
 
         // The key, a number, is a numeric request ID. The value is a pair of functions: the send

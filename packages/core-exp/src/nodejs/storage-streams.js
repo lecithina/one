@@ -173,7 +173,7 @@ module.exports.createFileReadStream = function (
     }: {
         promise: Promise<void>,
         resolve: (result: Promise<void> | void) => void,
-        reject: (error: any) => void
+        reject: (error: Error) => void
     } = PromiseHelpers.createTrackingPromise();
 
     const API: SimpleReadStream = (Object.create(
@@ -327,7 +327,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     }: {
         promise: Promise<FileCreation>,
         resolve: (result: Promise<FileCreation> | FileCreation) => void,
-        reject: (error: any) => void
+        reject: (error: Error) => void
     } = PromiseHelpers.createTrackingPromise();
 
     const writeFn = (data: string | ArrayBuffer): void => {
