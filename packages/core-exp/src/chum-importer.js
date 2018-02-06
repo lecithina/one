@@ -198,55 +198,36 @@ const createProcessAccessibleMissingHashesFn = (
     TypedWsApi: TypedWebSocketFunctions,
     onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void
-) => (
+) => async (
     hashAndTypeList: AccessibleObjectsEventData
-): void => {
-    // Array of null (object already exists in local storage), GetObjectResult and Error objects
-    // (for failed object retrievals). The retrievals are recursive - linked objects or BLOBs are
-    // retrieved first. Any error trying to get and save them causes the parent object to fail
-    // since we will only write an object if all its dependencies are there. Only files we
-    // don't already have are requested.
-    // const getAccessObjs: Array<GetObjectResult | null | Error> = await
-    // PromiseHelpers.settleParallel( accessible.map(async (hash: SHA256Hash): Promise<null |
-    // GetObjectResult> => { const exists: boolean = await StorageBase.exists(hash);  if (exists) {
-    // return null; }  return getObject(context, [hash]); }) );  getAccessObjs.forEach((result:
-    // GetObjectResult | null | Error) => { // We already had this Access object if (result ===
-    // null) { return; }  // NOTE: We only need to look at the top level because any errors in
-    // lower level objects // are escalated upwards. if (result instanceof Error) { return
-    // MessageBus.send('error', 'Error while retrieving object', result); }  // Add the directly
-    // accessible object first - always a ONE object (i.e. add as ref.) // Three possible ref.
-    // types (union): only the hash, only the id, or both are present const objResult:
-    // ObjectCreation<*, *> = result.objResult;  if (objResult.objHash !== undefined &&
-    // objResult.idHash !== undefined) { results.versionedReferences.push({ type: 'Reference',
-    // hash: objResult.objHash, id: objResult.idHash }); } else if (objResult.objHash === undefined
-    // && objResult.idHash !== undefined) { results.idReferences.push({ type: 'Reference', id:
-    // objResult.idHash }); } else if (objResult.objHash !== undefined && objResult.idHash ===
-    // undefined) { results.unversionedReferences.push({ type: 'Reference', hash: objResult.objHash
-    // }); }  // Objects linked from that object for (const prop: string of Object.keys(results)) {
-    // results[prop].push(...result.links[prop]); } });
+): Promise<void> => {
+    // ...
 
-    // We send an acknowledgement to increase the quality of the data in the Chum object
-    // transfer log. With the importer's acknowledgement the exporter can be sure files that it
-    // sent were successfully imported by the recipient.
-    TypedWsApi.sendAcknowledgement(
-        hashAndTypeList.map(({hash}) => hash)
-    )
-    .catch((err: Error) => {
+    // We send an acknowledgement to increase the quality of the data in the remote instance's
+    // exporter section of its Chum object transfer log. With the importer's acknowledgement the
+    // exporter can be sure files that it sent were successfully imported by the recipient.
+    try {
+        await TypedWsApi.sendAcknowledgement(
+            hashAndTypeList.map(({hash}) => hash)
+        );
+    } catch (err) {
         err.stack += (new Error()).stack;
-        MessageBus.send('error', err);
-    });
+        TypedWsApi.sendErrorEvent(err, 'Error while trying to send acknowledgements');
+    }
 };
 
 /**
  * @private
+ * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {function(AccessibleObjectsEventData):undefined} processHashes An already partially
  * applied function pre-bound to parameters for a specific importer instance
  * @param {*} data UNTRUSTED NETWORK DATA - expecting AccessibleObjectsEventData
  * @returns {Promise.<AccessibleObjectsEventResponse>}
  */
 const accessibleObjectsEventHandler = async (
-    processHashes: (list: AccessibleObjectsEventData) => void,
-    data: mixed  // expected: AccessibleObjectsEventData
+    TypedWsApi: TypedWebSocketFunctions,
+    processHashes: (list: AccessibleObjectsEventData) => Promise<void>,
+    data: mixed
 ): Promise<AccessibleObjectsEventResponse> => {
     // NETWORK DATA: Check before use
     if (
@@ -288,19 +269,20 @@ const accessibleObjectsEventHandler = async (
     }
 
     // DECOUPLE the actual processing
-    // This function ends right here and now, which means the promise of this
-    // function resolves and the communication partner on the other end of the
-    // websocket receives a positive response that its ACCESSIBLE_OBJECTS_EVENT
-    // message was received and handled. It sent an event - if there are any errors
-    // in how we react to the event the sender is not interested in them, only that
-    // we received the event.
+    // This function ends right here and now, which means the promise of this function resolves
+    // and the communication partner on the other end of the websocket receives a positive
+    // response that its ACCESSIBLE_OBJECTS_EVENT message was received and handled. It sent an
+    // event - if there are any errors in how we react to the event the sender is not interested
+    // in them, only that we received the event.
     setTimeout(() =>
         processHashes(
             list.filter((item, index: number) => hashesStatusResponse[index].needed)
         )
+        .catch((err: Error): void =>
+            TypedWsApi.sendErrorEvent(err, 'Error while trying to process accessible hashes')
+        )
     );
 
-    //
     return hashesStatusResponse;
 };
 
@@ -386,14 +368,14 @@ module.exports.create = async function ({
     addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): Promise<AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
+            TypedWsApi,
             createProcessAccessibleMissingHashesFn(
                 WriteStorageApiObj,
                 TypedWsApi,
                 logSavedObject,
                 logSavedBlob
             ),
-            // The remaining parameter will be a subset of the data in this one
-            data
+            data  // expect AccessibleObjectsEventData (array of object hash and type)
         )
     );
 
@@ -403,7 +385,7 @@ module.exports.create = async function ({
             if (typeof data === 'string') {
                 MessageBus.send('error', data);
             }
-        },
+        }
     );
 
     // TODO timestamp this can only be used if we get a full synchronization

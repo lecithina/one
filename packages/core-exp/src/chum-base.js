@@ -96,7 +96,7 @@ export type ChumListOfTransfers = {|
  * @property {function(SHA256Hash,SHA256Hash):Promise.<undefined>} sendAuthenticationRequest
  * @property {function(AccessibleObjectsRequestOptions):Promise.<number>}
  *   sendAccessibleObjectsEventsRequest
- * @property {function(Error,string)} sendErrorEvent Errors occurring in exporter outside requests
+ * @property {function(Error,string)} sendErrorEvent Errors occurring outside requests
  * @property {function(AccessibleObjectsEventData):Promise.<AccessibleObjectsEventResponse>}
  *   sendAccessibleObjectsEvent
  * @property {function(string):Promise.<string>} sendGetRecipeAsMicrodataRequest
@@ -290,9 +290,8 @@ module.exports.createTypedWebsocketFunctions = function (
     };
 
     /**
-     * <b>NOTE</b> the different communication direction for these EVENTS: Chum exporter => Chum
-     * importer, and that this function is synchronous and does not wait for confirmation of the
-     * message.
+     * <b>NOTE</b> that this function is synchronous and does not wait for confirmation of the
+     * message. What would we do with an error while reporting an error?
      * @param {Error} error The original error object for internal logging
      * @param {string} msg Sanitized error message for the remote instance
      * @returns {undefined} There is no return value
