@@ -44,7 +44,6 @@
  *
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @author Maximilian Wisgickl <wisgicklma@gmail.com>
  * @copyright REFINIO GmbH & Maximilian Wisgickl 2018
  * @license MIT License
  * @version 0.0.1
@@ -164,7 +163,7 @@ module.exports.createObjects = async function (
         instance: [localInstanceName, remoteInstanceName],
         person: [localPersonIdHash, remotePersonIdHash],
         password: [localPersonSecret, remotePersonSecret],
-        highestTimestamp: [0, 0],
+        highestRemoteTimestamp: 0,
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
         AtoBObjects: [],
@@ -177,7 +176,7 @@ module.exports.createObjects = async function (
     try {
         const prevChumObj: ChumObj = await StorageVersionedObjects.getObjectByIdObj(ChumObj);
         // In case we don't get a synchronization and therefore no new highest timestamp
-        ChumObj.highestTimestamp = prevChumObj.highestTimestamp;
+        ChumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;

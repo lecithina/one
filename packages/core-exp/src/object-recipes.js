@@ -244,10 +244,9 @@ export type BlobCreationResultObj = {|
  *   <span itemprop="instance">${name2}</span>
  *   <span itemprop="person">${hash1}</span>
  *   <span itemprop="person">${hash2}</span>
- *   <span itemprop="password">${password-hash1}</span>
- *   <span itemprop="password">${password-hash2}</span>
- *   <span itemprop="highestTimestamp">${timestamp1}</span>
- *   <span itemprop="highestTimestamp">${timestamp2}</span>
+ *   <span itemprop="secret">${password-hash1}</span>
+ *   <span itemprop="secret">${password-hash2}</span>
+ *   <span itemprop="highestRemoteTimestamp">${timestamp1}</span>
  *   ...
  * </span>
  * ```
@@ -257,8 +256,14 @@ export type BlobCreationResultObj = {|
  * @property {string} name
  * @property {string[]} instance A pair of instance names
  * @property {SHA256Hash[]} person A pair of Person ID hashes
- * @property {string[]} password A pair of passwords
- * @property {Array.<number>} highestTimestamp A pair of numeric timestamps
+ * @property {string[]} secret A pair of passwords hashes
+ * @property {number} highestRemoteTimestamp A numeric timestamp specifying a date-time on the remote
+ * system. We can be sure to have all objects accessible to us created or made accessible to us
+ * before that time. NOTE: If older objects are made accessible to us it will be through an
+ * object created at a later time. Since this cutoff date-time specifies the root node of an
+ * accessible directed graph, which by necessity (hash links!) has to be created after all
+ * others, we get older objects linked from such a root node in any case. This timestamp is only
+ * used to filter root nodes.
  * @property {Array.<UnversionedReferenceObj|VersionedReferenceObj>} AtoBObjects Record
  * of all transfers from A to B
  * @property {Array.<SHA256Hash>} AtoBOther Record of all transfers from A to B
@@ -273,8 +278,8 @@ export type ChumObj = {|
     name: string,
     instance: [string, string],
     person: [SHA256Hash, SHA256Hash],
-    password: [string, string],
-    highestTimestamp: [number, number],
+    secret: [string, string],
+    highestRemoteTimestamp: number,
     AtoBObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
     BtoAObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
     AtoBOther: Array<SHA256Hash>,
@@ -511,13 +516,13 @@ export type ModuleObj = {|
  * @property {string} email ID property: All Person objects with the same email address are
  * versions of the same Person object
  * @property {string} [name]
- * @property {string} [secret] SHA-256 hash of a password
+ * @property {SHA256Hash} [secret] SHA-256 hash of a password
  */
 export type PersonObj = {|
     type: 'Person',
     email: string,
     name?: string,
-    secret?: string
+    secret?: SHA256Hash
 |};
 
 /**
@@ -1293,18 +1298,17 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // Passwords of the two persons who can exchange data via this Chum.
                 // Used to authenticate the remote user.
-                // <span itemprop="password">password</span>
-                itemprop: 'password',
+                // <span itemprop="secret">password-hash</span>
+                itemprop: 'secret',
                 sequenceMatters: true,
                 multiple: true  // always 2
             },
             {
                 type: 'RecipeRule',
                 // Milliseconds-since 1/1/1970 timestamp
-                // <span itemprop="highestTimestamp">timestamp</span>
-                itemprop: 'highestTimestamp',
-                jsType: 'number',
-                multiple: true  // always 2
+                // <span itemprop="highestRemoteTimestamp">timestamp</span>
+                itemprop: 'highestRemoteTimestamp',
+                jsType: 'number'
             },
             // The transfer lists cannot be saved as "array of two" (pairs) because they already
             // are arrays (multiple:true), and saving them as JSON-encoded strings is not

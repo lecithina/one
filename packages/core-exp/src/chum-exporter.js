@@ -32,9 +32,6 @@ const Iterator = require('./chum-exporter-iterator.js');
 
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
-
 // NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
 // checked!
 
