@@ -14,7 +14,7 @@ import type {FileCreation, ObjectCreation, WriteStorageApiObj} from './storage';
 import type {
     AccessibleObjectsEventData,
     AccessibleObjectsEventResponse,
-    TypedWebSocketRequestFunctions
+    TypedWebSocketFunctions
 } from './chum-base';
 
 const MessageBus = require('./message-bus.js').create('chum-client');
@@ -51,13 +51,13 @@ const blobTransferRequestCache: Map<SHA256Hash, Promise<SHA256Hash>> = new Map()
  * extracted into its own function to be able to use async/await.
  * @private
  * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
- * @param {TypedWebSocketRequestFunctions} TypedWsApi
+ * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {SHA256Hash} hash
  * @returns {Promise.<ObjectCreation>}
  */
 const getObjectdoTheWork = async (
     WriteStorageApiObj: WriteStorageApiObj,
-    TypedWsApi: TypedWebSocketRequestFunctions,
+    TypedWsApi: TypedWebSocketFunctions,
     hash: SHA256Hash
 ): Promise<ObjectCreation<*, *>> => {
     // A ONE object in microdata format - at least it should be, we need to check it
@@ -111,14 +111,14 @@ const getObjectdoTheWork = async (
  * only write an object if all its dependencies are there.
  * @private
  * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
- * @param {TypedWebSocketRequestFunctions} TypedWsApi
+ * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {SHA256Hash} hash
  * @returns {Promise.<ObjectCreation>} Returns result of saving the object as well as lists
  * of ONE objects and CLOBs/BLOBs linked by this object - <i>if they had to be transferred</i>
  */
 const getObject = (
     WriteStorageApiObj: WriteStorageApiObj,
-    TypedWsApi: TypedWebSocketRequestFunctions,
+    TypedWsApi: TypedWebSocketFunctions,
     hash: SHA256Hash
 ): Promise<ObjectCreation<*, *>> => {
     // TODO For multiple Chum syncs running at the same time: Move cache to the module level
@@ -143,12 +143,12 @@ const getObject = (
  * INNER promise-producing function of getBLOB that does the actual work. The code was
  * extracted into its own function to be able to use async/await.
  * @private
- * @param {TypedWebSocketRequestFunctions} TypedWsApi
+ * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {SHA256Hash} hash
  * @returns {Promise.<SHA256Hash>}
  */
 const getBLOBdoTheWork = async (
-    TypedWsApi: TypedWebSocketRequestFunctions,
+    TypedWsApi: TypedWebSocketFunctions,
     hash: SHA256Hash
 ): Promise<SHA256Hash> => {
     const blobResult: FileCreation = await TypedWsApi.sendGetBlobRequest(hash);
@@ -164,12 +164,12 @@ const getBLOBdoTheWork = async (
 
 /**
  * @private
- * @param {TypedWebSocketRequestFunctions} TypedWsApi
+ * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {SHA256Hash} hash
  * @returns {Promise.<SHA256Hash>}
  */
 const getBLOB = (
-    TypedWsApi: TypedWebSocketRequestFunctions,
+    TypedWsApi: TypedWebSocketFunctions,
     hash: SHA256Hash
 ): Promise<SHA256Hash> => {
     const cached: ?Promise<SHA256Hash> = blobTransferRequestCache.get(hash);
@@ -188,14 +188,14 @@ const getBLOB = (
 /**
  * @private
  * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
- * @param {TypedWebSocketRequestFunctions} TypedWsApi
+ * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
  * @returns {function(AccessibleObjectsEventData)}
  */
 const createProcessAccessibleMissingHashesFn = (
     WriteStorageApiObj: WriteStorageApiObj,
-    TypedWsApi: TypedWebSocketRequestFunctions,
+    TypedWsApi: TypedWebSocketFunctions,
     onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void
 ) => (
@@ -324,7 +324,7 @@ const accessibleObjectsEventHandler = async (
  *
  * @param {Object} options
  * @param {WriteStorageApiObj} options.WriteStorageApiObj Storage API object with write functions
- * @param {TypedWebSocketRequestFunctions} options.TypedWsApi
+ * @param {TypedWebSocketFunctions} options.TypedWsApi
  * @param {function(number,Function)} options.addService The exporter decides itself which services
  * it offers (initially only authentication), but the caller controls the data structure controlling
  * the services because it also controls the websocket-promisifier that uses it. We get a
@@ -339,7 +339,7 @@ const accessibleObjectsEventHandler = async (
  * instance's Chum exporter to watch the storage system for new accessible objects and send
  * events back to the importer whenever there are any. In this case both side's importer and
  * exporter will be kept running until stopped explicitly.
- * @param {boolean} [options.idObjectsLatestOnly=true] See {@link AccessibleObjectsRequestOptions}
+ * @param {boolean} [options.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
  * property of the same name
  * @returns {Promise.<number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
@@ -355,10 +355,10 @@ module.exports.create = async function ({
     personIdHash,
     personPasswordHash,
     keepRunning = false,
-    idObjectsLatestOnly = true
+    idObjectsLatestOnly = false
 }: {|
     WriteStorageApiObj: WriteStorageApiObj,
-    TypedWsApi: TypedWebSocketRequestFunctions,
+    TypedWsApi: TypedWebSocketFunctions,
     addService: (id: number, fn: Function) => mixed,
     removeService: (id: number) => mixed,
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
@@ -395,6 +395,15 @@ module.exports.create = async function ({
             // The remaining parameter will be a subset of the data in this one
             data
         )
+    );
+
+    addService(
+        MESSAGE_TYPES.ERROR_EVENT,
+        (data: mixed): void => {
+            if (typeof data === 'string') {
+                MessageBus.send('error', data);
+            }
+        },
     );
 
     // TODO timestamp this can only be used if we get a full synchronization

@@ -12,6 +12,7 @@
 import type {OneObjectTypes, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import type {LinkedObjectsList} from './object-helpers';
+import type {TypedWebSocketFunctions} from './chum-base';
 
 // const MessageBus = require('./message-bus.js').create('chum-exporter');
 
@@ -28,7 +29,7 @@ const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
-const Iterator = require('./chum-exporter-iterator.js');
+// const Iterator = require('./chum-exporter-iterator.js');
 
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
@@ -65,24 +66,54 @@ const createAuthenticateFn = (
     onAuthenticated();
 };
 
+const findAccessibleObjects = async (
+    personId: SHA256Hash,
+    since: number,
+    idObjectsLatestOnly: boolean
+) => {
+    // Map of Access object hashes and their respective creation timestamp. The timestamps are
+    // used to find the timestamp that after synchronization has finished is going to indicate
+    // the cutoff timestamp for future synchronizations because we already exchanged everything
+    // created before the given date-time
+    const accessible: Map<SHA256Hash, number> = await StorageAccess.findAccessibleAccessObjHashes(
+        personId,
+        since
+    );
+
+    accessible.forEach((timestamp: number, hash: SHA256Hash) => ObjectGraphIterator.iterate(
+        hash,
+        async (obj: OneObjectTypes, links: LinkedObjectsList) => {
+            // TODO
+            // PromiseHelpers.serializeWithType('Storage.read', ...);
+        },
+        {
+            topDown: false,
+            idObjectsLatestOnly
+        }
+    ));
+
+};
+
 /**
  * If parameter "keepRunning" is set to true the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT`
  * events whenever new objects are created by this instance that are accessible to the connected
  * instance during the lifetime of the websocket connection.
  * @private
+ * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {function(SHA256Hash)} addAccessibleHash
  * @param {boolean} keepRunningLocalSetting
  * @param {SHA256Hash} personId
- * @returns {function({AccessibleObjectsRequestOptions}):Promise.<number>} Returns an
- * asynchronous function that handles Chum importer requests
+ * @returns {function({AccessibleObjectsRequestOptions}):number} Returns a function that handles
+ * Chum importer requests
  */
 const createFindAccessibleObjectsFn = (
+    TypedWsApi: TypedWebSocketFunctions,
     addAccessibleHash: (hash: SHA256Hash) => mixed,
     keepRunningLocalSetting: boolean,
     personId: SHA256Hash
-) => async (
+) => (
     options: mixed
-): Promise<number> => {
+): number => {
     // RECEIVES NETWORK DATA
     if (typeof options !== 'object' || options === null) {
         throw new TypeError('Bad request: expected options object');
@@ -109,33 +140,23 @@ const createFindAccessibleObjectsFn = (
         );
     }
 
+    // DECOUPLE and run independently after this function ends.
+    // WE NEED TO HANDLE ERRORS of the decoupled function.
+    setTimeout(
+        () =>
+            findAccessibleObjects(personId, since, idObjectsLatestOnly)
+            .catch((err: Error): void =>
+                TypedWsApi.sendErrorEvent(err, 'Error while trying to find accessible objects')
+            ),
+        0
+    );
+
     // While we are connected any new objects created by this instance that are accessible
     // to the remote instance trigger a notification sent to the other instance, which can
     // then decide to download the new object(s).
     if (keepRunning) {
         // TODO ...
     }
-
-    // Map of Access object hashes and their respective creation timestamp. The timestamps are
-    // used to find the timestamp that after synchronization has finished is going to indicate
-    // the cutoff timestamp for future synchronizations because we already exchanged everything
-    // created before the given date-time
-    const accessible: Map<SHA256Hash, number> = await StorageAccess.findAccessibleAccessObjHashes(
-        personId,
-        since
-    );
-
-    accessible.forEach((timestamp: number, hash: SHA256Hash) => ObjectGraphIterator.iterate(
-        hash,
-        async (obj: OneObjectTypes, links: LinkedObjectsList) => {
-            // TODO
-            // PromiseHelpers.serializeWithType('Storage.read', ...);
-        },
-        {
-            topDown: false,
-            idObjectsLatestOnly
-        }
-    ));
 
     // This is going to be the cutoff timestamp stored in the remote instance's Chum object for the
     // next synchronization: Provided this instance's clock does not jump around, the remote
@@ -332,6 +353,7 @@ const createAcknowledgeFn = (
  * Function that creates a Chum exporter instance. It returns an object with API functions to use
  * the exporter.
  * @param {ChumExporterOptions} options
+ * @param {TypedWebSocketFunctions} options.TypedWsApi
  * @param {function(number,Function)} options.addService The exporter decides itself which services
  * it offers (initially only authentication), but the caller controls the data structure controlling
  * the services because it also controls the websocket-promisifier that uses it. We get a
@@ -348,6 +370,7 @@ const createAcknowledgeFn = (
  * don't know if the recipient was able to successfully add them to their storage
  */
 module.exports.create = async function ({
+    TypedWsApi,
     addService,
     removeService,
     logSentObject,
@@ -356,6 +379,7 @@ module.exports.create = async function ({
     localKeepRunningSetting,
     remotePersonId
 }: {|
+    TypedWsApi: TypedWebSocketFunctions,
     addService: (id: number, fn: Function) => mixed,
     removeService: (id: number) => mixed,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
@@ -381,6 +405,7 @@ module.exports.create = async function ({
             [
                 MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
                 createFindAccessibleObjectsFn(
+                    TypedWsApi,
                     accessibleHashes.add,
                     localKeepRunningSetting,
                     remotePersonId

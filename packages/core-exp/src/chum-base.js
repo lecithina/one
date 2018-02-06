@@ -92,10 +92,11 @@ export type ChumListOfTransfers = {|
  * remote instance). These functions check the type of the data received from a remote instance
  * in response to a request sent through a WebSocket connection.
  * @global
- * @typedef {Object} TypedWebSocketRequestFunctions
+ * @typedef {Object} TypedWebSocketFunctions
  * @property {function(SHA256Hash,SHA256Hash):Promise.<undefined>} sendAuthenticationRequest
  * @property {function(AccessibleObjectsRequestOptions):Promise.<number>}
  *   sendAccessibleObjectsEventsRequest
+ * @property {function(Error,string)} sendErrorEvent Errors occurring in exporter outside requests
  * @property {function(AccessibleObjectsEventData):Promise.<AccessibleObjectsEventResponse>}
  *   sendAccessibleObjectsEvent
  * @property {function(string):Promise.<string>} sendGetRecipeAsMicrodataRequest
@@ -103,16 +104,18 @@ export type ChumListOfTransfers = {|
  * @property {function(SHA256Hash):Promise.<FileCreation>} sendGetBlobRequest
  * @property {function(Array.<SHA256Hash>):Promise.<undefined>} sendAcknowledgement
  */
-export type TypedWebSocketRequestFunctions = {|
+export type TypedWebSocketFunctions = {|
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: SHA256Hash) => Promise<void>,
     sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<number>,
     sendAccessibleObjectsEvent: (list: AccessibleObjectsEventData) => Promise<AccessibleObjectsEventResponse>,
+    sendErrorEvent: (error: Error, msg: string) => void,
     sendGetRecipeAsMicrodataRequest: (type: string) => Promise<string>,
     sendGetObjectAsMicrodataRequest: (hash: SHA256Hash) => Promise<string>,
     sendGetBlobRequest: (hash: SHA256Hash) => Promise<FileCreation>,
     sendAcknowledgement: (List: Array<SHA256Hash>) => Promise<void>
 |};
 
+const MessageBus = require('./message-bus.js').create('chum-base');
 const StorageBaseCommon = require('./storage-base-common.js');
 const TypeChecks = require('./type-checks.js');
 
@@ -126,6 +129,7 @@ const isHash = TypeChecks.isHash;
  * @type {{
  *   AUTHENTICATE: 1,
  *   ACCESSIBLE_OBJECTS_EVENTS_REQUEST: 2,
+ *   ERROR_EVENT: 3,
  *   ACCESSIBLE_OBJECTS_EVENT: 4,
  *   RECIPE: 5,
  *   GET_OBJECT: 6,
@@ -140,6 +144,10 @@ const MESSAGE_TYPES = {
 
     // Ask the exporter to send lists of accessible objects as events to the importer
     ACCESSIBLE_OBJECTS_EVENTS_REQUEST: 2,
+
+    // EVENT: Send errors occurring in the exporter outside of requests to the importer of the
+    // remote instance
+    ERROR_EVENT: 3,
 
     // EVENT: Chum exporter sends a list of accessible object hashes to the Chum importer one or
     // more times during a Chum exchange
@@ -176,12 +184,12 @@ module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
  * @param {'base64'} [encoding] This impacts non string (UTf-8) transfers. Leave undefined for
  * normal binary transfers (using ArrayBuffer), set to "base64" for base64 encoded binary
  * transfers. This is for React Native clients.
- * @returns {TypedWebSocketRequestFunctions} Returns object with Flow-typed request functions
+ * @returns {TypedWebSocketFunctions} Returns object with Flow-typed request functions
  */
 module.exports.createTypedWebsocketFunctions = function (
     WebsocketApi: WebsocketPromisifierAPI,
     encoding?: 'base64'
-): TypedWebSocketRequestFunctions {
+): TypedWebSocketFunctions {
     /**
      * The Chum importer identifies itself to the Chum exporter.
      * @param {SHA256Hash} personIdHash
@@ -247,9 +255,7 @@ module.exports.createTypedWebsocketFunctions = function (
      * importer
      * @param {AccessibleObjectsEventData} lists Two lists of hashes of accessible objects, for ONE
      * objects and for BLOBs
-     * @returns {Promise.<AccessibleObjectsEventResponse>} There is no return value, a resolving
-     * promise merely indicates successful reception of the event by the Chum importer and
-     * happens immediately before any processing that the event may or may not trigger.
+     * @returns {Promise.<AccessibleObjectsEventResponse>}
      */
     const sendAccessibleObjectsEvent = async function (
         lists: AccessibleObjectsEventData
@@ -281,6 +287,27 @@ module.exports.createTypedWebsocketFunctions = function (
                 'Expected AccessibleObjectsEventResponse, got ' + JSON.stringify(response)
             );
         }
+    };
+
+    /**
+     * <b>NOTE</b> the different communication direction for these EVENTS: Chum exporter => Chum
+     * importer, and that this function is synchronous and does not wait for confirmation of the
+     * message.
+     * @param {Error} error The original error object for internal logging
+     * @param {string} msg Sanitized error message for the remote instance
+     * @returns {undefined} There is no return value
+     */
+    const sendErrorEvent = function (
+        error: Error,
+        msg: string
+    ): void {
+        MessageBus.send('error', error);
+
+        WebsocketApi.send(
+            MESSAGE_TYPES.ERROR_EVENT,
+            msg
+        )
+        .catch(unused => {});
     };
 
     /**
@@ -407,6 +434,7 @@ module.exports.createTypedWebsocketFunctions = function (
         sendAuthenticationRequest,
         sendAccessibleObjectsEventsRequest,
         sendAccessibleObjectsEvent,
+        sendErrorEvent,
         sendGetRecipeAsMicrodataRequest,
         sendGetObjectAsMicrodataRequest,
         sendGetBlobRequest,
