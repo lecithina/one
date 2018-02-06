@@ -399,6 +399,8 @@ module.exports.create = async function ({
     const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
 
     const onAuthenticated = (): void => {
+        reportProgress('Remote instance user authenticated');
+
         removeService(MESSAGE_TYPES.AUTHENTICATE);
 
         [

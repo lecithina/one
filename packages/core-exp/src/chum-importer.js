@@ -227,6 +227,7 @@ const createProcessHashesFn = (
  */
 const accessibleObjectsEventHandler = async (
     TypedWsApi: TypedWebSocketFunctions,
+    reportProgress: (o: ChumProgressReport) => void,
     processHashes: (list: AccessibleObjectsEventData) => Promise<void>,
     data: mixed
 ): Promise<AccessibleObjectsEventResponse> => {
@@ -374,6 +375,7 @@ module.exports.create = async function ({
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): Promise<AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
             TypedWsApi,
+            reportProgress,
             createProcessHashesFn(WriteStorageApiObj, TypedWsApi, logSavedObject, logSavedBlob),
             data  // expect AccessibleObjectsEventData (array of object hash and type)
         )
@@ -407,5 +409,6 @@ module.exports.create = async function ({
         // Here we don't care about the reason (error or not), only that the websocket is gone now
     }
 
+    // TODO send 0 instead unless we had a full sync
     return remoteTimestamp;
 };

@@ -87,13 +87,15 @@ export type ChumListOfTransfers = {|
 |};
 
 /**
- * @typedef {Object} ChumProgressReport
- * @property {string} msg
- * @property {*} data
+ * @typedef {string|Object} ChumProgressReport
+ * @property {string} [msg]
+ * @property {Error} [error]
+ * @property {*} [data]
  */
-export type ChumProgressReport = {
-    msg: string,
-    data: mixed
+export type ChumProgressReport = string | {
+    msg?: string,
+    error?: Error,
+    data?: mixed
 };
 
 /**

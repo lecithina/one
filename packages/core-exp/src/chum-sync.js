@@ -182,6 +182,7 @@ module.exports.createObjects = async function (
         const prevChumObj: ChumObj = await StorageVersionedObjects.getObjectByIdObj(ChumObj);
         // In case we don't get a synchronization and therefore no new highest timestamp
         ChumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;
+        reportProgress('Found a previous Chum object');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
@@ -203,6 +204,8 @@ module.exports.createObjects = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
+
+    reportProgress('Connected to instance "' + remoteInstanceName + '"');
 
     if (typeof getStopFunction === 'function') {
         getStopFunction(WebsocketObj.close);
