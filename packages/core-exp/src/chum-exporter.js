@@ -12,7 +12,7 @@
 import type {OneObjectTypes, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import type {LinkedObjectsList} from './object-helpers';
-import type {TypedWebSocketFunctions} from './chum-base';
+import type {ChumProgressReport, TypedWebSocketFunctions} from './chum-base';
 
 // const MessageBus = require('./message-bus.js').create('chum-exporter');
 
@@ -354,6 +354,8 @@ const createAcknowledgeFn = (
  * the exporter.
  * @param {ChumExporterOptions} options
  * @param {TypedWebSocketFunctions} options.TypedWsApi
+ * @param {function(ChumProgressReport)} options.reportProgress Callback function to progress
+ * reports to caller
  * @param {function(number,Function)} options.addService The exporter decides itself which services
  * it offers (initially only authentication), but the caller controls the data structure controlling
  * the services because it also controls the websocket-promisifier that uses it. We get a
@@ -371,6 +373,7 @@ const createAcknowledgeFn = (
  */
 module.exports.create = async function ({
     TypedWsApi,
+    reportProgress,
     addService,
     removeService,
     logSentObject,
@@ -380,6 +383,7 @@ module.exports.create = async function ({
     remotePersonId
 }: {|
     TypedWsApi: TypedWebSocketFunctions,
+    reportProgress: (o: ChumProgressReport) => void,
     addService: (id: number, fn: Function) => mixed,
     removeService: (id: number) => mixed,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,

@@ -57,7 +57,7 @@ import type {
     VersionedReferenceObj
 } from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {TypedWebSocketFunctions} from './chum-base';
+import type {ChumProgressReport, TypedWebSocketFunctions} from './chum-base';
 
 // const MessageBus = require('./message-bus.js').create('chum-sync');
 
@@ -102,24 +102,26 @@ const createLogSentBlobFn = (
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
- * @param {Object} obj
- * @param {string} obj.commServerUrl The WebSocket URL to connect to the communication server
- * @param {string} obj.commServerGroupName The communication server group name
- * @param {string} obj.localInstanceName The name of the local ONE instance
- * @param {string} obj.remoteInstanceName The name of the remote ONE instance
- * @param {SHA256Hash} obj.localPersonIdHash
- * @param {string} obj.localPersonSecret
- * @param {SHA256Hash} obj.remotePersonIdHash
- * @param {string} obj.remotePersonSecret
- * @param {boolean} [obj.keepRunning=false] If `true` the Chum importer will tell the other
+ * @param {Object} options
+ * @param {function(ChumProgressReport)} options.reportProgress Callback function to progress
+ * reports to caller
+ * @param {string} options.commServerUrl The WebSocket URL to connect to the communication server
+ * @param {string} options.commServerGroupName The communication server group name
+ * @param {string} options.localInstanceName The name of the local ONE instance
+ * @param {string} options.remoteInstanceName The name of the remote ONE instance
+ * @param {SHA256Hash} options.localPersonIdHash
+ * @param {string} options.localPersonSecret
+ * @param {SHA256Hash} options.remotePersonIdHash
+ * @param {string} options.remotePersonSecret
+ * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
  * instance's Chum exporter to watch the storage system for new accessible objects and send
  * events back to the importer whenever there are any. In this case both side's importer and
  * exporter will be kept running until stopped explicitly.
- * @param {function(Function):Promise.<undefined>} [obj.getStopFunction] Only used (and required!)
- * when `keepRunning=true`. "Ping-pong" function to get the stop() function that can be used to
- * stop non-ending Chum synchronizations from the outside. it's "ping-pong" because we give a
- * function to get a function back (preferable over using a mutable function parameter).
- * @param {boolean} [obj.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
+ * @param {function(Function):Promise.<undefined>} [options.getStopFunction] Only used (and
+ * required!) when `keepRunning=true`. "Ping-pong" function to get the stop() function that can
+ * be used to stop non-ending Chum synchronizations from the outside. it's "ping-pong" because
+ * we give a function to get a function back (preferable over using a mutable function parameter).
+ * @param {boolean} [options.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
  * property of the same name
  * @returns {Promise.<VersionedObjectCreation>} Resolves with the result of storing the new Chum
  * object.
@@ -127,6 +129,7 @@ const createLogSentBlobFn = (
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
     {
+        reportProgress,
         commServerUrl,
         commServerGroupName,
         chumName,
@@ -140,6 +143,7 @@ module.exports.createObjects = async function (
         getStopFunction,
         idObjectsLatestOnly = false
     }: {
+        reportProgress: (o: ChumProgressReport) => void,
         commServerUrl: string,
         commServerGroupName: string,
         chumName: string,
@@ -209,6 +213,7 @@ module.exports.createObjects = async function (
     const importerPromise: Promise<number> = ChumImporter.create({
         WriteStorageApiObj: WriteStorage,
         TypedWsApi,
+        reportProgress,
         addService: services.set,
         removeService: services.delete,
         logSavedObject: createLogSentObjectFn(ChumObj.AtoBObjects),
@@ -222,6 +227,7 @@ module.exports.createObjects = async function (
 
     const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
         TypedWsApi,
+        reportProgress,
         addService: services.set,
         removeService: services.delete,
         logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
