@@ -203,7 +203,7 @@ module.exports.createObjects = async function (
         getStopFunction(WebsocketObj.close);
     }
 
-    const importerPromise: Promise<void> = ChumImporter.create({
+    const importerPromise: Promise<number> = ChumImporter.create({
         WriteStorageApiObj: WriteStorage,
         TypedWsApi: ChumBase.createTypedWebsocketFunctions(WebsocketObj),
         addService: services.set,
@@ -231,8 +231,7 @@ module.exports.createObjects = async function (
 
     // LONG WAIT: This is where we wait for the entire exchange of files to be over
     try {
-        await importerPromise;
-
+        ChumObj.highestRemoteTimestamp = await importerPromise;
         ChumObj.unacknowledged = await exporterPromise;
 
         newChumResult = await WriteStorage.storeVersionedObject(ChumObj);

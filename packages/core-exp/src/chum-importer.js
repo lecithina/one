@@ -332,8 +332,7 @@ const accessibleObjectsEventHandler = async (
  * @param {function(number)} options.removeService See description of option parameter `addService`
  * @param {function(SHA256Hash,SHA256Hash=)} logSavedObject
  * @param {function(SHA256Hash)} logSavedBlob
- * @param {Promise.<undefined>} websocketPromise Promise of the websocket that resolves or rejects
- * when the websocket is closed
+ * @param {Promise.<undefined>} websocketPromise Promise of the websocket
  * @param {SHA256Hash} options.personIdHash
  * @param {SHA256Hash} options.personPasswordHash
  * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
@@ -342,7 +341,8 @@ const accessibleObjectsEventHandler = async (
  * exporter will be kept running until stopped explicitly.
  * @param {boolean} [options.idObjectsLatestOnly=true] See {@link AccessibleObjectsRequestOptions}
  * property of the same name
- * @returns {Promise.<undefined>}
+ * @returns {Promise.<number>} Returns the time on the remote instance as milliseconds since
+ * 1/1/1970 timestamp before which we have all top level accessible objects
  */
 module.exports.create = async function ({
     WriteStorageApiObj,
@@ -368,7 +368,7 @@ module.exports.create = async function ({
     personPasswordHash: SHA256Hash,
     keepRunning?: boolean,
     idObjectsLatestOnly?: boolean
-|}): Promise<void> {
+|}): Promise<number> {
     try {
         // This throws an error if authentication fails (we don't get an exact reason)
         await TypedWsApi.sendAuthenticationRequest(
@@ -397,8 +397,8 @@ module.exports.create = async function ({
         )
     );
 
-    // List of Access object hashes (and subscribe to updates while connected)
-    await TypedWsApi.sendAccessibleObjectsEventsRequest({
+    // TODO timestamp this can only be used if we get a full synchronization
+    const remoteTimestamp: number = await TypedWsApi.sendAccessibleObjectsEventsRequest({
         since: 0,
         idObjectsLatestOnly,
         keepRunning
@@ -415,4 +415,6 @@ module.exports.create = async function ({
     } catch (unused) {
         // Here we don't care about the reason (error or not), only that the websocket is gone now
     }
+
+    return remoteTimestamp;
 };

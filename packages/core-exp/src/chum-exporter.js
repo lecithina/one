@@ -73,7 +73,7 @@ const createAuthenticateFn = (
  * @param {function(SHA256Hash)} addAccessibleHash
  * @param {boolean} keepRunningLocalSetting
  * @param {SHA256Hash} personId
- * @returns {function({AccessibleObjectsRequestOptions}):Promise.<undefined>} Returns an
+ * @returns {function({AccessibleObjectsRequestOptions}):Promise.<number>} Returns an
  * asynchronous function that handles Chum importer requests
  */
 const createFindAccessibleObjectsFn = (
@@ -82,7 +82,7 @@ const createFindAccessibleObjectsFn = (
     personId: SHA256Hash
 ) => async (
     options: mixed
-): Promise<void> => {
+): Promise<number> => {
     // RECEIVES NETWORK DATA
     if (typeof options !== 'object' || options === null) {
         throw new TypeError('Bad request: expected options object');
@@ -136,6 +136,11 @@ const createFindAccessibleObjectsFn = (
             idObjectsLatestOnly
         }
     ));
+
+    // This is going to be the cutoff timestamp stored in the remote instance's Chum object for the
+    // next synchronization: Provided this instance's clock does not jump around, the remote
+    // instance can be sure to have all objects made accessible before right now.
+    return Date.now();
 };
 
 /**

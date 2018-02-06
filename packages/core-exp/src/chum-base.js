@@ -94,7 +94,7 @@ export type ChumListOfTransfers = {|
  * @global
  * @typedef {Object} TypedWebSocketRequestFunctions
  * @property {function(SHA256Hash,SHA256Hash):Promise.<undefined>} sendAuthenticationRequest
- * @property {function(AccessibleObjectsRequestOptions):Promise.<undefined>}
+ * @property {function(AccessibleObjectsRequestOptions):Promise.<number>}
  *   sendAccessibleObjectsEventsRequest
  * @property {function(AccessibleObjectsEventData):Promise.<AccessibleObjectsEventResponse>}
  *   sendAccessibleObjectsEvent
@@ -105,7 +105,7 @@ export type ChumListOfTransfers = {|
  */
 export type TypedWebSocketRequestFunctions = {|
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: SHA256Hash) => Promise<void>,
-    sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<void>,
+    sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<number>,
     sendAccessibleObjectsEvent: (list: AccessibleObjectsEventData) => Promise<AccessibleObjectsEventResponse>,
     sendGetRecipeAsMicrodataRequest: (type: string) => Promise<string>,
     sendGetObjectAsMicrodataRequest: (hash: SHA256Hash) => Promise<string>,
@@ -217,11 +217,12 @@ module.exports.createTypedWebsocketFunctions = function (
     /**
      * Request an array of hashes of all ONE objects accessible to us on the other system.
      * @param {AccessibleObjectsRequestOptions} [options]
-     * @returns {Promise.<Array.<ReferenceObjUnion>>}
+     * @returns {Promise.<number>} The current time on the remote instance as milliseconds since
+     * 1/1/1970 timestamp.
      */
     const sendAccessibleObjectsEventsRequest = async function (
         options?: AccessibleObjectsRequestOptions
-    ): Promise<void> {
+    ): Promise<number> {
         let response: mixed;
 
         try {
@@ -234,12 +235,10 @@ module.exports.createTypedWebsocketFunctions = function (
             throw err;
         }
 
-        // It may seem excessive to check "nothing", but if we get something else this is worth
-        // checking out, because whoever made the function return something probably assumes we
-        // use that value. Since this network-crossing traffic of values cannot be caught by
-        // static type checks we add a dynamic type check.
-        if (response !== undefined) {
-            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+        if (typeof response === 'number') {
+            return response;
+        } else {
+            throw new TypeError('Expected a timestamp, got ' + JSON.stringify(response));
         }
     };
 
