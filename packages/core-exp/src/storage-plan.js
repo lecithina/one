@@ -23,6 +23,7 @@ import type {
 } from './object-recipes';
 import type {
     FileCreation,
+    HashAndIdHash,
     ObjectCreation,
     PlanOptions,
     UnversionedObjectCreation,
@@ -937,7 +938,7 @@ const createObjectsWithPlan = async function (
         // A) Versioned code modules in ONE storage: these are hashes pointing to "Module"
         // objects which point to code identified by a hash.
         moduleDependency: moduleLoader.moduleDependencies.map(
-            (o: {hash: SHA256Hash, idHash: SHA256Hash}) => ({
+            (o: HashAndIdHash) => ({
                 type: 'Reference',
                 hash: o.hash,
                 id: o.idHash

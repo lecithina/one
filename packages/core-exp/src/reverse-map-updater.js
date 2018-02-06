@@ -38,17 +38,20 @@ import type {SHA256Hash} from './object-recipes';
 import type {ObjectCreationStatus} from './storage';
 
 /**
- * A pair of hashes in an array structure `[SHA256Hash, SHA256Hash]`
- * The first one is the concrete hash of an object containing the reference linking to the
- * object the reverse map containing this entry belongs to. The second value is undefined if
- * that first hash is of an unversioned object, but if it is of a versioned object it is the
- * ID hash of that object.
+ * A hash and an ID hash. The hash is the concrete object containing the reference linking to
+ * the object the reverse map containing this entry belongs to. The second value is undefined if
+ * that first hash is of an unversioned object, but if it is of a versioned object it is the ID
+ * hash of that object.
  * @global
- * @typedef {{hash:SHA256Hash,idHash:SHA256Hash=}} ReverseMapEntry
+ * @typedef {Object} ReverseMapEntry
+ * @property {SHA256Hash} fromHash
+ * @property {SHA256Hash} toHash
+ * @property {SHA256Hash} [toIdHash] Optional: Exists if the link is for a versioned object
  */
 export type ReverseMapEntry = {|
-    hash: SHA256Hash,
-    idHash?: SHA256Hash
+    fromHash: SHA256Hash,
+    toHash: SHA256Hash,
+    toIdHash?: SHA256Hash
 |};
 
 const StorageBase = require('./system/storage-base.js');

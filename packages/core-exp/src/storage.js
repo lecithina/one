@@ -161,6 +161,17 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
 |};
 
 /**
+ * An object with a hash and an ID hash pointing to a versioned object.
+ * @typedef {Object} HashAndIdHash
+ * @property {SHA256Hash} hash
+ * @property {SHA256Hash} idHash
+ */
+export type HashAndIdHash = {|
+    hash: SHA256Hash,
+    idHash: SHA256Hash
+|};
+
+/**
  * Result of listing all versions of a versioned ONE object. The version map that describes all
  * versions of a ONE object contains the millisecond timestamp of when the version map was
  * updated, the hash of the Plan that created it and the hash of the actual object. Using the

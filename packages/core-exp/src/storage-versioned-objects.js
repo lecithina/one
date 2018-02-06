@@ -15,7 +15,12 @@ import type {
     OneVersionedObjectTypes,
     SHA256Hash
 } from './object-recipes';
-import type {FileCreation, VersionedObjectCreation, VersionUpdatePolicyValues} from './storage';
+import type {
+    FileCreation,
+    HashAndIdHash,
+    VersionedObjectCreation,
+    VersionUpdatePolicyValues
+} from './storage';
 
 const MessageBus = require('./message-bus.js').create('storage-versioned-objects');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -299,20 +304,22 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
- * @returns {Promise.<Array.<SHA256Hash>>} Returns a pair of SHA-256 hashes [object-hash, ID hash].
- * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
- * exist.
+ * @returns {Promise.<HashAndIdHash>} Returns hash and ID hash. The promise is rejected with
+ * StorageBaseCommon.FileNotFoundError if the object does not exist.
  */
 module.exports.getHashAndIdHashByIdObj = async function (
     obj: OneVersionedObjectTypes,
     index?: number = -1
-): Promise<[SHA256Hash, SHA256Hash]> {
+): Promise<HashAndIdHash> {
     const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
 
     try {
         const objHash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);
 
-        return [objHash, idHash];
+        return {
+            hash: objHash,
+            idHash
+        };
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

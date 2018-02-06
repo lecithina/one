@@ -35,6 +35,7 @@
  */
 
 import type {SHA256Hash} from './object-recipes';
+import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 
 const ReverseMapQuery = require('./reverse-map-query.js');
 
@@ -69,7 +70,7 @@ const findAccessObjHashes = async function (
     const personGroupReverseMapName: string = personIdHash + '.I.to.Group';
 
     // Look for groups that include the person, include those groups in the Access obj. search
-    let groupHashes: Array<[SHA256Hash, SHA256Hash, number]>;
+    let groupHashes: Array<HashAndIdHashAndTimestamp>;
 
     try {
         // Group objects are versioned ONE objects, and only the most current version grants any
@@ -87,24 +88,24 @@ const findAccessObjHashes = async function (
     try {
         // 1) Hashes from Access objects referencing the Person ID object directly. There is only
         //    one reverse map to check, the one for the Person ID.
-        const directAccess: Array<[SHA256Hash, SHA256Hash, number]> = await ReverseMapQuery.getAllValuesLinkingMostCurrent(
+        const directAccess: Array<HashAndIdHashAndTimestamp> = await ReverseMapQuery.getAllValuesLinkingMostCurrent(
             personAccessReverseMapName
         );
 
-        directAccess.forEach(([hash, idHash, timestamp]) => accessHashes.set(hash, timestamp));
+        directAccess.forEach(({hash, idHash, timestamp}) => accessHashes.set(hash, timestamp));
 
         // 2) Hashes from Access objects referencing Group objects that reference the Person ID.
         //    There are as many reverse maps to check as there are (current) Group objects
         //    referencing the Person ID.
-        const accessHashesFromGroups: Array<Array<[SHA256Hash, SHA256Hash, number]>> = await Promise.all(
-            groupHashes.map(([hash, groupIdHash]: [SHA256Hash, SHA256Hash, number]) =>
+        const accessHashesFromGroups: Array<Array<HashAndIdHashAndTimestamp>> = await Promise.all(
+            groupHashes.map(({idHash: groupIdHash}: HashAndIdHashAndTimestamp) =>
                 ReverseMapQuery.getAllValuesLinkingMostCurrent(groupIdHash + '.I.to.Access')
             )
         );
 
         accessHashesFromGroups
         .reduce((prev, curr) => prev.concat(curr), [])  // Can be empty => needs initial value
-        .forEach(([hash, idHash, timestamp]) => accessHashes.set(hash, timestamp));
+        .forEach(({hash, idHash, timestamp}) => accessHashes.set(hash, timestamp));
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

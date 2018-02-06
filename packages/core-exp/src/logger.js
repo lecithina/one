@@ -126,7 +126,7 @@ const Log: {[LogLevels]: (id: string, txt: string) => void} = {};
  * @param {Array.<*>} messages
  * @returns {undefined}
  */
-const log = function (level: LogLevels, src: string, messages: Array<*>): void {
+const log = function (level: LogLevels, src: string, messages: Array<mixed>): void {
     Log[level](
         src,
         messages

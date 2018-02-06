@@ -373,7 +373,7 @@ module.exports.create = async function ({
     removeService: (id: number) => mixed,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
-    websocketPromise: Promise<*>,
+    websocketPromise: Promise<void>,
     localKeepRunningSetting: boolean,
     remotePersonId: SHA256Hash
 |}): Promise<Set<SHA256Hash>> {

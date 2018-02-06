@@ -13,6 +13,7 @@
  */
 
 import type {ModuleObj, SHA256Hash} from './object-recipes';
+import type {HashAndIdHash} from './storage';
 
 /**
  * This is the return value of the
@@ -27,8 +28,8 @@ import type {ModuleObj, SHA256Hash} from './object-recipes';
  * @property {string} name The loaded module's name
  * @property {SHA256Hash} [hash] The loaded module's ONE object hash
  * @property {SHA256Hash} [idHash] The loaded module's ONE object ID hash
- * @property {Array.<{hash: SHA256Hash, idHash: SHA256Hash}>} moduleDependencies An array of all
- * dependencies loaded from versioned Module objects in ONE storage.
+ * @property {Array.<HashAndIdHash>} moduleDependencies An array of all dependencies loaded from
+ * versioned Module objects in ONE storage.
  * @property {string[]} namedDependencies Similar as `moduleDependencies` but for code for which
  * we don't have a hash because it does not come from ONE storage.
  */
@@ -36,7 +37,7 @@ export type LoadModule = {|
     name: string,
     hash?: SHA256Hash,    // the concrete Module (and with it the code CLOB code file) for the name
     idHash?: SHA256Hash,  // the concrete Module's ID hash
-    moduleDependencies: Array<{hash: SHA256Hash, idHash: SHA256Hash}>,
+    moduleDependencies: Array<HashAndIdHash>,
     namedDependencies: Array<string>
 |};
 
@@ -301,10 +302,13 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
             let dependencies: LoadModule[];
 
             try {
-                [moduleHash, moduleIdHash] = await StorageVersionedObjects.getHashAndIdHashByIdObj({
-                    type: 'Module',
-                    name: nameWithoutJsEnding
-                });
+                (
+                    {hash: moduleHash, idHash: moduleIdHash} =
+                        await StorageVersionedObjects.getHashAndIdHashByIdObj({
+                            type: 'Module',
+                            name: nameWithoutJsEnding
+                        })
+                );
 
                 moduleObj = await StorageUnversionedObjects.getObjectWithType(
                     moduleHash, 'Module'
@@ -331,7 +335,10 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
                 // Remove duplicates by converting to a Set and back to an array.
                 new Set(
                     dependencies.reduce(
-                        (prev: Array<*>, curr: LoadModule): Array<*> =>
+                        (
+                            prev: Array<HashAndIdHash>,
+                            curr: LoadModule
+                        ): Array<HashAndIdHash> =>
                             curr.hash === undefined || curr.idHash === undefined ?
                                 prev.concat(curr.moduleDependencies) :
                                 prev.concat(

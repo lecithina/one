@@ -347,7 +347,7 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
         // [SHA256Hash, SHA256Hash]
-        const [rootHash] = await Storage.getHashAndIdHashByIdObj({
+        const {hash: rootHash} = await Storage.getHashAndIdHashByIdObj({
             type: 'VersionedReferenceTest',
             name: 'root'
         });
@@ -431,7 +431,7 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use all versions of versioned objects', async () => {
         // [SHA256Hash, SHA256Hash]
-        const [rootHash] = await Storage.getHashAndIdHashByIdObj({
+        const {hash: rootHash} = await Storage.getHashAndIdHashByIdObj({
             type: 'VersionedReferenceTest',
             name: 'root'
         });
