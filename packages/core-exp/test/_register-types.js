@@ -56,6 +56,54 @@ module.exports.addTestTypes = function () {
         });
     }
 
+    // See JsTypeStringsType for allowed types
+    // JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'Map' | 'Set';
+    if (!ObjectRecipes.hasType('TypeTest')) {
+        ObjectRecipes.addRecipe({
+            type: 'Recipe',
+            name: 'TypeTest',
+            rule: [
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'string',
+                    jsType: 'string',
+                    multiple: true
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'boolean',
+                    jsType: 'boolean',
+                    multiple: true
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'number',
+                    jsType: 'number',
+                    multiple: true
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'object',
+                    jsType: 'object'
+                    // multiple: true is not possible or useful - think about it, you've got the
+                    // array in JSON format as a result anyway...
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'Map',
+                    jsType: 'Map',
+                    multiple: true
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'Set',
+                    jsType: 'Set',
+                    multiple: true
+                }
+            ]
+        });
+    }
+
     if (!ObjectRecipes.hasType('Email')) {
         ObjectRecipes.addRecipe({
             type: 'Recipe',
