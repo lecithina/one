@@ -57,7 +57,7 @@ import type {
     VersionedReferenceObj
 } from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {ChumProgressReport, TypedWebSocketFunctions} from './chum-base';
+import type {TypedWebSocketFunctions} from './chum-base';
 
 // const MessageBus = require('./message-bus.js').create('chum-sync');
 
@@ -103,7 +103,7 @@ const createLogSentBlobFn = (
  * a new Chum object with a log of what was exchanged.
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {Object} options
- * @param {function(ChumProgressReport)} options.reportProgress Callback function to progress
+ * @param {function(string)} options.reportProgress Callback function to progress
  * reports to caller
  * @param {string} options.commServerUrl The WebSocket URL to connect to the communication server
  * @param {string} options.commServerGroupName The communication server group name
@@ -143,7 +143,7 @@ module.exports.createObjects = async function (
         getStopFunction,
         idObjectsLatestOnly = false
     }: {
-        reportProgress: (o: ChumProgressReport) => void,
+        reportProgress: (msg: string) => void,
         commServerUrl: string,
         commServerGroupName: string,
         chumName: string,
@@ -182,7 +182,6 @@ module.exports.createObjects = async function (
         const prevChumObj: ChumObj = await StorageVersionedObjects.getObjectByIdObj(ChumObj);
         // In case we don't get a synchronization and therefore no new highest timestamp
         ChumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;
-        reportProgress('Found a previous Chum object');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
@@ -198,14 +197,15 @@ module.exports.createObjects = async function (
 
     try {
         WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices(
-            commServerUrl, commServerGroupName, services.get
+            commServerUrl,
+            commServerGroupName,
+            services.get,
+            (sent: number, received: number) => reportProgress(`Sent ${sent}, received ${received}`)
         );
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
-
-    reportProgress('Connected to instance "' + remoteInstanceName + '"');
 
     if (typeof getStopFunction === 'function') {
         getStopFunction(WebsocketObj.close);
@@ -216,7 +216,6 @@ module.exports.createObjects = async function (
     const importerPromise: Promise<number> = ChumImporter.create({
         WriteStorageApiObj: WriteStorage,
         TypedWsApi,
-        reportProgress,
         addService: services.set,
         removeService: services.delete,
         logSavedObject: createLogSentObjectFn(ChumObj.AtoBObjects),
@@ -230,7 +229,6 @@ module.exports.createObjects = async function (
 
     const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
         TypedWsApi,
-        reportProgress,
         addService: services.set,
         removeService: services.delete,
         logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),

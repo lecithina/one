@@ -1,4 +1,4 @@
-//@flow
+// @flow
 'use strict';
 
 /**
@@ -14,9 +14,9 @@ import type {FileCreation, ObjectCreation, WriteStorageApiObj} from './storage';
 import type {
     AccessibleObjectsEventData,
     AccessibleObjectsEventResponse,
-    ChumProgressReport,
     TypedWebSocketFunctions
 } from './chum-base';
+import type {WebsocketPromiseValue} from './websocket-promisifier';
 
 const MessageBus = require('./message-bus.js').create('chum-client');
 const StorageBase = require('./system/storage-base.js');
@@ -227,7 +227,6 @@ const createProcessHashesFn = (
  */
 const accessibleObjectsEventHandler = async (
     TypedWsApi: TypedWebSocketFunctions,
-    reportProgress: (o: ChumProgressReport) => void,
     processHashes: (list: AccessibleObjectsEventData) => Promise<void>,
     data: mixed
 ): Promise<AccessibleObjectsEventResponse> => {
@@ -309,8 +308,6 @@ const accessibleObjectsEventHandler = async (
  * @param {Object} options
  * @param {WriteStorageApiObj} options.WriteStorageApiObj Storage API object with write functions
  * @param {TypedWebSocketFunctions} options.TypedWsApi
- * @param {function(ChumProgressReport)} options.reportProgress Callback function to progress
- * reports to caller
  * @param {function(number,Function)} options.addService The exporter decides itself which services
  * it offers (initially only authentication), but the caller controls the data structure
  * controlling the services because it also controls the websocket-promisifier that uses it. We
@@ -318,7 +315,7 @@ const accessibleObjectsEventHandler = async (
  * @param {function(number)} options.removeService See description of option parameter `addService`
  * @param {function(SHA256Hash,SHA256Hash=)} logSavedObject
  * @param {function(SHA256Hash)} logSavedBlob
- * @param {Promise.<undefined>} websocketPromise Promise of the websocket
+ * @param {Promise.<WebsocketPromiseValue>} websocketPromise Promise of the websocket
  * @param {SHA256Hash} options.personIdHash
  * @param {SHA256Hash} options.personPasswordHash
  * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
@@ -333,7 +330,6 @@ const accessibleObjectsEventHandler = async (
 module.exports.create = async function ({
     WriteStorageApiObj,
     TypedWsApi,
-    reportProgress,
     addService,
     removeService,
     logSavedObject,
@@ -346,12 +342,11 @@ module.exports.create = async function ({
 }: {|
     WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketFunctions,
-    reportProgress: (o: ChumProgressReport) => void,
     addService: (id: number, fn: Function) => mixed,
     removeService: (id: number) => mixed,
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
-    websocketPromise: Promise<void>,
+    websocketPromise: Promise<WebsocketPromiseValue>,
     personIdHash: SHA256Hash,
     personPasswordHash: SHA256Hash,
     keepRunning?: boolean,
@@ -375,7 +370,6 @@ module.exports.create = async function ({
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): Promise<AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
             TypedWsApi,
-            reportProgress,
             createProcessHashesFn(WriteStorageApiObj, TypedWsApi, logSavedObject, logSavedBlob),
             data  // expect AccessibleObjectsEventData (array of object hash and type)
         )

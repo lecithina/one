@@ -87,18 +87,6 @@ export type ChumListOfTransfers = {|
 |};
 
 /**
- * @typedef {string|Object} ChumProgressReport
- * @property {string} [msg]
- * @property {Error} [error]
- * @property {*} [data]
- */
-export type ChumProgressReport = string | {
-    msg?: string,
-    error?: Error,
-    data?: mixed
-};
-
-/**
  * Wrapper functions for {@link module:websocket-promisifier|websocket-promisifier} module's
  * `send` function, which has a `mixed` return type (we don't know what data we get from a
  * remote instance). These functions check the type of the data received from a remote instance
