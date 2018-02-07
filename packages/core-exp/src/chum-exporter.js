@@ -389,6 +389,7 @@ module.exports.create = async function ({
     localKeepRunningSetting: boolean,
     remotePersonId: SHA256Hash
 |}): Promise<Set<SHA256Hash>> {
+    // Declared here because it is used by several functions (services)
     const accessibleHashes: Set<SHA256Hash> = new Set();
 
     // Collect hashes for files we sent and when we get the importer's acknowledgement that
@@ -436,7 +437,9 @@ module.exports.create = async function ({
         .forEach(([id, fn]: [number, Function]) => addService(id, fn));
     };
 
-    // Initially this is the only service offered by the exporter
+    // Make these services available top the websocket connection managed by the parent module
+    // Initially this is the only service offered by the exporter (saves us from adding code to
+    // each function that requires authentication to have happened)
     addService(
         MESSAGE_TYPES.AUTHENTICATE,
         createAuthenticateFn(onAuthenticated)

@@ -309,9 +309,9 @@ const accessibleObjectsEventHandler = async (
  * @param {WriteStorageApiObj} options.WriteStorageApiObj Storage API object with write functions
  * @param {TypedWebSocketFunctions} options.TypedWsApi
  * @param {function(number,Function)} options.addService The exporter decides itself which services
- * it offers (initially only authentication), but the caller controls the data structure
- * controlling the services because it also controls the websocket-promisifier that uses it. We
- * get a function to add or remove services.
+ * it offers (initially only authentication), but the parent controls the data structure
+ * controlling the services because it controls the websocket-promisifier that uses it. We get a
+ * function to add or remove services.
  * @param {function(number)} options.removeService See description of option parameter `addService`
  * @param {function(SHA256Hash,SHA256Hash=)} logSavedObject
  * @param {function(SHA256Hash)} logSavedBlob
@@ -366,6 +366,7 @@ module.exports.create = async function ({
         throw err;
     }
 
+    // Make these services available top the websocket connection managed by the parent module
     addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): Promise<AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
