@@ -103,7 +103,6 @@ const createLogSentBlobFn = (
  * a new Chum object with a log of what was exchanged.
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {Object} options
- * @param {function(string)} options.progressReport Callback function for progress reports
  * @param {string} options.commServerUrl The WebSocket URL to connect to the communication server
  * @param {string} options.commServerGroupName The communication server group name
  * @param {string} options.localInstanceName The name of the local ONE instance
@@ -120,6 +119,7 @@ const createLogSentBlobFn = (
  * required!) when `keepRunning=true`. "Ping-pong" function to get the stop() function that can
  * be used to stop non-ending Chum synchronizations from the outside. it's "ping-pong" because
  * we give a function to get a function back (preferable over using a mutable function parameter).
+ * @param {function(string)} [options.progressReport] Callback function for progress reports
  * @param {boolean} [options.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
  * property of the same name
  * @returns {Promise.<VersionedObjectCreation>} Resolves with the result of storing the new Chum
@@ -128,7 +128,6 @@ const createLogSentBlobFn = (
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
     {
-        progressReport,
         commServerUrl,
         commServerGroupName,
         chumName,
@@ -140,9 +139,9 @@ module.exports.createObjects = async function (
         remotePersonSecret,
         keepRunning = false,
         getStopFunction,
+        progressReport,
         idObjectsLatestOnly = false
     }: {
-        progressReport: (msg: string) => void,
         commServerUrl: string,
         commServerGroupName: string,
         chumName: string,
@@ -154,6 +153,7 @@ module.exports.createObjects = async function (
         remotePersonSecret: SHA256Hash,
         keepRunning?: boolean,
         getStopFunction?: (() => void) => void,
+        progressReport: (msg: string) => void,
         idObjectsLatestOnly?: boolean
     }
 ): Promise<VersionedObjectCreation<ChumObj>> {
