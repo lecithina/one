@@ -13,6 +13,19 @@
 import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-response-handler';
 
 /**
+ * The websocket promise resolves with the total number of bytes sent and received, as measured
+ * by ArrayBuffers' `byteLength` and strings' `length` properties, respectively, i.e. only
+ * application data. We cannot measure network bytes.
+ * @typedef {Object} WebsocketPromiseValue
+ * @property {number} sent
+ * @property {number} received
+ */
+export type WebsocketPromiseValue = {|
+    sent: number,
+    received: number
+|};
+
+/**
  * The API assumes that all communication goes through a communication server that forwards
  * messages between clients that usually could not connect directly to one another. Client code
  * receives the API object of this type once at least one other client has connected to the same
@@ -38,7 +51,7 @@ import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-respo
  * @property {function():Promise.<undefined>} close Function: `() => Promise<void>`
  */
 export type WebsocketPromisifierAPI = {|
-    promise: Promise<void>,
+    promise: Promise<WebsocketPromiseValue>,
     send: (type: number, ...args: Array<mixed>) => Promise<mixed>,
     close: () => void
 |};
@@ -240,13 +253,18 @@ const createJsonMessageHandler = (
  * ID (integer) to a function that is executed. The result of the function execution is returned
  * to the communication partner. If the result is a promise we wait for the promise to resolve
  * (or reject).
+ * @param {function(number,number)} [reportProgress] If a callback function is given it is
+ * called periodically (every second) with four numbers as parameters: the total nr. of sent and
+ * received bytes at that point. Progress reports are only made while the websocket connection is
+ * in the `OPEN` state.
  * @returns {Promise.<WebsocketPromisifierAPI>} Returns a promise resolving with a
  * {@link WebsocketPromisifierAPI} object
  */
 module.exports.connectAndRegisterServices = function (
     commServerUrl: string,
     commServerGroupName: string,
-    getServiceById: (id: number) => ?Function
+    getServiceById: (id: number) => ?Function,
+    reportProgress?: (number, number) => void
 ): Promise<WebsocketPromisifierAPI> {
     // NOTE that this promise is for obtaining an API object for a by then established
     // WebSocket connection - it is NOT a promise for the connection!
@@ -261,8 +279,8 @@ module.exports.connectAndRegisterServices = function (
             resolve: wsPromiseResolve,
             reject: wsPromiseReject
         }: {
-            promise: Promise<void>,
-            resolve: (result: Promise<void> | void) => void,
+            promise: Promise<WebsocketPromiseValue>,
+            resolve: (result: Promise<WebsocketPromiseValue> | WebsocketPromiseValue) => void,
             reject: (error: Error) => void
         } = PromiseHelpers.createTrackingPromise();
 
@@ -282,6 +300,26 @@ module.exports.connectAndRegisterServices = function (
         let requestId: number = 0;
 
         const ws: WebSocket = new WSFactory.create(commServerUrl);
+
+        // For progress reports to the code using the websocket (reported once per second). The
+        // number of sent bytes is obtained by intercepting calls to ws.send(), the number of
+        // received bytes is obtained in ws.onmessage. Reporting is started in the ws.onopen
+        // handler below.
+        const statistics = {
+            sent: 0,
+            received: 0
+        };
+
+        const sendOrig = ws.send.bind(ws);
+
+        // $FlowExpectedError - Assignment to what is declared as read-only property in Flow lib
+        ws.send = (data: string | ArrayBuffer) => {
+            statistics.sent += data instanceof ArrayBuffer ?
+                data.byteLength :
+                data.length;
+
+            return sendOrig(data);
+        };
 
         // This works on node.js (both ws and uws) and browser when receiving a binary message.
         // - ws on node knows "nodebuffer" (Buffer), "arraybuffer" or "fragments"
@@ -352,6 +390,17 @@ module.exports.connectAndRegisterServices = function (
 
         // Connected to the communication server but not yet to another ONE instance
         ws.onopen = (): void => {
+            if (typeof reportProgress === 'function') {
+                const makeProgressReport = () => {
+                    if (ws.readyState === ws.OPEN) {
+                        reportProgress(statistics.sent, statistics.received);
+                        setTimeout(makeProgressReport, 1000);
+                    }
+                };
+
+                setTimeout(makeProgressReport, 1000);
+            }
+
             // Same as the send() API object method - except that we don't create a new promise
             // because we use the existing one that creates this entire lexical scope, and we
             // resolve with the API object and not with something returned from the
@@ -427,7 +476,7 @@ module.exports.connectAndRegisterServices = function (
                 // The wsPromise in the API object is going to remain hidden from the caller and it
                 // would be rejected below, leading to a Javascript runtime error reporting an
                 // uncaught promise. Let's resolve it to prevent that.
-                wsPromiseResolve();
+                wsPromiseResolve(statistics);
             }
 
             // This is a purely internal cleanup canceling any open write-streams and is
@@ -439,7 +488,7 @@ module.exports.connectAndRegisterServices = function (
             }
 
             if (ev.code === CLOSE_EVENT.NORMAL || ev.code === CLOSE_EVENT.PARTNER_DISCONNECT) {
-                wsPromiseResolve();
+                wsPromiseResolve(statistics);
             } else {
                 wsPromiseReject(error);
             }
@@ -461,11 +510,15 @@ module.exports.connectAndRegisterServices = function (
                 const data: mixed = ev.data;
 
                 if (data instanceof ArrayBuffer) {
+                    statistics.received += data.byteLength;
+
                     // These messages always are responses to our requests for files - if they are
                     // sent from a Buffer (we use base64 strings for binary file transfer due to
                     // limitations of the React Native platform)
                     binaryResponseMsgHandler(data);
                 } else if (typeof data === 'string') {
+                    statistics.received += data.length;
+
                     // These messages can be responses to requests we sent, or requests sent to us,
                     // or parts of base64-encoded file streams that we receive
                     handleJsonMsg(data);

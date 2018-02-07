@@ -111,7 +111,8 @@ describe('WebSocket promisifier tests', () => {
                 WSPromisifier.connectAndRegisterServices(
                     'ws://127.0.0.1:8000/',
                     'tests-' + UUID,
-                    () => {}  // no services
+                    () => {},  // no services
+                    (sent, received) => console.log('WS1 sent: ', sent, ', received: ', received)
                 ),
                 WSPromisifier.connectAndRegisterServices(
                     'ws://127.0.0.1:8000/',
@@ -125,7 +126,8 @@ describe('WebSocket promisifier tests', () => {
                             case MESSAGE_TYPES.DO_NOTHING:
                                 return doNothing;
                         }
-                    }
+                    },
+                    (sent, received) => console.log('WS2 sent: ', sent, ', received: ', received)
                 )
             ]
         )
@@ -301,8 +303,10 @@ describe('WebSocket promisifier tests', () => {
         const result1 = await WS1.promise.catch(err => err);
         const result2 = await WS2.promise.catch(err => err);
 
-        expect(result1).to.be.undefined;
-        expect(result2).to.be.undefined;
+        expect(typeof result1.sent).to.equal('number');
+        expect(typeof result1.received).to.equal('number');
+        expect(typeof result2.sent).to.equal('number');
+        expect(typeof result2.received).to.equal('number');
     });
 
     after(StorageTestInit.deleteTestDB);
