@@ -272,6 +272,13 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         );
     }
 
+    if (thing.jsType === 'object' && thing.multiple === true) {
+        throw new TypeError(
+            `Rule #${index}: when "jsType" is "object" (i.e. JSON) also setting multiple=true ` +
+            'is useless: You get the entire array stored anyway, just as a single value (JSON)'
+        );
+    }
+
     return ((thing: any): RecipeRuleObj);
 }
 
