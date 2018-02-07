@@ -67,19 +67,22 @@ module.exports.addTestTypes = function () {
                     type: 'RecipeRule',
                     itemprop: 'string',
                     jsType: 'string',
-                    multiple: true
+                    multiple: true,
+                    sequenceMatters: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'boolean',
                     jsType: 'boolean',
-                    multiple: true
+                    multiple: true,
+                    sequenceMatters: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'number',
                     jsType: 'number',
-                    multiple: true
+                    multiple: true,
+                    sequenceMatters: true
                 },
                 {
                     type: 'RecipeRule',
@@ -92,13 +95,15 @@ module.exports.addTestTypes = function () {
                     type: 'RecipeRule',
                     itemprop: 'Map',
                     jsType: 'Map',
-                    multiple: true
+                    multiple: true,
+                    sequenceMatters: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'Set',
                     jsType: 'Set',
-                    multiple: true
+                    multiple: true,
+                    sequenceMatters: true
                 }
             ]
         });
