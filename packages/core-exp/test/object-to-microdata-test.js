@@ -99,6 +99,58 @@ describe('Object to Microdata conversion tests', () => {
         ].join(''));
     });
 
+    it('should convert "TypeTest" object to microdata', () => {
+        const microdata/*: string*/ = ObjectToMicrodata.convert({
+            type: 'TypeTest',
+            string: ['winfried', ''],
+            boolean: [
+                true,
+                false
+            ],
+            number: [
+                123.123, 42, 1.2e23, 0.01
+            ],
+            Map: [
+                new Map(),
+                new Map([['key1', 'value1'], ['key2', 'value2']])
+            ],
+            Set: [
+                new Set(),
+                new Set([1, 2, 3])
+            ],
+            // Always stored as single value even if multiple was true (which checks forbid)
+            object: [
+                {
+                    array: [],
+                    bar: 'foo',
+                    set: new Set([1, 2, 3]),
+                    map: new Map([['key1', 'value1'], ['key2', 'value2']])
+                },
+                [1, 2, 3]
+            ]
+        });
+
+        expect(microdata).to.equal([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/TypeTest">',
+                '<span itemprop="string">winfried</span>',
+                '<span itemprop="string"></span>',
+                '<span itemprop="boolean">true</span>',
+                '<span itemprop="boolean">false</span>',
+                '<span itemprop="number">123.123</span>',
+                '<span itemprop="number">42</span>',
+                '<span itemprop="number">1.2e+23</span>',
+                '<span itemprop="number">0.01</span>',
+                '<span itemprop="object">[{"array":[],"bar":"foo","map":[["key1","value1"],["key2","value2"]],"set":[1,2,3]},[1,2,3]]</span>',
+                '<span itemprop="Map">[]</span>',
+                '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>',
+                '<span itemprop="Set">[]</span>',
+                '<span itemprop="Set">[1,2,3]</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+    });
+
     it('should convert "Email" ID-object to microdata', () => {
         const microdata = ObjectToMicrodata.convert({
             type: 'Email',

@@ -345,6 +345,57 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
+    it('should convert "TypeTest" microdata to object', () => {
+        const obj = MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/TypeTest">',
+                '<span itemprop="string">winfried</span>',
+                '<span itemprop="string"></span>',
+                '<span itemprop="boolean">true</span>',
+                '<span itemprop="boolean">false</span>',
+                '<span itemprop="number">123.123</span>',
+                '<span itemprop="number">42</span>',
+                '<span itemprop="number">1.2e+23</span>',
+                '<span itemprop="number">0.01</span>',
+                '<span itemprop="object">[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]]</span>',
+                '<span itemprop="Map">[]</span>',
+                '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>',
+                '<span itemprop="Set">[]</span>',
+                '<span itemprop="Set">[1,2,3]</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(obj.Map[0] instanceof Map).to.be.true;
+        expect(obj.Map[1] instanceof Map).to.be.true;
+        expect(obj.Set[0] instanceof Set).to.be.true;
+        expect(obj.Set[1] instanceof Set).to.be.true;
+
+        expect(obj).to.deep.equal({
+            type: 'TypeTest',
+            string: ['winfried', ''],
+            boolean: [true, false],
+            number: [123.123, 42, 1.2e23, 0.01],
+            Map: [
+                new Map(),
+                new Map([['key1', 'value1'], ['key2', 'value2']])
+            ],
+            Set: [
+                new Set(),
+                new Set([1, 2, 3])
+            ],
+            // Always stored as single value even if multiple was true (which checks forbid)
+            object: [
+                {
+                    array: [1, 2, 3],
+                    bar: 'foo',
+                    obj: {}
+                },
+                [1, 2, 3]
+            ]
+        });
+    });
+
     it('should convert recursive microdata to a JS object', () => {
         const obj = MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
