@@ -253,10 +253,12 @@ const createJsonMessageHandler = (
  * ID (integer) to a function that is executed. The result of the function execution is returned
  * to the communication partner. If the result is a promise we wait for the promise to resolve
  * (or reject).
- * @param {function(number,number)} [reportProgress] If a callback function is given it is
+ * @param {function(number,number)} [progressReport] If a callback function is given it is
  * called periodically (every second) with four numbers as parameters: the total nr. of sent and
  * received bytes at that point. Progress reports are only made while the websocket connection is
  * in the `OPEN` state.
+ * @param {number} [progressReportInterval=1000] Delay in milliseconds between calls to the
+ * `progressReport` callback. Defaults to 1/second.
  * @returns {Promise.<WebsocketPromisifierAPI>} Returns a promise resolving with a
  * {@link WebsocketPromisifierAPI} object
  */
@@ -264,7 +266,8 @@ module.exports.connectAndRegisterServices = function (
     commServerUrl: string,
     commServerGroupName: string,
     getServiceById: (id: number) => ?Function,
-    reportProgress?: (number, number) => void
+    progressReport?: (number, number) => void,
+    progressReportInterval?: number = 1000
 ): Promise<WebsocketPromisifierAPI> {
     // NOTE that this promise is for obtaining an API object for a by then established
     // WebSocket connection - it is NOT a promise for the connection!
@@ -388,17 +391,22 @@ module.exports.connectAndRegisterServices = function (
             }
         ): any);  // Flow does not understand Object.create's return type
 
+        // While the progress report interval stops on its own it does so with a slight delay.
+        // To be even more safe and get rid of the delay we need to cancel it in the
+        // websocket "onclose" handler.
+        let progressReportTimeout;
+
         // Connected to the communication server but not yet to another ONE instance
         ws.onopen = (): void => {
-            if (typeof reportProgress === 'function') {
+            if (typeof progressReport === 'function') {
                 const makeProgressReport = () => {
                     if (ws.readyState === ws.OPEN) {
-                        reportProgress(statistics.sent, statistics.received);
-                        setTimeout(makeProgressReport, 1000);
+                        progressReport(statistics.sent, statistics.received);
+                        progressReportTimeout = setTimeout(makeProgressReport, progressReportInterval);
                     }
                 };
 
-                setTimeout(makeProgressReport, 1000);
+                progressReportTimeout = setTimeout(makeProgressReport, progressReportInterval);
             }
 
             // Same as the send() API object method - except that we don't create a new promise
@@ -454,6 +462,13 @@ module.exports.connectAndRegisterServices = function (
         // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
         // Not usually set: ev.code (number), ev.reason (string)
         ws.onclose = (ev: CloseEvent): void => {
+            // Apart from ensuring the progress reports stop right away this performs the final
+            // report with the final numbers
+            if (typeof progressReport === 'function') {
+                clearTimeout(progressReportTimeout);
+                progressReport(statistics.sent, statistics.received);
+            }
+
             const error = new WebsocketError(
                 ev.reason || 'Unknown reason',
                 ev.code || CLOSE_EVENT.ERROR
