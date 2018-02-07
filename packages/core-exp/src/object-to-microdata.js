@@ -12,7 +12,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypes, RecipeRuleObj} from './object-recipes';
+import type {JsTypeStringsType, OneObjectTypes, RecipeRuleObj} from './object-recipes';
 
 /*
  * ABOUT ONE MICRODATA
@@ -162,6 +162,42 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
     ).join('');
 };
 
+const isTypeCorrect = (newVal: any, jsType?: JsTypeStringsType = 'string'): boolean => {
+    // This should work on anything
+    if (jsType === 'object') {
+        return true;
+    }
+
+    // Generously accept that the automatic conversion inside our back-tick-string to a string
+    // works for those types
+    if (
+        jsType === 'string' &&
+        (
+            ['string', 'number', 'boolean'].includes(typeof newVal) ||
+            newVal === null ||
+            newVal === undefined
+        )
+    ) {
+        return true;
+    }
+
+    // The basic types can be checked with "typeof"
+    if (['string', 'number', 'boolean'].includes(jsType) && typeof newVal === jsType) {
+        return true;
+    }
+
+    // The advanced types require "instanceof"
+    // noinspection RedundantIfStatementJS
+    if (
+        (jsType === 'Set' && newVal instanceof Set) ||
+        (jsType === 'Map' && newVal instanceof Map)
+    ) {
+        return true;
+    }
+
+    return false;
+};
+
 /**
  * Convert basic types - i.e. everything other than included ONE objects - to microdata. If a
  * value is an object make sure the rule expects one.
@@ -176,6 +212,14 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
         values.map((val: any): string => {
             // Our policy: Keep the function parameter immutable
             let newVal = val;
+
+            if (!isTypeCorrect(newVal, rule.jsType)) {
+                throw new TypeError(
+                    `Value for itemprop "${rule.itemprop}" should be type "` +
+                    (rule.jsType ? rule.jsType : 'string') + '", Value (sorted-stringify-ed): ' +
+                    sortedStringify(newVal)
+                );
+            }
 
             if (typeof newVal === 'object' && newVal !== null) {
                 if (rule.jsType === 'object' || rule.jsType === 'Map' || rule.jsType === 'Set') {
