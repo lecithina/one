@@ -103,8 +103,7 @@ const createLogSentBlobFn = (
  * a new Chum object with a log of what was exchanged.
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {Object} options
- * @param {function(string)} options.reportProgress Callback function to progress
- * reports to caller
+ * @param {function(string)} options.progressReport Callback function for progress reports
  * @param {string} options.commServerUrl The WebSocket URL to connect to the communication server
  * @param {string} options.commServerGroupName The communication server group name
  * @param {string} options.localInstanceName The name of the local ONE instance
@@ -129,7 +128,7 @@ const createLogSentBlobFn = (
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
     {
-        reportProgress,
+        progressReport,
         commServerUrl,
         commServerGroupName,
         chumName,
@@ -143,7 +142,7 @@ module.exports.createObjects = async function (
         getStopFunction,
         idObjectsLatestOnly = false
     }: {
-        reportProgress: (msg: string) => void,
+        progressReport: (msg: string) => void,
         commServerUrl: string,
         commServerGroupName: string,
         chumName: string,
@@ -200,7 +199,10 @@ module.exports.createObjects = async function (
             commServerUrl,
             commServerGroupName,
             services.get,
-            (sent: number, received: number) => reportProgress(`Sent ${sent}, received ${received}`)
+            (
+                sent: number,
+                received: number
+            ) => progressReport(`Bytes sent: ${sent}, received: ${received}`)
         );
     } catch (err) {
         err.stack += (new Error()).stack;
