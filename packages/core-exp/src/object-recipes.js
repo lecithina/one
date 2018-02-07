@@ -271,7 +271,9 @@ export type BlobCreationResultObj = {|
  * of all transfers from B to A
  * @property {Array.<SHA256Hash>} BtoAOther Record of all transfers from B to A
  * @property {Set.<SHA256Hash>} [unacknowledged] List of hashes of files sent for which we did not
- * receive an acknowledgement that it was successfully stored by the importer
+ * receive an acknowledgement that it was successfully stored by the importer. <b>NOTE:</b>
+ * These hashes don't cause any reverse map entries to be created - this field is somewhat
+ * optional and "FYI". The main fields are the other transfers-recording fields.
  */
 export type ChumObj = {|
     type: 'Chum',
@@ -776,7 +778,9 @@ export type RecipeObj = {|
  * present "false" is assumed.
  * @property {boolean} [multiple=false] If true the value is an <b>unordered</b> collection, if
  * false the value is a simple string or number. To make it an <b>ordered</b> collection set
- * `sequenceMatters: true`.
+ * `sequenceMatters: true`. <b>NOTE:</b> Setting this to `true` is useless when `jsType` is set to
+ * `object` (i.e. the incoming value is JSON-stringified - using our own Map/Set/Date aware and
+ * deterministic version in module sorted-stringify)
  * @property {boolean} [sequenceMatters=false] By default sort the array of individual strings
  * after microdata creation if there is more than one item.
  *
