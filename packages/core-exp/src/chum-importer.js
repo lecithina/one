@@ -40,7 +40,8 @@ const isHash = TypeChecks.isHash;
 const objectTransferRequestCache: Map<SHA256Hash, Promise<ObjectCreation<*, *>>> = new Map();
 
 /**
- * Same as objectTransferRequestCache but for BLOBs.
+ * Same as objectTransferRequestCache but for Recipe objects. They are obtained by type string,
+ * not by hash (which we don't know until we have it)
  * @type {Map.<OneObjectTypeNames,Promise.<UnversionedObjectCreation>>}
  */
 const recipeTransferRequestCache: Map<OneObjectTypeNames, Promise<UnversionedObjectCreation<RecipeObj>>> = new Map();
