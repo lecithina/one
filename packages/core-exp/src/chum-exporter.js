@@ -351,8 +351,7 @@ const createAcknowledgeFn = (
 };
 
 /**
- * Function that creates a Chum exporter instance. It returns an object with API functions to use
- * the exporter.
+ * Function that creates a Chum exporter instance.
  * @param {ChumExporterOptions} options
  * @param {TypedWebSocketFunctions} options.TypedWsApi
  * @param {function(number,Function)} options.addService The exporter decides itself which services
@@ -381,8 +380,8 @@ module.exports.create = async function ({
     remotePersonId
 }: {|
     TypedWsApi: TypedWebSocketFunctions,
-    addService: (id: number, fn: Function) => mixed,
-    removeService: (id: number) => mixed,
+    addService: (id: number, fn: Function) => void,
+    removeService: (id: number) => void,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     websocketPromise: Promise<WebsocketPromiseValue>,
@@ -448,7 +447,7 @@ module.exports.create = async function ({
     try {
         await websocketPromise;
     } catch (unused) {
-        // Here we don't care about the reason (error or not), only that the websocket is gone now
+        // Here we don't care about the reason (error or not), only that the websocket is gone
     }
 
     // TODO clean up: stop all activities, like accessible object events

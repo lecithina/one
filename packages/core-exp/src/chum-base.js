@@ -40,8 +40,12 @@ export type AccessibleObjectsRequestOptions = {|
 |};
 
 /**
- * Options object for Chum exporter function
- * {@link module:chum-exporter.createAccessibleObjectsEventsRequestFn|createAccessibleObjectsEventsRequestFn}
+ * Array of hash and type string pairs. Type can be any ONE object type name or "BIN" for all
+ * other types of files. This type is used by the {@link module:chum-exporter|chum-exporter} to
+ * send events about accessible objects to the connected ONE instance's
+ * {@link module:chum-importer|chum-importer}. The importer uses the type information to select
+ * the right method to request the hash: ONE objects are transferred as microdata strings,
+ * everything else (type "BIN") as a binary stream.
  * @global
  * @typedef {Array.<{hash:SHA256Hash,type:(OneObjectTypeNames|'BIN')}>} AccessibleObjectsEventData
  */
@@ -307,6 +311,7 @@ module.exports.createTypedWebsocketFunctions = function (
             MESSAGE_TYPES.ERROR_EVENT,
             msg
         )
+        // "Fire and forget"
         .catch(unused => {});
     };
 

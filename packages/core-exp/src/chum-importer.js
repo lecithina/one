@@ -204,6 +204,8 @@ const createProcessHashesFn = (
 ): Promise<void> => {
     // ...
 
+    // ...
+
     // We send an acknowledgement to increase the quality of the data in the remote instance's
     // exporter section of its Chum object transfer log. With the importer's acknowledgement the
     // exporter can be sure files that it sent were successfully imported by the recipient.
@@ -215,6 +217,28 @@ const createProcessHashesFn = (
         err.stack += (new Error()).stack;
         TypedWsApi.sendErrorEvent(err, 'Error while trying to send acknowledgements');
     }
+};
+
+/**
+ * @private
+ * @param {*} data Network data
+ * @returns {AccessibleObjectsEventData} Returns the data but now with Flow type
+ * "AccessibleObjectsEventData" and after ensuring the data has the correct structure
+ */
+const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventData => {
+    if (
+        Array.isArray(data) &&
+        data.every((item: mixed): boolean =>
+            typeof item === 'object' && item !== null &&
+            Object.keys(item).length === 2 &&
+            isHash(item.hash) &&
+            typeof item.type === 'string' && (item.type === 'BIN' || ObjectRecipes.hasType(item.type))
+        )
+    ) {
+        return ((data: any): AccessibleObjectsEventData);
+    }
+
+    throw new TypeError('Bad request: Invalid data: ' + JSON.stringify(data));
 };
 
 /**
@@ -231,22 +255,22 @@ const accessibleObjectsEventHandler = async (
     data: mixed
 ): Promise<AccessibleObjectsEventResponse> => {
     // NETWORK DATA: Check before use
-    if (
-        !Array.isArray(data) ||
-        !data.every(
-            (item: mixed): boolean =>
-                typeof item === 'object' && item !== null &&
-                isHash(item.hash) &&
-                typeof item.type === 'string' &&
-                (item.type === 'BIN' || ObjectRecipes.hasType(item.type))
-        )
-    ) {
-        throw new TypeError(
-            'Bad request: Invalid "list" parameter: ' + JSON.stringify(data)
-        );
-    }
+    const list: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
 
-    const list: AccessibleObjectsEventData = ((data: any): AccessibleObjectsEventData);
+    // DECOUPLE the actual processing
+    // This function ends right here and now, which means the promise of this function resolves
+    // and the communication partner on the other end of the websocket receives a positive
+    // response that its ACCESSIBLE_OBJECTS_EVENT message was received and handled. It sent an
+    // event - if there are any errors in how we react to the event the sender is not interested
+    // in them, only that we received the event.
+    setTimeout(() =>
+        processHashes(
+            list.filter((item, index: number) => hashesStatusResponse[index].needed)
+        )
+        .catch((err: Error): void =>
+            TypedWsApi.sendErrorEvent(err, 'Error while trying to process accessible hashes')
+        )
+    );
 
     let hashesStatusResponse: AccessibleObjectsEventResponse;
 
@@ -269,27 +293,11 @@ const accessibleObjectsEventHandler = async (
         throw err;
     }
 
-    // DECOUPLE the actual processing
-    // This function ends right here and now, which means the promise of this function resolves
-    // and the communication partner on the other end of the websocket receives a positive
-    // response that its ACCESSIBLE_OBJECTS_EVENT message was received and handled. It sent an
-    // event - if there are any errors in how we react to the event the sender is not interested
-    // in them, only that we received the event.
-    setTimeout(() =>
-        processHashes(
-            list.filter((item, index: number) => hashesStatusResponse[index].needed)
-        )
-        .catch((err: Error): void =>
-            TypedWsApi.sendErrorEvent(err, 'Error while trying to process accessible hashes')
-        )
-    );
-
     return hashesStatusResponse;
 };
 
 /**
- * Function that creates a ChumImporter instance. It returns an object with API functions to use
- * the importer.
+ * Function that creates a ChumImporter instance.
  *
  * The Chum-server listens on the given WebSocket for connections from a Chum-client. Upon
  * connecting the client should supply the ID (hash) and the password for the user it is
@@ -342,8 +350,8 @@ module.exports.create = async function ({
 }: {|
     WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketFunctions,
-    addService: (id: number, fn: Function) => mixed,
-    removeService: (id: number) => mixed,
+    addService: (id: number, fn: Function) => void,
+    removeService: (id: number) => void,
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
     websocketPromise: Promise<WebsocketPromiseValue>,
@@ -358,27 +366,41 @@ module.exports.create = async function ({
             personIdHash, personPasswordHash
         );
     } catch (err) {
-        // Replace the generic error message that we received (the remote
-        // websocket-request-handler only sends "Error", the local
-        // websocket-request-handler module creates an Error with just that word as text)
+        // Replace the generic error message that we received. The remote websocket request
+        // handler only sends "Error", the local module creates an Error with just that word as
+        // text.
         err.message = 'Authentication failure - Chum importer aborted';
         err.stack += (new Error()).stack;
         throw err;
     }
+
+    // Create the function that does the actual work of requesting hashes obtained from
+    // "accessible objects" events sent by the remote instance's exporter. We create it here for
+    // the event handler to create it only once. Inside the event handler a new function would
+    // be created each time. The function is run decoupled from the event handler (through
+    // setTimeout(..., 0)).
+    const processHashes: (AccessibleObjectsEventData) => Promise<void> = createProcessHashesFn(
+        WriteStorageApiObj,
+        TypedWsApi,
+        logSavedObject,
+        logSavedBlob
+    );
 
     // Make these services available top the websocket connection managed by the parent module
     addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): Promise<AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
             TypedWsApi,
-            createProcessHashesFn(WriteStorageApiObj, TypedWsApi, logSavedObject, logSavedBlob),
-            data  // expect AccessibleObjectsEventData (array of object hash and type)
+            processHashes,
+            data
         )
     );
 
     addService(
         MESSAGE_TYPES.ERROR_EVENT,
         (data: mixed): void => {
+            // For now we only log it. We expect the connection to be closed with an error as
+            // the real action, which is already handled.
             if (typeof data === 'string') {
                 MessageBus.send('error', data);
             }
@@ -392,16 +414,14 @@ module.exports.create = async function ({
         keepRunning
     });
 
-    // TODO If !keepRunning, how do we know when we are done?
-
     if (keepRunning) {
-        // TODO await SOMETHING...
-    }
-
-    try {
-        await websocketPromise;
-    } catch (unused) {
-        // Here we don't care about the reason (error or not), only that the websocket is gone now
+        try {
+            await websocketPromise;
+        } catch (unused) {
+            // Here we don't care about the reason (error or not), only that the websocket is gone
+        }
+    } else {
+        // Await the end of the full synchronization
     }
 
     // TODO send 0 instead unless we had a full sync
