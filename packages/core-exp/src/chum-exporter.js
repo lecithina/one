@@ -351,8 +351,7 @@ const createAcknowledgeFn = (
 };
 
 /**
- * Function that creates a Chum exporter instance. It returns an object with API functions to use
- * the exporter.
+ * Function that creates a Chum exporter instance.
  * @param {ChumExporterOptions} options
  * @param {TypedWebSocketFunctions} options.TypedWsApi
  * @param {function(number,Function)} options.addService The exporter decides itself which services

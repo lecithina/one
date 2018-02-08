@@ -204,6 +204,13 @@ const createProcessHashesFn = (
 ): Promise<void> => {
     // ...
 
+    // ...
+    // const microdata: string = TypedWsApi.sendGetRecipeAsMicrodataRequest()
+    // const microdata: string = TypedWsApi.sendGetObjectAsMicrodataRequest()
+    // const blob: FileCreation = TypedWsApi.sendGetBlobRequest()
+
+    // WriteStorageApiObj.storeVersionedObject
+
     // We send an acknowledgement to increase the quality of the data in the remote instance's
     // exporter section of its Chum object transfer log. With the importer's acknowledgement the
     // exporter can be sure files that it sent were successfully imported by the recipient.
@@ -220,16 +227,24 @@ const createProcessHashesFn = (
 /**
  * @private
  * @param {*} data Network data
- * @returns {boolean} true if the given data is of type AccessibleObjectsEventResponse
+ * @returns {AccessibleObjectsEventData} Returns the data but now with Flow type
+ * "AccessibleObjectsEventData" and after ensuring the data has the correct structure
  */
-const isAccessibleObjectsEventResponse = (data: mixed): boolean =>
-    Array.isArray(data) &&
-    data.every((item: mixed): boolean =>
-        typeof item === 'object' && item !== null &&
-        isHash(item.hash) &&
-        typeof item.type === 'string' &&
-        (item.type === 'BIN' || ObjectRecipes.hasType(item.type))
-    );
+const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventData => {
+    if (
+        Array.isArray(data) &&
+        data.every((item: mixed): boolean =>
+            typeof item === 'object' && item !== null &&
+            Object.keys(item).length === 2 &&
+            isHash(item.hash) &&
+            typeof item.type === 'string' && (item.type === 'BIN' || ObjectRecipes.hasType(item.type))
+        )
+    ) {
+        return ((data: any): AccessibleObjectsEventData);
+    }
+
+    throw new TypeError('Bad request: Invalid data: ' + JSON.stringify(data));
+};
 
 /**
  * @private
@@ -245,11 +260,7 @@ const accessibleObjectsEventHandler = async (
     data: mixed
 ): Promise<AccessibleObjectsEventResponse> => {
     // NETWORK DATA: Check before use
-    if (!isAccessibleObjectsEventResponse(data)) {
-        throw new TypeError('Bad request: Invalid data: ' + JSON.stringify(data));
-    }
-
-    const list: AccessibleObjectsEventData = ((data: any): AccessibleObjectsEventData);
+    const list: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
 
     let hashesStatusResponse: AccessibleObjectsEventResponse;
 
@@ -291,8 +302,7 @@ const accessibleObjectsEventHandler = async (
 };
 
 /**
- * Function that creates a ChumImporter instance. It returns an object with API functions to use
- * the importer.
+ * Function that creates a ChumImporter instance.
  *
  * The Chum-server listens on the given WebSocket for connections from a Chum-client. Upon
  * connecting the client should supply the ID (hash) and the password for the user it is
@@ -361,15 +371,20 @@ module.exports.create = async function ({
             personIdHash, personPasswordHash
         );
     } catch (err) {
-        // Replace the generic error message that we received (the remote
-        // websocket-request-handler only sends "Error", the local
-        // websocket-request-handler module creates an Error with just that word as text)
+        // Replace the generic error message that we received. The remote websocket request
+        // handler only sends "Error", the local module creates an Error with just that word as
+        // text.
         err.message = 'Authentication failure - Chum importer aborted';
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    const processHashes = createProcessHashesFn(
+    // Create the function that does the actual work of requesting hashes obtained from
+    // "accessible objects" events sent by the remote instance's exporter. We create it here for
+    // the event handler to create it only once. Inside the event handler a new function would
+    // be created each time. The function is run decoupled from the event handler (through
+    // setTimeout(..., 0)).
+    const processHashes: (AccessibleObjectsEventData) => Promise<void> = createProcessHashesFn(
         WriteStorageApiObj,
         TypedWsApi,
         logSavedObject,
