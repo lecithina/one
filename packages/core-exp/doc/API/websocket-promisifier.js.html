@@ -41,6 +41,20 @@
 import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-response-handler';
 
 /**
+ * The websocket promise resolves with the total number of bytes sent and received, as measured
+ * by ArrayBuffers' `byteLength` and strings' `length` properties, respectively, i.e. only
+ * application data. We cannot measure network bytes.
+ * @global
+ * @typedef {Object} WebsocketPromiseValue
+ * @property {number} sent
+ * @property {number} received
+ */
+export type WebsocketPromiseValue = {|
+    sent: number,
+    received: number
+|};
+
+/**
  * The API assumes that all communication goes through a communication server that forwards
  * messages between clients that usually could not connect directly to one another. Client code
  * receives the API object of this type once at least one other client has connected to the same
@@ -51,27 +65,24 @@ import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-respo
  * Use `send()` to send requests, use `close()` to end the connection. The final close status
  * consisting of code and reason from the WebSocket's CloseEvent (see
  * {@link https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent}) are available
- * directly through the `onclose` event handler, or, if the CloseEvent was the result of calling
+ * directly through the `promise`. If the CloseEvent was the result of calling
  * `close()` as either a resolved promise if the code was 1000 (`NORMAL`), or a rejected
  * promise with an Error object with code and reason in the Error's `message` string property.
  *
- * ### The `onclose` event handler
- *
- * Assign an event handler function to the `onclose` property. It receives a code (number) and a
- * reason (string), any returned values are ignored. The possible codes and reasons are
- *
- * See {@link module:websocket-promisifier~CLOSE_EVENT|websocket-promisifier~CLOSE_EVENT}
+ * The possible close codes and reasons are described at
+ * {@link module:websocket-promisifier~CLOSE_EVENT|websocket-promisifier~CLOSE_EVENT}
  *
  * @global
  * @typedef {Object} WebsocketPromisifierAPI
- * @property {Function} [onclose] `(code: number, reason: string) => void`
- * @property {Function} send `(type: number, ...args: Array&lt;*>) => Promise&lt;*>`
- * @property {Function} close Function: `() => Promise&lt;void>`
+ * @property {Promise.&lt;{code:number,reason:string}>} promise Promise tracking the websocket that
+ * resolves when the websocket is closed
+ * @property {function(number,Array.&lt;*>)} send `(type: number, ...args: Array&lt;*>) => Promise&lt;*>`
+ * @property {function():Promise.&lt;undefined>} close Function: `() => Promise&lt;void>`
  */
 export type WebsocketPromisifierAPI = {|
-    onclose: (code: number, reason: string) => void,
+    promise: Promise&lt;WebsocketPromiseValue>,
     send: (type: number, ...args: Array&lt;mixed>) => Promise&lt;mixed>,
-    close: () => Promise&lt;void>
+    close: () => void
 |};
 
 /**
@@ -110,7 +121,23 @@ export type MsgObject = {|
     commServerMsg?: string
 |};
 
+/**
+ * @extends Error
+ * @property {'ConnectError'} name
+ * @property {number} code
+ */
+class WebsocketError extends Error {
+    code: number;
+
+    constructor (msg: string, code?: number = CLOSE_EVENT.ERROR) {
+        super(msg);
+        this.name = 'WebsocketError';
+        this.code = code;
+    }
+}
+
 const MessageBus = require('./message-bus.js').create('websocket-promisifier');
+const PromiseHelpers = require('./promise-helpers.js');
 const WSFactory = require('./system/websocket');
 const WSRequestHandler = require('./websocket-request-handler.js');
 const WSResponseHandler = require('./websocket-response-handler.js');
@@ -118,7 +145,7 @@ const WSResponseHandler = require('./websocket-response-handler.js');
 /**
  * WebSocket CloseEvent codes used by
  * {@link module:websocket-promisifier|module websocket-promisifier}.
- * These are the codes that may occur in the `onclose` event handler.
+ * These are the codes that may occur in the as the final closing code of the websocket promise.
  *
  * At least in browsers we cannot use values &lt;3000 (except for code 1000) - if we try we get an
  * error:
@@ -137,7 +164,6 @@ const WSResponseHandler = require('./websocket-response-handler.js');
  *   NO_STATUS: 1005,
  *   COMM_SERVER_ABNORMAL: 4000,
  *   COMM_SERVER_REGISTRATION_FAILED: 4001,
- *   COMM_SERVER_GROUP_FULL: 4002,
  *   ERROR: 4010,
  *   PARTNER_DISCONNECT: 4011
  * }}
@@ -175,8 +201,8 @@ const createCommServerHandler = (
             if (msg.groupSize === 1) {
                 // We are the only one left in the group. We just exit too, which in turn rejects
                 // all still open request-promises. If this was a normal closing that all parties
-                // expect there will be no open promises. The "onclose" event handler available in
-                // the API object will be called to inform the code that used the connection.
+                // expect there will be no open promises. The websocket promise available in
+                // the API object will be resolved - or rejected - with that code.
                 ws.close(
                     CLOSE_EVENT.PARTNER_DISCONNECT,
                     'All communication partners disconnected from the communication server'
@@ -248,25 +274,47 @@ const createJsonMessageHandler = (
 
 /**
  * TODO Reuse of connection for different purposes: add channels, create only one connection
+ *
  * @param {string} commServerUrl The URL of the WebSocket communication server that allows two
  * WebSocket clients to talk to each other.
  * @param {string} commServerGroupName The group name for the communication server intermediary
- * @param {Map.&lt;number,Function>} services List of service functions available to the
- * communication partner by sending requests for the given service type string (the keys in this
- * object). The registered services are used only for this particular connection, not globally.
- * That means it is possible to offer different services to different communication partners.
+ * @param {function(number):Function} getServiceById A function that maps the requested service
+ * ID (integer) to a function that is executed. The result of the function execution is returned
+ * to the communication partner. If the result is a promise we wait for the promise to resolve
+ * (or reject).
+ * @param {function(number,number)} [progressReport] If a callback function is given it is
+ * called periodically (every second) with four numbers as parameters: the total nr. of sent and
+ * received bytes at that point. Progress reports are only made while the websocket connection is
+ * in the `OPEN` state.
+ * @param {number} [progressReportInterval=1000] Delay in milliseconds between calls to the
+ * `progressReport` callback. Defaults to 1/second.
  * @returns {Promise.&lt;WebsocketPromisifierAPI>} Returns a promise resolving with a
  * {@link WebsocketPromisifierAPI} object
  */
 module.exports.connectAndRegisterServices = function (
     commServerUrl: string,
     commServerGroupName: string,
-    services: Map&lt;number, Function>
+    getServiceById: (id: number) => ?Function,
+    progressReport?: (number, number) => void,
+    progressReportInterval?: number = 1000
 ): Promise&lt;WebsocketPromisifierAPI> {
     // NOTE that this promise is for obtaining an API object for a by then established
     // WebSocket connection - it is NOT a promise for the connection!
     return new Promise((resolve, reject): void => {
         MessageBus.send('log', 'Connect to ' + commServerUrl + ' , group: ' + commServerGroupName);
+
+        // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
+        // only. The one created here is for the entire websocket connection. The creation of
+        // passive "tracking promises" is explained at PromiseHelpers.createTrackingPromise
+        const {
+            promise: wsPromise,
+            resolve: wsPromiseResolve,
+            reject: wsPromiseReject
+        }: {
+            promise: Promise&lt;WebsocketPromiseValue>,
+            resolve: (result: Promise&lt;WebsocketPromiseValue> | WebsocketPromiseValue) => void,
+            reject: (error: Error) => void
+        } = PromiseHelpers.createTrackingPromise();
 
         // The key, a number, is a numeric request ID. The value is a pair of functions: the send
         // request's promise's resolve() and reject() functions, respectively. The promise is
@@ -285,6 +333,26 @@ module.exports.connectAndRegisterServices = function (
 
         const ws: WebSocket = new WSFactory.create(commServerUrl);
 
+        // For progress reports to the code using the websocket (reported once per second). The
+        // number of sent bytes is obtained by intercepting calls to ws.send(), the number of
+        // received bytes is obtained in ws.onmessage. Reporting is started in the ws.onopen
+        // handler below.
+        const statistics = {
+            sent: 0,
+            received: 0
+        };
+
+        const sendOrig = ws.send.bind(ws);
+
+        // $FlowExpectedError - Assignment to what is declared as read-only property in Flow lib
+        ws.send = (data: string | ArrayBuffer) => {
+            statistics.sent += data instanceof ArrayBuffer ?
+                data.byteLength :
+                data.length;
+
+            return sendOrig(data);
+        };
+
         // This works on node.js (both ws and uws) and browser when receiving a binary message.
         // - ws on node knows "nodebuffer" (Buffer), "arraybuffer" or "fragments"
         // - uws on node only knows "arraybuffer"
@@ -297,7 +365,7 @@ module.exports.connectAndRegisterServices = function (
         const sendFn = (type: number, ...args: Array&lt;mixed>): Promise&lt;mixed> => {
             return new Promise((resolve, reject): void => {
                 if (ws.readyState !== ws.OPEN) {
-                    return reject(new Error('Connection is not open'));
+                    return reject(new WebsocketError('Connection is not open'));
                 }
 
                 // These messages will be passed on to the actual communication partner even
@@ -321,28 +389,8 @@ module.exports.connectAndRegisterServices = function (
             });
         };
 
-        const closeFn = (): Promise&lt;void> => {
-            return new Promise((resolve, reject): void => {
-                const oncloseOrig = API.onclose;
-
-                API.onclose = (code: number, reason: string) => {
-                    if (code === CLOSE_EVENT.NORMAL || code === CLOSE_EVENT.NO_STATUS) {
-                        resolve();
-                    } else {
-                        reject(new Error('WebSocket closed with error: ' + code + ', ' + reason));
-                    }
-
-                    // Also send the close code and reason via the event handler attached by the
-                    // caller - they have the option to use either the promise created here or
-                    // the event handler. Both have only slightly overlapping but overall
-                    // different purposes
-                    if (oncloseOrig) {
-                        oncloseOrig(code, reason);
-                    }
-                };
-
-                ws.close(CLOSE_EVENT.NORMAL, 'Application called close()');
-            });
+        const closeFn = (): void => {
+            ws.close(CLOSE_EVENT.NORMAL, 'Application called close()');
         };
 
         // The API object is used to resolve the current promise of connectAndRegisterServices()
@@ -351,12 +399,11 @@ module.exports.connectAndRegisterServices = function (
         const API: WebsocketPromisifierAPI = (Object.create(
             null,
             {
-                // Set a default empty function. The caller should override it.
-                onclose: {
+                promise: {
                     enumerable: true,
                     configurable: false,
-                    writable: true,
-                    value: null
+                    writable: false,
+                    value: wsPromise
                 },
                 send: {
                     enumerable: true,
@@ -373,8 +420,24 @@ module.exports.connectAndRegisterServices = function (
             }
         ): any);  // Flow does not understand Object.create's return type
 
+        // While the progress report interval stops on its own it does so with a slight delay.
+        // To be even more safe and get rid of the delay we need to cancel it in the
+        // websocket "onclose" handler.
+        let progressReportTimeout;
+
         // Connected to the communication server but not yet to another ONE instance
         ws.onopen = (): void => {
+            if (typeof progressReport === 'function') {
+                const makeProgressReport = () => {
+                    if (ws.readyState === ws.OPEN) {
+                        progressReport(statistics.sent, statistics.received);
+                        progressReportTimeout = setTimeout(makeProgressReport, progressReportInterval);
+                    }
+                };
+
+                progressReportTimeout = setTimeout(makeProgressReport, progressReportInterval);
+            }
+
             // Same as the send() API object method - except that we don't create a new promise
             // because we use the existing one that creates this entire lexical scope, and we
             // resolve with the API object and not with something returned from the
@@ -396,15 +459,15 @@ module.exports.connectAndRegisterServices = function (
             requestId += 1;
         };
 
-        // The error leads to the closing of the connection, so the onclose handler gets called
+        // The error leads to the closing of the connection, so the wsPromise will be rejected
         ws.onerror = (ev: Event): void => {
             MessageBus.send('alert', 'Websocket Error', ev);
 
-            // Promise-rejection is a pointless NOOP after the "onopen" event, of course. This
-            // is meaningful only for errors occurring before the "onopen" event fires.
-            // NOTE: There is no error message (see https://stackoverflow.com/a/18804298/544779)
-            reject(new Error('Websocket Error'));
-
+            reject(new WebsocketError('Unspecified Error'));
+            // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
+            // pointless NOOP after the "onopen" event, of course. This is meaningful only for
+            // errors occurring before the "onopen" event fires.
+            // NOTE: onerror does not have a message (https://stackoverflow.com/a/18804298/544779)
             ws.close(CLOSE_EVENT.ERROR, 'WebSocket Error');
         };
 
@@ -428,41 +491,60 @@ module.exports.connectAndRegisterServices = function (
         // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
         // Not usually set: ev.code (number), ev.reason (string)
         ws.onclose = (ev: CloseEvent): void => {
-            // This is part of the public API: The functions using this module will be notified.
-            // There should not be any open requests if the closing is a normal end of
-            // communication between the communicating parties.
-            requests.forEach(
-                ([resolveFn, rejectFn]: [Function, Function], requestId: number): void =>
-                    rejectFn(
-                        new Error(
-                            `${ev.reason || 'Unknown reason'} (${ev.code || CLOSE_EVENT.ERROR})`
-                        )
-                    )
+            // Apart from ensuring the progress reports stop right away this performs the final
+            // report with the final numbers
+            if (typeof progressReport === 'function') {
+                clearTimeout(progressReportTimeout);
+                progressReport(statistics.sent, statistics.received);
+            }
+
+            const error = new WebsocketError(
+                ev.reason || 'Unknown reason',
+                ev.code || CLOSE_EVENT.ERROR
             );
 
-            requests.clear();
+            // This always is a rejected promise regardless of websocket close code since we don't
+            // have the result that was requested
+            requests.forEach(
+                ([resolveFn, rejectFn]: [Function, Function], requestId: number): void =>
+                    rejectFn(error)
+            );
+
+            // Special case: Our registration request is answered with rejection and closing of
+            // the connection by the communication server
+            if (ev.code === CLOSE_EVENT.COMM_SERVER_REGISTRATION_FAILED) {
+                // The initial request won't be fulfilled because the comm.server closed the
+                // connection and didn't sent a response. Lets not be that request the cause of
+                // a "Request pending upon close" error message (added below).
+                requests.delete(0);
+                // The wsPromise in the API object is going to remain hidden from the caller and it
+                // would be rejected below, leading to a Javascript runtime error reporting an
+                // uncaught promise. Let's resolve it to prevent that.
+                wsPromiseResolve(statistics);
+            }
 
             // This is a purely internal cleanup canceling any open write-streams and is
-            // independent of request rejection above
+            // independent of rejection of all open requests above
             cancelWriteStreams();
 
-            // Inform the code using the websocket-promisifier module. This requires that that
-            // code provided its own callback function - our default upon API object creation
-            // is an empty NOOP function.
-            if (API.onclose) {
-                API.onclose(
-                    ev.code || CLOSE_EVENT.ERROR,
-                    ev.reason || 'Unknown reason'
-                );
+            if (requests.size > 0) {
+                error.message += '; Requests pending upon close: ' + requests.size.toString();
             }
+
+            if (ev.code === CLOSE_EVENT.NORMAL || ev.code === CLOSE_EVENT.PARTNER_DISCONNECT) {
+                wsPromiseResolve(statistics);
+            } else {
+                wsPromiseReject(error);
+            }
+
+            requests.clear();
         };
 
         // The message handler function creation has to happen outside the "onmessage" event
         // handler using them. We don't want to create a new handler function each time an event
         // occurs.
-
         const handleJsonMsg = createJsonMessageHandler(
-            WSRequestHandler.createHandler(services, ws),
+            WSRequestHandler.createHandler(getServiceById, ws),
             jsonResponseMsgHandler,
             createCommServerHandler(ws)
         );
@@ -472,11 +554,15 @@ module.exports.connectAndRegisterServices = function (
                 const data: mixed = ev.data;
 
                 if (data instanceof ArrayBuffer) {
+                    statistics.received += data.byteLength;
+
                     // These messages always are responses to our requests for files - if they are
                     // sent from a Buffer (we use base64 strings for binary file transfer due to
                     // limitations of the React Native platform)
                     binaryResponseMsgHandler(data);
                 } else if (typeof data === 'string') {
+                    statistics.received += data.length;
+
                     // These messages can be responses to requests we sent, or requests sent to us,
                     // or parts of base64-encoded file streams that we receive
                     handleJsonMsg(data);
@@ -500,7 +586,7 @@ module.exports.connectAndRegisterServices = function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

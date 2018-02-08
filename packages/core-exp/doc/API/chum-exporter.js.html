@@ -30,151 +30,167 @@
 'use strict';
 
 /**
- * This module provides a number of function-generating functions. The generated functions will be
- * called by other (remote) ONE instances through WebSocket connections (see module
- * {@link module:websocket-promisifier|websocket-promisifier}. Code importing this module must
- * provide the context and call the generator functions to get the actual Chum-exporter
- * functions providing export services.
- *
- * The functions will be bound to a specific websocket connection. Initially only the
- * authentication function should be available. Only after successful authentication should the
- * other functions be made available on that same websocket, now bound to the specific Person ID
- * hash the remote ONE instance used for authentication.
- *
  * @module
- * @author Maximilian Wisgickl &lt;wisgicklma@gmail.com>
- * @copyright REFINIO GmbH &amp; Maximilian Wisgickl 2017
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
  * @license MIT License
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, PersonObj, SHA256Hash} from './object-recipes';
+import type {OneObjectTypes, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
-import type {GetAccessibleObjectsListRequestOptions} from './chum-base';
+import type {LinkedObjectsList} from './object-helpers';
+import type {TypedWebSocketFunctions} from './chum-base';
+import type {WebsocketPromiseValue} from './websocket-promisifier';
 
-// const MessageBus = require('./message-bus.js').create('chum-server');
+// const MessageBus = require('./message-bus.js').create('chum-exporter');
 
+const MicrodataToObject = require('./microdata-to-object.js');
+// const PromiseHelpers = require('./promise-helpers.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageAccess = require('./storage-access.js');
+const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageStreams = require('./system/storage-streams.js');
+const ObjectHelpers = require('./object-helpers.js');
+const ObjectGraphIterator = require('./object-graph-iterator.js');
 const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
-const VersionMapQuery = require('./version-map-query.js');
+// const Iterator = require('./chum-exporter-iterator.js');
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
-const ensureHash = TypeChecks.ensureHash;
-const isReferenceObject = TypeChecks.isReferenceObject;
-
+const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 // NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
 // checked!
 
-
 /**
- * Creates a function that handles the authentication of the remote site
- * @param {Function} authenticatePromiseResolve The `resolve` function of a
- * {@link module:promise-helpers.createTrackingPromise|tracking promise}
- * @param {Function} authenticatePromiseReject The `reject` function of a
- * {@link module:promise-helpers.createTrackingPromise|tracking promise}
- * @returns {function} Returns "authenticate" handler function
+ * This function handles the authentication request of the remote Chum importer instance. If it
+ * cannot successfully complete the authentication it returns a rejected promise. Note that as
+ * for all exceptions the error message actually sent to the other instance is replaced by a
+ * generic one, but on our side we log the real error (message-bus "log" service).
+ * @param {function():undefined} onAuthenticated
+ * @returns {function(SHA256Hash,SHA256Hash):Promise.&lt;undefined>} Returns a function to handle
+ * authentication of the remote Chum importer
  */
-module.exports.createAuthenticateFn = function (
-    authenticatePromiseResolve: Function,
-    authenticatePromiseReject: Function
-): (
-    personIdHash: mixed,
-    personSecret: mixed
-) => Promise&lt;boolean> {
-    if (
-        typeof authenticatePromiseResolve !== 'function' ||
-        typeof authenticatePromiseReject !== 'function'
-    ) {
-        throw new TypeError('Invalid parameters, expected promise resolve and reject functions');
+const createAuthenticateFn = (
+    onAuthenticated: () => void
+) => async (
+    data: mixed,  // expecting SHA256Hash (Person ID hash)
+    passwordHash: mixed  // expecting SHA256Hash (of a password string)
+): Promise&lt;void> => {
+    // RECEIVES NETWORK DATA
+    const personIdHash: SHA256Hash = TypeChecks.ensureHash(data);
+
+    // Raises an error on failure which we deliberately don't catch here
+    const storedPerson: PersonObj = await StorageVersionedObjects.getObjectByIdHash(
+        personIdHash, 'Person'
+    );
+
+    if (passwordHash !== storedPerson.secret) {
+        throw new Error('Cannot authenticate ' + personIdHash);
     }
 
-    // RECEIVES NETWORK DATA
-    return async (personIdHash: mixed, personSecret: mixed): Promise&lt;boolean> => {
-        let storedPerson: PersonObj;
+    onAuthenticated();
+};
 
-        if (!isHash(personIdHash) || typeof personSecret !== 'string') {
-            authenticatePromiseReject(new Error('Unauthorized'));
-            throw new TypeError('Bad request:');
+const findAccessibleObjects = async (
+    personId: SHA256Hash,
+    since: number,
+    idObjectsLatestOnly: boolean
+) => {
+    // Map of Access object hashes and their respective creation timestamp. The timestamps are
+    // used to find the timestamp that after synchronization has finished is going to indicate
+    // the cutoff timestamp for future synchronizations because we already exchanged everything
+    // created before the given date-time
+    const accessible: Map&lt;SHA256Hash, number> = await StorageAccess.findAccessibleAccessObjHashes(
+        personId,
+        since
+    );
+
+    accessible.forEach((timestamp: number, hash: SHA256Hash) => ObjectGraphIterator.iterate(
+        hash,
+        async (obj: OneObjectTypes, links: LinkedObjectsList) => {
+            // TODO
+            // PromiseHelpers.serializeWithType('Storage.read', ...);
+        },
+        {
+            topDown: false,
+            idObjectsLatestOnly
         }
+    ));
 
-        try {
-            storedPerson = await StorageVersionedObjects.getObjectByIdHash(
-                ensureHash(personIdHash), 'Person'
-            );
-        } catch (err) {
-            authenticatePromiseReject(new Error('Unauthorized'));
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        if (storedPerson.type !== 'Person') {
-            authenticatePromiseReject(new Error('Unauthorized'));
-            return false;
-        }
-
-        // The Math.random() is a quick protection against a missing secret. We chose random()
-        // because a fixed string could be found in the source code. Of course this should not be
-        // the security strategy, but it's a quick, cheap and easy _additional_ protection against
-        // somebody messing up somewhere else. There should not be any missing secrets.
-        const authenticated: boolean = personSecret === (storedPerson.secret || String(Math.random()));
-
-        if (authenticated) {
-            authenticatePromiseResolve(personIdHash);
-        } else {
-            authenticatePromiseReject(new Error('Unauthorized'));
-        }
-
-        return authenticated;
-    };
 };
 
 /**
- * If parameter "sendUpdateEvents" is set to true during the lifetime of the websocket
- * connection the Chum exporter will send `EVENT_ACCESSIBLE_OBJECTS` events whenever new objects
- * are created by this instance that are accessible to the connected instance.
- * @returns {function(GetAccessibleObjectsListRequestOptions):Promise.&lt;Array.&lt;SHA256Hash>>}
- * Returns "listAccessibleObjects" handler function (optional SIDE EFFECT: trigger update events)
+ * If parameter "keepRunning" is set to true the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT`
+ * events whenever new objects are created by this instance that are accessible to the connected
+ * instance during the lifetime of the websocket connection.
+ * @private
+ * @param {TypedWebSocketFunctions} TypedWsApi
+ * @param {function(SHA256Hash)} addAccessibleHash
+ * @param {boolean} keepRunningLocalSetting
+ * @param {SHA256Hash} personId
+ * @returns {function({AccessibleObjectsRequestOptions}):number} Returns a function that handles
+ * Chum importer requests
  */
-module.exports.createListAccessibleObjectsFn = function (
-    personIdHash: SHA256Hash
-): (
-    options?: GetAccessibleObjectsListRequestOptions
-) => Promise&lt;Array&lt;SHA256Hash>> {
-    if (!isHash(personIdHash)) {
-        throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
+const createFindAccessibleObjectsFn = (
+    TypedWsApi: TypedWebSocketFunctions,
+    addAccessibleHash: (hash: SHA256Hash) => mixed,
+    keepRunningLocalSetting: boolean,
+    personId: SHA256Hash
+) => (
+    options: mixed
+): number => {
+    // RECEIVES NETWORK DATA
+    if (typeof options !== 'object' || options === null) {
+        throw new TypeError('Bad request: expected options object');
     }
 
-    // RECEIVES (no) NETWORK DATA
-    return async (
-        {
-            since,
-            sendUpdateEvents = false
-        }: GetAccessibleObjectsListRequestOptions = {}
-    ): Promise&lt;Array&lt;SHA256Hash>> => {
-        // While we are connected any new objects created by this instance that are accessible
-        // to the remote instance trigger a notification sent to the other instance, which can
-        // then decide to download the new object(s).
-        if (sendUpdateEvents) {
-            // ...
-        }
+    // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
 
-        try {
-            // The silly-looking "await" enables the try/catch for this promise
-            return await StorageAccess.findAccessibleAccessObjHashes(personIdHash, since);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    };
+    const since: number = typeof options.since === 'number' ?
+        options.since :
+        0;
+
+    const idObjectsLatestOnly: boolean = typeof options.idObjectsLatestOnly === 'boolean' ?
+        options.idObjectsLatestOnly :
+        false;
+
+    const keepRunning: boolean = typeof options.keepRunning === 'boolean' ?
+        options.keepRunning :
+        false;
+
+    if (keepRunningLocalSetting !== keepRunning) {
+        throw new Error(
+            'Local and remote setting for "keepRunning" differ, ' +
+            `local: ${String(keepRunningLocalSetting)}/${String(keepRunning)}`
+        );
+    }
+
+    // DECOUPLE and run independently after this function ends.
+    // WE NEED TO HANDLE ERRORS of the decoupled function.
+    setTimeout(
+        () =>
+            findAccessibleObjects(personId, since, idObjectsLatestOnly)
+            .catch((err: Error): void =>
+                TypedWsApi.sendErrorEvent(err, 'Error while trying to find accessible objects')
+            ),
+        0
+    );
+
+    // While we are connected any new objects created by this instance that are accessible
+    // to the remote instance trigger a notification sent to the other instance, which can
+    // then decide to download the new object(s).
+    if (keepRunning) {
+        // TODO ...
+    }
+
+    // This is going to be the cutoff timestamp stored in the remote instance's Chum object for the
+    // next synchronization: Provided this instance's clock does not jump around, the remote
+    // instance can be sure to have all objects made accessible before right now.
+    return Date.now();
 };
 
 /**
@@ -182,276 +198,290 @@ module.exports.createListAccessibleObjectsFn = function (
  * if that instance does not have the recipe for that type of object yet. In this case it first
  * has to get (and locally register) the recipe before it can proceed with the processing of the
  * transferred ONE object.
- * @returns {function(string): Promise.&lt;string>} Returns "getRecipe" handler function
+ * @private
+ * @param {function(SHA256Hash):undefined} logSentObject
+ * @returns {function(string):string} Returns a function that takes a ONE object type string
+ * and returns a ONE Recipe object in microdata form
  */
-module.exports.createGetRecipeFn = function (
-    sentFilesLog: Set&lt;SHA256Hash>
-): (
+const createSendRecipeFn = (
+    logSentObject: (hash: SHA256Hash) => void
+) => (
     type: mixed
-) => string {
-    if (!(sentFilesLog instanceof Set)) {
-        throw new TypeError('Invalid "sentFilesLog" parameter: ' + JSON.stringify(sentFilesLog));
+): string => {
+    // RECEIVES NETWORK DATA
+    if (typeof type !== 'string') {
+        throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
     }
 
-    // RECEIVES NETWORK DATA
-    return (type: mixed): string => {
-        if (typeof type !== 'string') {
-            throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
-        }
+    const microdata = ObjectToMicrodata.convert(
+        ObjectRecipes.getRecipe(type)
+    );
 
-        const microdata = ObjectToMicrodata.convert(
-            ObjectRecipes.getRecipe(type)
-        );
+    // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
 
-        sentFilesLog.add(CryptoHelpers.createCryptoHash(microdata));
+    logSentObject(
+        CryptoHelpers.createCryptoHash(microdata)
+    );
 
-        return microdata;
-    };
+    return microdata;
 };
 
 /**
  * This function may return &lt;i>any&lt;/i> object, including ONE microdata objects, through a read
- * stream. Unlike in getObjectAsString where we make sure it can only be used to return ONE
+ * stream. Unlike in sendObjectAsString where we make sure it can only be used to return ONE
  * object microdata, here we don't check that the file really is a BLOB. There is no technical
  * reason to prevent sending a ONE microdata object through a stream, so this should be up to
  * the client. The point of sending ONE objects as strings is that before they are saved their
  * dependencies or possibly their type definition can be obtained and saved first and checks can be
  * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
  * in the BLOB object having been created right away on the receiving side.
- * @returns {function(string,?string): Promise.&lt;SimpleReadStream>} Returns "getBLOB" handler
- * function
+ * @private
+ * @param {function(SHA256Hash):undefined} logSentBlob
+ * @param {function(SHA256Hash):boolean} isAccessible
+ * @param {function(SHA256Hash)} addToUnacknowledgedList
+ * @returns {function(SHA256Hash,?'base64'):Promise.&lt;SimpleReadStream>} Returns an asynchronous
+ * function that handles a Chum importer's request to send a BLOB as a stream
  */
-module.exports.createGetBLOBFn = function (
-    personIdHash: SHA256Hash,
-    sentFilesLog: Set&lt;SHA256Hash>
-): (
-    path: mixed,
+const createSendBlobFn = (
+    logSentBlob: (hash: SHA256Hash) => void,
+    isAccessible: (hash: SHA256Hash) => boolean,
+    addToUnacknowledgedList: (hash: SHA256Hash) => mixed
+) => async (
+    data: mixed,
     encoding?: mixed
-) => Promise&lt;SimpleReadStream> {
-    if (!isHash(personIdHash)) {
-        throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
+): Promise&lt;SimpleReadStream> => {
+    const hash: SHA256Hash = TypeChecks.ensureHash(data);
+
+    if (!isAccessible(hash)) {
+        // NOTE: The remote instance will not receive the concrete error message
+        throw new Error('Unauthorized');
     }
 
-    if (!(sentFilesLog instanceof Set)) {
-        throw new TypeError('Invalid "sentFilesLog" parameter: ' + JSON.stringify(sentFilesLog));
+    if (encoding !== undefined &amp;&amp; encoding !== 'base64') {
+        throw new TypeError(
+            'Bad request: Invalid "encoding" parameter: ' + JSON.stringify(encoding)
+        );
     }
 
-    // RECEIVES NETWORK DATA
-    return async (path: mixed, encoding?: mixed): Promise&lt;SimpleReadStream> => {
-        if (!Array.isArray(path) || !path.every(isHash)) {
-            throw new TypeError('Bad request: Invalid "path" parameter: ' + JSON.stringify(path));
-        }
+    let stream: SimpleReadStream;
 
-        if (encoding !== undefined &amp;&amp; encoding !== 'base64') {
-            throw new TypeError(
-                'Bad request: Invalid "encoding" parameter: ' + String(encoding)
-            );
-        }
+    try {
+        stream = await StorageStreams.createFileReadStream(hash, encoding);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
-        // The actual object the client wants
-        // $FlowExpectedError - Flow does not understand our type refinement for "path" above
-        const objHash: SHA256Hash = path[path.length - 1];
+    // This runs in parallel (no "await"): Ignore stream errors, we are only interested in the
+    // success event
+    stream.promise
+    .then(() => {
+        logSentBlob(hash);
+        addToUnacknowledgedList(hash);
+    })
+    .catch(() => undefined);
 
-        let hasAccess: boolean;
-
-        try {
-            // $FlowExpectedError - Flow does not understand our type refinement above for "path"
-            hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        if (!hasAccess) {
-            // NOTE: The remote instance will not receive the concrete error message
-            throw new Error('Unauthorized');
-        }
-
-        let stream: SimpleReadStream;
-
-        try {
-            stream = await StorageStreams.createFileReadStream(objHash, encoding);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        // Ignore stream errors, we are only interested in the success event
-        stream.promise
-        .then(() => sentFilesLog.add(objHash))
-        .catch(() => undefined);
-
-        return stream;
-    };
+    return stream;
 };
 
-
 /**
- * ONE microdata objects could be returned through a read stream using the getBLOB method, or
+ * ONE microdata objects could be returned through a read stream using the sendBLOB method, or
  * they can be returned as UTF-8 string all at once with this method.
  * The point of sending ONE objects as strings is that before they are saved their
  * dependencies or possibly their type definition can be obtained and saved first and checks can be
  * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
  * in the BLOB object having been created right away on the receiving side.
- * @returns {function(string): Promise.&lt;string>} Returns "getObjectAsString" handler function
+ * @private
+ * @param {function(SHA256Hash):undefined} logSentObject
+ * @param {function(SHA256Hash):boolean} isAccessible
+ * @param {function(SHA256Hash)} addToUnacknowledgedList
+ * @returns {function(SHA256Hash):Promise.&lt;string>} Returns a function returns an asynchronous
+ * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
+ * microdata string of the ONE object identified by the given SHA-256 hash
  */
-module.exports.createGetObjectAsStringFn = function (
-    personIdHash: SHA256Hash,
-    sentFilesLog: Set&lt;SHA256Hash>
-): (
-    path: mixed
-) => Promise&lt;string> {
-    if (!isHash(personIdHash)) {
-        throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
+const createSendObjectFn = (
+    logSentObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
+    isAccessible: (hash: SHA256Hash) => boolean,
+    addToUnacknowledgedList: (hash: SHA256Hash) => mixed
+) => async (
+    data: mixed
+): Promise&lt;string> => {
+    const hash: SHA256Hash = TypeChecks.ensureHash(data);
+
+    if (!isAccessible(hash)) {
+        // NOTE: The remote instance will not receive the concrete error message
+        throw new Error('Unauthorized');
     }
 
-    if (!(sentFilesLog instanceof Set)) {
-        throw new TypeError('Invalid "sentFilesLog" parameter: ' + JSON.stringify(sentFilesLog));
+    let microdata: string;
+
+    try {
+        microdata = await StorageBase.readUTF8TextFile(hash);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
-    // RECEIVES NETWORK DATA
-    return async (path: mixed): Promise&lt;string> => {
-        if (!Array.isArray(path) || !path.every(isHash)) {
-            throw new TypeError('Bad request: Invalid "path" parameter: ' + JSON.stringify(path));
-        }
+    if (!microdata.startsWith(StorageBaseCommon.MICRODATA_START)) {
+        throw new Error('Requested file is not a ONE microdata object');
+    }
 
-        // The actual object the client wants
-        // $FlowExpectedError - Flow does not understand our type refinement for "path" above
-        const objHash: SHA256Hash = path[path.length - 1];
+    // If it is a versioned object we need the ID hash because the transfer log stored in the Chum
+    // object will have references
 
-        // Don't "await": Let this run in parallel with the access checks. We need to limit this
-        // function to be used on ONE microdata objects: Imagine what would happen if a large binary
-        // BLOB would be allowed to be returned...
-        const getTypePromise: Promise&lt;OneObjectTypeNames | 'BINARY'> = StorageBaseCommon.getFileType(
-            objHash
+    const isVersioned: boolean = ObjectRecipes.isVersionedObjectType(
+        // Extracts the TYPE string from the opening span tag:
+        // &lt;span itemscope itemtype="http://gecko.io/TYPE">
+        microdata.slice(
+            StorageBaseCommon.MICRODATA_START.length,  // from
+            microdata.indexOf('">', StorageBaseCommon.MICRODATA_START.length)  // to
+        )
+    );
+
+    if (isVersioned) {
+        logSentObject(
+            hash,
+            ObjectHelpers.calculateIdHashOfObj(
+                MicrodataToObject.convert(microdata)
+            )
         );
+    } else {
+        logSentObject(hash);
+    }
 
-        let hasAccess: boolean;
+    addToUnacknowledgedList(hash);
 
-        try {
-            // $FlowExpectedError - Flow does not understand our type refinement for "path" above
-            hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        if (!hasAccess) {
-            // NOTE: The remote instance will not receive the concrete error message
-            throw new Error('Unauthorized');
-        }
-
-        if (await getTypePromise === 'BINARY') {
-            throw new Error('Requested file is not a ONE microdata object');
-        }
-
-        let microdata: string;
-
-        try {
-            microdata = await StorageBase.readUTF8TextFile(objHash);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        sentFilesLog.add(objHash);
-
-        return microdata;
-    };
+    return microdata;
 };
 
 /**
- * Returns a function that given a SHA-256 hash path returns a list of all SHA-256 hashes of all
- * versions of the specified ID hash.
- * @returns {function(string,?string): Promise.&lt;string>} Returns "getObjectAsString" handler
- * function
+ * @private
+ * @param {function(SHA256Hash)} removeFromUnacknowledgedList
+ * @returns {function(Array.&lt;SHA256Hash>)} Returns a function that expects an array of SHA-256
+ * hashes and removes them from the list of un-acknowledged transfers (files we sent). It
+ * returns `undefined` when there is no error.
  */
-module.exports.createGetIdObjectHashesFn = function (
-    personIdHash: SHA256Hash
-): (
-    path: mixed
-) => Promise&lt;Array&lt;SHA256Hash>> {
-    if (!isHash(personIdHash)) {
-        throw new TypeError('Invalid "personIdHash" parameter: ' + JSON.stringify(personIdHash));
+const createAcknowledgeFn = (
+    removeFromUnacknowledgedList: (hash: SHA256Hash) => mixed
+) => (
+    data: mixed
+): void => {
+    // RECEIVES NETWORK DATA - check that it is an array (hashes are checked on the fly below)
+    if (!Array.isArray(data)) {
+        throw new TypeError('Expected Array&lt;SHA256Hash>, got ' + JSON.stringify(data));
     }
 
-    // RECEIVES NETWORK DATA
-    return async (path: mixed): Promise&lt;Array&lt;SHA256Hash>> => {
-        if (!Array.isArray(path) || !path.every(isHash)) {
-            throw new TypeError('Bad request: Invalid "path" parameter: ' + JSON.stringify(path));
-        }
-
-        // The actual ID object the client wants
-        // $FlowExpectedError - Flow does not understand our type refinement for "path" above
-        const idHash: SHA256Hash = path[path.length - 1];
-
-        let hasAccess: boolean;
-
-        try {
-            // $FlowExpectedError - Flow does not understand our type refinement for "path" above
-            hasAccess = await StorageAccess.hasPathAccess(personIdHash, path);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        if (!hasAccess) {
-            // NOTE: The remote instance will not receive the concrete error message
-            throw new Error('Unauthorized');
-        }
-
-        try {
-            // The silly-looking "await" enables the try/catch for this promise
-            return await VersionMapQuery.allObjHashes(idHash);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    };
+    data.forEach((item: mixed) =>
+        removeFromUnacknowledgedList(
+            TypeChecks.ensureHash(item)
+        )
+    );
 };
 
 /**
- * Creates a function that handles the final "done" post of the remote site, in which it sends
- * the transfer list it created of all the objects it successfully received and saved from us
- * @param {Function} serverPromiseResolve
- * @param {Function} serverPromiseReject
- * @returns {function(Array.&lt;LinkedObjectsList>): undefined} Returns "done" handler function
+ * Function that creates a Chum exporter instance. It returns an object with API functions to use
+ * the exporter.
+ * @param {ChumExporterOptions} options
+ * @param {TypedWebSocketFunctions} options.TypedWsApi
+ * @param {function(number,Function)} options.addService The exporter decides itself which services
+ * it offers (initially only authentication), but the caller controls the data structure controlling
+ * the services because it also controls the websocket-promisifier that uses it. We get a
+ * function to add or remove services.
+ * @param {function(number)} options.removeService See description of `addService`
+ * @param {function(SHA256Hash,SHA256Hash=)} logSentObject Log ONE objects
+ * @param {function(SHA256Hash)} logSentBlob Log BLOBs and CLOBs
+ * @param {PromiseWebsocketPromiseValue} websocketPromise Promise of the websocket that
+ * resolves or rejects when the websocket is closed
+ * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
+ * @param {SHA256Hash} options.remotePersonId The remote is expected to authenticate with this ID
+ * @returns {Promise.&lt;Set.&lt;SHA256Hash>>} Returns a promise that resolves with a Set object
+ * containing the hashes of objects we sent but did not receive an acknowledgement for, so we
+ * don't know if the recipient was able to successfully add them to their storage
  */
-module.exports.createDoneFn = function (
-    serverPromiseResolve: Function,
-    serverPromiseReject: Function
-): (
-    clientTransferList: mixed
-) => void {
-    if (typeof serverPromiseResolve !== 'function' || typeof serverPromiseReject !== 'function') {
-        throw new TypeError('Invalid parameters, expected promise resolve and reject functions');
+module.exports.create = async function ({
+    TypedWsApi,
+    addService,
+    removeService,
+    logSentObject,
+    logSentBlob,
+    websocketPromise,
+    localKeepRunningSetting,
+    remotePersonId
+}: {|
+    TypedWsApi: TypedWebSocketFunctions,
+    addService: (id: number, fn: Function) => mixed,
+    removeService: (id: number) => mixed,
+    logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
+    logSentBlob: (hash: SHA256Hash) => void,
+    websocketPromise: Promise&lt;WebsocketPromiseValue>,
+    localKeepRunningSetting: boolean,
+    remotePersonId: SHA256Hash
+|}): Promise&lt;Set&lt;SHA256Hash>> {
+    // Declared here because it is used by several functions (services)
+    const accessibleHashes: Set&lt;SHA256Hash> = new Set();
+
+    // Collect hashes for files we sent and when we get the importer's acknowledgement that
+    // they were successfully stored on the remote instance remove them
+    const unacknowledgedByImporter: Set&lt;SHA256Hash> = new Set();
+
+    const onAuthenticated = (): void => {
+        removeService(MESSAGE_TYPES.AUTHENTICATE);
+
+        [
+            [
+                MESSAGE_TYPES.RECIPE,
+                createSendRecipeFn(logSentObject)
+            ],
+            [
+                MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+                createFindAccessibleObjectsFn(
+                    TypedWsApi,
+                    accessibleHashes.add,
+                    localKeepRunningSetting,
+                    remotePersonId
+                )
+            ],
+            [
+                MESSAGE_TYPES.GET_OBJECT,
+                createSendObjectFn(
+                    logSentObject,
+                    accessibleHashes.has,
+                    unacknowledgedByImporter.add
+                )
+            ],
+            [
+                MESSAGE_TYPES.GET_BLOB,
+                createSendBlobFn(
+                    logSentBlob,
+                    accessibleHashes.has,
+                    unacknowledgedByImporter.add
+                )
+            ],
+            [
+                MESSAGE_TYPES.ACKNOWLEDGE,
+                createAcknowledgeFn(unacknowledgedByImporter.delete)
+            ]
+        ]
+        .forEach(([id, fn]: [number, Function]) => addService(id, fn));
+    };
+
+    // Make these services available top the websocket connection managed by the parent module
+    // Initially this is the only service offered by the exporter (saves us from adding code to
+    // each function that requires authentication to have happened)
+    addService(
+        MESSAGE_TYPES.AUTHENTICATE,
+        createAuthenticateFn(onAuthenticated)
+    );
+
+    try {
+        await websocketPromise;
+    } catch (unused) {
+        // Here we don't care about the reason (error or not), only that the websocket is gone now
     }
 
-    // RECEIVES NETWORK DATA
-    return (clientTransferList: mixed): void => {
-        // For Flow - it assumes the reference is mutable inside the sub-functions used inside the
-        // checks, that something outside those functions could change it
-        const constRef: mixed = clientTransferList;
+    // TODO clean up: stop all activities, like accessible object events
 
-        if (
-            typeof constRef === 'object' &amp;&amp; constRef !== null &amp;&amp;
-
-            Object.keys(constRef).length === 4 &amp;&amp;
-
-            ['unversionedReferences', 'versionedReferences', 'idReferences']
-            .every((prop: string): boolean =>
-                Array.isArray(constRef[prop]) &amp;&amp; constRef[prop].every(isReferenceObject)
-            ) &amp;&amp;
-
-            Array.isArray(constRef.hashes) &amp;&amp; constRef.hashes.every(isHash)
-        ) {
-            serverPromiseResolve(constRef);
-        } else {
-            serverPromiseReject(
-                new Error('No or wrong type transfer-list: ' + JSON.stringify(constRef))
-            );
-        }
-    };
+    return unacknowledgedByImporter;
 };
 </code></pre>
         </article>
@@ -463,7 +493,7 @@ module.exports.createDoneFn = function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

@@ -32,285 +32,100 @@
 /**
  * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
+ * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
+import type {OneObjectTypes, SHA256Hash} from './object-recipes';
+import type {FileCreation, ObjectCreation, WriteStorageApiObj} from './storage';
 import type {
-    OneObjectTypes,
-    RecipeObj,
-    SHA256Hash,
-    UnversionedReferenceObj,
-    VersionedReferenceObj
-} from './object-recipes';
-import type {
-    FileCreation,
-    ObjectCreation,
-    UnversionedObjectCreation,
-    WriteStorageApiObj
-} from './storage';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {ChumEventEmitter, TypedWebSocketRequestFunctions} from './chum-base';
-import type {LinkedObjectsList} from './object-helpers';
-
-/**
- * @private
- * @typedef {Object} GetObjectResult
- * @property {ObjectCreation} objResult
- * @property {LinkedObjectsList} links
- */
-type GetObjectResult = {|
-    objResult: ObjectCreation&lt;*, *>,
-    links: LinkedObjectsList
-|};
-
-/**
- * Manually constructed execution context for the functions called to do the Chum importer's
- * work. If we used OO those would be fields on a ChumImporter class, said functions would
- * be instance methods, and they would access the fields through the implicit "this". See
- * "coding style" discussion - yes that would work just fine, we are experimenting with styles
- * and can easily and relatively quickly refactor everything to a class style.
- *
- * About the Map object properties used as transfer request cache:
- *
- * The caches are used to prevent multiple requests for the same object: Before starting a GET
- * request we can check this map if there already is a request for this same object (identified
- * by hash). Objects can be
- *
- *  - a versioned or unversioned ONE object (LinkedObjectsList),
- *  - a UTF-8 CLOB or BLOB (FileCreation).
- *
- * Key: Hash of an object to be retrieved from the server
- * Value: Promise of the request retrieving the object
- *
- * NO DELETIONS: We don't delete entries from these cache Maps even after the request has
- * finished.
- * @private
- * @typedef {Object} ContextObj
- * @property {TypedWebSocketRequestFunctions} TypedWsApi
- * @property {WriteStorageApiObj} WriteStorageApiObj
- * @property {Map.&lt;SHA256Hash, Promise.&lt;GetObjectResult>>} objectTransferRequestCache
- * @property {Map.&lt;SHA256Hash, Promise.&lt;Array.&lt;GetObjectResult>>>} idObjectTransferRequestCache
- * @property {Map.&lt;SHA256Hash, Promise.&lt;SHA256Hash>>} blobTransferRequestCache
- */
-type ContextObj = {|
-    TypedWsApi: TypedWebSocketRequestFunctions,
-    WriteStorageApiObj: WriteStorageApiObj,
-    objectTransferRequestCache: Map&lt;SHA256Hash, Promise&lt;GetObjectResult>>,
-    idObjectTransferRequestCache: Map&lt;SHA256Hash, Promise&lt;Array&lt;GetObjectResult>>>,
-    blobTransferRequestCache: Map&lt;SHA256Hash, Promise&lt;SHA256Hash>>
-|};
-
+    AccessibleObjectsEventData,
+    AccessibleObjectsEventResponse,
+    TypedWebSocketFunctions
+} from './chum-base';
+import type {WebsocketPromiseValue} from './websocket-promisifier';
 
 const MessageBus = require('./message-bus.js').create('chum-client');
 const StorageBase = require('./system/storage-base.js');
-const StorageBaseCommon = require('./storage-base-common.js');
 const MicrodataToObject = require('./microdata-to-object.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
-const PromiseHelpers = require('./promise-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
-const ObjectHelpers = require('./object-helpers.js');
-const ChumBase = require('./chum-base.js');
-const Instance = require('./instance.js');
+const TypeChecks = require('./type-checks.js');
 
+const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = TypeChecks.isHash;
 
 /**
- * Finds all hashes linking to other ONE objects ("Reference" links to versioned or
- * unversioned objects, and to ID objects, which means all or the latest version of a
- * versioned object), UTF-8 CLOBs (hash), BLOBs (hash).
- * If the linked object does not yet exist in our storage we retrieve it.
- * @param {ContextObj} context
- * @param {OneObjectTypes} obj A ONE object.
- * @param {SHA256Hash[]} path The hash-to-hash link path to the given object starting from
- * one of the directly accessible objects (for which there was a direct access grant on the
- * remote instance)
- * @returns {Promise.&lt;LinkedObjectsList>} Returns a list of linked ONE objects and
- * CLOBs/BLOBs &lt;i>that were transferred from the remote instance&lt;/i>
+ * (Module-) global cache used by all Chum importer instances for currently active ONE object
+ * (microdata) transfers. Every time a promise is created for a request for a given hash from
+ * another instance it is added to this cache. It is removed when the requested object has been
+ * written to storage (completely, i.e. including meta file updates in the case of versioned
+ * objects and reverse maps). The purpose is to avoid (double) requests for objects which we don't
+ * have yet, but which we are about to get.
+ * @type {Map.&lt;SHA256Hash,Promise.&lt;ObjectCreation>>}
  */
-const getLinkedObjects = async (
-    context: $ReadOnly&lt;ContextObj>,
-    obj: OneObjectTypes,
-    path: SHA256Hash[] = []
-): Promise&lt;LinkedObjectsList> => {
-    const linkLists: LinkedObjectsList = ObjectHelpers.findLinks(obj);
+const objectTransferRequestCache: Map&lt;SHA256Hash, Promise&lt;ObjectCreation&lt;*, *>>> = new Map();
 
-    // If we have a recipe for such a type we accept it. If not, we first get the recipe,
-    // save it and register it.
-    // WAIT: Here we "await" the results before continuing because if we receive an object
-    // before the the recipe is "active" there will be an error (unknown object type).
-    if (!ObjectRecipes.hasType(obj.type)) {
-        const recipeMicrodata: string = await context.TypedWsApi.sendGetRecipeAsMicrodataRequest(
-            obj.type
-        );
-
-        const recipe: RecipeObj = MicrodataToObject.convert(recipeMicrodata);
-
-        // Save it and register it with the instance so that it is available at startup
-        let recipeCreation: UnversionedObjectCreation&lt;RecipeObj>;
-
-        try {
-            [, recipeCreation] = (
-                await Instance.registerRecipes([recipe], context.WriteStorageApiObj): any
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        // Add recipe to the list of transferred unversioned objects
-        if (recipeCreation.status === StorageBaseCommon.CREATION_STATUS.NEW) {
-            linkLists.unversionedReferences.push({
-                type: 'Reference',
-                hash: recipeCreation.objHash
-            });
-        }
-    }
-
-    // We deliberately don't "await" the promises for I/O parallelism. Promise.all instead of
-    // PromiseHelpers.settleParallel because any error anywhere leads to an error of the
-    // parent object.
-
-    const objectTransfers: Promise&lt;Array&lt;null | GetObjectResult>> = Promise.all(
-        [...linkLists.unversionedReferences, ...linkLists.versionedReferences]
-        .map(
-            async (
-                ref: UnversionedReferenceObj | VersionedReferenceObj
-            ): Promise&lt;null | GetObjectResult> => {
-                const exists: boolean = await StorageBase.exists(ref.hash);
-
-                if (exists) {
-                    return null;
-                }
-
-                return getObject(context, [...path, ref.hash]);
-            }
-        )
-    );
-
-    const blobTransfers: Promise&lt;Array&lt;null | SHA256Hash>> = Promise.all(
-        linkLists.hashes.map(
-            async (hash: SHA256Hash): Promise&lt;null | SHA256Hash> => {
-                const exists: boolean = await StorageBase.exists(hash);
-
-                if (exists) {
-                    return null;
-                }
-
-                return getBLOB(context, [...path, hash]);
-            }
-        )
-    );
-
-    const totalTransfers: LinkedObjectsList = {
-        unversionedReferences: [],
-        versionedReferences: [],
-        idReferences: [],
-        // Remove entries for already existing files for which no transfer was done
-        // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for
-        // type refinement of array elements
-        hashes: (await blobTransfers).filter(Boolean)
-    };
-
-    // Remove entries for already existing files for which no transfer was done
-    // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for
-    // type refinement of array elements
-    (await objectTransfers)
-    .filter(Boolean)
-    .forEach((result: GetObjectResult) => {
-        if (result.objResult.idHash === undefined) {
-            totalTransfers.unversionedReferences.push({
-                type: 'Reference',
-                hash: result.objResult.objHash
-            });
-        } else {
-            totalTransfers.versionedReferences.push({
-                type: 'Reference',
-                hash: result.objResult.objHash,
-                id: result.objResult.idHash
-            });
-        }
-
-        totalTransfers.unversionedReferences.push(...result.links.unversionedReferences);
-        totalTransfers.versionedReferences.push(...result.links.versionedReferences);
-        totalTransfers.idReferences.push(...result.links.idReferences);
-        totalTransfers.hashes.push(...result.links.hashes);
-    });
-
-    // If - and only if! - all transfers of linked objects and (CLOB, BLOB) items succeeded,
-    // then return the lists of their respective hashes. A single failure will result in a
-    // rejected promise, which will cause the parent object that links to them not to be
-    // written.
-    // NOTE: This will leave the successfully transferred files as orphans (if another
-    // object linked to them we would already have them).
-    return totalTransfers;
-};
+/**
+ * Same as objectTransferRequestCache but for BLOBs.
+ * @type {Map.&lt;SHA256Hash,Promise.&lt;SHA256Hash>>}
+ */
+const blobTransferRequestCache: Map&lt;SHA256Hash, Promise&lt;SHA256Hash>> = new Map();
 
 /**
  * INNER promise-producing function of getObject that does the actual work. The code was
  * extracted into its own function to be able to use async/await.
- * @param {ContextObj} context
- * @param {SHA256Hash} objHash Convenience parameter, same as path[path.length - 1]
- * @param {SHA256Hash[]} path
- * @returns {Promise.&lt;GetObjectResult>}
+ * @private
+ * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
+ * @param {TypedWebSocketFunctions} TypedWsApi
+ * @param {SHA256Hash} hash
+ * @returns {Promise.&lt;ObjectCreation>}
  */
 const getObjectdoTheWork = async (
-    context: $ReadOnly&lt;ContextObj>,
-    objHash: SHA256Hash,
-    path: SHA256Hash[]
-): Promise&lt;GetObjectResult> => {
+    WriteStorageApiObj: WriteStorageApiObj,
+    TypedWsApi: TypedWebSocketFunctions,
+    hash: SHA256Hash
+): Promise&lt;ObjectCreation&lt;*, *>> => {
     // A ONE object in microdata format - at least it should be, we need to check it
     // before we can safe it.
-    const microdata: string = await context.TypedWsApi.sendGetObjectAsMicrodataRequest(
-        path
+    const microdata: string = await TypedWsApi.sendGetObjectAsMicrodataRequest(
+        hash
     );
+
+    // We check that we were told the correct hash. We don't use the hash that we could get back
+    // from the save-to-storage function because if the hash doesn't match we don't want to
+    // write the object in the first place!
+    const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
+
+    if (calculatedHash !== hash) {
+        throw new Error(
+            `Hash mismatch, expected: ${hash}, actual: ${calculatedHash}`
+        );
+    }
 
     // Instead of storing the string directly we convert the microdata to Javascript object
     // form. This step ensures that the microdata really is a syntactically correct ONE
     // object.
-    // We also check that we were told the correct hash. We don't use the hash that we could
-    // get back from the storeObjFn(obj) function because if the hash doesn't match we don't
-    // want to write the object in the first place!
-
     // This operation throws an Error (object) if it cannot completely parse the
     // microdata to the last character, which leads to a rejected promise - so we don't
     // need to add any additional "if"-checks.
     const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
 
-    const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
-
-    if (calculatedHash !== objHash) {
-        throw new Error(
-            `Hash mismatch, expected: ${objHash}, actual: ${calculatedHash}`
+    try {
+        // Once all referenced/linked sub-objects have been stored it is finally okay to store
+        // the object. The silly-looking "await" enables the try/catch for this promise.
+        return await (
+            ObjectRecipes.isVersionedObjectType(obj.type) ?
+                WriteStorageApiObj.storeVersionedObject((obj: any)) :
+                WriteStorageApiObj.storeUnversionedObject((obj: any))
         );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
     }
-
-    // IMPORTANT: Before saving the object we retrieve and store any objects and/or
-    // files it links to - recursively. This ensures that objects that all files an object
-    // links to are already present locally when that object itself is stored! If we stored
-    // the object before all its linked-to files are there we may end up with an
-    // inconsistent state: The Chum exchange only directly tests access to actual ONE
-    // objects. This means that, for example, if a Chum sync. would be interrupted after an
-    // Email ONE object is retrieved and stored, before the raw-email, html, text, and
-    // attachment CLOBs and BLOBs it links to are retrieved and stored, there would be no
-    // obvious and easy way to get them later! That is because the Chum sync. would find
-    // that we already have the "Email" object and not request it again, so that the linked
-    // files would again not be obtained and the local copy of the "Email" object would end
-    // up pointing to files we don't have forever.
-    const linkedObjectsList: LinkedObjectsList = await getLinkedObjects(context, obj, path);
-
-    // Once all referenced/linked sub-objects have been stored it is finally okay to store
-    // the object.
-    const objResult: ObjectCreation&lt;*, *> = await (
-        ObjectRecipes.isVersionedObjectType(obj.type) ?
-            context.WriteStorageApiObj.storeVersionedObject((obj: any)) :
-            context.WriteStorageApiObj.storeUnversionedObject((obj: any))
-    );
-
-    return {
-        objResult,
-        links: linkedObjectsList
-    };
 };
 
 /**
@@ -323,26 +138,32 @@ const getObjectdoTheWork = async (
  * retrievals are recursive - referenced and linked objects/CLOBs/BLOBs are retrieved first,
  * and any error trying to get and save them causes the parent object to fail, since we will
  * only write an object if all its dependencies are there.
- * @param {ContextObj} context
- * @param {SHA256Hash[]} path
- * @returns {Promise.&lt;GetObjectResult>} Returns result of saving the object as well as lists
+ * @private
+ * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
+ * @param {TypedWebSocketFunctions} TypedWsApi
+ * @param {SHA256Hash} hash
+ * @returns {Promise.&lt;ObjectCreation>} Returns result of saving the object as well as lists
  * of ONE objects and CLOBs/BLOBs linked by this object - &lt;i>if they had to be transferred&lt;/i>
  */
 const getObject = (
-    context: $ReadOnly&lt;ContextObj>,
-    path: SHA256Hash[] = []
-): Promise&lt;GetObjectResult> => {
-    const objHash: SHA256Hash = path[path.length - 1];
-
-    const cached: ?Promise&lt;GetObjectResult> = context.objectTransferRequestCache.get(objHash);
+    WriteStorageApiObj: WriteStorageApiObj,
+    TypedWsApi: TypedWebSocketFunctions,
+    hash: SHA256Hash
+): Promise&lt;ObjectCreation&lt;*, *>> => {
+    // TODO For multiple Chum syncs running at the same time: Move cache to the module level
+    const cached: ?Promise&lt;ObjectCreation&lt;*, *>> = objectTransferRequestCache.get(hash);
 
     if (cached instanceof Promise) {
         return cached;
     }
 
-    const promise: Promise&lt;GetObjectResult> = getObjectdoTheWork(context, objHash, path);
+    const promise: Promise&lt;ObjectCreation&lt;*, *>> = getObjectdoTheWork(
+        WriteStorageApiObj,
+        TypedWsApi,
+        hash
+    );
 
-    context.objectTransferRequestCache.set(objHash, promise);
+    objectTransferRequestCache.set(hash, promise);
 
     return promise;
 };
@@ -350,53 +171,154 @@ const getObject = (
 /**
  * INNER promise-producing function of getBLOB that does the actual work. The code was
  * extracted into its own function to be able to use async/await.
- * @param {ContextObj} context
- * @param {SHA256Hash} blobHash
- * @param {SHA256Hash[]} path
+ * @private
+ * @param {TypedWebSocketFunctions} TypedWsApi
+ * @param {SHA256Hash} hash
  * @returns {Promise.&lt;SHA256Hash>}
  */
 const getBLOBdoTheWork = async (
-    context: $ReadOnly&lt;ContextObj>,
-    blobHash: SHA256Hash,
-    path: SHA256Hash[]
+    TypedWsApi: TypedWebSocketFunctions,
+    hash: SHA256Hash
 ): Promise&lt;SHA256Hash> => {
-    const blobResult: FileCreation = await context.TypedWsApi.sendGetBlobRequest(path);
+    const blobResult: FileCreation = await TypedWsApi.sendGetBlobRequest(hash);
 
-    if (blobResult.objHash === blobHash) {
-        return blobHash;
-    } else {
-        MessageBus.send('error', `BLOB ${blobResult.objHash}`);
+    if (blobResult.objHash !== hash) {
         throw new Error(
-            `Hash mismatch, expected: ${blobHash}, actual: ${blobResult.objHash}`
+            `Hash mismatch, expected: ${hash}, actual: ${blobResult.objHash}`
         );
     }
+
+    return hash;
 };
 
 /**
- * @param {ContextObj} context
- * @param {SHA256Hash[]} path
+ * @private
+ * @param {TypedWebSocketFunctions} TypedWsApi
+ * @param {SHA256Hash} hash
  * @returns {Promise.&lt;SHA256Hash>}
  */
 const getBLOB = (
-    context: $ReadOnly&lt;ContextObj>,
-    path: SHA256Hash[]
+    TypedWsApi: TypedWebSocketFunctions,
+    hash: SHA256Hash
 ): Promise&lt;SHA256Hash> => {
-    const blobHash: SHA256Hash = path[path.length - 1];
-
-    const cached: ?Promise&lt;SHA256Hash> = context.blobTransferRequestCache.get(blobHash);
+    const cached: ?Promise&lt;SHA256Hash> = blobTransferRequestCache.get(hash);
 
     if (cached instanceof Promise) {
         return cached;
     }
 
-    const promise = getBLOBdoTheWork(context, blobHash, path);
+    const promise = getBLOBdoTheWork(TypedWsApi, hash);
 
-    context.blobTransferRequestCache.set(blobHash, promise);
+    blobTransferRequestCache.set(hash, promise);
 
     return promise;
 };
 
 /**
+ * @private
+ * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
+ * @param {TypedWebSocketFunctions} TypedWsApi
+ * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
+ * @param {function(SHA256Hash):undefined} onBlobSaved
+ * @returns {function(AccessibleObjectsEventData)}
+ */
+const createProcessHashesFn = (
+    WriteStorageApiObj: WriteStorageApiObj,
+    TypedWsApi: TypedWebSocketFunctions,
+    onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
+    onBlobSaved: (hash: SHA256Hash) => void
+) => async (
+    hashAndTypeList: AccessibleObjectsEventData
+): Promise&lt;void> => {
+    // ...
+
+    // We send an acknowledgement to increase the quality of the data in the remote instance's
+    // exporter section of its Chum object transfer log. With the importer's acknowledgement the
+    // exporter can be sure files that it sent were successfully imported by the recipient.
+    try {
+        await TypedWsApi.sendAcknowledgement(
+            hashAndTypeList.map(({hash}) => hash)
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        TypedWsApi.sendErrorEvent(err, 'Error while trying to send acknowledgements');
+    }
+};
+
+/**
+ * @private
+ * @param {TypedWebSocketFunctions} TypedWsApi
+ * @param {function(AccessibleObjectsEventData):undefined} processHashes An already partially
+ * applied function pre-bound to parameters for a specific importer instance
+ * @param {*} data UNTRUSTED NETWORK DATA - expecting AccessibleObjectsEventData
+ * @returns {Promise.&lt;AccessibleObjectsEventResponse>}
+ */
+const accessibleObjectsEventHandler = async (
+    TypedWsApi: TypedWebSocketFunctions,
+    processHashes: (list: AccessibleObjectsEventData) => Promise&lt;void>,
+    data: mixed
+): Promise&lt;AccessibleObjectsEventResponse> => {
+    // NETWORK DATA: Check before use
+    if (
+        !Array.isArray(data) ||
+        !data.every(
+            (item: mixed): boolean =>
+                typeof item === 'object' &amp;&amp; item !== null &amp;&amp;
+                isHash(item.hash) &amp;&amp;
+                typeof item.type === 'string' &amp;&amp;
+                (item.type === 'BIN' || ObjectRecipes.hasType(item.type))
+        )
+    ) {
+        throw new TypeError(
+            'Bad request: Invalid "list" parameter: ' + JSON.stringify(data)
+        );
+    }
+
+    const list: AccessibleObjectsEventData = ((data: any): AccessibleObjectsEventData);
+
+    let hashesStatusResponse: AccessibleObjectsEventResponse;
+
+    try {
+        // Check for each hash if we already have such an object. Inform the Chum exporter in
+        // the response to the event: It keeps all hashes that it sent us in a cache in RAM
+        // which it uses to grant us (the importer) access when we request the object. Informing
+        // it about objects that we don't need allows the exporter to remove those hashes from
+        // the cache, keeping it small(er).
+        hashesStatusResponse = await Promise.all(
+            list.map(
+                async ({hash}: {hash: SHA256Hash}) => ({
+                    hash,
+                    needed: !(await StorageBase.exists(hash))
+                })
+            )
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    // DECOUPLE the actual processing
+    // This function ends right here and now, which means the promise of this function resolves
+    // and the communication partner on the other end of the websocket receives a positive
+    // response that its ACCESSIBLE_OBJECTS_EVENT message was received and handled. It sent an
+    // event - if there are any errors in how we react to the event the sender is not interested
+    // in them, only that we received the event.
+    setTimeout(() =>
+        processHashes(
+            list.filter((item, index: number) => hashesStatusResponse[index].needed)
+        )
+        .catch((err: Error): void =>
+            TypedWsApi.sendErrorEvent(err, 'Error while trying to process accessible hashes')
+        )
+    );
+
+    return hashesStatusResponse;
+};
+
+/**
+ * Function that creates a ChumImporter instance. It returns an object with API functions to use
+ * the importer.
+ *
  * The Chum-server listens on the given WebSocket for connections from a Chum-client. Upon
  * connecting the client should supply the ID (hash) and the password for the user it is
  * connecting as. The Chum server is going to locate all objects that that user (ID) has been
@@ -411,125 +333,107 @@ const getBLOB = (
  *    - Retrieve all objects pointed to or referenced by this object
  *    - Save the initial object only after all its children were successfully transferred and saved
  *
- * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
- * @param {WebsocketPromisifierAPI} WebsocketApi
- * @param {ChumEventEmitter} chumExporterEvents
- * @param {SHA256Hash} personIdHash
- * @param {string} personPassword
- * @returns {Promise.&lt;LinkedObjectsList>}
+ * @param {Object} options
+ * @param {WriteStorageApiObj} options.WriteStorageApiObj Storage API object with write functions
+ * @param {TypedWebSocketFunctions} options.TypedWsApi
+ * @param {function(number,Function)} options.addService The exporter decides itself which services
+ * it offers (initially only authentication), but the parent controls the data structure
+ * controlling the services because it controls the websocket-promisifier that uses it. We get a
+ * function to add or remove services.
+ * @param {function(number)} options.removeService See description of option parameter `addService`
+ * @param {function(SHA256Hash,SHA256Hash=)} logSavedObject
+ * @param {function(SHA256Hash)} logSavedBlob
+ * @param {Promise.&lt;WebsocketPromiseValue>} websocketPromise Promise of the websocket
+ * @param {SHA256Hash} options.personIdHash
+ * @param {SHA256Hash} options.personPasswordHash
+ * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
+ * instance's Chum exporter to watch the storage system for new accessible objects and send
+ * events back to the importer whenever there are any. In this case both side's importer and
+ * exporter will be kept running until stopped explicitly.
+ * @param {boolean} [options.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
+ * property of the same name
+ * @returns {Promise.&lt;number>} Returns the time on the remote instance as milliseconds since
+ * 1/1/1970 timestamp before which we have all top level accessible objects
  */
-module.exports.runChumImporter = async function (
+module.exports.create = async function ({
+    WriteStorageApiObj,
+    TypedWsApi,
+    addService,
+    removeService,
+    logSavedObject,
+    logSavedBlob,
+    websocketPromise,
+    personIdHash,
+    personPasswordHash,
+    keepRunning = false,
+    idObjectsLatestOnly = false
+}: {|
     WriteStorageApiObj: WriteStorageApiObj,
-    WebsocketApi: WebsocketPromisifierAPI,
-    chumExporterEvents: ChumEventEmitter,
+    TypedWsApi: TypedWebSocketFunctions,
+    addService: (id: number, fn: Function) => mixed,
+    removeService: (id: number) => mixed,
+    logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
+    logSavedBlob: (hash: SHA256Hash) => void,
+    websocketPromise: Promise&lt;WebsocketPromiseValue>,
     personIdHash: SHA256Hash,
-    personPassword: string
-): Promise&lt;LinkedObjectsList> {
-    // For static type checks and for more code clarity: Create individual typed wrapper functions
-    // for the untyped WriteStorageApiObj.send()
-    const TypedWsApi: TypedWebSocketRequestFunctions = ChumBase.createTypedWebsocketFunctions(
-        WebsocketApi
-    );
-
-    const authenticated: boolean = await TypedWsApi.sendAuthenticationRequest(
-        personIdHash, personPassword
-    );
-
-    if (!authenticated) {
-        throw new Error('Authentication failed');
+    personPasswordHash: SHA256Hash,
+    keepRunning?: boolean,
+    idObjectsLatestOnly?: boolean
+|}): Promise&lt;number> {
+    try {
+        // This throws an error if authentication fails (we don't get an exact reason)
+        await TypedWsApi.sendAuthenticationRequest(
+            personIdHash, personPasswordHash
+        );
+    } catch (err) {
+        // Replace the generic error message that we received (the remote
+        // websocket-request-handler only sends "Error", the local
+        // websocket-request-handler module creates an Error with just that word as text)
+        err.message = 'Authentication failure - Chum importer aborted';
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
-    const results: LinkedObjectsList = {
-        unversionedReferences: [],
-        versionedReferences: [],
-        idReferences: [],
-        hashes: []
-    };
+    // Make these services available top the websocket connection managed by the parent module
+    addService(
+        MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
+        (data: mixed): Promise&lt;AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
+            TypedWsApi,
+            createProcessHashesFn(WriteStorageApiObj, TypedWsApi, logSavedObject, logSavedBlob),
+            data  // expect AccessibleObjectsEventData (array of object hash and type)
+        )
+    );
 
-    // List of Access object hashes (and subscribe to updates while connected)
-    const accessible: Array&lt;SHA256Hash> = await TypedWsApi.sendGetAccessibleObjectsListRequest({
-        since: 0,
-        sendUpdateEvents: true
-    });
-
-    if (accessible.length === 0) {
-        MessageBus.send('log', 'No accessible Access objects');
-        await TypedWsApi.sendDoneRequest(results);
-        return results;
-    }
-
-    MessageBus.send('log', `Accessible objects: ${accessible.toString()}`);
-
-    // Common context (object) for all functions that we call. See JSDoc comment for the type
-    // definition for explanation.
-    const context: $ReadOnly&lt;ContextObj> = {
-        WriteStorageApiObj,
-        TypedWsApi,
-        objectTransferRequestCache: new Map(),
-        idObjectTransferRequestCache: new Map(),
-        blobTransferRequestCache: new Map()
-    };
-
-    // Array of null (object already exists in local storage), GetObjectResult and Error objects
-    // (for failed object retrievals). The retrievals are recursive - linked objects or BLOBs are
-    // retrieved first. Any error trying to get and save them causes the parent object to fail
-    // since we will only write an object if all its dependencies are there. Only files we
-    // don't already have are requested.
-    const getAccessObjs: Array&lt;GetObjectResult | null | Error> = await PromiseHelpers.settleParallel(
-        accessible.map(async (hash: SHA256Hash): Promise&lt;null | GetObjectResult> => {
-            const exists: boolean = await StorageBase.exists(hash);
-
-            if (exists) {
-                return null;
+    addService(
+        MESSAGE_TYPES.ERROR_EVENT,
+        (data: mixed): void => {
+            if (typeof data === 'string') {
+                MessageBus.send('error', data);
             }
-
-            return getObject(context, [hash]);
-        })
+        }
     );
 
-    getAccessObjs.forEach((result: GetObjectResult | null | Error) => {
-        // We already had this Access object
-        if (result === null) {
-            return;
-        }
-
-        // NOTE: We only need to look at the top level because any errors in lower level objects
-        // are escalated upwards.
-        if (result instanceof Error) {
-            return MessageBus.send('error', 'Error while retrieving object', result);
-        }
-
-        // Add the directly accessible object first - always a ONE object (i.e. add as ref.)
-        // Three possible ref. types (union): only the hash, only the id, or both are present
-        const objResult: ObjectCreation&lt;*, *> = result.objResult;
-
-        if (objResult.objHash !== undefined &amp;&amp; objResult.idHash !== undefined) {
-            results.versionedReferences.push({
-                type: 'Reference',
-                hash: objResult.objHash,
-                id: objResult.idHash
-            });
-        } else if (objResult.objHash === undefined &amp;&amp; objResult.idHash !== undefined) {
-            results.idReferences.push({
-                type: 'Reference',
-                id: objResult.idHash
-            });
-        } else if (objResult.objHash !== undefined &amp;&amp; objResult.idHash === undefined) {
-            results.unversionedReferences.push({
-                type: 'Reference',
-                hash: objResult.objHash
-            });
-        }
-
-        // Objects linked from that object
-        for (const prop: string of Object.keys(results)) {
-            results[prop].push(...result.links[prop]);
-        }
+    // TODO timestamp this can only be used if we get a full synchronization
+    const remoteTimestamp: number = await TypedWsApi.sendAccessibleObjectsEventsRequest({
+        since: 0,
+        idObjectsLatestOnly,
+        keepRunning
     });
 
-    await TypedWsApi.sendDoneRequest(results);
+    // TODO If !keepRunning, how do we know when we are done?
 
-    return results;
+    if (keepRunning) {
+        // TODO await SOMETHING...
+    }
+
+    try {
+        await websocketPromise;
+    } catch (unused) {
+        // Here we don't care about the reason (error or not), only that the websocket is gone now
+    }
+
+    // TODO send 0 instead unless we had a full sync
+    return remoteTimestamp;
 };
 </code></pre>
         </article>
@@ -541,7 +445,7 @@ module.exports.runChumImporter = async function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

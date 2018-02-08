@@ -38,13 +38,8 @@
  * @version 0.0.1
  */
 
-import type {AccessObj, GrantObj, IdReferenceObj, UnversionedReferenceObj} from './object-recipes';
-import type {
-    SetAccessParam,
-    UnversionedObjectCreation,
-    VersionedObjectCreation,
-    WriteStorageApiObj
-} from './storage';
+import type {AccessObj, IdReferenceObj} from './object-recipes';
+import type {SetAccessParam, VersionedObjectCreation, WriteStorageApiObj} from './storage';
 
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageAccess = require('./storage-access.js');
@@ -70,10 +65,18 @@ const setAccessForOneObject = async function (
         accessRequest.mode !== StorageAccess.SET_ACCESS_MODE.REPLACE
     ) {
         throw new TypeError(
-            '"mode" parameter must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
+            '"mode" must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
             'Set-Access request: ' + JSON.stringify(accessRequest)
         );
     }
+
+    const personIdRefs: Array&lt;IdReferenceObj> = accessRequest.person === undefined ?
+        [] :
+        accessRequest.person;
+
+    const groupIdRefs: Array&lt;IdReferenceObj> = accessRequest.group === undefined ?
+        [] :
+        accessRequest.group;
 
     // NOTE: An empty array is allowed! This creates an Access objects without any grants, which
     // revokes any grants set in the previous version of the Access object. We place no
@@ -82,44 +85,25 @@ const setAccessForOneObject = async function (
     // anything to storage - it would only affect the version map - depends on the Plan's
     // `versionMapPolicy`.
     if (
-        !Array.isArray(accessRequest.personOrGroup) ||
-        !accessRequest.personOrGroup.every(
+        !(Array.isArray(personIdRefs) &amp;&amp; Array.isArray(groupIdRefs)) ||
+        ![...personIdRefs, ...groupIdRefs].every(
             // $FlowExpectedError - "item.hash" is okay because of the prior isReferenceObject(item)
             (item: mixed): boolean => isReferenceObject(item) &amp;&amp; item.hash === undefined
         )
     ) {
         throw new TypeError(
-            '"personOrGroup" parameter must be an array of ID reference objects; ' +
+            '"person" and "group" parameters must be arrays of ID reference objects; ' +
             'Set-Access request: ' + JSON.stringify(accessRequest)
         );
     }
 
     try {
-        // One Grant object per Person
-        const grantObjectResults: Array&lt;UnversionedObjectCreation&lt;GrantObj>> =
-            await Promise.all(
-                accessRequest.personOrGroup.map(
-                    ({id}: IdReferenceObj): Promise&lt;UnversionedObjectCreation&lt;GrantObj>> =>
-                        WriteStorage.storeUnversionedObject({
-                            type: 'Grant',
-                            accessIsGrantedTo: {
-                                type: 'Reference',
-                                id: id
-                            }
-                        })
-                )
-            );
-
         const accessObj: AccessObj = {
             type: 'Access',
-            // 'object' is the ID property of 'Access' objects, i.e. "grant" varies between versions
+            // 'object' is the (only) ID property of 'Access' objects
             object: accessRequest.object,  // unversioned, versioned or ID reference
-            grant: grantObjectResults.map(
-                (grantObjResult: UnversionedObjectCreation&lt;GrantObj>): UnversionedReferenceObj => ({
-                    type: 'Reference',
-                    hash: grantObjResult.objHash
-                })
-            )
+            person: personIdRefs,
+            group: groupIdRefs
         };
 
         if (accessRequest.mode === StorageAccess.SET_ACCESS_MODE.ADD) {
@@ -127,8 +111,13 @@ const setAccessForOneObject = async function (
                 accessObj
             );
 
-            // $FlowExpectedError - In this place "grant" always is an array, never undefined
-            accessObj.grant = [...previousAccessObj.grant, ...accessObj.grant];
+            // Inefficiency: Creates a new array. However, if I push(...array) to an existing
+            // one it may very well create a new one internally anyway, and - although it is
+            // unlikely we hit that limit - the spread syntax with push may hit the limit
+            // (runtime-dependent: https://stackoverflow.com/a/22747272/544779) of possible
+            // function parameters.
+            accessObj.person = [...previousAccessObj.person, ...personIdRefs];
+            accessObj.group = [...previousAccessObj.group, ...groupIdRefs];
         }
 
         // The silly-looking "await" enables the try/catch for this promise
@@ -140,18 +129,17 @@ const setAccessForOneObject = async function (
 };
 
 /**
- * Create one or more Grant objects and one Access object for a given versioned ONE object. Both
- * Grant and Access objects have "references" and not just a simple SHA-256 hash for linkage to
- * the target object because objects should be linked through reference links, but more
- * importantly, only Reference object links trigger the writing of reverse maps, which makes it
- * possible to start from a given Person and find all Grant objects that reference it, and for a
- * given Grant object all Access objects referencing it, or for any given versioned object find
- * all Access objects referencing it (granting access to someone).
- * If the `personOrGroup` array is empty an Access object without grants is created if no
- * previous if no previous Access object existed for the given object, if there already is one
- * and `mode` is `mode` is "add" (constant `Storage.SET_ACCESS_MODE.ADD`) only a new version
- * map entry is created (depending on the Plan's options), if `mode` is "replace" a new most current
- * Access object version is created without grants, thereby revoking any access rights that may
+ * Create one Access object for a given versioned ONE object.  Access objects have "references"
+ * and not just a simple SHA-256 hash for linkage to the target object because objects should be
+ * linked through reference links, but more importantly, only Reference object links trigger the
+ * writing of reverse maps, which makes it possible to start from a given Person and find all
+ * Access objects that reference it. For any given versioned object find all Access objects
+ * referencing it (granting access to someone).
+ * If the `person` or `group` array is empty an Access object without grants is created if no
+ * previous Access object existed for the given object. If there already is one and `mode` is
+ * `mode` is "add" (constant `Storage.SET_ACCESS_MODE.ADD`) only a new version map entry is
+ * created (depending on the Plan's options), if `mode` is "replace" a new most current Access
+ * object version is created without grants, thereby revoking any access rights that may
  * previously have existed.
  *
  * @example
@@ -202,8 +190,7 @@ const setAccessForOneObject = async function (
  * @param {Array.&lt;SetAccessParam>} accessRequests An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.
  * @returns {Promise.&lt;Array.&lt;VersionedObjectCreation>>} Returns the result of writing the Access
- * object. Note: The results of the Grant objects are not included since a) they are secondary,
- * b) they are indirectly included through the references in the Access objects.
+ * object.
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApiObj,
@@ -232,7 +219,7 @@ module.exports.createObjects = async function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_http-promisifier.html">nodejs/http-promisifier</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-nodejs_http-promisifier-ConnectError.html">ConnectError</a></li><li><a href="module-nodejs_http-promisifier-HttpError.html">HttpError</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">
