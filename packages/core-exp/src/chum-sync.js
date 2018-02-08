@@ -63,7 +63,7 @@ import type {TypedWebSocketFunctions} from './chum-base';
  * @global
  * @typedef {Object} ChumSyncOptions
  * @property {string} commServerUrl Websocket URL of the communication server
- * @property {string} commServerGroupName Name of the group for the communicaton server
+ * @property {string} commServerGroupName Name of the group for the communication server
  * @property {string} chumName Name of the Chum
  * @property {string} localInstanceName Name of local instance
  * @property {string} remoteInstanceName Name of remote instance
@@ -222,10 +222,12 @@ module.exports.createObjects = async function (
         getStopFunction(WebsocketObj.close);
     }
 
-    const TypedWsApi: TypedWebSocketFunctions = ChumBase.createTypedWebsocketFunctions(WebsocketObj);
+    const TypedWsApi: TypedWebSocketFunctions = ChumBase.createTypedWebsocketFunctions(
+        WriteStorage,
+        WebsocketObj
+    );
 
     const importerPromise: Promise<number> = ChumImporter.create({
-        WriteStorageApiObj: WriteStorage,
         TypedWsApi,
         addService,
         removeService,

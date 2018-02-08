@@ -19,7 +19,12 @@ import type {
     VersionedReferenceObj
 } from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {FileCreation} from './storage';
+import type {
+    FileCreation,
+    ObjectCreation,
+    UnversionedObjectCreation,
+    WriteStorageApiObj
+} from './storage';
 
 /**
  * Options object for Chum importer function
@@ -106,8 +111,8 @@ export type ChumListOfTransfers = {|
  * @property {function(Error,string)} sendErrorEvent Errors occurring outside requests
  * @property {function(AccessibleObjectsEventData):Promise.<AccessibleObjectsEventResponse>}
  *   sendAccessibleObjectsEvent
- * @property {function(string):Promise.<string>} sendGetRecipeRequest
- * @property {function(SHA256Hash):Promise.<string>} sendGetObjectRequest
+ * @property {function(string):Promise.<UnversionedObjectCreation>} sendGetRecipeRequest
+ * @property {function(SHA256Hash):Promise.<ObjectCreation>} sendGetObjectRequest
  * @property {function(SHA256Hash):Promise.<FileCreation>} sendGetBlobRequest
  * @property {function(Array.<SHA256Hash>):Promise.<undefined>} sendAcknowledgement
  */
@@ -116,20 +121,19 @@ export type TypedWebSocketFunctions = {|
     sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<number>,
     sendAccessibleObjectsEvent: (list: AccessibleObjectsEventData) => Promise<AccessibleObjectsEventResponse>,
     sendErrorEvent: (error: Error, msg: string) => void,
-    sendGetRecipeRequest: (type: string) => Promise<RecipeObj>,
-    sendGetObjectRequest: (hash: SHA256Hash) => Promise<OneObjectTypes>,
+    sendGetRecipeRequest: (type: string) => Promise<UnversionedObjectCreation<RecipeObj>>,
+    sendGetObjectRequest: (hash: SHA256Hash) => Promise<ObjectCreation<*, *>>,
     sendGetBlobRequest: (hash: SHA256Hash) => Promise<FileCreation>,
     sendAcknowledgement: (List: Array<SHA256Hash>) => Promise<void>
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
-const ObjectHelpers = require('./object-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-base');
 const MicrodataToObject = require('./microdata-to-object.js');
+const ObjectRecipes = require('./object-recipes.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const TypeChecks = require('./type-checks.js');
 
-const MICRODATA_START = ObjectHelpers.MICRODATA_START;
 const FileCreationStatusValues = Object.values(StorageBaseCommon.CREATION_STATUS);
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
@@ -190,6 +194,7 @@ module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
  * "'Connection is not open'" (see code for `sendFn` function in
  * {@link module:websocket-promisifier|websocket-promisifier.js}).
  *
+ * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {WebsocketPromisifierAPI} WebsocketApi API object created by websocket-promisifier
  * @param {'base64'} [encoding] This impacts non string (UTf-8) transfers. Leave undefined for
  * normal binary transfers (using ArrayBuffer), set to "base64" for base64 encoded binary
@@ -197,6 +202,7 @@ module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
  * @returns {TypedWebSocketFunctions} Returns object with Flow-typed request functions
  */
 module.exports.createTypedWebsocketFunctions = function (
+    WriteStorage: WriteStorageApiObj,
     WebsocketApi: WebsocketPromisifierAPI,
     encoding?: 'base64'
 ): TypedWebSocketFunctions {
@@ -323,9 +329,11 @@ module.exports.createTypedWebsocketFunctions = function (
     /**
      * Get a ONE "Recipe" object for a ONE object type that this instance does not yet know.
      * @param {string} type Name of a ONE object type not yet known to this instance
-     * @returns {Promise.<RecipeObj>}
+     * @returns {Promise.<UnversionedObjectCreation>}
      */
-    const sendGetRecipeRequest = async function (type: string): Promise<RecipeObj> {
+    const sendGetRecipeRequest = async function (
+        type: string
+    ): Promise<UnversionedObjectCreation<RecipeObj>> {
         let microdata: mixed;
 
         try {
@@ -347,17 +355,24 @@ module.exports.createTypedWebsocketFunctions = function (
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        return MicrodataToObject.convert(microdata, 'Recipe');
+        const recipeObj: RecipeObj = MicrodataToObject.convert(microdata, 'Recipe');
+
+        try {
+            return await WriteStorage.storeUnversionedObject(recipeObj);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
     };
 
     /**
      * Request a ONE object in UTF-8 microdata format by hash.
      * @param {SHA256Hash} hash
-     * @returns {Promise.<OneObjectTypes>}
+     * @returns {Promise.<ObjectCreation<*, *>>}
      */
     const sendGetObjectRequest = async function (
         hash: SHA256Hash
-    ): Promise<OneObjectTypes> {
+    ): Promise<ObjectCreation<*, *>> {
         let microdata: mixed;
 
         try {
@@ -393,7 +408,20 @@ module.exports.createTypedWebsocketFunctions = function (
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        return MicrodataToObject.convert(microdata);
+        const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
+
+        try {
+            // Once all referenced/linked sub-objects have been stored it is finally okay to store
+            // the object. The silly-looking "await" enables the try/catch for this promise.
+            return await (
+                ObjectRecipes.isVersionedObjectType(obj.type) ?
+                    WriteStorage.storeVersionedObject((obj: any)) :
+                    WriteStorage.storeUnversionedObject((obj: any))
+            );
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
     };
 
     /**
@@ -423,6 +451,13 @@ module.exports.createTypedWebsocketFunctions = function (
             isHash(blobResult.objHash) &&
             FileCreationStatusValues.includes(blobResult.status)
         ) {
+            if (blobResult.objHash !== hash) {
+                // TODO: remove file?
+                throw new Error(
+                    `Hash mismatch, expected: ${hash}, actual: ${blobResult.objHash}`
+                );
+            }
+
             // Flow type cast: Force Flow to accept that we checked the type (thoroughly). We only
             // did not check if there are additional properties - they don't matter.
             return ((blobResult: any): FileCreation);

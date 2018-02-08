@@ -9,8 +9,8 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypes, SHA256Hash} from './object-recipes';
-import type {FileCreation, ObjectCreation, WriteStorageApiObj} from './storage';
+import type {OneObjectTypeNames, RecipeObj, SHA256Hash} from './object-recipes';
+import type {FileCreation, ObjectCreation, UnversionedObjectCreation} from './storage';
 import type {
     AccessibleObjectsEventData,
     AccessibleObjectsEventResponse,
@@ -41,40 +41,51 @@ const objectTransferRequestCache: Map<SHA256Hash, Promise<ObjectCreation<*, *>>>
 
 /**
  * Same as objectTransferRequestCache but for BLOBs.
- * @type {Map.<SHA256Hash,Promise.<SHA256Hash>>}
+ * @type {Map.<OneObjectTypeNames,Promise.<UnversionedObjectCreation>>}
  */
-const blobTransferRequestCache: Map<SHA256Hash, Promise<SHA256Hash>> = new Map();
+const recipeTransferRequestCache: Map<OneObjectTypeNames, Promise<UnversionedObjectCreation<RecipeObj>>> = new Map();
 
 /**
- * INNER promise-producing function of getObject that does the actual work. The code was
- * extracted into its own function to be able to use async/await.
- * @private
- * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
- * @param {TypedWebSocketFunctions} TypedWsApi
- * @param {SHA256Hash} hash
- * @returns {Promise.<ObjectCreation>}
+ * Same as objectTransferRequestCache but for BLOBs.
+ * @type {Map.<SHA256Hash,Promise.<FileCreation>>}
  */
-const getObjectdoTheWork = async (
-    WriteStorageApiObj: WriteStorageApiObj,
-    TypedWsApi: TypedWebSocketFunctions,
-    hash: SHA256Hash
-): Promise<ObjectCreation<*, *>> => {
-    // A ONE object in microdata format - at least it should be, we need to check it
-    // before we can safe it.
-    const obj: OneObjectTypes = await TypedWsApi.sendGetObjectRequest(hash);
+const blobTransferRequestCache: Map<SHA256Hash, Promise<FileCreation>> = new Map();
 
-    try {
-        // Once all referenced/linked sub-objects have been stored it is finally okay to store
-        // the object. The silly-looking "await" enables the try/catch for this promise.
-        return await (
-            ObjectRecipes.isVersionedObjectType(obj.type) ?
-                WriteStorageApiObj.storeVersionedObject((obj: any)) :
-                WriteStorageApiObj.storeUnversionedObject((obj: any))
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+/**
+ * Import the ONE object we get in microdata form into our local storage. While the object
+ * we store is of course exactly what we get, the overall result in our storage may be
+ * different from the remote system: The ID-object the object belongs to may have a very
+ * different history, and since we only copy the object itself the Plan for the given object
+ * will be different from the Plan for the exact same object on the other system.
+ * Array of ONE object microdata and Error objects for failed object retrievals. Those
+ * retrievals are recursive - referenced and linked objects/CLOBs/BLOBs are retrieved first,
+ * and any error trying to get and save them causes the parent object to fail, since we will
+ * only write an object if all its dependencies are there.
+ * @private
+ * @param {TypedWebSocketFunctions} TypedWsApi
+ * @param {OneObjectTypeNames} type
+ * @returns {Promise.<ObjectCreation>} Returns result of saving the object as well as lists
+ * of ONE objects and CLOBs/BLOBs linked by this object - <i>if they had to be transferred</i>
+ */
+const getRecipe = (
+    TypedWsApi: TypedWebSocketFunctions,
+    type: OneObjectTypeNames
+): Promise<ObjectCreation<*, *>> => {
+    const cached: ?Promise<UnversionedObjectCreation<RecipeObj>> = recipeTransferRequestCache.get(
+        type
+    );
+
+    if (cached instanceof Promise) {
+        return cached;
     }
+
+    const promise: Promise<UnversionedObjectCreation<RecipeObj>> = TypedWsApi.sendGetRecipeRequest(
+        type
+    );
+
+    recipeTransferRequestCache.set(type, promise);
+
+    return promise;
 };
 
 /**
@@ -88,29 +99,22 @@ const getObjectdoTheWork = async (
  * and any error trying to get and save them causes the parent object to fail, since we will
  * only write an object if all its dependencies are there.
  * @private
- * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
  * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {SHA256Hash} hash
  * @returns {Promise.<ObjectCreation>} Returns result of saving the object as well as lists
  * of ONE objects and CLOBs/BLOBs linked by this object - <i>if they had to be transferred</i>
  */
 const getObject = (
-    WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketFunctions,
     hash: SHA256Hash
 ): Promise<ObjectCreation<*, *>> => {
-    // TODO For multiple Chum syncs running at the same time: Move cache to the module level
     const cached: ?Promise<ObjectCreation<*, *>> = objectTransferRequestCache.get(hash);
 
     if (cached instanceof Promise) {
         return cached;
     }
 
-    const promise: Promise<ObjectCreation<*, *>> = getObjectdoTheWork(
-        WriteStorageApiObj,
-        TypedWsApi,
-        hash
-    );
+    const promise: Promise<ObjectCreation<*, *>> = TypedWsApi.sendGetObjectRequest(hash);
 
     objectTransferRequestCache.set(hash, promise);
 
@@ -118,45 +122,22 @@ const getObject = (
 };
 
 /**
- * INNER promise-producing function of getBLOB that does the actual work. The code was
- * extracted into its own function to be able to use async/await.
  * @private
  * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {SHA256Hash} hash
- * @returns {Promise.<SHA256Hash>}
- */
-const getBLOBdoTheWork = async (
-    TypedWsApi: TypedWebSocketFunctions,
-    hash: SHA256Hash
-): Promise<SHA256Hash> => {
-    const blobResult: FileCreation = await TypedWsApi.sendGetBlobRequest(hash);
-
-    if (blobResult.objHash !== hash) {
-        throw new Error(
-            `Hash mismatch, expected: ${hash}, actual: ${blobResult.objHash}`
-        );
-    }
-
-    return hash;
-};
-
-/**
- * @private
- * @param {TypedWebSocketFunctions} TypedWsApi
- * @param {SHA256Hash} hash
- * @returns {Promise.<SHA256Hash>}
+ * @returns {Promise.<FileCreation>}
  */
 const getBLOB = (
     TypedWsApi: TypedWebSocketFunctions,
     hash: SHA256Hash
-): Promise<SHA256Hash> => {
-    const cached: ?Promise<SHA256Hash> = blobTransferRequestCache.get(hash);
+): Promise<FileCreation> => {
+    const cached: ?Promise<FileCreation> = blobTransferRequestCache.get(hash);
 
     if (cached instanceof Promise) {
         return cached;
     }
 
-    const promise = getBLOBdoTheWork(TypedWsApi, hash);
+    const promise = TypedWsApi.sendGetBlobRequest(hash);
 
     blobTransferRequestCache.set(hash, promise);
 
@@ -165,14 +146,12 @@ const getBLOB = (
 
 /**
  * @private
- * @param {WriteStorageApiObj} WriteStorageApiObj Storage API object with write functions
  * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
  * @returns {function(AccessibleObjectsEventData)}
  */
 const createProcessHashesFn = (
-    WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketFunctions,
     onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void
@@ -291,7 +270,6 @@ const accessibleObjectsEventHandler = async (
  *    - Save the initial object only after all its children were successfully transferred and saved
  *
  * @param {Object} options
- * @param {WriteStorageApiObj} options.WriteStorageApiObj Storage API object with write functions
  * @param {TypedWebSocketFunctions} options.TypedWsApi
  * @param {function(number,Function)} options.addService The exporter decides itself which services
  * it offers (initially only authentication), but the parent controls the data structure
@@ -313,7 +291,6 @@ const accessibleObjectsEventHandler = async (
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
 module.exports.create = async function ({
-    WriteStorageApiObj,
     TypedWsApi,
     addService,
     removeService,
@@ -325,7 +302,6 @@ module.exports.create = async function ({
     keepRunning = false,
     idObjectsLatestOnly = false
 }: {|
-    WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketFunctions,
     addService: (id: number, fn: Function) => void,
     removeService: (id: number) => void,
@@ -357,7 +333,6 @@ module.exports.create = async function ({
     // be created each time. The function is run decoupled from the event handler (through
     // setTimeout(..., 0)).
     const processHashes: (AccessibleObjectsEventData) => Promise<void> = createProcessHashesFn(
-        WriteStorageApiObj,
         TypedWsApi,
         logSavedObject,
         logSavedBlob
