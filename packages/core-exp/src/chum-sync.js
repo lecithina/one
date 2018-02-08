@@ -195,13 +195,17 @@ module.exports.createObjects = async function (
     // exporter offer services.
     const services: Map<number, Function> = new Map();
 
+    const getService = (id: number) => services.get(id);
+    const addService = (id: number, fn: Function) => void services.set(id, fn);
+    const removeService = (id: number) => void services.delete(id);
+
     let WebsocketObj: WebsocketPromisifierAPI;
 
     try {
         WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices(
             commServerUrl,
             commServerGroupName,
-            services.get,
+            getService,
             typeof progressReport === 'function' ?
                 (sent: number, received: number) => progressReport(
                     `Bytes sent: ${sent}, received: ${received}`
@@ -222,8 +226,8 @@ module.exports.createObjects = async function (
     const importerPromise: Promise<number> = ChumImporter.create({
         WriteStorageApiObj: WriteStorage,
         TypedWsApi,
-        addService: services.set,
-        removeService: services.delete,
+        addService,
+        removeService,
         logSavedObject: createLogSentObjectFn(ChumObj.AtoBObjects),
         logSavedBlob: createLogSentBlobFn(ChumObj.AtoBOther),
         websocketPromise: WebsocketObj.promise,
@@ -235,8 +239,8 @@ module.exports.createObjects = async function (
 
     const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
         TypedWsApi,
-        addService: services.set,
-        removeService: services.delete,
+        addService,
+        removeService,
         logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(ChumObj.BtoAOther),
         websocketPromise: WebsocketObj.promise,

@@ -205,11 +205,6 @@ const createProcessHashesFn = (
     // ...
 
     // ...
-    // const microdata: string = TypedWsApi.sendGetRecipeAsMicrodataRequest()
-    // const microdata: string = TypedWsApi.sendGetObjectAsMicrodataRequest()
-    // const blob: FileCreation = TypedWsApi.sendGetBlobRequest()
-
-    // WriteStorageApiObj.storeVersionedObject
 
     // We send an acknowledgement to increase the quality of the data in the remote instance's
     // exporter section of its Chum object transfer log. With the importer's acknowledgement the
@@ -355,8 +350,8 @@ module.exports.create = async function ({
 }: {|
     WriteStorageApiObj: WriteStorageApiObj,
     TypedWsApi: TypedWebSocketFunctions,
-    addService: (id: number, fn: Function) => mixed,
-    removeService: (id: number) => mixed,
+    addService: (id: number, fn: Function) => void,
+    removeService: (id: number) => void,
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
     websocketPromise: Promise<WebsocketPromiseValue>,

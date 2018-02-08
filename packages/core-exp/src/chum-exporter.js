@@ -380,8 +380,8 @@ module.exports.create = async function ({
     remotePersonId
 }: {|
     TypedWsApi: TypedWebSocketFunctions,
-    addService: (id: number, fn: Function) => mixed,
-    removeService: (id: number) => mixed,
+    addService: (id: number, fn: Function) => void,
+    removeService: (id: number) => void,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     websocketPromise: Promise<WebsocketPromiseValue>,
