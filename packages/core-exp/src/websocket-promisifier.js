@@ -11,6 +11,7 @@
 
 // eslint-disable-next-line no-unused-vars
 import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-response-handler';
+import type {WriteStorageApiObj} from './storage';
 
 /**
  * The websocket promise resolves with the total number of bytes sent and received, as measured
@@ -247,6 +248,7 @@ const createJsonMessageHandler = (
 /**
  * TODO Reuse of connection for different purposes: add channels, create only one connection
  *
+ * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * @param {string} commServerUrl The URL of the WebSocket communication server that allows two
  * WebSocket clients to talk to each other.
  * @param {string} commServerGroupName The group name for the communication server intermediary
@@ -264,6 +266,7 @@ const createJsonMessageHandler = (
  * {@link WebsocketPromisifierAPI} object
  */
 module.exports.connectAndRegisterServices = function (
+    WriteStorage: WriteStorageApiObj,
     commServerUrl: string,
     commServerGroupName: string,
     getServiceById: (id: number) => ?Function,
@@ -457,7 +460,7 @@ module.exports.connectAndRegisterServices = function (
             jsonResponseMsgHandler: ObjectMessageHandler,
             cancelWriteStreams: () => void
         } = WSResponseHandler.createHandlers(
-            requests, ws
+            WriteStorage, requests, ws
         );
 
         // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent

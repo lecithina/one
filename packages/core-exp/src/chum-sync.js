@@ -203,6 +203,7 @@ module.exports.createObjects = async function (
 
     try {
         WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices(
+            WriteStorage,
             commServerUrl,
             commServerGroupName,
             getService,
