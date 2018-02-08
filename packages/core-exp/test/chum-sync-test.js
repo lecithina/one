@@ -168,7 +168,8 @@ describe('ChumSync tests', () => {
             localPersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.alice.person),
             localPersonSecret: Conf.alice.person.secret,
             remotePersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
-            remotePersonSecret: Conf.bob.person.secret
+            remotePersonSecret: Conf.bob.person.secret,
+            // progressReport: function (sent, received) {console.log(sent, received);}
         };
 
     });
