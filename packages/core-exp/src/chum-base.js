@@ -43,7 +43,7 @@ export type AccessibleObjectsRequestOptions = {|
  * Options object for Chum exporter function
  * {@link module:chum-exporter.createAccessibleObjectsEventsRequestFn|createAccessibleObjectsEventsRequestFn}
  * @global
- * @typedef {Array.<{hash:SHA256Hash,type:OneObjectTypeNames|'BIN'}>} AccessibleObjectsEventData
+ * @typedef {Array.<{hash:SHA256Hash,type:(OneObjectTypeNames|'BIN')}>} AccessibleObjectsEventData
  */
 export type AccessibleObjectsEventData = Array<{|
     hash: SHA256Hash,

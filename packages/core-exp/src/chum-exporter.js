@@ -362,7 +362,7 @@ const createAcknowledgeFn = (
  * @param {function(number)} options.removeService See description of `addService`
  * @param {function(SHA256Hash,SHA256Hash=)} logSentObject Log ONE objects
  * @param {function(SHA256Hash)} logSentBlob Log BLOBs and CLOBs
- * @param {PromiseWebsocketPromiseValue>} websocketPromise Promise of the websocket that
+ * @param {PromiseWebsocketPromiseValue} websocketPromise Promise of the websocket that
  * resolves or rejects when the websocket is closed
  * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
  * @param {SHA256Hash} options.remotePersonId The remote is expected to authenticate with this ID
