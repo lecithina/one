@@ -262,6 +262,21 @@ const accessibleObjectsEventHandler = async (
     // NETWORK DATA: Check before use
     const list: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
 
+    // DECOUPLE the actual processing
+    // This function ends right here and now, which means the promise of this function resolves
+    // and the communication partner on the other end of the websocket receives a positive
+    // response that its ACCESSIBLE_OBJECTS_EVENT message was received and handled. It sent an
+    // event - if there are any errors in how we react to the event the sender is not interested
+    // in them, only that we received the event.
+    setTimeout(() =>
+        processHashes(
+            list.filter((item, index: number) => hashesStatusResponse[index].needed)
+        )
+        .catch((err: Error): void =>
+            TypedWsApi.sendErrorEvent(err, 'Error while trying to process accessible hashes')
+        )
+    );
+
     let hashesStatusResponse: AccessibleObjectsEventResponse;
 
     try {
@@ -282,21 +297,6 @@ const accessibleObjectsEventHandler = async (
         err.stack += (new Error()).stack;
         throw err;
     }
-
-    // DECOUPLE the actual processing
-    // This function ends right here and now, which means the promise of this function resolves
-    // and the communication partner on the other end of the websocket receives a positive
-    // response that its ACCESSIBLE_OBJECTS_EVENT message was received and handled. It sent an
-    // event - if there are any errors in how we react to the event the sender is not interested
-    // in them, only that we received the event.
-    setTimeout(() =>
-        processHashes(
-            list.filter((item, index: number) => hashesStatusResponse[index].needed)
-        )
-        .catch((err: Error): void =>
-            TypedWsApi.sendErrorEvent(err, 'Error while trying to process accessible hashes')
-        )
-    );
 
     return hashesStatusResponse;
 };
