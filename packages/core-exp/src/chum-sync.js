@@ -195,9 +195,9 @@ module.exports.createObjects = async function (
     // exporter offer services.
     const services: Map<number, Function> = new Map();
 
-    const getService = (id: number) => services.get(id);
-    const addService = (id: number, fn: Function) => void services.set(id, fn);
-    const removeService = (id: number) => void services.delete(id);
+    const getService = (id: number): ?Function => services.get(id);
+    const addService = (id: number, fn: Function): void => void services.set(id, fn);
+    const removeService = (id: number): void => void services.delete(id);
 
     let WebsocketObj: WebsocketPromisifierAPI;
 
