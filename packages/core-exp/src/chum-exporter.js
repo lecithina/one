@@ -448,7 +448,7 @@ module.exports.create = async function ({
     try {
         await websocketPromise;
     } catch (unused) {
-        // Here we don't care about the reason (error or not), only that the websocket is gone now
+        // Here we don't care about the reason (error or not), only that the websocket is gone
     }
 
     // TODO clean up: stop all activities, like accessible object events

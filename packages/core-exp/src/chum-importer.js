@@ -219,6 +219,20 @@ const createProcessHashesFn = (
 
 /**
  * @private
+ * @param {*} data Network data
+ * @returns {boolean} true if the given data is of type AccessibleObjectsEventResponse
+ */
+const isAccessibleObjectsEventResponse = (data: mixed): boolean =>
+    Array.isArray(data) &&
+    data.every((item: mixed): boolean =>
+        typeof item === 'object' && item !== null &&
+        isHash(item.hash) &&
+        typeof item.type === 'string' &&
+        (item.type === 'BIN' || ObjectRecipes.hasType(item.type))
+    );
+
+/**
+ * @private
  * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {function(AccessibleObjectsEventData):undefined} processHashes An already partially
  * applied function pre-bound to parameters for a specific importer instance
@@ -231,19 +245,8 @@ const accessibleObjectsEventHandler = async (
     data: mixed
 ): Promise<AccessibleObjectsEventResponse> => {
     // NETWORK DATA: Check before use
-    if (
-        !Array.isArray(data) ||
-        !data.every(
-            (item: mixed): boolean =>
-                typeof item === 'object' && item !== null &&
-                isHash(item.hash) &&
-                typeof item.type === 'string' &&
-                (item.type === 'BIN' || ObjectRecipes.hasType(item.type))
-        )
-    ) {
-        throw new TypeError(
-            'Bad request: Invalid "list" parameter: ' + JSON.stringify(data)
-        );
+    if (!isAccessibleObjectsEventResponse(data)) {
+        throw new TypeError('Bad request: Invalid data: ' + JSON.stringify(data));
     }
 
     const list: AccessibleObjectsEventData = ((data: any): AccessibleObjectsEventData);
@@ -366,19 +369,28 @@ module.exports.create = async function ({
         throw err;
     }
 
+    const processHashes = createProcessHashesFn(
+        WriteStorageApiObj,
+        TypedWsApi,
+        logSavedObject,
+        logSavedBlob
+    );
+
     // Make these services available top the websocket connection managed by the parent module
     addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): Promise<AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
             TypedWsApi,
-            createProcessHashesFn(WriteStorageApiObj, TypedWsApi, logSavedObject, logSavedBlob),
-            data  // expect AccessibleObjectsEventData (array of object hash and type)
+            processHashes,
+            data
         )
     );
 
     addService(
         MESSAGE_TYPES.ERROR_EVENT,
         (data: mixed): void => {
+            // For now we only log it. We expect the connection to be closed with an error as
+            // the real action, which is already handled.
             if (typeof data === 'string') {
                 MessageBus.send('error', data);
             }
@@ -392,16 +404,14 @@ module.exports.create = async function ({
         keepRunning
     });
 
-    // TODO If !keepRunning, how do we know when we are done?
-
     if (keepRunning) {
-        // TODO await SOMETHING...
-    }
-
-    try {
-        await websocketPromise;
-    } catch (unused) {
-        // Here we don't care about the reason (error or not), only that the websocket is gone now
+        try {
+            await websocketPromise;
+        } catch (unused) {
+            // Here we don't care about the reason (error or not), only that the websocket is gone
+        }
+    } else {
+        // Await the end of the full synchronization
     }
 
     // TODO send 0 instead unless we had a full sync
