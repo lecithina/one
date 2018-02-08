@@ -12,6 +12,8 @@
 
 import type {
     OneObjectTypeNames,
+    OneObjectTypes,
+    RecipeObj,
     SHA256Hash,
     UnversionedReferenceObj,
     VersionedReferenceObj
@@ -104,8 +106,8 @@ export type ChumListOfTransfers = {|
  * @property {function(Error,string)} sendErrorEvent Errors occurring outside requests
  * @property {function(AccessibleObjectsEventData):Promise.<AccessibleObjectsEventResponse>}
  *   sendAccessibleObjectsEvent
- * @property {function(string):Promise.<string>} sendGetRecipeAsMicrodataRequest
- * @property {function(SHA256Hash):Promise.<string>} sendGetObjectAsMicrodataRequest
+ * @property {function(string):Promise.<string>} sendGetRecipeRequest
+ * @property {function(SHA256Hash):Promise.<string>} sendGetObjectRequest
  * @property {function(SHA256Hash):Promise.<FileCreation>} sendGetBlobRequest
  * @property {function(Array.<SHA256Hash>):Promise.<undefined>} sendAcknowledgement
  */
@@ -114,17 +116,20 @@ export type TypedWebSocketFunctions = {|
     sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<number>,
     sendAccessibleObjectsEvent: (list: AccessibleObjectsEventData) => Promise<AccessibleObjectsEventResponse>,
     sendErrorEvent: (error: Error, msg: string) => void,
-    sendGetRecipeAsMicrodataRequest: (type: string) => Promise<string>,
-    sendGetObjectAsMicrodataRequest: (hash: SHA256Hash) => Promise<string>,
+    sendGetRecipeRequest: (type: string) => Promise<RecipeObj>,
+    sendGetObjectRequest: (hash: SHA256Hash) => Promise<OneObjectTypes>,
     sendGetBlobRequest: (hash: SHA256Hash) => Promise<FileCreation>,
     sendAcknowledgement: (List: Array<SHA256Hash>) => Promise<void>
 |};
 
+const CryptoHelpers = require('./system/crypto-helpers.js');
+const ObjectHelpers = require('./object-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-base');
+const MicrodataToObject = require('./microdata-to-object.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const TypeChecks = require('./type-checks.js');
 
-const MICRODATA_START = StorageBaseCommon.MICRODATA_START;
+const MICRODATA_START = ObjectHelpers.MICRODATA_START;
 const FileCreationStatusValues = Object.values(StorageBaseCommon.CREATION_STATUS);
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
@@ -312,15 +317,15 @@ module.exports.createTypedWebsocketFunctions = function (
             msg
         )
         // "Fire and forget"
-        .catch(unused => {});
+        .catch(unused => undefined);
     };
 
     /**
      * Get a ONE "Recipe" object for a ONE object type that this instance does not yet know.
      * @param {string} type Name of a ONE object type not yet known to this instance
-     * @returns {Promise.<string>}
+     * @returns {Promise.<RecipeObj>}
      */
-    const sendGetRecipeAsMicrodataRequest = async function (type: string): Promise<string> {
+    const sendGetRecipeRequest = async function (type: string): Promise<RecipeObj> {
         let microdata: mixed;
 
         try {
@@ -333,23 +338,26 @@ module.exports.createTypedWebsocketFunctions = function (
             throw err;
         }
 
-        if (typeof microdata === 'string' && microdata.startsWith(MICRODATA_START + 'Recipe">')) {
-            return microdata;
-        } else {
+        if (typeof microdata !== 'string') {
             throw new TypeError(
-                'Expected ONE Recipe object microdata string, got ' + JSON.stringify(microdata)
+                'Expected ONE Recipe object microdata string, got ' + typeof microdata
             );
         }
+
+        // This operation throws an Error (object) if it cannot completely parse the
+        // microdata to the last character, which leads to a rejected promise - so we don't
+        // need to add any additional "if"-checks.
+        return MicrodataToObject.convert(microdata, 'Recipe');
     };
 
     /**
      * Request a ONE object in UTF-8 microdata format by hash.
      * @param {SHA256Hash} hash
-     * @returns {Promise.<string>}
+     * @returns {Promise.<OneObjectTypes>}
      */
-    const sendGetObjectAsMicrodataRequest = async function (
+    const sendGetObjectRequest = async function (
         hash: SHA256Hash
-    ): Promise<string> {
+    ): Promise<OneObjectTypes> {
         let microdata: mixed;
 
         try {
@@ -362,13 +370,30 @@ module.exports.createTypedWebsocketFunctions = function (
             throw err;
         }
 
-        if (typeof microdata === 'string' && microdata.startsWith(MICRODATA_START)) {
-            return microdata;
-        } else {
+        if (typeof microdata !== 'string') {
             throw new TypeError(
-                'Expected ONE object microdata string, got ' + JSON.stringify(microdata)
+                'Expected ONE object microdata string, got ' + typeof microdata
             );
         }
+
+        // We check that we were told the correct hash. We don't use the hash that we could get back
+        // from the save-to-storage function because if the hash doesn't match we don't want to
+        // write the object in the first place!
+        const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
+
+        if (calculatedHash !== hash) {
+            throw new Error(
+                `Hash mismatch, expected: ${hash}, actual: ${calculatedHash}`
+            );
+        }
+
+        // Instead of storing the string directly we convert the microdata to Javascript object
+        // form. This step ensures that the microdata really is a syntactically correct ONE
+        // object.
+        // This operation throws an Error (object) if it cannot completely parse the
+        // microdata to the last character, which leads to a rejected promise - so we don't
+        // need to add any additional "if"-checks.
+        return MicrodataToObject.convert(microdata);
     };
 
     /**
@@ -440,8 +465,8 @@ module.exports.createTypedWebsocketFunctions = function (
         sendAccessibleObjectsEventsRequest,
         sendAccessibleObjectsEvent,
         sendErrorEvent,
-        sendGetRecipeAsMicrodataRequest,
-        sendGetObjectAsMicrodataRequest,
+        sendGetRecipeRequest: sendGetRecipeRequest,
+        sendGetObjectRequest: sendGetObjectRequest,
         sendGetBlobRequest,
         sendAcknowledgement
     };

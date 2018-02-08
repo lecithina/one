@@ -20,8 +20,6 @@ import type {WebsocketPromiseValue} from './websocket-promisifier';
 
 const MessageBus = require('./message-bus.js').create('chum-client');
 const StorageBase = require('./system/storage-base.js');
-const MicrodataToObject = require('./microdata-to-object.js');
-const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 
@@ -63,28 +61,7 @@ const getObjectdoTheWork = async (
 ): Promise<ObjectCreation<*, *>> => {
     // A ONE object in microdata format - at least it should be, we need to check it
     // before we can safe it.
-    const microdata: string = await TypedWsApi.sendGetObjectAsMicrodataRequest(
-        hash
-    );
-
-    // We check that we were told the correct hash. We don't use the hash that we could get back
-    // from the save-to-storage function because if the hash doesn't match we don't want to
-    // write the object in the first place!
-    const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
-
-    if (calculatedHash !== hash) {
-        throw new Error(
-            `Hash mismatch, expected: ${hash}, actual: ${calculatedHash}`
-        );
-    }
-
-    // Instead of storing the string directly we convert the microdata to Javascript object
-    // form. This step ensures that the microdata really is a syntactically correct ONE
-    // object.
-    // This operation throws an Error (object) if it cannot completely parse the
-    // microdata to the last character, which leads to a rejected promise - so we don't
-    // need to add any additional "if"-checks.
-    const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
+    const obj: OneObjectTypes = await TypedWsApi.sendGetObjectRequest(hash);
 
     try {
         // Once all referenced/linked sub-objects have been stored it is finally okay to store

@@ -20,7 +20,6 @@ import type {WebsocketPromiseValue} from './websocket-promisifier';
 const MicrodataToObject = require('./microdata-to-object.js');
 // const PromiseHelpers = require('./promise-helpers.js');
 const StorageBase = require('./system/storage-base.js');
-const StorageBaseCommon = require('./storage-base-common.js');
 const StorageAccess = require('./storage-access.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageStreams = require('./system/storage-streams.js');
@@ -294,7 +293,7 @@ const createSendObjectFn = (
         throw err;
     }
 
-    if (!microdata.startsWith(StorageBaseCommon.MICRODATA_START)) {
+    if (!microdata.startsWith(ObjectHelpers.MICRODATA_START)) {
         throw new Error('Requested file is not a ONE microdata object');
     }
 
@@ -302,12 +301,7 @@ const createSendObjectFn = (
     // object will have references
 
     const isVersioned: boolean = ObjectRecipes.isVersionedObjectType(
-        // Extracts the TYPE string from the opening span tag:
-        // <span itemscope itemtype="http://gecko.io/TYPE">
-        microdata.slice(
-            StorageBaseCommon.MICRODATA_START.length,  // from
-            microdata.indexOf('">', StorageBaseCommon.MICRODATA_START.length)  // to
-        )
+        ObjectHelpers.getTypeFromMicrodata(microdata)
     );
 
     if (isVersioned) {
