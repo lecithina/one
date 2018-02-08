@@ -162,6 +162,7 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
 
 /**
  * An object with a hash and an ID hash pointing to a versioned object.
+ * @global
  * @typedef {Object} HashAndIdHash
  * @property {SHA256Hash} hash
  * @property {SHA256Hash} idHash
@@ -183,25 +184,15 @@ export type HashAndIdHash = {|
  * either use the object hash itself or (for example with `getObjectByIdObj`) use the index
  * position in the version map with 0 denoting the very first object version.
  * @global
- * @typedef {{timestamp:number,planHash:SHA256Hash,objHash:SHA256Hash}} VersionMapEntry
+ * @typedef {Object} VersionMapEntry
+ * @property {number} timestamp
+ * @property {SHA256Hash} planHash
+ * @property {SHA256Hash} objHash
  */
 export type VersionMapEntry = {|
     timestamp: number,
     planHash: SHA256Hash,
     objHash: SHA256Hash
-|};
-
-/**
- * Result of querying {@link ReverseMap}s.
- * @typedef {Object} ReverseMapEntry
- * @property {number} timestamp
- * @property {SHA256Hash} objHash
- * @property {SHA256Hash} idHash
- */
-export type ReverseMapEntry = {|
-    timestamp: number,
-    objHash: SHA256Hash,
-    idHash: SHA256Hash
 |};
 
 /**

@@ -77,6 +77,7 @@ export type AccessibleObjectsEventResponse = Array<{|
  * what was sent by one instance was successfully imported by the other. There are different
  * entries for different kinds of objects because in the Chum object links to ONE objects will
  * be written as "Reference".
+ * @global
  * @typedef {Object} ChumListOfTransfers
  * @property {Array.<UnversionedReferenceObj | VersionedReferenceObj>} objects
  * @property {Array.<SHA256Hash>} hashes

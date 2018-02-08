@@ -59,6 +59,41 @@ import type {
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {TypedWebSocketFunctions} from './chum-base';
 
+/**
+ * @global
+ * @typedef {Object} ChumSyncOptions
+ * @property {string} commServerUrl Websocket URL of the communication server
+ * @property {string} commServerGroupName Name of the group for the communicaton server
+ * @property {string} chumName Name of the Chum
+ * @property {string} localInstanceName Name of local instance
+ * @property {string} remoteInstanceName Name of remote instance
+ * @property {SHA256Hash} localPersonIdHash Person ID hash the remote is expected to login as
+ * @property {SHA256Hash} localPersonSecret SHA-256 of a secret
+ * @property {SHA256Hash} remotePersonIdHash Person ID hash to use to login on the remote
+ * @property {SHA256Hash} remotePersonSecret SHA-256 of a secret
+ * @property {boolean} [keepRunning=false] The connection remains until stopped explicitly
+ * @property {function(function())} [getStopFunction] Obtain function to stop Chum synchronization
+ * @property {function(string)} [progressReport] Callback function for progress reports
+ * @property {number} [progressReportInterval=1000] Interval between progress reports (milliseconds)
+ * @property {boolean} [idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
+ */
+export type ChumSyncOptions = {|
+    commServerUrl: string,
+    commServerGroupName: string,
+    chumName: string,
+    localInstanceName: string,
+    remoteInstanceName: string,
+    localPersonIdHash: SHA256Hash,
+    localPersonSecret: SHA256Hash,
+    remotePersonIdHash: SHA256Hash,
+    remotePersonSecret: SHA256Hash,
+    keepRunning?: boolean,
+    getStopFunction?: (() => void) => void,
+    progressReport?: (msg: string) => void,
+    progressReportInterval?: number,
+    idObjectsLatestOnly?: boolean
+|};
+
 // const MessageBus = require('./message-bus.js').create('chum-sync');
 
 const ChumBase = require('./chum-base.js');
@@ -102,26 +137,7 @@ const createLogSentBlobFn = (
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
- * @param {Object} options
- * @param {string} options.commServerUrl The WebSocket URL to connect to the communication server
- * @param {string} options.commServerGroupName The communication server group name
- * @param {string} options.localInstanceName The name of the local ONE instance
- * @param {string} options.remoteInstanceName The name of the remote ONE instance
- * @param {SHA256Hash} options.localPersonIdHash
- * @param {string} options.localPersonSecret
- * @param {SHA256Hash} options.remotePersonIdHash
- * @param {string} options.remotePersonSecret
- * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
- * instance's Chum exporter to watch the storage system for new accessible objects and send
- * events back to the importer whenever there are any. In this case both side's importer and
- * exporter will be kept running until stopped explicitly.
- * @param {function(Function):Promise.<undefined>} [options.getStopFunction] Only used (and
- * required!) when `keepRunning=true`. "Ping-pong" function to get the stop() function that can
- * be used to stop non-ending Chum synchronizations from the outside. it's "ping-pong" because
- * we give a function to get a function back (preferable over using a mutable function parameter).
- * @param {function(string)} [options.progressReport] Callback function for progress reports
- * @param {boolean} [options.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
- * property of the same name
+ * @param {ChumSyncOptions} options
  * @returns {Promise.<VersionedObjectCreation>} Resolves with the result of storing the new Chum
  * object.
  */
@@ -140,22 +156,9 @@ module.exports.createObjects = async function (
         keepRunning = false,
         getStopFunction,
         progressReport,
+        progressReportInterval,
         idObjectsLatestOnly = false
-    }: {
-        commServerUrl: string,
-        commServerGroupName: string,
-        chumName: string,
-        localInstanceName: string,
-        remoteInstanceName: string,
-        localPersonIdHash: SHA256Hash,
-        localPersonSecret: string,
-        remotePersonIdHash: SHA256Hash,
-        remotePersonSecret: SHA256Hash,
-        keepRunning?: boolean,
-        getStopFunction?: (() => void) => void,
-        progressReport: (msg: string) => void,
-        idObjectsLatestOnly?: boolean
-    }
+    }: ChumSyncOptions
 ): Promise<VersionedObjectCreation<ChumObj>> {
     if (keepRunning && typeof getStopFunction !== 'function') {
         throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
@@ -199,10 +202,11 @@ module.exports.createObjects = async function (
             commServerUrl,
             commServerGroupName,
             services.get,
-            (
-                sent: number,
-                received: number
-            ) => progressReport(`Bytes sent: ${sent}, received: ${received}`)
+            typeof progressReport === 'function' ?
+                (sent: number, received: number) => progressReport(
+                    `Bytes sent: ${sent}, received: ${received}`
+                ) :
+                undefined
         );
     } catch (err) {
         err.stack += (new Error()).stack;

@@ -16,6 +16,7 @@ import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-respo
  * The websocket promise resolves with the total number of bytes sent and received, as measured
  * by ArrayBuffers' `byteLength` and strings' `length` properties, respectively, i.e. only
  * application data. We cannot measure network bytes.
+ * @global
  * @typedef {Object} WebsocketPromiseValue
  * @property {number} sent
  * @property {number} received
