@@ -40,6 +40,9 @@ const createProcessHashesFn = (
 ) => async (
     hashAndTypeList: AccessibleObjectsEventData
 ): Promise<void> => {
+    // This function is called from the accessibleObjectsEventHandler which checked the data, so
+    // here we get a verified type, not raw network data.
+
     // Before we can start with the actual objects we have to make sure we have recipes for all
     // types. Going through a Set removes duplicate type strings.
     const uniqueTypeNames: Set<string> = new Set(
@@ -126,10 +129,6 @@ const accessibleObjectsEventHandler = async (
         throw err;
     }
 
-    const hashesWeNeed: AccessibleObjectsEventData = list.filter(
-        (item, index: number) => hashesStatusResponse[index].needed
-    );
-
     // DECOUPLE the actual processing
     // This function ends right here and now, which means the promise of this function resolves
     // and the communication partner on the other end of the websocket receives a positive
@@ -137,7 +136,12 @@ const accessibleObjectsEventHandler = async (
     // event - if there are any errors in how we react to the event the sender is not interested
     // in them, only that we received the event.
     setTimeout(
-        () => processHashes(hashesWeNeed).catch((err: Error): void =>
+        () => processHashes(
+            list.filter(
+                (item, index: number) => hashesStatusResponse[index].needed
+            )
+        )
+        .catch((err: Error): void =>
             void 0  // ... 'Error while trying to process accessible hashes')
         )
     );
