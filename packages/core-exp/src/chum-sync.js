@@ -57,7 +57,6 @@ import type {
     VersionedReferenceObj
 } from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {TypedWebSocketFunctions} from './chum-base';
 
 /**
  * @global
@@ -96,7 +95,6 @@ export type ChumSyncOptions = {|
 
 // const MessageBus = require('./message-bus.js').create('chum-sync');
 
-const ChumBase = require('./chum-base.js');
 const ChumImporter = require('./chum-importer.js');
 const ChumExporter = require('./chum-exporter.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
@@ -222,13 +220,9 @@ module.exports.createObjects = async function (
         getStopFunction(WebsocketObj.close);
     }
 
-    const TypedWsApi: TypedWebSocketFunctions = ChumBase.createTypedWebsocketFunctions(
-        WriteStorage,
-        WebsocketObj
-    );
-
     const importerPromise: Promise<number> = ChumImporter.create({
-        TypedWsApi,
+        WriteStorage,
+        WebsocketObj,
         addService,
         removeService,
         logSavedObject: createLogSentObjectFn(ChumObj.AtoBObjects),
@@ -241,7 +235,7 @@ module.exports.createObjects = async function (
     });
 
     const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
-        TypedWsApi,
+        WebsocketObj,
         addService,
         removeService,
         logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),

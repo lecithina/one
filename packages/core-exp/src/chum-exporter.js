@@ -12,26 +12,25 @@
 import type {OneObjectTypes, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import type {LinkedObjectsList} from './object-helpers';
-import type {TypedWebSocketFunctions} from './chum-base';
-import type {WebsocketPromiseValue} from './websocket-promisifier';
+import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
 
-// const MessageBus = require('./message-bus.js').create('chum-exporter');
-
-const MicrodataToObject = require('./microdata-to-object.js');
-// const PromiseHelpers = require('./promise-helpers.js');
-const StorageBase = require('./system/storage-base.js');
-const StorageAccess = require('./storage-access.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const StorageStreams = require('./system/storage-streams.js');
-const ObjectHelpers = require('./object-helpers.js');
-const ObjectGraphIterator = require('./object-graph-iterator.js');
-const ObjectRecipes = require('./object-recipes.js');
-const TypeChecks = require('./type-checks.js');
+const ChumBase = require('./chum-base.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
-const ObjectToMicrodata = require('./object-to-microdata.js');
 // const Iterator = require('./chum-exporter-iterator.js');
+// const MessageBus = require('./message-bus.js').create('chum-exporter');
+const MicrodataToObject = require('./microdata-to-object.js');
+const ObjectGraphIterator = require('./object-graph-iterator.js');
+const ObjectHelpers = require('./object-helpers.js');
+const ObjectRecipes = require('./object-recipes.js');
+const ObjectToMicrodata = require('./object-to-microdata.js');
+// const PromiseHelpers = require('./promise-helpers.js');
+const StorageAccess = require('./storage-access.js');
+const StorageBase = require('./system/storage-base.js');
+const StorageStreams = require('./system/storage-streams.js');
+const StorageVersionedObjects = require('./storage-versioned-objects.js');
+const TypeChecks = require('./type-checks.js');
 
-const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
+const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
 // NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
 // checked!
@@ -52,6 +51,7 @@ const createAuthenticateFn = (
     passwordHash: mixed  // expecting SHA256Hash (of a password string)
 ): Promise<void> => {
     // RECEIVES NETWORK DATA
+    // No need to check "passwordHash" because we compare it to the secret
     const personIdHash: SHA256Hash = TypeChecks.ensureHash(data);
 
     // Raises an error on failure which we deliberately don't catch here
@@ -99,7 +99,6 @@ const findAccessibleObjects = async (
  * events whenever new objects are created by this instance that are accessible to the connected
  * instance during the lifetime of the websocket connection.
  * @private
- * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {function(SHA256Hash)} addAccessibleHash
  * @param {boolean} keepRunningLocalSetting
  * @param {SHA256Hash} personId
@@ -107,7 +106,6 @@ const findAccessibleObjects = async (
  * Chum importer requests
  */
 const createFindAccessibleObjectsFn = (
-    TypedWsApi: TypedWebSocketFunctions,
     addAccessibleHash: (hash: SHA256Hash) => mixed,
     keepRunningLocalSetting: boolean,
     personId: SHA256Hash
@@ -140,23 +138,23 @@ const createFindAccessibleObjectsFn = (
         );
     }
 
-    // DECOUPLE and run independently after this function ends.
-    // WE NEED TO HANDLE ERRORS of the decoupled function.
-    setTimeout(
-        () =>
-            findAccessibleObjects(personId, since, idObjectsLatestOnly)
-            .catch((err: Error): void =>
-                TypedWsApi.sendErrorEvent(err, 'Error while trying to find accessible objects')
-            ),
-        0
-    );
-
     // While we are connected any new objects created by this instance that are accessible
     // to the remote instance trigger a notification sent to the other instance, which can
     // then decide to download the new object(s).
     if (keepRunning) {
         // TODO ...
     }
+
+    // DECOUPLE and run independently after this function ends.
+    // WE NEED TO HANDLE ERRORS of the decoupled function.
+    setTimeout(
+        () =>
+            findAccessibleObjects(personId, since, idObjectsLatestOnly)
+            .catch((err: Error): void =>
+                void 0  // ...'Error while trying to find accessible objects'
+            ),
+        0
+    );
 
     // This is going to be the cutoff timestamp stored in the remote instance's Chum object for the
     // next synchronization: Provided this instance's clock does not jump around, the remote
@@ -221,17 +219,18 @@ const createSendBlobFn = (
     data: mixed,
     encoding?: mixed
 ): Promise<SimpleReadStream> => {
+    // RECEIVES NETWORK DATA
     const hash: SHA256Hash = TypeChecks.ensureHash(data);
-
-    if (!isAccessible(hash)) {
-        // NOTE: The remote instance will not receive the concrete error message
-        throw new Error('Unauthorized');
-    }
 
     if (encoding !== undefined && encoding !== 'base64') {
         throw new TypeError(
             'Bad request: Invalid "encoding" parameter: ' + JSON.stringify(encoding)
         );
+    }
+
+    if (!isAccessible(hash)) {
+        // NOTE: The remote instance will not receive the concrete error message
+        throw new Error('Unauthorized');
     }
 
     let stream: SimpleReadStream;
@@ -277,6 +276,7 @@ const createSendObjectFn = (
 ) => async (
     data: mixed
 ): Promise<string> => {
+    // RECEIVES NETWORK DATA
     const hash: SHA256Hash = TypeChecks.ensureHash(data);
 
     if (!isAccessible(hash)) {
@@ -332,7 +332,7 @@ const createAcknowledgeFn = (
 ) => (
     data: mixed
 ): void => {
-    // RECEIVES NETWORK DATA - check that it is an array (hashes are checked on the fly below)
+    // RECEIVES NETWORK DATA - check that it is an array, hashes are checked on the fly below
     if (!Array.isArray(data)) {
         throw new TypeError('Expected Array<SHA256Hash>, got ' + JSON.stringify(data));
     }
@@ -347,7 +347,7 @@ const createAcknowledgeFn = (
 /**
  * Function that creates a Chum exporter instance.
  * @param {ChumExporterOptions} options
- * @param {TypedWebSocketFunctions} options.TypedWsApi
+ * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {function(number,Function)} options.addService The exporter decides itself which services
  * it offers (initially only authentication), but the caller controls the data structure controlling
  * the services because it also controls the websocket-promisifier that uses it. We get a
@@ -364,7 +364,7 @@ const createAcknowledgeFn = (
  * don't know if the recipient was able to successfully add them to their storage
  */
 module.exports.create = async function ({
-    TypedWsApi,
+    WebsocketObj,
     addService,
     removeService,
     logSentObject,
@@ -373,7 +373,7 @@ module.exports.create = async function ({
     localKeepRunningSetting,
     remotePersonId
 }: {|
-    TypedWsApi: TypedWebSocketFunctions,
+    WebsocketObj: WebsocketPromisifierAPI,
     addService: (id: number, fn: Function) => void,
     removeService: (id: number) => void,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
@@ -400,7 +400,6 @@ module.exports.create = async function ({
             [
                 MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
                 createFindAccessibleObjectsFn(
-                    TypedWsApi,
                     accessibleHashes.add,
                     localKeepRunningSetting,
                     remotePersonId

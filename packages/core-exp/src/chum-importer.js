@@ -9,18 +9,16 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, RecipeObj, SHA256Hash} from './object-recipes';
-import type {FileCreation, ObjectCreation, UnversionedObjectCreation} from './storage';
-import type {
-    AccessibleObjectsEventData,
-    AccessibleObjectsEventResponse,
-    TypedWebSocketFunctions
-} from './chum-base';
-import type {WebsocketPromiseValue} from './websocket-promisifier';
+import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
+import type {WriteStorageApiObj} from './storage';
+import type {AccessibleObjectsEventData, AccessibleObjectsEventResponse} from './chum-base';
+import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 
+const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
 const MessageBus = require('./message-bus.js').create('chum-client');
-const StorageBase = require('./system/storage-base.js');
 const ObjectRecipes = require('./object-recipes.js');
+const StorageBase = require('./system/storage-base.js');
 const TypeChecks = require('./type-checks.js');
 
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
@@ -29,151 +27,46 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 const isHash = TypeChecks.isHash;
 
 /**
- * (Module-) global cache used by all Chum importer instances for currently active ONE object
- * (microdata) transfers. Every time a promise is created for a request for a given hash from
- * another instance it is added to this cache. It is removed when the requested object has been
- * written to storage (completely, i.e. including meta file updates in the case of versioned
- * objects and reverse maps). The purpose is to avoid (double) requests for objects which we don't
- * have yet, but which we are about to get.
- * @type {Map.<SHA256Hash,Promise.<ObjectCreation>>}
- */
-const objectTransferRequestCache: Map<SHA256Hash, Promise<ObjectCreation<*, *>>> = new Map();
-
-/**
- * Same as objectTransferRequestCache but for Recipe objects. They are obtained by type string,
- * not by hash (which we don't know until we have it)
- * @type {Map.<OneObjectTypeNames,Promise.<UnversionedObjectCreation>>}
- */
-const recipeTransferRequestCache: Map<OneObjectTypeNames, Promise<UnversionedObjectCreation<RecipeObj>>> = new Map();
-
-/**
- * Same as objectTransferRequestCache but for BLOBs.
- * @type {Map.<SHA256Hash,Promise.<FileCreation>>}
- */
-const blobTransferRequestCache: Map<SHA256Hash, Promise<FileCreation>> = new Map();
-
-/**
- * Import the ONE object we get in microdata form into our local storage. While the object
- * we store is of course exactly what we get, the overall result in our storage may be
- * different from the remote system: The ID-object the object belongs to may have a very
- * different history, and since we only copy the object itself the Plan for the given object
- * will be different from the Plan for the exact same object on the other system.
- * Array of ONE object microdata and Error objects for failed object retrievals. Those
- * retrievals are recursive - referenced and linked objects/CLOBs/BLOBs are retrieved first,
- * and any error trying to get and save them causes the parent object to fail, since we will
- * only write an object if all its dependencies are there.
  * @private
- * @param {TypedWebSocketFunctions} TypedWsApi
- * @param {OneObjectTypeNames} type
- * @returns {Promise.<ObjectCreation>} Returns result of saving the object as well as lists
- * of ONE objects and CLOBs/BLOBs linked by this object - <i>if they had to be transferred</i>
- */
-const getRecipe = (
-    TypedWsApi: TypedWebSocketFunctions,
-    type: OneObjectTypeNames
-): Promise<ObjectCreation<*, *>> => {
-    const cached: ?Promise<UnversionedObjectCreation<RecipeObj>> = recipeTransferRequestCache.get(
-        type
-    );
-
-    if (cached instanceof Promise) {
-        return cached;
-    }
-
-    const promise: Promise<UnversionedObjectCreation<RecipeObj>> = TypedWsApi.sendGetRecipeRequest(
-        type
-    );
-
-    recipeTransferRequestCache.set(type, promise);
-
-    return promise;
-};
-
-/**
- * Import the ONE object we get in microdata form into our local storage. While the object
- * we store is of course exactly what we get, the overall result in our storage may be
- * different from the remote system: The ID-object the object belongs to may have a very
- * different history, and since we only copy the object itself the Plan for the given object
- * will be different from the Plan for the exact same object on the other system.
- * Array of ONE object microdata and Error objects for failed object retrievals. Those
- * retrievals are recursive - referenced and linked objects/CLOBs/BLOBs are retrieved first,
- * and any error trying to get and save them causes the parent object to fail, since we will
- * only write an object if all its dependencies are there.
- * @private
- * @param {TypedWebSocketFunctions} TypedWsApi
- * @param {SHA256Hash} hash
- * @returns {Promise.<ObjectCreation>} Returns result of saving the object as well as lists
- * of ONE objects and CLOBs/BLOBs linked by this object - <i>if they had to be transferred</i>
- */
-const getObject = (
-    TypedWsApi: TypedWebSocketFunctions,
-    hash: SHA256Hash
-): Promise<ObjectCreation<*, *>> => {
-    const cached: ?Promise<ObjectCreation<*, *>> = objectTransferRequestCache.get(hash);
-
-    if (cached instanceof Promise) {
-        return cached;
-    }
-
-    const promise: Promise<ObjectCreation<*, *>> = TypedWsApi.sendGetObjectRequest(hash);
-
-    objectTransferRequestCache.set(hash, promise);
-
-    return promise;
-};
-
-/**
- * @private
- * @param {TypedWebSocketFunctions} TypedWsApi
- * @param {SHA256Hash} hash
- * @returns {Promise.<FileCreation>}
- */
-const getBLOB = (
-    TypedWsApi: TypedWebSocketFunctions,
-    hash: SHA256Hash
-): Promise<FileCreation> => {
-    const cached: ?Promise<FileCreation> = blobTransferRequestCache.get(hash);
-
-    if (cached instanceof Promise) {
-        return cached;
-    }
-
-    const promise = TypedWsApi.sendGetBlobRequest(hash);
-
-    blobTransferRequestCache.set(hash, promise);
-
-    return promise;
-};
-
-/**
- * @private
- * @param {TypedWebSocketFunctions} TypedWsApi
+ * @param {ImporterRequestFunctions} RequestFunctions
  * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
  * @returns {function(AccessibleObjectsEventData)}
  */
 const createProcessHashesFn = (
-    TypedWsApi: TypedWebSocketFunctions,
+    RequestFunctions: ImporterRequestFunctions,
     onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void
 ) => async (
     hashAndTypeList: AccessibleObjectsEventData
 ): Promise<void> => {
-    // ...
+    // Before we can start with the actual objects we have to make sure we have recipes for all
+    // types. Going through a Set removes duplicate type strings.
+    const uniqueTypeNames: Set<string> = new Set(
+        hashAndTypeList.map((o: {hash: SHA256Hash, type: OneObjectTypeNames | 'BIN'}) => o.type)
+    );
 
-    // ...
+    await Promise.all(
+        [...uniqueTypeNames]
+        .filter((type: string) => type !== 'BIN' || ObjectRecipes.hasType(type))
+        .map((type: string) => RequestFunctions.getRecipe(type))
+    );
+
+    await Promise.all(
+        hashAndTypeList.map(
+            ({hash, type}: {hash: SHA256Hash, type: OneObjectTypeNames | 'BIN'}) =>
+                (type === 'BIN') ?
+                    RequestFunctions.getBLOB(hash) :
+                    RequestFunctions.getObject(hash)
+        )
+    );
 
     // We send an acknowledgement to increase the quality of the data in the remote instance's
     // exporter section of its Chum object transfer log. With the importer's acknowledgement the
     // exporter can be sure files that it sent were successfully imported by the recipient.
-    try {
-        await TypedWsApi.sendAcknowledgement(
-            hashAndTypeList.map(({hash}) => hash)
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        TypedWsApi.sendErrorEvent(err, 'Error while trying to send acknowledgements');
-    }
+    await RequestFunctions.sendAcknowledgement(
+        hashAndTypeList.map(({hash}) => hash)
+    );
 };
 
 /**
@@ -200,34 +93,17 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
 
 /**
  * @private
- * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {function(AccessibleObjectsEventData):undefined} processHashes An already partially
  * applied function pre-bound to parameters for a specific importer instance
  * @param {*} data UNTRUSTED NETWORK DATA - expecting AccessibleObjectsEventData
  * @returns {Promise.<AccessibleObjectsEventResponse>}
  */
 const accessibleObjectsEventHandler = async (
-    TypedWsApi: TypedWebSocketFunctions,
     processHashes: (list: AccessibleObjectsEventData) => Promise<void>,
     data: mixed
 ): Promise<AccessibleObjectsEventResponse> => {
     // NETWORK DATA: Check before use
     const list: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
-
-    // DECOUPLE the actual processing
-    // This function ends right here and now, which means the promise of this function resolves
-    // and the communication partner on the other end of the websocket receives a positive
-    // response that its ACCESSIBLE_OBJECTS_EVENT message was received and handled. It sent an
-    // event - if there are any errors in how we react to the event the sender is not interested
-    // in them, only that we received the event.
-    setTimeout(() =>
-        processHashes(
-            list.filter((item, index: number) => hashesStatusResponse[index].needed)
-        )
-        .catch((err: Error): void =>
-            TypedWsApi.sendErrorEvent(err, 'Error while trying to process accessible hashes')
-        )
-    );
 
     let hashesStatusResponse: AccessibleObjectsEventResponse;
 
@@ -250,6 +126,22 @@ const accessibleObjectsEventHandler = async (
         throw err;
     }
 
+    const hashesWeNeed: AccessibleObjectsEventData = list.filter(
+        (item, index: number) => hashesStatusResponse[index].needed
+    );
+
+    // DECOUPLE the actual processing
+    // This function ends right here and now, which means the promise of this function resolves
+    // and the communication partner on the other end of the websocket receives a positive
+    // response that its ACCESSIBLE_OBJECTS_EVENT message was received and handled. It sent an
+    // event - if there are any errors in how we react to the event the sender is not interested
+    // in them, only that we received the event.
+    setTimeout(
+        () => processHashes(hashesWeNeed).catch((err: Error): void =>
+            void 0  // ... 'Error while trying to process accessible hashes')
+        )
+    );
+
     return hashesStatusResponse;
 };
 
@@ -271,7 +163,7 @@ const accessibleObjectsEventHandler = async (
  *    - Save the initial object only after all its children were successfully transferred and saved
  *
  * @param {Object} options
- * @param {TypedWebSocketFunctions} options.TypedWsApi
+ * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {function(number,Function)} options.addService The exporter decides itself which services
  * it offers (initially only authentication), but the parent controls the data structure
  * controlling the services because it controls the websocket-promisifier that uses it. We get a
@@ -292,7 +184,8 @@ const accessibleObjectsEventHandler = async (
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
 module.exports.create = async function ({
-    TypedWsApi,
+    WriteStorage,
+    WebsocketObj,
     addService,
     removeService,
     logSavedObject,
@@ -303,7 +196,8 @@ module.exports.create = async function ({
     keepRunning = false,
     idObjectsLatestOnly = false
 }: {|
-    TypedWsApi: TypedWebSocketFunctions,
+    WriteStorage: WriteStorageApiObj,
+    WebsocketObj: WebsocketPromisifierAPI,
     addService: (id: number, fn: Function) => void,
     removeService: (id: number) => void,
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
@@ -314,9 +208,13 @@ module.exports.create = async function ({
     keepRunning?: boolean,
     idObjectsLatestOnly?: boolean
 |}): Promise<number> {
+    const RequestFunctions: ImporterRequestFunctions = ChumImporterRequestFunctions.createRequestFunctions(
+        WriteStorage, WebsocketObj
+    );
+
     try {
         // This throws an error if authentication fails (we don't get an exact reason)
-        await TypedWsApi.sendAuthenticationRequest(
+        await RequestFunctions.sendAuthenticationRequest(
             personIdHash, personPasswordHash
         );
     } catch (err) {
@@ -334,7 +232,7 @@ module.exports.create = async function ({
     // be created each time. The function is run decoupled from the event handler (through
     // setTimeout(..., 0)).
     const processHashes: (AccessibleObjectsEventData) => Promise<void> = createProcessHashesFn(
-        TypedWsApi,
+        RequestFunctions,
         logSavedObject,
         logSavedBlob
     );
@@ -343,7 +241,6 @@ module.exports.create = async function ({
     addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): Promise<AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
-            TypedWsApi,
             processHashes,
             data
         )
@@ -361,7 +258,7 @@ module.exports.create = async function ({
     );
 
     // TODO timestamp this can only be used if we get a full synchronization
-    const remoteTimestamp: number = await TypedWsApi.sendAccessibleObjectsEventsRequest({
+    const remoteTimestamp: number = await RequestFunctions.sendAccessibleObjectsEventsRequest({
         since: 0,
         idObjectsLatestOnly,
         keepRunning
