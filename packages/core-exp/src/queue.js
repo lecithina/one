@@ -10,6 +10,8 @@
  */
 
 /**
+ * A general queue implementation which accepts any data, as long as it is a single item. Note
+ * that none of the API functions need to be bound (they don't use `this`).
  * @global
  * @typedef {Object} QueueAPI
  * @property {function(*)} enqueue Add to the head of the queue

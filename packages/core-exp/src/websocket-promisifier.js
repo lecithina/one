@@ -45,6 +45,7 @@ export type WebsocketPromiseValue = {|
  * The possible close codes and reasons are described at
  * {@link module:websocket-promisifier~CLOSE_EVENT|websocket-promisifier~CLOSE_EVENT}
  *
+ * Note that none of the API functions need to be bound (they don't use `this`).
  * @global
  * @typedef {Object} WebsocketPromisifierAPI
  * @property {Promise.<{code:number,reason:string}>} promise Promise tracking the websocket that
