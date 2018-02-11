@@ -230,6 +230,7 @@ module.exports.createObjects = async function (
         websocketPromise: WebsocketObj.promise,
         personIdHash: remotePersonIdHash,
         personPasswordHash: remotePersonSecret,
+        highestRemoteTimestamp: ChumObj.highestRemoteTimestamp,
         keepRunning,
         idObjectsLatestOnly
     });
