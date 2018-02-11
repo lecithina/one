@@ -13,14 +13,14 @@
  * A general queue implementation which accepts any data, as long as it is a single item. Note
  * that none of the API functions need to be bound (they don't use `this`).
  * @global
- * @typedef {Object} QueueAPI
+ * @typedef {Object} SimpleQueue
  * @property {function(*)} enqueue Add to the head of the queue
  * @property {function():*} dequeue Return the oldest entry and remove it from the queue
  * @property {function(number):Array} dequeueN Return n queue items at once
  * @property {function(): number} size
  * @property {function():boolean} isEmpty
  */
-export type QueueAPI<T> = {|
+export type SimpleQueue<T> = {|
     enqueue: (T) => void,
     enqueueN: (Array<T>) => void,
     dequeue: () => T,
@@ -42,7 +42,7 @@ type QueueItem<T> = {|
     data: T
 |};
 
-module.exports.create = function <T> (): QueueAPI<T> {
+module.exports.create = function <T> (): SimpleQueue<T> {
     let first: QueueItem<T> | null = null;
     let last: QueueItem<T> | null = null;
     let size: number = 0;
