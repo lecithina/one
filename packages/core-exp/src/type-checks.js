@@ -26,6 +26,7 @@ const StorageBaseCommon = require('./storage-base-common.js');
 // Purpose: FLow now accepts that the isHash() function is a type refinement for "string". There
 // is no need to include that there also is a RegEx check of the string.
 /*::
+declare function isObject(x: mixed): boolean %checks(typeof x === "object" && x !== null);
 declare function isHash(x: mixed): boolean %checks(typeof x === "string");
 declare function isReferenceObj(x: mixed): boolean %checks(
     typeof x === 'object' && x !== null && x.type === 'Reference'
@@ -44,6 +45,16 @@ declare function isSimpleReadStream(x: mixed): boolean %checks (
 //
 // Flow also forces us to use a true function. Assignment to a variable, as we usually do, does
 // not work.
+
+/**
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isObject (thing: mixed): boolean {
+    return typeof thing === 'object' && thing !== null;
+}
+
+module.exports.isObject = isObject;
 
 /**
  * ONE uses SHA-256 hashes in hexadecimal lowercase format to represent the contents of files.
@@ -109,8 +120,7 @@ module.exports.ensureHash = function (value: mixed): SHA256Hash {
  * @returns {boolean} True if the given value is a ONE Reference object
  */
 function isReferenceObject (thing: mixed): boolean {
-    return typeof thing === 'object' &&
-        thing !== null &&
+    return isObject(thing) &&
         thing.type === 'Reference' &&
         // At least one of "hash" or "id" must exist (no XOR: both are okay too). If "hash" or
         // "id" exist they must be a SHA-256 hash.
@@ -142,7 +152,7 @@ module.exports.ensureReferenceObject = function (value: mixed): ReferenceObjUnio
  * @returns {boolean}
  */
 function isSimpleReadStream (thing: mixed): boolean {
-    return typeof thing === 'object' && thing !== null &&
+    return isObject(thing) &&
         typeof thing.pause === 'function' &&
         typeof thing.resume === 'function' &&
         typeof thing.close === 'function' &&
@@ -192,7 +202,7 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         setupIsRecipeRuleObjCache();
     }
 
-    if (typeof thing !== 'object' || thing === null) {
+    if (!isObject(thing)) {
         throw new TypeError(`Not an object but "${typeof thing}"`);
     }
 
@@ -272,7 +282,7 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         );
     }
 
-    if (thing.jsType === 'object' && thing.multiple === true) {
+    if (thing.multiple === true) {
         throw new TypeError(
             `Rule #${index}: when "jsType" is "object" (i.e. JSON) also setting multiple=true ` +
             'is useless: You get the entire array stored anyway, just as a single value (JSON)'
