@@ -30,6 +30,9 @@ const StorageStreams = require('./system/storage-streams.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const TypeChecks = require('./type-checks.js');
 
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isObject = TypeChecks.isObject;
+
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
 // NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
@@ -113,7 +116,7 @@ const createFindAccessibleObjectsFn = (
     options: mixed
 ): number => {
     // RECEIVES NETWORK DATA
-    if (typeof options !== 'object' || options === null) {
+    if (!isObject(options)) {
         throw new TypeError('Bad request: expected options object');
     }
 
