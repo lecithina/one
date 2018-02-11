@@ -38,19 +38,33 @@ export type AccessibleObjectsRequestOptions = {|
 |};
 
 /**
- * Array of hash and type string pairs. Type can be any ONE object type name or "BIN" for all
- * other types of files. This type is used by the {@link module:chum-exporter|chum-exporter} to
- * send events about accessible objects to the connected ONE instance's
- * {@link module:chum-importer|chum-importer}. The importer uses the type information to select
- * the right method to request the hash: ONE objects are transferred as microdata strings,
- * everything else (type "BIN") as a binary stream.
- * @global
- * @typedef {Array.<{hash:SHA256Hash,type:(OneObjectTypeNames|'BIN')}>} AccessibleObjectsEventData
+ * An array of these objects is the "list" property of AccessibleObjectsEventData, which in this
+ * module is detached from the full event data object and handed around.
+ * @typedef {Object} HashAndType
+ * @property {SHA256Hash} hash
+ * @property {string} type
  */
-export type AccessibleObjectsEventData = Array<{|
-    hash: SHA256Hash,
-    type: OneObjectTypeNames | 'BIN'
-|}>;
+export type HashAndType = {hash: SHA256Hash, type: OneObjectTypeNames | 'BINARY'};
+
+/**
+ * @global
+ * @typedef {Object} AccessibleObjectsEventData
+ * @property {boolean} done Initially false, turns to true with the last list of accessible
+ * hashes that were found through the initial search for accessible objects. When `keepRunning`
+ * is `true` for the connection and the exporter keeps watching for objects that become
+ * accessible to the logged-in person the flag remains set to `true`, indicating that each batch
+ * could be the last one.
+ * @property {Array.<HashAndType>} list Array of hash and type string pairs. Type can be any ONE
+ * object type name or "BIN" for all other types of files. This type is used by the
+ * {@link module:chum-exporter|chum-exporter} to send events about accessible objects to the
+ * connected ONE instance's {@link module:chum-importer|chum-importer}. The importer uses the
+ * type information to select the right method to request the hash: ONE objects are transferred
+ * as microdata strings, everything else (type "BINARY") as a binary stream.
+ */
+export type AccessibleObjectsEventData = {|
+    done: boolean,
+    list: Array<HashAndType>
+|};
 
 /**
  * Response object for Chum exporter function
