@@ -22,6 +22,7 @@
  */
 export type QueueAPI<T> = {|
     enqueue: (T) => void,
+    enqueueN: (Array<T>) => void,
     dequeue: () => T,
     dequeueN: (number) => Array<T>,
     size: () => number,
@@ -65,6 +66,8 @@ module.exports.create = function <T> (): QueueAPI<T> {
         size += 1;
     };
 
+    const enqueueN = (data: Array<T>): void => data.forEach(enqueue);
+
     // Remove from the tail
     const dequeue = (): T => {
         if (last === null) {
@@ -99,6 +102,7 @@ module.exports.create = function <T> (): QueueAPI<T> {
 
     return {
         enqueue,
+        enqueueN,
         dequeue,
         dequeueN,
         size: () => size,
