@@ -40,27 +40,28 @@
 import type {OneObjectTypes, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import type {LinkedObjectsList} from './object-helpers';
-import type {TypedWebSocketFunctions} from './chum-base';
-import type {WebsocketPromiseValue} from './websocket-promisifier';
+import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
 
-// const MessageBus = require('./message-bus.js').create('chum-exporter');
-
-const MicrodataToObject = require('./microdata-to-object.js');
-// const PromiseHelpers = require('./promise-helpers.js');
-const StorageBase = require('./system/storage-base.js');
-const StorageBaseCommon = require('./storage-base-common.js');
-const StorageAccess = require('./storage-access.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const StorageStreams = require('./system/storage-streams.js');
-const ObjectHelpers = require('./object-helpers.js');
-const ObjectGraphIterator = require('./object-graph-iterator.js');
-const ObjectRecipes = require('./object-recipes.js');
-const TypeChecks = require('./type-checks.js');
+const ChumBase = require('./chum-base.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
-const ObjectToMicrodata = require('./object-to-microdata.js');
 // const Iterator = require('./chum-exporter-iterator.js');
+// const MessageBus = require('./message-bus.js').create('chum-exporter');
+const MicrodataToObject = require('./microdata-to-object.js');
+const ObjectGraphIterator = require('./object-graph-iterator.js');
+const ObjectHelpers = require('./object-helpers.js');
+const ObjectRecipes = require('./object-recipes.js');
+const ObjectToMicrodata = require('./object-to-microdata.js');
+// const PromiseHelpers = require('./promise-helpers.js');
+const StorageAccess = require('./storage-access.js');
+const StorageBase = require('./system/storage-base.js');
+const StorageStreams = require('./system/storage-streams.js');
+const StorageVersionedObjects = require('./storage-versioned-objects.js');
+const TypeChecks = require('./type-checks.js');
 
-const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isObject = TypeChecks.isObject;
+
+const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
 // NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
 // checked!
@@ -81,6 +82,7 @@ const createAuthenticateFn = (
     passwordHash: mixed  // expecting SHA256Hash (of a password string)
 ): Promise&lt;void> => {
     // RECEIVES NETWORK DATA
+    // No need to check "passwordHash" because we compare it to the secret
     const personIdHash: SHA256Hash = TypeChecks.ensureHash(data);
 
     // Raises an error on failure which we deliberately don't catch here
@@ -128,7 +130,6 @@ const findAccessibleObjects = async (
  * events whenever new objects are created by this instance that are accessible to the connected
  * instance during the lifetime of the websocket connection.
  * @private
- * @param {TypedWebSocketFunctions} TypedWsApi
  * @param {function(SHA256Hash)} addAccessibleHash
  * @param {boolean} keepRunningLocalSetting
  * @param {SHA256Hash} personId
@@ -136,7 +137,6 @@ const findAccessibleObjects = async (
  * Chum importer requests
  */
 const createFindAccessibleObjectsFn = (
-    TypedWsApi: TypedWebSocketFunctions,
     addAccessibleHash: (hash: SHA256Hash) => mixed,
     keepRunningLocalSetting: boolean,
     personId: SHA256Hash
@@ -144,7 +144,7 @@ const createFindAccessibleObjectsFn = (
     options: mixed
 ): number => {
     // RECEIVES NETWORK DATA
-    if (typeof options !== 'object' || options === null) {
+    if (!isObject(options)) {
         throw new TypeError('Bad request: expected options object');
     }
 
@@ -169,23 +169,23 @@ const createFindAccessibleObjectsFn = (
         );
     }
 
-    // DECOUPLE and run independently after this function ends.
-    // WE NEED TO HANDLE ERRORS of the decoupled function.
-    setTimeout(
-        () =>
-            findAccessibleObjects(personId, since, idObjectsLatestOnly)
-            .catch((err: Error): void =>
-                TypedWsApi.sendErrorEvent(err, 'Error while trying to find accessible objects')
-            ),
-        0
-    );
-
     // While we are connected any new objects created by this instance that are accessible
     // to the remote instance trigger a notification sent to the other instance, which can
     // then decide to download the new object(s).
     if (keepRunning) {
         // TODO ...
     }
+
+    // DECOUPLE and run independently after this function ends.
+    // WE NEED TO HANDLE ERRORS of the decoupled function.
+    setTimeout(
+        () =>
+            findAccessibleObjects(personId, since, idObjectsLatestOnly)
+            .catch((err: Error): void =>
+                void 0  // ...'Error while trying to find accessible objects'
+            ),
+        0
+    );
 
     // This is going to be the cutoff timestamp stored in the remote instance's Chum object for the
     // next synchronization: Provided this instance's clock does not jump around, the remote
@@ -250,17 +250,18 @@ const createSendBlobFn = (
     data: mixed,
     encoding?: mixed
 ): Promise&lt;SimpleReadStream> => {
+    // RECEIVES NETWORK DATA
     const hash: SHA256Hash = TypeChecks.ensureHash(data);
-
-    if (!isAccessible(hash)) {
-        // NOTE: The remote instance will not receive the concrete error message
-        throw new Error('Unauthorized');
-    }
 
     if (encoding !== undefined &amp;&amp; encoding !== 'base64') {
         throw new TypeError(
             'Bad request: Invalid "encoding" parameter: ' + JSON.stringify(encoding)
         );
+    }
+
+    if (!isAccessible(hash)) {
+        // NOTE: The remote instance will not receive the concrete error message
+        throw new Error('Unauthorized');
     }
 
     let stream: SimpleReadStream;
@@ -306,6 +307,7 @@ const createSendObjectFn = (
 ) => async (
     data: mixed
 ): Promise&lt;string> => {
+    // RECEIVES NETWORK DATA
     const hash: SHA256Hash = TypeChecks.ensureHash(data);
 
     if (!isAccessible(hash)) {
@@ -322,7 +324,7 @@ const createSendObjectFn = (
         throw err;
     }
 
-    if (!microdata.startsWith(StorageBaseCommon.MICRODATA_START)) {
+    if (!microdata.startsWith(ObjectHelpers.MICRODATA_START)) {
         throw new Error('Requested file is not a ONE microdata object');
     }
 
@@ -330,12 +332,7 @@ const createSendObjectFn = (
     // object will have references
 
     const isVersioned: boolean = ObjectRecipes.isVersionedObjectType(
-        // Extracts the TYPE string from the opening span tag:
-        // &lt;span itemscope itemtype="http://gecko.io/TYPE">
-        microdata.slice(
-            StorageBaseCommon.MICRODATA_START.length,  // from
-            microdata.indexOf('">', StorageBaseCommon.MICRODATA_START.length)  // to
-        )
+        ObjectHelpers.getTypeFromMicrodata(microdata)
     );
 
     if (isVersioned) {
@@ -366,7 +363,7 @@ const createAcknowledgeFn = (
 ) => (
     data: mixed
 ): void => {
-    // RECEIVES NETWORK DATA - check that it is an array (hashes are checked on the fly below)
+    // RECEIVES NETWORK DATA - check that it is an array, hashes are checked on the fly below
     if (!Array.isArray(data)) {
         throw new TypeError('Expected Array&lt;SHA256Hash>, got ' + JSON.stringify(data));
     }
@@ -379,10 +376,9 @@ const createAcknowledgeFn = (
 };
 
 /**
- * Function that creates a Chum exporter instance. It returns an object with API functions to use
- * the exporter.
+ * Function that creates a Chum exporter instance.
  * @param {ChumExporterOptions} options
- * @param {TypedWebSocketFunctions} options.TypedWsApi
+ * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {function(number,Function)} options.addService The exporter decides itself which services
  * it offers (initially only authentication), but the caller controls the data structure controlling
  * the services because it also controls the websocket-promisifier that uses it. We get a
@@ -399,7 +395,7 @@ const createAcknowledgeFn = (
  * don't know if the recipient was able to successfully add them to their storage
  */
 module.exports.create = async function ({
-    TypedWsApi,
+    WebsocketObj,
     addService,
     removeService,
     logSentObject,
@@ -408,9 +404,9 @@ module.exports.create = async function ({
     localKeepRunningSetting,
     remotePersonId
 }: {|
-    TypedWsApi: TypedWebSocketFunctions,
-    addService: (id: number, fn: Function) => mixed,
-    removeService: (id: number) => mixed,
+    WebsocketObj: WebsocketPromisifierAPI,
+    addService: (id: number, fn: Function) => void,
+    removeService: (id: number) => void,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     websocketPromise: Promise&lt;WebsocketPromiseValue>,
@@ -435,7 +431,6 @@ module.exports.create = async function ({
             [
                 MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
                 createFindAccessibleObjectsFn(
-                    TypedWsApi,
                     accessibleHashes.add,
                     localKeepRunningSetting,
                     remotePersonId
@@ -476,7 +471,7 @@ module.exports.create = async function ({
     try {
         await websocketPromise;
     } catch (unused) {
-        // Here we don't care about the reason (error or not), only that the websocket is gone now
+        // Here we don't care about the reason (error or not), only that the websocket is gone
     }
 
     // TODO clean up: stop all activities, like accessible object events
@@ -493,7 +488,7 @@ module.exports.create = async function ({
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">
