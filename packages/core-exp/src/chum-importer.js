@@ -9,13 +9,19 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
+import type {SHA256Hash} from './object-recipes';
 import type {WriteStorageApiObj} from './storage';
-import type {AccessibleObjectsEventData, AccessibleObjectsEventResponse} from './chum-base';
+import type {QueueAPI} from './queue';
+import type {
+    AccessibleObjectsEventData,
+    AccessibleObjectsEventResponse,
+    HashAndType
+} from './chum-base';
 import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
+const Queue = require('./queue.js');
 const MessageBus = require('./message-bus.js').create('chum-client');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBase = require('./system/storage-base.js');
@@ -25,51 +31,72 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = TypeChecks.isHash;
+const isObject = TypeChecks.isObject;
+
+const BINARY = 'BINARY';
 
 /**
+ * Detached function that obtains files from the remote instance and saves them. Since it is not
+ * called by anyone it cannot return anything to a caller - that means it must handle all its
+ * errors.
  * @private
  * @param {ImporterRequestFunctions} RequestFunctions
+ * @param {function(SHA256Hash,string)} addTypeToQueue For ONE object types we don't have
+ * recipes for park the hash and its type in a queue which is used to obtain the ONE Recipe
+ * objects for the given types
+ * @param {function(SHA256Hash)} addHashesToQueue Hashes for types for which we have a recipe,
+ * or for binary files, are sent to a queue used to limit the number of simultaneous requests to
+ * the remote instance
+ * @param {function(Error)} onError The function invokes this callback to report errors
  * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
- * @returns {function(AccessibleObjectsEventData)}
+ * @returns {function(HashAndType)} Returns a promise that never rejects
  */
 const createProcessHashesFn = (
     RequestFunctions: ImporterRequestFunctions,
+    addTypeToQueue: (hash: SHA256Hash, type: string) => void,
+    addHashesToQueue: (hash: SHA256Hash) => void,
+    onError: (Error) => void,
     onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void
 ) => async (
-    hashAndTypeList: AccessibleObjectsEventData
+    hashAndTypeList: Array<HashAndType>
 ): Promise<void> => {
-    // This function is called from the accessibleObjectsEventHandler which checked the data, so
-    // here we get a verified type, not raw network data.
+    try {
+        // This function is called from the accessibleObjectsEventHandler which checked the data, so
+        // here we get a verified type, not raw network data.
 
-    // Before we can start with the actual objects we have to make sure we have recipes for all
-    // types. Going through a Set removes duplicate type strings.
-    const uniqueTypeNames: Set<string> = new Set(
-        hashAndTypeList.map((o: {hash: SHA256Hash, type: OneObjectTypeNames | 'BIN'}) => o.type)
-    );
+        // Before we can start with the actual objects we have to make sure we have recipes for all
+        // types. Going through a Set removes duplicate type strings.
+        const uniqueTypeNames: Set<string> = new Set(
+            hashAndTypeList.map((o: HashAndType) => o.type)
+        );
 
-    await Promise.all(
-        [...uniqueTypeNames]
-        .filter((type: string) => type !== 'BIN' || ObjectRecipes.hasType(type))
-        .map((type: string) => RequestFunctions.getRecipe(type))
-    );
+        await Promise.all(
+            [...uniqueTypeNames]
+            .filter((type: string) => type !== BINARY || ObjectRecipes.hasType(type))
+            .map((type: string) => RequestFunctions.getRecipe(type))
+        );
 
-    await Promise.all(
-        hashAndTypeList.map(
-            ({hash, type}: {hash: SHA256Hash, type: OneObjectTypeNames | 'BIN'}) =>
-                (type === 'BIN') ?
-                    RequestFunctions.getBLOB(hash) :
-                    RequestFunctions.getObject(hash)
-        )
-    );
+        await Promise.all(
+            hashAndTypeList.map(
+                ({hash, type}: HashAndType) =>
+                    (type === BINARY) ?
+                        RequestFunctions.getBLOB(hash) :
+                        RequestFunctions.getObject(hash)
+            )
+        );
 
-    // We send an acknowledgement to increase the quality of the data in the remote instance's
-    // exporter section of its Chum object transfer log. With the importer's acknowledgement the
-    // exporter can be sure files that it sent were successfully imported by the recipient.
-    await RequestFunctions.sendAcknowledgement(
-        hashAndTypeList.map(({hash}) => hash)
-    );
+        // We send an acknowledgement to increase the quality of the data in the remote instance's
+        // exporter section of its Chum object transfer log. With the importer's acknowledgement the
+        // exporter can be sure files that it sent were successfully imported by the recipient.
+        await RequestFunctions.sendAcknowledgement(
+            hashAndTypeList.map(({hash}) => hash)
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        onError(err);
+    }
 };
 
 /**
@@ -80,12 +107,14 @@ const createProcessHashesFn = (
  */
 const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventData => {
     if (
+        isObject(data) &&
+        typeof data.done === 'boolean' &&
         Array.isArray(data) &&
         data.every((item: mixed): boolean =>
-            typeof item === 'object' && item !== null &&
+            isObject(item) &&
             Object.keys(item).length === 2 &&
             isHash(item.hash) &&
-            typeof item.type === 'string' && (item.type === 'BIN' || ObjectRecipes.hasType(item.type))
+            typeof item.type === 'string' && (item.type === BINARY || ObjectRecipes.hasType(item.type))
         )
     ) {
         return ((data: any): AccessibleObjectsEventData);
@@ -96,19 +125,25 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
 
 /**
  * @private
- * @param {function(AccessibleObjectsEventData):undefined} processHashes An already partially
- * applied function pre-bound to parameters for a specific importer instance
+ * @param {function(HashAndType):undefined} processHashes An already partially applied function
+ * pre-bound to parameters for a specific importer instance
+ * @param {function()} onFullSync
  * @param {*} data UNTRUSTED NETWORK DATA - expecting AccessibleObjectsEventData
  * @returns {Promise.<AccessibleObjectsEventResponse>}
  */
 const accessibleObjectsEventHandler = async (
-    processHashes: (list: AccessibleObjectsEventData) => Promise<void>,
+    processHashes: (list: Array<HashAndType>) => Promise<void>,
+    onFullSync: () => void,
     data: mixed
 ): Promise<AccessibleObjectsEventResponse> => {
     // NETWORK DATA: Check before use
-    const list: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
+    const event: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
 
-    let hashesStatusResponse: AccessibleObjectsEventResponse;
+    if (event.done) {
+        onFullSync();
+    }
+
+    let filesWeNeed: AccessibleObjectsEventResponse;
 
     try {
         // Check for each hash if we already have such an object. Inform the Chum exporter in
@@ -116,8 +151,8 @@ const accessibleObjectsEventHandler = async (
         // which it uses to grant us (the importer) access when we request the object. Informing
         // it about objects that we don't need allows the exporter to remove those hashes from
         // the cache, keeping it small(er).
-        hashesStatusResponse = await Promise.all(
-            list.map(
+        filesWeNeed = await Promise.all(
+            event.list.map(
                 async ({hash}: {hash: SHA256Hash}) => ({
                     hash,
                     needed: !(await StorageBase.exists(hash))
@@ -136,17 +171,56 @@ const accessibleObjectsEventHandler = async (
     // event - if there are any errors in how we react to the event the sender is not interested
     // in them, only that we received the event.
     setTimeout(
-        () => processHashes(
-            list.filter(
-                (item, index: number) => hashesStatusResponse[index].needed
-            )
-        )
-        .catch((err: Error): void =>
-            void 0  // ... 'Error while trying to process accessible hashes')
-        )
+        () => {
+            processHashes(
+                event.list.filter((item, index: number) => filesWeNeed[index].needed)
+            );
+        },
+        0
     );
 
-    return hashesStatusResponse;
+    return filesWeNeed;
+};
+
+/**
+ * @typedef {Object} RecipeWaitingRoom
+ * @property {function(SHA256Hash,string)} add
+ * @property {function(string)} remove
+ */
+type RecipeWaitingRoom = {|
+    add: (SHA256Hash, string) => void,
+    remove: (string) => void
+|};
+
+/**
+ * Used to park hashes for which we don't have a recipe. Once we obtained the recipe from the
+ * remote instance they are all transferred to the hashesQueue.
+ * @private
+ * @returns {RecipeWaitingRoom}
+ */
+const createRecipeWaitingArea = () => {
+    // For parking hashes for which we don't have a recipe. Once we obtained the recipe from the
+    // remote instance they are all transferred to the hashesQueue.
+    const hashesWaitingForRecipe: Map<string, Set<SHA256Hash>> = new Map();
+
+    const add = (hash: SHA256Hash, type: string) => {
+        const hashes: ?Set<SHA256Hash> = hashesWaitingForRecipe.get(type);
+
+        if (hashes instanceof Set) {
+            hashes.add(hash);
+        } else {
+            hashesWaitingForRecipe.set(type, new Set([hash]));
+        }
+    };
+
+    const remove = (type: string): void => {
+        hashesWaitingForRecipe.delete(type);
+    };
+
+    return {
+        add,
+        remove
+    };
 };
 
 /**
@@ -178,6 +252,7 @@ const accessibleObjectsEventHandler = async (
  * @param {Promise.<WebsocketPromiseValue>} websocketPromise Promise of the websocket
  * @param {SHA256Hash} options.personIdHash
  * @param {SHA256Hash} options.personPasswordHash
+ * @param {number} [options.highestRemoteTimestamp=0]
  * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
  * instance's Chum exporter to watch the storage system for new accessible objects and send
  * events back to the importer whenever there are any. In this case both side's importer and
@@ -197,6 +272,7 @@ module.exports.create = async function ({
     websocketPromise,
     personIdHash,
     personPasswordHash,
+    highestRemoteTimestamp = 0,
     keepRunning = false,
     idObjectsLatestOnly = false
 }: {|
@@ -209,6 +285,7 @@ module.exports.create = async function ({
     websocketPromise: Promise<WebsocketPromiseValue>,
     personIdHash: SHA256Hash,
     personPasswordHash: SHA256Hash,
+    highestRemoteTimestamp?: number,
     keepRunning?: boolean,
     idObjectsLatestOnly?: boolean
 |}): Promise<number> {
@@ -230,22 +307,39 @@ module.exports.create = async function ({
         throw err;
     }
 
+    const hashesQueue: QueueAPI<SHA256Hash> = Queue.create();
+    const recipeWaitingRoom: RecipeWaitingRoom = createRecipeWaitingArea();
+
+    const onHashesProcessingError = (err: Error): void => {
+        // ... TODO Stop the importer? Just log?
+    };
+
     // Create the function that does the actual work of requesting hashes obtained from
     // "accessible objects" events sent by the remote instance's exporter. We create it here for
     // the event handler to create it only once. Inside the event handler a new function would
     // be created each time. The function is run decoupled from the event handler (through
     // setTimeout(..., 0)).
-    const processHashes: (AccessibleObjectsEventData) => Promise<void> = createProcessHashesFn(
+    const processHashes: (Array<HashAndType>) => Promise<void> = createProcessHashesFn(
         RequestFunctions,
+        recipeWaitingRoom.add,
+        hashesQueue.enqueue,
+        onHashesProcessingError,
         logSavedObject,
         logSavedBlob
     );
+
+    let fullSyncOccurred: boolean = false;
+
+    const onFullSync = (): void => {
+        fullSyncOccurred = true;
+    };
 
     // Make these services available top the websocket connection managed by the parent module
     addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): Promise<AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
             processHashes,
+            onFullSync,
             data
         )
     );
@@ -263,21 +357,25 @@ module.exports.create = async function ({
 
     // TODO timestamp this can only be used if we get a full synchronization
     const remoteTimestamp: number = await RequestFunctions.sendAccessibleObjectsEventsRequest({
-        since: 0,
+        since: highestRemoteTimestamp,
         idObjectsLatestOnly,
         keepRunning
     });
 
-    if (keepRunning) {
-        try {
-            await websocketPromise;
-        } catch (unused) {
-            // Here we don't care about the reason (error or not), only that the websocket is gone
-        }
-    } else {
-        // Await the end of the full synchronization
-    }
+    // The importer stops
+    // - Strict error handling: When there is any error in the importer.
+    // - When the connection is closed. Only the fact that it is closed matters, not why
+    //   (that is handled by the parent module that controls the websocket connection).
+    // - When keepRunning===false and we have obtained all accessible objects.
 
-    // TODO send 0 instead unless we had a full sync
-    return remoteTimestamp;
+    // This performs three independent actions:
+    // - Ignore the result of the websocket promise, which does not matter to the importer
+    // - Reject the tracking promise for the processing of accessible hashes if it has not been
+    //   fulfilled yet, since it won't be able to complete, and without connection there will be
+    //   no more "accessible objects" events and the processing function cannot reject the promise
+    // - Wait for the end of the Chum synchronization, for which the websocket connection is a
+    //   reliable indicator TODO
+    await websocketPromise.catch(ignored => undefined);
+
+    return fullSyncOccurred ? remoteTimestamp : 0;
 };
