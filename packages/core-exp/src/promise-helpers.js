@@ -9,6 +9,18 @@
  * @version 0.0.1
  */
 
+/**
+ * @typedef {Object} TrackingPromise
+ * @property {Promise} promise
+ * @property {function(*)} resolve
+ * @property {function(Error)} reject
+ */
+export type TrackingPromise<T> = {|
+    promise: Promise<T>,
+    resolve: (result: Promise<T> | T) => void,
+    reject: (error: Error) => void
+|};
+
 const MessageBus = require('./message-bus.js').create('promise-helpers');
 
 /**
@@ -397,11 +409,7 @@ module.exports.retry = async function <T> (
  *
  * @returns {{promise: Promise.<*>,resolve:Function,reject:Function}}
  */
-module.exports.createTrackingPromise = function <T> (): {|
-    promise: Promise<T>,
-    resolve: (result: Promise<T> | T) => void,
-    reject: (error: Error) => void
-|} {
+module.exports.createTrackingPromise = function <T> (): TrackingPromise<T> {
     // The variables will immediately be assigned to just below when the newly created promise
     // synchronously executes the function it is given. Reminder: Promise creation itself is
     // synchronous - only the resolution and of course any asynchronous functions are
@@ -425,6 +433,7 @@ module.exports.createTrackingPromise = function <T> (): {|
         throw new Error('resolve or reject function were not created');
     }
 
+    // noinspection JSUnusedAssignment
     return {
         promise,
         resolve: resolver,

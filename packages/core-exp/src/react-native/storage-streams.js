@@ -12,6 +12,7 @@
 import type {SHA256Hash} from '../object-recipes';
 import type {FileCreation} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
+import type {TrackingPromise} from '../promise-helpers';
 
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
@@ -49,11 +50,7 @@ module.exports.createFileReadStream = function (
         promise: streamPromise,
         resolve: streamPromiseResolve,
         reject: streamPromiseReject
-    }: {
-        promise: Promise<void>,
-        resolve: (result: Promise<void> | void) => void,
-        reject: (error: Error) => void
-    } = PromiseHelpers.createTrackingPromise();
+    }: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
     // This is a workaround: Since RNFB creates the WriteStream API object only asynchronously
     // but our own API function to get/set onData is synchronous we cannot use the RNFB API
@@ -215,11 +212,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         promise: streamPromise,
         resolve: streamPromiseResolve,
         reject: streamPromiseReject
-    }: {
-        promise: Promise<FileCreation>,
-        resolve: (result: Promise<FileCreation> | FileCreation) => void,
-        reject: (error: Error) => void
-    } = PromiseHelpers.createTrackingPromise();
+    }: TrackingPromise<FileCreation> = PromiseHelpers.createTrackingPromise();
 
     // This function may look a little strange - but that is because the platform-independent
     // behavior choice for the write method, based on node.js write stream behavior, was that

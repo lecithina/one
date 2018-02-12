@@ -12,6 +12,7 @@
 // eslint-disable-next-line no-unused-vars
 import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-response-handler';
 import type {WriteStorageApiObj} from './storage';
+import type {TrackingPromise} from './promise-helpers';
 
 /**
  * The websocket promise resolves with the total number of bytes sent and received, as measured
@@ -286,11 +287,7 @@ module.exports.connectAndRegisterServices = function (
             promise: wsPromise,
             resolve: wsPromiseResolve,
             reject: wsPromiseReject
-        }: {
-            promise: Promise<WebsocketPromiseValue>,
-            resolve: (result: Promise<WebsocketPromiseValue> | WebsocketPromiseValue) => void,
-            reject: (error: Error) => void
-        } = PromiseHelpers.createTrackingPromise();
+        }: TrackingPromise<WebsocketPromiseValue> = PromiseHelpers.createTrackingPromise();
 
         // The key, a number, is a numeric request ID. The value is a pair of functions: the send
         // request's promise's resolve() and reject() functions, respectively. The promise is
@@ -407,7 +404,8 @@ module.exports.connectAndRegisterServices = function (
                 const makeProgressReport = () => {
                     if (ws.readyState === ws.OPEN) {
                         progressReport(statistics.sent, statistics.received);
-                        progressReportTimeout = setTimeout(makeProgressReport, progressReportInterval);
+                        progressReportTimeout =
+                            setTimeout(makeProgressReport, progressReportInterval);
                     }
                 };
 
