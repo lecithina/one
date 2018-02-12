@@ -144,6 +144,8 @@ const Conf = {
 };
 
 describe('ChumSync Bob tests', () => {
+    let defaultInitialChumObj;
+
     before(async () => {
         await Instance.init(Conf.bob.initialDataObj);
         // need to store both users for the authentication to work
@@ -162,38 +164,8 @@ describe('ChumSync Bob tests', () => {
             },
             Conf.bob.person
         );
-    });
 
-    it('Bob disconnects early', async () => {
-        const initialChumObj = {
-            commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
-            commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
-            chumName: 'MochaTest',
-            localInstanceName: Conf.bob.instance.name,
-            remoteInstanceName: Conf.alice.instance.name,
-            localPersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
-            localPersonSecret: Conf.bob.person.secret,
-            remotePersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.alice.person),
-            remotePersonSecret: Conf.alice.person.secret,
-            // progressReport: function (sent, received) {console.log(sent, received);}
-            getStopFunction: wsClose => {
-                setTimeout(wsClose, 500);
-            },
-            keepRunning: false
-        };
-        await Storage.createSingleObjectThroughPlan(
-            {module: 'lib/chum-sync'},
-            initialChumObj,
-            Conf.bob.instance.name,
-            // Dummy: We want a new object being written each time because a Chum object has an
-            // implicit dependency on the time when it is run.
-            Date.now()
-        );
-    });
-
-    it('full sync', async () => {
-
-        const initialChumObj = {
+        defaultInitialChumObj = {
             commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
             commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
             chumName: 'MochaTest',
@@ -209,10 +181,39 @@ describe('ChumSync Bob tests', () => {
             },
             keepRunning: false
         };
+    });
 
-       await Storage.createSingleObjectThroughPlan(
+    it('Bob disconnects early', async () => {
+        const initialChumObj = Object.create(defaultInitialChumObj);
+
+        initialChumObj.getStopFunction = wsClose => {
+            setTimeout(wsClose, 500);
+        };
+        await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
             initialChumObj,
+            Conf.bob.instance.name,
+            // Dummy: We want a new object being written each time because a Chum object has an
+            // implicit dependency on the time when it is run.
+            Date.now()
+        );
+    });
+
+    it('Alise connects delayed', async () => {
+       await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/chum-sync'},
+            defaultInitialChumObj,
+            Conf.bob.instance.name,
+            // Dummy: We want a new object being written each time because a Chum object has an
+            // implicit dependency on the time when it is run.
+            Date.now()
+        );
+    });
+
+    it.only('Alise and Bob connect symoltaniously', async () => {
+        await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/chum-sync'},
+            defaultInitialChumObj,
             Conf.bob.instance.name,
             // Dummy: We want a new object being written each time because a Chum object has an
             // implicit dependency on the time when it is run.
