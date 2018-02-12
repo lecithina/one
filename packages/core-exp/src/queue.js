@@ -47,7 +47,7 @@ type QueueItem<T> = {|
 module.exports.create = function <T> (): SimpleQueue<T> {
     let first: QueueItem<T> | null = null;
     let last: QueueItem<T> | null = null;
-    let size: number = 0;
+    let count: number = 0;
 
     // Add at the head
     const enqueue = (data: T): void => {
@@ -65,7 +65,7 @@ module.exports.create = function <T> (): SimpleQueue<T> {
             first = newItem;
         }
 
-        size += 1;
+        count += 1;
     };
 
     const enqueueN = (data: Array<T>): void => data.forEach(enqueue);
@@ -86,18 +86,18 @@ module.exports.create = function <T> (): SimpleQueue<T> {
             last = last.next;
         }
 
-        size -= 1;
+        count -= 1;
 
         return data;
     };
 
     // Return n queue items at once, the oldest queue entry at array index 0
-    const dequeueN = (count: number): Array<T> => {
-        if (count > size) {
+    const dequeueN = (n: number): Array<T> => {
+        if (n > count) {
             throw new Error('Queue does not have enough elements');
         }
 
-        return (new Array(count))
+        return (new Array(n))
         .fill(null)
         .map(ignored => dequeue());
     };
@@ -107,7 +107,7 @@ module.exports.create = function <T> (): SimpleQueue<T> {
         enqueueN,
         dequeue,
         dequeueN,
-        size: () => size,
-        isEmpty: () => size === 0
+        size: () => count,
+        isEmpty: () => count === 0
     };
 };
