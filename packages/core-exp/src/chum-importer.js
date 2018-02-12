@@ -59,17 +59,14 @@ const createProcessHashesFn = (
 ): Promise<void> => {
     // The promise of this decoupled function must not throw errors
     try {
-        // Before we can start with the actual objects we have to make sure we have recipes for all
-        // types. Going through a Set removes duplicate type strings.
-        const receivedFilesHashes: Array<?{objHash: SHA256Hash}> = await Promise.all(
+        await Promise.all(
             hashAndTypeList.map(
-                // Both getBlob() and getObject() return an object with a property "objHash"
-                async ({hash, type}: HashAndType): Promise<?{objHash: SHA256Hash}> => {
+                async ({hash, type}: HashAndType): Promise<*> => {
                     if (await StorageBase.exists(hash)) {
-                        // Signal to filter this entry from the list of acknowledged (to be fully
-                        // received) files because we don't need this file
-                        return null;
+                        return;
                     }
+
+                    // Both getBlob() and getObject() return an object with a property "objHash"
 
                     if (type === BINARY) {
                         return RequestFunctions.getBLOB(hash);
@@ -87,10 +84,10 @@ const createProcessHashesFn = (
         // We send an acknowledgement to increase the quality of the data in the remote instance's
         // exporter section of its Chum object transfer log. With the importer's acknowledgement the
         // exporter can be sure files that it sent were successfully imported by the recipient.
+        // The exporter knows if we requested the file so there is no need to differentiate
+        // between "we already have that file" and actual transfers.
         await RequestFunctions.sendAcknowledgement(
-            receivedFilesHashes
-            .filter(Boolean)  // Flow accepts only this construct as filter() type refinement
-            .map(({objHash}) => objHash)
+            hashAndTypeList.map(({hash}) => hash)
         );
     } catch (err) {
         err.stack += (new Error()).stack;
