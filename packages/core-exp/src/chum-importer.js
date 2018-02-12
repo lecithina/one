@@ -12,11 +12,7 @@
 import type {SHA256Hash} from './object-recipes';
 import type {WriteStorageApiObj} from './storage';
 import type {SimpleQueue} from './queue';
-import type {
-    AccessibleObjectsEventData,
-    AccessibleObjectsEventResponse,
-    HashAndType
-} from './chum-base';
+import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
 import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 
@@ -65,9 +61,16 @@ const createProcessHashesFn = (
     try {
         // Before we can start with the actual objects we have to make sure we have recipes for all
         // types. Going through a Set removes duplicate type strings.
-        await Promise.all(
+        const receivedFilesHashes: Array<?{objHash: SHA256Hash}> = await Promise.all(
             hashAndTypeList.map(
-                async ({hash, type}: HashAndType) => {
+                // Both getBlob() and getObject() return an object with a property "objHash"
+                async ({hash, type}: HashAndType): Promise<?{objHash: SHA256Hash}> => {
+                    if (await StorageBase.exists(hash)) {
+                        // Signal to filter this entry from the list of acknowledged (to be fully
+                        // received) files because we don't need this file
+                        return null;
+                    }
+
                     if (type === BINARY) {
                         return RequestFunctions.getBLOB(hash);
                     }
@@ -85,7 +88,9 @@ const createProcessHashesFn = (
         // exporter section of its Chum object transfer log. With the importer's acknowledgement the
         // exporter can be sure files that it sent were successfully imported by the recipient.
         await RequestFunctions.sendAcknowledgement(
-            hashAndTypeList.map(({hash}) => hash)
+            receivedFilesHashes
+            .filter(Boolean)  // Flow accepts only this construct as filter() type refinement
+            .map(({objHash}) => objHash)
         );
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -98,6 +103,7 @@ const createProcessHashesFn = (
  * @param {*} data Network data
  * @returns {AccessibleObjectsEventData} Returns the data but now with Flow type
  * "AccessibleObjectsEventData" and after ensuring the data has the correct structure
+ * @throws {TypeError}
  */
 const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventData => {
     if (
@@ -121,41 +127,20 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
  * @private
  * @param {function(HashAndType):undefined} processHashes An already partially applied function
  * pre-bound to parameters for a specific importer instance
- * @param {function()} onFullSync
+ * @param {function()} reportFullSyncCompletion
  * @param {*} data UNTRUSTED NETWORK DATA - expecting AccessibleObjectsEventData
- * @returns {Promise.<AccessibleObjectsEventResponse>}
+ * @returns {Promise.<undefined>}
  */
-const accessibleObjectsEventHandler = async (
+const accessibleObjectsEventHandler = (
     processHashes: (list: Array<HashAndType>) => Promise<void>,
-    onFullSync: () => void,
+    reportFullSyncCompletion: () => void,
     data: mixed
-): Promise<AccessibleObjectsEventResponse> => {
+): void => {
     // NETWORK DATA: Check before use
     const event: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
 
     if (event.done) {
-        onFullSync();
-    }
-
-    let filesWeNeed: AccessibleObjectsEventResponse;
-
-    try {
-        // Check for each hash if we already have such an object. Inform the Chum exporter in
-        // the response to the event: It keeps all hashes that it sent us in a cache in RAM
-        // which it uses to grant us (the importer) access when we request the object. Informing
-        // it about objects that we don't need allows the exporter to remove those hashes from
-        // the cache, keeping it small(er).
-        filesWeNeed = await Promise.all(
-            event.list.map(
-                async ({hash}: {hash: SHA256Hash}) => ({
-                    hash,
-                    needed: !(await StorageBase.exists(hash))
-                })
-            )
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+        reportFullSyncCompletion();
     }
 
     // DECOUPLE the actual processing
@@ -164,16 +149,7 @@ const accessibleObjectsEventHandler = async (
     // response that its ACCESSIBLE_OBJECTS_EVENT message was received and handled. It sent an
     // event - if there are any errors in how we react to the event the sender is not interested
     // in them, only that we received the event.
-    setTimeout(
-        () => {
-            processHashes(
-                event.list.filter((item, index: number) => filesWeNeed[index].needed)
-            );
-        },
-        0
-    );
-
-    return filesWeNeed;
+    setTimeout(() => processHashes(event.list), 0);
 };
 
 /**
@@ -291,7 +267,7 @@ module.exports.create = async function ({
     // Make these services available top the websocket connection managed by the parent module
     addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-        (data: mixed): Promise<AccessibleObjectsEventResponse> => accessibleObjectsEventHandler(
+        (data: mixed): void => accessibleObjectsEventHandler(
             processHashes,
             onFullSync,
             data

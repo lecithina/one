@@ -31,6 +31,7 @@ const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const TypeChecks = require('./type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = TypeChecks.isHash;
 const isObject = TypeChecks.isObject;
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
@@ -324,27 +325,34 @@ const createSendObjectFn = (
 };
 
 /**
+ *
+ * @param {*} data Network data expected to be of format Array<SHA256Hash>
+ * @returns {Array<SHA256Hash>} Returns the data now confirmed to be of type Array of SHA256Hash
+ * @throws {TypeError}
+ */
+const ensureArrayOfSHA256Hash = function (data: mixed): Array<SHA256Hash> {
+    if (Array.isArray(data) && data.every(item => isHash(item))) {
+        return ((data: any): Array<SHA256Hash>);
+    }
+
+    throw new TypeError('Expected Array<{hash,boolean}>, got ' + JSON.stringify(data));
+};
+
+/**
  * @private
  * @param {function(SHA256Hash)} removeFromUnacknowledgedList
  * @returns {function(Array.<SHA256Hash>)} Returns a function that expects an array of SHA-256
- * hashes and removes them from the list of un-acknowledged transfers (files we sent). It
- * returns `undefined` when there is no error.
+ * hashes indicating that the file was received and saved by the importer, and then removes them
+ * from the list of un-acknowledged transfers (files we sent). It returns `undefined` when there
+ * is no error.
  */
 const createAcknowledgeFn = (
     removeFromUnacknowledgedList: (hash: SHA256Hash) => mixed
 ) => (
     data: mixed
 ): void => {
-    // RECEIVES NETWORK DATA - check that it is an array, hashes are checked on the fly below
-    if (!Array.isArray(data)) {
-        throw new TypeError('Expected Array<SHA256Hash>, got ' + JSON.stringify(data));
-    }
-
-    data.forEach((item: mixed) =>
-        removeFromUnacknowledgedList(
-            TypeChecks.ensureHash(item)
-        )
-    );
+    // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
+    ensureArrayOfSHA256Hash(data).forEach(removeFromUnacknowledgedList);
 };
 
 /**
