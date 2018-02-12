@@ -18,7 +18,7 @@ import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
 const Queue = require('./queue.js');
-const MessageBus = require('./message-bus.js').create('chum-importer');
+// const MessageBus = require('./message-bus.js').create('chum-importer');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBase = require('./system/storage-base.js');
 const TypeChecks = require('./type-checks.js');
@@ -125,12 +125,13 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
  * @param {function(HashAndType):undefined} processHashes An already partially applied function
  * pre-bound to parameters for a specific importer instance
  * @param {function()} reportFullSyncCompletion
- * @param {*} data UNTRUSTED NETWORK DATA - expecting AccessibleObjectsEventData
- * @returns {Promise.<undefined>}
+ * @returns {function(*):Promise.<undefined>} Returns a function that handles accessible-objects
+ * events
  */
-const accessibleObjectsEventHandler = (
+const createAccessibleObjectsEventHandlerFn = (
     processHashes: (list: Array<HashAndType>) => Promise<void>,
-    reportFullSyncCompletion: () => void,
+    reportFullSyncCompletion: () => void
+) => (
     data: mixed
 ): void => {
     // NETWORK DATA: Check before use
@@ -141,11 +142,6 @@ const accessibleObjectsEventHandler = (
     }
 
     // DECOUPLE the actual processing
-    // This function ends right here and now, which means the promise of this function resolves
-    // and the communication partner on the other end of the websocket receives a positive
-    // response that its ACCESSIBLE_OBJECTS_EVENT message was received and handled. It sent an
-    // event - if there are any errors in how we react to the event the sender is not interested
-    // in them, only that we received the event.
     setTimeout(() => processHashes(event.list), 0);
 };
 
@@ -238,7 +234,7 @@ module.exports.create = async function ({
 
     // Functions that issue requests to the remote instance are run decoupled from all other
     // code via setTimeout - i.e. they cannot throw errors or return values.
-    const onDecoupleProcessingError = (err: Error): void => {
+    const onDecoupledProcessingError = (err: Error): void => {
         // ... TODO Stop the importer? Just log?
     };
 
@@ -250,7 +246,7 @@ module.exports.create = async function ({
     const processHashes: (Array<HashAndType>) => Promise<void> = createProcessHashesFn(
         RequestFunctions,
         hashesQueue.enqueue,
-        onDecoupleProcessingError,
+        onDecoupledProcessingError,
         logSavedObject,
         logSavedBlob
     );
@@ -261,47 +257,17 @@ module.exports.create = async function ({
         fullSyncOccurred = true;
     };
 
-    // Make these services available top the websocket connection managed by the parent module
     addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-        (data: mixed): void => accessibleObjectsEventHandler(
-            processHashes,
-            onFullSync,
-            data
-        )
+        createAccessibleObjectsEventHandlerFn(processHashes, onFullSync)
     );
 
-    addService(
-        MESSAGE_TYPES.ERROR_EVENT,
-        (data: mixed): void => {
-            // For now we only log it. We expect the connection to be closed with an error as
-            // the real action, which is already handled.
-            if (typeof data === 'string') {
-                MessageBus.send('error', data);
-            }
-        }
-    );
-
-    // TODO timestamp this can only be used if we get a full synchronization
     const remoteTimestamp: number = await RequestFunctions.sendAccessibleObjectsEventsRequest({
         since: highestRemoteTimestamp,
         idObjectsLatestOnly,
         keepRunning
     });
 
-    // The importer stops
-    // - Strict error handling: When there is any error in the importer.
-    // - When the connection is closed. Only the fact that it is closed matters, not why
-    //   (that is handled by the parent module that controls the websocket connection).
-    // - When keepRunning===false and we have obtained all accessible objects.
-
-    // This performs three independent actions:
-    // - Ignore the result of the websocket promise, which does not matter to the importer
-    // - Reject the tracking promise for the processing of accessible hashes if it has not been
-    //   fulfilled yet, since it won't be able to complete, and without connection there will be
-    //   no more "accessible objects" events and the processing function cannot reject the promise
-    // - Wait for the end of the Chum synchronization, for which the websocket connection is a
-    //   reliable indicator TODO
     await websocketPromise.catch(ignored => undefined);
 
     return fullSyncOccurred ? remoteTimestamp : 0;
