@@ -164,7 +164,7 @@ describe('ChumSync Alice tests', () => {
         );
     });
 
-    it.only('Bob disconnects early', async () => {
+    it('Bob disconnects early', async () => {
         const initialChumObj = {
             commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
             commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
