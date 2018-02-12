@@ -132,7 +132,7 @@ const Conf = {
         },
         instance: {
             type: 'Instance',
-            name: 'MainMichael'
+            name: 'MainBob'
         },
         initialDataObj: {
             email: 'bob@mail.com',
@@ -163,12 +163,12 @@ describe('ChumSync Bob tests', function () {
             commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
             commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
             chumName: 'MochaTest',
-            localInstanceName: Conf.alice.instance.name,
-            remoteInstanceName: Conf.bob.instance.name,
-            localPersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.alice.person),
-            localPersonSecret: Conf.alice.person.secret,
-            remotePersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
-            remotePersonSecret: Conf.bob.person.secret
+            localInstanceName: Conf.bob.instance.name,
+            remoteInstanceName: Conf.alice.instance.name,
+            localPersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
+            localPersonSecret: Conf.bob.person.secret,
+            remotePersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.alice.person),
+            remotePersonSecret: Conf.alice.person.secret
             // progressReport: function (sent, received) {console.log(sent, received);}
         };
     });
