@@ -118,6 +118,7 @@ export type SimpleWriteStream = {|
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
+const ObjectHelpers = require('./object-helpers.js');
 
 // CIRCULAR DEPENDENCY: storage-base imports this module for CREATION_STATUS and Error class(es)
 // This is unavoidable because they really are one thing - the extraction into two files is to
@@ -125,8 +126,6 @@ const CryptoHelpers = require('./system/crypto-helpers.js');
 // Circular dependency means we cannot have shortcuts because during the first import phase the
 // exports object will be empty. No problem if we keep the pointer to the exports object itself.
 const StorageBase = require('./system/storage-base.js');
-
-const ObjectRecipes = require('./object-recipes.js');
 
 /**
  * A regular expression that can be used to verify that a given string looks like a
@@ -226,10 +225,6 @@ module.exports.createTempFileName = function (): string {
     return 'tmp-' + tempFileNameCounter.toString();
 };
 
-const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
-
-module.exports.MICRODATA_START = MICRODATA_START;
-
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
@@ -250,15 +245,8 @@ module.exports.getFileType = async function (
         throw err;
     }
 
-    if (firstChars.startsWith(MICRODATA_START)) {
-        return ObjectRecipes.ensureValidType(
-            // Extracts the TYPE string from the opening span tag:
-            // <span itemscope itemtype="http://gecko.io/TYPE">
-            firstChars.slice(
-                MICRODATA_START.length,  // from
-                firstChars.indexOf('">', MICRODATA_START.length)  // to
-            )
-        );
+    if (firstChars.startsWith(ObjectHelpers.MICRODATA_START)) {
+        return ObjectHelpers.getTypeFromMicrodata(firstChars);
     }
 
     return 'BINARY';

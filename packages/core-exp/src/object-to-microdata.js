@@ -65,9 +65,10 @@ import type {JsTypeStringsType, OneObjectTypes, RecipeRuleObj} from './object-re
 
 const ObjectRecipes = require('./object-recipes.js');
 
-const sortedStringify = require('./sorted-stringify.js').stringify;
+// CIRCULAR DEPENDENCY
+const StorageBaseCommon = require('./storage-base-common.js');
 
-const CRYPTO_HASH_RE = require('./storage-base-common.js').CRYPTO_HASH_RE;
+const sortedStringify = require('./sorted-stringify.js').stringify;
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
@@ -249,7 +250,7 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
                     rule.clobLink === true ||
                     rule.blobLink === true
                 ) &&
-                (typeof newVal !== 'string' || !CRYPTO_HASH_RE.test(newVal))
+                (typeof newVal !== 'string' || !StorageBaseCommon.CRYPTO_HASH_RE.test(newVal))
             ) {
                 throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${newVal}"`);
             } else {

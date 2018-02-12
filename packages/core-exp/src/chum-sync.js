@@ -57,13 +57,12 @@ import type {
     VersionedReferenceObj
 } from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {TypedWebSocketFunctions} from './chum-base';
 
 /**
  * @global
  * @typedef {Object} ChumSyncOptions
  * @property {string} commServerUrl Websocket URL of the communication server
- * @property {string} commServerGroupName Name of the group for the communicaton server
+ * @property {string} commServerGroupName Name of the group for the communication server
  * @property {string} chumName Name of the Chum
  * @property {string} localInstanceName Name of local instance
  * @property {string} remoteInstanceName Name of remote instance
@@ -96,7 +95,6 @@ export type ChumSyncOptions = {|
 
 // const MessageBus = require('./message-bus.js').create('chum-sync');
 
-const ChumBase = require('./chum-base.js');
 const ChumImporter = require('./chum-importer.js');
 const ChumExporter = require('./chum-exporter.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
@@ -195,14 +193,15 @@ module.exports.createObjects = async function (
     // exporter offer services.
     const services: Map<number, Function> = new Map();
 
-    const getService = (id: number) => services.get(id);
-    const addService = (id: number, fn: Function) => void services.set(id, fn);
-    const removeService = (id: number) => void services.delete(id);
+    const getService = (id: number): ?Function => services.get(id);
+    const addService = (id: number, fn: Function): void => void services.set(id, fn);
+    const removeService = (id: number): void => void services.delete(id);
 
     let WebsocketObj: WebsocketPromisifierAPI;
 
     try {
         WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices(
+            WriteStorage,
             commServerUrl,
             commServerGroupName,
             getService,
@@ -221,11 +220,9 @@ module.exports.createObjects = async function (
         getStopFunction(WebsocketObj.close);
     }
 
-    const TypedWsApi: TypedWebSocketFunctions = ChumBase.createTypedWebsocketFunctions(WebsocketObj);
-
     const importerPromise: Promise<number> = ChumImporter.create({
-        WriteStorageApiObj: WriteStorage,
-        TypedWsApi,
+        WriteStorage,
+        WebsocketObj,
         addService,
         removeService,
         logSavedObject: createLogSentObjectFn(ChumObj.AtoBObjects),
@@ -233,12 +230,13 @@ module.exports.createObjects = async function (
         websocketPromise: WebsocketObj.promise,
         personIdHash: remotePersonIdHash,
         personPasswordHash: remotePersonSecret,
+        highestRemoteTimestamp: ChumObj.highestRemoteTimestamp,
         keepRunning,
         idObjectsLatestOnly
     });
 
     const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
-        TypedWsApi,
+        WebsocketObj,
         addService,
         removeService,
         logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),

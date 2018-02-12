@@ -11,6 +11,7 @@
 
 import type {
     IdReferenceObj,
+    OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypes,
     RecipeRuleObj,
@@ -42,9 +43,13 @@ export type LinkedObjectsList = {|
     hashes: Array<SHA256Hash>
 |};
 
-const ObjectToMicrodata = require('./object-to-microdata.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
+const ObjectToMicrodata = require('./object-to-microdata.js');
+
+const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
+
+module.exports.MICRODATA_START = MICRODATA_START;
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
@@ -146,4 +151,19 @@ module.exports.findLinks = function findLinks (
     }
 
     return linkLists;
+};
+
+/**
+ * @param {string} microdata
+ * @returns {Promise.<OneObjectTypeNames>} The type string of the given object
+ */
+module.exports.getTypeFromMicrodata = function (microdata: string): OneObjectTypeNames {
+    // Extracts the TYPE string from the opening span tag:
+    // <span itemscope itemtype="http://gecko.io/TYPE">
+    return ObjectRecipes.ensureValidType(
+        microdata.slice(
+            MICRODATA_START.length,  // from
+            microdata.indexOf('">', MICRODATA_START.length)  // to
+        )
+    );
 };

@@ -20,8 +20,6 @@ type ReadStreamHandler = (msg: Object, stream: SimpleReadStream) => void;
 const MessageBus = require('./message-bus.js').create('websocket-request-handler');
 const TypeChecks = require('./type-checks.js');
 
-// const StorageStreams = require('./system/storage-streams.js');
-
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isSimpleReadStream = TypeChecks.isSimpleReadStream;
 

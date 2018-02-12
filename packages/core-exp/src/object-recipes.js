@@ -2079,19 +2079,19 @@ module.exports.getRecipe = function (type: string): RecipeObj {
  *   <span itemprop="uidEmailBlobMap">...[JSON]....</span>
  * </span>
  * ```
- * @param {RecipeObj} recipe A {@link RecipeObj|ONE "Recipe" object} with rules
+ * @param {RecipeObj} uncheckedRecipe (Hopefully) a {@link RecipeObj|ONE "Recipe" object}
  * @returns {undefined} Returns nothing, but if a type with the given name already exists it
  * throws an error, also if the given recipe does not pass a few basic tests
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-module.exports.addRecipe = function (recipe: RecipeObj): void {
+module.exports.addRecipe = function (uncheckedRecipe: RecipeObj): void {
+    // Throws a TypeError if it is not a valid Recipe object
+    const recipe = TypeChecks.ensureRecipeObj(uncheckedRecipe);
+
     if (RECIPES.has(recipe.name)) {
         throw new Error(`A recipe for type "${recipe.name}" already exists`);
     }
-
-    // Throws a TypeError if it is not a valid Recipe object
-    TypeChecks.ensureRecipeObj(recipe);
 
     if (recipe.rule.some((rule: RecipeRuleObj): boolean | void => rule.isId)) {
         VERSIONED_OBJECTS.add(recipe.name);
