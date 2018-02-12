@@ -10,18 +10,21 @@
  */
 
 /**
- * A general queue implementation which accepts any data, as long as it is a single item. Note
- * that none of the API functions need to be bound (they don't use `this`).
+ * A simple general queue implementation using a doubly linked list which accepts any data, as long
+ * as it is a single item. Note that none of the API functions need to be bound (they don't use
+ * `this`).
  * @global
- * @typedef {Object} QueueAPI
+ * @typedef {Object} SimpleQueue
  * @property {function(*)} enqueue Add to the head of the queue
+ * @property {function(Array<*>)} enqueueN Add n values at once
  * @property {function():*} dequeue Return the oldest entry and remove it from the queue
  * @property {function(number):Array} dequeueN Return n queue items at once
- * @property {function(): number} size
- * @property {function():boolean} isEmpty
+ * @property {function(): number} size Size of the queue
+ * @property {function():boolean} isEmpty `true` if the queue is empty, `false` if not
  */
-export type QueueAPI<T> = {|
+export type SimpleQueue<T> = {|
     enqueue: (T) => void,
+    enqueueN: (Array<T>) => void,
     dequeue: () => T,
     dequeueN: (number) => Array<T>,
     size: () => number,
@@ -41,7 +44,7 @@ type QueueItem<T> = {|
     data: T
 |};
 
-module.exports.create = function <T> (): QueueAPI<T> {
+module.exports.create = function <T> (): SimpleQueue<T> {
     let first: QueueItem<T> | null = null;
     let last: QueueItem<T> | null = null;
     let size: number = 0;
@@ -64,6 +67,8 @@ module.exports.create = function <T> (): QueueAPI<T> {
 
         size += 1;
     };
+
+    const enqueueN = (data: Array<T>): void => data.forEach(enqueue);
 
     // Remove from the tail
     const dequeue = (): T => {
@@ -99,6 +104,7 @@ module.exports.create = function <T> (): QueueAPI<T> {
 
     return {
         enqueue,
+        enqueueN,
         dequeue,
         dequeueN,
         size: () => size,

@@ -41,8 +41,8 @@ export type AccessibleObjectsRequestOptions = {|
  * An array of these objects is the "list" property of AccessibleObjectsEventData, which in this
  * module is detached from the full event data object and handed around.
  * @typedef {Object} HashAndType
- * @property {SHA256Hash} hash
- * @property {string} type
+ * @property {SHA256Hash} hash SHA-256 hash
+ * @property {string} type ONE object type name string of "BINARY"
  */
 export type HashAndType = {hash: SHA256Hash, type: OneObjectTypeNames | 'BINARY'};
 
@@ -65,25 +65,6 @@ export type AccessibleObjectsEventData = {|
     done: boolean,
     list: Array<HashAndType>
 |};
-
-/**
- * Response object for Chum exporter function
- * {@link module:chum-exporter.createAccessibleObjectsEventsRequestFn|createAccessibleObjectsEventsRequestFn}
- *
- * Array of hash/boolean pairs, where each boolean value indicates whether the Chum importer needs
- * the object or not. This only serves to inform the exporter so that it can remove hashes marked
- * "needed:false" from its cache used to grant access when the importer tries to download that
- * particular object (identified by the hash). The actual downloads are performed in independent
- * requests. Hashes marked "needed:true" are kept in the cache created during graph-traversal to
- * find accessible objects and allow the exporter to recognize that the importer has access to that
- * object without having to check access rights (again).
- * @global
- * @typedef {Array.<{hash:SHA256Hash,needed:boolean}>} AccessibleObjectsEventResponse
- */
-export type AccessibleObjectsEventResponse = Array<{|
-    hash: SHA256Hash,
-    needed: boolean
-|}>;
 
 /**
  * Chum exporter and importer both keep a log of all files sent or received. At the end of a

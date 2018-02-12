@@ -110,5 +110,10 @@ describe('Queue tests', () => {
         expect(q.dequeueN(3)).to.deep.equal(['foo', {foo: 'bar'}, {bar: 'foo'}]);
         expect(q.size()).to.equal(0);
         expect(q.isEmpty()).to.equal(true);
+
+        q.enqueueN(['1', 2, '3', 4, 5]);
+        expect(q.dequeueN(5)).to.deep.equal(['1', 2, '3', 4, 5]);
+        expect(q.size()).to.equal(0);
+        expect(q.isEmpty()).to.equal(true);
     });
 });

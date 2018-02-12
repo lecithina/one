@@ -31,7 +31,7 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
  */
 export type ImporterRequestFunctions = {|
     sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<number>,
-    sendAcknowledgement: (List: Array<SHA256Hash>) => Promise<void>,
+    sendAcknowledgement: (list: Array<SHA256Hash>) => Promise<void>,
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: SHA256Hash) => Promise<void>,
     getBLOB: (hash: SHA256Hash) => Promise<FileCreation>,
     getObject: (hash: SHA256Hash) => Promise<ObjectCreation<*, *>>,
@@ -269,17 +269,17 @@ module.exports.createRequestFunctions = function (
     /**
      * After they have been fully written to disk by teh Chum importer use this function to
      * acknowledge receipt of ONE objects and BLOBs to the Chum exporter.
-     * @param {Array.<SHA256Hash>} List
+     * @param {Array.<SHA256Hash>} list
      * @returns {Promise.<void>}
      */
-    const sendAcknowledgement = async function (List: Array<SHA256Hash>): Promise<void> {
+    const sendAcknowledgement = async function (list: Array<SHA256Hash>): Promise<void> {
         let response: mixed;
 
         try {
             // The silly-looking "await" enables the try/catch for this promise
             response = await WebsocketObj.send(
                 MESSAGE_TYPES.ACKNOWLEDGE,
-                List
+                list
             );
         } catch (err) {
             err.stack += (new Error()).stack;
