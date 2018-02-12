@@ -11,7 +11,7 @@
 
 import type {SHA256Hash} from './object-recipes';
 import type {WriteStorageApiObj} from './storage';
-import type {QueueAPI} from './queue';
+import type {SimpleQueue} from './queue';
 import type {
     AccessibleObjectsEventData,
     AccessibleObjectsEventResponse,
@@ -22,7 +22,7 @@ import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
 const Queue = require('./queue.js');
-const MessageBus = require('./message-bus.js').create('chum-client');
+const MessageBus = require('./message-bus.js').create('chum-importer');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBase = require('./system/storage-base.js');
 const TypeChecks = require('./type-checks.js');
@@ -41,49 +41,43 @@ const BINARY = 'BINARY';
  * errors.
  * @private
  * @param {ImporterRequestFunctions} RequestFunctions
- * @param {function(SHA256Hash,string)} addTypeToQueue For ONE object types we don't have
- * recipes for park the hash and its type in a queue which is used to obtain the ONE Recipe
- * objects for the given types
  * @param {function(SHA256Hash)} addHashesToQueue Hashes for types for which we have a recipe,
  * or for binary files, are sent to a queue used to limit the number of simultaneous requests to
  * the remote instance
  * @param {function(Error)} onError The function invokes this callback to report errors
  * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
- * @returns {function(HashAndType)} Returns a promise that never rejects
+ * @returns {function(HashAndType):Promise.<undefined>} Returns a function that returns a promise
+ * that never rejects
  */
 const createProcessHashesFn = (
     RequestFunctions: ImporterRequestFunctions,
-    addTypeToQueue: (hash: SHA256Hash, type: string) => void,
     addHashesToQueue: (hash: SHA256Hash) => void,
     onError: (Error) => void,
     onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void
 ) => async (
+    // This function is called from the accessibleObjectsEventHandler which checked the data, so
+    // here we get a verified type, not raw network data.
     hashAndTypeList: Array<HashAndType>
 ): Promise<void> => {
+    // The promise of this decoupled function must not throw errors
     try {
-        // This function is called from the accessibleObjectsEventHandler which checked the data, so
-        // here we get a verified type, not raw network data.
-
         // Before we can start with the actual objects we have to make sure we have recipes for all
         // types. Going through a Set removes duplicate type strings.
-        const uniqueTypeNames: Set<string> = new Set(
-            hashAndTypeList.map((o: HashAndType) => o.type)
-        );
-
-        await Promise.all(
-            [...uniqueTypeNames]
-            .filter((type: string) => type !== BINARY || ObjectRecipes.hasType(type))
-            .map((type: string) => RequestFunctions.getRecipe(type))
-        );
-
         await Promise.all(
             hashAndTypeList.map(
-                ({hash, type}: HashAndType) =>
-                    (type === BINARY) ?
-                        RequestFunctions.getBLOB(hash) :
-                        RequestFunctions.getObject(hash)
+                async ({hash, type}: HashAndType) => {
+                    if (type === BINARY) {
+                        return RequestFunctions.getBLOB(hash);
+                    }
+
+                    if (!ObjectRecipes.hasType(type)) {
+                        await RequestFunctions.getRecipe(type);
+                    }
+
+                    return RequestFunctions.getObject(hash);
+                }
             )
         );
 
@@ -114,7 +108,7 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
             isObject(item) &&
             Object.keys(item).length === 2 &&
             isHash(item.hash) &&
-            typeof item.type === 'string' && (item.type === BINARY || ObjectRecipes.hasType(item.type))
+            typeof item.type === 'string'
         )
     ) {
         return ((data: any): AccessibleObjectsEventData);
@@ -180,47 +174,6 @@ const accessibleObjectsEventHandler = async (
     );
 
     return filesWeNeed;
-};
-
-/**
- * @typedef {Object} RecipeWaitingRoom
- * @property {function(SHA256Hash,string)} add
- * @property {function(string)} remove
- */
-type RecipeWaitingRoom = {|
-    add: (SHA256Hash, string) => void,
-    remove: (string) => void
-|};
-
-/**
- * Used to park hashes for which we don't have a recipe. Once we obtained the recipe from the
- * remote instance they are all transferred to the hashesQueue.
- * @private
- * @returns {RecipeWaitingRoom}
- */
-const createRecipeWaitingArea = () => {
-    // For parking hashes for which we don't have a recipe. Once we obtained the recipe from the
-    // remote instance they are all transferred to the hashesQueue.
-    const hashesWaitingForRecipe: Map<string, Set<SHA256Hash>> = new Map();
-
-    const add = (hash: SHA256Hash, type: string) => {
-        const hashes: ?Set<SHA256Hash> = hashesWaitingForRecipe.get(type);
-
-        if (hashes instanceof Set) {
-            hashes.add(hash);
-        } else {
-            hashesWaitingForRecipe.set(type, new Set([hash]));
-        }
-    };
-
-    const remove = (type: string): void => {
-        hashesWaitingForRecipe.delete(type);
-    };
-
-    return {
-        add,
-        remove
-    };
 };
 
 /**
@@ -307,10 +260,12 @@ module.exports.create = async function ({
         throw err;
     }
 
-    const hashesQueue: QueueAPI<SHA256Hash> = Queue.create();
-    const recipeWaitingRoom: RecipeWaitingRoom = createRecipeWaitingArea();
+    // This queue is processed asynchronously to limit the number of simultaneous requests
+    const hashesQueue: SimpleQueue<SHA256Hash> = Queue.create();
 
-    const onHashesProcessingError = (err: Error): void => {
+    // Functions that issue requests to the remote instance are run decoupled from all other
+    // code via setTimeout - i.e. they cannot throw errors or return values.
+    const onDecoupleProcessingError = (err: Error): void => {
         // ... TODO Stop the importer? Just log?
     };
 
@@ -321,9 +276,8 @@ module.exports.create = async function ({
     // setTimeout(..., 0)).
     const processHashes: (Array<HashAndType>) => Promise<void> = createProcessHashesFn(
         RequestFunctions,
-        recipeWaitingRoom.add,
         hashesQueue.enqueue,
-        onHashesProcessingError,
+        onDecoupleProcessingError,
         logSavedObject,
         logSavedBlob
     );
