@@ -283,11 +283,7 @@ module.exports.connectAndRegisterServices = function (
         // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
         // only. The one created here is for the entire websocket connection. The creation of
         // passive "tracking promises" is explained at PromiseHelpers.createTrackingPromise
-        const {
-            promise: wsPromise,
-            resolve: wsPromiseResolve,
-            reject: wsPromiseReject
-        }: TrackingPromise<WebsocketPromiseValue> = PromiseHelpers.createTrackingPromise();
+        const wsPromise: TrackingPromise<WebsocketPromiseValue> = PromiseHelpers.createTrackingPromise();
 
         // The key, a number, is a numeric request ID. The value is a pair of functions: the send
         // request's promise's resolve() and reject() functions, respectively. The promise is
@@ -494,7 +490,7 @@ module.exports.connectAndRegisterServices = function (
                 // The wsPromise in the API object is going to remain hidden from the caller and it
                 // would be rejected below, leading to a Javascript runtime error reporting an
                 // uncaught promise. Let's resolve it to prevent that.
-                wsPromiseResolve(statistics);
+                wsPromise.resolve(statistics);
             }
 
             // This is a purely internal cleanup canceling any open write-streams and is
@@ -506,9 +502,9 @@ module.exports.connectAndRegisterServices = function (
             }
 
             if (ev.code === CLOSE_EVENT.NORMAL || ev.code === CLOSE_EVENT.PARTNER_DISCONNECT) {
-                wsPromiseResolve(statistics);
+                wsPromise.resolve(statistics);
             } else {
-                wsPromiseReject(error);
+                wsPromise.reject(error);
             }
 
             requests.clear();
