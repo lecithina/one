@@ -143,23 +143,29 @@ const Conf = {
     }
 };
 
-describe('ChumSync Bob tests', function () {
-    this.timeout(1000 * 10);
-
-    let initialChumObj;
-
+describe('ChumSync Bob tests', () => {
     before(async () => {
         await Instance.init(Conf.bob.initialDataObj);
+        // need to store both users for the authentication to work
+        await Storage.createSingleObjectThroughPlan(
+            {
+                module: 'lib/identity',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            Conf.alice.person
+        );
 
-        const alice: PersonObj = await Storage.createSingleObjectThroughPlan(
+        await Storage.createSingleObjectThroughPlan(
             {
                 module: 'lib/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
             },
             Conf.bob.person
         );
+    });
 
-        initialChumObj = {
+    it.only('Bob disconnects early', async () => {
+        const initialChumObj = {
             commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
             commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
             chumName: 'MochaTest',
@@ -168,17 +174,14 @@ describe('ChumSync Bob tests', function () {
             localPersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
             localPersonSecret: Conf.bob.person.secret,
             remotePersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.alice.person),
-            remotePersonSecret: Conf.alice.person.secret
+            remotePersonSecret: Conf.alice.person.secret,
             // progressReport: function (sent, received) {console.log(sent, received);}
+            getStopFunction: wsClose => {
+                setTimeout(wsClose, 500);
+            },
+            keepRunning: false
         };
-    });
-
-    it('full sync', async () => {
-
-
-        await initialChumObj;
-
-        const syncResult: VersionedObjectCreationResult<ChumObj> = await Storage.createSingleObjectThroughPlan(
+        await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
             initialChumObj,
             Conf.bob.instance.name,
@@ -186,7 +189,35 @@ describe('ChumSync Bob tests', function () {
             // implicit dependency on the time when it is run.
             Date.now()
         );
+    });
 
+    it('full sync', async () => {
+
+        const initialChumObj = {
+            commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
+            commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
+            chumName: 'MochaTest',
+            localInstanceName: Conf.bob.instance.name,
+            remoteInstanceName: Conf.alice.instance.name,
+            localPersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
+            localPersonSecret: Conf.bob.person.secret,
+            remotePersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.alice.person),
+            remotePersonSecret: Conf.alice.person.secret,
+            // progressReport: function (sent, received) {console.log(sent, received);}
+            getStopFunction: wsClose => {
+                return wsClose;
+            },
+            keepRunning: false
+        };
+
+       await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/chum-sync'},
+            initialChumObj,
+            Conf.bob.instance.name,
+            // Dummy: We want a new object being written each time because a Chum object has an
+            // implicit dependency on the time when it is run.
+            Date.now()
+        );
     });
 
     after(deleteTestDB);
