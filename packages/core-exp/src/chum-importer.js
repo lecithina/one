@@ -15,10 +15,12 @@ import type {SimpleQueue} from './queue';
 import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
 import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
+import type {TrackingPromise} from './promise-helpers';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
 const Queue = require('./queue.js');
-// const MessageBus = require('./message-bus.js').create('chum-importer');
+const MessageBus = require('./message-bus.js').create('chum-importer');
+const PromiseHelpers = require('./promise-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBase = require('./system/storage-base.js');
 const TypeChecks = require('./type-checks.js');
@@ -30,70 +32,6 @@ const isHash = TypeChecks.isHash;
 const isObject = TypeChecks.isObject;
 
 const BINARY = 'BINARY';
-
-/**
- * Detached function that obtains files from the remote instance and saves them. Since it is not
- * called by anyone it cannot return anything to a caller - that means it must handle all its
- * errors.
- * @private
- * @param {ImporterRequestFunctions} RequestFunctions
- * @param {function(SHA256Hash)} addHashesToQueue Hashes for types for which we have a recipe,
- * or for binary files, are sent to a queue used to limit the number of simultaneous requests to
- * the remote instance
- * @param {function(Error)} onError The function invokes this callback to report errors
- * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
- * @param {function(SHA256Hash):undefined} onBlobSaved
- * @returns {function(HashAndType):Promise.<undefined>} Returns a function that returns a promise
- * that never rejects
- */
-const createProcessHashesFn = (
-    RequestFunctions: ImporterRequestFunctions,
-    addHashesToQueue: (hash: SHA256Hash) => void,
-    onError: (Error) => void,
-    onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
-    onBlobSaved: (hash: SHA256Hash) => void
-) => async (
-    // This function is called from the accessibleObjectsEventHandler which checked the data, so
-    // here we get a verified type, not raw network data.
-    hashAndTypeList: Array<HashAndType>
-): Promise<void> => {
-    // The promise of this decoupled function must not throw errors
-    try {
-        await Promise.all(
-            hashAndTypeList.map(
-                async ({hash, type}: HashAndType): Promise<*> => {
-                    if (await StorageBase.exists(hash)) {
-                        return;
-                    }
-
-                    // Both getBlob() and getObject() return an object with a property "objHash"
-
-                    if (type === BINARY) {
-                        return RequestFunctions.getBLOB(hash);
-                    }
-
-                    if (!ObjectRecipes.hasType(type)) {
-                        await RequestFunctions.getRecipe(type);
-                    }
-
-                    return RequestFunctions.getObject(hash);
-                }
-            )
-        );
-
-        // We send an acknowledgement to increase the quality of the data in the remote instance's
-        // exporter section of its Chum object transfer log. With the importer's acknowledgement the
-        // exporter can be sure files that it sent were successfully imported by the recipient.
-        // The exporter knows if we requested the file so there is no need to differentiate
-        // between "we already have that file" and actual transfers.
-        await RequestFunctions.sendAcknowledgement(
-            hashAndTypeList.map(({hash}) => hash)
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        onError(err);
-    }
-};
 
 /**
  * @private
@@ -121,28 +59,75 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
 };
 
 /**
+ * Detached function that obtains files from the remote instance and saves them. Since it is not
+ * called by anyone it cannot return anything to a caller - that means it must handle all its
+ * errors.
  * @private
- * @param {function(HashAndType):undefined} processHashes An already partially applied function
- * pre-bound to parameters for a specific importer instance
- * @param {function()} reportFullSyncCompletion
- * @returns {function(*):Promise.<undefined>} Returns a function that handles accessible-objects
- * events
+ * @param {ImporterRequestFunctions} RequestFunctions
+ * @param {function(SHA256Hash)} addHashesToQueue Hashes for types for which we have a recipe,
+ * or for binary files, are sent to a queue used to limit the number of simultaneous requests to
+ * the remote instance
+ * @param {function(Error)} onError
+ * @param {function()} onFullSyncDone
+ * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
+ * @param {function(SHA256Hash):undefined} onBlobSaved
+ * @returns {function(AccessibleObjectsEventData):Promise.<undefined>} Returns a function that
+ * returns a promise that never rejects
  */
-const createAccessibleObjectsEventHandlerFn = (
-    processHashes: (list: Array<HashAndType>) => Promise<void>,
-    reportFullSyncCompletion: () => void
-) => (
+const createProcessHashesFn = (
+    RequestFunctions: ImporterRequestFunctions,
+    addHashesToQueue: (hash: SHA256Hash) => void,
+    onError: (err: Error) => void,
+    onFullSyncDone: () => void,
+    onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
+    onBlobSaved: (hash: SHA256Hash) => void
+) => async (
+    // This function is called from the accessibleObjectsEventHandler which checked the data, so
+    // here we get a verified type, not raw network data.
     data: mixed
-): void => {
-    // NETWORK DATA: Check before use
-    const event: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
+): Promise<void> => {
+    // The promise of this decoupled function must not throw errors
+    try {
+        const {done, list}: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
 
-    if (event.done) {
-        reportFullSyncCompletion();
+        if (done) {
+            // There may still be new events when keepRunning===true, but the main job is done
+            onFullSyncDone();
+        }
+
+        // Results not needed because they are logged a) into the Chum object, b) by the Plan
+        await Promise.all(
+            list.map(
+                async ({hash, type}: HashAndType): Promise<*> => {
+                    if (await StorageBase.exists(hash)) {
+                        return;
+                    }
+
+                    if (type === BINARY) {
+                        return RequestFunctions.getBLOB(hash);
+                    }
+
+                    if (!ObjectRecipes.hasType(type)) {
+                        await RequestFunctions.getRecipe(type);
+                    }
+
+                    return RequestFunctions.getObject(hash);
+                }
+            )
+        );
+
+        // We send an acknowledgement to increase the quality of the data in the remote instance's
+        // exporter section of its Chum object transfer log. With the importer's acknowledgement the
+        // exporter can be sure files that it sent were successfully imported by the recipient.
+        // The exporter knows if we requested the file. There is no need to differentiate between
+        // "we already have that file" and real transfers.
+        await RequestFunctions.sendAcknowledgement(
+            list.map(({hash}) => hash)
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        onError(err);
     }
-
-    // DECOUPLE the actual processing
-    setTimeout(() => processHashes(event.list), 0);
 };
 
 /**
@@ -211,6 +196,40 @@ module.exports.create = async function ({
     keepRunning?: boolean,
     idObjectsLatestOnly?: boolean
 |}): Promise<number> {
+    // Used to wait for the end condition of the importer. It depends on the asynchronously running
+    // processing function, which is an event handler and cannot be used directly for this "async"
+    // (promise based) importer main function.
+    // All stop conditions for the importer are realized through this promise:
+    //   #1: Loss of connection ends the importer (connection error state does not matter)
+    //   #2: keepRunning === true: Wait for the connection to be closed
+    //   #3: keepRunning === false: A full synchronization means there is nothing left to do
+    //   #4: Any (importer) error ends the importer
+    const importerPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+
+    // End conditions #1 and #2
+    websocketPromise
+    .catch(ignore => undefined)
+    .then(() => importerPromise.resolve());
+
+    // Used to decide if we can use the remote timestamp of this synchronization as a mark that
+    // we have obtained all accessible objects up to that point
+    let fullSyncDone: boolean = false;
+
+    // End condition #3
+    const onFullSyncDone = (): void => {
+        fullSyncDone = true;
+
+        if (!keepRunning) {
+            importerPromise.resolve();
+        }
+    };
+
+    // End condition #4
+    const onDecoupledProcessingError = (err: Error): void => {
+        MessageBus.send('error', err);
+        importerPromise.reject(err);
+    };
+
     const RequestFunctions: ImporterRequestFunctions = ChumImporterRequestFunctions.createRequestFunctions(
         WriteStorage, WebsocketObj
     );
@@ -232,34 +251,27 @@ module.exports.create = async function ({
     // This queue is processed asynchronously to limit the number of simultaneous requests
     const hashesQueue: SimpleQueue<SHA256Hash> = Queue.create();
 
-    // Functions that issue requests to the remote instance are run decoupled from all other
-    // code via setTimeout - i.e. they cannot throw errors or return values.
-    const onDecoupledProcessingError = (err: Error): void => {
-        // ... TODO Stop the importer? Just log?
-    };
-
     // Create the function that does the actual work of requesting hashes obtained from
     // "accessible objects" events sent by the remote instance's exporter. We create it here for
     // the event handler to create it only once. Inside the event handler a new function would
     // be created each time. The function is run decoupled from the event handler (through
     // setTimeout(..., 0)).
-    const processHashes: (Array<HashAndType>) => Promise<void> = createProcessHashesFn(
+    const processHashes: (data: mixed) => Promise<void> = createProcessHashesFn(
         RequestFunctions,
         hashesQueue.enqueue,
         onDecoupledProcessingError,
+        onFullSyncDone,
         logSavedObject,
         logSavedBlob
     );
 
-    let fullSyncOccurred: boolean = false;
-
-    const onFullSync = (): void => {
-        fullSyncOccurred = true;
-    };
-
     addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-        createAccessibleObjectsEventHandlerFn(processHashes, onFullSync)
+        (data: mixed): void => {
+            // NETWORK DATA: Needs to be checked before use
+            // DECOUPLE the actual processing
+            setTimeout(() => processHashes(data), 0);
+        }
     );
 
     const remoteTimestamp: number = await RequestFunctions.sendAccessibleObjectsEventsRequest({
@@ -268,7 +280,17 @@ module.exports.create = async function ({
         keepRunning
     });
 
-    await websocketPromise.catch(ignored => undefined);
+    await importerPromise;
 
-    return fullSyncOccurred ? remoteTimestamp : 0;
+    // Cleanup: Disable the event handler. This should not be necessary, but just in case there
+    // is an error somewhere and we continue to get accessible-objects events when we no longer
+    // should, this causes an error (for the remote instance's exporter) whle the behavior if we
+    // leave the event handler attached is undefined (it should continue its normal job but we
+    // don't want that).
+    removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
+
+    // If we did not obtain every single accessible object we cannot confidently say that we
+    // have all objects accessible to us created and made accessible to us on the remote
+    // instance before that timestamp.
+    return fullSyncDone ? remoteTimestamp : 0;
 };
