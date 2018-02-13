@@ -258,7 +258,7 @@ module.exports.createFileReadStream = function (
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise
+                value: streamPromise.promise
             }
         }
     ): any);  // Flow does not understand Object.create()'s return type
@@ -423,7 +423,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise
+                value: streamPromise.promise
             }
         }
     ): any);  // Flow does not understand Object.create's return type
