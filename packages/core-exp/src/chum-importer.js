@@ -203,12 +203,11 @@ module.exports.create = async function ({
     // (promise based) importer main function.
     // All stop conditions for the importer are realized through this promise:
     //   #1: Loss of connection ends the importer (connection error state does not matter)
-    //   #2: keepRunning === true: Wait for the connection to be closed
-    //   #3: keepRunning === false: A full synchronization means there is nothing left to do
-    //   #4: Any (importer) error ends the importer
+    //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
+    //   #3: Any (importer) error ends the importer
     const importerPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
-    // End conditions #1 and #2
+    // End conditions #1 - This also is the end condition when keepRunning === true
     websocketPromise
     .catch(ignore => undefined)
     .then(() => importerPromise.resolve());
@@ -217,7 +216,7 @@ module.exports.create = async function ({
     // we have obtained all accessible objects up to that point
     let fullSyncDone: boolean = false;
 
-    // End condition #3
+    // End condition #2
     const onFullSyncDone = (): void => {
         fullSyncDone = true;
 
@@ -226,7 +225,7 @@ module.exports.create = async function ({
         }
     };
 
-    // End condition #4
+    // End condition #3
     const onDecoupledProcessingError = (err: Error): void => {
         MessageBus.send('error', err);
         importerPromise.reject(err);
