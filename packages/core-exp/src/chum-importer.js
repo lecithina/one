@@ -11,14 +11,12 @@
 
 import type {SHA256Hash} from './object-recipes';
 import type {WriteStorageApiObj} from './storage';
-import type {SimpleQueue} from './queue';
 import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
 import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import type {TrackingPromise} from './promise-helpers';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
-const Queue = require('./queue.js');
 const MessageBus = require('./message-bus.js').create('chum-importer');
 const PromiseHelpers = require('./promise-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
@@ -64,9 +62,6 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
  * errors.
  * @private
  * @param {ImporterRequestFunctions} RequestFunctions
- * @param {function(SHA256Hash)} addHashesToQueue Hashes for types for which we have a recipe,
- * or for binary files, are sent to a queue used to limit the number of simultaneous requests to
- * the remote instance
  * @param {function(Error)} onError
  * @param {function()} onFullSyncDone
  * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
@@ -76,7 +71,6 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
  */
 const createProcessHashesFn = (
     RequestFunctions: ImporterRequestFunctions,
-    addHashesToQueue: (hash: SHA256Hash) => void,
     onError: (err: Error) => void,
     onFullSyncDone: () => void,
     onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
@@ -249,9 +243,6 @@ module.exports.create = async function ({
         throw err;
     }
 
-    // This queue is processed asynchronously to limit the number of simultaneous requests
-    const hashesQueue: SimpleQueue<SHA256Hash> = Queue.create();
-
     // Create the function that does the actual work of requesting hashes obtained from
     // "accessible objects" events sent by the remote instance's exporter. We create it here for
     // the event handler to create it only once. Inside the event handler a new function would
@@ -259,7 +250,6 @@ module.exports.create = async function ({
     // setTimeout(..., 0)).
     const processHashes: (data: mixed) => Promise<void> = createProcessHashesFn(
         RequestFunctions,
-        hashesQueue.enqueue,
         onDecoupledProcessingError,
         onFullSyncDone,
         logSavedObject,
@@ -285,9 +275,9 @@ module.exports.create = async function ({
 
     // Cleanup: Disable the event handler. This should not be necessary, but just in case there
     // is an error somewhere and we continue to get accessible-objects events when we no longer
-    // should, this causes an error (for the remote instance's exporter) whle the behavior if we
-    // leave the event handler attached is undefined (it should continue its normal job but we
-    // don't want that).
+    // should, this causes an error (for the remote instance's exporter sending the event), while
+    // the behavior if we leave the event handler attached is undefined (it would do its normal
+    // job but we don't want that).
     removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
 
     // If we did not obtain every single accessible object we cannot confidently say that we
