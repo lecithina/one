@@ -44,6 +44,44 @@ type QueueItem<T> = {|
     data: T
 |};
 
+/*
+    CODING STYLE COMMENT
+
+    If one tries to make this slightly more "functional", e.g. by splitting the "enqueue()"
+    into different mini-functions for inserting the very first item vs. the normal case, or
+    changing the if-conditions to use "count" instead of checking "first" or "last" for null, one
+    quickly starts finding limitations of the Flow static types.
+    This tiny module is a good example for the trade-offs of those 3rd party type systems. The
+    code has to fit the type system instead of the other way around, or you start spending much
+    more time on the types than on the actual code.
+
+    Alternative enqueue implementation as example:
+
+    const enqueueFirstItem = (item: QueueItem<T>): void => {
+        first = item;
+        last = item;
+    };
+
+    const enqueueNthItem = (item: QueueItem<T>): void => {
+        first.next = item;
+        first = item;
+    };
+
+    const enqueue = (data: T): void => {
+        (count === 0 ? enqueueFirstItem : enqueueNthItem)({
+            previous: first,
+            next: null,
+            data
+        });
+
+        count += 1;
+    };
+*/
+
+/**
+ * Creates a queue instance that uses a doubly linked list
+ * @returns {SimpleQueue} Returns an API object for a simple queue
+ */
 module.exports.create = function <T> (): SimpleQueue<T> {
     let first: QueueItem<T> | null = null;
     let last: QueueItem<T> | null = null;
