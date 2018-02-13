@@ -97,6 +97,24 @@ export type MsgObject = {|
 |};
 
 /**
+ * @typedef {Object} WebsocketConnectOptions
+ * @property {WriteStorageApiObj} [WriteStorage]
+ * @property {string} commServerUrl
+ * @property {string} commServerGroupName
+ * @property {function(number):function} getServiceById
+ * @property {function(number,number)} [progressReport]
+ * @property {number} [progressReportInterval=1000]
+ */
+export type WebsocketConnectOptions = {|
+    WriteStorage: WriteStorageApiObj,
+    commServerUrl: string,
+    commServerGroupName: string,
+    getServiceById: (id: number) => ?Function,
+    progressReport?: (sent: number, received: number) => void,
+    progressReportInterval?: number
+|};
+
+/**
  * @extends Error
  * @property {'ConnectError'} name
  * @property {number} code
@@ -113,9 +131,13 @@ class WebsocketError extends Error {
 
 const MessageBus = require('./message-bus.js').create('websocket-promisifier');
 const PromiseHelpers = require('./promise-helpers.js');
+const TypeChecks = require('./type-checks.js');
 const WSFactory = require('./system/websocket');
 const WSRequestHandler = require('./websocket-request-handler.js');
 const WSResponseHandler = require('./websocket-response-handler.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isObject = TypeChecks.isObject;
 
 /**
  * WebSocket CloseEvent codes used by
@@ -250,34 +272,43 @@ const createJsonMessageHandler = (
 /**
  * TODO Reuse of connection for different purposes: add channels, create only one connection
  *
- * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
- * @param {string} commServerUrl The URL of the WebSocket communication server that allows two
- * WebSocket clients to talk to each other.
- * @param {string} commServerGroupName The group name for the communication server intermediary
- * @param {function(number):Function} getServiceById A function that maps the requested service
- * ID (integer) to a function that is executed. The result of the function execution is returned
- * to the communication partner. If the result is a promise we wait for the promise to resolve
- * (or reject).
- * @param {function(number,number)} [progressReport] If a callback function is given it is
+ * @param {WebsocketConnectOptions} options
+ * @param {WriteStorageApiObj} options.WriteStorage Storage API object with write functions
+ * made available to modules called through a Plan.
+ * @param {string} options.commServerUrl The URL of the WebSocket communication server that
+ * allows two WebSocket clients to talk to each other.
+ * @param {string} options.commServerGroupName The group name for the communication server
+ * intermediary
+ * @param {function(number):Function} options.getServiceById A function that maps the requested
+ * service ID (integer) to a function that is executed. The result of the function execution is
+ * returned to the communication partner. If the result is a promise we wait for the promise to
+ * resolve (or reject).
+ * @param {function(number,number)} [options.progressReport] If a callback function is given it is
  * called periodically (every second) with four numbers as parameters: the total nr. of sent and
  * received bytes at that point. Progress reports are only made while the websocket connection is
  * in the `OPEN` state.
- * @param {number} [progressReportInterval=1000] Delay in milliseconds between calls to the
+ * @param {number} [options.progressReportInterval=1000] Delay in milliseconds between calls to the
  * `progressReport` callback. Defaults to 1/second.
  * @returns {Promise.<WebsocketPromisifierAPI>} Returns a promise resolving with a
  * {@link WebsocketPromisifierAPI} object
  */
-module.exports.connectAndRegisterServices = function (
-    WriteStorage: WriteStorageApiObj,
-    commServerUrl: string,
-    commServerGroupName: string,
-    getServiceById: (id: number) => ?Function,
-    progressReport?: (number, number) => void,
-    progressReportInterval?: number = 1000
-): Promise<WebsocketPromisifierAPI> {
+module.exports.connectAndRegisterServices = function ({
+    WriteStorage,
+    commServerUrl,
+    commServerGroupName,
+    getServiceById,
+    progressReport,
+    progressReportInterval = 1000
+}: WebsocketConnectOptions): Promise<WebsocketPromisifierAPI> {
     // NOTE that this promise is for obtaining an API object for a by then established
     // WebSocket connection - it is NOT a promise for the connection!
     return new Promise((resolve, reject): void => {
+        // Writing to storage is only allowed if we got a WriteStorageApiObj storage write
+        // interface from a Plan-module.
+        if (!isObject(WriteStorage)) {
+            throw new Error('Mandatory parameter "WriteStorage" is missing');
+        }
+
         MessageBus.send('log', 'Connect to ' + commServerUrl + ' , group: ' + commServerGroupName);
 
         // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
@@ -372,7 +403,7 @@ module.exports.connectAndRegisterServices = function (
                     enumerable: true,
                     configurable: false,
                     writable: false,
-                    value: wsPromise
+                    value: wsPromise.promise
                 },
                 send: {
                     enumerable: true,

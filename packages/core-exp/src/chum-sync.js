@@ -200,17 +200,17 @@ module.exports.createObjects = async function (
     let WebsocketObj: WebsocketPromisifierAPI;
 
     try {
-        WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices(
+        WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices({
             WriteStorage,
             commServerUrl,
             commServerGroupName,
-            getService,
-            typeof progressReport === 'function' ?
+            getServiceById: getService,
+            progressReport: typeof progressReport === 'function' ?
                 (sent: number, received: number) => progressReport(
                     `Bytes sent: ${sent}, received: ${received}`
                 ) :
                 undefined
-        );
+        });
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
