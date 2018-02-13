@@ -95,6 +95,8 @@ const createProcessHashesFn = (
             onFullSyncDone();
         }
 
+        // TODO Use the queue!
+
         // Results not needed because they are logged a) into the Chum object, b) by the Plan
         await Promise.all(
             list.map(
