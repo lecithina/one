@@ -67,6 +67,7 @@ const createErrorWrapper = (
     ...args
 ): Promise<mixed> => {
     try {
+        // The silly-looking "await" enables the try/catch for the promise
         return await fn(...args);
     } catch (err) {
         err.stack += (new Error()).stack;
