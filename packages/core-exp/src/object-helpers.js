@@ -167,3 +167,30 @@ module.exports.getTypeFromMicrodata = function (microdata: string): OneObjectTyp
         )
     );
 };
+
+/**
+ * Creates a read-only object tracking the top-level properties of another object. The use case
+ * is if you need an object that is read-write in one context but read-only in another. This is
+ * not possible, but we can create an object with no setters and with getters that deliver the
+ * values of the respective property of the original object, as a real-time and read-only copy
+ * of the object.
+ * @param {Object} obj An object
+ * @returns {Object} A read-only object whose top-level properties track the values of the
+ * top-level properties of the given object
+ */
+module.exports.createReadonlyTrackingObj = function <T: Object> (obj: T): $ReadOnly<T> {
+    return Object.create(
+        null,
+        (Object.keys(obj).reduce((conf: Object, key: string) => {
+            conf[key] = {
+                enumerable: true,
+                configurable: false,
+                get: () => obj[key],
+                set: () => {
+                    throw new Error(`Trying to write to read-only property "${key}"`);
+                }
+            };
+            return conf;
+        }, {}): Object)
+    );
+};
