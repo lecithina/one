@@ -14,7 +14,7 @@ import type {
     FileCreation,
     ObjectCreation,
     UnversionedObjectCreation,
-    WriteStorageApiObj
+    WriteStorageApi
 } from './storage';
 import type {AccessibleObjectsRequestOptions} from './chum-base';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -50,12 +50,12 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 const isHash = TypeChecks.isHash;
 
 /**
- * @param {WriteStorageApiObj} WriteStorage
+ * @param {WriteStorageApi} WriteStorage
  * @param {WebsocketPromisifierAPI} WebsocketObj
  * @returns {ImporterRequestFunctions}
  */
 module.exports.createRequestFunctions = function (
-    WriteStorage: WriteStorageApiObj,
+    WriteStorage: WriteStorageApi,
     WebsocketObj: WebsocketPromisifierAPI
 ): ImporterRequestFunctions {
 

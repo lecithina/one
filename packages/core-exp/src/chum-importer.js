@@ -10,7 +10,7 @@
  */
 
 import type {SHA256Hash} from './object-recipes';
-import type {WriteStorageApiObj} from './storage';
+import type {WriteStorageApi} from './storage';
 import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
 import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
@@ -179,7 +179,7 @@ module.exports.create = async function ({
     keepRunning = false,
     idObjectsLatestOnly = false
 }: {|
-    WriteStorage: WriteStorageApiObj,
+    WriteStorage: WriteStorageApi,
     WebsocketObj: WebsocketPromisifierAPI,
     addService: (id: number, fn: Function) => void,
     removeService: (id: number) => void,

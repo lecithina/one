@@ -11,7 +11,7 @@
 
 // eslint-disable-next-line no-unused-vars
 import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-response-handler';
-import type {WriteStorageApiObj} from './storage';
+import type {WriteStorageApi} from './storage';
 import type {TrackingPromise} from './promise-helpers';
 
 /**
@@ -97,6 +97,9 @@ export type MsgObject = {|
 |};
 
 /**
+ * Options object for the `connectAndRegisterServices` function of
+ * {@link module:websocket-promisifier|websocket-promisifier}
+ * @global
  * @typedef {Object} WebsocketConnectOptions
  * @property {WriteStorageApiObj} [WriteStorage]
  * @property {string} commServerUrl
@@ -106,7 +109,7 @@ export type MsgObject = {|
  * @property {number} [progressReportInterval=1000]
  */
 export type WebsocketConnectOptions = {|
-    WriteStorage: WriteStorageApiObj,
+    WriteStorage: WriteStorageApi,
     commServerUrl: string,
     commServerGroupName: string,
     getServiceById: (id: number) => ?Function,

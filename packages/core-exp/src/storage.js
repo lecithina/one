@@ -262,7 +262,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *
  * ### Sub-Plans
  *
- * Plans started using the {@link WriteStorageApiObj} object's methods
+ * Plans started using the {@link WriteStorageApi} object's methods
  * `createSingleObjectThroughSubPlan` and `createManyObjectsThroughSubPlan` given to the
  * `createObjects` function of a module executed through a Plan are sub-Plans under the current
  * Plan and listed in the current Plan's {@link PlanEndObj|`PlanEnd`} object's `child` array
@@ -514,7 +514,7 @@ export type SetAccessParam = {|
  * versions of the Plan creation function. Those functions are used to call modules that create
  * and store ONE objects, the actual storage functions are then available inside those modules only.
  * @global
- * @typedef {Object} WriteStorageApiObj
+ * @typedef {Object} WriteStorageApi
  * @property {Function} storeUTF8Clob `(str:string) => Promise<FileCreation>`
  * @property {Function} createFileWriteStream `(encoding?:'base64') => SimpleWriteStream`
  * @property {Function} storeUnversionedObject
@@ -528,7 +528,7 @@ export type SetAccessParam = {|
  * @property {Function} createManyObjectsThroughSubPlan
  * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<Array<VersionedObjectCreation>>`
  */
-export type WriteStorageApiObj = {
+export type WriteStorageApi = {
     storeUTF8Clob: (str: string) => Promise<FileCreation>,
     createFileWriteStream: (encoding?: 'base64') => SimpleWriteStream,
     storeUnversionedObject: <T: OneUnversionedObjectTypes> (

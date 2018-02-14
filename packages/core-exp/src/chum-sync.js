@@ -49,7 +49,7 @@
  * @version 0.0.1
  */
 
-import type {VersionedObjectCreation, WriteStorageApiObj} from './storage';
+import type {VersionedObjectCreation, WriteStorageApi} from './storage';
 import type {
     ChumObj,
     SHA256Hash,
@@ -134,13 +134,13 @@ const createLogSentBlobFn = (
 /**
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
- * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {ChumSyncOptions} options
  * @returns {Promise.<VersionedObjectCreation>} Resolves with the result of storing the new Chum
  * object.
  */
 module.exports.createObjects = async function (
-    WriteStorage: WriteStorageApiObj,
+    WriteStorage: WriteStorageApi,
     {
         commServerUrl,
         commServerGroupName,

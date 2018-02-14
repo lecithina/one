@@ -11,7 +11,7 @@
  */
 
 import type {AccessObj, IdReferenceObj} from './object-recipes';
-import type {SetAccessParam, VersionedObjectCreation, WriteStorageApiObj} from './storage';
+import type {SetAccessParam, VersionedObjectCreation, WriteStorageApi} from './storage';
 
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageAccess = require('./storage-access.js');
@@ -24,12 +24,12 @@ const isReferenceObject = TypeChecks.isReferenceObject;
 /**
  * The function creates an Access object
  * @private
- * @param {WriteStorageApiObj} WriteStorage
+ * @param {WriteStorageApi} WriteStorage
  * @param {SetAccessParam} accessRequest
  * @returns {Promise.<void>}
  */
 const setAccessForOneObject = async function (
-    WriteStorage: WriteStorageApiObj,
+    WriteStorage: WriteStorageApi,
     accessRequest: SetAccessParam
 ): Promise<VersionedObjectCreation<AccessObj>> {
     if (
@@ -158,14 +158,14 @@ const setAccessForOneObject = async function (
  *         }
  *     ]
  * );
- * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {Array.<SetAccessParam>} accessRequests An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.
  * @returns {Promise.<Array.<VersionedObjectCreation>>} Returns the result of writing the Access
  * object.
  */
 module.exports.createObjects = async function (
-    WriteStorage: WriteStorageApiObj,
+    WriteStorage: WriteStorageApi,
     accessRequests: Array<SetAccessParam>
 ): Promise<Array<VersionedObjectCreation<AccessObj>>> {
     try {
