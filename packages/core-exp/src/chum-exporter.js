@@ -46,7 +46,11 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  * Three steps (in different places:
  * #1 ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
  *    step is performed only once you get one partially applied function back that can now be
- *    used for all service functions.
+ *    used for all service functions. NOTE: Instead of this callback we could inject the data
+ *    structures used by that callback and add its code to the final step #3 wrap-function.
+ *    However, the function is more flexible when things change! It's better to inject functions
+ *    rather than data structures - flexibility, information hiding, responsibilities of
+ *    code remain in their respective lexical scope, etc.
  * #2 MANY TIMES: The service function that is to be watched for errors (but otherwise not
  *    influenced) is provided. This yields a wrapped service function that functions just like
  *    an unwrapped one, except that errors are transparently also sent to the `onError` function
