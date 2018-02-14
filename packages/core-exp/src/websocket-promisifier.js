@@ -64,7 +64,7 @@ export type WebsocketStatistics = {|
  * resolves when the websocket is closed
  * @property {function(number,Array.<*>)} send `(type: number, ...args: Array<*>) => Promise<*>`
  * @property {function():Promise.<undefined>} close Function: `() => Promise<void>`
- * @property {WebsocketStatistics} stats
+ * @property {WebsocketStatistics} stats Websocket connection statistics
  */
 export type WebsocketPromisifierAPI = {|
     promise: Promise<WebsocketPromiseValue>,
