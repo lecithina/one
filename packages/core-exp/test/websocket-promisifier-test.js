@@ -118,9 +118,7 @@ describe('WebSocket promisifier tests', () => {
                     },
                     commServerUrl,
                     commServerGroupName,
-                    getServiceById: () => undefined,  // no services
-                    progressReport: (sent, received) =>
-                        console.log('WS1 sent: ', sent, ', received: ', received)
+                    getServiceById: () => undefined  // no services
                 }),
                 WSPromisifier.connectAndRegisterServices({
                     WriteStorage: {
@@ -137,9 +135,7 @@ describe('WebSocket promisifier tests', () => {
                             case MESSAGE_TYPES.DO_NOTHING:
                                 return doNothing;
                         }
-                    },
-                    progressReport: (sent, received) =>
-                        console.log('WS2 sent: ', sent, ', received: ', received)
+                    }
                 })
             ]
         )
@@ -204,9 +200,15 @@ describe('WebSocket promisifier tests', () => {
         expect(typeof WS1).to.equal('object');
         expect(typeof WS1.send).to.equal('function');
         expect(typeof WS1.close).to.equal('function');
+        expect(typeof WS1.stats).to.equal('object');
+        expect(typeof WS1.stats.sent).to.equal('number');
+        expect(typeof WS1.stats.received).to.equal('number');
         expect(typeof WS2).to.equal('object');
         expect(typeof WS2.send).to.equal('function');
         expect(typeof WS2.close).to.equal('function');
+        expect(typeof WS2.stats).to.equal('object');
+        expect(typeof WS2.stats.sent).to.equal('number');
+        expect(typeof WS2.stats.received).to.equal('number');
     });
 
     it('should execute simple requests on the remote site', async () => {
