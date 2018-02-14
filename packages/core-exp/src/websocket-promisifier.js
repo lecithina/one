@@ -143,6 +143,7 @@ class WebsocketError extends Error {
 
 const MessageBus = require('./message-bus.js').create('websocket-promisifier');
 const PromiseHelpers = require('./promise-helpers.js');
+const ObjectHelpers = require('./object-helpers.js');
 const TypeChecks = require('./type-checks.js');
 const WSFactory = require('./system/websocket');
 const WSRequestHandler = require('./websocket-request-handler.js');
@@ -341,26 +342,13 @@ module.exports.connectAndRegisterServices = function ({
         // number of sent bytes is obtained by intercepting calls to ws.send(), the number of
         // received bytes is obtained in ws.onmessage. Reporting is started in the ws.onopen
         // handler below.
-        const statistics = {
+        const statistics: WebsocketStatistics = {
             sent: 0,
             received: 0
         };
 
-        // Create read-only access to the data
-        const publicStatisticsObj = Object.create(
-            null,
-            ({
-                sent: {
-                    enumerable: true,
-                    configurable: false,
-                    get: () => statistics.sent
-                },
-                received: {
-                    enumerable: true,
-                    configurable: false,
-                    get: () => statistics.received
-                }
-            }: Object)
+        const pubStats: $ReadOnly<WebsocketStatistics> = ObjectHelpers.createReadonlyTrackingObj(
+            statistics
         );
 
         const sendOrig = ws.send.bind(ws);
@@ -442,7 +430,7 @@ module.exports.connectAndRegisterServices = function ({
                     enumerable: true,
                     configurable: false,
                     writable: false,
-                    value: publicStatisticsObj
+                    value: pubStats
                 }
             }: Object)
         );
