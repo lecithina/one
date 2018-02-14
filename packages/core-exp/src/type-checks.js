@@ -322,3 +322,17 @@ module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
 
     return ((thing: any): RecipeObj);
 };
+
+/**
+ * @param {*} thing Data e.g. from a network connection expected to be of format Array<SHA256Hash>
+ * @returns {Array<SHA256Hash>} Returns the data now confirmed to be of type Array of SHA256Hash
+ * @throws {TypeError} Throws a TypeError when the given data is not an array of (only) SHA-256
+ * hashes
+ */
+module.exports.ensureArrayOfSHA256Hash = function (thing: mixed): Array<SHA256Hash> {
+    if (Array.isArray(thing) && thing.every(item => isHash(item))) {
+        return ((thing: any): Array<SHA256Hash>);
+    }
+
+    throw new TypeError('Expected Array<{hash,boolean}>, got ' + JSON.stringify(thing));
+};
