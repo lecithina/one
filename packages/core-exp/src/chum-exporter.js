@@ -13,17 +13,18 @@ import type {OneObjectTypes, PersonObj, SHA256Hash} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import type {LinkedObjectsList} from './object-helpers';
 import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {TrackingPromise} from './promise-helpers';
 
 const ChumBase = require('./chum-base.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 // const Iterator = require('./chum-exporter-iterator.js');
-// const MessageBus = require('./message-bus.js').create('chum-exporter');
+const MessageBus = require('./message-bus.js').create('chum-exporter');
 const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
-// const PromiseHelpers = require('./promise-helpers.js');
+const PromiseHelpers = require('./promise-helpers.js');
 const StorageAccess = require('./storage-access.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageStreams = require('./system/storage-streams.js');
@@ -45,11 +46,13 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  * for all exceptions the error message actually sent to the other instance is replaced by a
  * generic one, but on our side we log the real error (message-bus "log" service).
  * @param {function():undefined} onAuthenticated
+ * @param {function(Error)} onError
  * @returns {function(SHA256Hash,SHA256Hash):Promise.<undefined>} Returns a function to handle
  * authentication of the remote Chum importer
  */
 const createAuthenticateFn = (
-    onAuthenticated: () => void
+    onAuthenticated: () => void,
+    onError: (err: Error) => void
 ) => async (
     data: mixed,  // expecting SHA256Hash (Person ID hash)
     passwordHash: mixed  // expecting SHA256Hash (of a password string)
@@ -106,13 +109,15 @@ const findAccessibleObjects = async (
  * @param {function(SHA256Hash)} addAccessibleHash
  * @param {boolean} keepRunningLocalSetting
  * @param {SHA256Hash} personId
+ * @param {function(Error)} onError
  * @returns {function({AccessibleObjectsRequestOptions}):number} Returns a function that handles
  * Chum importer requests
  */
 const createFindAccessibleObjectsFn = (
     addAccessibleHash: (hash: SHA256Hash) => mixed,
     keepRunningLocalSetting: boolean,
-    personId: SHA256Hash
+    personId: SHA256Hash,
+    onError: (err: Error) => void
 ) => (
     options: mixed
 ): number => {
@@ -173,11 +178,13 @@ const createFindAccessibleObjectsFn = (
  * transferred ONE object.
  * @private
  * @param {function(SHA256Hash):undefined} logSentObject
+ * @param {function(Error)} onError
  * @returns {function(string):string} Returns a function that takes a ONE object type string
  * and returns a ONE Recipe object in microdata form
  */
 const createSendRecipeFn = (
-    logSentObject: (hash: SHA256Hash) => void
+    logSentObject: (hash: SHA256Hash) => void,
+    onError: (err: Error) => void
 ) => (
     type: mixed
 ): string => {
@@ -212,13 +219,15 @@ const createSendRecipeFn = (
  * @param {function(SHA256Hash):undefined} logSentBlob
  * @param {function(SHA256Hash):boolean} isAccessible
  * @param {function(SHA256Hash)} addToUnacknowledgedList
+ * @param {function(Error)} onError
  * @returns {function(SHA256Hash,?'base64'):Promise.<SimpleReadStream>} Returns an asynchronous
  * function that handles a Chum importer's request to send a BLOB as a stream
  */
 const createSendBlobFn = (
     logSentBlob: (hash: SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean,
-    addToUnacknowledgedList: (hash: SHA256Hash) => mixed
+    addToUnacknowledgedList: (hash: SHA256Hash) => mixed,
+    onError: (err: Error) => void
 ) => async (
     data: mixed,
     encoding?: mixed
@@ -269,6 +278,7 @@ const createSendBlobFn = (
  * @param {function(SHA256Hash):undefined} logSentObject
  * @param {function(SHA256Hash):boolean} isAccessible
  * @param {function(SHA256Hash)} addToUnacknowledgedList
+ * @param {function(Error)} onError
  * @returns {function(SHA256Hash):Promise.<string>} Returns a function returns an asynchronous
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
  * microdata string of the ONE object identified by the given SHA-256 hash
@@ -276,7 +286,8 @@ const createSendBlobFn = (
 const createSendObjectFn = (
     logSentObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean,
-    addToUnacknowledgedList: (hash: SHA256Hash) => mixed
+    addToUnacknowledgedList: (hash: SHA256Hash) => mixed,
+    onError: (err: Error) => void
 ) => async (
     data: mixed
 ): Promise<string> => {
@@ -357,11 +368,13 @@ const ensureArrayOfSHA256Hash = function (data: mixed): Array<SHA256Hash> {
  * @private
  * @param {function(SHA256Hash)} removeFromUnacknowledgedList
  * @param {function(SHA256Hash)} removeFromAccessibleList
+ * @param {function(Error)} onError
  * @returns {function(Array.<SHA256Hash>)} Returns a function that handles ACKNOWLEDGE requests
  */
 const createAcknowledgeFn = (
     removeFromUnacknowledgedList: (hash: SHA256Hash) => mixed,
-    removeFromAccessibleList: (hash: SHA256Hash) => mixed
+    removeFromAccessibleList: (hash: SHA256Hash) => mixed,
+    onError: (err: Error) => void
 ) => (
     data: mixed
 ): void => {
@@ -410,6 +423,34 @@ module.exports.create = async function ({
     localKeepRunningSetting: boolean,
     remotePersonId: SHA256Hash
 |}): Promise<Set<SHA256Hash>> {
+    // Used to wait for the end condition of the exporter. All stop conditions for the importer
+    // are realized through this promise:
+    //   #1: Loss of connection ends the exporter (connection error state does not matter)
+    //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
+    //   #3: Any (exporter) error ends the exporter
+    const exporterPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+
+    // End conditions #1 - This also is the end condition when keepRunning === true
+    websocketPromise
+    .catch(ignore => undefined)
+    .then(() => exporterPromise.resolve());
+
+    // End condition #2
+    // First: Storage iteration over all accessible root nodes is finished
+    // Next: All accessible hashes have been reported to the remote instance via events
+    // Last: All accessible hashes were acknowledged by the remote instance (transferred or not)
+    const onFullSyncDone = (): void => {
+        if (!localKeepRunningSetting) {
+            exporterPromise.resolve();
+        }
+    };
+
+    // End condition #3
+    const onServiceFnError = (err: Error): void => {
+        MessageBus.send('error', err);
+        exporterPromise.reject(err);
+    };
+
     // Declared here because it is used by several functions (services)
     const accessibleHashes: Set<SHA256Hash> = new Set();
 
@@ -423,14 +464,18 @@ module.exports.create = async function ({
         [
             [
                 MESSAGE_TYPES.RECIPE,
-                createSendRecipeFn(logSentObject)
+                createSendRecipeFn(
+                    logSentObject,
+                    onServiceFnError
+                )
             ],
             [
                 MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
                 createFindAccessibleObjectsFn(
                     accessibleHashes.add,
                     localKeepRunningSetting,
-                    remotePersonId
+                    remotePersonId,
+                    onServiceFnError
                 )
             ],
             [
@@ -438,7 +483,8 @@ module.exports.create = async function ({
                 createSendObjectFn(
                     logSentObject,
                     accessibleHashes.has,
-                    unacknowledgedByImporter.add
+                    unacknowledgedByImporter.add,
+                    onServiceFnError
                 )
             ],
             [
@@ -446,12 +492,17 @@ module.exports.create = async function ({
                 createSendBlobFn(
                     logSentBlob,
                     accessibleHashes.has,
-                    unacknowledgedByImporter.add
+                    unacknowledgedByImporter.add,
+                    onServiceFnError
                 )
             ],
             [
                 MESSAGE_TYPES.ACKNOWLEDGE,
-                createAcknowledgeFn(unacknowledgedByImporter.delete, accessibleHashes.delete)
+                createAcknowledgeFn(
+                    unacknowledgedByImporter.delete,
+                    accessibleHashes.delete,
+                    onServiceFnError
+                )
             ]
         ]
         .forEach(([id, fn]: [number, Function]) => addService(id, fn));
@@ -462,14 +513,22 @@ module.exports.create = async function ({
     // each function that requires authentication to have happened)
     addService(
         MESSAGE_TYPES.AUTHENTICATE,
-        createAuthenticateFn(onAuthenticated)
+        createAuthenticateFn(
+            onAuthenticated,
+            onServiceFnError
+        )
     );
 
-    try {
-        await websocketPromise;
-    } catch (unused) {
-        // Here we don't care about the reason (error or not), only that the websocket is gone
-    }
+    await exporterPromise;
+
+    [
+        MESSAGE_TYPES.AUTHENTICATE,
+        MESSAGE_TYPES.RECIPE,
+        MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+        MESSAGE_TYPES.GET_OBJECT,
+        MESSAGE_TYPES.GET_BLOB,
+        MESSAGE_TYPES.ACKNOWLEDGE
+    ].forEach(removeService);
 
     // TODO clean up: stop all activities, like accessible object events
 
