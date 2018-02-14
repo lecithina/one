@@ -1,9 +1,6 @@
 // @flow
 'use strict';
 
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {AccessibleObjectsEventData} from './chum-base';
-
 /**
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
@@ -12,10 +9,17 @@ import type {AccessibleObjectsEventData} from './chum-base';
  * @version 0.0.1
  */
 
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {AccessibleObjectsEventData} from './chum-base';
+import type {OneObjectTypes, SHA256Hash} from './object-recipes';
+import type {LinkedObjectsList} from './object-helpers';
+
 const ChumBase = require('./chum-base.js');
 // const CryptoHelpers = require('./system/crypto-helpers.js');
-// const MessageBus = require('./message-bus.js').create('chum-exporter');
+const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 // const ObjectRecipes = require('./object-recipes.js');
+const ObjectGraphIterator = require('./object-graph-iterator.js');
+const StorageAccess = require('./storage-access.js');
 // const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 // const StorageVersionedObjects = require('./storage-versioned-objects.js');
 
@@ -48,5 +52,47 @@ const sendAccessibleObjectsEvent = async function (
     // reporting - there should not be any value.
     if (response !== undefined) {
         throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+    }
+};
+
+/**
+ * Decoupled function run through `setTimeout`  by the event handler for
+ * ACCESSIBLE_OBJECTS_EVENTS_REQUEST requests from the remote instance.
+ * @param {SHA256Hash} remotePersonId
+ * @param {function(Error)} onError
+ * @returns {function(number,boolean):Promise<void>}
+ */
+module.exports.createFindAccessibleObjects = (
+    remotePersonId: SHA256Hash,
+    onError: (Error) => void
+) => async (
+    since: number,
+    idObjectsLatestOnly: boolean
+): Promise<void> => {
+    try {
+        // Map of Access object hashes and their respective creation timestamp. The timestamps are
+        // used to find the timestamp that after synchronization has finished is going to indicate
+        // the cutoff timestamp for future synchronizations because we already exchanged everything
+        // created before the given date-time
+        const accessible: Map<SHA256Hash, number> = await StorageAccess.findAccessibleAccessObjHashes(
+            remotePersonId,
+            since
+        );
+
+        accessible.forEach((timestamp: number, hash: SHA256Hash) => ObjectGraphIterator.iterate(
+            hash,
+            async (obj: OneObjectTypes, links: LinkedObjectsList) => {
+                // TODO
+                // PromiseHelpers.serializeWithType('Storage.read', ...);
+            },
+            {
+                topDown: false,
+                idObjectsLatestOnly
+            }
+        ));
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        MessageBus.send('error', err);
+        onError(err);
     }
 };
