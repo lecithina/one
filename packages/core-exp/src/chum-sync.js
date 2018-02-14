@@ -106,7 +106,7 @@ const createLogSentObjectFn = (
     objects: Array<UnversionedReferenceObj | VersionedReferenceObj>
 ) => (
     hash: SHA256Hash,
-    id?: SHA256Hash
+    id: ?SHA256Hash
 ): void => {
     objects.push(({
         type: 'Reference',

@@ -19,7 +19,6 @@ const ChumBase = require('./chum-base.js');
 const CryptoHelpers = require('./system/crypto-helpers.js');
 // const Iterator = require('./chum-exporter-iterator.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter');
-const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
@@ -106,7 +105,7 @@ const findAccessibleObjects = async (
  * events whenever new objects are created by this instance that are accessible to the connected
  * instance during the lifetime of the websocket connection.
  * @private
- * @param {function(SHA256Hash)} addAccessibleHash
+ * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHash
  * @param {boolean} keepRunningLocalSetting
  * @param {SHA256Hash} personId
  * @param {function(Error)} onError
@@ -114,7 +113,7 @@ const findAccessibleObjects = async (
  * Chum importer requests
  */
 const createFindAccessibleObjectsFn = (
-    addAccessibleHash: (hash: SHA256Hash) => mixed,
+    addAccessibleHash: (hash: SHA256Hash, idHash: ?SHA256Hash) => mixed,
     keepRunningLocalSetting: boolean,
     personId: SHA256Hash,
     onError: (err: Error) => void
@@ -199,6 +198,7 @@ const createSendRecipeFn = (
 
     // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
 
+    // Recipe: unversioned object (no ID hash)
     logSentObject(
         CryptoHelpers.createCryptoHash(microdata)
     );
@@ -277,6 +277,7 @@ const createSendBlobFn = (
  * @private
  * @param {function(SHA256Hash):undefined} logSentObject
  * @param {function(SHA256Hash):boolean} isAccessible
+ * @param {function(SHA256Hash):?SHA256Hash} getIdHash
  * @param {function(SHA256Hash)} addToUnacknowledgedList
  * @param {function(Error)} onError
  * @returns {function(SHA256Hash):Promise.<string>} Returns a function returns an asynchronous
@@ -284,8 +285,9 @@ const createSendBlobFn = (
  * microdata string of the ONE object identified by the given SHA-256 hash
  */
 const createSendObjectFn = (
-    logSentObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
+    logSentObject: (hash: SHA256Hash, id: ?SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean,
+    getIdHash: (hash: SHA256Hash) => ?SHA256Hash,
     addToUnacknowledgedList: (hash: SHA256Hash) => mixed,
     onError: (err: Error) => void
 ) => async (
@@ -312,23 +314,10 @@ const createSendObjectFn = (
         throw new Error('Requested file is not a ONE microdata object');
     }
 
-    // If it is a versioned object we need the ID hash because the transfer log stored in the Chum
-    // object will have references
-
-    const isVersioned: boolean = ObjectRecipes.isVersionedObjectType(
-        ObjectHelpers.getTypeFromMicrodata(microdata)
+    logSentObject(
+        hash,
+        getIdHash(hash)  // undefined if hash is of an unversioned object
     );
-
-    if (isVersioned) {
-        logSentObject(
-            hash,
-            ObjectHelpers.calculateIdHashOfObj(
-                MicrodataToObject.convert(microdata)
-            )
-        );
-    } else {
-        logSentObject(hash);
-    }
 
     addToUnacknowledgedList(hash);
 
@@ -417,7 +406,7 @@ module.exports.create = async function ({
     WebsocketObj: WebsocketPromisifierAPI,
     addService: (id: number, fn: Function) => void,
     removeService: (id: number) => void,
-    logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
+    logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     websocketPromise: Promise<WebsocketPromiseValue>,
     localKeepRunningSetting: boolean,
@@ -451,8 +440,10 @@ module.exports.create = async function ({
         exporterPromise.reject(err);
     };
 
-    // Declared here because it is used by several functions (services)
-    const accessibleHashes: Set<SHA256Hash> = new Set();
+    // Declared here because it is used by several functions (services). Keys are object hashes,
+    // values are ID hashes if the hash is for a versioned object, undefined if it is a hash of
+    // an unversioned object or a BLOB.
+    const accessibleHashes: Map<SHA256Hash, ?SHA256Hash> = new Map();
 
     // Collect hashes for files we sent and when we get the importer's acknowledgement that
     // they were successfully stored on the remote instance remove them
@@ -472,7 +463,7 @@ module.exports.create = async function ({
             [
                 MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
                 createFindAccessibleObjectsFn(
-                    accessibleHashes.add,
+                    accessibleHashes.set,
                     localKeepRunningSetting,
                     remotePersonId,
                     onServiceFnError
@@ -483,6 +474,7 @@ module.exports.create = async function ({
                 createSendObjectFn(
                     logSentObject,
                     accessibleHashes.has,
+                    accessibleHashes.get,
                     unacknowledgedByImporter.add,
                     onServiceFnError
                 )
