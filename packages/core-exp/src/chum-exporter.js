@@ -36,6 +36,45 @@ const isObject = TypeChecks.isObject;
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
+/**
+ * Execute a network service function and catch its errors. The caller of the function is
+ * the websocket-promisifier, which when it gets a rejected promise returns a generic error
+ * message to the remote instance. We create a T-pipe like mechanism to also send the error
+ * to the main exporter function's promise, which in turn is used to inform the overall Chum
+ * parent module that a service requested by the remote instance had a problem.
+ *
+ * Three steps (in different places:
+ * #1 ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
+ *    step is performed only once you get one partially applied function back that can now be
+ *    used for all service functions.
+ * #2 MANY TIMES: The service function that is to be watched for errors (but otherwise not
+ *    influenced) is provided. This yields a wrapped service function that functions just like
+ *    an unwrapped one, except that errors are transparently also sent to the `onError` function
+ *    provided in step #1, which changes the overall state of the exporter. Note that without
+ *    the wrapper we would have no way to know of errors, since the service functions are called
+ *    by the websocket-promisifier.
+ * #3 MANY MANY(!) TIMES: The respective wrapped service function is called each time the remote
+ *    instance makes a request to our instance's Chum exporter.
+ *
+ * @param {function(Error)} onError
+ * @returns {function(Function):function(*):Promise<*>}
+ */
+const createErrorWrapper = (
+    onError: (Error) => void
+) => (
+    fn: Function
+) => async (
+    ...args
+): Promise<mixed> => {
+    try {
+        return await fn(...args);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        onError(err);
+        throw err;
+    }
+};
+
 // NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
 // checked!
 
@@ -429,10 +468,12 @@ module.exports.create = async function ({
     };
 
     // End condition #3
-    const onServiceFnError = (err: Error): void => {
-        MessageBus.send('error', err);
-        exporterPromise.reject(err);
-    };
+    const errorWrapper: (Function) => Function = createErrorWrapper(
+        (err: Error): void => {
+            MessageBus.send('error', err);
+            exporterPromise.reject(err);
+        }
+    );
 
     // Declared here because it is used by several functions (services). Keys are object hashes,
     // values are ID hashes if the hash is for a versioned object, undefined if it is a hash of
@@ -449,40 +490,50 @@ module.exports.create = async function ({
 
         addService(
             MESSAGE_TYPES.RECIPE,
-            createSendRecipeFn(
-                logSentObject
+            errorWrapper(
+                createSendRecipeFn(
+                    logSentObject
+                )
             )
         );
         addService(
             MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            createFindAccessibleObjectsFn(
-                accessibleHashes.set,
-                localKeepRunningSetting,
-                remotePersonId
+            errorWrapper(
+                createFindAccessibleObjectsFn(
+                    accessibleHashes.set,
+                    localKeepRunningSetting,
+                    remotePersonId
+                )
             )
         );
         addService(
             MESSAGE_TYPES.GET_OBJECT,
-            createSendObjectFn(
-                logSentObject,
-                accessibleHashes.has,
-                accessibleHashes.get,
-                unacknowledgedByImporter.add
+            errorWrapper(
+                createSendObjectFn(
+                    logSentObject,
+                    accessibleHashes.has,
+                    accessibleHashes.get,
+                    unacknowledgedByImporter.add
+                )
             )
         );
         addService(
             MESSAGE_TYPES.GET_BLOB,
-            createSendBlobFn(
-                logSentBlob,
-                accessibleHashes.has,
-                unacknowledgedByImporter.add
+            errorWrapper(
+                createSendBlobFn(
+                    logSentBlob,
+                    accessibleHashes.has,
+                    unacknowledgedByImporter.add
+                )
             )
         );
         addService(
             MESSAGE_TYPES.ACKNOWLEDGE,
-            createAcknowledgeFn(
-                unacknowledgedByImporter.delete,
-                accessibleHashes.delete
+            errorWrapper(
+                createAcknowledgeFn(
+                    unacknowledgedByImporter.delete,
+                    accessibleHashes.delete
+                )
             )
         );
     };
