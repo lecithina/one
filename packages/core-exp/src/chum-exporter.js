@@ -489,54 +489,38 @@ module.exports.create = async function ({
     const onAuthenticated = (): void => {
         removeService(MESSAGE_TYPES.AUTHENTICATE);
 
-        addService(
-            MESSAGE_TYPES.RECIPE,
-            errorWrapper(
-                createSendRecipeFn(
-                    logSentObject
-                )
-            )
-        );
-        addService(
-            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            errorWrapper(
+        [
+            [
+                MESSAGE_TYPES.RECIPE,
+                createSendRecipeFn(logSentObject)
+            ],
+            [
+                MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
                 createFindAccessibleObjectsFn(
                     accessibleHashes.set,
                     localKeepRunningSetting,
                     remotePersonId
                 )
-            )
-        );
-        addService(
-            MESSAGE_TYPES.GET_OBJECT,
-            errorWrapper(
+            ],
+            [
+                MESSAGE_TYPES.GET_OBJECT,
                 createSendObjectFn(
                     logSentObject,
                     accessibleHashes.has,
                     accessibleHashes.get,
                     unacknowledgedByImporter.add
                 )
-            )
-        );
-        addService(
-            MESSAGE_TYPES.GET_BLOB,
-            errorWrapper(
-                createSendBlobFn(
-                    logSentBlob,
-                    accessibleHashes.has,
-                    unacknowledgedByImporter.add
-                )
-            )
-        );
-        addService(
-            MESSAGE_TYPES.ACKNOWLEDGE,
-            errorWrapper(
-                createAcknowledgeFn(
-                    unacknowledgedByImporter.delete,
-                    accessibleHashes.delete
-                )
-            )
-        );
+            ],
+            [
+                MESSAGE_TYPES.GET_BLOB,
+                createSendBlobFn(logSentBlob, accessibleHashes.has, unacknowledgedByImporter.add)
+            ],
+            [
+                MESSAGE_TYPES.ACKNOWLEDGE,
+                createAcknowledgeFn(unacknowledgedByImporter.delete, accessibleHashes.delete)
+            ]
+        ]
+        .forEach(([id, fn]: [number, Function]) => addService(id, errorWrapper(fn)));
     };
 
     // Make these services available top the websocket connection managed by the parent module
@@ -544,9 +528,7 @@ module.exports.create = async function ({
     // each function that requires authentication to have happened)
     addService(
         MESSAGE_TYPES.AUTHENTICATE,
-        createAuthenticateFn(
-            onAuthenticated
-        )
+        createAuthenticateFn(onAuthenticated)
     );
 
     await exporterPromise;
