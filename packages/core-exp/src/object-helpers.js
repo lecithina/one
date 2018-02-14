@@ -169,27 +169,49 @@ module.exports.getTypeFromMicrodata = function (microdata: string): OneObjectTyp
 };
 
 /**
+ * These are pure value types, i.e. unlike a reference value pointing to an object guarding just
+ * those values is sufficient to protect them from being mutated.
+ * @private
+ * @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures}
+ * @type {Set.<string>}
+ */
+const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
+
+/**
  * Creates a read-only object tracking the top-level properties of another object. The use case
  * is if you need an object that is read-write in one context but read-only in another. This is
  * not possible, but we can create an object with no setters and with getters that deliver the
  * values of the respective property of the original object, as a real-time and read-only copy
  * of the object.
  * @param {Object} obj An object
+ * @param {boolean} [includeMutableReferences=false] Only the basic types `number`, `boolean` and
+ * `string` can be tracked read-only, because objects are reference values. By default we leave
+ * them out of the tracking object because we cannot guarantee the read-only status.
  * @returns {Object} A read-only object whose top-level properties track the values of the
  * top-level properties of the given object
  */
-module.exports.createReadonlyTrackingObj = function <T: Object> (obj: T): $ReadOnly<T> {
+module.exports.createReadonlyTrackingObj = function <T: Object> (
+    obj: T,
+    includeMutableReferences?: boolean = false
+): $ReadOnly<T> {
     return Object.create(
         null,
         (Object.keys(obj).reduce((conf: Object, key: string) => {
             conf[key] = {
                 enumerable: true,
                 configurable: false,
-                get: () => obj[key],
+                get: () => {
+                    if (BASIC_TYPES.has(typeof obj[key]) || includeMutableReferences) {
+                        return obj[key];
+                    }
+
+                    throw new Error(`Access to "${key}" denied: Reference to a mutable object`);
+                },
                 set: () => {
-                    throw new Error(`Trying to write to read-only property "${key}"`);
+                    throw new Error(`Write access to "${key}" denied`);
                 }
             };
+
             return conf;
         }, {}): Object)
     );
