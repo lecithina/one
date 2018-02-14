@@ -169,9 +169,9 @@ module.exports.createFileReadStream = function (
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
-    const API: SimpleReadStream = (Object.create(
+    const API: SimpleReadStream = Object.create(
         null,
-        {
+        ({
             // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
             ondata: ({
                 enumerable: true,
@@ -260,8 +260,8 @@ module.exports.createFileReadStream = function (
                 writable: false,
                 value: streamPromise.promise
             }
-        }
-    ): any);  // Flow does not understand Object.create()'s return type
+        }: Object)
+    );
 
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', (err: Error) => {
@@ -392,9 +392,9 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         });
     };
 
-    const API: SimpleWriteStream = (Object.create(
+    const API: SimpleWriteStream = Object.create(
         null,
-        {
+        ({
             onerror: {
                 enumerable: true,
                 configurable: false,
@@ -425,8 +425,8 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 writable: false,
                 value: streamPromise.promise
             }
-        }
-    ): any);  // Flow does not understand Object.create's return type
+        }: Object)
+    );
 
     stream.once('error', (err: Error): void => {
         // According to node.js 8.x API docs at

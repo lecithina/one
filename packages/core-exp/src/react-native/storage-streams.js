@@ -54,9 +54,9 @@ module.exports.createFileReadStream = function (
     // here.
     let onData: null | (data: string | Array<number>) => void = null;
 
-    const API: SimpleReadStream = (Object.create(
+    const API: SimpleReadStream = Object.create(
         null,
-        {
+        ({
             // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
             ondata: ({
                 enumerable: true,
@@ -148,8 +148,8 @@ module.exports.createFileReadStream = function (
                 writable: false,
                 value: streamPromise.promise
             }
-        }
-    ): any);  // Flow does not understand Object.create()'s return type
+        }: Object)
+    );
 
     streamCreationPromise.then(stream => {
         stream.onError((err: Error) => {
@@ -317,9 +317,9 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         }
     };
 
-    const API: SimpleWriteStream = (Object.create(
+    const API: SimpleWriteStream = Object.create(
         null,
-        {
+        ({
             onerror: {
                 enumerable: true,
                 configurable: false,
@@ -350,8 +350,8 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 writable: false,
                 value: streamPromise.promise
             }
-        }
-    ): any);  // Flow does not understand Object.create's return type
+        }: Object)
+    );
 
     return API;
 };
