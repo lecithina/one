@@ -218,18 +218,6 @@ module.exports.createFileReadStream = function (
                     }
                 }
             }: Object),
-            onerror: {
-                enumerable: true,
-                configurable: false,
-                writable: true,
-                value: null
-            },
-            onfinished: {
-                enumerable: true,
-                configurable: false,
-                writable: true,
-                value: null
-            },
             pause: {
                 enumerable: true,
                 configurable: false,
@@ -266,19 +254,10 @@ module.exports.createFileReadStream = function (
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', (err: Error) => {
         err.stack += (new Error()).stack;
-
-        if (API.onerror) {
-            API.onerror(err);
-        }
-
         streamPromise.reject(err);
     });
 
     stream.on('close', () => {
-        if (API.onfinished) {
-            API.onfinished();
-        }
-
         streamPromise.resolve();
     });
 
@@ -395,12 +374,6 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     const API: SimpleWriteStream = Object.create(
         null,
         ({
-            onerror: {
-                enumerable: true,
-                configurable: false,
-                writable: true,
-                value: null
-            },
             write: {
                 enumerable: true,
                 configurable: false,
@@ -444,17 +417,10 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         // would be secondary to the one we are already dealing with
         StorageBaseDeleteFile
         .deleteFile(tmpFile, 'tmp')
-        .catch(() => undefined)
+        .catch(ignore => undefined)
         .then((): void => {
             err.stack += (new Error()).stack;
-
-            // Tell passive parties, e.g. the Plan, that the stream failed
             streamPromise.reject(err);
-
-            // Tell the code actually using and controlling the stream
-            if (API.onerror) {
-                API.onerror(err);
-            }
         });
     });
 

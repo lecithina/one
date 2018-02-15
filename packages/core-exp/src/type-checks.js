@@ -37,9 +37,7 @@ declare function isSimpleReadStream(x: mixed): boolean %checks (
     typeof x.resume === 'function' &&
     typeof x.close === 'function' &&
     x.promise instanceof Promise &&
-    x.ondata === null &&
-    x.onerror === null &&
-    x.onfinished === null
+    x.ondata === null
 );
 */
 //
@@ -157,9 +155,7 @@ function isSimpleReadStream (thing: mixed): boolean {
         typeof thing.resume === 'function' &&
         typeof thing.close === 'function' &&
         thing.promise instanceof Promise &&
-        thing.ondata === null &&
-        thing.onerror === null &&
-        thing.onfinished === null;
+        thing.ondata === null;
 }
 
 module.exports.isSimpleReadStream = isSimpleReadStream;

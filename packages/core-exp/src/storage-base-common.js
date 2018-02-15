@@ -35,8 +35,6 @@ export type StorageDirTypes = 'objects' | 'blobs' | 'tmp' | 'version-maps' | 're
  * @global
  * @typedef {Object} SimpleReadStream
  * @property {function((string|ArrayBuffer)):undefined} ondata <b>Assign your event handler</b>
- * @property {function(Error):undefined} onerror <b>Assign your event handler</b>
- * @property {function():undefined} onfinished <b>Assign your event handler</b>
  * @property {function():undefined} pause Pause the read stream
  * @property {function():undefined} resume Resume the read stream
  * @property {function():undefined} close Cancel the read stream
@@ -44,8 +42,6 @@ export type StorageDirTypes = 'objects' | 'blobs' | 'tmp' | 'version-maps' | 're
  */
 export type SimpleReadStream = {|
     ondata: null | (data: string | ArrayBuffer) => void,
-    onerror: null | (err: Error) => void,
-    onfinished: null | () => void,
     pause: () => void,
     resume: () => void,
     close: () => void,
@@ -59,13 +55,9 @@ export type SimpleReadStream = {|
  * It provides a platform independent interface to streams: filesystem streams on node.js,
  * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
  * custom minimal implementation on browsers.
- * The event system is modeled after the one found for IndexedDB and for WebSockets, among
- * others: You simply assign a function to the appropriately named property on the
- * `SimpleReadStream` object.
  *
- * There is no `onfinished` event because the only two ways for the write stream to end are a)
- * through an error (for which there is an event handler) or b) through calling `end()´, which
- * returns a promise that resolves only when the platform-dependent stream indeed is finished.
+ * Instead of events for "error" and "finish" there is a `promise`, which allows for easier
+ * integration with promise based code in general and async/await based code in particular.
  *
  * ### STYLE
  *
@@ -101,19 +93,15 @@ export type SimpleReadStream = {|
  *
  * @global
  * @typedef {Object} SystemWriteStream
- * @property {function(Error):undefined} onerror <b>Assign your event handler</b>
  * @property {function((string|ArrayBuffer)):undefined} write `(data: string | ArrayBuffer) => void`
  * @property {function():Promise<undefined>} cancel Cancel stream and remove temporary file(s)
  * @property {function():Promise<FileCreation>} end Finish the stream, return final result
  * @property {Promise.<FileCreation>} promise A promise for 3rd parties to get the result
  */
 export type SimpleWriteStream = {|
-    // For the code managing the stream
-    onerror: null | (err: Error) => void,
     write: (data: string | ArrayBuffer) => void,
     cancel: () => Promise<void>,
     end: () => Promise<FileCreation>,
-    // For other code interested in the result
     promise: Promise<FileCreation>
 |};
 

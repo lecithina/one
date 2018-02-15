@@ -14,8 +14,7 @@ import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 /**
  * The stream starts automatically as soon as the "ondata" event handler function has been added.
- * Make sure "onerror" and "onfinished" handlers are attached at the same time or there exists a
- * theoretical chance that you may miss an "error" or "finished" event.
+ * You can get the positive or negative (error) result from the stream promise at any later time.
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
