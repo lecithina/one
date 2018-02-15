@@ -84,7 +84,7 @@ const createReadStreamHandler = (
         }
     };
 
-    stream.onerror = (err: Error) => {
+    stream.promise.catch((err: Error) => {
         err.stack += (new Error()).stack;
 
         MessageBus.send('error', err);
@@ -95,11 +95,9 @@ const createReadStreamHandler = (
                 error: 'Error while reading the file stream'
             })
         );
-    };
+    });
 
-    // TODO I don't know if this is called after an "onerror" or not. This may be platform
-    // specific too, since SimpleReadStream is implemented per platform.
-    stream.onfinished = () => {
+    stream.promise.then(() => {
         streams.delete(msg.requestId);
 
         ws.send(
@@ -108,7 +106,7 @@ const createReadStreamHandler = (
                 chunk: null
             })
         );
-    };
+    });
 };
 
 /**
@@ -141,11 +139,7 @@ module.exports.createHandler = (
 
             if (stream) {
                 stream.close();
-
                 stream.ondata = null;
-                stream.onerror = null;
-                stream.onfinished = null;
-
                 streams.delete(msg.requestId);
             }
         }

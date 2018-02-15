@@ -84,7 +84,7 @@ module.exports.createHandlers = function (
 
         streams.set(responseId, stream);
 
-        stream.onerror = (err: Error): void => {
+        stream.promise.catch((err: Error): void => {
             // The write stream automatically cancels itself when an error occurs
             streams.delete(responseId);
 
@@ -100,7 +100,7 @@ module.exports.createHandlers = function (
                 requestId: responseId,
                 error: 'Error writing received chunk to file stream'
             });
-        };
+        });
 
         return stream;
     };
