@@ -29,22 +29,26 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  * parent module that a service requested by the remote instance had a problem.
  *
  * Three steps (in different places:
- * #1 ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
+ *
+ * 1. ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
  *    step is performed only once you get one partially applied function back that can now be
  *    used for all service functions. NOTE: Instead of this callback we could inject the data
  *    structures used by that callback and add its code to the final step #3 wrap-function.
  *    However, the function is more flexible when things change! It's better to inject functions
  *    rather than data structures - flexibility, information hiding, responsibilities of
  *    code remain in their respective lexical scope, etc.
- * #2 MANY TIMES: The service function that is to be watched for errors (but otherwise not
+ *
+ * 2. MANY TIMES: The service function that is to be watched for errors (but otherwise not
  *    influenced) is provided. This yields a wrapped service function that functions just like
  *    an unwrapped one, except that errors are transparently also sent to the `onError` function
  *    provided in step #1, which changes the overall state of the exporter. Note that without
  *    the wrapper we would have no way to know of errors, since the service functions are called
  *    by the websocket-promisifier.
- * #3 MANY MANY(!) TIMES: The respective wrapped service function is called each time the remote
+ *
+ * 3. MANY MANY(!) TIMES: The respective wrapped service function is called each time the remote
  *    instance makes a request to our instance's Chum exporter.
  *
+ * @private
  * @param {function(Error)} onError
  * @returns {function(Function):function(*):Promise<*>}
  */
@@ -74,9 +78,9 @@ const createServiceFnErrorWrapper = (
  * the services because it also controls the websocket-promisifier that uses it. We get a
  * function to add or remove services.
  * @param {function(number)} options.removeService See description of `addService`
- * @param {function(SHA256Hash,SHA256Hash=)} logSentObject Log ONE objects
- * @param {function(SHA256Hash)} logSentBlob Log BLOBs and CLOBs
- * @param {PromiseWebsocketPromiseValue} websocketPromise Promise of the websocket that
+ * @param {function(SHA256Hash,SHA256Hash=)} options.logSentObject Log ONE objects
+ * @param {function(SHA256Hash)} options.logSentBlob Log BLOBs and CLOBs
+ * @param {PromiseWebsocketPromiseValue} options.websocketPromise Promise of the websocket that
  * resolves or rejects when the websocket is closed
  * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
  * @param {SHA256Hash} options.remotePersonId The remote is expected to authenticate with this ID
@@ -125,6 +129,7 @@ module.exports.create = async function ({
         }
     };
 
+    // End condition #3
     // Callback for all functions not called from here, but which are exporter functions. It is
     // like a human organisational structure where you are responsible for employees but the work
     // they do is for and controlled by somebody else. We give them this function to also report
@@ -134,9 +139,6 @@ module.exports.create = async function ({
         MessageBus.send('error', err);
         exporterPromise.reject(err);
     };
-
-    // End condition #3
-    const errorWrapper: (Function) => Function = createServiceFnErrorWrapper(onError);
 
     // Declared here because it is used by several functions (services). Keys are object hashes,
     // values are ID hashes if the hash is for a versioned object, undefined if it is a hash of
@@ -149,6 +151,8 @@ module.exports.create = async function ({
     const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
 
     const onAuthenticated = (): void => {
+        const errorWrapper: (Function) => Function = createServiceFnErrorWrapper(onError);
+
         removeService(MESSAGE_TYPES.AUTHENTICATE);
 
         [
