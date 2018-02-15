@@ -5,26 +5,35 @@
  * <b>This module provides functions to other ONE core modules. It should not be used by
  * applications.</b>
  *
- * Reverse maps are CSV files: Key/value maps of SHA-256 hashes. Entries are separated by newlines
- * '\n' (Unix style, not \r\n Windows style) and key and value are separated by ','.
+ * Reverse maps are CSV files: from-hash => to-ID-hash/to-hash maps of SHA-256 hashes. Entries are
+ * separated by newlines '\n' (Unix style, not \r\n Windows style) and key and value are
+ * separated by ','. Reverse links to versioned objects in the 2nd position include the ID hash
+ * of the reverse-linked object (the one in 3rd place), reverse links to unversioned objects have no
+ * value in the 2nd position.
  *
  * ReverseMaps are unordered and have no duplicates (they would be redundant).
  *
  * This is an example for how a ReverseMap looks like (64 character long hashes abridged
- * and in reality without any newlines or spaces):
+ * and in reality without any newlines or spaces), the first two entries point to versioned
+ * objects, the third one to an unversioned object:
  *
  * ```
- * d66c19e188b919a....e568952ae091af,661e8515225d427....401320556e19c4
- * f1c9d7ac0738a8d....76c3dcb3d114dc,c1b2a79e188b919....582768952ae09f
+ * d66c19e188b919a....,661e8515225d427....,401320556e19c4....
+ * f1c9d7ac0738a8d....,c1b2a79e188b919....,582768952ae09f....
+ * f1c9d7ac0738a8d....,,76c3dcb3d114dc....
  * ```
  *
- * The first entry of ID hash,type-string (above "Email") is used when creating the hash of the
- * ReverseMap. The ID hash is the versioned object the map is for (since it is the ID hash: for
- * all versions of the meta-object), the type string is a ONE object type and says that the map
- * points back to objects of this type.
+ * The naming of reverse maps is handled by the module that calls them, but our convention is to
+ * use an extra storage space just for them, and use a schema of
  *
- * The keys always are hashes of concrete versions of the ID hash and the values always point to
- * objects of the "type".
+ * ```
+ * ${hash}.H.to.${type}
+ * ```
+ *
+ * The `hash` can be an ID hash or a hash, depending on if the reverse map is for a versioned or
+ * for an unversioned object. The `type` is the type of object referencing the object the map is
+ * for. For example, if an Email references a Person object the reverse map of the Person object
+ * will be stored under `${ID-hash-of-Person}.H.to.Email`, since Person is a versioned object.
  *
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
