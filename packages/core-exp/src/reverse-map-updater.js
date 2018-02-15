@@ -24,16 +24,19 @@
  * ```
  *
  * The naming of reverse maps is handled by the module that calls them, but our convention is to
- * use an extra storage space just for them, and use a schema of
- *
- * ```
- * ${hash}.H.to.${type}
- * ```
+ * use an extra storage space just for them, and use a schema of `${hash}.H.to.${type}` for
+ * reverse maps for unversioned objects, and `${ID-hash}.I.to.${type}` for reverse maps for
+ * versioned objects.
  *
  * The `hash` can be an ID hash or a hash, depending on if the reverse map is for a versioned or
  * for an unversioned object. The `type` is the type of object referencing the object the map is
  * for. For example, if an Email references a Person object the reverse map of the Person object
  * will be stored under `${ID-hash-of-Person}.H.to.Email`, since Person is a versioned object.
+ *
+ * The first column "from" hash is the same one for all entries in reverse maps for unversioned
+ * objects (since there is only one version - one hash). In reverse maps for versioned objects
+ * the from-hash can be any hash of an object that is a version of the ID object identified by
+ * the ID hash.
  *
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
