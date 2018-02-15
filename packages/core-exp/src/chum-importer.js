@@ -144,14 +144,15 @@ const createProcessHashesFn = (
  *    - Save the initial object only after all its children were successfully transferred and saved
  *
  * @param {Object} options
+ * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {function(number,Function)} options.addService The parent module controls the data
  * structure controlling the services because it controls the websocket-promisifier that uses
  * it. We get a function to add or remove services offered by this importer module.
  * @param {function(number)} options.removeService See description of option parameter `addService`
- * @param {function(SHA256Hash,SHA256Hash=)} logSavedObject
- * @param {function(SHA256Hash)} logSavedBlob
- * @param {Promise.<WebsocketPromiseValue>} websocketPromise Promise of the websocket
+ * @param {function(SHA256Hash,SHA256Hash=)} options.logSavedObject
+ * @param {function(SHA256Hash)} options.logSavedBlob
+ * @param {Promise.<WebsocketPromiseValue>} options.websocketPromise Promise of the websocket
  * @param {SHA256Hash} options.personIdHash
  * @param {SHA256Hash} options.personPasswordHash
  * @param {number} [options.highestRemoteTimestamp=0]
