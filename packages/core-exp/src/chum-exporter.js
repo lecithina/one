@@ -206,8 +206,6 @@ module.exports.create = async function ({
 
     await exporterPromise;
 
-    // TODO clean up: stop all activities, like accessible object events
-    /* If these functions are removed the importer throws an unknown service 1 error
     [
         MESSAGE_TYPES.AUTHENTICATE,
         MESSAGE_TYPES.RECIPE,
@@ -216,9 +214,8 @@ module.exports.create = async function ({
         MESSAGE_TYPES.GET_BLOB,
         MESSAGE_TYPES.ACKNOWLEDGE
     ].forEach(removeService);
-    */
 
-
+    // TODO clean up: stop all activities, like accessible object events
 
     return unacknowledgedByImporter;
 };
