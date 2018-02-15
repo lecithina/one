@@ -48,6 +48,7 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  * 3. MANY MANY(!) TIMES: The respective wrapped service function is called each time the remote
  *    instance makes a request to our instance's Chum exporter.
  *
+ * @private
  * @param {function(Error)} onError
  * @returns {function(Function):function(*):Promise<*>}
  */
