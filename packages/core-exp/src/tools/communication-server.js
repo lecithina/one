@@ -159,7 +159,6 @@ wss.on('connection', (ws: WebSocket): void => {
 
     ws.onmessage = (ev: MessageEvent) => {
         const message: mixed = ev.data;
-        console.log(message);
 
         if (typeof groupName === 'string') {
             broadcastMessageToGroup(groupName, message, ws);

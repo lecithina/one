@@ -159,7 +159,6 @@ wss.on('connection', (ws           )       => {
 
     ws.onmessage = (ev              ) => {
         const message        = ev.data;
-        console.log(message);
 
         if (typeof groupName === 'string') {
             broadcastMessageToGroup(groupName, message, ws);
