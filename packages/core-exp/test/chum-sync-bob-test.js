@@ -221,6 +221,6 @@ describe('ChumSync Bob tests', () => {
         );
     });
 
-    after(deleteTestDB);
+   //after(deleteTestDB);
 });
 

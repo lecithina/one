@@ -219,6 +219,6 @@ describe('ChumSync Alice tests', () => {
 
     });
 
-    after(deleteTestDB);
+    // after(deleteTestDB);
 });
 
