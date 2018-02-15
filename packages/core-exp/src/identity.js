@@ -15,7 +15,7 @@ import type {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes
 } from './object-recipes';
-import type {ObjectCreation, WriteStorageApiObj} from './storage';
+import type {ObjectCreation, WriteStorageApi} from './storage';
 
 const ObjectRecipes = require('./object-recipes.js');
 
@@ -48,12 +48,12 @@ const ObjectRecipes = require('./object-recipes.js');
  *         personObj
  *     );
  * }
- * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {...OneObjectType} objects One or more ONE objects
  * @returns {Promise.<Array<ObjectCreation>>}
  */
 module.exports.createObjects = async function (
-    WriteStorage: WriteStorageApiObj,
+    WriteStorage: WriteStorageApi,
     ...objects: Array<OneVersionedObjectTypes>
 ): Promise<Array<ObjectCreation<*,*>>> {
     try {

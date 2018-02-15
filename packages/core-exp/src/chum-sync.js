@@ -49,14 +49,14 @@
  * @version 0.0.1
  */
 
-import type {VersionedObjectCreation, WriteStorageApiObj} from './storage';
+import type {VersionedObjectCreation, WriteStorageApi} from './storage';
 import type {
     ChumObj,
     SHA256Hash,
     UnversionedReferenceObj,
     VersionedReferenceObj
 } from './object-recipes';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier';
 
 /**
  * @global
@@ -72,8 +72,6 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
  * @property {SHA256Hash} remotePersonSecret SHA-256 of a secret
  * @property {boolean} [keepRunning=false] The connection remains until stopped explicitly
  * @property {function(function())} [getStopFunction] Obtain function to stop Chum synchronization
- * @property {function(string)} [progressReport] Callback function for progress reports
- * @property {number} [progressReportInterval=1000] Interval between progress reports (milliseconds)
  * @property {boolean} [idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
  */
 export type ChumSyncOptions = {|
@@ -88,8 +86,7 @@ export type ChumSyncOptions = {|
     remotePersonSecret: SHA256Hash,
     keepRunning?: boolean,
     getStopFunction?: (() => void) => void,
-    progressReport?: (msg: string) => void,
-    progressReportInterval?: number,
+    getStatisticsObj?: ($ReadOnly<WebsocketStatistics>) => void,
     idObjectsLatestOnly?: boolean
 |};
 
@@ -109,7 +106,7 @@ const createLogSentObjectFn = (
     objects: Array<UnversionedReferenceObj | VersionedReferenceObj>
 ) => (
     hash: SHA256Hash,
-    id?: SHA256Hash
+    id: ?SHA256Hash
 ): void => {
     objects.push(({
         type: 'Reference',
@@ -134,13 +131,13 @@ const createLogSentBlobFn = (
 /**
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
- * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {ChumSyncOptions} options
  * @returns {Promise.<VersionedObjectCreation>} Resolves with the result of storing the new Chum
  * object.
  */
 module.exports.createObjects = async function (
-    WriteStorage: WriteStorageApiObj,
+    WriteStorage: WriteStorageApi,
     {
         commServerUrl,
         commServerGroupName,
@@ -153,8 +150,7 @@ module.exports.createObjects = async function (
         remotePersonSecret,
         keepRunning = false,
         getStopFunction,
-        progressReport,
-        progressReportInterval,
+        getStatisticsObj,
         idObjectsLatestOnly = false
     }: ChumSyncOptions
 ): Promise<VersionedObjectCreation<ChumObj>> {
@@ -200,17 +196,12 @@ module.exports.createObjects = async function (
     let WebsocketObj: WebsocketPromisifierAPI;
 
     try {
-        WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices(
+        WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices({
             WriteStorage,
             commServerUrl,
             commServerGroupName,
-            getService,
-            typeof progressReport === 'function' ?
-                (sent: number, received: number) => progressReport(
-                    `Bytes sent: ${sent}, received: ${received}`
-                ) :
-                undefined
-        );
+            getServiceById: getService
+        });
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -218,6 +209,10 @@ module.exports.createObjects = async function (
 
     if (typeof getStopFunction === 'function') {
         getStopFunction(WebsocketObj.close);
+    }
+
+    if (typeof getStatisticsObj === 'function') {
+        getStatisticsObj(WebsocketObj.stats);
     }
 
     const importerPromise: Promise<number> = ChumImporter.create({

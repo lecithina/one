@@ -46,11 +46,7 @@ module.exports.createFileReadStream = function (
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const {
-        promise: streamPromise,
-        resolve: streamPromiseResolve,
-        reject: streamPromiseReject
-    }: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    const streamPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
     // This is a workaround: Since RNFB creates the WriteStream API object only asynchronously
     // but our own API function to get/set onData is synchronous we cannot use the RNFB API
@@ -58,9 +54,9 @@ module.exports.createFileReadStream = function (
     // here.
     let onData: null | (data: string | Array<number>) => void = null;
 
-    const API: SimpleReadStream = (Object.create(
+    const API: SimpleReadStream = Object.create(
         null,
-        {
+        ({
             // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
             ondata: ({
                 enumerable: true,
@@ -150,10 +146,10 @@ module.exports.createFileReadStream = function (
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise
+                value: streamPromise.promise
             }
-        }
-    ): any);  // Flow does not understand Object.create()'s return type
+        }: Object)
+    );
 
     streamCreationPromise.then(stream => {
         stream.onError((err: Error) => {
@@ -163,7 +159,7 @@ module.exports.createFileReadStream = function (
                 API.onerror(err);
             }
 
-            streamPromiseReject(err);
+            streamPromise.reject(err);
         });
 
         stream.onEnd(() => {
@@ -171,7 +167,7 @@ module.exports.createFileReadStream = function (
                 API.onfinished();
             }
 
-            streamPromiseResolve();
+            streamPromise.resolve();
         });
     });
 
@@ -208,11 +204,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const {
-        promise: streamPromise,
-        resolve: streamPromiseResolve,
-        reject: streamPromiseReject
-    }: TrackingPromise<FileCreation> = PromiseHelpers.createTrackingPromise();
+    const streamPromise: TrackingPromise<FileCreation> = PromiseHelpers.createTrackingPromise();
 
     // This function may look a little strange - but that is because the platform-independent
     // behavior choice for the write method, based on node.js write stream behavior, was that
@@ -238,7 +230,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 err.stack += (new Error()).stack;
 
                 // Tell passive parties, e.g. the Plan, that the stream failed
-                streamPromiseReject(err);
+                streamPromise.reject(err);
 
                 // Tell the code actually using and controlling the stream
                 if (API.onerror) {
@@ -258,7 +250,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         try {
             // Different points of view: For 3rd party listeners on the stream promise follow-up
             // errors don't matter, for them the cancellation of the stream itself is the error.
-            streamPromiseReject(new Error('Write stream was canceled'));
+            streamPromise.reject(new Error('Write stream was canceled'));
 
             // In RNFB write stream object creation is asynchronous
             const stream = await streamCreationPromise;
@@ -273,7 +265,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
             // object have to be informed. If itz was just the former we could just leave out
             // the try/catch.
             err.stack += (new Error()).stack;
-            streamPromiseReject(err);
+            streamPromise.reject(err);
             throw err;
         }
     };
@@ -311,7 +303,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
             };
 
             // Tell 3rd party listeners of the stream promise
-            streamPromiseResolve(result);
+            streamPromise.resolve(result);
 
             // Tell caller of end()
             return result;
@@ -320,14 +312,14 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
             // object have to be informed. If it was just the former we could just leave out
             // the try/catch.
             err.stack += (new Error()).stack;
-            streamPromiseReject(err);
+            streamPromise.reject(err);
             throw err;
         }
     };
 
-    const API: SimpleWriteStream = (Object.create(
+    const API: SimpleWriteStream = Object.create(
         null,
-        {
+        ({
             onerror: {
                 enumerable: true,
                 configurable: false,
@@ -356,10 +348,10 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise
+                value: streamPromise.promise
             }
-        }
-    ): any);  // Flow does not understand Object.create's return type
+        }: Object)
+    );
 
     return API;
 };

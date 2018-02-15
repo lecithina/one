@@ -34,7 +34,7 @@ import type {ModuleObj} from './object-recipes';
 import type {
     FileCreation,
     VersionedObjectCreation,
-    WriteStorageApiObj
+    WriteStorageApi
 } from './storage';
 
 const MessageBus = require('./message-bus.js').create('module-importer');
@@ -127,7 +127,7 @@ const extractRequires = function (jsModuleCode: string): string[] {
  * version store the code as CLOB. and then create one new ONE "Module" object pointing to the
  * code CLOB. Code stored inside ONE this way can be used 1) to create ONE objects through
  * Plan-creating functions, 2) they can be called from other modules stored thus.
- * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {Object} options
  * @param {string} options.moduleName Name of the module (used by other modules and Plan creation
  * to import it). <b>It should create a namespace component path!</b>
@@ -136,7 +136,7 @@ const extractRequires = function (jsModuleCode: string): string[] {
  * @returns {Promise.<VersionedObjectCreation>}
  */
 module.exports.createObjects = async function (
-    WriteStorage: WriteStorageApiObj,
+    WriteStorage: WriteStorageApi,
     {
         moduleName,
         version = '1.0',

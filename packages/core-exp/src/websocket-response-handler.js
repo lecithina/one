@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-import type {FileCreation, WriteStorageApiObj} from './storage';
+import type {FileCreation, WriteStorageApi} from './storage';
 import type {SimpleWriteStream} from './storage-base-common';
 
 /**
@@ -41,7 +41,7 @@ export type ObjectMessageHandler = (msg: Object) => void;
 const MessageBus = require('./message-bus.js').create('websocket-request-handler');
 
 /**
- * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {Map.<number,Array.<Function>>} requests Map: Request ID => [resolve,reject]
  * function for the promise for the given request
  * @param {WebSocket} ws WebSocket for the connection the handler functions are to be for
@@ -50,7 +50,7 @@ const MessageBus = require('./message-bus.js').create('websocket-request-handler
  * write streams for this connection
  */
 module.exports.createHandlers = function (
-    WriteStorage: WriteStorageApiObj,
+    WriteStorage: WriteStorageApi,
     requests: Map<number, [Function, Function]>,
     ws: WebSocket
 ): {

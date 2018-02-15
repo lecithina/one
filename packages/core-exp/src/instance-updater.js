@@ -14,7 +14,7 @@ import type {
     ObjectCreation,
     UnversionedObjectCreation,
     VersionedObjectCreation,
-    WriteStorageApiObj
+    WriteStorageApi
 } from './storage';
 import type {
     InstanceObj,
@@ -37,7 +37,7 @@ const TypeChecks = require('./type-checks.js');
  * this function does not do since you could create or update an inactive instance.
  * Note that recipes are <i>not</i> added to the runtime, since you might be updating an inactive
  * Instance object.
- * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {string} instanceName A name given to the instance by the user
  * @param {PersonObj} ownerId The ID Person object of the instance owner
  * @param {Array.<RecipeObj>} [recipes=[]]
@@ -47,7 +47,7 @@ const TypeChecks = require('./type-checks.js');
  * is in the first position.
  */
 module.exports.createObjects = async function (
-    WriteStorage: WriteStorageApiObj,
+    WriteStorage: WriteStorageApi,
     instanceName: string,
     ownerId: PersonObj,
     recipes: Array<RecipeObj> = [],

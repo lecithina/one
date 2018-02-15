@@ -17,7 +17,7 @@ import type {
     SHA256Hash,
     UnversionedReferenceObj
 } from './object-recipes';
-import type {ObjectCreation, VersionedObjectCreation, WriteStorageApiObj} from './storage';
+import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const ObjectRecipes = require('./object-recipes.js');
@@ -204,7 +204,7 @@ module.exports.init = async function ({
  * ```
  * @param {Array.<RecipeObj>} recipes Array of {@link RecipeObj|ONE "Recipe" objects} to add to the
  * currently active instance <b>permanently</b>
- * @param {WriteStorageApiObj} [WriteAPI] Optional storage API object with write
+ * @param {WriteStorageApi} [WriteAPI] Optional storage API object with write
  * functions, supplied when the calling code is executed from a Plan and wants the Instance
  * object update to appear in that Plan. If not present the function executes its own Plan
  * @returns {Array.<ObjectCreation>} Returns the result of creating the new Instance object
@@ -212,7 +212,7 @@ module.exports.init = async function ({
  */
 module.exports.registerRecipes = async function (
     recipes: Array<RecipeObj>,
-    WriteAPI?: WriteStorageApiObj
+    WriteAPI?: WriteStorageApi
 ): Promise<Array<ObjectCreation<RecipeObj, InstanceObj | PersonObj>>> {
     if (!Instance || !Instance.recipe) {
         throw new Error('Initialize instance first');

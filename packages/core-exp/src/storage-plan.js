@@ -29,7 +29,7 @@ import type {
     UnversionedObjectCreation,
     VersionedObjectCreation,
     VersionMapUpdatePolicy,
-    WriteStorageApiObj
+    WriteStorageApi
 } from './storage';
 import type {WritersResults} from './storage-plan-rollback';
 import type {SimpleWriteStream} from './storage-base-common';
@@ -301,7 +301,7 @@ const getExistingPlanResult = async function (
  * @param {PlanOptions} planOptions
  * @param {WritersPromises} writers
  * @param {SHA256Hash} planHash The hash of the Plan creating the objects
- * @returns {WriteStorageApiObj} A write storage API object with functions to write ONE objects
+ * @returns {WriteStorageApi} A write storage API object with functions to write ONE objects
  * as part of a Plan
  */
 const createPlanStorageApiObj = function (
@@ -310,7 +310,7 @@ const createPlanStorageApiObj = function (
     }: PlanOptions,
     writers: WritersPromises,
     planHash: SHA256Hash
-): WriteStorageApiObj {
+): WriteStorageApi {
     return {
         storeUTF8Clob: async function (
             str: string
@@ -697,7 +697,7 @@ const createPlanResult = async function (
 
     // Function given to the module which it can use to store objects. It lets us keep track of all
     // object creation actions of the module.
-    const writeStorageApi: WriteStorageApiObj = createPlanStorageApiObj(
+    const writeStorageApi: WriteStorageApi = createPlanStorageApiObj(
         planOptions, writers, planHash
     );
 

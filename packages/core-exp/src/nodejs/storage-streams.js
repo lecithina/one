@@ -167,15 +167,11 @@ module.exports.createFileReadStream = function (
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const {
-        promise: streamPromise,
-        resolve: streamPromiseResolve,
-        reject: streamPromiseReject
-    }: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    const streamPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
-    const API: SimpleReadStream = (Object.create(
+    const API: SimpleReadStream = Object.create(
         null,
-        {
+        ({
             // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
             ondata: ({
                 enumerable: true,
@@ -262,10 +258,10 @@ module.exports.createFileReadStream = function (
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise
+                value: streamPromise.promise
             }
-        }
-    ): any);  // Flow does not understand Object.create()'s return type
+        }: Object)
+    );
 
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', (err: Error) => {
@@ -275,7 +271,7 @@ module.exports.createFileReadStream = function (
             API.onerror(err);
         }
 
-        streamPromiseReject(err);
+        streamPromise.reject(err);
     });
 
     stream.on('close', () => {
@@ -283,7 +279,7 @@ module.exports.createFileReadStream = function (
             API.onfinished();
         }
 
-        streamPromiseResolve();
+        streamPromise.resolve();
     });
 
     return API;
@@ -317,11 +313,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const {
-        promise: streamPromise,
-        resolve: streamPromiseResolve,
-        reject: streamPromiseReject
-    }: TrackingPromise<FileCreation> = PromiseHelpers.createTrackingPromise();
+    const streamPromise: TrackingPromise<FileCreation> = PromiseHelpers.createTrackingPromise();
 
     const writeFn = (data: string | ArrayBuffer): void => {
         let buf: Buffer;
@@ -340,7 +332,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     const cancelFn = (): Promise<void> => {
         // Different points of view: For 3rd party listeners on the stream promise follow-up
         // errors don't matter, for them the cancellation of the stream itself is the error.
-        streamPromiseReject(new Error('Write stream was canceled'));
+        streamPromise.reject(new Error('Write stream was canceled'));
 
         return new Promise((resolve, reject) => {
             // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
@@ -384,14 +376,14 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                     };
 
                     // Tell 3rd party listeners of the stream promise
-                    streamPromiseResolve(result);
+                    streamPromise.resolve(result);
 
                     // Tell caller of end()
                     resolve(result);
                 })
                 .catch((err: Error) => {
                     err.stack += (new Error()).stack;
-                    streamPromiseReject(err);
+                    streamPromise.reject(err);
                     reject(err);
                 });
             });
@@ -400,9 +392,9 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         });
     };
 
-    const API: SimpleWriteStream = (Object.create(
+    const API: SimpleWriteStream = Object.create(
         null,
-        {
+        ({
             onerror: {
                 enumerable: true,
                 configurable: false,
@@ -431,10 +423,10 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise
+                value: streamPromise.promise
             }
-        }
-    ): any);  // Flow does not understand Object.create's return type
+        }: Object)
+    );
 
     stream.once('error', (err: Error): void => {
         // According to node.js 8.x API docs at
@@ -457,7 +449,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
             err.stack += (new Error()).stack;
 
             // Tell passive parties, e.g. the Plan, that the stream failed
-            streamPromiseReject(err);
+            streamPromise.reject(err);
 
             // Tell the code actually using and controlling the stream
             if (API.onerror) {

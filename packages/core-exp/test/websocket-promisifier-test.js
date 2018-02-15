@@ -6,7 +6,7 @@
 /*::
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow';
 import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
-import type {FileCreation, UnversionedObjectCreation, WriteStorageApiObj} from
+import type {FileCreation, UnversionedObjectCreation, WriteStorageApi} from
  '../lib/storage.js.flow';
  */
 
@@ -18,6 +18,7 @@ const expect = chai.expect;
 const WSPromisifier = require('../lib/websocket-promisifier.js');
 const PromiseHelpers = require('../lib/promise-helpers.js');
 const Storage = require('../lib/storage.js');
+const StorageStreams = require('../lib/system/storage-streams.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
@@ -105,19 +106,27 @@ describe('WebSocket promisifier tests', () => {
         await PromiseHelpers.wait(10);
     };
 
+    const commServerUrl = 'ws://127.0.0.1:8000/';
+    const commServerGroupName = 'tests-' + UUID;
+
     before(async () => {
         [WS1, WS2] = await Promise.all(
             [
-                WSPromisifier.connectAndRegisterServices(
-                    'ws://127.0.0.1:8000/',
-                    'tests-' + UUID,
-                    () => {},  // no services
-                    (sent, received) => console.log('WS1 sent: ', sent, ', received: ', received)
-                ),
-                WSPromisifier.connectAndRegisterServices(
-                    'ws://127.0.0.1:8000/',
-                    'tests-' + UUID,
-                    (id: number) => {
+                WSPromisifier.connectAndRegisterServices({
+                    WriteStorage: {
+                        createFileWriteStream: StorageStreams.createFileWriteStream
+                    },
+                    commServerUrl,
+                    commServerGroupName,
+                    getServiceById: () => undefined  // no services
+                }),
+                WSPromisifier.connectAndRegisterServices({
+                    WriteStorage: {
+                        createFileWriteStream: StorageStreams.createFileWriteStream
+                    },
+                    commServerUrl,
+                    commServerGroupName,
+                    getServiceById: (id: number) => {
                         switch (id) {
                             case MESSAGE_TYPES.GET_OBJECT:
                                 return getObjectThroughStream;
@@ -126,9 +135,8 @@ describe('WebSocket promisifier tests', () => {
                             case MESSAGE_TYPES.DO_NOTHING:
                                 return doNothing;
                         }
-                    },
-                    (sent, received) => console.log('WS2 sent: ', sent, ', received: ', received)
-                )
+                    }
+                })
             ]
         )
         .catch(err => {
@@ -138,11 +146,17 @@ describe('WebSocket promisifier tests', () => {
         });
 
         WS1.promise.catch(err => {
-            console.log('Client #1 unexpected early close event:', err.code, '"' + err.message + '"');
+            console.log(
+                'Client #1 unexpected early close event:',
+                err.code, '"' + err.message + '"'
+            );
         });
 
         WS2.promise.catch(err => {
-            console.log('Client #2 unexpected early close event:', err.code, '"' + err.message + '"');
+            console.log(
+                'Client #2 unexpected early close event:',
+                err.code, '"' + err.message + '"'
+            );
         });
 
         await StorageTestInit.init();
@@ -166,11 +180,14 @@ describe('WebSocket promisifier tests', () => {
         };
 
         try {
-            await WSPromisifier.connectAndRegisterServices(
-                'ws://127.0.0.1:8000/',
-                'tests-' + UUID,
-                () => {}  // no services
-            );
+            await WSPromisifier.connectAndRegisterServices({
+                WriteStorage: {
+                    createFileWriteStream: StorageStreams.createFileReadStream
+                },
+                commServerUrl,
+                commServerGroupName,
+                getServiceById: () => undefined  // no services
+            });
         } catch (err) {
             error = err;
         }
@@ -183,9 +200,15 @@ describe('WebSocket promisifier tests', () => {
         expect(typeof WS1).to.equal('object');
         expect(typeof WS1.send).to.equal('function');
         expect(typeof WS1.close).to.equal('function');
+        expect(typeof WS1.stats).to.equal('object');
+        expect(typeof WS1.stats.sent).to.equal('number');
+        expect(typeof WS1.stats.received).to.equal('number');
         expect(typeof WS2).to.equal('object');
         expect(typeof WS2.send).to.equal('function');
         expect(typeof WS2.close).to.equal('function');
+        expect(typeof WS2.stats).to.equal('object');
+        expect(typeof WS2.stats.sent).to.equal('number');
+        expect(typeof WS2.stats.received).to.equal('number');
     });
 
     it('should execute simple requests on the remote site', async () => {
@@ -300,8 +323,8 @@ describe('WebSocket promisifier tests', () => {
         WS1.close();
         WS2.close();
 
-        const result1 = await WS1.promise.catch(err => err);
-        const result2 = await WS2.promise.catch(err => err);
+        const result1 = await WS1.promise.catch(ignore => undefined);
+        const result2 = await WS2.promise.catch(ignore => undefined);
 
         expect(typeof result1.sent).to.equal('number');
         expect(typeof result1.received).to.equal('number');

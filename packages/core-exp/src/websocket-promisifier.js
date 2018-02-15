@@ -11,7 +11,7 @@
 
 // eslint-disable-next-line no-unused-vars
 import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-response-handler';
-import type {WriteStorageApiObj} from './storage';
+import type {WriteStorageApi} from './storage';
 import type {TrackingPromise} from './promise-helpers';
 
 /**
@@ -24,6 +24,17 @@ import type {TrackingPromise} from './promise-helpers';
  * @property {number} received
  */
 export type WebsocketPromiseValue = {|
+    sent: number,
+    received: number
+|};
+
+/**
+ * @global
+ * @typedef {Object} WebsocketStatistics
+ * @property {number} sent Total number of application bytes sent thus far
+ * @property {number} received Total number of application bytes received thus far
+ */
+export type WebsocketStatistics = {|
     sent: number,
     received: number
 |};
@@ -53,11 +64,13 @@ export type WebsocketPromiseValue = {|
  * resolves when the websocket is closed
  * @property {function(number,Array.<*>)} send `(type: number, ...args: Array<*>) => Promise<*>`
  * @property {function():Promise.<undefined>} close Function: `() => Promise<void>`
+ * @property {WebsocketStatistics} stats Websocket connection statistics
  */
 export type WebsocketPromisifierAPI = {|
     promise: Promise<WebsocketPromiseValue>,
     send: (type: number, ...args: Array<mixed>) => Promise<mixed>,
-    close: () => void
+    close: () => void,
+    stats: $ReadOnly<WebsocketStatistics>
 |};
 
 /**
@@ -97,6 +110,23 @@ export type MsgObject = {|
 |};
 
 /**
+ * Options object for the `connectAndRegisterServices` function of
+ * {@link module:websocket-promisifier|websocket-promisifier}
+ * @global
+ * @typedef {Object} WebsocketConnectOptions
+ * @property {WriteStorageApiObj} [WriteStorage]
+ * @property {string} commServerUrl
+ * @property {string} commServerGroupName
+ * @property {function(number):function} getServiceById
+ */
+export type WebsocketConnectOptions = {|
+    WriteStorage: WriteStorageApi,
+    commServerUrl: string,
+    commServerGroupName: string,
+    getServiceById: (id: number) => ?Function
+|};
+
+/**
  * @extends Error
  * @property {'ConnectError'} name
  * @property {number} code
@@ -113,9 +143,14 @@ class WebsocketError extends Error {
 
 const MessageBus = require('./message-bus.js').create('websocket-promisifier');
 const PromiseHelpers = require('./promise-helpers.js');
+const ObjectHelpers = require('./object-helpers.js');
+const TypeChecks = require('./type-checks.js');
 const WSFactory = require('./system/websocket');
 const WSRequestHandler = require('./websocket-request-handler.js');
 const WSResponseHandler = require('./websocket-response-handler.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isObject = TypeChecks.isObject;
 
 /**
  * WebSocket CloseEvent codes used by
@@ -250,44 +285,41 @@ const createJsonMessageHandler = (
 /**
  * TODO Reuse of connection for different purposes: add channels, create only one connection
  *
- * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
- * @param {string} commServerUrl The URL of the WebSocket communication server that allows two
- * WebSocket clients to talk to each other.
- * @param {string} commServerGroupName The group name for the communication server intermediary
- * @param {function(number):Function} getServiceById A function that maps the requested service
- * ID (integer) to a function that is executed. The result of the function execution is returned
- * to the communication partner. If the result is a promise we wait for the promise to resolve
- * (or reject).
- * @param {function(number,number)} [progressReport] If a callback function is given it is
- * called periodically (every second) with four numbers as parameters: the total nr. of sent and
- * received bytes at that point. Progress reports are only made while the websocket connection is
- * in the `OPEN` state.
- * @param {number} [progressReportInterval=1000] Delay in milliseconds between calls to the
- * `progressReport` callback. Defaults to 1/second.
+ * @param {WebsocketConnectOptions} options
+ * @param {WriteStorageApiObj} options.WriteStorage Storage API object with write functions
+ * made available to modules called through a Plan.
+ * @param {string} options.commServerUrl The URL of the WebSocket communication server that
+ * allows two WebSocket clients to talk to each other.
+ * @param {string} options.commServerGroupName The group name for the communication server
+ * intermediary
+ * @param {function(number):Function} options.getServiceById A function that maps the requested
+ * service ID (integer) to a function that is executed. The result of the function execution is
+ * returned to the communication partner. If the result is a promise we wait for the promise to
+ * resolve (or reject).
  * @returns {Promise.<WebsocketPromisifierAPI>} Returns a promise resolving with a
  * {@link WebsocketPromisifierAPI} object
  */
-module.exports.connectAndRegisterServices = function (
-    WriteStorage: WriteStorageApiObj,
-    commServerUrl: string,
-    commServerGroupName: string,
-    getServiceById: (id: number) => ?Function,
-    progressReport?: (number, number) => void,
-    progressReportInterval?: number = 1000
-): Promise<WebsocketPromisifierAPI> {
+module.exports.connectAndRegisterServices = function ({
+    WriteStorage,
+    commServerUrl,
+    commServerGroupName,
+    getServiceById
+}: WebsocketConnectOptions): Promise<WebsocketPromisifierAPI> {
     // NOTE that this promise is for obtaining an API object for a by then established
     // WebSocket connection - it is NOT a promise for the connection!
     return new Promise((resolve, reject): void => {
+        // Writing to storage is only allowed if we got a WriteStorageApiObj storage write
+        // interface from a Plan-module.
+        if (!isObject(WriteStorage)) {
+            throw new Error('Mandatory parameter "WriteStorage" is missing');
+        }
+
         MessageBus.send('log', 'Connect to ' + commServerUrl + ' , group: ' + commServerGroupName);
 
         // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
         // only. The one created here is for the entire websocket connection. The creation of
         // passive "tracking promises" is explained at PromiseHelpers.createTrackingPromise
-        const {
-            promise: wsPromise,
-            resolve: wsPromiseResolve,
-            reject: wsPromiseReject
-        }: TrackingPromise<WebsocketPromiseValue> = PromiseHelpers.createTrackingPromise();
+        const wsPromise: TrackingPromise<WebsocketPromiseValue> = PromiseHelpers.createTrackingPromise();
 
         // The key, a number, is a numeric request ID. The value is a pair of functions: the send
         // request's promise's resolve() and reject() functions, respectively. The promise is
@@ -310,10 +342,14 @@ module.exports.connectAndRegisterServices = function (
         // number of sent bytes is obtained by intercepting calls to ws.send(), the number of
         // received bytes is obtained in ws.onmessage. Reporting is started in the ws.onopen
         // handler below.
-        const statistics = {
+        const statistics: WebsocketStatistics = {
             sent: 0,
             received: 0
         };
+
+        const pubStats: $ReadOnly<WebsocketStatistics> = ObjectHelpers.createReadonlyTrackingObj(
+            statistics
+        );
 
         const sendOrig = ws.send.bind(ws);
 
@@ -369,14 +405,14 @@ module.exports.connectAndRegisterServices = function (
         // The API object is used to resolve the current promise of connectAndRegisterServices()
         // with - as soon as the communication server sends a response to our request #0 sent by
         // the websocket's "onopen" event handler below.
-        const API: WebsocketPromisifierAPI = (Object.create(
+        const API: WebsocketPromisifierAPI = Object.create(
             null,
-            {
+            ({
                 promise: {
                     enumerable: true,
                     configurable: false,
                     writable: false,
-                    value: wsPromise
+                    value: wsPromise.promise
                 },
                 send: {
                     enumerable: true,
@@ -389,29 +425,18 @@ module.exports.connectAndRegisterServices = function (
                     configurable: false,
                     writable: false,
                     value: closeFn
+                },
+                stats: {
+                    enumerable: true,
+                    configurable: false,
+                    writable: false,
+                    value: pubStats
                 }
-            }
-        ): any);  // Flow does not understand Object.create's return type
-
-        // While the progress report interval stops on its own it does so with a slight delay.
-        // To be even more safe and get rid of the delay we need to cancel it in the
-        // websocket "onclose" handler.
-        let progressReportTimeout;
+            }: Object)
+        );
 
         // Connected to the communication server but not yet to another ONE instance
         ws.onopen = (): void => {
-            if (typeof progressReport === 'function') {
-                const makeProgressReport = () => {
-                    if (ws.readyState === ws.OPEN) {
-                        progressReport(statistics.sent, statistics.received);
-                        progressReportTimeout =
-                            setTimeout(makeProgressReport, progressReportInterval);
-                    }
-                };
-
-                progressReportTimeout = setTimeout(makeProgressReport, progressReportInterval);
-            }
-
             // Same as the send() API object method - except that we don't create a new promise
             // because we use the existing one that creates this entire lexical scope, and we
             // resolve with the API object and not with something returned from the
@@ -465,13 +490,6 @@ module.exports.connectAndRegisterServices = function (
         // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
         // Not usually set: ev.code (number), ev.reason (string)
         ws.onclose = (ev: CloseEvent): void => {
-            // Apart from ensuring the progress reports stop right away this performs the final
-            // report with the final numbers
-            if (typeof progressReport === 'function') {
-                clearTimeout(progressReportTimeout);
-                progressReport(statistics.sent, statistics.received);
-            }
-
             const error = new WebsocketError(
                 ev.reason || 'Unknown reason',
                 ev.code || CLOSE_EVENT.ERROR
@@ -494,7 +512,7 @@ module.exports.connectAndRegisterServices = function (
                 // The wsPromise in the API object is going to remain hidden from the caller and it
                 // would be rejected below, leading to a Javascript runtime error reporting an
                 // uncaught promise. Let's resolve it to prevent that.
-                wsPromiseResolve(statistics);
+                wsPromise.resolve(statistics);
             }
 
             // This is a purely internal cleanup canceling any open write-streams and is
@@ -506,9 +524,9 @@ module.exports.connectAndRegisterServices = function (
             }
 
             if (ev.code === CLOSE_EVENT.NORMAL || ev.code === CLOSE_EVENT.PARTNER_DISCONNECT) {
-                wsPromiseResolve(statistics);
+                wsPromise.resolve(statistics);
             } else {
-                wsPromiseReject(error);
+                wsPromise.reject(error);
             }
 
             requests.clear();
