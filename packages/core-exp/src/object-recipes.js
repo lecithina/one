@@ -278,7 +278,7 @@ export type ChumObj = {|
     type: 'Chum',
     name: string,
     instance: [string, string],
-    person: [SHA256Hash, SHA256Hash],
+    person: [SHA256Hash, ?SHA256Hash],
     highestRemoteTimestamp: number,
     AtoBObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
     BtoAObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,

@@ -57,6 +57,7 @@ import type {
     VersionedReferenceObj
 } from './object-recipes';
 import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier';
+import type {ChumExporterValue} from './chum-exporter';
 
 /**
  * @global
@@ -66,10 +67,8 @@ import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-pro
  * @property {string} chumName Name of the Chum
  * @property {string} localInstanceName Name of local instance
  * @property {string} remoteInstanceName Name of remote instance
- * @property {SHA256Hash} localPersonIdHash Person ID hash the remote is expected to login as
- * @property {SHA256Hash} localPersonSecret SHA-256 of a secret
- * @property {SHA256Hash} remotePersonIdHash Person ID hash to use to login on the remote
- * @property {SHA256Hash} remotePersonSecret SHA-256 of a secret
+ * @property {SHA256Hash} personIdForAuthAtRemote Person ID hash to use to authenticate to remote
+ * @property {SHA256Hash} secretForAuthAtRemote Secret to use to authenticate to remote
  * @property {boolean} [keepRunning=false] The connection remains until stopped explicitly
  * @property {function(function())} [getStopFunction] Obtain function to stop Chum synchronization
  * @property {boolean} [idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
@@ -80,10 +79,8 @@ export type ChumSyncOptions = {|
     chumName: string,
     localInstanceName: string,
     remoteInstanceName: string,
-    localPersonIdHash: SHA256Hash,
-    localPersonSecret: SHA256Hash,
-    remotePersonIdHash: SHA256Hash,
-    remotePersonSecret: SHA256Hash,
+    personIdForAuthAtRemote: SHA256Hash,
+    secretForAuthAtRemote: SHA256Hash,
     keepRunning?: boolean,
     getStopFunction?: (() => void) => void,
     getStatisticsObj?: ($ReadOnly<WebsocketStatistics>) => void,
@@ -144,10 +141,8 @@ module.exports.createObjects = async function (
         chumName,
         localInstanceName,
         remoteInstanceName,
-        localPersonIdHash,
-        localPersonSecret,
-        remotePersonIdHash,
-        remotePersonSecret,
+        personIdForAuthAtRemote,
+        secretForAuthAtRemote,
         keepRunning = false,
         getStopFunction,
         getStatisticsObj,
@@ -162,8 +157,7 @@ module.exports.createObjects = async function (
         type: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
-        person: [localPersonIdHash, remotePersonIdHash],
-        password: [localPersonSecret, remotePersonSecret],
+        person: [personIdForAuthAtRemote, undefined],
         highestRemoteTimestamp: 0,
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
@@ -223,30 +217,33 @@ module.exports.createObjects = async function (
         logSavedObject: createLogSentObjectFn(ChumObj.AtoBObjects),
         logSavedBlob: createLogSentBlobFn(ChumObj.AtoBOther),
         websocketPromise: WebsocketObj.promise,
-        personIdHash: remotePersonIdHash,
-        personPasswordHash: remotePersonSecret,
+        personIdForAuthAtRemote,
+        secretForAuthAtRemote,
         highestRemoteTimestamp: ChumObj.highestRemoteTimestamp,
         keepRunning,
         idObjectsLatestOnly
     });
 
-    const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
+    const exporterPromise: Promise<ChumExporterValue> = ChumExporter.create({
         WebsocketObj,
         addService,
         removeService,
         logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(ChumObj.BtoAOther),
         websocketPromise: WebsocketObj.promise,
-        localKeepRunningSetting: keepRunning,
-        remotePersonId: remotePersonIdHash
+        localKeepRunningSetting: keepRunning
     });
 
     let newChumResult: VersionedObjectCreation<ChumObj>;
 
     // LONG WAIT: This is where we wait for the entire exchange of files to be over
     try {
-        ChumObj.highestRemoteTimestamp = await importerPromise;
-        ChumObj.unacknowledged = await exporterPromise;
+        const highestRemoteTimestamp = await importerPromise;
+        const {unacknowledged, personIdUsedByRemote}: ChumExporterValue = await exporterPromise;
+
+        ChumObj.highestRemoteTimestamp = highestRemoteTimestamp;
+        ChumObj.unacknowledged = unacknowledged;
+        ChumObj.person[1] = personIdUsedByRemote;
 
         newChumResult = await WriteStorage.storeVersionedObject(ChumObj);
     } catch (err) {

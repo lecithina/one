@@ -13,6 +13,17 @@ import type {SHA256Hash} from './object-recipes';
 import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {TrackingPromise} from './promise-helpers';
 
+/**
+ * The return value of the chum exporter promise
+ * @typedef {Object} ChumExporterValue
+ * @property {Set.<SHA256Hash>} unacknowledged Hashes of files we sent that went unacknowledged
+ * @property {SHA256Hash} [personIdUsedByRemote] Person ID hash used by remote
+ */
+export type ChumExporterValue = {|
+    unacknowledged: Set<SHA256Hash>,
+    personIdUsedByRemote: ?SHA256Hash
+|};
+
 const ChumBase = require('./chum-base.js');
 const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
 const ChumExporterIterator = require('./chum-exporter-iterator.js');
@@ -83,10 +94,10 @@ const createServiceFnErrorWrapper = (
  * @param {PromiseWebsocketPromiseValue} options.websocketPromise Promise of the websocket that
  * resolves or rejects when the websocket is closed
  * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
- * @param {SHA256Hash} options.remotePersonId The remote is expected to authenticate with this ID
- * @returns {Promise.<Set.<SHA256Hash>>} Returns a promise that resolves with a Set object
- * containing the hashes of objects we sent but did not receive an acknowledgement for, so we
- * don't know if the recipient was able to successfully add them to their storage
+ * @returns {Promise.<{unacknowledged:Set.<SHA256Hash>,remotePersonId:?SHA256Hash}>} Returns a
+ * promise that resolves with a Set object containing the hashes of objects we sent but did not
+ * receive an acknowledgement for, so we don't know if the recipient was able to successfully
+ * add them to their storage, as well as the Person ID hash they used for authentication
  */
 module.exports.create = async function ({
     WebsocketObj,
@@ -95,8 +106,7 @@ module.exports.create = async function ({
     logSentObject,
     logSentBlob,
     websocketPromise,
-    localKeepRunningSetting,
-    remotePersonId
+    localKeepRunningSetting
 }: {|
     WebsocketObj: WebsocketPromisifierAPI,
     addService: (id: number, fn: Function) => void,
@@ -104,9 +114,8 @@ module.exports.create = async function ({
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     websocketPromise: Promise<WebsocketPromiseValue>,
-    localKeepRunningSetting: boolean,
-    remotePersonId: SHA256Hash
-|}): Promise<Set<SHA256Hash>> {
+    localKeepRunningSetting: boolean
+|}): Promise<ChumExporterValue> {
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise:
     //   #1: Loss of connection ends the exporter (connection error state does not matter)
@@ -150,8 +159,15 @@ module.exports.create = async function ({
     // hashes of objects actually requested by and sent to the remote instance.
     const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
 
-    const onAuthenticated = (): void => {
+    // Set after the remote instance authenticated itself. This is written (logged) into the
+    // Chum object after it is returned to the calling chum-sync module. It is okay if this remains
+    // empty, that just means there was no successful authentication.
+    let personIdUsedByRemote: ?SHA256Hash;
+
+    const onAuthenticated = (personIdHash: SHA256Hash): void => {
         const errorWrapper: (Function) => Function = createServiceFnErrorWrapper(onError);
+
+        personIdUsedByRemote = personIdHash;
 
         removeService(MESSAGE_TYPES.AUTHENTICATE);
 
@@ -163,7 +179,7 @@ module.exports.create = async function ({
             [
                 MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
                 ChumExporterServiceFunctions.createFindAccessibleObjectsFn(
-                    ChumExporterIterator.createFindAccessibleObjects(remotePersonId, onError),
+                    ChumExporterIterator.createFindAccessibleObjects(personIdUsedByRemote, onError),
                     accessibleHashes.set,
                     localKeepRunningSetting
                 )
@@ -193,7 +209,10 @@ module.exports.create = async function ({
                 )
             ]
         ]
-        .forEach(([id, fn]: [number, Function]) => addService(id, errorWrapper(fn)));
+        .forEach(([id, fn]: [number, Function]) => addService(
+            id,
+            errorWrapper(fn))
+        );
     };
 
     // Make these services available top the websocket connection managed by the parent module
@@ -217,5 +236,8 @@ module.exports.create = async function ({
 
     // TODO clean up: stop all activities, like accessible object events
 
-    return unacknowledgedByImporter;
+    return {
+        unacknowledged: unacknowledgedByImporter,
+        personIdUsedByRemote
+    };
 };

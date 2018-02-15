@@ -51,10 +51,10 @@ const isObject = TypeChecks.isObject;
  * authentication of the remote Chum importer
  */
 module.exports.createAuthenticateFn = (
-    onAuthenticated: () => void
+    onAuthenticated: (personIdHash: SHA256Hash) => void
 ) => async (
     data: mixed,  // expecting SHA256Hash (Person ID hash)
-    passwordHash: mixed  // expecting SHA256Hash (of a password string)
+    secret: mixed  // expecting SHA256Hash (of a password string)
 ): Promise<void> => {
     // RECEIVES NETWORK DATA
     // No need to check "passwordHash" because we compare it to the secret
@@ -65,18 +65,17 @@ module.exports.createAuthenticateFn = (
         personIdHash, 'Person'
     );
 
-    if (passwordHash !== storedPerson.secret) {
+    if (secret !== storedPerson.secret) {
         throw new Error('Cannot authenticate ' + personIdHash);
     }
 
-    onAuthenticated();
+    onAuthenticated(personIdHash);
 };
 
 /**
  * If parameter "keepRunning" is set to true the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT`
  * events whenever new objects are created by this instance that are accessible to the connected
  * instance during the lifetime of the websocket connection.
- * @private
  * @param {function(SHA256Hash,number,boolean)} findAccessibleObjectsDETACHED A function that is
  * decoupled from the context of this function by being run through `setTimeout`. It should
  * handle all its errors and not throw (unless it is caught of course) or create a rejected promise!
@@ -140,7 +139,6 @@ module.exports.createFindAccessibleObjectsFn = (
  * if that instance does not have the recipe for that type of object yet. In this case it first
  * has to get (and locally register) the recipe before it can proceed with the processing of the
  * transferred ONE object.
- * @private
  * @param {function(SHA256Hash):undefined} logSentObject
  * @returns {function(string):string} Returns a function that takes a ONE object type string
  * and returns a ONE Recipe object in microdata form
@@ -178,7 +176,6 @@ module.exports.createSendRecipeFn = (
  * dependencies or possibly their type definition can be obtained and saved first and checks can be
  * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
  * in the BLOB object having been created right away on the receiving side.
- * @private
  * @param {function(SHA256Hash):undefined} logSentBlob
  * @param {function(SHA256Hash):boolean} isAccessible
  * @param {function(SHA256Hash)} addToUnacknowledgedList
@@ -223,7 +220,7 @@ module.exports.createSendBlobFn = (
         logSentBlob(hash);
         addToUnacknowledgedList(hash);
     })
-    .catch(() => undefined);
+    .catch(ignore => undefined);
 
     return stream;
 };
@@ -235,7 +232,6 @@ module.exports.createSendBlobFn = (
  * dependencies or possibly their type definition can be obtained and saved first and checks can be
  * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
  * in the BLOB object having been created right away on the receiving side.
- * @private
  * @param {function(SHA256Hash):undefined} logSentObject
  * @param {function(SHA256Hash):boolean} isAccessible
  * @param {function(SHA256Hash):?SHA256Hash} getIdHash
@@ -299,7 +295,6 @@ module.exports.createSendObjectFn = (
  * size of that list by removing entries that are no longer needed. Once a hash has been
  * acknowledged by the remote Chum importer we expect it to not issue another request for that
  * hash, so whether the remote instance transferred the file or not does not matter.
- * @private
  * @param {function(SHA256Hash)} removeFromUnacknowledgedList
  * @param {function(SHA256Hash)} removeFromAccessibleList
  * @returns {function(Array.<SHA256Hash>)} Returns a function that handles ACKNOWLEDGE requests

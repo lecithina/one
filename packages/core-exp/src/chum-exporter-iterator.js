@@ -28,6 +28,7 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 /**
  * <b>NOTE</b> the different communication direction for these EVENTS: Chum exporter => Chum
  * importer
+ * @private
  * @param {WebsocketPromisifierAPI} WebsocketObj
  * @param {AccessibleObjectsEventData} accessibleObjects
  * @returns {Promise.<undefined>}
@@ -58,12 +59,13 @@ const sendAccessibleObjectsEvent = async function (
 /**
  * Decoupled function run through `setTimeout`  by the event handler for
  * ACCESSIBLE_OBJECTS_EVENTS_REQUEST requests from the remote instance.
- * @param {SHA256Hash} remotePersonId
- * @param {function(Error)} onError
+ * @param {SHA256Hash} personIdUsedByRemote
+ * @param {function(Error)} onError Since the function is not allowed to return an error (exception
+ * or rejected promise) errors are sent elsewhere via this bound callback
  * @returns {function(number,boolean):Promise<void>}
  */
 module.exports.createFindAccessibleObjects = (
-    remotePersonId: SHA256Hash,
+    personIdUsedByRemote: SHA256Hash,
     onError: (Error) => void
 ) => async (
     since: number,
@@ -75,7 +77,7 @@ module.exports.createFindAccessibleObjects = (
         // the cutoff timestamp for future synchronizations because we already exchanged everything
         // created before the given date-time
         const accessible: Map<SHA256Hash, number> = await StorageAccess.findAccessibleAccessObjHashes(
-            remotePersonId,
+            personIdUsedByRemote,
             since
         );
 

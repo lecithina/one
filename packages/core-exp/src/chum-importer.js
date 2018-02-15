@@ -89,8 +89,6 @@ const createProcessHashesFn = (
             onFullSyncDone();
         }
 
-        // TODO Use the queue!
-
         // Results not needed because they are logged a) into the Chum object, b) by the Plan
         await Promise.all(
             list.map(
@@ -153,8 +151,7 @@ const createProcessHashesFn = (
  * @param {function(SHA256Hash,SHA256Hash=)} options.logSavedObject
  * @param {function(SHA256Hash)} options.logSavedBlob
  * @param {Promise.<WebsocketPromiseValue>} options.websocketPromise Promise of the websocket
- * @param {SHA256Hash} options.personIdHash
- * @param {SHA256Hash} options.personPasswordHash
+ * @param {SHA256Hash} options.personIdForAuthAtRemote
  * @param {number} [options.highestRemoteTimestamp=0]
  * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
  * instance's Chum exporter to watch the storage system for new accessible objects and send
@@ -173,8 +170,8 @@ module.exports.create = async function ({
     logSavedObject,
     logSavedBlob,
     websocketPromise,
-    personIdHash,
-    personPasswordHash,
+    personIdForAuthAtRemote,
+    secretForAuthAtRemote,
     highestRemoteTimestamp = 0,
     keepRunning = false,
     idObjectsLatestOnly = false
@@ -186,8 +183,8 @@ module.exports.create = async function ({
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
     websocketPromise: Promise<WebsocketPromiseValue>,
-    personIdHash: SHA256Hash,
-    personPasswordHash: SHA256Hash,
+    personIdForAuthAtRemote: SHA256Hash,
+    secretForAuthAtRemote: SHA256Hash,
     highestRemoteTimestamp?: number,
     keepRunning?: boolean,
     idObjectsLatestOnly?: boolean
@@ -232,7 +229,7 @@ module.exports.create = async function ({
     try {
         // This throws an error if authentication fails (we don't get an exact reason)
         await RequestFunctions.sendAuthenticationRequest(
-            personIdHash, personPasswordHash
+            personIdForAuthAtRemote, secretForAuthAtRemote
         );
     } catch (err) {
         // Replace the generic error message that we received. The remote websocket request
