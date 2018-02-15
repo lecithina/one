@@ -744,10 +744,12 @@ const createPlanResult = async function (
         // the writers will all have finished and we don't miss anything that needs to be
         // considered in the rolling back of the Plan.
 
-        // We add an empty catch() to prevent the promise from throwing an error if it is
-        // rejected: We don't deal with the concrete error here, after we rolled back the
-        // Plan we re-throw the error to the caller.
-        await objectCreatingPromise.catch(() => null);
+        // The await only is for synchronization, right here we don't care about the result
+        try {
+            await objectCreatingPromise;
+        } catch (ignore) {
+            // ...
+        }
 
         await StoragePlanRollback.rollback(
             planHash,
@@ -1107,7 +1109,7 @@ const callPlan = async function (
     // There is no need to synchronize this with the caller so there is no need to put it into the
     // promise chain sent to the caller.
     planPromise
-    .catch(() => null)  // Ignore and convert to a success
+    .catch(ignore => undefined)
     .then(() => runningPlans.delete(stringPlanId));
 
     try {
