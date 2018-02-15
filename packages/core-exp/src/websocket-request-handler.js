@@ -151,9 +151,9 @@ module.exports.createHandler = (
                 JSON.stringify({
                     responseId: msg.requestId,
                     error: 'Unknown service ' + msg.type +
-                    typeof msg.type === 'number' ?
+                    (typeof msg.type === 'number' ?
                         '' :
-                        ', expected "type" to be a number but it is "' + typeof msg.type + '"'
+                        ', expected "type" to be a number but it is "' + typeof msg.type + '"')
                 })
             );
         }
