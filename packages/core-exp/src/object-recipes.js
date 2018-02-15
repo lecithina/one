@@ -244,8 +244,6 @@ export type BlobCreationResultObj = {|
  *   <span itemprop="instance">${name2}</span>
  *   <span itemprop="person">${hash1}</span>
  *   <span itemprop="person">${hash2}</span>
- *   <span itemprop="secret">${password-hash1}</span>
- *   <span itemprop="secret">${password-hash2}</span>
  *   <span itemprop="highestRemoteTimestamp">${timestamp1}</span>
  *   ...
  * </span>
@@ -255,8 +253,9 @@ export type BlobCreationResultObj = {|
  * @property {'Chum'} type
  * @property {string} name
  * @property {string[]} instance A pair of instance names
- * @property {SHA256Hash[]} person A pair of Person ID hashes
- * @property {string[]} secret A pair of passwords hashes
+ * @property {SHA256Hash[]} person A pair of Person ID hashes. The first one is the one the
+ * local instance (owner of the Chum object) used for authentication to the remote instance, the
+ * second one is the one the remote instance used to do the same for the local instance.
  * @property {number} highestRemoteTimestamp A numeric timestamp specifying a date-time on the remote
  * system. We can be sure to have all objects accessible to us created or made accessible to us
  * before that time. NOTE: If older objects are made accessible to us it will be through an
@@ -280,7 +279,6 @@ export type ChumObj = {|
     name: string,
     instance: [string, string],
     person: [SHA256Hash, SHA256Hash],
-    secret: [string, string],
     highestRemoteTimestamp: number,
     AtoBObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
     BtoAObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
@@ -1295,15 +1293,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="person">personHash</span>
                 itemprop: 'person',
                 isId: true,
-                sequenceMatters: true,
-                multiple: true  // always 2
-            },
-            {
-                type: 'RecipeRule',
-                // Passwords of the two persons who can exchange data via this Chum.
-                // Used to authenticate the remote user.
-                // <span itemprop="secret">password-hash</span>
-                itemprop: 'secret',
                 sequenceMatters: true,
                 multiple: true  // always 2
             },
