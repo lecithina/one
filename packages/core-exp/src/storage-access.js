@@ -85,6 +85,8 @@ const findAccessObjHashes = async function (
 
     const accessHashes: Map<SHA256Hash, number> = new Map();
 
+    let accessHashesFromGroups: Array<Array<HashAndIdHashAndTimestamp>>;
+
     try {
         // 1) Hashes from Access objects referencing the Person ID object directly. There is only
         //    one reverse map to check, the one for the Person ID.
@@ -97,19 +99,19 @@ const findAccessObjHashes = async function (
         // 2) Hashes from Access objects referencing Group objects that reference the Person ID.
         //    There are as many reverse maps to check as there are (current) Group objects
         //    referencing the Person ID.
-        const accessHashesFromGroups: Array<Array<HashAndIdHashAndTimestamp>> = await Promise.all(
+        accessHashesFromGroups = await Promise.all(
             groupHashes.map(({idHash: groupIdHash}: HashAndIdHashAndTimestamp) =>
                 ReverseMapQuery.getAllValuesLinkingMostCurrent(groupIdHash + '.I.to.Access')
             )
         );
-
-        accessHashesFromGroups
-        .reduce((prev, curr) => prev.concat(curr), [])  // Can be empty => needs initial value
-        .forEach(({hash, idHash, timestamp}) => accessHashes.set(hash, timestamp));
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
+
+    accessHashesFromGroups
+    .reduce((prev, curr) => prev.concat(curr), [])  // Can be empty => needs initial value
+    .forEach(({hash, idHash, timestamp}) => accessHashes.set(hash, timestamp));
 
     return accessHashes;
 };
