@@ -12,6 +12,40 @@ import type {LinkedObjectsList} from './object-helpers';
 import type {VersionMapEntry} from './storage';
 
 /**
+ * The options object parameter of the {@link module:object-graph-iterator.iterate|iterate}
+ * function.
+ * @typedef {Object} IteratorOptions
+ * @property {SHA256Hash} hash
+ * @property {SHA256Hash} [idHash]
+ * @property {function(IteratorCbObject)} fn
+ * @property {boolean} [topDown]
+ * @property {boolean} [idObjectsLatestOnly]
+ */
+export type IteratorOptions = {|
+    hash: SHA256Hash,
+    idHash: ?SHA256Hash,
+    fn: (IteratorCbObject) => void | Promise<void>,
+    topDown?: boolean,
+    idObjectsLatestOnly?: boolean
+|};
+
+/**
+ * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}
+ * to call for each object receives this an object of this type as its parameter.
+ * @typedef {Object} IteratorCbObject
+ * @property {SHA256Hash} hash
+ * @property {SHA256Hash} [idHash]
+ * @property {OneObjectTypes} obj
+ * @property {LinkedObjectsList} links
+ */
+export type IteratorCbObject = {|
+    hash: SHA256Hash,
+    idHash: ?SHA256Hash,
+    obj: OneObjectTypes,
+    links: LinkedObjectsList
+|};
+
+/**
  * ONE objects in storage form a directed graph. When ID object links are used they may form
  * cycles, without ID links cycles are not possible (one would have to calculate the SHA-256
  * hashes of objects directly or indirectly pointing at one another).
@@ -35,19 +69,19 @@ const ObjectHelpers = require('./object-helpers.js');
 /**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
  * @private
- * @param {SHA256Hash} hash
- * @param {function(OneObjectTypes,LinkedObjectsList):undefined|Promise.<undefined>} fn
- * @param {boolean} topDown
- * @param {boolean} idObjectsLatestOnly
+ * @param {IteratorOptions} options
  * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
  * @returns {Promise.<undefined>} Returns nothing
  */
 const walk = async function (
-    hash: SHA256Hash,
-    fn: (obj: OneObjectTypes, links: LinkedObjectsList) => void | Promise<void>,
-    topDown: boolean,
-    idObjectsLatestOnly: boolean,
-    seenHashes: Set<SHA256Hash> = new Set()
+    {
+        hash,
+        idHash,
+        fn,
+        topDown = true,
+        idObjectsLatestOnly = false
+    }: IteratorOptions,
+    seenHashes: Set<SHA256Hash>
 ): Promise<void> {
     // Every node is iterated over only once no matter how often it is linked
     if (seenHashes.has(hash)) {
@@ -92,26 +126,40 @@ const walk = async function (
         throw err;
     }
 
-    const objHashes: Array<SHA256Hash> = [
-        ...links.unversionedReferences.map((ref: UnversionedReferenceObj) => ref.hash),
-        ...links.versionedReferences.map((ref: VersionedReferenceObj) => ref.hash),
-        ...hashesFromIdHash.map((o: VersionMapEntry): SHA256Hash => o.objHash)
+    const objHashes: Array<[SHA256Hash, ?SHA256Hash]> = [
+        ...links.unversionedReferences.map((ref: UnversionedReferenceObj) => [ref.hash, undefined]),
+        ...links.versionedReferences.map((ref: VersionedReferenceObj) => [ref.hash, ref.id]),
+        ...hashesFromIdHash.map((o: VersionMapEntry) => [o.objHash, undefined])
     ];
 
     // Parent before children
     if (topDown) {
-        await fn(obj, links);
+        await fn({
+            hash,
+            idHash,
+            obj,
+            links
+        });
     }
 
     try {
         // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
         // we follow a single path to a single leaf node to the end before exploring the next path.
-        for (const childHash: SHA256Hash of objHashes) {
+        for (const [childHash, childIdHash]: [SHA256Hash, ?SHA256Hash] of objHashes) {
             // The last parameter for cycle detection must be cloned - it has to be a
             // different Set object for each path being walked or it also detects duplicates
             // (which are perfectly okay) and not just actual cycles!
             // eslint-disable-next-line no-await-in-loop
-            await walk(childHash, fn, topDown, idObjectsLatestOnly, seenHashes);
+            await walk(
+                {
+                    hash: childHash,
+                    idHash: childIdHash,
+                    fn,
+                    topDown,
+                    idObjectsLatestOnly
+                },
+                seenHashes
+            );
         }
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -120,7 +168,12 @@ const walk = async function (
 
     // Parent after children (bottom up)
     if (!topDown) {
-        await fn(obj, links);
+        await fn({
+            hash,
+            idHash,
+            obj,
+            links
+        });
     }
 };
 
@@ -155,27 +208,24 @@ const walk = async function (
  *   parameter). The callback function is called for each version or only for the latest
  *   version. Cycles created by ID object links are detected and iterated over only once.
  *
- * @param {SHA256Hash} hash Hash of the ONE object to be used as the starting point (root node)
- * @param {function(OneObjectTypes,LinkedObjectsList):undefined|Promise.<undefined>} fn Callback
- * function called for each ONE object node. It receives the ONE object and an object with lists
- * of hash links found in the object as arguments. If the callback function returns a promise
- * the iteration waits until the promise resolves before proceeding. Return values are ignored.
- * @param {Object} [options] An optional object with options
+ * @param {Object} options
+ * @param {SHA256Hash} options.hash Hash of the ONE object to be used as the starting point
+ * (root node)
+ * @param {SHA256Hash} [options.idHash] ID hash of the ONE object to be used as the starting point
+ * (root node), if it is a versioned object.
+ * @param {function(OneObjectTypes,LinkedObjectsList):undefined|Promise.<undefined>} options.fn
+ * Callback function called for each ONE object node. It receives the ONE object and an object
+ * with lists of hash links found in the object as arguments. If the callback function returns a
+ * promise the iteration waits until the promise resolves before proceeding. Return values are
+ * ignored.
+ * @param {Object} [options.options] An optional object with options
  * @param {boolean} [options.topDown=true] The iteration direction: top-down (default) or bottom up
  * @param {boolean} [options.idObjectsLatestOnly=false] How to treat ID object links: If `true`
  * only the latest version of the linked object is visited, if `false` all versions are visited.
  * @returns {Promise.<undefined>}
  */
-module.exports.iterate = function (
-    hash: SHA256Hash,
-    fn: (obj: OneObjectTypes, links: LinkedObjectsList) => void | Promise<void>,
-    {
-        topDown = true,
-        idObjectsLatestOnly = false
-    }: {
-        topDown: boolean,
-        idObjectsLatestOnly?: boolean
-    } = {}
-): Promise<void> {
-    return walk(hash, fn, topDown, idObjectsLatestOnly);
+module.exports.iterate = function (options: IteratorOptions): Promise<void> {
+    // Using a function frontend has the purpose of hiding the internal parameter Set of seen
+    // hashes used for recursion
+    return walk(options, new Set());
 };

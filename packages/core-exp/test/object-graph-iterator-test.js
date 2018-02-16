@@ -347,36 +347,34 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
         // [SHA256Hash, SHA256Hash]
-        const {hash: rootHash} = await Storage.getHashAndIdHashByIdObj({
+        const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
             type: 'VersionedReferenceTest',
             name: 'root'
         });
 
         const seqBottomUp = [];
 
-        await ObjectGraphIterator.iterate(
-            rootHash,
-            (obj, links) => {
+        await ObjectGraphIterator.iterate({
+            hash: rootHash,
+            idHash: rootIdHash,
+            fn: ({hash, idHash, obj, links}) => {
                 seqBottomUp.push(obj.name);
             },
-            {
-                topDown: false,
-                idObjectsLatestOnly: false
-            }
-        );
+            topDown: false,
+            idObjectsLatestOnly: false
+        });
 
         const seqTopDown = [];
 
-        await ObjectGraphIterator.iterate(
-            rootHash,
-            (obj, links) => {
+        await ObjectGraphIterator.iterate({
+            hash: rootHash,
+            idHash: rootIdHash,
+            fn: ({hash, idHash, obj, links}) => {
                 seqTopDown.push(obj.name);
             },
-            {
-                topDown: true,
-                idObjectsLatestOnly: false
-            }
-        );
+            topDown: true,
+            idObjectsLatestOnly: false
+        });
 
         expect(seqBottomUp.length).to.equal(21);
         expect(seqBottomUp).to.deep.equal([
@@ -431,36 +429,34 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use all versions of versioned objects', async () => {
         // [SHA256Hash, SHA256Hash]
-        const {hash: rootHash} = await Storage.getHashAndIdHashByIdObj({
+        const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
             type: 'VersionedReferenceTest',
             name: 'root'
         });
 
         const seqBottomUp = [];
 
-        await ObjectGraphIterator.iterate(
-            rootHash,
-            (obj, links) => {
+        await ObjectGraphIterator.iterate({
+            hash: rootHash,
+            idHash: rootIdHash,
+            fn: ({hash, idHash, obj, links}) => {
                 seqBottomUp.push(obj.name);
             },
-            {
-                topDown: false,
-                idObjectsLatestOnly: true
-            }
-        );
+            topDown: false,
+            idObjectsLatestOnly: true
+        });
 
         const seqTopDown = [];
 
-        await ObjectGraphIterator.iterate(
-            rootHash,
-            (obj, links) => {
+        await ObjectGraphIterator.iterate({
+            hash: rootHash,
+            idHash: rootIdHash,
+            fn: ({hash, idHash, obj, links}) => {
                 seqTopDown.push(obj.name);
             },
-            {
-                topDown: true,
-                idObjectsLatestOnly: true
-            }
-        );
+            topDown: true,
+            idObjectsLatestOnly: true
+        });
 
         // Missing from the 21 total: "semiOrphan" and the old version of "0311"
 
