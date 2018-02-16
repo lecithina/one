@@ -102,6 +102,7 @@ let dbNameGlobal: string;
  * @param {SHA256Hash} instanceIdHash
  * @param {string} [name='OneDB')]
  * @returns {Promise.<undefined>}
+ * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
 module.exports.init = function (
     instanceIdHash: SHA256Hash,
@@ -162,6 +163,8 @@ module.exports.init = function (
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<string>} Resolves with a string. The promise is rejected if the file does
  * not exist.
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
 module.exports.readUTF8TextFile = function (
     filename: string,
@@ -215,6 +218,7 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
 module.exports.writeUTF8TextFile = function (
     contents: string,
@@ -282,6 +286,8 @@ module.exports.writeUTF8TextFile = function (
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 module.exports.writeUTF8SystemMapFile = function (
     contents: string,
@@ -301,6 +307,8 @@ module.exports.writeUTF8SystemMapFile = function (
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 module.exports.appendUTF8SystemMapFile = function (
     contents: string,
@@ -333,22 +341,28 @@ module.exports.appendUTF8SystemMapFile = function (
         transaction.oncomplete = (): void => resolve(SBC.CREATION_STATUS.NEW);
 
         const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
-        const readRequest: IDBRequest = objectStore.get(filename);
-
-        readRequest.onerror = (): void => reject(readRequest.error);
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
         //   "This method produces the same result if a record with the given key doesn't exist
         //    as when a record exists, but has undefined as value."
+        // We don't save "undefined" as object contents so for us undefined as result always
+        // means "file not found".
+        const readRequest: IDBRequest = objectStore.get(filename);
+
+        readRequest.onerror = (): void => reject(readRequest.error);
+
         readRequest.onsuccess = (): void => {
-            if (readRequest.result === undefined) {
-                reject(new SBC.FileNotFoundError(filename, type));
-            } else {
-                const writeRequest = objectStore.put(readRequest.result + contents, filename);
-                writeRequest.onerror = (event: Event): void => reject(writeRequest.error);
-                // writeRequest.onsuccess is unused because success is reported from the transaction
-            }
+            // If the object does not exist (result === undefined) silently create it.
+            // See https://developer.mozilla.org/en-US/docs/Web/API/IDBObjectStore/put
+            //  "The put() method of the IDBObjectStore interface updates a given record in a
+            //   database, or inserts a new record if the given item does not already exist."
+            const writeRequest = objectStore.put(
+                (readRequest.result === undefined ? '' : readRequest.result) + contents,
+                filename
+            );
+            writeRequest.onerror = (event: Event): void => reject(writeRequest.error);
+            // writeRequest.onsuccess is unused because success is reported from the transaction
         };
     });
 };
@@ -361,6 +375,8 @@ module.exports.appendUTF8SystemMapFile = function (
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise.<string>} Returns length characters of the contents of the given file.
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
 module.exports.getNCharacters = async function (
     filename: string,
@@ -387,6 +403,7 @@ module.exports.getNCharacters = async function (
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<boolean>}
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
 module.exports.exists = function (
     filename: string,

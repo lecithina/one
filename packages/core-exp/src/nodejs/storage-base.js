@@ -157,6 +157,7 @@ const fileExists = function (file: string): Promise<boolean> {
  * rejected with an error.
  * @param {string} [directory]
  * @returns {Promise.<undefined>}
+ * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
 module.exports.init = async function (
     instanceIdHash: SHA256Hash,
@@ -211,6 +212,8 @@ module.exports.init = async function (
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<string>} Resolves with a string. The promise is rejected if the file does
  * not exist.
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
 module.exports.readUTF8TextFile = function (
     filename: string,
@@ -257,6 +260,7 @@ module.exports.readUTF8TextFile = function (
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
 module.exports.writeUTF8TextFile = function (
     contents: string,
@@ -303,6 +307,8 @@ module.exports.writeUTF8TextFile = function (
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 module.exports.writeUTF8SystemMapFile = function (
     contents: string,
@@ -351,6 +357,8 @@ module.exports.writeUTF8SystemMapFile = function (
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 module.exports.appendUTF8SystemMapFile = function (
     contents: string,
@@ -373,6 +381,7 @@ module.exports.appendUTF8SystemMapFile = function (
             );
         }
 
+        // Silently creates the file if it does not exist
         fs.appendFile(path.join(STORAGE_DIR[type], filename), contents, (err: ?ErrnoError) => {
             if (err) {
                 err.stack += (new Error()).stack;
@@ -392,6 +401,8 @@ module.exports.appendUTF8SystemMapFile = function (
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise.<string>} Returns length characters of the contents of the given file.
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
 module.exports.getNCharacters = function (
     filename: string,
@@ -399,6 +410,10 @@ module.exports.getNCharacters = function (
     length?: number = 100
 ): Promise<string> {
     return new Promise((resolve, reject): void => {
+        if (filename === undefined) {
+            throw new TypeError('No filename given');
+        }
+
         const onRead = (fd: number) => (err: ?ErrnoError, read: number, buf: Buffer): void => {
             fs.close(fd, (err: ?ErrnoError): void => {
                 if (err) {
@@ -437,6 +452,7 @@ module.exports.getNCharacters = function (
  * @param {string} filename With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<boolean>}
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
 module.exports.exists = function (
     filename: string,

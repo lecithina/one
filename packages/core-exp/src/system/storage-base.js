@@ -22,6 +22,7 @@ import type {SHA256Hash} from '../object-recipes';
  * rejected with an error.
  * @param {...*} optionalArgs
  * @returns {Promise.<undefined>}
+ * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
 module.exports.init = function (
     instanceIdHash: SHA256Hash,
@@ -34,6 +35,9 @@ module.exports.init = function (
 /**
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise.<string>}
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
 module.exports.readUTF8TextFile = function (
     filename: string,
@@ -55,6 +59,7 @@ module.exports.readUTF8TextFile = function (
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
 module.exports.writeUTF8TextFile = function (
     contents: string,
@@ -72,11 +77,15 @@ module.exports.writeUTF8TextFile = function (
  * <b>This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!</b>
  *
+ * The file is silently created if it does not exist.
+ *
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR[type]
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 module.exports.writeUTF8SystemMapFile = function (
     contents: string,
@@ -96,6 +105,8 @@ module.exports.writeUTF8SystemMapFile = function (
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 module.exports.appendUTF8SystemMapFile = function (
     contents: string,
@@ -113,6 +124,8 @@ module.exports.appendUTF8SystemMapFile = function (
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise.<string>} Returns length characters of the contents of the given file.
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
 module.exports.getNCharacters = function (
     filename: string,
@@ -126,6 +139,7 @@ module.exports.getNCharacters = function (
  * @param {string} filename With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<boolean>}
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
 module.exports.exists = function (
     filename: string,
@@ -145,5 +159,12 @@ module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
  * @returns {Promise.<SHA256Hash[]>}
  */
 module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
+    return Promise.reject(new Error('dummy'));
+};
+
+/**
+ * @returns {Promise.<string[]>}
+ */
+module.exports.listAllReverseMapNames = function (): Promise<string[]> {
     return Promise.reject(new Error('dummy'));
 };

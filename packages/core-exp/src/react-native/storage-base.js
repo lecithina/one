@@ -112,6 +112,7 @@ const mkDirs = async function (...directories: string[]): Promise<void> {
  * rejected with an error.
  * @param {string} [directory='/storage/emulated/0/ONE/']
  * @returns {Promise.<undefined>}
+ * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
 module.exports.init = async function (
     instanceIdHash: SHA256Hash,
@@ -119,7 +120,7 @@ module.exports.init = async function (
     directory?: string = '/storage/emulated/0/ONE/'
 ): Promise<void> {
     if (directory === undefined) {
-        throw new Error('Required parameter "directory" is missing');
+        throw new TypeError('Required parameter "directory" is missing');
     }
 
     if (!TypeChecks.isHash(instanceIdHash)) {
@@ -157,6 +158,8 @@ module.exports.init = async function (
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<string>} Resolves with a string. The promise is rejected if the file does not
  * exist.
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
 module.exports.readUTF8TextFile = async function (
     filename: string,
@@ -200,6 +203,7 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
 module.exports.writeUTF8TextFile = async function (
     contents: string,
@@ -242,6 +246,8 @@ module.exports.writeUTF8TextFile = async function (
  * @param {('version-maps' | 'reverse-maps')} type
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 module.exports.writeUTF8SystemMapFile = async function (
     contents: string,
@@ -283,6 +289,8 @@ module.exports.writeUTF8SystemMapFile = async function (
  * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method - for the purposes of ONE, a contents change indeed creates a "new file"
+ * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
+ * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
 module.exports.appendUTF8SystemMapFile = async function (
     contents: string,
@@ -304,7 +312,7 @@ module.exports.appendUTF8SystemMapFile = async function (
     }
 
     try {
-        // Returns nr. of Bytes written (ignored), and silently creates the file if it does not
+        // Returns nr. of bytes written (ignored), and silently creates the file if it does not
         // exist
         await RNFetchBlob.fs.appendFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
     } catch (err) {
@@ -323,6 +331,8 @@ module.exports.appendUTF8SystemMapFile = async function (
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise.<string>} Returns length characters of the contents of the given file.
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
 module.exports.getNCharacters = async function (
     filename: string,
@@ -345,6 +355,7 @@ module.exports.getNCharacters = async function (
  * @param {string} filename With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<boolean>}
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
 module.exports.exists = async function (
     filename: string,
