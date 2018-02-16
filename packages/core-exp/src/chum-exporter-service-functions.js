@@ -60,10 +60,20 @@ module.exports.createAuthenticateFn = (
     // No need to check "passwordHash" because we compare it to the secret
     const personIdHash: SHA256Hash = TypeChecks.ensureHash(data);
 
-    // Raises an error on failure which we deliberately don't catch here
-    const storedPerson: PersonObj = await StorageVersionedObjects.getObjectByIdHash(
-        personIdHash, 'Person'
-    );
+    let storedPerson: PersonObj;
+
+    try {
+        storedPerson = await StorageVersionedObjects.getObjectByIdHash(
+            personIdHash, 'Person'
+        );
+    } catch (err) {
+        if (err.name === 'FileNotFoundError') {
+            throw new Error('Cannot authenticate ' + personIdHash);
+        }
+
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (secret !== storedPerson.secret) {
         throw new Error('Cannot authenticate ' + personIdHash);
@@ -78,15 +88,14 @@ module.exports.createAuthenticateFn = (
  * instance during the lifetime of the websocket connection.
  * @param {function(SHA256Hash,number,boolean)} findAccessibleObjectsDETACHED A function that is
  * decoupled from the context of this function by being run through `setTimeout`. It should
- * handle all its errors and not throw (unless it is caught of course) or create a rejected promise!
- * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHash
+ * handle all its errors (or report them through the callback it received) and not throw (unless
+ * it is caught of course) or create a rejected promise!
  * @param {boolean} keepRunningLocalSetting
  * @returns {function({AccessibleObjectsRequestOptions}):number} Returns a function that handles
  * Chum importer requests
  */
 module.exports.createFindAccessibleObjectsFn = (
     findAccessibleObjectsDETACHED: (number, boolean) => void | Promise<void>,
-    addAccessibleHash: (hash: SHA256Hash, idHash: ?SHA256Hash) => mixed,
     keepRunningLocalSetting: boolean
 ) => (
     options: mixed
@@ -124,8 +133,8 @@ module.exports.createFindAccessibleObjectsFn = (
         // TODO ...
     }
 
-    // DECOUPLE and run independently after this function ends.
-    // WE NEED TO HANDLE ERRORS of the decoupled function.
+    // DECOUPLE and run independently after this function ends. This function is going to send
+    // "accessible objects" events to the remote instance.
     setTimeout(() => findAccessibleObjectsDETACHED(since, idObjectsLatestOnly), 0);
 
     // This is going to be the cutoff timestamp stored in the remote instance's Chum object for the
