@@ -478,8 +478,8 @@ describe('Storage access test', () => {
         );
         expect(
             [...accessibleHashes1.values()]
-            .map(i => typeof i)
-        ).to.deep.equal(['number','number','number']);
+            .map(([n, h]) => [typeof n, typeof h])
+        ).to.deep.equal([['number','string'],['number','string'],['number','string']]);
 
         // Map object: keys are the Access object hashes, values are the timestamps
         expect([...accessibleHashes2.keys()].sort()).to.deep.equal(
@@ -491,8 +491,8 @@ describe('Storage access test', () => {
         );
         expect(
             [...accessibleHashes2.values()]
-            .map(i => typeof i)
-        ).to.deep.equal(['number','number','number']);
+            .map(([n, h]) => [typeof n, typeof h])
+        ).to.deep.equal([['number','string'],['number','string'],['number','string']]);
     });
 
     it('should create a Access for a group', async () => {
@@ -648,8 +648,8 @@ describe('Storage access test', () => {
         );
         expect(
             [...accessibleHashes.values()]
-            .map(i => typeof i)
-        ).to.deep.equal(['number','number','number']);
+            .map(([n, h]) => [typeof n, typeof h])
+        ).to.deep.equal([['number','string'],['number','string'],['number','string']]);
     });
 
     after(StorageTestInit.deleteTestDB);

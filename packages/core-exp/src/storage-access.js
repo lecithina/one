@@ -56,12 +56,13 @@ module.exports.SET_ACCESS_MODE = {
  * objects for that person.
  * @private
  * @param {SHA256Hash} personIdHash
- * @returns {Promise.<Map<SHA256Hash,number>>} Hashes of Access objects and their creation
- * timestamp according to their ID object's version map
+ * @returns {Promise.<Map<SHA256Hash,Array.<number|SHA256Hash>>>} Hashes of Access objects and their
+ * ID hash and creation timestamp according to their ID object's version map. Map key: Access
+ * object hash, Map value: [timestamp, Access object ID hash]
  */
 const findAccessObjHashes = async function (
     personIdHash: SHA256Hash
-): Promise<Map<SHA256Hash, number>> {
+): Promise<Map<SHA256Hash, [number, SHA256Hash]>> {
     // Reverse maps are stored in their own directory and follow this naming schema, where the
     // hash component shows which object (or objects, for versioned objects) they are for, the
     // the final component (here "Access") shows which type of object has a link to the object
@@ -83,7 +84,9 @@ const findAccessObjHashes = async function (
         throw err;
     }
 
-    const accessHashes: Map<SHA256Hash, number> = new Map();
+    // Key: Access object hash
+    // Value: [timestamp, Access object ID hash]
+    const accessHashes: Map<SHA256Hash, [number, SHA256Hash]> = new Map();
 
     let accessHashesFromGroups: Array<Array<HashAndIdHashAndTimestamp>>;
 
@@ -94,7 +97,9 @@ const findAccessObjHashes = async function (
             personAccessReverseMapName
         );
 
-        directAccess.forEach(({hash, idHash, timestamp}) => accessHashes.set(hash, timestamp));
+        directAccess.forEach(
+            ({hash, idHash, timestamp}) => accessHashes.set(hash, [timestamp, idHash])
+        );
 
         // 2) Hashes from Access objects referencing Group objects that reference the Person ID.
         //    There are as many reverse maps to check as there are (current) Group objects
@@ -111,7 +116,7 @@ const findAccessObjHashes = async function (
 
     accessHashesFromGroups
     .reduce((prev, curr) => prev.concat(curr), [])  // Can be empty => needs initial value
-    .forEach(({hash, idHash, timestamp}) => accessHashes.set(hash, timestamp));
+    .forEach(({hash, idHash, timestamp}) => accessHashes.set(hash, [timestamp, idHash]));
 
     return accessHashes;
 };
@@ -125,13 +130,16 @@ const findAccessObjHashes = async function (
  * @param {SHA256Hash} personIdHash The ID hash of a Person object
  * @param {number} [cutoffTimestamp] Optional timestamp: Only include Access objects with a
  * version map timestamp <i>after</i> this time
- * @return {Promise.<Map.<SHA256Hash,number>>} A promise resolving with a Map of SHA-256 hashes
- * of Access objects and their creation timestamp according to their ID object's version map
+ * @returns {Promise.<Map<SHA256Hash,Array.<number|SHA256Hash>>>} Hashes of Access objects and their
+ * ID hash and creation timestamp according to their ID object's version map. Map key: Access
+ * object hash, Map value: [timestamp, Access object ID hash]
  */
 module.exports.findAccessibleAccessObjHashes = async function (
     personIdHash: SHA256Hash,
     cutoffTimestamp?: number
-): Promise<Map<SHA256Hash, number>> {
+): Promise<Map<SHA256Hash, [number, SHA256Hash]>> {
+    // TODO include Access object ID hash in result
+
     if (!isHash(personIdHash)) {
         throw new TypeError('Invalid "personIdHash" parameter: ' + String(personIdHash));
     }
