@@ -12,6 +12,9 @@ const Storage = require('../lib/storage.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 const StorageAccess = require('../lib/storage-access.js');
+const TypeChecks = require('../lib/type-checks.js');
+
+const isHash = TypeChecks.isHash;
 
 const StorageTestInit = require('./_storage-helpers.js');
 
@@ -468,31 +471,35 @@ describe('Storage access test', () => {
             group: []
         };
 
-        // Map object: keys are the Access object hashes, values are the timestamps
-        expect([...accessibleHashes1.keys()].sort()).to.deep.equal(
+        expect(
+            accessibleHashes1.map(({hash, idHash}) => [hash, idHash])
+        ).to.deep.equal(
             [
-                ObjectHelpers.calculateHashOfObj(email1Access),
-                ObjectHelpers.calculateHashOfObj(email2Access),
-                ObjectHelpers.calculateHashOfObj(refObjAccess)
-            ].sort()
+                [ObjectHelpers.calculateHashOfObj(email1Access), ObjectHelpers.calculateIdHashOfObj(email1Access)],
+                [ObjectHelpers.calculateHashOfObj(email2Access), ObjectHelpers.calculateIdHashOfObj(email2Access)],
+                [ObjectHelpers.calculateHashOfObj(refObjAccess), ObjectHelpers.calculateIdHashOfObj(refObjAccess)]
+            ]
         );
         expect(
-            [...accessibleHashes1.values()]
-            .map(([n, h]) => [typeof n, typeof h])
-        ).to.deep.equal([['number','string'],['number','string'],['number','string']]);
+            accessibleHashes1.map(
+                ({hash, idHash, timestamp}) => [isHash(hash), isHash(idHash), typeof timestamp]
+            )
+        ).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
 
-        // Map object: keys are the Access object hashes, values are the timestamps
-        expect([...accessibleHashes2.keys()].sort()).to.deep.equal(
+        expect(
+            accessibleHashes2.map(({hash, idHash}) => [hash, idHash])
+        ).to.deep.equal(
             [
-                ObjectHelpers.calculateHashOfObj(email1Access),
-                ObjectHelpers.calculateHashOfObj(email3Access),
-                ObjectHelpers.calculateHashOfObj(unversionedObjAccess)
-            ].sort()
+                [ObjectHelpers.calculateHashOfObj(email1Access), ObjectHelpers.calculateIdHashOfObj(email1Access)],
+                [ObjectHelpers.calculateHashOfObj(email3Access), ObjectHelpers.calculateIdHashOfObj(email3Access)],
+                [ObjectHelpers.calculateHashOfObj(unversionedObjAccess), ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess)]
+            ]
         );
         expect(
-            [...accessibleHashes2.values()]
-            .map(([n, h]) => [typeof n, typeof h])
-        ).to.deep.equal([['number','string'],['number','string'],['number','string']]);
+            accessibleHashes2.map(
+                ({hash, idHash, timestamp}) => [isHash(hash), isHash(idHash), typeof timestamp]
+            )
+        ).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
     });
 
     it('should create a Access for a group', async () => {
@@ -638,18 +645,20 @@ describe('Storage access test', () => {
             group: []
         };
 
-        // Map object: keys are the Access object hashes, values are the timestamps
-        expect([...accessibleHashes.keys()].sort()).to.deep.equal(
+        expect(
+            accessibleHashes.map(({hash, idHash}) => [hash, idHash])
+        ).to.deep.equal(
             [
-                ObjectHelpers.calculateHashOfObj(email1Access),
-                ObjectHelpers.calculateHashOfObj(email3Access),
-                ObjectHelpers.calculateHashOfObj(unversionedObjAccess)
-            ].sort()
+                [ObjectHelpers.calculateHashOfObj(email3Access), ObjectHelpers.calculateIdHashOfObj(email3Access)],
+                [ObjectHelpers.calculateHashOfObj(unversionedObjAccess), ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess)],
+                [ObjectHelpers.calculateHashOfObj(email1Access), ObjectHelpers.calculateIdHashOfObj(email1Access)]
+            ]
         );
         expect(
-            [...accessibleHashes.values()]
-            .map(([n, h]) => [typeof n, typeof h])
-        ).to.deep.equal([['number','string'],['number','string'],['number','string']]);
+            accessibleHashes.map(
+                ({hash, idHash, timestamp}) => [isHash(hash), isHash(idHash), typeof timestamp]
+            )
+        ).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
     });
 
     after(StorageTestInit.deleteTestDB);

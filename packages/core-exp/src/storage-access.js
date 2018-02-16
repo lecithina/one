@@ -56,13 +56,13 @@ module.exports.SET_ACCESS_MODE = {
  * objects for that person.
  * @private
  * @param {SHA256Hash} personIdHash
- * @returns {Promise.<Map<SHA256Hash,Array.<number|SHA256Hash>>>} Hashes of Access objects and their
+ * @returns {Promise.<Array<HashAndIdHashAndTimestamp>>} Hashes of Access objects and their
  * ID hash and creation timestamp according to their ID object's version map. Map key: Access
  * object hash, Map value: [timestamp, Access object ID hash]
  */
 const findAccessObjHashes = async function (
     personIdHash: SHA256Hash
-): Promise<Map<SHA256Hash, [number, SHA256Hash]>> {
+): Promise<Array<HashAndIdHashAndTimestamp>> {
     // Reverse maps are stored in their own directory and follow this naming schema, where the
     // hash component shows which object (or objects, for versioned objects) they are for, the
     // the final component (here "Access") shows which type of object has a link to the object
@@ -84,21 +84,14 @@ const findAccessObjHashes = async function (
         throw err;
     }
 
-    // Key: Access object hash
-    // Value: [timestamp, Access object ID hash]
-    const accessHashes: Map<SHA256Hash, [number, SHA256Hash]> = new Map();
-
+    let accessHashes: Array<HashAndIdHashAndTimestamp>;
     let accessHashesFromGroups: Array<Array<HashAndIdHashAndTimestamp>>;
 
     try {
         // 1) Hashes from Access objects referencing the Person ID object directly. There is only
         //    one reverse map to check, the one for the Person ID.
-        const directAccess: Array<HashAndIdHashAndTimestamp> = await ReverseMapQuery.getAllValuesLinkingMostCurrent(
+        accessHashes = await ReverseMapQuery.getAllValuesLinkingMostCurrent(
             personAccessReverseMapName
-        );
-
-        directAccess.forEach(
-            ({hash, idHash, timestamp}) => accessHashes.set(hash, [timestamp, idHash])
         );
 
         // 2) Hashes from Access objects referencing Group objects that reference the Person ID.
@@ -114,11 +107,11 @@ const findAccessObjHashes = async function (
         throw err;
     }
 
-    accessHashesFromGroups
-    .reduce((prev, curr) => prev.concat(curr), [])  // Can be empty => needs initial value
-    .forEach(({hash, idHash, timestamp}) => accessHashes.set(hash, [timestamp, idHash]));
 
-    return accessHashes;
+    return [
+        ...accessHashes,
+        ...accessHashesFromGroups.reduce((prev, curr) => prev.concat(curr), [])
+    ];
 };
 
 /**
@@ -137,7 +130,7 @@ const findAccessObjHashes = async function (
 module.exports.findAccessibleAccessObjHashes = async function (
     personIdHash: SHA256Hash,
     cutoffTimestamp?: number
-): Promise<Map<SHA256Hash, [number, SHA256Hash]>> {
+): Promise<Array<HashAndIdHashAndTimestamp>> {
     // TODO include Access object ID hash in result
 
     if (!isHash(personIdHash)) {
