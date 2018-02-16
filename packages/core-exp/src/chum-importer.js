@@ -12,7 +12,7 @@
 import type {SHA256Hash} from './object-recipes';
 import type {WriteStorageApi} from './storage';
 import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
-import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {WebsocketStatistics, WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import type {TrackingPromise} from './promise-helpers';
 
@@ -150,7 +150,7 @@ const createProcessHashesFn = (
  * @param {function(number)} options.removeService See description of option parameter `addService`
  * @param {function(SHA256Hash,SHA256Hash=)} options.logSavedObject
  * @param {function(SHA256Hash)} options.logSavedBlob
- * @param {Promise.<WebsocketPromiseValue>} options.websocketPromise Promise of the websocket
+ * @param {Promise.<WebsocketStatistics>} options.websocketPromise Promise of the websocket
  * @param {SHA256Hash} options.personIdForAuthAtRemote
  * @param {number} [options.highestRemoteTimestamp=0]
  * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
@@ -182,7 +182,7 @@ module.exports.create = async function ({
     removeService: (id: number) => void,
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
-    websocketPromise: Promise<WebsocketPromiseValue>,
+    websocketPromise: Promise<WebsocketStatistics>,
     personIdForAuthAtRemote: SHA256Hash,
     secretForAuthAtRemote: SHA256Hash,
     highestRemoteTimestamp?: number,
@@ -257,8 +257,20 @@ module.exports.create = async function ({
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): void => {
             // NETWORK DATA: Needs to be checked before use
-            // DECOUPLE the actual processing
-            setTimeout(() => processHashes(data), 0);
+            // DECOUPLE the actual processing so that the event handler returns right away. This
+            // creates a response websocket message to the event-sending remote instance,
+            // resolving its event promise. Our processing should be decoupled from the event.
+            setTimeout(
+                () => PromiseHelpers.serializeWithType(
+                    // Using a fixed string serializes across all connections, if there is more
+                    // than one. That's probably desirable depending on the impact of system and
+                    // network load. For per-connection parallelism we need to add a
+                    // per-connection string.
+                    'ACCESSIBLE_OBJECTS_EVENT',
+                    () => processHashes(data)
+                ),
+                0
+            );
         }
     );
 

@@ -15,20 +15,6 @@ import type {WriteStorageApi} from './storage';
 import type {TrackingPromise} from './promise-helpers';
 
 /**
- * The websocket promise resolves with the total number of bytes sent and received, as measured
- * by ArrayBuffers' `byteLength` and strings' `length` properties, respectively, i.e. only
- * application data. We cannot measure network bytes.
- * @global
- * @typedef {Object} WebsocketPromiseValue
- * @property {number} sent
- * @property {number} received
- */
-export type WebsocketPromiseValue = {|
-    sent: number,
-    received: number
-|};
-
-/**
  * @global
  * @typedef {Object} WebsocketStatistics
  * @property {number} sent Total number of application bytes sent thus far
@@ -67,7 +53,7 @@ export type WebsocketStatistics = {|
  * @property {WebsocketStatistics} stats Websocket connection statistics
  */
 export type WebsocketPromisifierAPI = {|
-    promise: Promise<WebsocketPromiseValue>,
+    promise: Promise<WebsocketStatistics>,
     send: (type: number, ...args: Array<mixed>) => Promise<mixed>,
     close: () => void,
     stats: $ReadOnly<WebsocketStatistics>
@@ -319,7 +305,7 @@ module.exports.connectAndRegisterServices = function ({
         // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
         // only. The one created here is for the entire websocket connection. The creation of
         // passive "tracking promises" is explained at PromiseHelpers.createTrackingPromise
-        const wsPromise: TrackingPromise<WebsocketPromiseValue> = PromiseHelpers.createTrackingPromise();
+        const wsPromise: TrackingPromise<WebsocketStatistics> = PromiseHelpers.createTrackingPromise();
 
         // The key, a number, is a numeric request ID. The value is a pair of functions: the send
         // request's promise's resolve() and reject() functions, respectively. The promise is
