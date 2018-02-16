@@ -10,8 +10,9 @@
  */
 
 import type {SHA256Hash} from './object-recipes';
-import type {WebsocketPromiseValue, WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier';
 import type {TrackingPromise} from './promise-helpers';
+import type {ExporterEventFunctions} from './chum-exporter-event-functions';
 
 /**
  * The return value of the chum exporter promise
@@ -25,6 +26,7 @@ export type ChumExporterValue = {|
 |};
 
 const ChumBase = require('./chum-base.js');
+const ChumExporterEventFunctions = require('./chum-exporter-event-functions.js');
 const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
 const ChumExporterIterator = require('./chum-exporter-iterator.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter');
@@ -39,7 +41,7 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  * to the main exporter function's promise, which in turn is used to inform the overall Chum
  * parent module that a service requested by the remote instance had a problem.
  *
- * Three steps (in different places:
+ * Three steps (in different places/modules):
  *
  * 1. ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
  *    step is performed only once you get one partially applied function back that can now be
@@ -113,7 +115,7 @@ module.exports.create = async function ({
     removeService: (id: number) => void,
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
-    websocketPromise: Promise<WebsocketPromiseValue>,
+    websocketPromise: Promise<WebsocketStatistics>,
     localKeepRunningSetting: boolean
 |}): Promise<ChumExporterValue> {
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
@@ -122,6 +124,10 @@ module.exports.create = async function ({
     //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
     //   #3: Any (exporter) error ends the exporter
     const exporterPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+
+    const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
+        WebsocketObj
+    );
 
     // End conditions #1 - This also is the end condition when keepRunning === true
     websocketPromise
@@ -169,6 +175,15 @@ module.exports.create = async function ({
 
         personIdUsedByRemote = personIdHash;
 
+        // The main part of the "accessible objects" event handler runs decoupled from the
+        // actual event handler through setTimeout
+        const detachedFindAccessibleObjFn = ChumExporterIterator.createFindAccessibleObjectsDETACHED(
+            EventFunctions,
+            accessibleHashes.set,
+            personIdHash,
+            onError
+        );
+
         removeService(MESSAGE_TYPES.AUTHENTICATE);
 
         [
@@ -179,8 +194,7 @@ module.exports.create = async function ({
             [
                 MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
                 ChumExporterServiceFunctions.createFindAccessibleObjectsFn(
-                    ChumExporterIterator.createFindAccessibleObjects(personIdUsedByRemote, onError),
-                    accessibleHashes.set,
+                    detachedFindAccessibleObjFn,
                     localKeepRunningSetting
                 )
             ],
@@ -211,18 +225,21 @@ module.exports.create = async function ({
         ]
         .forEach(([id, fn]: [number, Function]) => addService(
             id,
-            errorWrapper(fn))
+            errorWrapper(fn)
+            )
         );
     };
 
-    // Make these services available top the websocket connection managed by the parent module
+    // Make these services available to the websocket connection managed by the parent module.
     // Initially this is the only service offered by the exporter (saves us from adding code to
-    // each function that requires authentication to have happened)
+    // each function that requires authentication to have happened).
     addService(
         MESSAGE_TYPES.AUTHENTICATE,
         ChumExporterServiceFunctions.createAuthenticateFn(onAuthenticated)
     );
 
+    // Setup of the exporter is complete - now this tracking promise lets us wait for one of the
+    // end conditions
     await exporterPromise;
 
     [

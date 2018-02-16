@@ -9,62 +9,69 @@
  * @version 0.0.1
  */
 
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {AccessibleObjectsEventData} from './chum-base';
-import type {OneObjectTypes, SHA256Hash} from './object-recipes';
-import type {LinkedObjectsList} from './object-helpers';
-
-const ChumBase = require('./chum-base.js');
-// const CryptoHelpers = require('./system/crypto-helpers.js');
-const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
-// const ObjectRecipes = require('./object-recipes.js');
-const ObjectGraphIterator = require('./object-graph-iterator.js');
-const StorageAccess = require('./storage-access.js');
-// const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-// const StorageVersionedObjects = require('./storage-versioned-objects.js');
-
-const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
+import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
+import type {SimpleQueue} from './queue';
+import type {ExporterEventFunctions} from './chum-exporter-event-functions';
+import type {IteratorCbObject} from './object-graph-iterator';
+import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import type {HashAndType} from './chum-base';
 
 /**
- * <b>NOTE</b> the different communication direction for these EVENTS: Chum exporter => Chum
- * importer
- * @private
- * @param {WebsocketPromisifierAPI} WebsocketObj
- * @param {AccessibleObjectsEventData} accessibleObjects
- * @returns {Promise.<undefined>}
+ * @typedef {Object} HashAndIdHashAndType
+ * @property {SHA256Hash} hash
+ * @property {SHA256Hash} [idHash]
+ * @property {OneObjectTypeNames} type
  */
-const sendAccessibleObjectsEvent = async function (
-    WebsocketObj: WebsocketPromisifierAPI,
-    accessibleObjects: AccessibleObjectsEventData
-): Promise<void> {
-    let response: mixed;
+export type HashAndIdHashAndType = {|
+    hash: SHA256Hash,
+    idHash: ?SHA256Hash,
+    type: OneObjectTypeNames
+|};
 
+// const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
+const ObjectGraphIterator = require('./object-graph-iterator.js');
+const Queue = require('./queue.js');
+const StorageAccess = require('./storage-access.js');
+
+// Send at most this many hashes per "accessible hashes" event
+const HASHES_PER_EVENT: number = 50;
+
+const createProcessQueueFn = (
+    EventFunctions: ExporterEventFunctions,
+    accessibleHashesQueue: SimpleQueue<HashAndIdHashAndType>,
+    addAccessibleHash: (hash: SHA256Hash, idHash: ?SHA256Hash) => mixed,
+    onError: (Error) => void
+) => async (
+    // No arguments
+): Promise<void> => {
     try {
-        response = await WebsocketObj.send(
-            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-            accessibleObjects
+        const hashes: Array<HashAndIdHashAndType> = accessibleHashesQueue.dequeueN(
+            Math.min(HASHES_PER_EVENT, accessibleHashesQueue.size())
         );
+
+        await EventFunctions.sendAccessibleObjectsEvent({
+            done: false,
+            list: hashes.map(({hash, type}: HashAndIdHashAndType): HashAndType => ({hash, type}))
+        });
     } catch (err) {
         err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    // It may seem excessive to check "nothing", but if we get something else this is worth
-    // reporting - there should not be any value.
-    if (response !== undefined) {
-        throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+        onError(err);
     }
 };
 
 /**
  * Decoupled function run through `setTimeout`  by the event handler for
  * ACCESSIBLE_OBJECTS_EVENTS_REQUEST requests from the remote instance.
+ * @param {ExporterEventFunctions} EventFunctions
+ * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHash
  * @param {SHA256Hash} personIdUsedByRemote
  * @param {function(Error)} onError Since the function is not allowed to return an error (exception
  * or rejected promise) errors are sent elsewhere via this bound callback
  * @returns {function(number,boolean):Promise<void>}
  */
-module.exports.createFindAccessibleObjects = (
+module.exports.createFindAccessibleObjectsDETACHED = (
+    EventFunctions: ExporterEventFunctions,
+    addAccessibleHash: (hash: SHA256Hash, idHash: ?SHA256Hash) => mixed,
     personIdUsedByRemote: SHA256Hash,
     onError: (Error) => void
 ) => async (
@@ -72,29 +79,50 @@ module.exports.createFindAccessibleObjects = (
     idObjectsLatestOnly: boolean
 ): Promise<void> => {
     try {
+        const accessibleHashesQueue: SimpleQueue<HashAndIdHashAndType> = Queue.create();
+
+        // eslint-disable-next-line prefer-const
+        let interval: IntervalID;
+
+        const processQueue = createProcessQueueFn(
+            EventFunctions, accessibleHashesQueue, addAccessibleHash,
+            (err: Error) => {
+                clearInterval(interval);
+                onError(err);
+            }
+        );
+
+        // Start a queue processor with a slight delay to give the I/O heavy iterator a head start
+        interval = setInterval(processQueue, 75);
+
         // Map of Access object hashes and their respective creation timestamp. The timestamps are
         // used to find the timestamp that after synchronization has finished is going to indicate
         // the cutoff timestamp for future synchronizations because we already exchanged everything
         // created before the given date-time
-        const accessible: Map<SHA256Hash, number> = await StorageAccess.findAccessibleAccessObjHashes(
+        const accessible: Array<HashAndIdHashAndTimestamp> = await StorageAccess.findAccessibleAccessObjHashes(
             personIdUsedByRemote,
             since
         );
 
-        accessible.forEach((timestamp: number, hash: SHA256Hash) => ObjectGraphIterator.iterate(
-            hash,
-            async (obj: OneObjectTypes, links: LinkedObjectsList) => {
-                // TODO
-                // PromiseHelpers.serializeWithType('Storage.read', ...);
-            },
-            {
+        const collectAccessibleHashes = (o: IteratorCbObject): void => {
+            accessibleHashesQueue.enqueue({
+                hash: o.hash,
+                idHash: o.idHash,
+                type: o.obj.type
+            });
+        };
+
+        accessible.forEach(
+            ({hash, idHash}: HashAndIdHashAndTimestamp) => ObjectGraphIterator.iterate({
+                hash,
+                idHash,
+                fn: collectAccessibleHashes,
                 topDown: false,
-                idObjectsLatestOnly
-            }
-        ));
+                idObjectsLatestOnly: true
+            })
+        );
     } catch (err) {
         err.stack += (new Error()).stack;
-        MessageBus.send('error', err);
         onError(err);
     }
 };
