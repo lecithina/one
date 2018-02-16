@@ -39,6 +39,7 @@ const SB = require('./storage-base');
  * @param {string} filename The name of the file to be deleted
  * @param {('objects'|'blobs'|'tmp'|'reverse-maps'|'version-maps')} [type='objects')]
  * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`.
+ * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
 module.exports.deleteFile = function (
     filename: string,

@@ -113,7 +113,7 @@ const serializedAppendEntry = async function (
     try {
         mapData = await StorageBase.readUTF8TextFile(mapName, 'version-maps');
     } catch (err) {
-        // No need to check for ENOENT (no such file), if that happens it's a real bug
+        // No need to check for FileNotFound error, if that happens it's a real bug
         err.stack += (new Error()).stack;
         throw err;
     }

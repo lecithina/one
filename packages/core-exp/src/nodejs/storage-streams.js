@@ -156,11 +156,18 @@ module.exports.storeNodeJSReadStream = function (
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
+ * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,
     encoding?: 'base64'
 ): SimpleReadStream {
+    // Thrown inside the promise because this could legitimately happen outside of development.
+    if (hash === undefined) {
+        throw new TypeError('No filename given');
+    }
+
     const stream: fs.ReadStream = fs.createReadStream(
         path.join(StorageBase.STORAGE_DIR.objects, hash),
         {encoding}
@@ -253,8 +260,12 @@ module.exports.createFileReadStream = function (
 
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', (err: Error) => {
-        err.stack += (new Error()).stack;
-        streamPromise.reject(err);
+        if (err.code === 'ENOENT') {
+            streamPromise.reject(new StorageBaseCommon.FileNotFoundError(hash, 'blobs'));
+        } else {
+            err.stack += (new Error()).stack;
+            streamPromise.reject(err);
+        }
     });
 
     stream.on('close', () => {

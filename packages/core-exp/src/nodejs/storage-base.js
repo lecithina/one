@@ -212,8 +212,8 @@ module.exports.init = async function (
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise.<string>} Resolves with a string. The promise is rejected if the file does
  * not exist.
- * @throws {TypeError} Throws a `TypeError` if no filename is given
- * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
+ * @throws {TypeError} Rejects with a `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
  */
 module.exports.readUTF8TextFile = function (
     filename: string,

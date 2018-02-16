@@ -16,7 +16,7 @@ import type {TrackingPromise} from '../promise-helpers';
 
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
-const MessageBus = require('../message-bus.js').create('react-native/storage-raw-files');
+const MessageBus = require('../message-bus.js').create('react-native/storage-streams');
 const PromiseHelpers = require('../promise-helpers.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
@@ -28,15 +28,22 @@ const StorageBase = require('./storage-base.js');
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
+ * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,
     encoding?: 'base64'
 ): SimpleReadStream {
+    // Thrown inside the promise because this could legitimately happen outside of development.
+    if (hash === undefined) {
+        throw new TypeError('No filename given');
+    }
+
     // In react-native-fetch-blob write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
-    const streamCreationPromise: Promise<*> = RNFetchBlob.fs.readStream(
+    const rnfbStreamCreationPromise: Promise<*> = RNFetchBlob.fs.readStream(
         StorageBase.STORAGE_DIR.objects + '/' + hash,
         'base64',
         // Fixed reading rate formula: BufferSize * (1000 / milliseconds)
@@ -48,13 +55,39 @@ module.exports.createFileReadStream = function (
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
+    // If the file is not found RNFB returns a rejected promise with code "ENOENT". Here we
+    // translate this to our stream's tracking promise to reject with our custom FileNotFoundError.
+    rnfbStreamCreationPromise
+    .catch((err: Error) => {
+        if (err.code === 'ENOENT') {
+            const fnfError = new StorageBaseCommon.FileNotFoundError(hash, 'blobs');
+            streamPromise.reject(fnfError);
+            throw fnfError;
+        }
+
+        err.stack += (new Error()).stack;
+        streamPromise.reject(err);
+        throw err;
+    });
+
+    rnfbStreamCreationPromise.then(stream => {
+        stream.onError((err: Error) => {
+            err.stack += (new Error()).stack;
+            streamPromise.reject(err);
+        });
+
+        stream.onEnd(() => {
+            streamPromise.resolve();
+        });
+    });
+
     // This is a workaround: Since react-native-fetch-blob creates the WriteStream API object
     // only asynchronously but our own API function to get/set onData is synchronous we cannot
     // use the react-native-fetch-blob API object for storage, we actually have to store a
     // pointer to the callback ourselves, right here.
     let onData: null | (data: string | Array<number>) => void = null;
 
-    const API: SimpleReadStream = Object.create(
+    return Object.create(
         null,
         ({
             // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
@@ -77,7 +110,7 @@ module.exports.createFileReadStream = function (
                         // setting takes place asynchronously - except if there should be a
                         // runtime error, but that should not happen as part of normal runtime
                         // operations
-                        streamCreationPromise
+                        rnfbStreamCreationPromise
                         .then(stream => {
                             // Removes any existing listeners: The higher-level context of how we
                             // advertise "ondata" requires that there can only be one function, or
@@ -85,16 +118,11 @@ module.exports.createFileReadStream = function (
                             stream.onData(fn);
                             // Now that there is a data callback it is safe to start the stream
                             stream.open();
-                        })
-                        .catch((err: Error) => {
-                            err.stack += (new Error()).stack;
-                            MessageBus.send('error', err);
-                            streamPromise.reject(err);
                         });
                     } else {
                         onData = null;
 
-                        streamCreationPromise
+                        rnfbStreamCreationPromise
                         .then(stream => stream.onData(null))
                         .catch(ignore => undefined);
                     }
@@ -141,19 +169,6 @@ module.exports.createFileReadStream = function (
             }
         }: Object)
     );
-
-    streamCreationPromise.then(stream => {
-        stream.onError((err: Error) => {
-            err.stack += (new Error()).stack;
-            streamPromise.reject(err);
-        });
-
-        stream.onEnd(() => {
-            streamPromise.resolve();
-        });
-    });
-
-    return API;
 };
 
 /**

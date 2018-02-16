@@ -18,6 +18,8 @@ import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
+ * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
+ * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,

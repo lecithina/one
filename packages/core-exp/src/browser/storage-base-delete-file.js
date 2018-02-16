@@ -26,6 +26,8 @@ const DB = require('./storage-base.js').db;
  * @param {string} filename The key to be deleted from the database
  * @param {('objects'|'blobs'|'tmp'|'reverse-maps'|'version-maps')} [type='objects')]
  * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`.
+ * @throws {TypeError} Throws a `TypeError` if no filename is given of the IndexedDB database
+ * has not yet been initialized
  */
 module.exports.deleteFile = function (
     filename: string,
