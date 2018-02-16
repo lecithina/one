@@ -112,6 +112,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
             });
         };
 
+        // TODO cancel interval when iterator is done (iterator needs a DONE notification callback)
         accessible.forEach(
             ({hash, idHash}: HashAndIdHashAndTimestamp) => ObjectGraphIterator.iterate({
                 hash,
