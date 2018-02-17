@@ -81,7 +81,6 @@ export type OneVersionedObjectTypeNames = 'Access' | 'Chum' | 'Group' | 'Instanc
 export type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | InstanceObj | ModuleObj |
     PersonObj | AppVersionedObjectTypes;
 
-
 /**
  * @global
  * @typedef {
@@ -91,6 +90,12 @@ export type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | InstanceO
  */
 export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames |
     AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
+
+/**
+ * @global
+ * @typedef {OneObjectTypeNames | 'BINARY'} OneObjectTypeNamesAndBinary
+ */
+export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BINARY';
 
 /**
  * @global
@@ -1184,6 +1189,16 @@ export type VersionedCreationResultObj = {|
 
 const MessageBus = require('./message-bus.js').create('object-recipes');
 const TypeChecks = require('./type-checks.js');
+
+/**
+ * In addition to ONE object type names declared in recipes we have one type with the meaning of
+ * "everything not a ONE object". For example, it is used during Chum synchronization to inform a
+ * remote instance about the type behind a hash to select the right method (binary websocket stream
+ * transfer) to obtain the file. We define it as a string constant in one place to be sure there
+ * is only one such string in the code and only one place to change it.
+ * @type {'BINARY'}
+ */
+module.exports.BINARY = 'BINARY';
 
 /**
  * Declare the private ONE storage for RECIPES. They describe how objects are built and are used

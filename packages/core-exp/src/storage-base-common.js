@@ -12,7 +12,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
+import type {OneObjectTypeNamesAndBinary, SHA256Hash} from './object-recipes';
 import type {FileCreation, ObjectCreationStatus} from './storage';
 
 /**
@@ -114,6 +114,8 @@ const ObjectHelpers = require('./object-helpers.js');
 // Circular dependency means we cannot have shortcuts because during the first import phase the
 // exports object will be empty. No problem if we keep the pointer to the exports object itself.
 const StorageBase = require('./system/storage-base.js');
+
+const BINARY = require('./object-recipes.js').BINARY;
 
 /**
  * A regular expression that can be used to verify that a given string looks like a
@@ -217,13 +219,13 @@ module.exports.createTempFileName = function (): string {
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
  * @param {SHA256Hash} hash Hash identifying a ONE object in storage
- * @returns {Promise.<OneObjectTypeNames | 'BINARY'>} The type string of the given object
+ * @returns {Promise.<OneObjectTypeNamesAndBinary>} The type string of the given object
  * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
  * identifier for a recipe (that we know about)
  */
 module.exports.getFileType = async function (
     hash: SHA256Hash
-): Promise<OneObjectTypeNames | 'BINARY'> {
+): Promise<OneObjectTypeNamesAndBinary> {
     let firstChars: string;
 
     try {
@@ -237,7 +239,7 @@ module.exports.getFileType = async function (
         return ObjectHelpers.getTypeFromMicrodata(firstChars);
     }
 
-    return 'BINARY';
+    return BINARY;
 };
 
 /**

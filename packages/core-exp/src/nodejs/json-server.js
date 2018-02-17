@@ -44,7 +44,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, SHA256Hash} from '../object-recipes';
+import type {OneObjectTypeNamesAndBinary, SHA256Hash} from '../object-recipes';
 
 const fs = require('fs');
 
@@ -58,6 +58,8 @@ const MessageBus = require('../message-bus.js').create('json-server');
 const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
 const MicrodataToJSON = require('../microdata-to-json.js');
+
+const BINARY = require('../object-recipes.js').BINARY;
 
 const ensureHash = require('../type-checks.js').ensureHash;
 
@@ -116,7 +118,7 @@ module.exports.runJSONServer = function (
     const getObjectFn = async function (
         objHash: SHA256Hash
     ): Promise<{status: number, body: string | fs.ReadStream}> {
-        let type: OneObjectTypeNames | 'BINARY';
+        let type: OneObjectTypeNamesAndBinary;
 
         try {
             type = await StorageBaseCommon.getFileType(objHash);
@@ -125,7 +127,7 @@ module.exports.runJSONServer = function (
             throw err;
         }
 
-        if (type === 'BINARY') {
+        if (type === BINARY) {
             return {
                 status: STATUS_CODES.OK,
                 type: CONTENT_TYPES.BIN,

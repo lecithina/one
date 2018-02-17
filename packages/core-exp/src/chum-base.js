@@ -11,7 +11,7 @@
  */
 
 import type {
-    OneObjectTypeNames,
+    OneObjectTypeNamesAndBinary,
     SHA256Hash,
     UnversionedReferenceObj,
     VersionedReferenceObj
@@ -44,7 +44,7 @@ export type AccessibleObjectsRequestOptions = {|
  * @property {SHA256Hash} hash SHA-256 hash
  * @property {string} type ONE object type name string of "BINARY"
  */
-export type HashAndType = {hash: SHA256Hash, type: OneObjectTypeNames | 'BINARY'};
+export type HashAndType = {hash: SHA256Hash, type: OneObjectTypeNamesAndBinary};
 
 /**
  * @global

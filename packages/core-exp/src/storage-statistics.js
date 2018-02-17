@@ -9,7 +9,12 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, PlanEndObj, SHA256Hash} from './object-recipes';
+import type {
+    OneObjectTypeNames,
+    OneObjectTypeNamesAndBinary,
+    PlanEndObj,
+    SHA256Hash
+} from './object-recipes';
 
 /**
  * @global
@@ -50,7 +55,7 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
     // which is okay because we only care about Plan/PlanEnd objects but they cause a rejected
     // promise.
     // NO try/catch BECAUSE settleParallel() NEVER REJECTS
-    const types: Array<OneObjectTypeNames | 'BINARY' | Error> = await PromiseHelpers.settleParallel(
+    const types: Array<OneObjectTypeNamesAndBinary | Error> = await PromiseHelpers.settleParallel(
         // We assume it's okay to start a huge amount of I/O requests in parallel, that the
         // OS is going to make sense of it. If it's not okay just wrap getFileType in
         // PromiseHelpers.serializeWithType(
@@ -60,7 +65,7 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
     );
 
     const typeCounts: {[OneObjectTypeNames]: number} = types.reduce(
-        (counts: Object, detectedType: OneObjectTypeNames | 'BINARY' | Error) => {
+        (counts: Object, detectedType: OneObjectTypeNamesAndBinary | Error) => {
             let type: string;
 
             if (typeof detectedType === 'string') {

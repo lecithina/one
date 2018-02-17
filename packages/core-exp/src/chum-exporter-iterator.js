@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, SHA256Hash} from './object-recipes';
+import type {OneObjectTypeNamesAndBinary, SHA256Hash} from './object-recipes';
 import type {SimpleQueue} from './queue';
 import type {ExporterEventFunctions} from './chum-exporter-event-functions';
 import type {IteratorCbObject} from './object-graph-iterator';
@@ -20,18 +20,20 @@ import type {HashAndType} from './chum-base';
  * @typedef {Object} HashAndIdHashAndType
  * @property {SHA256Hash} hash
  * @property {SHA256Hash} [idHash]
- * @property {OneObjectTypeNames} type
+ * @property {(OneObjectTypeNamesAndBinary)} type
  */
 export type HashAndIdHashAndType = {|
     hash: SHA256Hash,
     idHash: ?SHA256Hash,
-    type: OneObjectTypeNames
+    type: OneObjectTypeNamesAndBinary
 |};
 
 // const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const Queue = require('./queue.js');
 const StorageAccess = require('./storage-access.js');
+
+const BINARY = require('./object-recipes.js').BINARY;
 
 // Send at most this many hashes per "accessible hashes" event
 const HASHES_PER_EVENT: number = 50;
@@ -110,6 +112,15 @@ module.exports.createFindAccessibleObjectsDETACHED = (
                 idHash: o.idHash,
                 type: o.obj.type
             });
+
+            // The iterator does not (cannot) descend into BLOB links
+            accessibleHashesQueue.enqueueN(
+                o.links.hashes.map((blobHash: SHA256Hash) => ({
+                    hash: blobHash,
+                    idHash: undefined,
+                    type: BINARY
+                }))
+            );
         };
 
         // TODO cancel interval when iterator is done (iterator needs a DONE notification callback)

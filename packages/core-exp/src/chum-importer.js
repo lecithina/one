@@ -29,7 +29,7 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 const isHash = TypeChecks.isHash;
 const isObject = TypeChecks.isObject;
 
-const BINARY = 'BINARY';
+const BINARY = ObjectRecipes.BINARY;
 
 /**
  * @private
