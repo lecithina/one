@@ -146,9 +146,6 @@ const walk = async function (
         // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
         // we follow a single path to a single leaf node to the end before exploring the next path.
         for (const [childHash, childIdHash]: [SHA256Hash, ?SHA256Hash] of objHashes) {
-            // The last parameter for cycle detection must be cloned - it has to be a
-            // different Set object for each path being walked or it also detects duplicates
-            // (which are perfectly okay) and not just actual cycles!
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 {
