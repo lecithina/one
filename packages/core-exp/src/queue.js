@@ -21,6 +21,7 @@
  * @property {function(number):Array} dequeueN Return n queue items at once
  * @property {function(): number} size Size of the queue
  * @property {function():boolean} isEmpty `true` if the queue is empty, `false` if not
+ * @property {function()} clear Removes all elements from this queue
  */
 export type SimpleQueue<T> = {|
     enqueue: (T) => void,
@@ -28,7 +29,8 @@ export type SimpleQueue<T> = {|
     dequeue: () => T,
     dequeueN: (number) => Array<T>,
     size: () => number,
-    isEmpty: () => boolean
+    isEmpty: () => boolean,
+    clear: () => void
 |};
 
 /**
@@ -140,12 +142,19 @@ module.exports.create = function <T> (): SimpleQueue<T> {
         .map(ignored => dequeue());
     };
 
+    const clear = () => {
+        first = null;
+        last = null;
+        count = 0;
+    };
+
     return {
         enqueue,
         enqueueN,
         dequeue,
         dequeueN,
         size: () => count,
-        isEmpty: () => count === 0
+        isEmpty: () => count === 0,
+        clear
     };
 };
