@@ -12,7 +12,7 @@
 import type {OneObjectTypeNamesAndBinary, SHA256Hash} from './object-recipes';
 import type {SimpleQueue} from './queue';
 import type {ExporterEventFunctions} from './chum-exporter-event-functions';
-import type {IteratorCbObject} from './object-graph-iterator';
+import type {IteratorCbParam} from './object-graph-iterator';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import type {HashAndType} from './chum-base';
 
@@ -36,24 +36,39 @@ const StorageAccess = require('./storage-access.js');
 const BINARY = require('./object-recipes.js').BINARY;
 
 // Send at most this many hashes per "accessible hashes" event
-const HASHES_PER_EVENT: number = 50;
+const MAX_HASHES_PER_EVENT: number = 50;
 
+/**
+ * @private
+ * @param {ExporterEventFunctions} EventFunctions
+ * @param {SimpleQueue} accessibleHashesQueue
+ * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHash
+ * @param {function(Error)} onError
+ * @returns {function():Promise} Returns a function that runs decoupled and is not allowed to
+ * throw an exception
+ */
 const createProcessQueueFn = (
     EventFunctions: ExporterEventFunctions,
-    accessibleHashesQueue: SimpleQueue<HashAndIdHashAndType>,
+    accessibleHashesQueue: SimpleQueue<HashAndType>,
     addAccessibleHash: (hash: SHA256Hash, idHash: ?SHA256Hash) => mixed,
     onError: (Error) => void
-) => async (
-    // No arguments
-): Promise<void> => {
+) => (): void => {
     try {
-        const hashes: Array<HashAndIdHashAndType> = accessibleHashesQueue.dequeueN(
-            Math.min(HASHES_PER_EVENT, accessibleHashesQueue.size())
+        const hashes: Array<HashAndType> = accessibleHashesQueue.dequeueN(
+            Math.min(MAX_HASHES_PER_EVENT, accessibleHashesQueue.size())
         );
 
-        await EventFunctions.sendAccessibleObjectsEvent({
+        // This runs in parallel after sending the data to the websocket (and then sits waiting
+        // for the reply that fulfills the promise), decoupled from this (already decoupled)
+        // function
+        EventFunctions.sendAccessibleObjectsEvent({
             done: false,
-            list: hashes.map(({hash, type}: HashAndIdHashAndType): HashAndType => ({hash, type}))
+            list: hashes
+        })
+        .catch((err: Error) => {
+            // This could be an error sent from the remote instance's importer
+            err.stack += (new Error()).stack;
+            onError(err);
         });
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -81,21 +96,26 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     idObjectsLatestOnly: boolean
 ): Promise<void> => {
     try {
-        const accessibleHashesQueue: SimpleQueue<HashAndIdHashAndType> = Queue.create();
+        const accessibleHashesQueue: SimpleQueue<HashAndType> = Queue.create();
 
         // eslint-disable-next-line prefer-const
-        let interval: IntervalID;
+        let eventInterval: IntervalID;
+        let cancelIteration: boolean = false;
 
-        const processQueue = createProcessQueueFn(
-            EventFunctions, accessibleHashesQueue, addAccessibleHash,
+        const queueProcessorFn = createProcessQueueFn(
+            EventFunctions,
+            accessibleHashesQueue,
+            addAccessibleHash,
             (err: Error) => {
-                clearInterval(interval);
+                clearInterval(eventInterval);
+                cancelIteration = true;
+                accessibleHashesQueue.clear();
                 onError(err);
             }
         );
 
         // Start a queue processor with a slight delay to give the I/O heavy iterator a head start
-        interval = setInterval(processQueue, 75);
+        eventInterval = setInterval(queueProcessorFn, 75);
 
         // Map of Access object hashes and their respective creation timestamp. The timestamps are
         // used to find the timestamp that after synchronization has finished is going to indicate
@@ -106,33 +126,43 @@ module.exports.createFindAccessibleObjectsDETACHED = (
             since
         );
 
-        const collectAccessibleHashes = (o: IteratorCbObject): void => {
-            accessibleHashesQueue.enqueue({
-                hash: o.hash,
-                idHash: o.idHash,
-                type: o.obj.type
-            });
+        const collectAccessibleHashes = (o: IteratorCbParam): void => {
+            if (!cancelIteration) {
+                accessibleHashesQueue.enqueue({
+                    hash: o.hash,
+                    type: o.obj.type
+                });
 
-            // The iterator does not (cannot) descend into BLOB links
-            accessibleHashesQueue.enqueueN(
-                o.links.hashes.map((blobHash: SHA256Hash) => ({
-                    hash: blobHash,
-                    idHash: undefined,
-                    type: BINARY
-                }))
-            );
+                // The iterator does not (cannot) descend into BLOB links
+                accessibleHashesQueue.enqueueN(
+                    o.links.hashes.map((blobHash: SHA256Hash) => ({
+                        hash: blobHash,
+                        type: BINARY
+                    }))
+                );
+            }
         };
 
-        // TODO cancel interval when iterator is done (iterator needs a DONE notification callback)
-        accessible.forEach(
-            ({hash, idHash}: HashAndIdHashAndTimestamp) => ObjectGraphIterator.iterate({
-                hash,
-                idHash,
-                fn: collectAccessibleHashes,
-                topDown: false,
-                idObjectsLatestOnly: true
-            })
-        );
+        try {
+            await Promise.all(
+                accessible.map(
+                    ({hash, idHash}: HashAndIdHashAndTimestamp) => ObjectGraphIterator.iterate({
+                        hash,
+                        idHash,
+                        fn: collectAccessibleHashes,
+                        isCanceled: () => cancelIteration,
+                        topDown: false,
+                        idObjectsLatestOnly: true
+                    })
+                )
+            );
+
+            // Process what remains: Since we cancel the interval the processing function won't
+            // be called again
+            setTimeout(queueProcessorFn, 25);
+        } finally {
+            clearInterval(eventInterval);
+        }
     } catch (err) {
         err.stack += (new Error()).stack;
         onError(err);
