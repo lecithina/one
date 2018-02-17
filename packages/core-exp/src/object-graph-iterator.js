@@ -15,16 +15,18 @@ import type {VersionMapEntry} from './storage';
  * The options object parameter of the {@link module:object-graph-iterator.iterate|iterate}
  * function.
  * @typedef {Object} IteratorOptions
- * @property {SHA256Hash} hash
- * @property {SHA256Hash} [idHash]
- * @property {function(IteratorCbObject)} fn
- * @property {boolean} [topDown]
- * @property {boolean} [idObjectsLatestOnly]
+ * @property {SHA256Hash} hash Hash of the root object
+ * @property {SHA256Hash} [idHash] ID hash of the root object, if versioned
+ * @property {function(IteratorCbParam)} fn Callback called for each object
+ * @property {function():boolean} [isCanceled] Supply a function to stop iteration from outside
+ * @property {boolean} [topDown] Invoke callback for root nodes first, or for leave nodes?
+ * @property {boolean} [idObjectsLatestOnly] ID object references: Follow latest version or all?
  */
 export type IteratorOptions = {|
     hash: SHA256Hash,
     idHash: ?SHA256Hash,
-    fn: (IteratorCbObject) => void | Promise<void>,
+    fn: (IteratorCbParam) => void | Promise<void>,
+    isCanceled?: () => boolean,
     topDown?: boolean,
     idObjectsLatestOnly?: boolean
 |};
@@ -32,13 +34,13 @@ export type IteratorOptions = {|
 /**
  * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}
  * to call for each object receives this an object of this type as its parameter.
- * @typedef {Object} IteratorCbObject
+ * @typedef {Object} IteratorCbParam
  * @property {SHA256Hash} hash
  * @property {SHA256Hash} [idHash]
  * @property {OneObjectTypes} obj
  * @property {LinkedObjectsList} links
  */
-export type IteratorCbObject = {|
+export type IteratorCbParam = {|
     hash: SHA256Hash,
     idHash: ?SHA256Hash,
     obj: OneObjectTypes,
@@ -71,20 +73,21 @@ const ObjectHelpers = require('./object-helpers.js');
  * @private
  * @param {IteratorOptions} options
  * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
- * @returns {Promise.<undefined>} Returns nothing
+ * @returns {Promise.<undefined>} Returns a promise that resolves when the iteration is over
  */
 const walk = async function (
     {
         hash,
         idHash,
         fn,
+        isCanceled = () => false,
         topDown = true,
         idObjectsLatestOnly = false
     }: IteratorOptions,
     seenHashes: Set<SHA256Hash>
 ): Promise<void> {
     // Every node is iterated over only once no matter how often it is linked
-    if (seenHashes.has(hash)) {
+    if (seenHashes.has(hash) || isCanceled()) {
         return;
     }
 
@@ -222,7 +225,7 @@ const walk = async function (
  * @returns {Promise.<undefined>}
  */
 module.exports.iterate = function (options: IteratorOptions): Promise<void> {
-    // Using a function frontend has the purpose of hiding the internal parameter Set of seen
-    // hashes used for recursion
+    // Using a function frontend has the purpose of hiding the internal parameters Set of seen
+    // hashes and the root object flag used for recursion
     return walk(options, new Set());
 };
