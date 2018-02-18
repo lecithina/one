@@ -238,17 +238,18 @@ module.exports.createObjects = async function (
 
     // LONG WAIT: This is where we wait for the entire exchange of files to be over
     try {
-        const highestRemoteTimestamp = await importerPromise;
+        const highestRemoteTimestamp: number = await importerPromise;
         const {unacknowledged, personIdUsedByRemote}: ChumExporterValue = await exporterPromise;
 
         ChumObj.highestRemoteTimestamp = highestRemoteTimestamp;
         ChumObj.unacknowledged = unacknowledged;
         ChumObj.person[1] = personIdUsedByRemote;
-
-        newChumResult = await WriteStorage.storeVersionedObject(ChumObj);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
+    } finally {
+        // We want this written even if importer or exporter fail
+        newChumResult = await WriteStorage.storeVersionedObject(ChumObj);
     }
 
     return newChumResult;
