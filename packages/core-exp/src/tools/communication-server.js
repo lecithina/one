@@ -127,53 +127,70 @@ const removeRecipient = (memberWs: WebSocket, groupName: string): number => {
     return allMemberWs.size;
 };
 
-const debugHost = 'localhost';
-const debugPort = 8000;
 
-console.log(`Starting WebSocket server at ${debugHost}:${debugPort}`);
+let wss;
 
-const wss = new WebSocketServer({host: debugHost, port: debugPort});
+module.exports.start = (host: string = 'localhost', port: number = 8000) => {
+    console.log(`Starting WebSocket server at ${host}:${port}`);
+    wss = new WebSocketServer({host, port});
 
-wss.on('connection', (ws: WebSocket): void => {
-    console.log('A client connected.');
+    wss.on('connection', (ws: WebSocket): void => {
+        console.log('A client connected.');
 
-    // This variable is also used as "isConnected?" flag
-    let groupName: ?string;
+        // This variable is also used as "isConnected?" flag
+        let groupName: ?string;
 
-    ws.onclose = () => {
-        if (typeof groupName === 'string') {
-            console.log(`Client in group "${groupName}" disconnected.`);
+        ws.onclose = () => {
+            if (typeof groupName === 'string') {
+                console.log(`Client in group "${groupName}" disconnected.`);
 
-            const nr: number = removeRecipient(ws, groupName);
+                const nr: number = removeRecipient(ws, groupName);
 
-            // Inform the remaining clients, if any
-            broadcastMessageToGroup(
-                groupName,
-                JSON.stringify({
-                    commServerMsg: 'DISCONNECT',
-                    groupSize: nr
-                })
-            );
-        }
-    };
+                // Inform the remaining clients, if any
+                broadcastMessageToGroup(
+                    groupName,
+                    JSON.stringify({
+                        commServerMsg: 'DISCONNECT',
+                        groupSize: nr
+                    })
+                );
+            }
+        };
 
-    ws.onmessage = (ev: MessageEvent) => {
-        const message: mixed = ev.data;
+        ws.onmessage = (ev: MessageEvent) => {
+            const message: mixed = ev.data;
+            // console.log(message);
 
-        if (typeof groupName === 'string') {
-            broadcastMessageToGroup(groupName, message, ws);
-        } else {
-            groupName = registerNewClient(ws, message);
-        }
-    };
+            if (typeof groupName === 'string') {
+                broadcastMessageToGroup(groupName, message, ws);
+            } else {
+                groupName = registerNewClient(ws, message);
+            }
+        };
 
-    ws.onerror = (ev: Event): void => {
-        console.error('Client error:', ev);
-        // Magic number used in ONE's websocket-promisifier module. No import() of the enum used
-        // there because the comm.server may not have the ONE source code always available.
-        ws.close(4000);
-    };
-});
+        ws.onerror = (ev: Event): void => {
+            console.error('Client error:', ev);
+            // Magic number used in ONE's websocket-promisifier module. No import() of the enum used
+            // there because the comm.server may not have the ONE source code always available.
+            ws.close(4000);
+        };
+    });
 
-// TODO Shut server down. This will probably be in an API object given to a caller.
-// wss.close()
+};
+
+module.exports.stop = () => {
+    console.log('Closed WebSocket server');
+    wss.close();
+};
+
+module.exports.resetGroups = () => {
+    console.log('Groups where resetted');
+    Groups.clear();
+};
+
+// TODO create a CLI interface to prevent problems with when to start stop the server depending on the usage import or from shell.
+
+// Starts the sever on require but makes it possible to use it as a standalone script.
+// If the users wants another port he will have to require and stop the server.
+// Then he can start the server on a desired host/port.
+module.exports.start();
