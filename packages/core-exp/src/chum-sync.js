@@ -245,6 +245,8 @@ module.exports.createObjects = async function (
         ChumObj.unacknowledged = unacknowledged;
         ChumObj.person[1] = personIdUsedByRemote;
     } catch (err) {
+        // TODO We probably don't want to throw on all errors, maybe some errors should be
+        // "expected" and part of Chum creation?
         err.stack += (new Error()).stack;
         throw err;
     } finally {
