@@ -98,8 +98,6 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     try {
         const accessibleHashesQueue: SimpleQueue<HashAndType> = Queue.create();
 
-        // eslint-disable-next-line prefer-const
-        let eventInterval: IntervalID;
         let cancelIteration: boolean = false;
 
         const queueProcessorFn = createProcessQueueFn(
@@ -115,7 +113,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         );
 
         // Start a queue processor with a slight delay to give the I/O heavy iterator a head start
-        eventInterval = setInterval(queueProcessorFn, 75);
+        const eventInterval: IntervalID = setInterval(queueProcessorFn, 75);
 
         // Map of Access object hashes and their respective creation timestamp. The timestamps are
         // used to find the timestamp that after synchronization has finished is going to indicate
