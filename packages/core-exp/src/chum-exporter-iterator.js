@@ -54,6 +54,10 @@ const createProcessQueueFn = (
     onError: (Error) => void
 ) => (): void => {
     try {
+        if (accessibleHashesQueue.isEmpty()) {
+            return;
+        }
+
         const hashes: Array<HashAndType> = accessibleHashesQueue.dequeueN(
             Math.min(MAX_HASHES_PER_EVENT, accessibleHashesQueue.size())
         );
@@ -154,11 +158,10 @@ module.exports.createFindAccessibleObjectsDETACHED = (
                     })
                 )
             );
-
+        } finally {
             // Process what remains: Since we cancel the interval the processing function won't
             // be called again
             setTimeout(queueProcessorFn, 25);
-        } finally {
             clearInterval(eventInterval);
         }
     } catch (err) {

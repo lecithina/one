@@ -226,8 +226,7 @@ module.exports.create = async function ({
         .forEach(([id, fn]: [number, Function]) => addService(
             id,
             errorWrapper(fn)
-            )
-        );
+        ));
     };
 
     // Make these services available to the websocket connection managed by the parent module.
