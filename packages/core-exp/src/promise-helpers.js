@@ -10,10 +10,12 @@
  */
 
 /**
+ * A "naked" promise that has no function body but is instead controlled from the outside,
+ * because we also provide references to those normally internal promise resolution functions.
  * @typedef {Object} TrackingPromise
- * @property {Promise} promise
- * @property {function(*)} resolve
- * @property {function(Error)} reject
+ * @property {Promise} promise <i>Note: The promise also provides a `finally` method</i>
+ * @property {function(*)} resolve The `resolve` method of the promise
+ * @property {function(Error)} reject The `reject` method of the promise
  */
 export type TrackingPromise<T> = {|
     promise: Promise<T>,
@@ -426,6 +428,20 @@ module.exports.createTrackingPromise = function <T> (): TrackingPromise<T> {
         resolver = resolve;
         rejecter = reject;
     });
+
+    // TODO HACK - remove when promise.prototype.finally is available on all our platforms. The
+    // official spec-conform polyfill is HUGE, we only need this one tiny thing.
+    if (promise.finally === undefined) {
+        // $FlowExpectedError - Assignment to "finally" property
+        promise.finally = async (fn: Function): any => {
+            try {
+                await promise;
+            } finally {
+                // noinspection UnreachableCodeJS - https://youtrack.jetbrains.com/issue/WEB-31327
+                return fn();  // eslint-disable-line no-unsafe-finally
+            }
+        };
+    }
 
     // Flow insists - but we know that the PROMISE CREATION ABOVE IS SYNCHRONOUS! The
     // resolve/reject functions are created synchronously.

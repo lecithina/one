@@ -138,4 +138,51 @@ describe('Promise helpers tests', () => {
 
         return expect(await PromiseHelpers.retry(fn, retryOpts)).to.equal(42);
     });
+
+    it('should create a tracking-promise', async () => {
+        const p1 = PromiseHelpers.createTrackingPromise();
+
+        expect(p1.promise).to.be.an.instanceof(Promise);
+        expect(p1.promise.then).to.be.an.instanceof(Function);
+        expect(p1.promise.catch).to.be.an.instanceof(Function);
+        expect(p1.promise.finally).to.be.an.instanceof(Function);
+        expect(p1.resolve).to.be.an.instanceof(Function);
+        expect(p1.reject).to.be.an.instanceof(Function);
+
+        p1.reject(new Error('foo'));
+
+        await p1.promise.then(() => {
+            expect(true).to.equal(false);
+        })
+        .catch(ignore => undefined);
+
+        await p1.promise.catch(err => {
+            expect(err).to.be.an.instanceof(Error);
+            expect(err.message).to.equal('foo');
+        });
+
+        let finallySeen = false;
+        await p1.promise.finally(() => {
+            finallySeen = true;
+        });
+        expect(finallySeen).to.be.true;
+
+        try {
+            await p1.promise;
+            expect(true).to.equal(false);
+        } catch (err) {
+            expect(err).to.be.an.instanceof(Error);
+            expect(err.message).to.equal('foo');
+        }
+
+        const p2 = PromiseHelpers.createTrackingPromise();
+        p2.resolve(42);
+        expect(await p2.promise).to.equal(42);
+
+        finallySeen = false;
+        await p2.promise.finally(() => {
+            finallySeen = true;
+        });
+        expect(finallySeen).to.be.true;
+    });
 });
