@@ -13,7 +13,9 @@ import type {FileCreation, UnversionedObjectCreation, WriteStorageApi} from
 const chai = require('chai');
 const expect = chai.expect;
 
-// The communication server must be available on ws://localhost:8000
+// Just requiring the module starts the server at it's default values so that it can run as a
+// standalone script as well.
+const CommunicationServer = require('../tools/communication-server');
 
 const WSPromisifier = require('../lib/websocket-promisifier.js');
 const PromiseHelpers = require('../lib/promise-helpers.js');
@@ -110,6 +112,11 @@ describe('WebSocket promisifier tests', () => {
     const commServerGroupName = 'tests-' + UUID;
 
     before(async () => {
+        // Stopping and starting the Server is on purpose to allow running all tests and just the
+        // websocket-promisifier test. Fixing this is a to do in the comm server
+        CommunicationServer.stop();
+        CommunicationServer.start();
+
         [WS1, WS2] = await Promise.all(
             [
                 WSPromisifier.connectAndRegisterServices({
@@ -332,5 +339,9 @@ describe('WebSocket promisifier tests', () => {
         expect(typeof result2.received).to.equal('number');
     });
 
-    after(StorageTestInit.deleteTestDB);
+    after(() => {
+            CommunicationServer.stop();
+            return StorageTestInit.deleteTestDB;
+        }
+    );
 });
