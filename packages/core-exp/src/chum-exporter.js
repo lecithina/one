@@ -263,8 +263,6 @@ module.exports.create = async function ({
         MESSAGE_TYPES.ACKNOWLEDGE
     ].forEach(removeService);
 
-    // TODO clean up: stop all activities, like accessible object events
-
     return {
         unacknowledged: unacknowledgedByImporter,
         personIdUsedByRemote
