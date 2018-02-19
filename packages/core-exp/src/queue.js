@@ -139,7 +139,7 @@ module.exports.create = function <T> (): SimpleQueue<T> {
 
         return (new Array(n))
         .fill(null)
-        .map(ignored => dequeue());
+        .map(ignore => dequeue());
     };
 
     const clear = () => {
