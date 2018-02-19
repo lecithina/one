@@ -134,14 +134,24 @@ module.exports.create = async function ({
     .catch(ignore => undefined)
     .then(() => exporterPromise.resolve());
 
+    let iteratorDone = false;
+    const onFindAndSendAccessibleObjectsDone = () => {
+        iteratorDone = true;
+    };
+
     // End condition #2
-    // First: Storage iteration over all accessible root nodes is finished
-    // Next: All accessible hashes have been reported to the remote instance via events
-    // Last: All accessible hashes were acknowledged by the remote instance (transferred or not)
-    const onFullSyncDone = (): void => {
-        if (!localKeepRunningSetting) {
-            exporterPromise.resolve();
-        }
+    // 1. Storage iteration over all accessible root nodes is finished and all accessible
+    //    hashes have been reported to the remote instance via events (iteratorDone)
+    // 2. All accessible hashes were acknowledged by the remote instance (transferred or not)
+    const onAcknowledgeMsg = (hashes: Array<SHA256Hash>) => {
+        hashes.forEach((hash: SHA256Hash) => {
+            unacknowledgedByImporter.delete(hash);
+            accessibleHashes.delete(hash);
+
+            if (iteratorDone && accessibleHashes.size === 0 && !localKeepRunningSetting) {
+                exporterPromise.resolve();
+            }
+        });
     };
 
     // End condition #3
@@ -168,7 +178,7 @@ module.exports.create = async function ({
     // Set after the remote instance authenticated itself. This is written (logged) into the
     // Chum object after it is returned to the calling chum-sync module. It is okay if this remains
     // empty, that just means there was no successful authentication.
-    let personIdUsedByRemote: ?SHA256Hash;
+    let personIdUsedByRemote: ?SHA256Hash = undefined;
 
     const onAuthenticated = (personIdHash: SHA256Hash): void => {
         const errorWrapper: (Function) => Function = createServiceFnErrorWrapper(onError);
@@ -179,8 +189,12 @@ module.exports.create = async function ({
         // actual event handler through setTimeout
         const detachedFindAccessibleObjFn = ChumExporterIterator.createFindAccessibleObjectsDETACHED(
             EventFunctions,
+            // Websocket closed event (status-neutral)
+            // $FlowIssue - https://github.com/facebook/flow/issues/5810
+            WebsocketObj.promise.finally,
             accessibleHashes.set,
             personIdHash,
+            onFindAndSendAccessibleObjectsDone,
             onError
         );
 
@@ -218,8 +232,7 @@ module.exports.create = async function ({
             [
                 MESSAGE_TYPES.ACKNOWLEDGE,
                 ChumExporterServiceFunctions.createAcknowledgeFn(
-                    unacknowledgedByImporter.delete,
-                    accessibleHashes.delete
+                    onAcknowledgeMsg
                 )
             ]
         ]

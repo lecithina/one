@@ -304,20 +304,16 @@ module.exports.createSendObjectFn = (
  * size of that list by removing entries that are no longer needed. Once a hash has been
  * acknowledged by the remote Chum importer we expect it to not issue another request for that
  * hash, so whether the remote instance transferred the file or not does not matter.
- * @param {function(SHA256Hash)} removeFromUnacknowledgedList
- * @param {function(SHA256Hash)} removeFromAccessibleList
+ * @param {function(Array.<SHA256Hash>)} onAcknowledgeMsg
  * @returns {function(Array.<SHA256Hash>)} Returns a function that handles ACKNOWLEDGE requests
  */
 module.exports.createAcknowledgeFn = (
-    removeFromUnacknowledgedList: (hash: SHA256Hash) => mixed,
-    removeFromAccessibleList: (hash: SHA256Hash) => mixed
+    onAcknowledgeMsg: (Array<SHA256Hash>) => void
 ) => (
     data: mixed
 ): void => {
     // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
-    TypeChecks.ensureArrayOfSHA256Hash(data)
-    .forEach((hash: SHA256Hash) => {
-        removeFromUnacknowledgedList(hash);
-        removeFromAccessibleList(hash);
-    });
+    onAcknowledgeMsg(
+        TypeChecks.ensureArrayOfSHA256Hash(data)
+    );
 };
