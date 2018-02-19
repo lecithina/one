@@ -184,7 +184,7 @@ module.exports.stop = () => {
 };
 
 module.exports.resetGroups = () => {
-    console.log('Groups where resetted');
+    console.log('Groups where reset');
     Groups.clear();
 };
 

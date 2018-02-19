@@ -507,5 +507,132 @@ describe('Object graph iterator test', () => {
         ]);
     });
 
+    it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
+        // [SHA256Hash, SHA256Hash]
+        const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
+            type: 'VersionedReferenceTest',
+            name: 'root'
+        });
+
+        const seqBottomUp = [];
+
+        await ObjectGraphIterator.iterate({
+            hash: rootHash,
+            idHash: rootIdHash,
+            fn: ({hash, idHash, obj, links}) => {
+                seqBottomUp.push(obj.name);
+            },
+            topDown: false,
+            idObjectsLatestOnly: false
+        });
+
+        const seqTopDown = [];
+
+        await ObjectGraphIterator.iterate({
+            hash: rootHash,
+            idHash: rootIdHash,
+            fn: ({hash, idHash, obj, links}) => {
+                seqTopDown.push(obj.name);
+            },
+            topDown: true,
+            idObjectsLatestOnly: false
+        });
+
+        expect(seqBottomUp.length).to.equal(21);
+        expect(seqBottomUp).to.deep.equal([
+            'o312',
+            'o111',
+            'o11',
+            'o12',
+            'o1',
+            'o21111',
+            'o2111',
+            'o3111',
+            'semiOrphan',
+            'o3112',
+            'o311',  // v1
+            'o311',  // v2
+            'o31',
+            'o3',
+            'o23',
+            'o22',
+            'o24',
+            'o211',
+            'o21',
+            'o2',
+            'root'
+        ]);
+
+        expect(seqTopDown.length).to.equal(21);
+        expect(seqTopDown).to.deep.equal([
+            'root',
+            'o3',
+            'o31',
+            'o312',
+            'o2111',
+            'o21111',
+            'o1',
+            'o11',
+            'o111',
+            'o12',
+            'o311',  // v1
+            'o3111',
+            'semiOrphan',
+            'o3112',
+            'o311',  // v2
+            'o2',
+            'o23',
+            'o22',
+            'o24',
+            'o21',
+            'o211'
+        ]);
+    });
+
+    it('Should stop iteration when the callback function throws', async () => {
+        // [SHA256Hash, SHA256Hash]
+        const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
+            type: 'VersionedReferenceTest',
+            name: 'root'
+        });
+
+        const seqBottomUp = [];
+
+        try {
+            let count = 0;
+            await ObjectGraphIterator.iterate({
+                hash: rootHash,
+                idHash: rootIdHash,
+                fn: ({hash, idHash, obj, links}) => {
+                    if (count >= 10) {
+                        throw new Error('Stop after 10 iterations');
+                    }
+
+                    seqBottomUp.push(obj.name);
+                    count += 1;
+                },
+                topDown: false,
+                idObjectsLatestOnly: true
+            });
+        } catch (err) {
+            expect(err).to.be.an.instanceof(Error);
+            expect(err.message).to.equal('Stop after 10 iterations');
+        }
+
+        expect(seqBottomUp.length).to.equal(10);
+        expect(seqBottomUp).to.deep.equal([
+            'o312',
+            'o111',
+            'o11',
+            'o12',
+            'o1',
+            'o21111',
+            'o2111',
+            'o3111',
+            'o3112',
+            'o311'
+        ]);
+    });
+
     after(StorageTestInit.deleteTestDB);
 });

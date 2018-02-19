@@ -18,7 +18,6 @@ import type {VersionMapEntry} from './storage';
  * @property {SHA256Hash} hash Hash of the root object
  * @property {SHA256Hash} [idHash] ID hash of the root object, if versioned
  * @property {function(IteratorCbParam)} fn Callback called for each object
- * @property {function():boolean} [isCanceled] Supply a function to stop iteration from outside
  * @property {boolean} [topDown] Invoke callback for root nodes first, or for leave nodes?
  * @property {boolean} [idObjectsLatestOnly] ID object references: Follow latest version or all?
  */
@@ -26,7 +25,6 @@ export type IteratorOptions = {|
     hash: SHA256Hash,
     idHash: ?SHA256Hash,
     fn: (IteratorCbParam) => void | Promise<void>,
-    isCanceled?: () => boolean,
     topDown?: boolean,
     idObjectsLatestOnly?: boolean
 |};
@@ -80,14 +78,13 @@ const walk = async function (
         hash,
         idHash,
         fn,
-        isCanceled = () => false,
         topDown = true,
         idObjectsLatestOnly = false
     }: IteratorOptions,
     seenHashes: Set<SHA256Hash>
 ): Promise<void> {
     // Every node is iterated over only once no matter how often it is linked
-    if (seenHashes.has(hash) || isCanceled()) {
+    if (seenHashes.has(hash)) {
         return;
     }
 
@@ -148,8 +145,8 @@ const walk = async function (
     try {
         // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
         // we follow a single path to a single leaf node to the end before exploring the next path.
+        // eslint-disable-next-line no-await-in-loop
         for (const [childHash, childIdHash]: [SHA256Hash, ?SHA256Hash] of objHashes) {
-            // eslint-disable-next-line no-await-in-loop
             await walk(
                 {
                     hash: childHash,
