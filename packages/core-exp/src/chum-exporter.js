@@ -123,7 +123,7 @@ module.exports.create = async function ({
     //   #1: Loss of connection ends the exporter (connection error state does not matter)
     //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
     //   #3: Any (exporter) error ends the exporter
-    const exporterPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    const exporterDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
     const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
         WebsocketObj
@@ -132,7 +132,7 @@ module.exports.create = async function ({
     // End conditions #1 - This also is the end condition when keepRunning === true
     websocketPromise
     .catch(ignore => undefined)
-    .then(() => exporterPromise.resolve());
+    .then(() => exporterDoneTracker.resolve());
 
     let iteratorDone = false;
     const onFindAndSendAccessibleObjectsDone = () => {
@@ -149,7 +149,7 @@ module.exports.create = async function ({
             accessibleHashes.delete(hash);
 
             if (iteratorDone && accessibleHashes.size === 0 && !localKeepRunningSetting) {
-                exporterPromise.resolve();
+                exporterDoneTracker.resolve();
             }
         });
     };
@@ -162,7 +162,7 @@ module.exports.create = async function ({
     // sending requests to us), but we sure want to remain in control of them overall.
     const onError = (err: Error): void => {
         MessageBus.send('error', err);
-        exporterPromise.reject(err);
+        exporterDoneTracker.reject(err);
     };
 
     // Declared here because it is used by several functions (services). Keys are object hashes,
@@ -252,7 +252,7 @@ module.exports.create = async function ({
 
     // Setup of the exporter is complete - now this tracking promise lets us wait for one of the
     // end conditions
-    await exporterPromise;
+    await exporterDoneTracker;
 
     [
         MESSAGE_TYPES.AUTHENTICATE,

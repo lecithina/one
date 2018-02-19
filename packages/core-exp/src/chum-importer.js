@@ -196,12 +196,12 @@ module.exports.create = async function ({
     //   #1: Loss of connection ends the importer (connection error state does not matter)
     //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
     //   #3: Any (importer) error ends the importer
-    const importerPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    const importerDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
     // End conditions #1 - This also is the end condition when keepRunning === true
     websocketPromise
     .catch(ignore => undefined)
-    .then(() => importerPromise.resolve());
+    .then(() => importerDoneTracker.resolve());
 
     // Used to decide if we can use the remote timestamp of this synchronization as a mark that
     // we have obtained all accessible objects up to that point
@@ -212,14 +212,14 @@ module.exports.create = async function ({
         fullSyncDone = true;
 
         if (!keepRunning) {
-            importerPromise.resolve();
+            importerDoneTracker.resolve();
         }
     };
 
     // End condition #3
     const onDecoupledProcessingError = (err: Error): void => {
         MessageBus.send('error', err);
-        importerPromise.reject(err);
+        importerDoneTracker.reject(err);
     };
 
     const RequestFunctions: ImporterRequestFunctions = ChumImporterRequestFunctions.createRequestFunctions(
@@ -283,7 +283,7 @@ module.exports.create = async function ({
     });
 
     // This tracking promise lets us wait for one of the end conditions
-    await importerPromise;
+    await importerDoneTracker;
 
     // Cleanup: Disable the event handler. This should not be necessary, but just in case there
     // is an error somewhere and we continue to get accessible-objects events when we no longer
