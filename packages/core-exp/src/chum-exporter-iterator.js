@@ -42,17 +42,17 @@ const MAX_HASHES_PER_EVENT: number = 50;
  * @private
  * @param {ExporterEventFunctions} EventFunctions
  * @param {SimpleQueue} accessibleHashesQueue
- * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHash
  * @param {function(Error)} onError
- * @returns {function():Promise} Returns a function that runs decoupled and is not allowed to
+ * @returns {function(boolean)} Returns a function that runs decoupled and is not allowed to
  * throw an exception
  */
 const createProcessQueueFn = (
     EventFunctions: ExporterEventFunctions,
     accessibleHashesQueue: SimpleQueue<HashAndType>,
-    addAccessibleHash: (hash: SHA256Hash, idHash: ?SHA256Hash) => mixed,
     onError: (Error) => void
-) => (): void => {
+) => (
+    done: boolean = false
+): void => {
     try {
         if (accessibleHashesQueue.isEmpty()) {
             return;
@@ -66,7 +66,7 @@ const createProcessQueueFn = (
         // for the reply that fulfills the promise), decoupled from this (already decoupled)
         // function
         EventFunctions.sendAccessibleObjectsEvent({
-            done: false,
+            done,
             list: hashes
         })
         .catch((err: Error) => {
@@ -83,17 +83,25 @@ const createProcessQueueFn = (
 /**
  * Decoupled function run through `setTimeout`  by the event handler for
  * ACCESSIBLE_OBJECTS_EVENTS_REQUEST requests from the remote instance.
- * @param {ExporterEventFunctions} EventFunctions
- * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHash
- * @param {SHA256Hash} personIdUsedByRemote
+ * @param {ExporterEventFunctions} EventFunctions Functions to send events to the remote instance
+ * @param {function(function())} onWebsocketClose Takes a function that is called the websocket
+ * closes, regardless of reason
+ * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache is used for
+ * access control for incoming requests
+ * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
+ * authentication
+ * @param {function()} onDone The function calls this callback when a) the iterator is done and
+ * b) the queue of accessible hashes is empty (everything has been sent)
  * @param {function(Error)} onError Since the function is not allowed to return an error (exception
  * or rejected promise) errors are sent elsewhere via this bound callback
  * @returns {function(number,boolean):Promise<void>}
  */
 module.exports.createFindAccessibleObjectsDETACHED = (
     EventFunctions: ExporterEventFunctions,
-    addAccessibleHash: (hash: SHA256Hash, idHash: ?SHA256Hash) => mixed,
+    onWebsocketClose: (() => Promise<void> | void) => mixed,
+    addAccessibleHashToCache: (hash: SHA256Hash, idHash: ?SHA256Hash) => mixed,
     personIdUsedByRemote: SHA256Hash,
+    onDone: () => void,
     onError: (Error) => void
 ) => async (
     since: number,
@@ -102,22 +110,28 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     try {
         const accessibleHashesQueue: SimpleQueue<HashAndType> = Queue.create();
 
-        let cancelIteration: boolean = false;
+        let stopIterator: boolean = false;
+
+        const stopEvents = (err?: Error) => {
+            clearInterval(eventInterval);
+            accessibleHashesQueue.clear();
+            stopIterator = true;
+
+            if (err !== undefined) {
+                onError(err);
+            }
+        };
+
+        onWebsocketClose(stopEvents);
 
         const queueProcessorFn = createProcessQueueFn(
             EventFunctions,
             accessibleHashesQueue,
-            addAccessibleHash,
-            (err: Error) => {
-                clearInterval(eventInterval);
-                cancelIteration = true;
-                accessibleHashesQueue.clear();
-                onError(err);
-            }
+            stopEvents
         );
 
         // Start a queue processor with a slight delay to give the I/O heavy iterator a head start
-        const eventInterval: IntervalID = setInterval(queueProcessorFn, 75);
+        const eventInterval: IntervalID = setInterval(queueProcessorFn, 25);
 
         // Map of Access object hashes and their respective creation timestamp. The timestamps are
         // used to find the timestamp that after synchronization has finished is going to indicate
@@ -129,20 +143,26 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         );
 
         const collectAccessibleHashes = (o: IteratorCbParam): void => {
-            if (!cancelIteration) {
-                accessibleHashesQueue.enqueue({
-                    hash: o.hash,
-                    type: o.obj.type
-                });
-
-                // The iterator does not (cannot) descend into BLOB links
-                accessibleHashesQueue.enqueueN(
-                    o.links.hashes.map((blobHash: SHA256Hash) => ({
-                        hash: blobHash,
-                        type: BINARY
-                    }))
-                );
+            if (stopIterator) {
+                // throwing an error stops the iterator and lets it resolve with this error
+                throw new Error('Stop iteration');
             }
+
+            addAccessibleHashToCache(o.hash, o.idHash);
+
+            accessibleHashesQueue.enqueue({
+                hash: o.hash,
+                type: o.obj.type
+            });
+
+            // The iterator does not (cannot) descend into BLOB links
+            o.links.hashes.forEach((blobHash: SHA256Hash) => {
+                addAccessibleHashToCache(blobHash);
+                accessibleHashesQueue.enqueue({
+                    hash: blobHash,
+                    type: BINARY
+                });
+            });
         };
 
         try {
@@ -152,17 +172,18 @@ module.exports.createFindAccessibleObjectsDETACHED = (
                         hash,
                         idHash,
                         fn: collectAccessibleHashes,
-                        isCanceled: () => cancelIteration,
                         topDown: false,
                         idObjectsLatestOnly: true
                     })
                 )
             );
         } finally {
-            // Process what remains: Since we cancel the interval the processing function won't
-            // be called again
-            setTimeout(queueProcessorFn, 25);
             clearInterval(eventInterval);
+
+            // TODO This does not consider the max. hashes chunk size being sent at once
+            setTimeout(queueProcessorFn, 0, true);
+
+            // TODO call onDone()
         }
     } catch (err) {
         err.stack += (new Error()).stack;
