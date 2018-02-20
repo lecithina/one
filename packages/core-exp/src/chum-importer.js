@@ -126,21 +126,6 @@ const createProcessHashesFn = (
 
 /**
  * Function that creates a ChumImporter instance.
- *
- * The Chum-server listens on the given WebSocket for connections from a Chum-client. Upon
- * connecting the client should supply the ID (hash) and the password for the user it is
- * connecting as. The Chum server is going to locate all objects that that user (ID) has been
- * granted access to.
- *
- * 1) Authentication
- * 2) Subscribe to the optional update events for new accessible objects on the Chum exporter
- * 3) Get list of accessible objects (optional: request update event notifications)
- * 4) For each object
- *    - Check if it already exists, if not
- *    - Retrieve the object
- *    - Retrieve all objects pointed to or referenced by this object
- *    - Save the initial object only after all its children were successfully transferred and saved
- *
  * @param {Object} options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
