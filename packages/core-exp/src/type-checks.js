@@ -232,6 +232,21 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         );
     }
 
+    for (const prop: string of [
+        'makeHref',
+        'isId',
+        'multiple',
+        'clobLink',
+        'blobLink',
+        'sequenceMatters'
+    ]) {
+        if (thing[prop] !== undefined && typeof thing[prop] !== 'boolean') {
+            throw new TypeError(
+                `Rule #${index}: optional "${prop}" must be boolean but is ${typeof thing[prop]}`
+            );
+        }
+    }
+
     // Flow forces me to be very specific and not rely on "truthy" values for booleans
     if (thing.hashLink === true || thing.idLink === true) {
         throw new TypeError(
@@ -246,19 +261,9 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         );
     }
 
-    for (const prop: string of [
-        'makeHref',
-        'isId',
-        'multiple',
-        'clobLink',
-        'blobLink',
-        'sequenceMatters'
-    ]) {
-        if (thing[prop] !== undefined && typeof thing[prop] !== 'boolean') {
-            throw new TypeError(
-                `Rule #${index}: optional "${prop}" must be boolean but is ${typeof thing[prop]}`
-            );
-        }
+    // Checking against hashLink/idLink is unnecessary because they are disallowed above
+    if (thing.clobLink === true && thing.blobLink === true) {
+        throw new TypeError('Only one of "clobLink" or "blobLink" can be true');
     }
 
     if (
