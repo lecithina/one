@@ -29,61 +29,38 @@ const ChumBase = require('./chum-base.js');
 const ChumExporterEventFunctions = require('./chum-exporter-event-functions.js');
 const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
 const ChumExporterIterator = require('./chum-exporter-iterator.js');
+const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter');
 const PromiseHelpers = require('./promise-helpers.js');
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
 /**
- * Execute a network service function and catch its errors. The caller of the function is
- * the websocket-promisifier, which when it gets a rejected promise returns a generic error
- * message to the remote instance. We create a T-pipe like mechanism to also send the error
- * to the main exporter function's promise, which in turn is used to inform the overall Chum
- * parent module that a service requested by the remote instance had a problem.
- *
- * Three steps (in different places/modules):
- *
- * 1. ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
- *    step is performed only once you get one partially applied function back that can now be
- *    used for all service functions. NOTE: Instead of this callback we could inject the data
- *    structures used by that callback and add its code to the final step #3 wrap-function.
- *    However, the function is more flexible when things change! It's better to inject functions
- *    rather than data structures - flexibility, information hiding, responsibilities of
- *    code remain in their respective lexical scope, etc.
- *
- * 2. MANY TIMES: The service function that is to be watched for errors (but otherwise not
- *    influenced) is provided. This yields a wrapped service function that functions just like
- *    an unwrapped one, except that errors are transparently also sent to the `onError` function
- *    provided in step #1, which changes the overall state of the exporter. Note that without
- *    the wrapper we would have no way to know of errors, since the service functions are called
- *    by the websocket-promisifier.
- *
- * 3. MANY MANY(!) TIMES: The respective wrapped service function is called each time the remote
- *    instance makes a request to our instance's Chum exporter.
- *
- * @private
- * @param {function(Error)} onError
- * @returns {function(Function):function(*):Promise<*>}
- */
-const createServiceFnErrorWrapper = (
-    onError: (Error) => void
-) => (
-    fn: Function
-) => async (
-    ...args
-): Promise<mixed> => {
-    try {
-        // The silly-looking "await" enables the try/catch for the promise
-        return await fn(...args);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        onError(err);
-        throw err;
-    }
-};
-
-/**
  * Function that creates a Chum exporter instance.
+ *
+ * ## End conditions
+ *
+ * 1. Loss of connection ends the exporter (connection error state does not matter)
+ * 2. A full synchronization means there is nothing left to do - if keepRunning === false
+ * 3. Any (exporter) error ends the exporter
+ *
+ * The exporter instance also needs to be aware of some decoupled functions:
+ *
+ * 1. **Service functions** called by websocket-promisifier. Their caller has only very limited
+ *    error handling: All errors are caught and the remote instance only receives a generic
+ *    error message. However, it is this module (chum-exporter) that ultimately controls the
+ *    services, even if it is not involved in the actual service function invocation. If there
+ *    is an error we probably want to stop the exporter since we are in an undefined state that
+ *    should be fixed.
+ *
+ * 2. <b>Finding accessible hashes</b> is a service function run in response to a request form the
+ *    remote instance, but it only checks the arguments received over the network and then spawns a
+ *    decoupled function which runs independent of and far much longer than the service request
+ *    function, and therefore has no parent to report errors to.
+ *
+ * 3. <b>Sending accessible hashes events</b> to the remote instance's importer is another
+ *    decoupled function.
+ *
  * @param {ChumExporterOptions} options
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {function(number,Function)} options.addService The exporter decides itself which services
@@ -125,6 +102,10 @@ module.exports.create = async function ({
     //   #3: Any (exporter) error ends the exporter
     const exporterDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
+    // For convenience: Track the end condition of the decoupled running queue processor
+    // with a promise (fits better into our async/await based code than callbacks)
+    const queueProcessorTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+
     const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
         WebsocketObj
     );
@@ -135,9 +116,11 @@ module.exports.create = async function ({
     .then(() => exporterDoneTracker.resolve());
 
     let iteratorDone = false;
-    const onFindAndSendAccessibleObjectsDone = () => {
+    // $FlowIssue - https://github.com/facebook/flow/issues/5810
+    queueProcessorTracker.promise.finally(() => {
         iteratorDone = true;
-    };
+    });
+    queueProcessorTracker.promise.catch(exporterDoneTracker.reject);
 
     // End condition #2
     // 1. Storage iteration over all accessible root nodes is finished and all accessible
@@ -148,7 +131,7 @@ module.exports.create = async function ({
             unacknowledgedByImporter.delete(hash);
             accessibleHashes.delete(hash);
 
-            if (iteratorDone && accessibleHashes.size === 0 && !localKeepRunningSetting) {
+            if (!localKeepRunningSetting && iteratorDone && accessibleHashes.size === 0) {
                 exporterDoneTracker.resolve();
             }
         });
@@ -160,7 +143,7 @@ module.exports.create = async function ({
     // they do is for and controlled by somebody else. We give them this function to also report
     // any problems to us. In our context they work for the customer (the remote instance
     // sending requests to us), but we sure want to remain in control of them overall.
-    const onError = (err: Error): void => {
+    const onServiceError = (err: Error): void => {
         MessageBus.send('error', err);
         exporterDoneTracker.reject(err);
     };
@@ -181,36 +164,51 @@ module.exports.create = async function ({
     let personIdUsedByRemote: ?SHA256Hash = undefined;
 
     const onAuthenticated = (personIdHash: SHA256Hash): void => {
-        const errorWrapper: (Function) => Function = createServiceFnErrorWrapper(onError);
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const serviceFnErrorWrapper: (Function) => Function = FunctionHelpers.createErrorWrapper(
+            onServiceError, true  // rethrow=true to rethrow the intercepted error
+        );
+
+        // A second error wrapper function that prevents exceptions from being thrown. This is
+        // for fully detached functions started by service functions, whose exceptions would
+        // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
+        const detachedFnErrorWrapper: (Function) => Function = FunctionHelpers.createErrorWrapper(
+            onServiceError, false  // rethrow=false
+        );
 
         personIdUsedByRemote = personIdHash;
 
-        // The main part of the "accessible objects" event handler runs decoupled from the
-        // actual event handler through setTimeout
-        const detachedFindAccessibleObjFn = ChumExporterIterator.createFindAccessibleObjectsDETACHED(
-            EventFunctions,
-            // Websocket closed event (status-neutral)
-            // $FlowIssue - https://github.com/facebook/flow/issues/5810
-            WebsocketObj.promise.finally,
-            accessibleHashes.set,
-            personIdHash,
-            onFindAndSendAccessibleObjectsDone,
-            onError
+        // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
+        // runs decoupled from the actual event handler through setTimeout. Since that means the
+        // service function loses control
+        const detachedFindAccessibleObjFn = detachedFnErrorWrapper(
+            ChumExporterIterator.createFindAccessibleObjectsDETACHED(
+                EventFunctions,
+                // Websocket closed event (status-neutral)
+                // $FlowIssue - https://github.com/facebook/flow/issues/5810
+                WebsocketObj.promise.finally,
+                accessibleHashes.set,
+                personIdHash,
+                queueProcessorTracker
+            )
         );
 
         removeService(MESSAGE_TYPES.AUTHENTICATE);
 
         [
             [
-                MESSAGE_TYPES.RECIPE,
-                ChumExporterServiceFunctions.createSendRecipeFn(logSentObject)
-            ],
-            [
                 MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
                 ChumExporterServiceFunctions.createFindAccessibleObjectsFn(
                     detachedFindAccessibleObjFn,
                     localKeepRunningSetting
                 )
+            ],
+            [
+                MESSAGE_TYPES.RECIPE,
+                ChumExporterServiceFunctions.createSendRecipeFn(logSentObject)
             ],
             [
                 MESSAGE_TYPES.GET_OBJECT,
@@ -238,7 +236,7 @@ module.exports.create = async function ({
         ]
         .forEach(([id, fn]: [number, Function]) => addService(
             id,
-            errorWrapper(fn)
+            serviceFnErrorWrapper(fn)
         ));
     };
 
