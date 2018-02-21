@@ -38,7 +38,7 @@
  * The structure of this function is a function that returns a function that returns a function:
  *
  * ```js
- * ((Error) => void, boolean) => (Function) => (...args) => any
+ * ((Error) => void, ?boolean) => (Function) => (...args) => any
  * ```
  *
  * The first function takes a callback to be invoked each time there is an error, which receives
