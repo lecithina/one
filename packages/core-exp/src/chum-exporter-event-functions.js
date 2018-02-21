@@ -23,12 +23,16 @@ export type ExporterEventFunctions = {|
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 /**
- * @param {WebsocketPromisifierAPI} WebsocketObj
- * @returns {ExporterEventFunctions}
+ * @param {WebsocketPromisifierAPI} WebsocketObj An API object created by
+ * {@link module:websocket-promisifier|websocket-promisifier}
+ * @returns {ExporterEventFunctions} Returns an object with functions bound to a websocket
+ * connection, which can be used to send events from a Chum exporter of one instance to a Chum
+ * importer of another instance
  */
 module.exports.createEventFunctions = function (
     WebsocketObj: WebsocketPromisifierAPI
 ): ExporterEventFunctions {
+
     /**
      * @param {AccessibleObjectsEventData} accessibleObjects
      * @returns {Promise.<undefined>}
