@@ -22,27 +22,33 @@
  *
  * ## Two different use cases
  *
- * 1. A t-pipe (like the "tee") like scenario where we intercept the exception to send it to a
- *    3rd party that otherwise would not see the error through a callback function, but then
- *    rethrow the exception so that the function's parent (caller) does not notice the interception.
+ * 1. A t-pipe (like
+ *    [the "tee" Unix command]{@link https://en.wikipedia.org/wiki/Tee_(command)})
+ *    where we intercept the exception to send it to a 3rd party that otherwise would not see the
+ *    error through a callback function, but then rethrow the exception so that the function's
+ *    parent (caller) does not notice the interception.
  *
  * 2. Functions that run decoupled from the code that started the, for example through
  *    `setTimeout`. They have no parent, if they throw the exception would immediately end up
  *    with the runtime. The wrapper catches the exception and redirects the error object to a
  *    callback.
  *
- * ## Example
+ * ## Explanation
  *
- * Module {@link module:chum-exporter|chum-exporter's} service functions provided to a remote
- * instance through a websocket-promisifier controlled connection. The caller of the function is
- * the websocket-promisifier, which when it gets a rejected promise returns a generic error message
- * to the remote instance. We create a T-pipe like mechanism to also send the error to the main
- * exporter function's promise, which in turn is used to inform the overall Chum parent module
- * that a service requested by the remote instance had a problem.
+ * The structure of this function is a function that returns a function that returns a function:
  *
- * ## Code explanation
+ * ```js
+ * ((Error) => void, boolean) => (Function) => (...args) => any
+ * ```
  *
- * There are three steps, potentially located in very different places/modules.
+ * The first function takes a callback to be invoked each time there is an error, which receives
+ * the `Error` object as its single argument.
+ *
+ * 1. The second function receives the function that should be wrapped.
+ *
+ * 2. The first function is the wrapped function, which is used in place of the original function.
+ *
+ * 3. Those three steps are potentially located in very different places/modules.
  *
  * Functions returning functions are a method to cross-connect different places in modules
  * independent of their lexical hierarchy. Imagine a traveler wandering to many different
@@ -65,16 +71,46 @@
  *    step is performed only once you get one partially applied function back that can now be
  *    used for all service functions.
  *
+ *    ```js
+ *    // Create a wrapper and an error callback function one time
+ *    const errorWrapper = FunctionHelpers.createErrorWrapper(
+ *        error => console.log(error)
+ *    );
+ *    ```
+ *
  * 2. MANY TIMES: You can use the error wrapper function created in step 1. many times, for as
  *    many functions as you like. The function that is to be watched for errors is provided as
  *    the single argument for the 2nd step. This yields a wrapped function that functions just
  *    like an unwrapped one, except that errors are sent to the `onError` function provided in
  *    step 1., after which they are rethrown if `rethrow` was set to `true`.
  *
+ *    ```js
+ *    // Apply the wrapper to many functions
+ *    const wrappedFunction1 = errorWrapper(myFunction1);
+ *    const wrappedFunction2 = errorWrapper(myFunction2);
+ *    ```
+ *
  * 3. MANY MANY(!) TIMES: The respective wrapped function is called many times (in our
  *    chum-exporter service function example, to respond to requests by the remote instance,
  *    e.g. to send a file). Only if there is an error does the presence of the wrapper around the
  *    original function have any impact.
+ *
+ *    ```js
+ *    // Use the wrapped functions many, many times
+ *    myArray1.map(val => wrappedFunction1(val));
+ *    ...
+ *    const someResult1 = wrappedFunction2(...arguments1);
+ *    const someResult2 = wrappedFunction2(...arguments2);
+ *    ```
+ *
+ * ## Example of usage in One
+ *
+ * Module {@link module:chum-exporter|chum-exporter's} service functions provided to a remote
+ * instance through a websocket-promisifier controlled connection. The caller of the function is
+ * the websocket-promisifier, which when it gets a rejected promise returns a generic error message
+ * to the remote instance. We create a T-pipe like mechanism to also send the error to the main
+ * exporter function's promise, which in turn is used to inform the overall Chum parent module
+ * that a service requested by the remote instance had a problem.
  *
  * @param {function(Error)} onError Callback function to receive the error object
  * @param {boolean} [rethrow=false] Should the error be rethrown after the interception?
