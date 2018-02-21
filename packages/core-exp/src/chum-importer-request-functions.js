@@ -39,6 +39,7 @@ export type ImporterRequestFunctions = {|
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
+const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -293,120 +294,12 @@ module.exports.createRequestFunctions = function (
         }
     };
 
-    /**
-     * Every time a promise is created for a request for a given hash from another instance it
-     * is added to this cache. The purpose is to avoid issuing more than one request for the
-     * same object.
-     * @type {Map.<SHA256Hash,Promise.<ObjectCreation>>}
-     */
-    const objectTransferRequestCache: Map<SHA256Hash, Promise<ObjectCreation<*, *>>> = new Map();
-
-    /**
-     * Same as objectTransferRequestCache but for Recipe objects. They are obtained by type string,
-     * not by hash (which we don't know until we have it)
-     * @type {Map.<string,Promise.<UnversionedObjectCreation>>}
-     */
-    const recipeTransferRequestCache: Map<string, Promise<UnversionedObjectCreation<RecipeObj>>> = new Map();
-
-    /**
-     * Same as objectTransferRequestCache but for BLOBs.
-     * @type {Map.<SHA256Hash,Promise.<FileCreation>>}
-     */
-    const blobTransferRequestCache: Map<SHA256Hash, Promise<FileCreation>> = new Map();
-
-    /**
-     * @private
-     * @param {SHA256Hash} hash
-     * @returns {Promise.<FileCreation>}
-     */
-    const getBLOB = (
-        hash: SHA256Hash
-    ): Promise<FileCreation> => {
-        const cached: ?Promise<FileCreation> = blobTransferRequestCache.get(hash);
-
-        if (cached instanceof Promise) {
-            return cached;
-        }
-
-        const promise = sendGetBlobRequest(hash);
-
-        blobTransferRequestCache.set(hash, promise);
-
-        return promise;
-    };
-
-    /**
-     * Import the ONE object we get in microdata form into our local storage. While the object
-     * we store is of course exactly what we get, the overall result in our storage may be
-     * different from the remote system: The ID-object the object belongs to may have a very
-     * different history, and since we only copy the object itself the Plan for the given object
-     * will be different from the Plan for the exact same object on the other system.
-     * Array of ONE object microdata and Error objects for failed object retrievals. Those
-     * retrievals are recursive - referenced and linked objects/CLOBs/BLOBs are retrieved first,
-     * and any error trying to get and save them causes the parent object to fail, since we will
-     * only write an object if all its dependencies are there.
-     * @private
-     * @param {SHA256Hash} hash
-     * @returns {Promise.<ObjectCreation>} Returns result of saving the object as well as lists
-     * of ONE objects and CLOBs/BLOBs linked by this object - <i>if they had to be transferred</i>
-     */
-    const getObject = (
-        hash: SHA256Hash
-    ): Promise<ObjectCreation<*, *>> => {
-        const cached: ?Promise<ObjectCreation<*, *>> = objectTransferRequestCache.get(hash);
-
-        if (cached instanceof Promise) {
-            return cached;
-        }
-
-        const promise: Promise<ObjectCreation<*, *>> = sendGetObjectRequest(hash);
-
-        objectTransferRequestCache.set(hash, promise);
-
-        return promise;
-    };
-
-    /**
-     * Import the ONE object we get in microdata form into our local storage. While the object
-     * we store is of course exactly what we get, the overall result in our storage may be
-     * different from the remote system: The ID-object the object belongs to may have a very
-     * different history, and since we only copy the object itself the Plan for the given object
-     * will be different from the Plan for the exact same object on the other system.
-     * Array of ONE object microdata and Error objects for failed object retrievals. Those
-     * retrievals are recursive - referenced and linked objects/CLOBs/BLOBs are retrieved first,
-     * and any error trying to get and save them causes the parent object to fail, since we will
-     * only write an object if all its dependencies are there.
-     * @private
-     * @param {string} type
-     * @returns {Promise.<ObjectCreation>} Returns result of saving the object as well as lists
-     * of ONE objects and CLOBs/BLOBs linked by this object - <i>if they had to be transferred</i>
-     */
-    const getRecipe = (
-        type: string
-    ): Promise<UnversionedObjectCreation<RecipeObj>> => {
-        const cached: ?Promise<UnversionedObjectCreation<RecipeObj>> = recipeTransferRequestCache.get(
-            type
-        );
-
-        if (cached instanceof Promise) {
-            return cached;
-        }
-
-        const promise: Promise<UnversionedObjectCreation<RecipeObj>> = sendGetRecipeRequest(
-            type
-        );
-
-        recipeTransferRequestCache.set(type, promise);
-
-        return promise;
-    };
-
     return {
         sendAccessibleObjectsEventsRequest,
         sendAcknowledgement,
         sendAuthenticationRequest,
-        getBLOB,
-        getObject,
-        getRecipe
+        getBLOB: FunctionHelpers.memoize(sendGetBlobRequest),
+        getObject: FunctionHelpers.memoize(sendGetObjectRequest),
+        getRecipe: FunctionHelpers.memoize(sendGetRecipeRequest)
     };
 };
