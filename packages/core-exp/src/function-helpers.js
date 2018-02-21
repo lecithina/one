@@ -106,7 +106,9 @@ module.exports.createErrorWrapper = (
  * Takes a function and returns a wrapper function that caches the results of the given function.
  * @param {Function} fn The function whose results are to be cached
  * @param {Function} [hashFn] An optional function to create a key for the cache. By default the
- * first argument to the fn function is used.
+ * first argument to the fn function is used. Since the cache is a Map object types other than
+ * strings can be used, but if the type is an object remember that it must be the exact same
+ * object (memory reference) to get the result from the cache.
  * @returns {Function} Returns a function that returns the cached result if it is available
  */
 // module.exports.memoize = function <T> (
