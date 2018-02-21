@@ -108,26 +108,6 @@ const broadcastMessageToGroup = function (
     }
 };
 
-/**
- * Removes a member from a communication group.
- * @private
- * @param {WebSocket} memberWs
- * @param {string} groupName
- * @returns {number} Returns the number of members remaining in the group
- */
-const removeRecipient = (memberWs: WebSocket, groupName: string): number => {
-    const allMemberWs: ?Set<WebSocket> = Groups.get(groupName);
-
-    if (!allMemberWs) {
-        throw new Error(`No member Set object for group ${groupName}`);
-    }
-
-    allMemberWs.delete(memberWs);
-
-    return allMemberWs.size;
-};
-
-
 let wss;
 
 module.exports.start = (host: string = 'localhost', port: number = 8000) => {
@@ -144,16 +124,13 @@ module.exports.start = (host: string = 'localhost', port: number = 8000) => {
             if (typeof groupName === 'string') {
                 console.log(`Client in group "${groupName}" disconnected.`);
 
-                const nr: number = removeRecipient(ws, groupName);
+                const allMemberWs: ?Set<WebSocket> = Groups.get(groupName);
 
-                // Inform the remaining clients, if any
-                broadcastMessageToGroup(
-                    groupName,
-                    JSON.stringify({
-                        commServerMsg: 'DISCONNECT',
-                        groupSize: nr
-                    })
-                );
+                if (!allMemberWs) {
+                    throw new Error(`No member Set object for group ${groupName}`);
+                }
+
+                allMemberWs.forEach((ws: WebSocket) => ws.close(4011));
             }
         };
 
