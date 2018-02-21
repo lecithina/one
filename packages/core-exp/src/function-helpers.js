@@ -17,8 +17,9 @@
  */
 
 /**
- * This function creates a wrapper (function) that catches exceptions thrown by the function and
- * reports them through a callback function. Optionally it rethrows the intercepted exception.
+ * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
+ * function and reports them through a callback function. Optionally it rethrows the intercepted
+ * exception.
  *
  * ## Two different use cases
  *
@@ -73,7 +74,7 @@
  *
  *    ```js
  *    // Create a wrapper and an error callback function one time
- *    const errorWrapper = FunctionHelpers.createErrorWrapper(
+ *    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(
  *        error => console.log(error)
  *    );
  *    ```
@@ -117,7 +118,7 @@
  * @returns {function(Function):function(*):Promise<*>} Returns a function that takes a function
  * (synchronous or asynchronous) as argument, which has been wrapped by a try/catch
  */
-module.exports.createErrorWrapper = (
+module.exports.createAsyncErrorWrapper = (
     onError: (Error) => void,
     rethrow: boolean = false
 ) => (
@@ -139,30 +140,32 @@ module.exports.createErrorWrapper = (
 };
 
 /**
- * Takes a function and returns a wrapper function that caches the results of the given function.
+ * Takes a function and returns a wrapped function that caches the results of the given function.
  * @param {Function} fn The function whose results are to be cached
- * @param {Function} [hashFn] An optional function to create a key for the cache. By default the
- * first argument to the fn function is used. Since the cache is a Map object types other than
- * strings can be used, but if the type is an object remember that it must be the exact same
- * object (memory reference) to get the result from the cache.
- * @returns {Function} Returns a function that returns the cached result if it is available
+ * @param {Function} [keyFunc] An optional function that receives the arguments as an array
+ * parameter to create a key for the cache. By default the first argument to the `fn` function
+ * is used, or number 0 as default value if the function did not receive any arguments. Since the
+ * cache is a `Map` object types other than strings can be used, but if the type is an object
+ * remember that it must be the exact same object (memory reference) to get the cached result.
+ * @returns {Function} Returns a function that returns the cached result if it is available,
+ * otherwise it runs the supplied function
  */
-// module.exports.memoize = function <T> (
-//     fn: (mixed) => T,
-//     hashFn: Function = (...args) => args[0]
-// ): () => T {
-//     const cache: Map<mixed, T> = new Map();
-//
-//     return (...args): T => {
-//         const hashKey = hashFn(args);
-//         const cachedResult: void | T = cache.get(hashKey);
-//
-//         if (cachedResult === undefined) {
-//             const result: T = fn(...args);
-//             cache.set(hashKey, result);
-//             return result;
-//         } else {
-//             return cachedResult;
-//         }
-//     };
-// };
+module.exports.memoize = function <T> (
+    fn: (*) => T,
+    keyFunc: (Array<*>) => mixed = args => Array.isArray(args) ? args[0] : 0
+): () => T {
+    const cache: Map<mixed, T> = new Map();
+
+    return (...args): T => {
+        const hashKey: mixed = keyFunc(args);
+        const cachedResult: void | T = cache.get(hashKey);
+
+        if (cachedResult === undefined) {
+            const result: T = fn(...args);
+            cache.set(hashKey, result);
+            return result;
+        } else {
+            return cachedResult;
+        }
+    };
+};
