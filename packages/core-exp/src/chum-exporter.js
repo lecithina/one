@@ -274,14 +274,14 @@ module.exports.create = async function (
     // are invoked by the remote instance through the websocket-promisifier connection. The
     // actual caller only gets a generic error message, the place where the error must be
     // handled is here, however.
-    const serviceFnErrorWrapper: (Function) => Function = FunctionHelpers.createErrorWrapper(
+    const serviceFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
         onServiceError, true  // rethrow=true to rethrow the intercepted error
     );
 
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const detachedFnErrorWrapper: (Function) => Function = FunctionHelpers.createErrorWrapper(
+    const detachedFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
         onServiceError, false  // rethrow=false
     );
 

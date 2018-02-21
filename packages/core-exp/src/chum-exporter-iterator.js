@@ -121,7 +121,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     // Create an exception-intercepting wrapper function for detached functions whose errors
     // would end up with the runtime, resulting in an "Uncaught error" or an "Unhandled
     // promise rejection" Javascript runtime error.
-    const errorWraper = FunctionHelpers.createErrorWrapper((err: Error): void => {
+    const errorWraper = FunctionHelpers.createAsyncErrorWrapper((err: Error): void => {
         queueProcessorTracker.reject(err);
     });
 
