@@ -87,12 +87,15 @@ module.exports.createAuthenticateFn = (
  * events whenever new objects are created by this instance that are accessible to the connected
  * instance during the lifetime of the websocket connection.
  * @param {function(SHA256Hash,number,boolean)} findAccessibleObjectsDETACHED A function that is
- * decoupled from the context of this function by being run through `setTimeout`. It should
- * handle all its errors (or report them through the callback it received) and not throw (unless
- * it is caught of course) or create a rejected promise!
- * @param {boolean} keepRunningLocalSetting
+ * decoupled from the context of this function by being run through `setTimeout`. The function
+ * was WRAPPED before it was given to us here and reports all its errors to
+ * {@link module:chum-exporter.create|chum-exporter's create() function} where it was created.
+ * @param {boolean} keepRunningLocalSetting The local instance's `keepRunning` setting to
+ * compare against the one received from the remote instance. They must be equal because both
+ * instances should have the same expectation about the connection.
  * @returns {function({AccessibleObjectsRequestOptions}):number} Returns a function that handles
- * Chum importer requests
+ * Chum importer requests and accepts an {@link AccessibleObjectsRequestOptions} object as its
+ * single argument (received over the network), which is type-checked before use.
  */
 module.exports.createFindAccessibleObjectsFn = (
     findAccessibleObjectsDETACHED: (number, boolean) => void | Promise<void>,

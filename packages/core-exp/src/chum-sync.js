@@ -97,7 +97,7 @@ const WebsocketPromisifier = require('./websocket-promisifier.js');
 /**
  * @private
  * @param {Array.<UnversionedReferenceObj|VersionedReferenceObj>} objects
- * @returns {function(SHA256Hash,SHA256Hash=)}
+ * @returns {function(SHA256Hash,?SHA256Hash)}
  */
 const createLogSentObjectFn = (
     objects: Array<UnversionedReferenceObj | VersionedReferenceObj>

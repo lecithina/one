@@ -133,7 +133,7 @@ const createProcessHashesFn = (
  * structure controlling the services because it controls the websocket-promisifier that uses
  * it. We get a function to add or remove services offered by this importer module.
  * @param {function(number)} options.removeService See description of option parameter `addService`
- * @param {function(SHA256Hash,SHA256Hash=)} options.logSavedObject
+ * @param {function(SHA256Hash,?SHA256Hash)} options.logSavedObject
  * @param {function(SHA256Hash)} options.logSavedBlob
  * @param {Promise.<WebsocketStatistics>} options.websocketPromise Promise of the websocket
  * @param {SHA256Hash} options.personIdForAuthAtRemote

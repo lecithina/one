@@ -87,7 +87,7 @@ const createProcessQueueFn = (
  * @param {ExporterEventFunctions} EventFunctions Functions to send events to the remote instance
  * @param {function(function())} onWebsocketClose Takes a function that is called the websocket
  * closes, regardless of reason
- * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache is used for
+ * @param {function(SHA256Hash,?SHA256Hash)} addAccessibleHashToCache The cache is used for
  * access control for incoming requests
  * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
  * authentication
