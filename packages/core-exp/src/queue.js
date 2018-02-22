@@ -36,12 +36,10 @@ export type SimpleQueue<T> = {|
 /**
  * @private
  * @typedef {Object} QueueItem
- * @property {(QueueItem|null)} previous Points to the next older queue entry
  * @property {(QueueItem|null)} next Points to the next more recent queue entry
  * @property {*} data The data put into the queue
  */
 type QueueItem<T> = {|
-    previous: QueueItem<T> | null,
     next: QueueItem<T> | null,
     data: T
 |};
@@ -71,7 +69,6 @@ type QueueItem<T> = {|
 
     const enqueue = (data: T): void => {
         (count === 0 ? enqueueFirstItem : enqueueNthItem)({
-            previous: first,
             next: null,
             data
         });
@@ -92,7 +89,6 @@ module.exports.create = function <T> (): SimpleQueue<T> {
     // Add at the head
     const enqueue = (data: T): void => {
         const newItem: QueueItem<T> = {
-            previous: first,  // the next oldest
             next: null,
             data
         };
