@@ -216,6 +216,9 @@ module.exports.createObjects = async function (
         websocketObj.addService
     );
 
+    // TODO move exporter's create() here and make auth promise wait for "onAuthenticated"
+    // change of available services
+
     try {
         await websocketObj.connect(commServerUrl, commServerGroupName);
     } catch (err) {
