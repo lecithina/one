@@ -296,6 +296,10 @@ module.exports.create = function (
 
     const sendFn = (type: number, ...args: Array<mixed>): Promise<mixed> => {
         return new Promise((resolve, reject): void => {
+            if (ws === undefined) {
+                return reject(new WebsocketError('Not connected'));
+            }
+
             if (ws.readyState !== ws.OPEN) {
                 return reject(new WebsocketError('Connection is not open'));
             }
@@ -322,6 +326,10 @@ module.exports.create = function (
     };
 
     const closeFn = (): void => {
+        if (ws === undefined) {
+            throw new WebsocketError('Not connected');
+        }
+
         ws.close(CLOSE_EVENT.NORMAL, 'Application called close()');
     };
 
@@ -333,7 +341,7 @@ module.exports.create = function (
      */
     const connectFn = (commServerUrl: string, commServerGroupName: string): Promise<void> => {
         return new Promise((resolve, reject): void => {
-            MessageBus.send('log', 'Connect to ' + commServerUrl + ' , group: ' + commServerGroupName);
+            MessageBus.send('log', 'Connect to ' + commServerUrl + ', group: ' + commServerGroupName);
 
             ws = new WSFactory.create(commServerUrl);
 
@@ -388,14 +396,14 @@ module.exports.create = function (
                 // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
                 // pointless NOOP after the "onopen" event, of course. This is meaningful only for
                 // errors occurring before the "onopen" event fires.
-                // NOTE: onerror does not have a message (https://stackoverflow.com/a/18804298/544779)
+                // NOTE: onerror has no text (https://stackoverflow.com/a/18804298/544779)
                 ws.close(CLOSE_EVENT.ERROR, 'WebSocket Error');
             };
 
-            // Create response handler functions for messages we receive in response to our requests
-            // to the other side:
+            // Create response handler functions for messages we receive in response to our
+            // requests to the other side:
             const {
-                // Responses to requests for files (chunks that are part of binary or BASE64 streams)
+                // Responses to requests for files (chunk parts of binary or BASE64 streams)
                 binaryResponseMsgHandler,
                 // JSON responses (everything that is not a binary message)
                 jsonResponseMsgHandler,
@@ -417,23 +425,23 @@ module.exports.create = function (
                     ev.code || CLOSE_EVENT.ERROR
                 );
 
-                // This always is a rejected promise regardless of websocket close code since we don't
-                // have the result that was requested
+                // This always is a rejected promise regardless of websocket close code since we
+                // don't have the result that was requested
                 requests.forEach(
                     ([resolveFn, rejectFn]: [Function, Function], requestId: number): void =>
                         rejectFn(error)
                 );
 
-                // Special case: Our registration request is answered with rejection and closing of
-                // the connection by the communication server
+                // Special case: Our registration request is answered with rejection and closing
+                // of the connection by the communication server
                 if (ev.code === CLOSE_EVENT.COMM_SERVER_REGISTRATION_FAILED) {
                     // The initial request won't be fulfilled because the comm.server closed the
-                    // connection and didn't sent a response. Lets not be that request the cause of
-                    // a "Request pending upon close" error message (added below).
+                    // connection and didn't sent a response. Lets not be that request the cause
+                    // of a "Request pending upon close" error message (added below).
                     requests.delete(0);
-                    // The wsPromise in the API object is going to remain hidden from the caller and it
-                    // would be rejected below, leading to a Javascript runtime error reporting an
-                    // uncaught promise. Let's resolve it to prevent that.
+                    // The wsPromise in the API object is going to remain hidden from the caller
+                    // and it would be rejected below, leading to a Javascript runtime error
+                    // reporting an uncaught promise. Let's resolve it to prevent that.
                     wsPromise.resolve(statistics);
                 }
 
@@ -455,8 +463,8 @@ module.exports.create = function (
             };
 
             // The message handler function creation has to happen outside the "onmessage" event
-            // handler using them. We don't want to create a new handler function each time an event
-            // occurs.
+            // handler using them. We don't want to create a new handler function each time an
+            // event occurs.
             const handleJsonMsg = createJsonMessageHandler(
                 WSRequestHandler.createHandler(getService, ws),
                 jsonResponseMsgHandler
@@ -469,15 +477,15 @@ module.exports.create = function (
                     if (data instanceof ArrayBuffer) {
                         statistics.received += data.byteLength;
 
-                        // These messages always are responses to our requests for files - if they are
-                        // sent from a Buffer (we use base64 strings for binary file transfer due to
-                        // limitations of the React Native platform)
+                        // These messages always are responses to our requests for files - if
+                        // they are sent from a Buffer (we use base64 strings for binary file
+                        // transfer due to limitations of the React Native platform)
                         binaryResponseMsgHandler(data);
                     } else if (typeof data === 'string') {
                         statistics.received += data.length;
 
-                        // These messages can be responses to requests we sent, or requests sent to us,
-                        // or parts of base64-encoded file streams that we receive
+                        // These messages can be responses to requests we sent, or requests sent
+                        // to us, or parts of base64-encoded file streams that we receive
                         handleJsonMsg(data);
                     }
                 } catch (err) {
