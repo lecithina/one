@@ -57,7 +57,6 @@ import type {
     VersionedReferenceObj
 } from './object-recipes';
 import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier';
-import type {ChumExporterValue} from './chum-exporter';
 
 /**
  * @global
@@ -165,7 +164,8 @@ module.exports.createObjects = async function (
         BtoAObjects: [],
         AtoBOther: [],
         BtoAOther: [],
-        unacknowledged: null
+        unacknowledged: null,
+        errors: null
     };
 
     try {
@@ -187,48 +187,59 @@ module.exports.createObjects = async function (
     const addService = (id: number, fn: Function): void => void services.set(id, fn);
     const removeService = (id: number): void => void services.delete(id);
 
-    let WebsocketObj: WebsocketPromisifierAPI;
+    let websocketObj: WebsocketPromisifierAPI;
 
     try {
-        WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices({
+        // The authentication service should be made available even before the connection to
+        // eliminate any delay between connection (the websocket-promisifier promise resolves
+        // when we are connected to the remote instance) and the remote instance attempting
+        // authentication (in testing we only have a tiny delay and we want to close that hole
+        // altogether even if it should not have practical significance due to the real world
+        // always having a delay). AUTH SERVICE FUNCTION CREATION AND REGISTRATION IS
+        // SYNCHRONOUS during creation of the promise for this value, so it will be done before
+        // the next step.
+        const authenticationPromise: Promise<SHA256Hash> = ChumExporter.authentication(addService);
+
+        websocketObj = await WebsocketPromisifier.connectAndRegisterServices({
             WriteStorage,
             commServerUrl,
             commServerGroupName,
             getServiceById: getService
         });
+
+        ChumObj.person[1] = await authenticationPromise;
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
     if (typeof getStopFunction === 'function') {
-        getStopFunction(WebsocketObj.close);
+        getStopFunction(websocketObj.close);
     }
 
     if (typeof getStatisticsObj === 'function') {
-        getStatisticsObj(WebsocketObj.stats);
+        getStatisticsObj(websocketObj.stats);
     }
 
-    // The exporter is created first so that the authentication service is available
-    // TODO Check if that fixes the issue in testing when no auth service exists
-    const exporterPromise: Promise<ChumExporterValue> = ChumExporter.create({
-        WebsocketObj,
+    const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
+        WebsocketObj: websocketObj,
+        remotePersonIdHash: ChumObj.person[1],
         addService,
         removeService,
         logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(ChumObj.BtoAOther),
-        websocketPromise: WebsocketObj.promise,
+        websocketPromise: websocketObj.promise,
         localKeepRunningSetting: keepRunning
     });
 
     const importerPromise: Promise<number> = ChumImporter.create({
         WriteStorage,
-        WebsocketObj,
+        WebsocketObj: websocketObj,
         addService,
         removeService,
         logSavedObject: createLogSentObjectFn(ChumObj.AtoBObjects),
         logSavedBlob: createLogSentBlobFn(ChumObj.AtoBOther),
-        websocketPromise: WebsocketObj.promise,
+        websocketPromise: websocketObj.promise,
         personIdForAuthAtRemote,
         secretForAuthAtRemote,
         highestRemoteTimestamp: ChumObj.highestRemoteTimestamp,
@@ -240,17 +251,10 @@ module.exports.createObjects = async function (
 
     // LONG WAIT: This is where we wait for the entire exchange of files to be over
     try {
-        const highestRemoteTimestamp: number = await importerPromise;
-        const {unacknowledged, personIdUsedByRemote}: ChumExporterValue = await exporterPromise;
-
-        ChumObj.highestRemoteTimestamp = highestRemoteTimestamp;
-        ChumObj.unacknowledged = unacknowledged;
-        ChumObj.person[1] = personIdUsedByRemote;
+        ChumObj.highestRemoteTimestamp = await importerPromise;
+        ChumObj.unacknowledged = await exporterPromise;
     } catch (err) {
-        // TODO We probably don't want to throw on all errors, maybe some errors should be
-        // "expected" and part of Chum creation?
-        err.stack += (new Error()).stack;
-        throw err;
+        ChumObj.errors = [err];
     } finally {
         // We want this written even if importer or exporter fail
         newChumResult = await WriteStorage.storeVersionedObject(ChumObj);

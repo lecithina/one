@@ -278,6 +278,7 @@ export type BlobCreationResultObj = {|
  * receive an acknowledgement that it was successfully stored by the importer. <b>NOTE:</b>
  * These hashes don't cause any reverse map entries to be created - this field is somewhat
  * optional and "FYI". The main fields are the other transfers-recording fields.
+ * @property {Array.<Error>} [errors] Record of any exceptions
  */
 export type ChumObj = {|
     type: 'Chum',
@@ -289,7 +290,8 @@ export type ChumObj = {|
     BtoAObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
     AtoBOther: Array<SHA256Hash>,
     BtoAOther: Array<SHA256Hash>,
-    unacknowledged?: Set<SHA256Hash>
+    unacknowledged?: Set<SHA256Hash>,
+    errors?: Array<Error>
 |};
 
 /**
@@ -1366,6 +1368,13 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="unacknowledged">["hash1","hash2"]</span>
                 itemprop: 'unacknowledged',
                 jsType: 'Set'
+            },
+            {
+                type: 'RecipeRule',
+                // For logging purposes: List of errors raised by importer or exporter
+                // <span itemprop="errors">["..."]</span>
+                itemprop: 'errors',
+                jsType: 'object'
             }
         ]
     },
