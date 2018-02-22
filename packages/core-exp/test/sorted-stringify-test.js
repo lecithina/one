@@ -1,6 +1,8 @@
 // @flow
 'use strict';
 
+/* eslint-disable require-jsdoc */
+
 const expect = require('chai').expect;
 
 const sortedStringify = require('../lib/sorted-stringify.js').stringify;
@@ -8,32 +10,82 @@ const sortedStringify = require('../lib/sorted-stringify.js').stringify;
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Sorted-stringify tests', () => {
     it('Should stringify simple values', () => {
-        expect(sortedStringify('foo')).to.equal('"foo"');
-        expect(sortedStringify(42)).to.equal('42');
-        expect(sortedStringify(true)).to.equal('true');
-        expect(sortedStringify(null)).to.equal('null');
+        let json;
+
+        json = sortedStringify('foo');
+        expect(json).to.equal('"foo"');
+        expect(JSON.parse(json)).to.equal('foo');
+
+        json = sortedStringify(42);
+        expect(json).to.equal('42');
+        expect(JSON.parse(json)).to.equal(42);
+
+        json = sortedStringify(true);
+        expect(json).to.equal('true');
+        expect(JSON.parse(json)).to.equal(true);
+
+        json = sortedStringify(null);
+        expect(json).to.equal('null');
+        expect(JSON.parse(json)).to.equal(null);
     });
 
     it('Should stringify strings that need escapes', () => {
-        expect(sortedStringify('"Have fun!"')).to.equal('"\\"Have fun!\\""');
-        expect(sortedStringify('\'\'')).to.equal('"\'\'"');
-        expect(sortedStringify('"$%&/()\\\\\\')).to.equal('"\\"$%&/()\\\\\\\\\\\\"');
+        let json;
+
+        json = sortedStringify('"Have fun!"');
+        expect(json).to.equal('"\\"Have fun!\\""');
+        expect(JSON.parse(json)).to.equal('"Have fun!"');
+
+        json = sortedStringify('\'\'');
+        expect(json).to.equal('"\'\'"');
+        expect(JSON.parse(json)).to.equal('\'\'');
+
+        json = sortedStringify('"$%&/()\\\\\\');
+        expect(json).to.equal('"\\"$%&/()\\\\\\\\\\\\"');
+        expect(JSON.parse(json)).to.equal('"$%&/()\\\\\\');
     });
 
     it('Should stringify simple arrays', () => {
-        expect(sortedStringify([])).to.equal('[]');
-        expect(sortedStringify([null,null])).to.equal('[null,null]');
-        expect(sortedStringify(['foo', 11, 2, {}, 42])).to.equal('["foo",11,2,{},42]');
-        expect(sortedStringify([undefined,undefined])).to.equal('[null,null]');
+        let json;
+
+        json = sortedStringify([]);
+        expect(json).to.equal('[]');
+        expect(JSON.parse(json)).to.deep.equal([]);
+
+        json = sortedStringify([null, null]);
+        expect(json).to.equal('[null,null]');
+        expect(JSON.parse(json)).to.deep.equal([null, null]);
+
+        json = sortedStringify(['foo', 11, 2, {}, 42]);
+        expect(json).to.equal('["foo",11,2,{},42]');
+        expect(JSON.parse(json)).to.deep.equal(['foo', 11, 2, {}, 42]);
+
+        // JSON.stringify(undefined) is undefined, and JSON.stringify([undefined]) is "[null]"
+        json = sortedStringify([undefined, undefined]);
+        expect(json).to.equal('[null,null]');
+        expect(JSON.parse(json)).to.deep.equal([null, null]);
+    });
+
+    it('Should stringify strings with newlines correctly', () => {
+        const strWithNewlines = `Begin
+            more text
+            END`;
+
+        expect(sortedStringify(strWithNewlines)).to.equal(JSON.stringify(strWithNewlines));
     });
 
     it('Should stringify objects', () => {
+        let json;
+
         const o1 = {
             'prop': true,
             'foo': 'bar',
             'other': 42
         };
-        expect(sortedStringify(o1)).to.equal('{"foo":"bar","other":42,"prop":true}');
+
+        json = sortedStringify(o1);
+        expect(json).to.equal('{"foo":"bar","other":42,"prop":true}');
+        expect(JSON.parse(json)).to.deep.equal(o1);
 
         const o2 = {
             str: 'foobar',
@@ -43,6 +95,9 @@ describe('Sorted-stringify tests', () => {
             obj: {
                 arr: ['g', 'foo', 'bar']
             },
+            strWithNewlines: `Begin
+            more text
+            END`,
             date: new Date('Sat Feb 14 2009 00:31:30 GMT+0100'),
             someData: {
                 obj: {
@@ -55,7 +110,9 @@ describe('Sorted-stringify tests', () => {
                 aaa: 1
             }
         };
-        expect(sortedStringify(o2)).to.equal(
+
+        json = sortedStringify(o2);
+        expect(json).to.equal(
             '{' +
             '"arr":[20,1,2,3,4,5],' +
             '"bool":true,' +
@@ -63,13 +120,19 @@ describe('Sorted-stringify tests', () => {
             '"num":42,' +
             '"obj":{"arr":["g","foo","bar"]},' +
             '"someData":{"aaa":1,"obj":{"obj":{"foo":"bar","num":42},"xnum":42}},' +
-            '"str":"foobar"' +
+            '"str":"foobar",' +
+            '"strWithNewlines":"Begin\\n            more text\\n            END"' +
             '}'
         );
+
+        const o = JSON.parse(json, (key, value) => key === 'date' ? new Date(value) : value);
+        expect(o).to.deep.equal(o2);
     });
 
     it('Should ignore undefined properties', () => {
-        expect(sortedStringify({'ignoreMe': undefined})).to.equal('{}');
+        const json = sortedStringify({'ignoreMe': undefined});
+        expect(json).to.equal('{}');
+        expect(JSON.parse(json)).to.deep.equal({});
     });
 
     // NOTE: The function does not have code to check for circular references. We simply let it
@@ -109,6 +172,7 @@ describe('Sorted-stringify tests', () => {
                 foo: a
             }
         };
+
         expect(
             () => sortedStringify(o)
         ).to.throw(Error, 'Object cannot be stringified because it has a circle');
@@ -131,9 +195,35 @@ describe('Sorted-stringify tests', () => {
             obj3: a
         };
         // IE throws an Error, Chrome throws a RangeError
+        const json = sortedStringify(o);
         expect(sortedStringify(o)).to.equal(
             '{"foo":"bar","obj1":{"foobar":42},"obj2":{"bar":{"foobar":42},"obj":{"ball":[[1,{"foobar":42}],[2,{"foobar":42}]],"baz":[{"foobar":42},{"foobar":42}]}},"obj3":{"foobar":42}}'
         );
+
+        const oParsed = JSON.parse(json, (key, value) => key === 'ball' ? new Map(value) : value);
+        expect(oParsed).to.deep.equal(oParsed);
+    });
+
+    it('Should stringify Error objects', () => {
+        const makeError = () => {
+            throw new TypeError('FOO');
+        };
+        const nestError = () => makeError();
+
+        let errorObj, json;
+
+        try {
+            nestError();
+        } catch (err) {
+            errorObj = err;
+            json = sortedStringify(err);
+        }
+
+        expect(json).to.have.string('{"message":"FOO","stack":"TypeError: FOO');
+
+        const oParsed = JSON.parse(json);
+        expect(oParsed.message).to.equal(errorObj.message);
+        expect(oParsed.stack).to.equal(errorObj.stack);
     });
 
     it('Should stringify Map objects', () => {
@@ -142,13 +232,18 @@ describe('Sorted-stringify tests', () => {
         m.set({'foo': 'bar'}, 'object');
         m.set(true, false);
 
-        expect(sortedStringify(m)).to.equal('[[1,42],[{"foo":"bar"},"object"],[true,false]]');
+        const json = sortedStringify(m);
+        expect(json).to.equal('[[1,42],[{"foo":"bar"},"object"],[true,false]]');
+        expect(new Map(JSON.parse(json))).to.deep.equal(m);
     });
 
     it('Should stringify Set objects', () => {
         const o = {'foo': 'bar'};
         const s = new Set(['foo', 42, 1, o, 42, 1, o, [1, 2, 3]]);
 
-        expect(sortedStringify(s)).to.equal('["foo",42,1,{"foo":"bar"},[1,2,3]]');
+        const json = sortedStringify(s);
+        expect(json).to.equal('["foo",42,1,{"foo":"bar"},[1,2,3]]');
+
+        expect(new Set(JSON.parse(json))).to.deep.equal(s);
     });
 });

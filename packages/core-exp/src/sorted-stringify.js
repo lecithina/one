@@ -10,6 +10,38 @@
  */
 
 /**
+ * Internal JSON string build function for (pure) objects and for Error objects (common code
+ * except for the way to find the object keys, Object.keys() vs. Reflect.ownKeys())
+ * @param {Object} obj
+ * @param {Array.<string>} keys MUTATED (sorted in place)
+ * @param {Set.<Object>} seenObjects
+ * @returns {string}
+ */
+const buildObjString = (obj: Object, keys: Array<string>, seenObjects: Set<Object>): string => {
+    keys.sort();
+
+    let jsonStr = '{';
+
+    for (let i = 0; i < keys.length; i++) {
+        if (obj[keys[i]] !== undefined) {
+            jsonStr += '"' + keys[i] + '":' + stringify(
+                obj[keys[i]],
+                // Each call needs an independent copy of "seenObjects"
+                new Set([...seenObjects])
+            );
+
+            if (i < keys.length - 1) {
+                jsonStr += ',';
+            }
+        }
+    }
+
+    jsonStr += '}';
+
+    return jsonStr;
+};
+
+/**
  * Inner stringify function: The "seenObjects" parameter is not visible in the public function.
  * @private
  * @param {*} obj A value or an object.
@@ -28,11 +60,6 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             seenObjects.add(obj);
         }
     }
-
-    const escapeCharacters = {
-        '"': '\\"',
-        '\\': '\\\\'
-    };
 
     switch (Object.prototype.toString.call(obj)) {
 
@@ -55,25 +82,12 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             break;
 
         case '[object Object]': {
-            const keys: string[] = Object.keys(obj);
-            keys.sort();
-            jsonStr = '{';
+            jsonStr = buildObjString(obj, Object.keys(obj), seenObjects);
+            break;
+        }
 
-            for (let i = 0; i < keys.length; i++) {
-                if (obj[keys[i]] !== undefined) {
-                    jsonStr += '"' + keys[i] + '":' + stringify(
-                        obj[keys[i]],
-                        // Each call needs an independent copy of "seenObjects"
-                        new Set([...seenObjects])
-                    );
-
-                    if (i < keys.length - 1) {
-                        jsonStr += ',';
-                    }
-                }
-            }
-
-            jsonStr += '}';
+        case '[object Error]': {
+            jsonStr = buildObjString(obj, Reflect.ownKeys(obj), seenObjects);
             break;
         }
 
@@ -106,10 +120,8 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             break;
 
         default:
-            jsonStr = '"' + obj.toString().replace(/["\\]/g,
-                character => escapeCharacters[character]
-            ) + '"';
-
+            jsonStr = JSON.stringify(obj);
+            break;
     }
 
     return jsonStr;
