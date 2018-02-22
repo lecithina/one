@@ -46,14 +46,15 @@ const isObject = TypeChecks.isObject;
  * cannot successfully complete the authentication it returns a rejected promise. Note that as
  * for all exceptions the error message actually sent to the other instance is replaced by a
  * generic one, but on our side we log the real error (message-bus "log" service).
- * @param {*} data expecting SHA256Hash (Person ID hash)
- * @param {*} secret expecting SHA256Hash (of a password string)
+ * @param {function():undefined} onAuthenticated
  * @returns {function(SHA256Hash,SHA256Hash):Promise.<undefined>} Returns a function to handle
  * authentication of the remote Chum importer
  */
-module.exports.authenticate = async (
-    data: mixed,
-    secret: mixed
+module.exports.createAuthenticateFn = (
+    onAuthenticated: (personIdHash: SHA256Hash) => void
+) => async (
+    data: mixed,  // expecting SHA256Hash (Person ID hash)
+    secret: mixed  // expecting SHA256Hash (of a password string)
 ): Promise<void> => {
     // RECEIVES NETWORK DATA
     // No need to check "passwordHash" because we compare it to the secret
@@ -77,6 +78,8 @@ module.exports.authenticate = async (
     if (secret !== storedPerson.secret) {
         throw new Error('Cannot authenticate ' + personIdHash);
     }
+
+    onAuthenticated(personIdHash);
 };
 
 /**

@@ -89,14 +89,10 @@ export type ChumSyncOptions = {|
 
 // const MessageBus = require('./message-bus.js').create('chum-sync');
 
-const ChumBase = require('./chum-base.js');
 const ChumImporter = require('./chum-importer.js');
 const ChumExporter = require('./chum-exporter.js');
-const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const WebsocketPromisifier = require('./websocket-promisifier.js');
-
-const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
 /**
  * @private
@@ -192,13 +188,6 @@ module.exports.createObjects = async function (
     const removeService = (id: number): void => void services.delete(id);
 
     let WebsocketObj: WebsocketPromisifierAPI;
-
-    addService(
-        MESSAGE_TYPES.AUTHENTICATE,
-        serviceFnErrorWrapper(
-            ChumExporterServiceFunctions.authenticate
-        )
-    );
 
     try {
         WebsocketObj = await WebsocketPromisifier.connectAndRegisterServices({
