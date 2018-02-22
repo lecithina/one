@@ -209,6 +209,8 @@ module.exports.createObjects = async function (
         getStatisticsObj(WebsocketObj.stats);
     }
 
+    // The exporter is created first so that the authentication service is available
+    // TODO Check if that fixes the issue in testing when no auth service exists
     const exporterPromise: Promise<ChumExporterValue> = ChumExporter.create({
         WebsocketObj,
         addService,
