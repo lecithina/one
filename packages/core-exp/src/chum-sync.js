@@ -209,6 +209,16 @@ module.exports.createObjects = async function (
         getStatisticsObj(WebsocketObj.stats);
     }
 
+    const exporterPromise: Promise<ChumExporterValue> = ChumExporter.create({
+        WebsocketObj,
+        addService,
+        removeService,
+        logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
+        logSentBlob: createLogSentBlobFn(ChumObj.BtoAOther),
+        websocketPromise: WebsocketObj.promise,
+        localKeepRunningSetting: keepRunning
+    });
+
     const importerPromise: Promise<number> = ChumImporter.create({
         WriteStorage,
         WebsocketObj,
@@ -222,16 +232,6 @@ module.exports.createObjects = async function (
         highestRemoteTimestamp: ChumObj.highestRemoteTimestamp,
         keepRunning,
         idObjectsLatestOnly
-    });
-
-    const exporterPromise: Promise<ChumExporterValue> = ChumExporter.create({
-        WebsocketObj,
-        addService,
-        removeService,
-        logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
-        logSentBlob: createLogSentBlobFn(ChumObj.BtoAOther),
-        websocketPromise: WebsocketObj.promise,
-        localKeepRunningSetting: keepRunning
     });
 
     let newChumResult: VersionedObjectCreation<ChumObj>;
