@@ -240,11 +240,8 @@ describe('ChumSync Alice tests', () => {
             chumName: 'MochaTest',
             localInstanceName: Conf.alice.instance.name,
             remoteInstanceName: Conf.bob.instance.name,
-            localPersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.alice.person),
-            localPersonSecret: Conf.alice.person.secret,
-            remotePersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
-            remotePersonSecret: Conf.bob.person.secret,
-            // progressReport: function (sent, received) {console.log(sent, received);}
+            personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.alice.person),
+            secretForAuthAtRemote: Conf.alice.person.secret,
             getStopFunction: wsClose => {
                 return wsClose;
             },
@@ -253,7 +250,7 @@ describe('ChumSync Alice tests', () => {
 
         bobIdRef = {
             type: 'Reference',
-            id: defaultInitialChumObj.remotePersonIdHash
+            id: defaultInitialChumObj.personIdForAuthAtRemote
         };
     });
 
@@ -275,7 +272,7 @@ describe('ChumSync Alice tests', () => {
     it('Delayed start of Bob', async () => {
         setTimeout(() => {
             sendToBob({type: FUNCTION.emptyChum, data: ''});
-        }, 1000);
+        }, 1742);
 
         const syncResult: VersionedObjectCreationResult<ChumObj> = await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},

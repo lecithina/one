@@ -156,10 +156,8 @@ const emptyChum = async () => {
         chumName: 'MochaTest',
         localInstanceName: Conf.bob.instance.name,
         remoteInstanceName: Conf.alice.instance.name,
-        localPersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
-        localPersonSecret: Conf.bob.person.secret,
-        remotePersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.alice.person),
-        remotePersonSecret: Conf.alice.person.secret,
+        personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
+        secretForAuthAtRemote: Conf.bob.person.secret,
         // progressReport: function (sent, received) {console.log(sent, received);}
         getStopFunction: wsClose => {
             return wsClose;
