@@ -119,6 +119,13 @@ const createProcessHashesFn = (
 
 /**
  * Function that creates a ChumImporter instance.
+ *
+ * ## End conditions
+ *
+ * 1. Loss of connection ends the importer (connection error state does not matter)
+ * 2. A full synchronization means there is nothing left to do - if keepRunning === false
+ * 3. Any (importer) error ends the importer (incl. errors in detached functions)
+ *
  * @param {Object} options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj

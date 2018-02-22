@@ -277,7 +277,10 @@ module.exports.createObjects = async function (
         idObjectsLatestOnly
     });
 
-    // LONG WAIT: This is where we wait for the entire exchange of files to be over
+    // LONG WAIT: This is where we wait for the entire exchange of files to be over, end conditions:
+    // 1. Loss of connection ends both importer and exporter (error state does not matter)
+    // 2. A full synchronization means there is nothing left to do - if keepRunning === false
+    // 3. Any error ends the exporter (incl. errors in detached functions)
     try {
         chumObj.highestRemoteTimestamp = await importerPromise;
         chumObj.unacknowledged = await exporterPromise;

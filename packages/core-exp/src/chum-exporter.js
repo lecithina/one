@@ -197,7 +197,7 @@ const onAuthenticated = (
  *
  * 1. Loss of connection ends the exporter (connection error state does not matter)
  * 2. A full synchronization means there is nothing left to do - if keepRunning === false
- * 3. Any (exporter) error ends the exporter
+ * 3. Any (exporter) error ends the exporter (incl. errors in detached functions)
  *
  * The exporter instance also needs to be aware of some decoupled functions:
  *
