@@ -19,7 +19,7 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  * options object parameter of this type
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj
- * @property {SHA256Hash} remotePersonIdHash
+ * @property {SHA256Hash} [remotePersonIdHash]
  * @property {function(number,Function)} addService
  * @property {function(number)} removeService
  * @property {function(SHA256Hash,?SHA256Hash)} logSentObject
@@ -29,7 +29,7 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  */
 export type ChumExporterOptions = {|
     WebsocketObj: WebsocketPromisifierAPI,
-    remotePersonIdHash: SHA256Hash,
+    remotePersonIdHash: ?SHA256Hash,
     addService: (id: number, fn: Function) => void,
     removeService: (id: number) => void,
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
@@ -45,6 +45,10 @@ const ChumExporterIterator = require('./chum-exporter-iterator.js');
 const FunctionHelpers = require('./function-helpers.js');
 // const MessageBus = require('./message-bus.js').create('chum-exporter');
 const PromiseHelpers = require('./promise-helpers.js');
+const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = TypeChecks.isHash;
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
@@ -135,10 +139,13 @@ module.exports.create = async function (
         remotePersonIdHash
     } = options;
 
+    if (!isHash(remotePersonIdHash)) {
+        return new Set();
+    }
+
     const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
         WebsocketObj
     );
-
 
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise:

@@ -91,11 +91,7 @@ export type ChumSyncOptions = {|
 const ChumImporter = require('./chum-importer.js');
 const ChumExporter = require('./chum-exporter.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const TypeChecks = require('./type-checks.js');
 const WebsocketPromisifier = require('./websocket-promisifier.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
 
 /**
  * @private
@@ -251,21 +247,16 @@ module.exports.createObjects = async function (
     // 3. Any error ends the exporter (incl. errors in detached functions)
     try {
         const [unacknowledged, highestRemoteTimestamp] = await Promise.all([
-            isHash(chumObj.person[1]) ?
-                ChumExporter.create({
-                    WebsocketObj: websocketObj,
-                    remotePersonIdHash: chumObj.person[1],
-                    addService,
-                    removeService,
-                    logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
-                    logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
-                    logError: chumObj.errors.push,
-                    localKeepRunningSetting: keepRunning
-                }) :
-                Promise.reject(
-                    new Error('Authorization did not provide a Person ID hash, exporter disabled')
-                ),
-
+            ChumExporter.create({
+                WebsocketObj: websocketObj,
+                remotePersonIdHash: chumObj.person[1],
+                addService,
+                removeService,
+                logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
+                logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
+                logError: chumObj.errors.push,
+                localKeepRunningSetting: keepRunning
+            }),
             ChumImporter.create({
                 WriteStorage,
                 WebsocketObj: websocketObj,
