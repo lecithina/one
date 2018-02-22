@@ -91,7 +91,11 @@ export type ChumSyncOptions = {|
 const ChumImporter = require('./chum-importer.js');
 const ChumExporter = require('./chum-exporter.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
+const TypeChecks = require('./type-checks.js');
 const WebsocketPromisifier = require('./websocket-promisifier.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = TypeChecks.isHash;
 
 /**
  * @private
@@ -125,6 +129,23 @@ const createLogSentBlobFn = (
 };
 
 /**
+ * @private
+ * @param {ChumObj} chumObj
+ * @returns {number} Returns total number of transfers logged in the Chum object
+ */
+const nrOfTotalLoggedTransfers = (chumObj: ChumObj): number => {
+    return [
+        'AtoBObjects',
+        'BtoAObjects',
+        'AtoBOther',
+        'BtoAOther'
+    ].reduce(
+        (sum: number, prop: string): number => sum + chumObj[prop].length,
+        0  // Initial value
+    );
+};
+
+/**
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
@@ -152,7 +173,7 @@ module.exports.createObjects = async function (
         throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
     }
 
-    const ChumObj: ChumObj = {
+    const chumObj: ChumObj = {
         type: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
@@ -164,17 +185,19 @@ module.exports.createObjects = async function (
         BtoAObjects: [],
         AtoBOther: [],
         BtoAOther: [],
-        unacknowledged: null,
-        errors: null
+        unacknowledged: undefined,
+        statistics: undefined,
+        errors: []
     };
 
     try {
-        const prevChumObj: ChumObj = await StorageVersionedObjects.getObjectByIdObj(ChumObj);
+        const prevChumObj: ChumObj = await StorageVersionedObjects.getObjectByIdObj(chumObj);
         // In case we don't get a synchronization and therefore no new highest timestamp
-        ChumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;
+        chumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
+            chumObj.errors.push(err);
             throw err;
         }
     }
@@ -207,9 +230,10 @@ module.exports.createObjects = async function (
             getServiceById: getService
         });
 
-        ChumObj.person[1] = await authenticationPromise;
+        chumObj.person[1] = await authenticationPromise;
     } catch (err) {
         err.stack += (new Error()).stack;
+        chumObj.errors.push(err);
         throw err;
     }
 
@@ -221,44 +245,80 @@ module.exports.createObjects = async function (
         getStatisticsObj(websocketObj.stats);
     }
 
-    const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
-        WebsocketObj: websocketObj,
-        remotePersonIdHash: ChumObj.person[1],
-        addService,
-        removeService,
-        logSentObject: createLogSentObjectFn(ChumObj.BtoAObjects),
-        logSentBlob: createLogSentBlobFn(ChumObj.BtoAOther),
-        websocketPromise: websocketObj.promise,
-        localKeepRunningSetting: keepRunning
-    });
+    const exporterPromise: Promise<Set<SHA256Hash>> = isHash(chumObj.person[1]) ?
+        ChumExporter.create({
+            WebsocketObj: websocketObj,
+            remotePersonIdHash: chumObj.person[1],
+            addService,
+            removeService,
+            logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
+            logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
+            logError: chumObj.errors.push,
+            websocketPromise: websocketObj.promise,
+            localKeepRunningSetting: keepRunning
+        }) :
+        Promise.reject(
+            new Error('Authorization did not provide a Person ID hash, exporter disabled')
+        );
 
     const importerPromise: Promise<number> = ChumImporter.create({
         WriteStorage,
         WebsocketObj: websocketObj,
         addService,
         removeService,
-        logSavedObject: createLogSentObjectFn(ChumObj.AtoBObjects),
-        logSavedBlob: createLogSentBlobFn(ChumObj.AtoBOther),
+        logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
+        logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
+        logError: chumObj.errors.push,
         websocketPromise: websocketObj.promise,
         personIdForAuthAtRemote,
         secretForAuthAtRemote,
-        highestRemoteTimestamp: ChumObj.highestRemoteTimestamp,
+        highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,
         idObjectsLatestOnly
     });
 
-    let newChumResult: VersionedObjectCreation<ChumObj>;
-
     // LONG WAIT: This is where we wait for the entire exchange of files to be over
     try {
-        ChumObj.highestRemoteTimestamp = await importerPromise;
-        ChumObj.unacknowledged = await exporterPromise;
+        chumObj.highestRemoteTimestamp = await importerPromise;
+        chumObj.unacknowledged = await exporterPromise;
     } catch (err) {
-        ChumObj.errors = [err];
-    } finally {
-        // We want this written even if importer or exporter fail
-        newChumResult = await WriteStorage.storeVersionedObject(ChumObj);
+        // DESIGN DECISION
+        // If nothing was transferred yet we don't bother writing a Chum object. As soon as
+        // something was transferred we have to log it though, i.e. we write a Chum object and
+        // log the error inside of it instead of throwing the error. After all, _some_ exchange
+        // took place, that is not a total error.
+        if (nrOfTotalLoggedTransfers(chumObj) === 0) {
+            throw err;
+        } else {
+            chumObj.errors.push(err);
+        }
     }
 
-    return newChumResult;
+    // If it is not close yet, close it. We expect to need this for the case when keepRunning is
+    // false and we complete a full synchronization on both sides, i.e. both exporter and
+    // importer are done (their promises resolved but the websocket connection still is there).
+    // This function is synchronous, its possibly asynchronous effect is reflected by the
+    // websocket connection's tracking promise.
+    websocketObj.close();
+
+    try {
+        chumObj.statistics = await websocketObj.promise;
+    } catch (err) {
+        // Websocket errors are websocket close codes other than CLOSE_EVENT.NORMAL and
+        // CLOSE_EVENT.PARTNER_DISCONNECT (defined in websocket-promisifier.js). Both importer and
+        // exporter ignore websocket error state, they only care about that the connection was
+        // closed. That means we have to treat errors here (by logging them in the Chum object).
+        // There is no action, we don't really care much why a connection was closed, the
+        // synchronization attempts to do what it can and when it's over it's over. We assume the
+        // connection _always_ is unreliable to begin with.
+        chumObj.errors.push(err);
+    }
+
+    try {
+        // The silly-looking "await" enables the try/catch for the promise
+        return await WriteStorage.storeVersionedObject(chumObj);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };

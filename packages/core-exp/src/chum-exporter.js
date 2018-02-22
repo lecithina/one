@@ -24,6 +24,7 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  * @property {function(number)} removeService
  * @property {function(SHA256Hash,?SHA256Hash)} logSentObject
  * @property {function(SHA256Hash)} logSentBlob
+ * @property {function(Error)} logError
  * @property {PromiseWebsocketPromiseValue} websocketPromise
  * @property {boolean} localKeepRunningSetting
  */
@@ -34,6 +35,7 @@ export type ChumExporterOptions = {|
     removeService: (id: number) => void,
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
+    logError: (error: Error) => mixed,
     websocketPromise: Promise<WebsocketStatistics>,
     localKeepRunningSetting: boolean
 |};
@@ -43,7 +45,7 @@ const ChumExporterEventFunctions = require('./chum-exporter-event-functions.js')
 const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
 const ChumExporterIterator = require('./chum-exporter-iterator.js');
 const FunctionHelpers = require('./function-helpers.js');
-const MessageBus = require('./message-bus.js').create('chum-exporter');
+// const MessageBus = require('./message-bus.js').create('chum-exporter');
 const PromiseHelpers = require('./promise-helpers.js');
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
@@ -237,6 +239,7 @@ module.exports.create = async function (
     const {
         addService,
         removeService,
+        logError,
         websocketPromise,
         localKeepRunningSetting
     } = options;
@@ -286,7 +289,7 @@ module.exports.create = async function (
     // any problems to us. In our context they work for the customer (the remote instance
     // sending requests to us), but we sure want to remain in control of them overall.
     const onServiceError = (err: Error): void => {
-        MessageBus.send('error', err);
+        logError(err);
         exporterDoneTracker.reject(err);
     };
 

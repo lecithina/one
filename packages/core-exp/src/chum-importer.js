@@ -12,12 +12,13 @@
 import type {SHA256Hash} from './object-recipes';
 import type {WriteStorageApi} from './storage';
 import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
-import type {WebsocketStatistics, WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import type {TrackingPromise} from './promise-helpers';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
-const MessageBus = require('./message-bus.js').create('chum-importer');
+const FunctionHelpers = require('./function-helpers.js');
+// const MessageBus = require('./message-bus.js').create('chum-importer');
 const PromiseHelpers = require('./promise-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBase = require('./system/storage-base.js');
@@ -76,52 +77,44 @@ const createProcessHashesFn = (
     onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void
 ) => async (
-    // This function is called from the accessibleObjectsEventHandler which checked the data, so
-    // here we get a verified type, not raw network data.
     data: mixed
 ): Promise<void> => {
-    // The promise of this decoupled function must not throw errors
-    try {
-        const {done, list}: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
+    const {done, list}: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
 
-        if (done) {
-            // There may still be new events when keepRunning===true, but the main job is done
-            onFullSyncDone();
-        }
-
-        // Results not needed because they are logged a) into the Chum object, b) by the Plan
-        await Promise.all(
-            list.map(
-                async ({hash, type}: HashAndType): Promise<*> => {
-                    if (await StorageBase.exists(hash)) {
-                        return;
-                    }
-
-                    if (type === BINARY) {
-                        return RequestFunctions.getBLOB(hash);
-                    }
-
-                    if (!ObjectRecipes.hasType(type)) {
-                        await RequestFunctions.getRecipe(type);
-                    }
-
-                    return RequestFunctions.getObject(hash);
-                }
-            )
-        );
-
-        // We send an acknowledgement to increase the quality of the data in the remote instance's
-        // exporter section of its Chum object transfer log. With the importer's acknowledgement the
-        // exporter can be sure files that it sent were successfully imported by the recipient.
-        // The exporter knows if we requested the file. There is no need to differentiate between
-        // "we already have that file" and real transfers.
-        await RequestFunctions.sendAcknowledgement(
-            list.map(({hash}) => hash)
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        onError(err);
+    if (done) {
+        // There may still be new events when keepRunning===true, but the main job is done
+        onFullSyncDone();
     }
+
+    // Results not needed because they are logged a) into the Chum object, b) by the Plan
+    await Promise.all(
+        list.map(
+            async ({hash, type}: HashAndType): Promise<*> => {
+                if (await StorageBase.exists(hash)) {
+                    return;
+                }
+
+                if (type === BINARY) {
+                    return RequestFunctions.getBLOB(hash);
+                }
+
+                if (!ObjectRecipes.hasType(type)) {
+                    await RequestFunctions.getRecipe(type);
+                }
+
+                return RequestFunctions.getObject(hash);
+            }
+        )
+    );
+
+    // We send an acknowledgement to increase the quality of the data in the remote instance's
+    // exporter section of its Chum object transfer log. With the importer's acknowledgement the
+    // exporter can be sure files that it sent were successfully imported by the recipient.
+    // The exporter knows if we requested the file. There is no need to differentiate between
+    // "we already have that file" and real transfers.
+    await RequestFunctions.sendAcknowledgement(
+        list.map(({hash}) => hash)
+    );
 };
 
 /**
@@ -135,6 +128,7 @@ const createProcessHashesFn = (
  * @param {function(number)} options.removeService See description of option parameter `addService`
  * @param {function(SHA256Hash,?SHA256Hash)} options.logSavedObject
  * @param {function(SHA256Hash)} options.logSavedBlob
+ * @param {function(SHA256Hash)} options.logError
  * @param {Promise.<WebsocketStatistics>} options.websocketPromise Promise of the websocket
  * @param {SHA256Hash} options.personIdForAuthAtRemote
  * @param {number} [options.highestRemoteTimestamp=0]
@@ -154,6 +148,7 @@ module.exports.create = async function ({
     removeService,
     logSavedObject,
     logSavedBlob,
+    logError,
     websocketPromise,
     personIdForAuthAtRemote,
     secretForAuthAtRemote,
@@ -167,6 +162,7 @@ module.exports.create = async function ({
     removeService: (id: number) => void,
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
+    logError: (Error) => mixed,
     websocketPromise: Promise<WebsocketStatistics>,
     personIdForAuthAtRemote: SHA256Hash,
     secretForAuthAtRemote: SHA256Hash,
@@ -203,7 +199,7 @@ module.exports.create = async function ({
 
     // End condition #3
     const onDecoupledProcessingError = (err: Error): void => {
-        MessageBus.send('error', err);
+        logError(err);
         importerDoneTracker.reject(err);
     };
 
@@ -225,17 +221,26 @@ module.exports.create = async function ({
         throw err;
     }
 
+    // A second error wrapper function that prevents exceptions from being thrown. This is
+    // for fully detached functions started by service functions, whose exceptions would
+    // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
+    const detachedFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
+        onDecoupledProcessingError, false  // rethrow=false
+    );
+
     // Create the function that does the actual work of requesting hashes obtained from
     // "accessible objects" events sent by the remote instance's exporter. We create it here for
     // the event handler to create it only once. Inside the event handler a new function would
     // be created each time. The function is run decoupled from the event handler (through
     // setTimeout(..., 0)).
-    const processHashes: (data: mixed) => Promise<void> = createProcessHashesFn(
-        RequestFunctions,
-        onDecoupledProcessingError,
-        onFullSyncDone,
-        logSavedObject,
-        logSavedBlob
+    const processHashesDETACHED: (data: mixed) => Promise<void> = detachedFnErrorWrapper(
+        createProcessHashesFn(
+            RequestFunctions,
+            onDecoupledProcessingError,
+            onFullSyncDone,
+            logSavedObject,
+            logSavedBlob
+        )
     );
 
     addService(
@@ -252,7 +257,7 @@ module.exports.create = async function ({
                     // network load. For per-connection parallelism we need to add a
                     // per-connection string.
                     'ACCESSIBLE_OBJECTS_EVENT',
-                    () => processHashes(data)
+                    () => processHashesDETACHED(data)
                 ),
                 0
             );
