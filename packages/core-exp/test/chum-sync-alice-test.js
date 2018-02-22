@@ -202,6 +202,7 @@ describe('ChumSync Alice tests', () => {
 
     beforeEach(() => {
         CommunicationServer.stop();
+        CommunicationServer.resetGroups();
         CommunicationServer.start();
     });
 
@@ -269,6 +270,21 @@ describe('ChumSync Alice tests', () => {
             Date.now()
         );
 
+    });
+
+    it('Delayed start of Bob', async () => {
+        setTimeout(() => {
+            sendToBob({type: FUNCTION.emptyChum, data: ''});
+        }, 1000);
+
+        const syncResult: VersionedObjectCreationResult<ChumObj> = await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/chum-sync'},
+            defaultInitialChumObj,
+            Conf.alice.instance.name,
+            // Dummy: We want a new object being written each time because a Chum object has an
+            // implicit dependency on the time when it is run.
+            Date.now()
+        );
     });
 
     it('One accessible Object full sync', async () => {
@@ -398,6 +414,7 @@ describe('ChumSync Alice tests', () => {
         sendToBob({type: FUNCTION.onGoingChum, data: ''});
 
         let WsCloseObj;
+
         // TODO figure the closeFn/getStopFunction out.
         /**
          * Function to try and get the WebSocketObj.close function outside of the closeFn scope.
