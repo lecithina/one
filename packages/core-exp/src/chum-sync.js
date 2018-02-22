@@ -242,6 +242,10 @@ module.exports.createObjects = async function (
         getStatisticsObj(websocketObj.stats);
     }
 
+    const logError = (err: Error) => {
+        chumObj.errors.push(err);
+    };
+
     // LONG WAIT: This is where we wait for the entire exchange of files to be over, end conditions:
     // 1. Loss of connection ends both importer and exporter (error state does not matter)
     // 2. A full synchronization means there is nothing left to do - if keepRunning === false
@@ -255,7 +259,7 @@ module.exports.createObjects = async function (
                 removeService,
                 logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
                 logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
-                logError: chumObj.errors.push,
+                logError,
                 localKeepRunningSetting: keepRunning
             }),
             ChumImporter.create({
@@ -265,7 +269,7 @@ module.exports.createObjects = async function (
                 removeService,
                 logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
                 logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
-                logError: chumObj.errors.push,
+                logError,
                 personIdForAuthAtRemote,
                 secretForAuthAtRemote,
                 highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
