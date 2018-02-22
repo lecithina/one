@@ -208,25 +208,26 @@ module.exports.createObjects = async function (
 
     let websocketObj: WebsocketPromisifierAPI;
 
-    try {
-        // The authentication service should be made available even before the connection to
-        // eliminate any delay between connection (the websocket-promisifier promise resolves
-        // when we are connected to the remote instance) and the remote instance attempting
-        // authentication (in testing we only have a tiny delay and we want to close that hole
-        // altogether even if it should not have practical significance due to the real world
-        // always having a delay). AUTH SERVICE FUNCTION CREATION AND REGISTRATION IS
-        // SYNCHRONOUS during creation of the promise for this value, so it will be done before
-        // the next step.
-        const authenticationPromise: Promise<SHA256Hash> = ChumExporter.authentication(addService);
+    // NO WAITING, just promise creation. It resolves after the authentication request by
+    // the remote instance was successfully processed with the Person ID hash used by the
+    // remote instance.
+    // The authentication service should be made available even before the connection to
+    // eliminate any delay between connection (the websocket-promisifier promise resolves
+    // when we are connected to the remote instance) and the remote instance attempting
+    // authentication (in testing we only have a tiny delay and we want to close that hole
+    // altogether even if it should not have practical significance due to the real world
+    // always having a delay). AUTH SERVICE FUNCTION CREATION AND REGISTRATION IS
+    // SYNCHRONOUS during creation of the promise for this value, so it will be done before
+    // the next step.
+    const authenticationPromise: Promise<SHA256Hash> = ChumExporter.authentication(addService);
 
+    try {
         websocketObj = await WebsocketPromisifier.connectAndRegisterServices({
             WriteStorage,
             commServerUrl,
             commServerGroupName,
             getServiceById: getService
         });
-
-        chumObj.person[1] = await authenticationPromise;
     } catch (err) {
         err.stack += (new Error()).stack;
         chumObj.errors.push(err);
@@ -249,7 +250,7 @@ module.exports.createObjects = async function (
         const [unacknowledged, highestRemoteTimestamp] = await Promise.all([
             ChumExporter.create({
                 WebsocketObj: websocketObj,
-                remotePersonIdHash: chumObj.person[1],
+                authenticationPromise,
                 addService,
                 removeService,
                 logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
@@ -276,7 +277,7 @@ module.exports.createObjects = async function (
         chumObj.highestRemoteTimestamp = highestRemoteTimestamp;
         chumObj.unacknowledged = unacknowledged;
     } catch (err) {
-        // DESIGN DECISION
+        // POLICY DECISION
         // If nothing was transferred yet we don't bother writing a Chum object. As soon as
         // something was transferred we have to log it though, i.e. we write a Chum object and
         // log the error inside of it instead of throwing the error. After all, _some_ exchange
