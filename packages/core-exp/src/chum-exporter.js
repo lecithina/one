@@ -10,7 +10,7 @@
  */
 
 import type {SHA256Hash} from './object-recipes';
-import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {TrackingPromise} from './promise-helpers';
 import type {ExporterEventFunctions} from './chum-exporter-event-functions';
 
@@ -25,7 +25,6 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  * @property {function(SHA256Hash,?SHA256Hash)} logSentObject
  * @property {function(SHA256Hash)} logSentBlob
  * @property {function(Error)} logError
- * @property {PromiseWebsocketPromiseValue} websocketPromise
  * @property {boolean} localKeepRunningSetting
  */
 export type ChumExporterOptions = {|
@@ -36,7 +35,6 @@ export type ChumExporterOptions = {|
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     logError: (error: Error) => mixed,
-    websocketPromise: Promise<WebsocketStatistics>,
     localKeepRunningSetting: boolean
 |};
 
@@ -78,116 +76,6 @@ module.exports.authentication = function (
             )
         );
     });
-};
-
-/**
- * @private
- * @param {ChumExporterOptions} createOptions: ChumExporterOptions
- * @param {Object} params
- * @param {SHA256Hash} params.personIdHash
- * @param {Function} params.serviceFnErrorWrapper
- * @param {Function} params.detachedFnErrorWrapper
- * @param {functions(Array.<SHA256Hash>)} params.onAcknowledgeMsg
- * @param {Map.<SHA256Hash,?SHA256Hash>} params.accessibleHashes
- * @param {Set.<SHA256Hash>} params.unacknowledgedByImporter
- * @param {TrackingPromise} params.queueProcessorTracker
- * @param {function(SHA256Hash)} params.reportPersonIdUsedForRemoteAuth
- * @returns {function(SHA256Hash)} Returns a function that is called by the Chum exporter
- * service function that authenticates the remote instance and receives the Person ID hash used
- * for authentication
- */
-const onAuthenticated = (
-    createOptions: ChumExporterOptions,
-    {
-        personIdHash,
-        serviceFnErrorWrapper,
-        detachedFnErrorWrapper,
-        onAcknowledgeMsg,
-        accessibleHashes,
-        unacknowledgedByImporter,
-        queueProcessorTracker,
-        reportPersonIdUsedForRemoteAuth
-    }: {
-        personIdHash: SHA256Hash,
-        serviceFnErrorWrapper: Function,
-        detachedFnErrorWrapper: Function,
-        onAcknowledgeMsg: (hashes: Array<SHA256Hash>) => void,
-        accessibleHashes: Map<SHA256Hash, ?SHA256Hash>,
-        unacknowledgedByImporter: Set<SHA256Hash>,
-        queueProcessorTracker: TrackingPromise<void>,
-        reportPersonIdUsedForRemoteAuth: (idHash: SHA256Hash) => void
-    }
-): void => {
-    const {
-        WebsocketObj,
-        addService,
-        removeService,
-        logSentObject,
-        logSentBlob,
-        localKeepRunningSetting
-    } = createOptions;
-
-    const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
-        WebsocketObj
-    );
-
-    // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
-    // runs decoupled from the actual event handler through setTimeout. Since that means the
-    // service function loses control
-    const detachedFindAccessibleObjFn = detachedFnErrorWrapper(
-        ChumExporterIterator.createFindAccessibleObjectsDETACHED(
-            EventFunctions,
-            // Websocket closed event (status-neutral)
-            // $FlowIssue - https://github.com/facebook/flow/issues/5810
-            WebsocketObj.promise.finally,
-            accessibleHashes.set,
-            personIdHash,
-            queueProcessorTracker
-        )
-    );
-
-    removeService(MESSAGE_TYPES.AUTHENTICATE);
-
-    [
-        [
-            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            ChumExporterServiceFunctions.createFindAccessibleObjectsFn(
-                detachedFindAccessibleObjFn,
-                localKeepRunningSetting
-            )
-        ],
-        [
-            MESSAGE_TYPES.RECIPE,
-            ChumExporterServiceFunctions.createSendRecipeFn(logSentObject)
-        ],
-        [
-            MESSAGE_TYPES.GET_OBJECT,
-            ChumExporterServiceFunctions.createSendObjectFn(
-                logSentObject,
-                accessibleHashes.has,
-                accessibleHashes.get,
-                unacknowledgedByImporter.add
-            )
-        ],
-        [
-            MESSAGE_TYPES.GET_BLOB,
-            ChumExporterServiceFunctions.createSendBlobFn(
-                logSentBlob,
-                accessibleHashes.has,
-                unacknowledgedByImporter.add
-            )
-        ],
-        [
-            MESSAGE_TYPES.ACKNOWLEDGE,
-            ChumExporterServiceFunctions.createAcknowledgeFn(
-                onAcknowledgeMsg
-            )
-        ]
-    ]
-    .forEach(([id, fn]: [number, Function]) => addService(
-        id,
-        serviceFnErrorWrapper(fn)
-    ));
 };
 
 /**
@@ -237,12 +125,20 @@ module.exports.create = async function (
     options: ChumExporterOptions
 ): Promise<Set<SHA256Hash>> {
     const {
+        WebsocketObj,
         addService,
         removeService,
+        logSentObject,
+        logSentBlob,
         logError,
-        websocketPromise,
-        localKeepRunningSetting
+        localKeepRunningSetting,
+        remotePersonIdHash
     } = options;
+
+    const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
+        WebsocketObj
+    );
+
 
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise:
@@ -256,7 +152,7 @@ module.exports.create = async function (
     const queueProcessorTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
     // End conditions #1 - This also is the end condition when keepRunning === true
-    websocketPromise
+    WebsocketObj.promise
     .catch(ignore => undefined)
     .then(() => exporterDoneTracker.resolve());
 
@@ -317,6 +213,64 @@ module.exports.create = async function (
     // they were successfully stored on the remote instance remove them. This Set only contains
     // hashes of objects actually requested by and sent to the remote instance.
     const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
+
+    // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
+    // runs decoupled from the actual event handler through setTimeout. Since that means the
+    // service function loses control
+    const detachedFindAccessibleObjFn = detachedFnErrorWrapper(
+        ChumExporterIterator.createFindAccessibleObjectsDETACHED(
+            EventFunctions,
+            // Websocket closed event (status-neutral)
+            // $FlowIssue - https://github.com/facebook/flow/issues/5810
+            WebsocketObj.promise.finally,
+            accessibleHashes.set,
+            remotePersonIdHash,
+            queueProcessorTracker
+        )
+    );
+
+    removeService(MESSAGE_TYPES.AUTHENTICATE);
+
+    [
+        [
+            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+            ChumExporterServiceFunctions.createFindAccessibleObjectsFn(
+                detachedFindAccessibleObjFn,
+                localKeepRunningSetting
+            )
+        ],
+        [
+            MESSAGE_TYPES.RECIPE,
+            ChumExporterServiceFunctions.createSendRecipeFn(logSentObject)
+        ],
+        [
+            MESSAGE_TYPES.GET_OBJECT,
+            ChumExporterServiceFunctions.createSendObjectFn(
+                logSentObject,
+                accessibleHashes.has,
+                accessibleHashes.get,
+                unacknowledgedByImporter.add
+            )
+        ],
+        [
+            MESSAGE_TYPES.GET_BLOB,
+            ChumExporterServiceFunctions.createSendBlobFn(
+                logSentBlob,
+                accessibleHashes.has,
+                unacknowledgedByImporter.add
+            )
+        ],
+        [
+            MESSAGE_TYPES.ACKNOWLEDGE,
+            ChumExporterServiceFunctions.createAcknowledgeFn(
+                onAcknowledgeMsg
+            )
+        ]
+    ]
+    .forEach(([id, fn]: [number, Function]) => addService(
+        id,
+        serviceFnErrorWrapper(fn)
+    ));
 
     // Setup of the exporter is complete - now this tracking promise lets us wait for one of the
     // end conditions

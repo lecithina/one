@@ -12,7 +12,7 @@
 import type {SHA256Hash} from './object-recipes';
 import type {WriteStorageApi} from './storage';
 import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
-import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import type {TrackingPromise} from './promise-helpers';
 
@@ -136,7 +136,6 @@ const createProcessHashesFn = (
  * @param {function(SHA256Hash,?SHA256Hash)} options.logSavedObject
  * @param {function(SHA256Hash)} options.logSavedBlob
  * @param {function(SHA256Hash)} options.logError
- * @param {Promise.<WebsocketStatistics>} options.websocketPromise Promise of the websocket
  * @param {SHA256Hash} options.personIdForAuthAtRemote
  * @param {number} [options.highestRemoteTimestamp=0]
  * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
@@ -156,7 +155,6 @@ module.exports.create = async function ({
     logSavedObject,
     logSavedBlob,
     logError,
-    websocketPromise,
     personIdForAuthAtRemote,
     secretForAuthAtRemote,
     highestRemoteTimestamp = 0,
@@ -170,7 +168,6 @@ module.exports.create = async function ({
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
     logError: (Error) => mixed,
-    websocketPromise: Promise<WebsocketStatistics>,
     personIdForAuthAtRemote: SHA256Hash,
     secretForAuthAtRemote: SHA256Hash,
     highestRemoteTimestamp?: number,
@@ -187,7 +184,7 @@ module.exports.create = async function ({
     const importerDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
     // End conditions #1 - This also is the end condition when keepRunning === true
-    websocketPromise
+    WebsocketObj.promise
     .catch(ignore => undefined)
     .then(() => importerDoneTracker.resolve());
 

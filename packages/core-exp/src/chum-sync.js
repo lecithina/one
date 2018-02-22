@@ -245,45 +245,45 @@ module.exports.createObjects = async function (
         getStatisticsObj(websocketObj.stats);
     }
 
-    const exporterPromise: Promise<Set<SHA256Hash>> = isHash(chumObj.person[1]) ?
-        ChumExporter.create({
-            WebsocketObj: websocketObj,
-            remotePersonIdHash: chumObj.person[1],
-            addService,
-            removeService,
-            logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
-            logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
-            logError: chumObj.errors.push,
-            websocketPromise: websocketObj.promise,
-            localKeepRunningSetting: keepRunning
-        }) :
-        Promise.reject(
-            new Error('Authorization did not provide a Person ID hash, exporter disabled')
-        );
-
-    const importerPromise: Promise<number> = ChumImporter.create({
-        WriteStorage,
-        WebsocketObj: websocketObj,
-        addService,
-        removeService,
-        logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
-        logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
-        logError: chumObj.errors.push,
-        websocketPromise: websocketObj.promise,
-        personIdForAuthAtRemote,
-        secretForAuthAtRemote,
-        highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
-        keepRunning,
-        idObjectsLatestOnly
-    });
-
     // LONG WAIT: This is where we wait for the entire exchange of files to be over, end conditions:
     // 1. Loss of connection ends both importer and exporter (error state does not matter)
     // 2. A full synchronization means there is nothing left to do - if keepRunning === false
     // 3. Any error ends the exporter (incl. errors in detached functions)
     try {
-        chumObj.highestRemoteTimestamp = await importerPromise;
-        chumObj.unacknowledged = await exporterPromise;
+        const [unacknowledged, highestRemoteTimestamp] = await Promise.all([
+            isHash(chumObj.person[1]) ?
+                ChumExporter.create({
+                    WebsocketObj: websocketObj,
+                    remotePersonIdHash: chumObj.person[1],
+                    addService,
+                    removeService,
+                    logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
+                    logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
+                    logError: chumObj.errors.push,
+                    localKeepRunningSetting: keepRunning
+                }) :
+                Promise.reject(
+                    new Error('Authorization did not provide a Person ID hash, exporter disabled')
+                ),
+
+            ChumImporter.create({
+                WriteStorage,
+                WebsocketObj: websocketObj,
+                addService,
+                removeService,
+                logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
+                logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
+                logError: chumObj.errors.push,
+                personIdForAuthAtRemote,
+                secretForAuthAtRemote,
+                highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
+                keepRunning,
+                idObjectsLatestOnly
+            })
+        ]);
+
+        chumObj.highestRemoteTimestamp = highestRemoteTimestamp;
+        chumObj.unacknowledged = unacknowledged;
     } catch (err) {
         // DESIGN DECISION
         // If nothing was transferred yet we don't bother writing a Chum object. As soon as
