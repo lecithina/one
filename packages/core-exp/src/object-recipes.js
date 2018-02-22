@@ -20,6 +20,7 @@
  */
 
 import type {FileCreationStatus, ObjectCreationStatus} from './storage';
+import type {WebsocketStatistics} from './websocket-promisifier';
 
 /**
  * Create an alias for "string" that nevertheless to human readers of the code better shows the
@@ -261,10 +262,10 @@ export type BlobCreationResultObj = {|
  * @property {SHA256Hash[]} person A pair of Person ID hashes. The first one is the one the
  * local instance (owner of the Chum object) used for authentication to the remote instance, the
  * second one is the one the remote instance used to do the same for the local instance.
- * @property {number} highestRemoteTimestamp A numeric timestamp specifying a date-time on the remote
- * system. We can be sure to have all objects accessible to us created or made accessible to us
- * before that time. NOTE: If older objects are made accessible to us it will be through an
- * object created at a later time. Since this cutoff date-time specifies the root node of an
+ * @property {number} highestRemoteTimestamp A numeric timestamp specifying a date-time on the
+ * remote system. We can be sure to have all objects accessible to us created or made accessible
+ * to us before that time. NOTE: If older objects are made accessible to us it will be through
+ * an object created at a later time. Since this cutoff date-time specifies the root node of an
  * accessible directed graph, which by necessity (hash links!) has to be created after all
  * others, we get older objects linked from such a root node in any case. This timestamp is only
  * used to filter root nodes.
@@ -278,7 +279,8 @@ export type BlobCreationResultObj = {|
  * receive an acknowledgement that it was successfully stored by the importer. <b>NOTE:</b>
  * These hashes don't cause any reverse map entries to be created - this field is somewhat
  * optional and "FYI". The main fields are the other transfers-recording fields.
- * @property {Array.<Error>} [errors] Record of any exceptions
+ * @property {WebsocketStatistics} [statistics] Data about the exchange such as bytes sent/received
+ * @property {Array.<Error>} errors Record of exceptions encountered while running
  */
 export type ChumObj = {|
     type: 'Chum',
@@ -291,7 +293,8 @@ export type ChumObj = {|
     AtoBOther: Array<SHA256Hash>,
     BtoAOther: Array<SHA256Hash>,
     unacknowledged?: Set<SHA256Hash>,
-    errors?: Array<Error>
+    statistics?: WebsocketStatistics,
+    errors: Array<Error>
 |};
 
 /**
@@ -1368,6 +1371,13 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="unacknowledged">["hash1","hash2"]</span>
                 itemprop: 'unacknowledged',
                 jsType: 'Set'
+            },
+            {
+                type: 'RecipeRule',
+                // For logging purposes: statistical data
+                // <span itemprop="statistics">{sent:...,received:...}</span>
+                itemprop: 'statistics',
+                jsType: 'object'
             },
             {
                 type: 'RecipeRule',
