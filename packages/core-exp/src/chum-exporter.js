@@ -20,8 +20,6 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj
  * @property {Promise.<SHA256Hash>} authenticationPromise
- * @property {function(number,Function)} addService
- * @property {function(number)} removeService
  * @property {function(SHA256Hash,?SHA256Hash)} logSentObject
  * @property {function(SHA256Hash)} logSentBlob
  * @property {function(Error)} logError
@@ -30,8 +28,6 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
 export type ChumExporterOptions = {|
     WebsocketObj: WebsocketPromisifierAPI,
     authenticationPromise: Promise<SHA256Hash>,
-    addService: (id: number, fn: Function) => void,
-    removeService: (id: number) => void,
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     logError: (error: Error) => mixed,
@@ -127,8 +123,6 @@ module.exports.create = async function (
 ): Promise<Set<SHA256Hash>> {
     const {
         WebsocketObj,
-        addService,
-        removeService,
         logSentObject,
         logSentBlob,
         logError,
@@ -247,7 +241,7 @@ module.exports.create = async function (
         )
     );
 
-    removeService(MESSAGE_TYPES.AUTHENTICATE);
+    WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
 
     [
         [
@@ -285,7 +279,7 @@ module.exports.create = async function (
             )
         ]
     ]
-    .forEach(([id, fn]: [number, Function]) => addService(
+    .forEach(([id, fn]: [number, Function]) => WebsocketObj.addService(
         id,
         serviceFnErrorWrapper(fn)
     ));
@@ -301,7 +295,7 @@ module.exports.create = async function (
         MESSAGE_TYPES.GET_OBJECT,
         MESSAGE_TYPES.GET_BLOB,
         MESSAGE_TYPES.ACKNOWLEDGE
-    ].forEach(removeService);
+    ].forEach(WebsocketObj.removeService);
 
     return unacknowledgedByImporter;
 };

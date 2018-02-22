@@ -217,13 +217,17 @@ describe('Sorted-stringify tests', () => {
         } catch (err) {
             errorObj = err;
             json = sortedStringify(err);
+
+            expect(json).to.have.string('{"message":"FOO","stack":"TypeError: FOO');
+
+            const oParsed = JSON.parse(json);
+            expect(oParsed.message).to.equal(errorObj.message);
+            expect(oParsed.stack).to.equal(errorObj.stack);
+
+            return;
         }
 
-        expect(json).to.have.string('{"message":"FOO","stack":"TypeError: FOO');
-
-        const oParsed = JSON.parse(json);
-        expect(oParsed.message).to.equal(errorObj.message);
-        expect(oParsed.stack).to.equal(errorObj.stack);
+        expect(true).to.equal(false);
     });
 
     it('Should stringify Map objects', () => {

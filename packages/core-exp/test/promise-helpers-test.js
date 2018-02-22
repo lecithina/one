@@ -145,6 +145,7 @@ describe('Promise helpers tests', () => {
         expect(p1.promise).to.be.an.instanceof(Promise);
         expect(p1.promise.then).to.be.an.instanceof(Function);
         expect(p1.promise.catch).to.be.an.instanceof(Function);
+        // $FlowIssue - https://github.com/facebook/flow/issues/5810
         expect(p1.promise.finally).to.be.an.instanceof(Function);
         expect(p1.resolve).to.be.an.instanceof(Function);
         expect(p1.reject).to.be.an.instanceof(Function);
@@ -162,6 +163,7 @@ describe('Promise helpers tests', () => {
         });
 
         let finallySeen = false;
+        // $FlowIssue - https://github.com/facebook/flow/issues/5810
         await p1.promise.finally(() => {
             finallySeen = true;
         });
@@ -180,6 +182,7 @@ describe('Promise helpers tests', () => {
         expect(await p2.promise).to.equal(42);
 
         finallySeen = false;
+        // $FlowIssue - https://github.com/facebook/flow/issues/5810
         await p2.promise.finally(() => {
             finallySeen = true;
         });

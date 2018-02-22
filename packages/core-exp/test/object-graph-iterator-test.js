@@ -39,11 +39,11 @@ const createTestObjects = function (WriteStorage) {
 
     // o1
 
-    const o111 = clone(o);
+    const o111/*: Object*/ = clone(o);
     o111.name = 'o111';
     writes.push(WriteStorage.storeVersionedObject(o111));
 
-    const o11 = clone(o);
+    const o11/*: Object*/ = clone(o);
     o11.name = 'o11';
     o11.versionedRef = [
         {
@@ -57,6 +57,7 @@ const createTestObjects = function (WriteStorage) {
         {
             type: 'Reference',
             // o1 is not yet defined, let's do it manually - we just need the ID hash
+            // $FlowFixMe
             id: ObjectHelpers.calculateIdHashOfObj({
                 type: 'VersionedReferenceTest',
                 name: 'o1'
@@ -65,11 +66,11 @@ const createTestObjects = function (WriteStorage) {
     ];
     writes.push(WriteStorage.storeVersionedObject(o11));
 
-    const o12 = clone(o);
+    const o12/*: Object*/ = clone(o);
     o12.name = 'o12';
     writes.push(WriteStorage.storeVersionedObject(o12));
 
-    const o1 = clone(o);
+    const o1/*: Object*/ = clone(o);
     o1.name = 'o1';
     o1.versionedRef = [
         {
@@ -88,7 +89,7 @@ const createTestObjects = function (WriteStorage) {
 
     // o2
 
-    const o21111 = clone(o);
+    const o21111/*: Object*/ = clone(o);
     o21111.name = 'o21111';
     o21111.idRef = [
         {
@@ -98,7 +99,7 @@ const createTestObjects = function (WriteStorage) {
     ];
     writes.push(WriteStorage.storeVersionedObject(o21111));
 
-    const o2111 = clone(o);
+    const o2111/*: Object*/ = clone(o);
     o2111.name = 'o2111';
     o2111.versionedRef = [
         {
@@ -116,7 +117,7 @@ const createTestObjects = function (WriteStorage) {
     ];
     writes.push(WriteStorage.storeVersionedObject(o2111));
 
-    const o211 = clone(o);
+    const o211/*: Object*/ = clone(o);
     o211.name = 'o211';
     o211.versionedRef = [
         {
@@ -127,7 +128,7 @@ const createTestObjects = function (WriteStorage) {
     ];
     writes.push(WriteStorage.storeVersionedObject(o211));
 
-    const o21 = clone(o);
+    const o21/*: Object*/ = clone(o);
     o21.name = 'o21';
     o21.versionedRef = [
         {
@@ -138,11 +139,11 @@ const createTestObjects = function (WriteStorage) {
     ];
     writes.push(WriteStorage.storeVersionedObject(o21));
 
-    const o22 = clone(o);
+    const o22/*: Object*/ = clone(o);
     o22.name = 'o22';
     writes.push(WriteStorage.storeVersionedObject(o22));
 
-    const o23 = clone(o);
+    const o23/*: Object*/ = clone(o);
     o23.name = 'o23';
     o23.idRef = [
         {
@@ -152,7 +153,7 @@ const createTestObjects = function (WriteStorage) {
     ];
     writes.push(WriteStorage.storeVersionedObject(o23));
 
-    const o24 = clone(o);
+    const o24/*: Object*/ = clone(o);
     o24.name = 'o24';
     o24.versionedRef = [
         {
@@ -169,7 +170,7 @@ const createTestObjects = function (WriteStorage) {
     ];
     writes.push(WriteStorage.storeVersionedObject(o24));
 
-    const o2 = clone(o);
+    const o2/*: Object*/ = clone(o);
     o2.name = 'o2';
     o2.versionedRef = [
         {
@@ -198,21 +199,21 @@ const createTestObjects = function (WriteStorage) {
 
     // o3
 
-    const o3111 = clone(o);
+    const o3111/*: Object*/ = clone(o);
     o3111.name = 'o3111';
     writes.push(WriteStorage.storeVersionedObject(o3111));
 
-    const o3112 = clone(o);
+    const o3112/*: Object*/ = clone(o);
     o3112.name = 'o3112';
     writes.push(WriteStorage.storeVersionedObject(o3112));
 
 
     // EXTRA: This will be connected to the graph only by an old version of node o311
-    const semiOrphan = clone(o);
+    const semiOrphan/*: Object*/ = clone(o);
     semiOrphan.name = 'semiOrphan';
     writes.push(WriteStorage.storeVersionedObject(semiOrphan));
 
-    const o311v1 = clone(o);
+    const o311v1/*: Object*/ = clone(o);
     o311v1.name = 'o311';
     // VERSION #1
     o311v1.versionedRef = [
@@ -235,7 +236,7 @@ const createTestObjects = function (WriteStorage) {
     writes.push(WriteStorage.storeVersionedObject(o311v1));
 
     // VERSION #2
-    const o311v2 = clone(o311v1);
+    const o311v2/*: Object*/ = clone(o311v1);
     o311v2.versionedRef = [
         {
             type: 'Reference',
@@ -250,11 +251,11 @@ const createTestObjects = function (WriteStorage) {
     ];
     writes.push(WriteStorage.storeVersionedObject(o311v2));
 
-    const o312 = clone(o);
+    const o312/*: Object*/ = clone(o);
     o312.name = 'o312';
     writes.push(WriteStorage.storeVersionedObject(o312));
 
-    const o31 = clone(o);
+    const o31/*: Object*/ = clone(o);
     o31.name = 'o31';
     o31.versionedRef = [
         {
@@ -275,7 +276,7 @@ const createTestObjects = function (WriteStorage) {
     ];
     writes.push(WriteStorage.storeVersionedObject(o31));
 
-    const o3 = clone(o);
+    const o3/*: Object*/ = clone(o);
     o3.name = 'o3';
     o3.versionedRef = [
         {
@@ -289,7 +290,7 @@ const createTestObjects = function (WriteStorage) {
 
     // ROOT
 
-    const root = clone(o);
+    const root/*: Object*/ = clone(o);
     root.name = 'root';
     root.versionedRef = [
         {
@@ -347,6 +348,7 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
         // [SHA256Hash, SHA256Hash]
+        // $FlowFixMe
         const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
             type: 'VersionedReferenceTest',
             name: 'root'
@@ -357,7 +359,7 @@ describe('Object graph iterator test', () => {
         await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}) => {
+            fn: ({hash, idHash, obj, links}/*: Object*/) => {
                 seqBottomUp.push(obj.name);
             },
             topDown: false,
@@ -369,7 +371,7 @@ describe('Object graph iterator test', () => {
         await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}) => {
+            fn: ({hash, idHash, obj, links}/*: Object*/) => {
                 seqTopDown.push(obj.name);
             },
             topDown: true,
@@ -429,6 +431,7 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use all versions of versioned objects', async () => {
         // [SHA256Hash, SHA256Hash]
+        // $FlowFixMe
         const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
             type: 'VersionedReferenceTest',
             name: 'root'
@@ -439,7 +442,7 @@ describe('Object graph iterator test', () => {
         await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}) => {
+            fn: ({hash, idHash, obj, links}/*: Object*/) => {
                 seqBottomUp.push(obj.name);
             },
             topDown: false,
@@ -451,7 +454,7 @@ describe('Object graph iterator test', () => {
         await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}) => {
+            fn: ({hash, idHash, obj, links}/*: Object*/) => {
                 seqTopDown.push(obj.name);
             },
             topDown: true,
@@ -509,6 +512,7 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
         // [SHA256Hash, SHA256Hash]
+        // $FlowFixMe
         const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
             type: 'VersionedReferenceTest',
             name: 'root'
@@ -519,7 +523,7 @@ describe('Object graph iterator test', () => {
         await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}) => {
+            fn: ({hash, idHash, obj, links}/*: Object*/) => {
                 seqBottomUp.push(obj.name);
             },
             topDown: false,
@@ -531,7 +535,7 @@ describe('Object graph iterator test', () => {
         await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}) => {
+            fn: ({hash, idHash, obj, links}/*: Object*/) => {
                 seqTopDown.push(obj.name);
             },
             topDown: true,
@@ -591,6 +595,7 @@ describe('Object graph iterator test', () => {
 
     it('Should stop iteration when the callback function throws', async () => {
         // [SHA256Hash, SHA256Hash]
+        // $FlowFixMe
         const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
             type: 'VersionedReferenceTest',
             name: 'root'
@@ -603,7 +608,7 @@ describe('Object graph iterator test', () => {
             await ObjectGraphIterator.iterate({
                 hash: rootHash,
                 idHash: rootIdHash,
-                fn: ({hash, idHash, obj, links}) => {
+                fn: ({hash, idHash, obj, links}/*: Object*/) => {
                     if (count >= 10) {
                         throw new Error('Stop after 10 iterations');
                     }

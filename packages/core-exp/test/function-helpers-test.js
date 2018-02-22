@@ -33,6 +33,7 @@ describe('Function helpers tests', () => {
         const r1 = await wrappedFunc(15).catch(err => ({isError: err instanceof TypeError, msg: err.message}));
         expect(r1).to.deep.equal({isError: true, msg: 'I am a failed promise!'});
         expect(error).to.be.instanceof(TypeError);
+        // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
         expect(error.message).to.equal('I am a failed promise!');
 
         error = null;
@@ -40,6 +41,7 @@ describe('Function helpers tests', () => {
         const r2 = await wrappedFunc(25).catch(err => ({isError: err instanceof TypeError, msg: err.message}));
         expect(r2).to.deep.equal({isError: true, msg: 'Boo!'});
         expect(error).to.be.instanceof(TypeError);
+        // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
         expect(error.message).to.equal('Boo!');
     });
 
@@ -68,6 +70,7 @@ describe('Function helpers tests', () => {
         const r1 = await wrappedFunc(15).catch(err => true);
         expect(r1).to.be.undefined;
         expect(error).to.be.instanceof(TypeError);
+        // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
         expect(error.message).to.equal('I am a failed promise!');
 
         error = null;
@@ -75,15 +78,16 @@ describe('Function helpers tests', () => {
         const r2 = await wrappedFunc(25).catch(err => true);
         expect(r2).to.be.undefined;
         expect(error).to.be.instanceof(TypeError);
+        // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
         expect(error.message).to.equal('Boo!');
     });
 
     it('Should memoize a function', () => {
-        const randomFunc = (id) => Math.round(Math.random() * 1000);
+        const randomFunc = id => Math.round(Math.random() * 1000);
         const getTime = () => Date.now();
 
-        const memoizedRandomFunc = FunctionHelpers.memoize(randomFunc);
-        const memoizedGetTimeFunc = FunctionHelpers.memoize(getTime);
+        const memoizedRandomFunc/*: typeof randomFunc*/ = FunctionHelpers.memoize(randomFunc);
+        const memoizedGetTimeFunc/*: typeof getTime*/ = FunctionHelpers.memoize(getTime);
 
         const firstRunVal = memoizedRandomFunc(1);
         const firstRunTime = memoizedGetTimeFunc();

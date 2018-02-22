@@ -1,6 +1,10 @@
 // @flow
 'use strict';
 
+/*::
+import type {SHA256Hash} from '../lib/object-recipes.js.flow';
+ */
+
 const StorageBase = require('../lib/system/storage-base.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const Storage = require('../lib/storage.js');
@@ -144,8 +148,8 @@ module.exports.init = async function () {
 
 module.exports.getAllFileHashesOfType = async function (
     type/*: string*/
-)/*: Promise<Array<string>>*/ {
-    const hashes = await StorageBase.listAllObjectHashes();
+)/*: Promise<Array<SHA256Hash>>*/ {
+    const hashes/*: Array<SHA256Hash>*/ = await StorageBase.listAllObjectHashes();
 
     const types = await Promise.all(
         hashes.map(StorageBaseCommon.getFileType)

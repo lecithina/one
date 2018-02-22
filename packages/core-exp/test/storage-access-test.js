@@ -438,7 +438,8 @@ describe('Storage access test', () => {
                     type: 'Reference',
                     id: person2IdHash
                 }
-            ]
+            ],
+            group: []
         };
 
         const refObjAccess = {
@@ -490,9 +491,18 @@ describe('Storage access test', () => {
             accessibleHashes2.map(({hash, idHash}) => [hash, idHash])
         ).to.deep.equal(
             [
-                [ObjectHelpers.calculateHashOfObj(email1Access), ObjectHelpers.calculateIdHashOfObj(email1Access)],
-                [ObjectHelpers.calculateHashOfObj(email3Access), ObjectHelpers.calculateIdHashOfObj(email3Access)],
-                [ObjectHelpers.calculateHashOfObj(unversionedObjAccess), ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess)]
+                [
+                    ObjectHelpers.calculateHashOfObj(email1Access),
+                    ObjectHelpers.calculateIdHashOfObj(email1Access)
+                ],
+                [
+                    ObjectHelpers.calculateHashOfObj(email3Access),
+                    ObjectHelpers.calculateIdHashOfObj(email3Access)
+                ],
+                [
+                    ObjectHelpers.calculateHashOfObj(unversionedObjAccess),
+                    ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess)
+                ]
             ]
         );
         expect(
@@ -627,7 +637,8 @@ describe('Storage access test', () => {
                     type: 'Reference',
                     id: person2IdHash
                 }
-            ]
+            ],
+            group: []
         };
 
         const unversionedObjAccess = {

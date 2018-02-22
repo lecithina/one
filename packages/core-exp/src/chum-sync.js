@@ -198,15 +198,8 @@ module.exports.createObjects = async function (
         }
     }
 
-    // These are the services we make available to remote ONE instances. Both importer and
-    // exporter offer services.
-    const services: Map<number, Function> = new Map();
 
-    const getService = (id: number): ?Function => services.get(id);
-    const addService = (id: number, fn: Function): void => void services.set(id, fn);
-    const removeService = (id: number): void => void services.delete(id);
-
-    let websocketObj: WebsocketPromisifierAPI;
+    const websocketObj: WebsocketPromisifierAPI = WebsocketPromisifier.create(WriteStorage);
 
     // NO WAITING, just promise creation. It resolves after the authentication request by
     // the remote instance was successfully processed with the Person ID hash used by the
@@ -219,15 +212,12 @@ module.exports.createObjects = async function (
     // always having a delay). AUTH SERVICE FUNCTION CREATION AND REGISTRATION IS
     // SYNCHRONOUS during creation of the promise for this value, so it will be done before
     // the next step.
-    const authenticationPromise: Promise<SHA256Hash> = ChumExporter.authentication(addService);
+    const authenticationPromise: Promise<SHA256Hash> = ChumExporter.authentication(
+        websocketObj.addService
+    );
 
     try {
-        websocketObj = await WebsocketPromisifier.connectAndRegisterServices({
-            WriteStorage,
-            commServerUrl,
-            commServerGroupName,
-            getServiceById: getService
-        });
+        await websocketObj.connect(commServerUrl, commServerGroupName);
     } catch (err) {
         err.stack += (new Error()).stack;
         chumObj.errors.push(err);
@@ -255,8 +245,6 @@ module.exports.createObjects = async function (
             ChumExporter.create({
                 WebsocketObj: websocketObj,
                 authenticationPromise,
-                addService,
-                removeService,
                 logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
                 logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
                 logError,
@@ -265,8 +253,6 @@ module.exports.createObjects = async function (
             ChumImporter.create({
                 WriteStorage,
                 WebsocketObj: websocketObj,
-                addService,
-                removeService,
                 logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
                 logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
                 logError,

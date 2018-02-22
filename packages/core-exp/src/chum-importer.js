@@ -129,10 +129,6 @@ const createProcessHashesFn = (
  * @param {Object} options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
- * @param {function(number,Function)} options.addService The parent module controls the data
- * structure controlling the services because it controls the websocket-promisifier that uses
- * it. We get a function to add or remove services offered by this importer module.
- * @param {function(number)} options.removeService See description of option parameter `addService`
  * @param {function(SHA256Hash,?SHA256Hash)} options.logSavedObject
  * @param {function(SHA256Hash)} options.logSavedBlob
  * @param {function(SHA256Hash)} options.logError
@@ -150,8 +146,6 @@ const createProcessHashesFn = (
 module.exports.create = async function ({
     WriteStorage,
     WebsocketObj,
-    addService,
-    removeService,
     logSavedObject,
     logSavedBlob,
     logError,
@@ -163,8 +157,6 @@ module.exports.create = async function ({
 }: {|
     WriteStorage: WriteStorageApi,
     WebsocketObj: WebsocketPromisifierAPI,
-    addService: (id: number, fn: Function) => void,
-    removeService: (id: number) => void,
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
     logError: (Error) => mixed,
@@ -247,7 +239,7 @@ module.exports.create = async function ({
         )
     );
 
-    addService(
+    WebsocketObj.addService(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         (data: mixed): void => {
             // NETWORK DATA: Needs to be checked before use
@@ -284,7 +276,7 @@ module.exports.create = async function ({
     // should, this causes an error (for the remote instance's exporter sending the event), while
     // the behavior if we leave the event handler attached is undefined (it would do its normal
     // job but we don't want that).
-    removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
+    WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
 
     // If we did not obtain every single accessible object we cannot confidently say that we
     // have all objects accessible to us created and made accessible to us on the remote

@@ -1,6 +1,10 @@
 // @flow
 'use strict';
 
+/*::
+import type {SHA256Hash,PlanObj} from '../lib/object-recipes.js.flow';
+ */
+
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -201,14 +205,14 @@ describe('Storage base test', () => {
         ]);
     });
 
-    const unversionedTestObject = {
+    const unversionedTestObject/*: PlanObj*/ = {
         type: 'Plan',
         parameters: '[42,1,23,"foo"]',
         moduleName: 'MyModule',
         moduleHash: {
             type: 'Reference',
-            hash: 'aa4125d04ba362790f5bf1b60115ab4a664891d7f67223445360f56e28c23122',
-            id: '331235d21aa39279fecbf1b415b5ab1a612811d7c6711a325361a16e18c5fa91'
+            hash: ('aa4125d04ba362790f5bf1b60115ab4a664891d7f67223445360f56e28c23122'/*: any*/),
+            id: ('331235d21aa39279fecbf1b415b5ab1a612811d7c6711a325361a16e18c5fa91'/*: any*/)
         },
         moduleDependency: [],
         namedDependency: []
@@ -297,7 +301,7 @@ describe('Storage base test', () => {
     it('should load the system objects using fixed hash (INTERNAL API)', async () => {
         expect(
             await StorageUnversionedObjects.getObjectWithType(
-                '1111111111111111111111111111111111111111111111111111111111111111',
+                ('1111111111111111111111111111111111111111111111111111111111111111'/*: any*/),
                 'PlanEnd'
             )
         ).to.deep.equal(planEndObj);
@@ -305,7 +309,7 @@ describe('Storage base test', () => {
 
     it('should FAIL to load a non-existing object', async () => {
         expect(
-            await Storage.getObject('INVALID HASH')
+            await Storage.getObject(('INVALID HASH'/*: any*/))
             .catch(err => ({isFileNotFoundError: err.name === 'FileNotFoundError'}))
         )
         .to.deep.equal({isFileNotFoundError: true});

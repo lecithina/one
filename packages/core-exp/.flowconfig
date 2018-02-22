@@ -3,10 +3,10 @@
 ./test/
 
 [ignore]
-<PROJECT_ROOT>/lib/.*
-<PROJECT_ROOT>/lib/system/.*
+#<PROJECT_ROOT>/lib/.*
+#<PROJECT_ROOT>/lib/system/.*
 <PROJECT_ROOT>/doc/.*
-<PROJECT_ROOT>/test/.*
+#<PROJECT_ROOT>/test/.*
 
 [libs]
 

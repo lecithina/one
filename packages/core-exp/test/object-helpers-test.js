@@ -1,6 +1,10 @@
 // @flow
 'use strict';
 
+/*::
+import type {SHA256Hash} from '../lib/object-recipes.js.flow';
+ */
+
 const expect = require('chai').expect;
 
 const sinon = require('sinon');
@@ -60,9 +64,9 @@ const testMicrodata = [
         /*eslint-enabled indent*/ // @formatter:on
 ].join('');
 
-const testMicrodataHash = CryptoHelpers.createCryptoHash(testMicrodata);
+const testMicrodataHash/*: SHA256Hash*/ = CryptoHelpers.createCryptoHash(testMicrodata);
 
-files[testMicrodataHash] = testMicrodata;
+files[(testMicrodataHash/*: string*/)] = testMicrodata;
 
 const refTestObj = {
     type: 'ReferenceTest',
@@ -218,7 +222,7 @@ describe('Object helpers tests', () => {
     });
 
     it('should create a read-only real-time tracking object of an object', () => {
-        const obj = {
+        const obj/*: Object*/ = {
             a: 1,
             b: true,
             c: [1, 2, 3],
@@ -231,6 +235,7 @@ describe('Object helpers tests', () => {
         const readFn = key => () => trackingObj[key];
 
         const writeFn = key => () => {
+            // $FlowExpectedError "is not writable"
             trackingObj[key] = 'other';
         };
 
@@ -257,6 +262,7 @@ describe('Object helpers tests', () => {
 
         // Change the type of value (temporarily)
         // Does it deny access now?
+        // $FlowExpectedError
         obj.a = [5, 6, 7];
         expect(readFn('a')).to.throw(Error, 'Access to "a" denied: Reference to a mutable object');
 

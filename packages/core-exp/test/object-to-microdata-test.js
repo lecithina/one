@@ -100,6 +100,7 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert "TypeTest" object to microdata', () => {
+        // $FlowExpectedError
         const microdata/*: string*/ = ObjectToMicrodata.convert({
             type: 'TypeTest',
             string: ['winfried', ''],

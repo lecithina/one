@@ -4,6 +4,7 @@
 /* eslint-disable no-console */
 
 /*::
+import type {SHA256Hash} from '../lib/object-recipes.js.flow';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow';
 import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
 import type {FileCreation, UnversionedObjectCreation, WriteStorageApi} from
@@ -94,7 +95,7 @@ describe('WebSocket promisifier tests', () => {
     let fileCreationResult/*: UnversionedObjectCreation<*>*/;
 
     const getObjectThroughStream = function (
-        hash/*: string*/,
+        hash/*: SHA256Hash*/,
         encoding/*: typeof undefined | 'base64'*/
     )/*: SimpleReadStream*/ {
         return Storage.createFileReadStream(hash, encoding);
@@ -111,39 +112,27 @@ describe('WebSocket promisifier tests', () => {
     const commServerUrl = 'ws://127.0.0.1:8000/';
     const commServerGroupName = 'tests-' + UUID;
 
+    const fakeWritestorageApiObj/*: Object*/ = {
+        createFileWriteStream: StorageStreams.createFileWriteStream
+    };
+
     before(async () => {
         // Stopping and starting the Server is on purpose to allow running all tests and just the
         // websocket-promisifier test. Fixing this is a to do in the comm server
         CommunicationServer.stop();
         CommunicationServer.start();
 
-        [WS1, WS2] = await Promise.all(
+        WS1 = WSPromisifier.create(fakeWritestorageApiObj);
+        WS2 = WSPromisifier.create(fakeWritestorageApiObj);
+
+        WS2.addService(MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
+        WS2.addService(MESSAGE_TYPES.DO_MATH, doMath);
+        WS2.addService(MESSAGE_TYPES.DO_NOTHING, doNothing);
+
+        await Promise.all(
             [
-                WSPromisifier.connectAndRegisterServices({
-                    WriteStorage: {
-                        createFileWriteStream: StorageStreams.createFileWriteStream
-                    },
-                    commServerUrl,
-                    commServerGroupName,
-                    getServiceById: () => undefined  // no services
-                }),
-                WSPromisifier.connectAndRegisterServices({
-                    WriteStorage: {
-                        createFileWriteStream: StorageStreams.createFileWriteStream
-                    },
-                    commServerUrl,
-                    commServerGroupName,
-                    getServiceById: (id: number) => {
-                        switch (id) {
-                            case MESSAGE_TYPES.GET_OBJECT:
-                                return getObjectThroughStream;
-                            case MESSAGE_TYPES.DO_MATH:
-                                return doMath;
-                            case MESSAGE_TYPES.DO_NOTHING:
-                                return doNothing;
-                        }
-                    }
-                })
+                WS1.connect(commServerUrl, commServerGroupName),
+                WS2.connect(commServerUrl, commServerGroupName)
             ]
         )
         .catch(err => {
@@ -186,15 +175,10 @@ describe('WebSocket promisifier tests', () => {
             code: 0
         };
 
+        const wsObj/*: WebsocketPromisifierAPI*/ = WSPromisifier.create(fakeWritestorageApiObj);
+
         try {
-            await WSPromisifier.connectAndRegisterServices({
-                WriteStorage: {
-                    createFileWriteStream: StorageStreams.createFileReadStream
-                },
-                commServerUrl,
-                commServerGroupName,
-                getServiceById: () => undefined  // no services
-            });
+            await wsObj.connect(commServerUrl, commServerGroupName);
         } catch (err) {
             error = err;
         }
@@ -330,8 +314,8 @@ describe('WebSocket promisifier tests', () => {
         WS1.close();
         WS2.close();
 
-        const result1 = await WS1.promise.catch(ignore => undefined);
-        const result2 = await WS2.promise.catch(ignore => undefined);
+        const result1 = await WS1.promise.catch(ignore => ({sent: undefined, received: undefined}));
+        const result2 = await WS2.promise.catch(ignore => ({sent: undefined, received: undefined}));
 
         expect(typeof result1.sent).to.equal('number');
         expect(typeof result1.received).to.equal('number');
