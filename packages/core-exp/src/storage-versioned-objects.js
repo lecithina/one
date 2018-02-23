@@ -30,8 +30,12 @@ const VersionMapQuery = require('./version-map-query.js');
 const VersionMapUpdater = require('./version-map-updater.js');
 const ObjectHelpers = require('./object-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
-const PromiseHelpers = require('./promise-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
+const PromiseHelpers = require('./promise-helpers.js');
+const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isObject = TypeChecks.isObject;
 
 /**
  * Caching this imported property saves approximately half a femtosecond each time this property is
@@ -88,7 +92,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     planHash: SHA256Hash,
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise<VersionedObjectCreation<T>> {
-    if (typeof obj !== 'object' || obj === null) {
+    if (!isObject(obj)) {
         throw new TypeError('Parameter must be a (ONE) object, but is a ' + typeof obj);
     }
 

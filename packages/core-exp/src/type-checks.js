@@ -155,7 +155,7 @@ function isSimpleReadStream (thing: mixed): boolean {
         typeof thing.resume === 'function' &&
         typeof thing.close === 'function' &&
         thing.promise instanceof Promise &&
-        thing.ondata === null;
+        (thing.ondata === null || typeof thing.ondata === 'function');
 }
 
 module.exports.isSimpleReadStream = isSimpleReadStream;
@@ -301,7 +301,7 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
  * (incomplete) tests detect
  */
 module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
-    if (typeof thing !== 'object' || thing === null) {
+    if (!isObject(thing)) {
         throw new TypeError(`Not an object but "${typeof thing}"`);
     }
 

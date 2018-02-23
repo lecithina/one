@@ -212,7 +212,7 @@ const createJsonMessageHandler = (
         return MessageBus.send('alert', 'Received unparsable message: ' + data);
     }
 
-    if (typeof msg !== 'object' || msg === null) {
+    if (!isObject(msg)) {
         return MessageBus.send('alert', 'Received message is invalid:' + data);
     }
 
@@ -230,8 +230,11 @@ const createJsonMessageHandler = (
     }
 };
 
+// TODO Reuse of connection for different purposes: add channels, create only one connection
+
 /**
- * TODO Reuse of connection for different purposes: add channels, create only one connection
+ * The function requires a {@link WriteStorageApi} object provided to object-creating functions
+ * run through a Plan creation storage method. Write access is only possible through a Plan.
  *
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * made available to modules called through a Plan.

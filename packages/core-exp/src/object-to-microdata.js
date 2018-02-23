@@ -163,6 +163,14 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
     ).join('');
 };
 
+/**
+ * Checks that the value of an object property fits the ONE object's recipe's `jsType` property,
+ * or `string` if no `jsType` was specified in the recipe.
+ * @private
+ * @param {*} newVal
+ * @param {JsTypeStringsType} [jsType='string']
+ * @returns {boolean}
+ */
 const isTypeCorrect = (newVal: any, jsType?: JsTypeStringsType = 'string'): boolean => {
     // This should work on anything
     if (jsType === 'object') {

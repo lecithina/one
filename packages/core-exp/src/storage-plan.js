@@ -64,22 +64,26 @@ type WritersPromises = {|
     subPlans: Array<Promise<PlanResult>>
 |};
 
+const CryptoHelpers = require('./system/crypto-helpers.js');
 const MessageBus = require('./message-bus.js').create('storage-plan');
+const ModuleLoader = require('./module-loader.js');
 const StorageBase = require('./system/storage-base.js');
+const ObjectRecipes = require('./object-recipes.js');
+const ObjectToMicrodata = require('./object-to-microdata.js');
+const PromiseHelpers = require('./promise-helpers.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageStreams = require('./system/storage-streams.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StoragePlanRollback = require('./storage-plan-rollback.js');
 const StorageReferencesHandler = require('./storage-references-handler.js');
+const TypeChecks = require('./type-checks.js');
 const VersionMapUpdater = require('./version-map-updater.js');
-const CryptoHelpers = require('./system/crypto-helpers.js');
-const PromiseHelpers = require('./promise-helpers.js');
-const ModuleLoader = require('./module-loader.js');
-const ObjectRecipes = require('./object-recipes.js');
-const ObjectToMicrodata = require('./object-to-microdata.js');
 
 const sortedStringify = require('./sorted-stringify.js').stringify;
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isObject = TypeChecks.isObject;
 
 /**
  * Caching this imported property saves approximately half a femtosecond each time this property is
@@ -1052,7 +1056,7 @@ const callPlan = async function (
     planOptions: PlanOptions,
     args: Array<any>
 ): Promise<PlanResult> {
-    if (typeof planOptions !== 'object' || planOptions === null) {
+    if (!isObject(planOptions)) {
         throw new TypeError('Mandatory paremeter "planOptions" (object) is missing');
     }
 
@@ -1061,8 +1065,7 @@ const callPlan = async function (
     if (
         planOptions.versionMapPolicy !== undefined &&
         (
-            typeof planOptions.versionMapPolicy !== 'object' ||
-            planOptions.versionMapPolicy === null ||
+            !isObject(planOptions.versionMapPolicy) ||
             Object.keys(planOptions.versionMapPolicy).some(
                 (key: string) => key !== '*' && !ObjectRecipes.hasType(key)
             )

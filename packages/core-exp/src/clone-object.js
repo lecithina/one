@@ -11,6 +11,11 @@
  * @version 0.0.1
  */
 
+const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isObject = TypeChecks.isObject;
+
 /**
  * Method for deep-cloning a Javascript object
  *
@@ -59,7 +64,7 @@ module.exports.clone = function <O> (objectToBeCloned: O): O {
 
     const clone = <T> (obj: T): T => {
         // Primitive type - stops recursion. Flow does not let us use (obj !== Object(obj))
-        if (typeof obj !== 'object' || obj === null) {
+        if (!isObject(obj)) {
             return obj;
         }
 
