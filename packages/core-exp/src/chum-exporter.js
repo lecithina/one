@@ -69,12 +69,8 @@ const createOnAuthenticatedFn = ({
 }) => (
     remotePersonIdHash: SHA256Hash
 ) => {
-    // The remote instance gets only one chance
+    // The remote instance gets only one chance to call the authentication service
     WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
-
-    const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
-        WebsocketObj
-    );
 
     let iteratorDone = false;
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
@@ -121,6 +117,10 @@ const createOnAuthenticatedFn = ({
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
     const detachedFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
         onServiceError, false  // rethrow=false
+    );
+
+    const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
+        WebsocketObj
     );
 
     // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
@@ -248,9 +248,15 @@ module.exports.create = async function (
     // The authentication either ends in failure or with an authenticated Person ID hash.
     const authenticationTracker: TrackingPromise<SHA256Hash> = PromiseHelpers.createTrackingPromise();
 
+    // Authentication errors are exporter errors
+    authenticationTracker.promise.catch(exporterDoneTracker.reject);
+
     // For convenience: Track the end condition of the decoupled running queue processor
     // with a promise (fits better into our async/await based code than callbacks)
     const queueProcessorTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+
+    // Queue processor errors are exporter errors
+    queueProcessorTracker.promise.catch(exporterDoneTracker.reject);
 
     // End conditions #1 - This also is the end condition when keepRunning === true
     WebsocketObj.promise
@@ -264,8 +270,6 @@ module.exports.create = async function (
     const authServiceFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
         authenticationTracker.reject, true  // rethrow=true to rethrow the intercepted error
     );
-
-    queueProcessorTracker.promise.catch(exporterDoneTracker.reject);
 
     // Declared here because it is used by several functions (services). Keys are object hashes,
     // values are ID hashes if the hash is for a versioned object, undefined if it is a hash of
