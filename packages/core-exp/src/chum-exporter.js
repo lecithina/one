@@ -69,6 +69,9 @@ const createOnAuthenticatedFn = ({
 }) => (
     remotePersonIdHash: SHA256Hash
 ) => {
+    // The remote instance gets only one chance
+    WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
+
     const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
         WebsocketObj
     );
@@ -134,8 +137,6 @@ const createOnAuthenticatedFn = ({
             queueProcessorTracker
         )
     );
-
-    WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
 
     [
         [
@@ -282,21 +283,26 @@ module.exports.create = async function (
     WebsocketObj.addService(
         MESSAGE_TYPES.AUTHENTICATE,
         authServiceFnErrorWrapper(
-            ChumExporterServiceFunctions.createAuthenticateFn(createOnAuthenticatedFn({
-                WebsocketObj,
-                exporterDoneTracker,
-                authenticationTracker,
-                queueProcessorTracker,
-                accessibleHashes,
-                unacknowledgedByImporter,
-                logSentObject,
-                logSentBlob,
-                logError,
-                localKeepRunningSetting
-            }))
+            ChumExporterServiceFunctions.createAuthenticateFn(
+                createOnAuthenticatedFn({
+                    WebsocketObj,
+                    exporterDoneTracker,
+                    authenticationTracker,
+                    queueProcessorTracker,
+                    accessibleHashes,
+                    unacknowledgedByImporter,
+                    logSentObject,
+                    logSentBlob,
+                    logError,
+                    localKeepRunningSetting
+                })
+            )
         )
     );
 
+    // STEP #1
+    // Wait for the remote instance to authenticate a Person ID hash. This triggers the
+    // onAuthenticated() callback which enables the services.
     try {
         await authenticationTracker.promise;
     } catch (err) {
@@ -311,8 +317,9 @@ module.exports.create = async function (
         return new Set();
     }
 
-    // Setup of the exporter is complete - now this tracking promise lets us wait for one of the
-    // end conditions
+    // STEP #2
+    // This tracking promise lets us wait for one of the exporter's end conditions (except
+    // authentication failure - here we are past that point)
     await exporterDoneTracker;
 
     [
