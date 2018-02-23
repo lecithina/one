@@ -207,20 +207,18 @@ module.exports.createObjects = async function (
 
     const websocketObj: WebsocketPromisifierAPI = WebsocketPromisifier.create(WriteStorage);
 
-    // NO WAITING, just promise creation. It resolves after the authentication request by
-    // the remote instance was successfully processed with the Person ID hash used by the
-    // remote instance.
-    // The authentication service should be made available even before the connection to
-    // eliminate any delay between connection (the websocket-promisifier promise resolves
-    // when we are connected to the remote instance) and the remote instance attempting
-    // authentication (in testing we only have a tiny delay and we want to close that hole
-    // altogether even if it should not have practical significance due to the real world
-    // always having a delay). AUTH SERVICE FUNCTION CREATION AND REGISTRATION IS
-    // SYNCHRONOUS during creation of the promise for this value, so it will be done before
-    // the next step.
-    const authenticationPromise: Promise<SHA256Hash> = ChumExporter.authentication(
-        websocketObj.addService
-    );
+    const logError = (err: Error) => {
+        chumObj.errors.push(err);
+    };
+
+    // NO WAITING, just promise creation. This makes the authentication service available.
+    const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
+        WebsocketObj: websocketObj,
+        logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
+        logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
+        logError,
+        localKeepRunningSetting: keepRunning
+    });
 
     // TODO move exporter's create() here and make auth promise wait for "onAuthenticated"
     // change of available services
@@ -241,9 +239,18 @@ module.exports.createObjects = async function (
         getStatisticsObj(websocketObj.stats);
     }
 
-    const logError = (err: Error) => {
-        chumObj.errors.push(err);
-    };
+    const importerPromise: Promise<number> = ChumImporter.create({
+        WriteStorage,
+        WebsocketObj: websocketObj,
+        logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
+        logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
+        logError,
+        personIdForAuthAtRemote,
+        secretForAuthAtRemote,
+        highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
+        keepRunning,
+        idObjectsLatestOnly
+    });
 
     // LONG WAIT: This is where we wait for the entire exchange of files to be over, end conditions:
     // 1. Loss of connection ends both importer and exporter (error state does not matter)
@@ -251,26 +258,8 @@ module.exports.createObjects = async function (
     // 3. Any error ends the exporter (incl. errors in detached functions)
     try {
         const [unacknowledged, highestRemoteTimestamp] = await Promise.all([
-            ChumExporter.create({
-                WebsocketObj: websocketObj,
-                authenticationPromise,
-                logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
-                logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
-                logError,
-                localKeepRunningSetting: keepRunning
-            }),
-            ChumImporter.create({
-                WriteStorage,
-                WebsocketObj: websocketObj,
-                logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
-                logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
-                logError,
-                personIdForAuthAtRemote,
-                secretForAuthAtRemote,
-                highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
-                keepRunning,
-                idObjectsLatestOnly
-            })
+            exporterPromise,
+            importerPromise
         ]);
 
         chumObj.highestRemoteTimestamp = highestRemoteTimestamp;

@@ -19,7 +19,6 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  * options object parameter of this type
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj
- * @property {Promise.<SHA256Hash>} authenticationPromise
  * @property {function(SHA256Hash,?SHA256Hash)} logSentObject
  * @property {function(SHA256Hash)} logSentBlob
  * @property {function(Error)} logError
@@ -27,7 +26,6 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  */
 export type ChumExporterOptions = {|
     WebsocketObj: WebsocketPromisifierAPI,
-    authenticationPromise: Promise<SHA256Hash>,
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     logError: (error: Error) => mixed,
@@ -44,36 +42,6 @@ const PromiseHelpers = require('./promise-helpers.js');
 const TypeChecks = require('./type-checks.js');
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
-
-/**
- *
- * @param {function(number,Function)} addService
- * @returns {Promise.<SHA256Hash>} Returns a promise that resolves with the Person ID hash used
- * for authentication by the remote instance
- */
-module.exports.authentication = function (
-    addService: (id: number, fn: Function) => void
-): Promise<SHA256Hash> {
-    return new Promise((resolve, reject): void => {
-        // Create an exception-intercepting wrapper function for functions we manage but that
-        // are invoked by the remote instance through the websocket-promisifier connection. The
-        // actual caller only gets a generic error message, the place where the error must be
-        // handled is here, however.
-        const serviceFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
-            reject, true  // rethrow=true to rethrow the intercepted error
-        );
-
-        // Make these services available to the websocket connection managed by the parent module.
-        // Initially this is the only service offered by the exporter (saves us from adding code to
-        // each function that requires authentication to have happened).
-        addService(
-            MESSAGE_TYPES.AUTHENTICATE,
-            serviceFnErrorWrapper(
-                ChumExporterServiceFunctions.createAuthenticateFn(resolve)
-            )
-        );
-    });
-};
 
 /**
  * Function that creates a Chum exporter instance.
@@ -126,27 +94,8 @@ module.exports.create = async function (
         logSentObject,
         logSentBlob,
         logError,
-        localKeepRunningSetting,
-        authenticationPromise
+        localKeepRunningSetting
     } = options;
-
-    let remotePersonIdHash: SHA256Hash;
-
-    try {
-        remotePersonIdHash = TypeChecks.ensureHash(
-            await authenticationPromise
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        logError(err);
-
-        // POLICY DECISION
-        // If the remote instance fails to authenticate the exporter simply does nothing apart
-        // from logging the error. Throwing an exception would stop our importer too, and we
-        // think it is okay that if one side fails but the other one is successful we should let
-        // the now one-sided exchange of file go ahead.
-        return new Set();
-    }
 
     const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
         WebsocketObj
@@ -158,6 +107,10 @@ module.exports.create = async function (
     //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
     //   #3: Any (exporter) error ends the exporter
     const exporterDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+
+    // Tracks the results of the authentication service function called by teh remote instance.
+    // The authentication either ends in failure or with an authenticated Person ID hash.
+    const authenticationTracker: TrackingPromise<SHA256Hash> = PromiseHelpers.createTrackingPromise();
 
     // For convenience: Track the end condition of the decoupled running queue processor
     // with a promise (fits better into our async/await based code than callbacks)
@@ -215,6 +168,34 @@ module.exports.create = async function (
     const detachedFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
         onServiceError, false  // rethrow=false
     );
+
+    let remotePersonIdHash: SHA256Hash;
+
+    // Make these services available to the websocket connection managed by the parent module.
+    // Initially this is the only service offered by the exporter (saves us from adding code to
+    // each function that requires authentication to have happened).
+    WebsocketObj.addService(
+        MESSAGE_TYPES.AUTHENTICATE,
+        serviceFnErrorWrapper(
+            ChumExporterServiceFunctions.createAuthenticateFn(authenticationTracker.resolve)
+        )
+    );
+
+    try {
+        remotePersonIdHash = TypeChecks.ensureHash(
+            await authenticationTracker.promise
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        logError(err);
+
+        // POLICY DECISION
+        // If the remote instance fails to authenticate the exporter simply does nothing apart
+        // from logging the error. Throwing an exception would stop our importer too, and we
+        // think it is okay that if one side fails but the other one is successful we should let
+        // the now one-sided exchange of file go ahead.
+        return new Set();
+    }
 
     // Declared here because it is used by several functions (services). Keys are object hashes,
     // values are ID hashes if the hash is for a versioned object, undefined if it is a hash of
