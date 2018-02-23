@@ -227,12 +227,16 @@ module.exports.createObjects = async function (
         chumObj.errors.push(err);
     };
 
-    // Result of the authentication service
+    // Result of the authentication service. The reason we want to get this right away instead
+    // of letting the exporter return it at the end is in case of an error in the exporter
+    // between now and then we already have that piece of data.
     const logRemotePersonIdHash = (idHash: SHA256Hash): void => {
         chumObj.person[1] = idHash;
     };
 
     // NO WAITING, just promise creation. This makes the authentication service available.
+    // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
+    // available already without even the slightest delay.
     const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
         WebsocketObj: websocketObj,
         logRemotePersonIdHash,
@@ -243,6 +247,10 @@ module.exports.createObjects = async function (
     });
 
     try {
+        // Waits until both ONE instances are connected to the communication server and ready to
+        // talk to one another immediately. As long as we are the only one connected to the
+        // communication server because the other party is not there yet the promise remains
+        // unresolved.
         await websocketObj.connect(commServerUrl, commServerGroupName);
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -263,7 +271,7 @@ module.exports.createObjects = async function (
         idObjectsLatestOnly
     });
 
-    // LONG WAIT: This is where we wait for the entire exchange of files to be over, end conditions:
+    // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
     // 1. Loss of connection ends both importer and exporter (error state does not matter)
     // 2. A full synchronization of both importer and exporter means there is nothing left to do
     //    if keepRunning === false
