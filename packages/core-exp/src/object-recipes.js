@@ -124,7 +124,7 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * the strings will be converted to these types if the respective rule for the item has type
  * information. By default everything remains a string.
  *
- * <b>For types 'object' (includes arrays), 'Map', 'Set':</b> These properties will be converted
+ * **For types 'object' (includes arrays), 'Map', 'Set':** These properties will be converted
  * to strings by {@link module:sorted-stringify|our custom deterministic JSON stringifier
  * function}.
  *

@@ -40,7 +40,7 @@ import type {SimpleWriteStream} from './storage-base-common';
  * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
  * EXISTS.
  *
- * ### Usage
+ * ## Usage
  *
  * Instead of using these strings directly please use the
  * {@link module:storage-base-common.CREATION_STATUS|StorageBaseCommon.CREATION_STATUS}
@@ -218,7 +218,7 @@ export type ObjectCreation<+U: OneUnversionedObjectTypes, +V: OneVersionedObject
 export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
 
 /**
- * ### What is a Version Map
+ * ## What is a Version Map
  *
  * Version maps are used to make ONE objects that have properties marked with `isId: true` in
  * their recipe into versioned objects. They are stored under the ID hash of the object and contain
@@ -236,7 +236,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * calculated which leads to the version map. The very last entry in the map is the most
  * recently created version of the object.
  *
- * ### Version Map Updates
+ * ## Version Map Updates
  *
  * Version map updates are always performed if the object is new. There are two cases: 1) There
  * is no prior version of this object (create new version map), or 2) a prior version exists but
@@ -250,8 +250,8 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * 3. The same Plan creates the same object more than once.
  *
  * In all three cases the `versionMapPolicy` option setting is used to determine if an entry
- * should be appended to the version map or not. <b>The default setting is to always update the
- * version map.</b> This may lead to a large amount of unnecessary entries, which is why you may
+ * should be appended to the version map or not. **The default setting is to always update the
+ * version map.** This may lead to a large amount of unnecessary entries, which is why you may
  * want to restrict updates to when they are actually necessary. For example, if you were to
  * import emails from an IMAP server and create a Person object for each email address mentioned
  * in the email messages you may end up with thousands of entries for some often seen email
@@ -260,7 +260,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * **Version map updates always consist of adding entries**, no previous entries are ever
  * changed, moved or even removed.
  *
- * ### Sub-Plans
+ * ## Sub-Plans
  *
  * Plans started using the {@link WriteStorageApi} object's methods
  * `createSingleObjectThroughSubPlan` and `createManyObjectsThroughSubPlan` given to the
@@ -269,7 +269,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * property. This option is not applied to sub-Plans executed within this Plan. They get their
  * options from their own Plan invocations.
  *
- * ### Versions in Time or in Space
+ * ## Versions in Time or in Space
  *
  * The version map in ONE can be interpreted by an application in either of two ways (but not
  * both simultaneously):
@@ -297,7 +297,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * to become the current one. This means we have to append a new version map entry for the object,
  * but we can still skip it if the object already is the value in the last (current) position.
  *
- * ### Available options
+ * ## Available options
  *
  * The implicit condition is that the object already exists or these options are not even
  * considered.
@@ -362,7 +362,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * for the type. The '*' type is consulted last, i.e. if there is an entry for the concrete type
  * it is used and only if no entry for the type of an object can be found is the '*' entry used.
  *
- * ### Cost
+ * ## Cost
  *
  * Version map updates without any options are performed by using an `append` operation on
  * systems where it is available (node.js and react-native), i.e. no reading of the version map
@@ -377,7 +377,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * file operations and also the least amount of space since it writes the least amount into
  * version map files.
  *
- * ### Syntax
+ * ## Syntax
  *
  * ```
  * const Storage = require('One/lib/storage.js');
@@ -396,7 +396,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * };
  * ```
  *
- * ### Example
+ * ## Example
  *
  * ```javascript
  * const Storage = require('storage.js');

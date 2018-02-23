@@ -5,9 +5,9 @@
  * This is a module that is used with a Plan creation function. It is used to import code
  * modules into ONE storage.
  *
- * ### Assumptions
+ * ## Assumptions
  *
- * <b>Note</b> that it makes a few assumptions about the code. It extracts all imports from the
+ * **Note** that it makes a few assumptions about the code. It extracts all imports from the
  * code, and this is based on these assumptions:
  *
  * - The code uses CommonJS `require(moduleName)`

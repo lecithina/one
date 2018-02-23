@@ -3,7 +3,7 @@
 
 /**
  *
- * ### Reliability of IndexedDB
+ * ## Reliability of IndexedDB
  *
  * Writing data: When the "oncomplete" event of the transaction fires write operations are not
  * guaranteed to have been committed to disk. They were given to the OS to write but without
@@ -15,7 +15,7 @@
  * browser-based application should be considered secondary and/or a cache of data stored
  * elsewhere in a safer location.
  *
- * ### Transactions in IndexedDB
+ * ## Transactions in IndexedDB
  *
  * In this module each function uses exactly one transaction, and each call produces a new one.
  * There are no transactions that spans across functions. The only place where transactions
@@ -29,7 +29,7 @@
  * that callback schedules no more requests. It is not related to scope of any variables
  * (also see {@link https://stackoverflow.com/a/10405196/544779}).
  *
- * ### Requests
+ * ## Requests
  *
  * See {@link https://www.w3.org/TR/IndexedDB-2/#request-construct}
  *
@@ -47,7 +47,7 @@
  * be used (and is the only choice if the request object is not available, for example when
  * using chaining instead of variables).
  *
- * ### Errors and successes of requests
+ * ## Errors and successes of requests
  *
  * Because of transactions we need the `oncomplete` event of the transaction to confirm success.
  * We only have one request per transaction.

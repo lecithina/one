@@ -59,7 +59,7 @@ export type SimpleReadStream = {|
  * Instead of events for "error" and "finish" there is a `promise`, which allows for easier
  * integration with promise based code in general and async/await based code in particular.
  *
- * ### STYLE
+ * ## Style
  *
  * This write stream object assumes two different kinds of clients:
  *
@@ -85,11 +85,11 @@ export type SimpleReadStream = {|
  * promises are fundamentally different in their aims. The code that <i>does</i> end up using the
  * promise, however, a promise is the perfect abstraction - it only wants to know the final result.
  *
- * The reason we don't just use a generalized event interface (with `stream.on('event',
- * callback)`) is a) a bit of going with the herd - after all, the `onEvent = callback` style
- * seems to have been adopted more and more in official Javascript APIs and in areas far from
- * the DOM, b) The separation laid out above between the active and passive code (regarding the
- * stream) seems to be nicely represented by this dual arrangement.
+ * The reason we don't just use a generalized event interface (with `stream.on('event', callback)`)
+ * is a) a bit of going with the herd - after all, the `onEvent = callback` style seems to have
+ * been adopted more and more in official Javascript APIs and in areas far from the DOM, b) The
+ * separation laid out above between the active and passive code (regarding the stream) seems to
+ * be nicely represented by this dual arrangement.
  *
  * @global
  * @typedef {Object} SystemWriteStream
@@ -148,14 +148,14 @@ module.exports.VERSION_UPDATES = {
  * Creates a new FileNotFoundError based on an Error object received from a system-dependent
  * storage-base I/O performing function.
  *
- * ### Normalized errors
+ * ## Normalized errors
  *
  * This error is <i>normalized</i> and made platform-independent because it is an error that is
  * occasionally <i>expected</i> in higher level code. This error is created fresh, all other errors
  * that the higher-level code doesn't expect are just passed through from the low-level storage
  * module. This means that they are likely to be different depending on the platform.
  *
- * ### Catching this error
+ * ## Catching this error
  *
  * <b>Use the `name` property  and do a string comparison when you expect this error</b> and want
  * to catch and handle it specifically. <b>DO NOT</b> use `instanceof FileNotFoundError` - we
@@ -163,7 +163,7 @@ module.exports.VERSION_UPDATES = {
  * actually is all we need, and we can add any additional properties just as fine, no need for a
  * "class".
  *
- * ### Example (Catching it)
+ * ## Example (Catching it)
  *
  * ```javascript
  * try {

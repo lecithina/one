@@ -73,7 +73,7 @@ module.exports.isObject = isObject;
  * to establish that "thing" indeed is a string. This also makes Flow happy, which otherwise
  * complains.
  *
- * ### Flow static type refinements
+ * ## Flow static type refinements
  *
  * If you use Flow static types (recommended) you cannot use call syntax like
  * `ObjectHelpers.isHash(thing)`. You have to include

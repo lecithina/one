@@ -147,10 +147,11 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
  * Determinism is achieved by sorting object keys instead of using the natural Javascript
  * iteration sequence determined by property insertion order.
  *
- * ### Performance
+ * ## Performance
  *
  * Testing on node.js 7.10 showed this function takes about twice as long as the native method.
  * On IE Edge and on Firefox 53 it took 10 times as long or worse. For comparison:
+ *
  * - Package {@link https://github.com/Kikobeats/json-stringify-deterministic} took over five
  *   times as long as this code.
  * - Package {@link https://github.com/substack/json-stable-stringify} took more than twice as

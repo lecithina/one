@@ -61,7 +61,7 @@ const handlers: Map<string, Set<MessageHandlerCB>> = new Map();
  * Note that if you call "on" more than once with the same callback function a) there will be no
  * warning (no collision detection), and b) <b>the callback will still be called just once</b>.
  *
- * ### Event types (examples)
+ * ## Event types (examples)
  *
  * Sent with `msg={Error}` from anywhere. Details are in the Error object.
  * `[any]:error`
