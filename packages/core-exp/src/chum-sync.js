@@ -94,6 +94,11 @@ const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const WebsocketPromisifier = require('./websocket-promisifier.js');
 
 /**
+ * Creates a function that lets importer and exporter and their submodules log received and sent
+ * ONE objects directly to the prepared Chum object. There only are versioned and unversioned
+ * references since ID references in objects cause the transfer of the actual object versions.
+ * They need to be added as "Reference" object links in order to get reverse maps written from
+ * the linked objects to the Chum object.
  * @private
  * @param {Array.<UnversionedReferenceObj|VersionedReferenceObj>} objects
  * @returns {function(SHA256Hash,?SHA256Hash)}
@@ -112,6 +117,8 @@ const createLogSentObjectFn = (
 };
 
 /**
+ * Creates a function that lets importer and exporter and their submodules log received and sent
+ * BLOBs directly to the prepared Chum object.
  * @private
  * @param {Array.<SHA256Hash>} hashes
  * @returns {function(SHA256Hash)}
