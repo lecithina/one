@@ -286,7 +286,9 @@ module.exports.createObjects = async function (
         if (nrOfTotalLoggedTransfers(chumObj) === 0) {
             throw err;
         }
-        // No logging of errors in the Chum object - importer and exporter already did that
+        // No logging of errors in the Chum object - importer and exporter already did that.
+        // Logging here would only log the first error coming from either the importer or the
+        // exporter but not both, if they both fail.
     }
 
     // If it is not close yet, close it. We expect to need this for the case when keepRunning is
