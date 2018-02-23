@@ -188,9 +188,9 @@ const createOnAuthenticatedFn = ({
  * ## End conditions
  *
  * 1. Authentication failure
- * 2. Loss of connection ends the exporter (connection error state does not matter)
+ * 2. Loss of connection (connection error state does not matter)
  * 3. A full synchronization means there is nothing left to do - if keepRunning === false
- * 4. Any (exporter) error ends the exporter (incl. errors in detached functions)
+ * 4. Any error ends the exporter (incl. errors in detached functions)
  *
  * The exporter instance also needs to be aware of some decoupled functions:
  *
@@ -201,12 +201,12 @@ const createOnAuthenticatedFn = ({
  *    is an error we probably want to stop the exporter since we are in an undefined state that
  *    should be fixed.
  *
- * 2. <b>Finding accessible hashes</b> is a service function run in response to a request form the
+ * 2. **Finding accessible hashes** is a service function run in response to a request form the
  *    remote instance, but it only checks the arguments received over the network and then spawns a
  *    decoupled function which runs independent of and far much longer than the service request
  *    function, and therefore has no parent to report errors to.
  *
- * 3. <b>Sending accessible hashes events</b> to the remote instance's importer is another
+ * 3. **Sending accessible hashes events** to the remote instance's importer is another
  *    decoupled function.
  *
  * @param {ChumExporterOptions} options
@@ -239,16 +239,17 @@ module.exports.create = async function (
 
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise:
-    //   #1: Loss of connection ends the exporter (connection error state does not matter)
-    //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
-    //   #3: Any (exporter) error ends the exporter
+    // 1. Authentication failure
+    // 2. Loss of connection (connection error state does not matter)
+    // 3. A full synchronization means there is nothing left to do - if keepRunning === false
+    // 4. Any error ends the exporter
     const exporterDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
     const authenticationTracker: TrackingPromise<SHA256Hash> = PromiseHelpers.createTrackingPromise();
 
-    // Authentication errors are exporter errors
+    // End conditions #1 - Authentication errors are exporter errors
     authenticationTracker.promise.catch(exporterDoneTracker.reject);
 
     // For convenience: Track the end condition of the decoupled running queue processor
@@ -258,7 +259,7 @@ module.exports.create = async function (
     // Queue processor errors are exporter errors
     queueProcessorTracker.promise.catch(exporterDoneTracker.reject);
 
-    // End conditions #1 - This also is the end condition when keepRunning === true
+    // End conditions #2 - This also is the end condition when keepRunning === true
     WebsocketObj.promise
     .catch(ignore => undefined)
     .then(() => exporterDoneTracker.resolve());
@@ -324,16 +325,25 @@ module.exports.create = async function (
     // STEP #2
     // This tracking promise lets us wait for one of the exporter's end conditions (except
     // authentication failure - here we are past that point)
-    await exporterDoneTracker;
+    try {
+        await exporterDoneTracker;
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        logError(err);
 
-    [
-        MESSAGE_TYPES.AUTHENTICATE,
-        MESSAGE_TYPES.RECIPE,
-        MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-        MESSAGE_TYPES.GET_OBJECT,
-        MESSAGE_TYPES.GET_BLOB,
-        MESSAGE_TYPES.ACKNOWLEDGE
-    ].forEach(WebsocketObj.removeService);
+        // We still make this a rejected promise because the parent decides whether or not to
+        // write a Chum object based on what it knows from **both** importer and exporter
+        throw err;
+    } finally {
+        [
+            MESSAGE_TYPES.AUTHENTICATE,
+            MESSAGE_TYPES.RECIPE,
+            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+            MESSAGE_TYPES.GET_OBJECT,
+            MESSAGE_TYPES.GET_BLOB,
+            MESSAGE_TYPES.ACKNOWLEDGE
+        ].forEach(WebsocketObj.removeService);
+    }
 
     return unacknowledgedByImporter;
 };

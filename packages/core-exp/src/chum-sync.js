@@ -207,10 +207,27 @@ module.exports.createObjects = async function (
 
     const websocketObj: WebsocketPromisifierAPI = WebsocketPromisifier.create(WriteStorage);
 
+    // TRICK: Allows exports from inside this module during its runtime to allow limited
+    // interaction of the caller with this Plan-module. ONE object creating modules called
+    // through a Plan usually only take parameters and then return their result.
+    // This allows the caller of this module to control one of its stop conditions (when
+    // keepRunning=true) and read-only access to continuously updated statistics.
+    if (typeof getStopFunction === 'function') {
+        getStopFunction(websocketObj.close);
+    }
+
+    if (typeof getStatisticsObj === 'function') {
+        getStatisticsObj(websocketObj.stats);
+    }
+
+    // If any stored data was already exchanged letting the entire Chum object creation fail is
+    // counterproductive since we would lose the log of the exchange entirely. That is why
+    // errors are logged and the Chum object creation is allowed to go ahead in that case.
     const logError = (err: Error) => {
         chumObj.errors.push(err);
     };
 
+    // Result of the authentication service
     const logRemotePersonIdHash = (idHash: SHA256Hash): void => {
         chumObj.person[1] = idHash;
     };
@@ -225,23 +242,12 @@ module.exports.createObjects = async function (
         localKeepRunningSetting: keepRunning
     });
 
-    // TODO move exporter's create() here and make auth promise wait for "onAuthenticated"
-    // change of available services
-
     try {
         await websocketObj.connect(commServerUrl, commServerGroupName);
     } catch (err) {
         err.stack += (new Error()).stack;
         chumObj.errors.push(err);
         throw err;
-    }
-
-    if (typeof getStopFunction === 'function') {
-        getStopFunction(websocketObj.close);
-    }
-
-    if (typeof getStatisticsObj === 'function') {
-        getStatisticsObj(websocketObj.stats);
     }
 
     const importerPromise: Promise<number> = ChumImporter.create({
@@ -258,10 +264,11 @@ module.exports.createObjects = async function (
     });
 
     // LONG WAIT: This is where we wait for the entire exchange of files to be over, end conditions:
-    // 1. Authentication failure
-    // 2. Loss of connection ends both importer and exporter (error state does not matter)
-    // 3. A full synchronization means there is nothing left to do - if keepRunning === false
-    // 4. Any error ends the exporter (incl. errors in detached functions)
+    // 1. Loss of connection ends both importer and exporter (error state does not matter)
+    // 2. A full synchronization of both importer and exporter means there is nothing left to do
+    //    if keepRunning === false
+    // 3. Any error independently ends (only) importer or exporter (incl. errors in detached
+    //    functions)
     try {
         const [unacknowledged, highestRemoteTimestamp] = await Promise.all([
             exporterPromise,
@@ -278,9 +285,8 @@ module.exports.createObjects = async function (
         // took place, that is not a total error.
         if (nrOfTotalLoggedTransfers(chumObj) === 0) {
             throw err;
-        } else {
-            chumObj.errors.push(err);
         }
+        // No logging of errors in the Chum object - importer and exporter already did that
     }
 
     // If it is not close yet, close it. We expect to need this for the case when keepRunning is

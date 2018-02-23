@@ -122,9 +122,9 @@ const createProcessHashesFn = (
  *
  * ## End conditions
  *
- * 1. Loss of connection ends the importer (connection error state does not matter)
+ * 1. Loss of connection (connection error state does not matter)
  * 2. A full synchronization means there is nothing left to do - if keepRunning === false
- * 3. Any (importer) error ends the importer (incl. errors in detached functions)
+ * 3. Any error ends the importer (incl. errors in detached functions)
  *
  * @param {Object} options
  * @param {WriteStorageApi} options.WriteStorage
@@ -269,14 +269,23 @@ module.exports.create = async function ({
     });
 
     // This tracking promise lets us wait for one of the end conditions
-    await importerDoneTracker;
+    try {
+        await importerDoneTracker;
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        logError(err);
 
-    // Cleanup: Disable the event handler. This should not be necessary, but just in case there
-    // is an error somewhere and we continue to get accessible-objects events when we no longer
-    // should, this causes an error (for the remote instance's exporter sending the event), while
-    // the behavior if we leave the event handler attached is undefined (it would do its normal
-    // job but we don't want that).
-    WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
+        // We still make this a rejected promise because the parent decides whether or not to
+        // write a Chum object based on what it knows from **both** importer and exporter
+        throw err;
+    } finally {
+        // Cleanup: Disable the event handler. This should not be necessary, but just in case there
+        // is an error somewhere and we continue to get accessible-objects events when we no longer
+        // should, this causes an error (for the remote instance's exporter sending the event),
+        // while the behavior if we leave the event handler attached is undefined (it would do
+        // its normal job but we don't want that).
+        WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
+    }
 
     // If we did not obtain every single accessible object we cannot confidently say that we
     // have all objects accessible to us created and made accessible to us on the remote
