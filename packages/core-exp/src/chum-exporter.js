@@ -19,6 +19,7 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  * options object parameter of this type
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj
+ * @property {function(SHA256Hash)} logRemotePersonIdHash
  * @property {function(SHA256Hash,?SHA256Hash)} logSentObject
  * @property {function(SHA256Hash)} logSentBlob
  * @property {function(Error)} logError
@@ -26,6 +27,7 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  */
 export type ChumExporterOptions = {|
     WebsocketObj: WebsocketPromisifierAPI,
+    logRemotePersonIdHash: (SHA256Hash) => void,
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     logError: (error: Error) => mixed,
@@ -39,94 +41,43 @@ const ChumExporterIterator = require('./chum-exporter-iterator.js');
 const FunctionHelpers = require('./function-helpers.js');
 // const MessageBus = require('./message-bus.js').create('chum-exporter');
 const PromiseHelpers = require('./promise-helpers.js');
-const TypeChecks = require('./type-checks.js');
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
-/**
- * Function that creates a Chum exporter instance.
- *
- * ## End conditions
- *
- * 1. Loss of connection ends the exporter (connection error state does not matter)
- * 2. A full synchronization means there is nothing left to do - if keepRunning === false
- * 3. Any (exporter) error ends the exporter (incl. errors in detached functions)
- *
- * The exporter instance also needs to be aware of some decoupled functions:
- *
- * 1. **Service functions** called by websocket-promisifier. Their caller has only very limited
- *    error handling: All errors are caught and the remote instance only receives a generic
- *    error message. However, it is this module (chum-exporter) that ultimately controls the
- *    services, even if it is not involved in the actual service function invocation. If there
- *    is an error we probably want to stop the exporter since we are in an undefined state that
- *    should be fixed.
- *
- * 2. <b>Finding accessible hashes</b> is a service function run in response to a request form the
- *    remote instance, but it only checks the arguments received over the network and then spawns a
- *    decoupled function which runs independent of and far much longer than the service request
- *    function, and therefore has no parent to report errors to.
- *
- * 3. <b>Sending accessible hashes events</b> to the remote instance's importer is another
- *    decoupled function.
- *
- * @param {ChumExporterOptions} options
- * @param {WebsocketPromisifierAPI} options.WebsocketObj
- * @param {function(number,Function)} options.addService The exporter decides itself which services
- * it offers (initially only authentication), but the caller controls the data structure controlling
- * the services because it also controls the websocket-promisifier that uses it. We get a
- * function to add or remove services.
- * @param {function(number)} options.removeService See description of `addService`
- * @param {function(SHA256Hash,?SHA256Hash)} options.logSentObject Log ONE objects
- * @param {function(SHA256Hash)} options.logSentBlob Log BLOBs and CLOBs
- * @param {PromiseWebsocketPromiseValue} options.websocketPromise Promise of the websocket that
- * resolves or rejects when the websocket is closed
- * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
- * @returns {Promise.<Set.<SHA256Hash>>} Returns a promise that resolves with a Set object
- * containing the hashes of objects we sent but did not receive an acknowledgement for, so we
- * don't know if the recipient was able to successfully add them to their storage, as well as
- * the Person ID hash they used for authentication
- */
-module.exports.create = async function (
-    options: ChumExporterOptions
-): Promise<Set<SHA256Hash>> {
-    const {
-        WebsocketObj,
-        logSentObject,
-        logSentBlob,
-        logError,
-        localKeepRunningSetting
-    } = options;
-
+const createOnAuthenticatedFn = ({
+    WebsocketObj,
+    exporterDoneTracker,
+    authenticationTracker,
+    queueProcessorTracker,
+    accessibleHashes,
+    unacknowledgedByImporter,
+    logSentObject,
+    logSentBlob,
+    logError,
+    localKeepRunningSetting
+}: {
+    WebsocketObj: WebsocketPromisifierAPI,
+    exporterDoneTracker: TrackingPromise<void>,
+    authenticationTracker: TrackingPromise<SHA256Hash>,
+    queueProcessorTracker: TrackingPromise<void>,
+    accessibleHashes: Map<SHA256Hash, ?SHA256Hash>,
+    unacknowledgedByImporter: Set<SHA256Hash>,
+    logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
+    logSentBlob: (hash: SHA256Hash) => void,
+    logError: (error: Error) => mixed,
+    localKeepRunningSetting: boolean
+}) => (
+    remotePersonIdHash: SHA256Hash
+) => {
     const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
         WebsocketObj
     );
-
-    // Used to wait for the end condition of the exporter. All stop conditions for the importer
-    // are realized through this promise:
-    //   #1: Loss of connection ends the exporter (connection error state does not matter)
-    //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
-    //   #3: Any (exporter) error ends the exporter
-    const exporterDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
-
-    // Tracks the results of the authentication service function called by teh remote instance.
-    // The authentication either ends in failure or with an authenticated Person ID hash.
-    const authenticationTracker: TrackingPromise<SHA256Hash> = PromiseHelpers.createTrackingPromise();
-
-    // For convenience: Track the end condition of the decoupled running queue processor
-    // with a promise (fits better into our async/await based code than callbacks)
-    const queueProcessorTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
-
-    // End conditions #1 - This also is the end condition when keepRunning === true
-    WebsocketObj.promise
-    .catch(ignore => undefined)
-    .then(() => exporterDoneTracker.resolve());
 
     let iteratorDone = false;
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
     queueProcessorTracker.promise.finally(() => {
         iteratorDone = true;
     });
-    queueProcessorTracker.promise.catch(exporterDoneTracker.reject);
 
     // End condition #2
     // 1. Storage iteration over all accessible root nodes is finished and all accessible
@@ -168,44 +119,6 @@ module.exports.create = async function (
     const detachedFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
         onServiceError, false  // rethrow=false
     );
-
-    let remotePersonIdHash: SHA256Hash;
-
-    // Make these services available to the websocket connection managed by the parent module.
-    // Initially this is the only service offered by the exporter (saves us from adding code to
-    // each function that requires authentication to have happened).
-    WebsocketObj.addService(
-        MESSAGE_TYPES.AUTHENTICATE,
-        serviceFnErrorWrapper(
-            ChumExporterServiceFunctions.createAuthenticateFn(authenticationTracker.resolve)
-        )
-    );
-
-    try {
-        remotePersonIdHash = TypeChecks.ensureHash(
-            await authenticationTracker.promise
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        logError(err);
-
-        // POLICY DECISION
-        // If the remote instance fails to authenticate the exporter simply does nothing apart
-        // from logging the error. Throwing an exception would stop our importer too, and we
-        // think it is okay that if one side fails but the other one is successful we should let
-        // the now one-sided exchange of file go ahead.
-        return new Set();
-    }
-
-    // Declared here because it is used by several functions (services). Keys are object hashes,
-    // values are ID hashes if the hash is for a versioned object, undefined if it is a hash of
-    // an unversioned object or a BLOB.
-    const accessibleHashes: Map<SHA256Hash, ?SHA256Hash> = new Map();
-
-    // Collect hashes for files we sent and when we get the importer's acknowledgement that
-    // they were successfully stored on the remote instance remove them. This Set only contains
-    // hashes of objects actually requested by and sent to the remote instance.
-    const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
 
     // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
     // runs decoupled from the actual event handler through setTimeout. Since that means the
@@ -264,6 +177,139 @@ module.exports.create = async function (
         id,
         serviceFnErrorWrapper(fn)
     ));
+
+    authenticationTracker.resolve(remotePersonIdHash);
+};
+
+/**
+ * Function that creates a Chum exporter instance.
+ *
+ * ## End conditions
+ *
+ * 1. Authentication failure
+ * 2. Loss of connection ends the exporter (connection error state does not matter)
+ * 3. A full synchronization means there is nothing left to do - if keepRunning === false
+ * 4. Any (exporter) error ends the exporter (incl. errors in detached functions)
+ *
+ * The exporter instance also needs to be aware of some decoupled functions:
+ *
+ * 1. **Service functions** called by websocket-promisifier. Their caller has only very limited
+ *    error handling: All errors are caught and the remote instance only receives a generic
+ *    error message. However, it is this module (chum-exporter) that ultimately controls the
+ *    services, even if it is not involved in the actual service function invocation. If there
+ *    is an error we probably want to stop the exporter since we are in an undefined state that
+ *    should be fixed.
+ *
+ * 2. <b>Finding accessible hashes</b> is a service function run in response to a request form the
+ *    remote instance, but it only checks the arguments received over the network and then spawns a
+ *    decoupled function which runs independent of and far much longer than the service request
+ *    function, and therefore has no parent to report errors to.
+ *
+ * 3. <b>Sending accessible hashes events</b> to the remote instance's importer is another
+ *    decoupled function.
+ *
+ * @param {ChumExporterOptions} options
+ * @param {WebsocketPromisifierAPI} options.WebsocketObj
+ * @param {function(number,Function)} options.addService The exporter decides itself which services
+ * it offers (initially only authentication), but the caller controls the data structure controlling
+ * the services because it also controls the websocket-promisifier that uses it. We get a
+ * function to add or remove services.
+ * @param {function(number)} options.removeService See description of `addService`
+ * @param {function(SHA256Hash,?SHA256Hash)} options.logSentObject Log ONE objects
+ * @param {function(SHA256Hash)} options.logSentBlob Log BLOBs and CLOBs
+ * @param {PromiseWebsocketPromiseValue} options.websocketPromise Promise of the websocket that
+ * resolves or rejects when the websocket is closed
+ * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
+ * @returns {Promise.<Set.<SHA256Hash>>} Returns a promise that resolves with a Set object
+ * containing the hashes of objects we sent but did not receive an acknowledgement for, so we
+ * don't know if the recipient was able to successfully add them to their storage, as well as
+ * the Person ID hash they used for authentication
+ */
+module.exports.create = async function (
+    options: ChumExporterOptions
+): Promise<Set<SHA256Hash>> {
+    const {
+        WebsocketObj,
+        logSentObject,
+        logSentBlob,
+        logError,
+        localKeepRunningSetting
+    } = options;
+
+    // Used to wait for the end condition of the exporter. All stop conditions for the importer
+    // are realized through this promise:
+    //   #1: Loss of connection ends the exporter (connection error state does not matter)
+    //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
+    //   #3: Any (exporter) error ends the exporter
+    const exporterDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+
+    // Tracks the results of the authentication service function called by the remote instance.
+    // The authentication either ends in failure or with an authenticated Person ID hash.
+    const authenticationTracker: TrackingPromise<SHA256Hash> = PromiseHelpers.createTrackingPromise();
+
+    // For convenience: Track the end condition of the decoupled running queue processor
+    // with a promise (fits better into our async/await based code than callbacks)
+    const queueProcessorTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+
+    // End conditions #1 - This also is the end condition when keepRunning === true
+    WebsocketObj.promise
+    .catch(ignore => undefined)
+    .then(() => exporterDoneTracker.resolve());
+
+    // Create an exception-intercepting wrapper function for functions we manage but that
+    // are invoked by the remote instance through the websocket-promisifier connection. The
+    // actual caller only gets a generic error message, the place where the error must be
+    // handled is here, however.
+    const authServiceFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
+        authenticationTracker.reject, true  // rethrow=true to rethrow the intercepted error
+    );
+
+    queueProcessorTracker.promise.catch(exporterDoneTracker.reject);
+
+    // Declared here because it is used by several functions (services). Keys are object hashes,
+    // values are ID hashes if the hash is for a versioned object, undefined if it is a hash of
+    // an unversioned object or a BLOB.
+    const accessibleHashes: Map<SHA256Hash, ?SHA256Hash> = new Map();
+
+    // Collect hashes for files we sent and when we get the importer's acknowledgement that
+    // they were successfully stored on the remote instance remove them. This Set only contains
+    // hashes of objects actually requested by and sent to the remote instance.
+    const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
+
+    // Make these services available to the websocket connection managed by the parent module.
+    // Initially this is the only service offered by the exporter (saves us from adding code to
+    // each function that requires authentication to have happened).
+    WebsocketObj.addService(
+        MESSAGE_TYPES.AUTHENTICATE,
+        authServiceFnErrorWrapper(
+            ChumExporterServiceFunctions.createAuthenticateFn(createOnAuthenticatedFn({
+                WebsocketObj,
+                exporterDoneTracker,
+                authenticationTracker,
+                queueProcessorTracker,
+                accessibleHashes,
+                unacknowledgedByImporter,
+                logSentObject,
+                logSentBlob,
+                logError,
+                localKeepRunningSetting
+            }))
+        )
+    );
+
+    try {
+        await authenticationTracker.promise;
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        logError(err);
+
+        // POLICY DECISION
+        // If the remote instance fails to authenticate the exporter simply does nothing apart
+        // from logging the error. Throwing an exception would stop our importer too, and we
+        // think it is okay that if one side fails but the other one is successful we should let
+        // the now one-sided exchange of file go ahead.
+        return new Set();
+    }
 
     // Setup of the exporter is complete - now this tracking promise lets us wait for one of the
     // end conditions

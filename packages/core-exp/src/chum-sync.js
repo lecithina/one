@@ -211,9 +211,14 @@ module.exports.createObjects = async function (
         chumObj.errors.push(err);
     };
 
+    const logRemotePersonIdHash = (idHash: SHA256Hash): void => {
+        chumObj.person[1] = idHash;
+    };
+
     // NO WAITING, just promise creation. This makes the authentication service available.
     const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
         WebsocketObj: websocketObj,
+        logRemotePersonIdHash,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,
@@ -253,9 +258,10 @@ module.exports.createObjects = async function (
     });
 
     // LONG WAIT: This is where we wait for the entire exchange of files to be over, end conditions:
-    // 1. Loss of connection ends both importer and exporter (error state does not matter)
-    // 2. A full synchronization means there is nothing left to do - if keepRunning === false
-    // 3. Any error ends the exporter (incl. errors in detached functions)
+    // 1. Authentication failure
+    // 2. Loss of connection ends both importer and exporter (error state does not matter)
+    // 3. A full synchronization means there is nothing left to do - if keepRunning === false
+    // 4. Any error ends the exporter (incl. errors in detached functions)
     try {
         const [unacknowledged, highestRemoteTimestamp] = await Promise.all([
             exporterPromise,
