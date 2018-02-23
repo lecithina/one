@@ -46,12 +46,11 @@ export type WebsocketStatistics = {|
  * Note that none of the API functions need to be bound (they don't use `this`).
  * @global
  * @typedef {Object} WebsocketPromisifierAPI
- * @property {Promise.<{code:number,reason:string}>} promise Promise tracking the websocket that
- * resolves when the websocket is closed
- * @property {function(string,string):Promise.<undefined>} connect
- * @property {function(number,Array.<*>)} send `(type: number, ...args: Array<*>) => Promise<*>`
- * @property {function():Promise.<undefined>} close Function: `() => Promise<void>`
- * @property {WebsocketStatistics} stats Websocket connection statistics
+ * @property {Promise.<{code:number,reason:string}>} promise Promise tracking the websocket state
+ * @property {function(string,string):Promise.<undefined>} connect Params: URL, group name
+ * @property {function(number,...*)} send 1st param: Service ID, rest: params for service function
+ * @property {function()} close Initiate connection shutdown, results are in `promise`
+ * @property {WebsocketStatistics} stats Read-only access to sent/received bytes statistics
  */
 export type WebsocketPromisifierAPI = {|
     promise: Promise<WebsocketStatistics>,

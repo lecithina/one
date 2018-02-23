@@ -205,7 +205,6 @@ module.exports.createObjects = async function (
         }
     }
 
-
     const websocketObj: WebsocketPromisifierAPI = WebsocketPromisifier.create(WriteStorage);
 
     // NO WAITING, just promise creation. It resolves after the authentication request by
