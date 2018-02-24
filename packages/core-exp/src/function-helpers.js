@@ -122,10 +122,10 @@ module.exports.createAsyncErrorWrapper = (
     onError: (Error) => void,
     rethrow: boolean = false
 ) => (
-    fn: Function
+    fn: (...args: Array<*>) => *
 ) => async (
-    ...args: Array<mixed>
-): Promise<mixed> => {
+    ...args: Array<*>
+): Promise<*> => {
     try {
         // The silly-looking "await" enables the try/catch for the promise
         return await fn(...args);
