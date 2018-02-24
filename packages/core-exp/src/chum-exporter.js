@@ -264,7 +264,10 @@ module.exports.create = async function (
 
     // Declared here because it is used by several functions (services). Keys are object hashes,
     // values are ID hashes if the hash is for a versioned object, undefined if it is a hash of
-    // an unversioned object or a BLOB.
+    // an unversioned object or a BLOB. The key alone is for the actual core function, to
+    // determine if a given has is accessible (Map's has(hash) function is used), the ID hash as
+    // optional value is a lowest-cost trick to use the same data structure to also be able to
+    // lookup ID hashes for accessible versioned objects.
     const accessibleHashes: Map<SHA256Hash, ?SHA256Hash> = new Map();
 
     // Collect hashes for files we sent and when we get the importer's acknowledgement that
