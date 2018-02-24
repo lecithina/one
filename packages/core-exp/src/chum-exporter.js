@@ -228,18 +228,14 @@ module.exports.create = async function (
     } = options;
 
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
-    // are realized through this promise:
-    // 1. Authentication failure
-    // 2. Loss of connection (connection error state does not matter)
-    // 3. A full synchronization means there is nothing left to do - if keepRunning === false
-    // 4. Any error ends the exporter
+    // are realized through this promise.
     const exporterDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
     const authenticationTracker: TrackingPromise<SHA256Hash> = PromiseHelpers.createTrackingPromise();
 
-    // End conditions #1 - Authentication errors are exporter errors
+    // End condition #1 - Authentication errors are exporter errors
     authenticationTracker.promise.catch(exporterDoneTracker.reject);
 
     // For convenience: Track the end condition of the decoupled running queue processor
@@ -249,7 +245,7 @@ module.exports.create = async function (
     // Queue processor errors are exporter errors
     queueProcessorTracker.promise.catch(exporterDoneTracker.reject);
 
-    // End conditions #2 - This also is the end condition when keepRunning === true
+    // End condition #2 - This also is the end condition when keepRunning === true
     WebsocketObj.promise
     .catch(ignore => undefined)
     .then(() => exporterDoneTracker.resolve());
@@ -262,12 +258,16 @@ module.exports.create = async function (
         authenticationTracker.reject, true  // rethrow=true to rethrow the intercepted error
     );
 
-    // Declared here because it is used by several functions (services). Keys are object hashes,
-    // values are ID hashes if the hash is for a versioned object, undefined if it is a hash of
-    // an unversioned object or a BLOB. The key alone is for the actual core function, to
+    // TWO IN ONE (dual purpose data structure)
+    // Declared in this module because it is used by several functions (services). Keys are object
+    // hashes, values are ID hashes if the hash is for a versioned object, undefined if it is a
+    // hash of an unversioned object or a BLOB. The key alone is for the actual core function, to
     // determine if a given has is accessible (Map's has(hash) function is used), the ID hash as
     // optional value is a lowest-cost trick to use the same data structure to also be able to
-    // lookup ID hashes for accessible versioned objects.
+    // lookup ID hashes for accessible versioned objects (Map's get(hash) function is used). We
+    // only need to look up an ID hash if the hash is accessible to begin with. This is used by
+    // service function sendObject which logs outbound transfers of ONE objects as "Reference"
+    // object links, which require an ID hash for versioned objects.
     const accessibleHashes: Map<SHA256Hash, ?SHA256Hash> = new Map();
 
     // Collect hashes for files we sent and when we get the importer's acknowledgement that

@@ -175,7 +175,7 @@ module.exports.create = async function ({
     //   #3: Any (importer) error ends the importer
     const importerDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
-    // End conditions #1 - This also is the end condition when keepRunning === true
+    // End condition #1 - This also is the end condition when keepRunning === true
     WebsocketObj.promise
     .catch(ignore => undefined)
     .then(() => importerDoneTracker.resolve());
