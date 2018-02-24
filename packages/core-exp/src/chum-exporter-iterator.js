@@ -28,18 +28,38 @@ export type HashAndIdHashAndType = {|
     type: OneObjectTypeNamesAndBinary
 |};
 
+const FunctionHelpers = require('./function-helpers.js');
 // const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const StorageAccess = require('./storage-access.js');
-const TypeChecks = require('./type-checks.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isObject = TypeChecks.isObject;
 
 const BINARY = require('./object-recipes.js').BINARY;
 
 // Send at most this many hashes per "accessible hashes" event
 const MAX_HASHES_PER_EVENT: number = 20;
+
+const createSendAccessibleObjectsEventFn = (
+    EventFunctions: ExporterEventFunctions,
+    shouldStop: () => boolean
+) => async (
+    accessibleHashes: Array<HashAndType>,
+    done?: boolean = false
+): Promise<void> => {
+    if (shouldStop()) {
+        return;
+    }
+
+    try {
+        await EventFunctions.sendAccessibleObjectsEvent({
+            done,
+            list: accessibleHashes
+        });
+    } catch (err) {
+        // This could be an error sent from the remote instance's importer
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
 
 /**
  * @private
@@ -48,6 +68,7 @@ const MAX_HASHES_PER_EVENT: number = 20;
  * @param {function((SHA256Hash,?SHA256Hash))} addAccessibleHashToCache The cache used by the
  * service functions to find out if a requested hash (file) is accessible to the remote
  * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
+ * @param {function(Array<HashAndType>,?boolean)} sendAccessibleObjectsEvent
  * @param {Array.<HashAndType>} accessibleHashes DUMMY - This is not supplied by the caller, we
  * just need a fresh and empty array that is available across all invocations of the returned
  * functions. Creating an array as default value of the function-creating function serves that
@@ -61,42 +82,15 @@ const createCollectAndSendAccessibleHashesFn = (
     shouldStop: () => boolean,
     EventFunctions: ExporterEventFunctions,
     addAccessibleHashToCache: (SHA256Hash, ?SHA256Hash) => mixed,
+    sendAccessibleObjectsEvent: (Array<HashAndType>, done?: boolean) => Promise<void>,
     accessibleHashes?: Array<HashAndType> = []
 ) => (
     accessibleObjectData: IteratorCbParam | null
 ): Promise<void> | void => {
-    const sendAccessibleObjectsEvent = async (done: boolean = false): Promise<void> => {
-        // Clone and then empty the array (but keep the same array object reference) to be on
-        // the safe side, it's dangerous to keep a reference to a mutable object and use the
-        // data in an asynchronous function, who knows what the underlying websocket send
-        // function does (and when!)
-        const list = [...accessibleHashes];
-        accessibleHashes.length = 0;
-
-        try {
-            await EventFunctions.sendAccessibleObjectsEvent({
-                done,
-                list
-            });
-        } catch (err) {
-            // Since those were not sent, re-add them to the array. This code is here in case of
-            // a policy change, right now the error stops everything so re-adding has no effect.
-            // However, it's logically the correct thing to do and what if that policy changes,
-            // it's hard to find this place in the code and problems would only occur if there
-            // is an error right here - so not having this line of code would have very rare but
-            // bad consequences. Better to have the line just in case.
-            accessibleHashes.push(...list);
-
-            // This could be an error sent from the remote instance's importer
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    };
-
     if (accessibleObjectData === null) {
         // Last call - everything must go (and "done=true")
         // No "await" because it is in this scope and we already get the stack trace
-        return sendAccessibleObjectsEvent(true);
+        return sendAccessibleObjectsEvent(accessibleHashes, true);
     }
 
     if (shouldStop()) {
@@ -123,8 +117,15 @@ const createCollectAndSendAccessibleHashesFn = (
     });
 
     if (accessibleHashes.length > MAX_HASHES_PER_EVENT) {
+        // Clone and then empty the array (but keep the same array object reference) to be on
+        // the safe side, it's dangerous to keep a reference to a mutable object and use the
+        // data in an asynchronous function, who knows what the underlying websocket send
+        // function does (and when!)
+        const list = [...accessibleHashes];
+        accessibleHashes.length = 0;
+
         // No "await" because it is in this scope and we already get the stack trace
-        return sendAccessibleObjectsEvent();
+        sendAccessibleObjectsEvent(list);
     }
 };
 
@@ -183,13 +184,23 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         since
     );
 
+    // This also rejects the exporterTracker promise (set up in the parent create() function)
+    const onSendFnError = (err: Error): void => {
+        iteratorTracker.reject(err);
+    };
+    const sendAccessibleHashesErrorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendFnError);
+    const sendAccessibleObjectsEvent = sendAccessibleHashesErrorWrapper(
+        createSendAccessibleObjectsEventFn(EventFunctions, () => stopIterator)
+    );
+
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s) and place
     // them in the queue. Errors are reported through the iterator.
     const collectAccessibleHashesFn = createCollectAndSendAccessibleHashesFn(
         () => stopIterator,
         EventFunctions,
-        addAccessibleHashToCache
+        addAccessibleHashToCache,
+        sendAccessibleObjectsEvent
     );
 
     // STEP #2

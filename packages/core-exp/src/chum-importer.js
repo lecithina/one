@@ -173,12 +173,12 @@ module.exports.create = async function ({
     //   #1: Loss of connection ends the importer (connection error state does not matter)
     //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
     //   #3: Any (importer) error ends the importer
-    const importerDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    const importerTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
     // End condition #1 - This also is the end condition when keepRunning === true
     WebsocketObj.promise
     .catch(ignore => undefined)
-    .then(() => importerDoneTracker.resolve());
+    .then(() => importerTracker.resolve());
 
     // Used to decide if we can use the remote timestamp of this synchronization as a mark that
     // we have obtained all accessible objects up to that point
@@ -189,14 +189,14 @@ module.exports.create = async function ({
         fullSyncDone = true;
 
         if (!keepRunning) {
-            importerDoneTracker.resolve();
+            importerTracker.resolve();
         }
     };
 
     // End condition #3
     const onDecoupledProcessingError = (err: Error): void => {
-        logError(err);
-        importerDoneTracker.reject(err);
+        // No logError() here because this happens at the end of this function
+        importerTracker.reject(err);
     };
 
     const RequestFunctions: ImporterRequestFunctions = ChumImporterRequestFunctions.createRequestFunctions(
@@ -270,9 +270,12 @@ module.exports.create = async function ({
 
     // This tracking promise lets us wait for one of the end conditions
     try {
-        await importerDoneTracker;
+        await importerTracker;
     } catch (err) {
         err.stack += (new Error()).stack;
+
+        // Logging is done here because the caller waits for both importer and exporter and could
+        // log only one error if both fail
         logError(err);
 
         // We still make this a rejected promise because the parent decides whether or not to

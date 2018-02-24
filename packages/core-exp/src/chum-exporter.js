@@ -47,7 +47,7 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 /**
  * @param {Object} options
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
- * @param {TrackingPromise} options.exporterDoneTracker
+ * @param {TrackingPromise} options.exporterTracker
  * @param {TrackingPromise} options.authenticationTracker
  * @param {TrackingPromise} options.iteratorTracker
  * @param {Map.<SHA256Hash,?SHA256Hash>} options.accessibleHashes
@@ -62,7 +62,7 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  */
 const createOnAuthenticatedFn = ({
     WebsocketObj,
-    exporterDoneTracker,
+    exporterTracker,
     authenticationTracker,
     iteratorTracker,
     accessibleHashes,
@@ -73,7 +73,7 @@ const createOnAuthenticatedFn = ({
     localKeepRunningSetting
 }: {
     WebsocketObj: WebsocketPromisifierAPI,
-    exporterDoneTracker: TrackingPromise<void>,
+    exporterTracker: TrackingPromise<void>,
     authenticationTracker: TrackingPromise<SHA256Hash>,
     iteratorTracker: TrackingPromise<void>,
     accessibleHashes: Map<SHA256Hash, ?SHA256Hash>,
@@ -104,7 +104,7 @@ const createOnAuthenticatedFn = ({
             accessibleHashes.delete(hash);
 
             if (!localKeepRunningSetting && iteratorDone && accessibleHashes.size === 0) {
-                exporterDoneTracker.resolve();
+                exporterTracker.resolve();
             }
         });
     };
@@ -116,8 +116,9 @@ const createOnAuthenticatedFn = ({
     // any problems to us. In our context they work for the customer (the remote instance
     // sending requests to us), but we sure want to remain in control of them overall.
     const onServiceError = (err: Error): void => {
-        logError(err);
-        exporterDoneTracker.reject(err);
+        // No logError() here because this happens at the end of the create() function which
+        // "await"s the promise
+        exporterTracker.reject(err);
     };
 
     // Create an exception-intercepting wrapper function for functions we manage but that
@@ -128,7 +129,7 @@ const createOnAuthenticatedFn = ({
         onServiceError, true  // rethrow=true to rethrow the intercepted error
     );
 
-    // This also rejects the exporterDoneTracker promise (set up in the parent create() function)
+    // This also rejects the exporterTracker promise (set up in the parent create() function)
     const onIteratorError = (err: Error): void => {
         logError(err);
         iteratorTracker.reject(err);
@@ -251,14 +252,14 @@ module.exports.create = async function (
 
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise.
-    const exporterDoneTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    const exporterTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
     const authenticationTracker: TrackingPromise<SHA256Hash> = PromiseHelpers.createTrackingPromise();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
-    authenticationTracker.promise.catch(exporterDoneTracker.reject);
+    authenticationTracker.promise.catch(exporterTracker.reject);
 
     // Track the end condition of the decoupled running "find accessible objects" object
     // graph iterator with a promise (fits better into our async/await based code than
@@ -267,12 +268,12 @@ module.exports.create = async function (
     const iteratorTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
     // End condition #4 - The iterator errors are exporter errors
-    iteratorTracker.promise.catch(exporterDoneTracker.reject);
+    iteratorTracker.promise.catch(exporterTracker.reject);
 
     // End condition #2 - This also is the main end condition when keepRunning === true
     WebsocketObj.promise
     .catch(ignore => undefined)
-    .then(() => exporterDoneTracker.resolve());
+    .then(() => exporterTracker.resolve());
 
     // Create an exception-intercepting wrapper function for functions we manage but that
     // are invoked by the remote instance through the websocket-promisifier connection. The
@@ -301,7 +302,7 @@ module.exports.create = async function (
 
     const onAuthenticated: (SHA256Hash) => void = createOnAuthenticatedFn({
         WebsocketObj,
-        exporterDoneTracker,
+        exporterTracker,
         authenticationTracker,
         iteratorTracker,
         accessibleHashes,
@@ -344,9 +345,12 @@ module.exports.create = async function (
     // authentication failure - here we are past that point)
     // End conditions #3 and #4 - Success: full sync. done, Failure: Error
     try {
-        await exporterDoneTracker;
+        await exporterTracker;
     } catch (err) {
         err.stack += (new Error()).stack;
+
+        // Logging is done here because the caller waits for both importer and exporter and could
+        // log only one error if both fail
         logError(err);
 
         // We still make this a rejected promise because the parent decides whether or not to
