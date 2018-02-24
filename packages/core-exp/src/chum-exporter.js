@@ -30,7 +30,7 @@ export type ChumExporterOptions = {|
     logRemotePersonIdHash: (SHA256Hash) => void,
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
-    logError: (error: Error) => mixed,
+    logError: (error: Error) => void,
     localKeepRunningSetting: boolean
 |};
 
@@ -44,6 +44,22 @@ const PromiseHelpers = require('./promise-helpers.js');
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
+/**
+ * @param {Object} options
+ * @param {WebsocketPromisifierAPI} options.WebsocketObj
+ * @param {TrackingPromise} options.exporterDoneTracker
+ * @param {TrackingPromise} options.authenticationTracker
+ * @param {TrackingPromise} options.queueProcessorTracker
+ * @param {Map.<SHA256Hash,?SHA256Hash>} options.accessibleHashes
+ * @param {Set.<SHA256Hash>} options.unacknowledgedByImporter
+ * @param {function(SHA256Hash,?SHA256Hash)} options.logSentObject
+ * @param {function(SHA256Hash)} options.logSentBlob
+ * @param {function(Error)} options.logError
+ * @param {boolean} options.localKeepRunningSetting
+ * @returns {function(SHA256Hash)} Function that receives the Person ID hash used for
+ * authentication and that then removes the authentication service and sets up the actual
+ * exporter services
+ */
 const createOnAuthenticatedFn = ({
     WebsocketObj,
     exporterDoneTracker,
@@ -64,11 +80,11 @@ const createOnAuthenticatedFn = ({
     unacknowledgedByImporter: Set<SHA256Hash>,
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
-    logError: (error: Error) => mixed,
+    logError: (error: Error) => void,
     localKeepRunningSetting: boolean
 }) => (
     remotePersonIdHash: SHA256Hash
-) => {
+): void => {
     // The remote instance gets only one chance to call the authentication service
     WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
 
@@ -275,26 +291,26 @@ module.exports.create = async function (
     // hashes of objects actually requested by and sent to the remote instance.
     const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
 
+    const onAuthenticated: (SHA256Hash) => void = createOnAuthenticatedFn({
+        WebsocketObj,
+        exporterDoneTracker,
+        authenticationTracker,
+        queueProcessorTracker,
+        accessibleHashes,
+        unacknowledgedByImporter,
+        logSentObject,
+        logSentBlob,
+        logError,
+        localKeepRunningSetting
+    });
+
     // Make these services available to the websocket connection managed by the parent module.
     // Initially this is the only service offered by the exporter (saves us from adding code to
     // each function that requires authentication to have happened).
     WebsocketObj.addService(
         MESSAGE_TYPES.AUTHENTICATE,
         authServiceFnErrorWrapper(
-            ChumExporterServiceFunctions.createAuthenticateFn(
-                createOnAuthenticatedFn({
-                    WebsocketObj,
-                    exporterDoneTracker,
-                    authenticationTracker,
-                    queueProcessorTracker,
-                    accessibleHashes,
-                    unacknowledgedByImporter,
-                    logSentObject,
-                    logSentBlob,
-                    logError,
-                    localKeepRunningSetting
-                })
-            )
+            ChumExporterServiceFunctions.createAuthenticateFn(onAuthenticated)
         )
     );
 

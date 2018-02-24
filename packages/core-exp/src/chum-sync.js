@@ -222,7 +222,7 @@ module.exports.createObjects = async function (
     // If any stored data was already exchanged letting the entire Chum object creation fail is
     // counterproductive since we would lose the log of the exchange entirely. That is why
     // errors are logged and the Chum object creation is allowed to go ahead in that case.
-    const logError = (err: Error) => {
+    const logError = (err: Error): void => {
         chumObj.errors.push(err);
     };
 
