@@ -593,7 +593,14 @@ describe('Object graph iterator test', () => {
         ]);
     });
 
-    it('Should stop iteration when the callback function throws', async () => {
+    it('Should stop iteration with rejection when the callback function throws', async () => {
+        class CustomError extends Error {
+            constructor (msg: string) {
+                super(msg);
+                this.name = 'CustomError';
+            }
+        }
+
         // [SHA256Hash, SHA256Hash]
         // $FlowFixMe
         const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
@@ -610,7 +617,7 @@ describe('Object graph iterator test', () => {
                 idHash: rootIdHash,
                 fn: ({hash, idHash, obj, links}/*: Object*/) => {
                     if (count >= 10) {
-                        throw new Error('Stop after 10 iterations');
+                        throw new CustomError('Stop after 10 iterations');
                     }
 
                     seqBottomUp.push(obj.name);
@@ -620,8 +627,54 @@ describe('Object graph iterator test', () => {
                 idObjectsLatestOnly: true
             });
         } catch (err) {
-            expect(err).to.be.an.instanceof(Error);
+            expect(err).to.be.an.instanceof(CustomError);
+            expect(err.name).to.equal('CustomError');
             expect(err.message).to.equal('Stop after 10 iterations');
+        }
+
+        expect(seqBottomUp.length).to.equal(10);
+        expect(seqBottomUp).to.deep.equal([
+            'o312',
+            'o111',
+            'o11',
+            'o12',
+            'o1',
+            'o21111',
+            'o2111',
+            'o3111',
+            'o3112',
+            'o311'
+        ]);
+    });
+
+    it('Should stop iteration without rejection using special Error class in callback', async () => {
+        // [SHA256Hash, SHA256Hash]
+        // $FlowFixMe
+        const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
+            type: 'VersionedReferenceTest',
+            name: 'root'
+        });
+
+        const seqBottomUp = [];
+
+        try {
+            let count = 0;
+            await ObjectGraphIterator.iterate({
+                hash: rootHash,
+                idHash: rootIdHash,
+                fn: ({hash, idHash, obj, links}/*: Object*/) => {
+                    if (count >= 10) {
+                        throw new ObjectGraphIterator.StopIteratorError();
+                    }
+
+                    seqBottomUp.push(obj.name);
+                    count += 1;
+                },
+                topDown: false,
+                idObjectsLatestOnly: true
+            });
+        } catch (err) {
+            expect(true).to.equal(false);
         }
 
         expect(seqBottomUp.length).to.equal(10);

@@ -1,6 +1,23 @@
 // @flow
 'use strict';
 
+/**
+ * ONE objects in storage form a directed graph. When ID object links are used they may form
+ * cycles, without ID links cycles are not possible (one would have to calculate the SHA-256
+ * hashes of objects directly or indirectly pointing at one another).
+ *
+ * This module implements a general ONE object object graph iterator. It takes the hash of a
+ * concrete ONE object and then iterates over every single reachable node in the graph using a DEPTH
+ * FIRST strategy to avoid too much parallelism (too many open paths, potentially too much
+ * memory usage). It calls the given callback function for each ONE object node that it visits.
+ *
+ * @module
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
 import type {
     IdReferenceObj,
     OneObjectTypes,
@@ -31,7 +48,7 @@ export type IteratorOptions = {|
 
 /**
  * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}
- * to call for each object receives this an object of this type as its parameter.
+ * to call for each object receives an object of this type as its parameter.
  * @typedef {Object} IteratorCbParam
  * @property {SHA256Hash} hash
  * @property {SHA256Hash} [idHash]
@@ -45,26 +62,25 @@ export type IteratorCbParam = {|
     links: LinkedObjectsList
 |};
 
-/**
- * ONE objects in storage form a directed graph. When ID object links are used they may form
- * cycles, without ID links cycles are not possible (one would have to calculate the SHA-256
- * hashes of objects directly or indirectly pointing at one another).
- *
- * This module implements a general ONE object object graph iterator. It takes the hash of a
- * concrete ONE object and then iterates over every single reachable node in the graph using a DEPTH
- * FIRST strategy to avoid too much parallelism (too many open paths, potentially too much
- * memory usage). It calls the given callback function for each ONE object node that it visits.
- *
- * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
- */
-
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const VersionMapQuery = require('./version-map-query.js');
 const ObjectHelpers = require('./object-helpers.js');
+
+/**
+ * Callback functions given to the iterator can throw this specific error to stop the iteration
+ * without causing the iterator promise to reject. Iteration will simply stop and the iterator
+ * promise will resolve normally. This error constructor takes no arguments.
+ * @extends Error
+ * @property {'StopIterator'} name Fixed string 'StopIterator'
+ */
+class StopIterator extends Error {
+    constructor () {
+        super('Stop iteration');
+        this.name = 'StopIterator';
+    }
+}
+
+module.exports.StopIterator = StopIterator;
 
 /**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
@@ -132,21 +148,21 @@ const walk = async function (
         ...hashesFromIdHash.map((o: VersionMapEntry) => [o.objHash, undefined])
     ];
 
-    // Parent before children
-    if (topDown) {
-        await fn({
-            hash,
-            idHash,
-            obj,
-            links
-        });
-    }
-
     try {
+        // Parent before children
+        if (topDown) {
+            await fn({
+                hash,
+                idHash,
+                obj,
+                links
+            });
+        }
+
         // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
         // we follow a single path to a single leaf node to the end before exploring the next path.
-        // eslint-disable-next-line no-await-in-loop
         for (const [childHash, childIdHash]: [SHA256Hash, ?SHA256Hash] of objHashes) {
+            // eslint-disable-next-line no-await-in-loop
             await walk(
                 {
                     hash: childHash,
@@ -158,19 +174,23 @@ const walk = async function (
                 seenHashes
             );
         }
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
 
-    // Parent after children (bottom up)
-    if (!topDown) {
-        await fn({
-            hash,
-            idHash,
-            obj,
-            links
-        });
+        // Parent after children (bottom up)
+        if (!topDown) {
+            await fn({
+                hash,
+                idHash,
+                obj,
+                links
+            });
+        }
+    } catch (err) {
+        // If the callback function throws this particular error the iterator just stops, but
+        // the overall promise status remains a success.
+        if (err.name !== 'StopIterator') {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
     }
 };
 
