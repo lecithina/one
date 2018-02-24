@@ -10,7 +10,6 @@
  */
 
 import type {OneObjectTypeNamesAndBinary, SHA256Hash} from './object-recipes';
-import type {SimpleQueue} from './queue';
 import type {ExporterEventFunctions} from './chum-exporter-event-functions';
 import type {IteratorCbParam} from './object-graph-iterator';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
@@ -29,61 +28,120 @@ export type HashAndIdHashAndType = {|
     type: OneObjectTypeNamesAndBinary
 |};
 
-const FunctionHelpers = require('./function-helpers.js');
 // const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
-const Queue = require('./queue.js');
 const StorageAccess = require('./storage-access.js');
+const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isObject = TypeChecks.isObject;
 
 const BINARY = require('./object-recipes.js').BINARY;
 
 // Send at most this many hashes per "accessible hashes" event
-const MAX_HASHES_PER_EVENT: number = 50;
+const MAX_HASHES_PER_EVENT: number = 20;
 
 /**
  * @private
+ * @param {function():boolean} shouldStop
  * @param {ExporterEventFunctions} EventFunctions
- * @param {TrackingPromise} queueProcessorTracker
- * @param {SimpleQueue} accessibleHashesQueue
- * @returns {function(boolean)} Returns a function that runs decoupled and is not allowed to
- * throw an exception
+ * @param {function((SHA256Hash,?SHA256Hash))} addAccessibleHashToCache The cache used by the
+ * service functions to find out if a requested hash (file) is accessible to the remote
+ * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
+ * @param {Array.<HashAndType>} accessibleHashes DUMMY - This is not supplied by the caller, we
+ * just need a fresh and empty array that is available across all invocations of the returned
+ * functions. Creating an array as default value of the function-creating function serves that
+ * purpose. This array is the container for the hashes that are collected each time the returned
+ * function is called by the iterator.
+ * @returns {Function} Returns function to collect hash and type from the iterator and place
+ * them in an array to collect some of them before sending the collected hashes to the remote
+ * instance
  */
-const createProcessQueueFn = (
+const createCollectAndSendAccessibleHashesFn = (
+    shouldStop: () => boolean,
     EventFunctions: ExporterEventFunctions,
-    queueProcessorTracker: TrackingPromise<void>,
-    accessibleHashesQueue: SimpleQueue<HashAndType>
-) => function processQueue (
-    done: boolean = false
-): void {
-    if (accessibleHashesQueue.isEmpty()) {
-        if (done) {
-            queueProcessorTracker.resolve();
-        }
+    addAccessibleHashToCache: (SHA256Hash, ?SHA256Hash) => mixed,
+    accessibleHashes?: Array<HashAndType> = []
+) => (
+    accessibleObjectData: IteratorCbParam | null
+): Promise<void> | void => {
+    const sendAccessibleObjectsEvent = async (done: boolean = false): Promise<void> => {
+        // Clone and then empty the array (but keep the same array object reference) to be on
+        // the safe side, it's dangerous to keep a reference to a mutable object and use the
+        // data in an asynchronous function, who knows what the underlying websocket send
+        // function does (and when!)
+        const list = [...accessibleHashes];
+        accessibleHashes.length = 0;
 
-        return;
+        try {
+            await EventFunctions.sendAccessibleObjectsEvent({
+                done,
+                list
+            });
+        } catch (err) {
+            // Since those were not sent, re-add them to the array. This code is here in case of
+            // a policy change, right now the error stops everything so re-adding has no effect.
+            // However, it's logically the correct thing to do and what if that policy changes,
+            // it's hard to find this place in the code and problems would only occur if there
+            // is an error right here - so not having this line of code would have very rare but
+            // bad consequences. Better to have the line just in case.
+            accessibleHashes.push(...list);
+
+            // This could be an error sent from the remote instance's importer
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    };
+
+    if (accessibleObjectData === null) {
+        // Last call - everything must go (and "done=true")
+        // No "await" because it is in this scope and we already get the stack trace
+        return sendAccessibleObjectsEvent(true);
     }
 
-    const hashes: Array<HashAndType> = accessibleHashesQueue.dequeueN(
-        Math.min(MAX_HASHES_PER_EVENT, accessibleHashesQueue.size())
-    );
+    if (shouldStop()) {
+        // Throwing this specific error stops the iterator without letting its promise
+        // reject. This enables us to let only actual (unexpected) errors cause that promise
+        // to reject.
+        throw new ObjectGraphIterator.StopIterator();
+    }
 
-    // This runs in parallel after sending the data to the websocket (and then sits waiting
-    // for the reply that fulfills the promise), decoupled from this (already decoupled)
-    // function
-    EventFunctions.sendAccessibleObjectsEvent({
-        done,
-        list: hashes
-    })
-    .catch((err: Error) => {
-        // This could be an error sent from the remote instance's importer
-        err.stack += (new Error()).stack;
-        queueProcessorTracker.reject(err);
+    addAccessibleHashToCache(accessibleObjectData.hash, accessibleObjectData.idHash);
+
+    accessibleHashes.push({
+        hash: accessibleObjectData.hash,
+        type: accessibleObjectData.obj.type
     });
+
+    // The iterator does not (cannot) descend into BLOB links
+    accessibleObjectData.links.hashes.forEach((blobHash: SHA256Hash) => {
+        addAccessibleHashToCache(blobHash);
+        accessibleHashes.push({
+            hash: blobHash,
+            type: BINARY
+        });
+    });
+
+    if (accessibleHashes.length > MAX_HASHES_PER_EVENT) {
+        // No "await" because it is in this scope and we already get the stack trace
+        return sendAccessibleObjectsEvent();
+    }
 };
 
 /**
  * Decoupled function run through `setTimeout`  by the event handler for
  * ACCESSIBLE_OBJECTS_EVENTS_REQUEST requests from the remote instance.
+ *
+ * ## Three components
+ *
+ * 1. The finding of accessible root objects
+ *
+ * 2. Graph iteration over all objects reachable from the root elements - this includes a
+ *    callback function that collects the results and places them in a queue for detached
+ *    processing in the next step
+ *
+ * 3. Sending of "accessible objects" events based on what the first process finds
+ *
  * @param {ExporterEventFunctions} EventFunctions Functions to send events to the remote instance
  * @param {function(function())} onWebsocketClose Takes a function that is called the websocket
  * closes, regardless of reason
@@ -91,10 +149,10 @@ const createProcessQueueFn = (
  * access control for incoming requests
  * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
  * authentication
- * @param {TrackingPromise} queueProcessorTracker The promise is resolved when a) the iterator
+ * @param {TrackingPromise} iteratorTracker The promise is resolved when a) the iterator
  * is done and b) the queue of accessible hashes is empty (everything has been sent). The
- * promise is rejected when there is an exception in this function or in the queue processor
- * function
+ * promise is rejected when there is an exception in this function (caught by the parent function
+ * that called us using an error wrapper function) or in the decoupled queue processor function
  * @returns {function(number,boolean):Promise<void>}
  */
 module.exports.createFindAccessibleObjectsDETACHED = (
@@ -102,40 +160,20 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     onWebsocketClose: (() => Promise<void> | void) => mixed,
     addAccessibleHashToCache: (hash: SHA256Hash, idHash: ?SHA256Hash) => mixed,
     personIdUsedByRemote: SHA256Hash,
-    queueProcessorTracker: TrackingPromise<void>
+    iteratorTracker: TrackingPromise<void>
 ) => async (
     since: number,
     idObjectsLatestOnly: boolean
 ): Promise<void> => {
-    const accessibleHashesQueue: SimpleQueue<HashAndType> = Queue.create();
-
+    // TODO Also needs to be stopped by exporter when other things have errors
     let stopIterator: boolean = false;
 
     onWebsocketClose(() => {
-        clearInterval(eventInterval);
-        accessibleHashesQueue.clear();
         stopIterator = true;
-        queueProcessorTracker.resolve();
+        iteratorTracker.resolve();
     });
 
-    // Create an exception-intercepting wrapper function for detached functions whose errors
-    // would end up with the runtime, resulting in an "Uncaught error" or an "Unhandled
-    // promise rejection" Javascript runtime error.
-    const errorWraper = FunctionHelpers.createAsyncErrorWrapper((err: Error): void => {
-        queueProcessorTracker.reject(err);
-    });
-
-    const queueProcessorFn = errorWraper(
-        createProcessQueueFn(
-            EventFunctions,
-            queueProcessorTracker,
-            accessibleHashesQueue
-        )
-    );
-
-    // Start a queue processor with a slight delay to give the I/O heavy iterator a head start
-    const eventInterval: IntervalID = setInterval(queueProcessorFn, 25);
-
+    // STEP #1
     // Map of Access object hashes and their respective creation timestamp. The timestamps are
     // used to find the timestamp that after synchronization has finished is going to indicate
     // the cutoff timestamp for future synchronizations because we already exchanged everything
@@ -145,49 +183,41 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         since
     );
 
-    const collectAccessibleHashes = (o: IteratorCbParam): void => {
-        if (stopIterator) {
-            // throwing an error stops the iterator and lets it resolve with this error
-            throw new Error('Stop iteration');
-        }
+    // STEP #3
+    // Iterator callback to collect output from the find-accessible-hashes iterator(s) and place
+    // them in the queue. Errors are reported through the iterator.
+    const collectAccessibleHashesFn = createCollectAndSendAccessibleHashesFn(
+        () => stopIterator,
+        EventFunctions,
+        addAccessibleHashToCache
+    );
 
-        addAccessibleHashToCache(o.hash, o.idHash);
-
-        accessibleHashesQueue.enqueue({
-            hash: o.hash,
-            type: o.obj.type
-        });
-
-        // The iterator does not (cannot) descend into BLOB links
-        o.links.hashes.forEach((blobHash: SHA256Hash) => {
-            addAccessibleHashToCache(blobHash);
-            accessibleHashesQueue.enqueue({
-                hash: blobHash,
-                type: BINARY
-            });
-        });
-    };
-
+    // STEP #2
     try {
         await Promise.all(
             accessible.map(
                 ({hash, idHash}: HashAndIdHashAndTimestamp) => ObjectGraphIterator.iterate({
                     hash,
                     idHash,
-                    fn: collectAccessibleHashes,
+                    fn: collectAccessibleHashesFn,
                     topDown: false,
                     idObjectsLatestOnly: true
                 })
             )
         );
-    } finally {
-        clearInterval(eventInterval);
+    } catch (err) {
+        // Note that normal stop via "stopIterator" won't cause an iterator promise rejection,
+        // so here we always have an actual unexpected error
+        iteratorTracker.reject(err);
+    }
 
-        // TODO This does not consider the max. hashes chunk size being sent at once
-        setTimeout(queueProcessorFn, 0, true);
+    try {
+        // Calling it with null tells the function to send everything, the iterator is over and
+        // there will be no more new hashes added and this is its last call
+        await collectAccessibleHashesFn(null);
 
-        await queueProcessorTracker.promise;
-
-        queueProcessorTracker.resolve();
+        iteratorTracker.resolve();
+    } catch (err) {
+        iteratorTracker.reject(err);
     }
 };
