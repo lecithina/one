@@ -664,7 +664,7 @@ describe('Object graph iterator test', () => {
                 idHash: rootIdHash,
                 fn: ({hash, idHash, obj, links}/*: Object*/) => {
                     if (count >= 10) {
-                        throw new ObjectGraphIterator.StopIteratorError();
+                        throw new ObjectGraphIterator.StopIterator();
                     }
 
                     seqBottomUp.push(obj.name);
