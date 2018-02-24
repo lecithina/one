@@ -149,7 +149,7 @@ const createPreviousUnversionedObjectCreation = async (
 
     try {
         // FLow type cast: We presume without check that this is an unversioned object, because
-        // we got the hash form the list of unversioned results in the PlanEnd object
+        // we got the hash from the list of unversioned results in the PlanEnd object
         obj = (
             (
                 (await StorageUnversionedObjects.getObject(previousResult.object.hash)): any

@@ -200,7 +200,6 @@ module.exports.createObjects = async function (
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
-            chumObj.errors.push(err);
             throw err;
         }
     }

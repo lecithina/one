@@ -18,12 +18,12 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  * The {@link module:chum-exporter.create|Chum exporter module's create function} accepts a single
  * options object parameter of this type
  * @typedef {Object} ChumExporterOptions
- * @property {WebsocketPromisifierAPI} WebsocketObj
- * @property {function(SHA256Hash)} logRemotePersonIdHash
- * @property {function(SHA256Hash,?SHA256Hash)} logSentObject
- * @property {function(SHA256Hash)} logSentBlob
- * @property {function(Error)} logError
- * @property {boolean} localKeepRunningSetting
+ * @property {WebsocketPromisifierAPI} WebsocketObj Websocket-promisifier API object
+ * @property {function(SHA256Hash)} logRemotePersonIdHash Report ID hash used for authentication
+ * @property {function(SHA256Hash,?SHA256Hash)} logSentObject Log ONE object transfers
+ * @property {function(SHA256Hash)} logSentBlob Log BLOB transfers
+ * @property {function(Error)} logError Log Errors
+ * @property {boolean} localKeepRunningSetting Keep updating even after a full sync. is done
  */
 export type ChumExporterOptions = {|
     WebsocketObj: WebsocketPromisifierAPI,
@@ -201,26 +201,16 @@ const createOnAuthenticatedFn = ({
  *    is an error we probably want to stop the exporter since we are in an undefined state that
  *    should be fixed.
  *
- * 2. **Finding accessible hashes** is a service function run in response to a request form the
+ * 2. **Finding accessible hashes** is a service function run in response to a request from the
  *    remote instance, but it only checks the arguments received over the network and then spawns a
- *    decoupled function which runs independent of and far much longer than the service request
- *    function, and therefore has no parent to report errors to.
+ *    decoupled function which runs independent of and for much longer than the service request
+ *    function, and therefore has no parent that errors could bubble up to automatically.
  *
  * 3. **Sending accessible hashes events** to the remote instance's importer is another
- *    decoupled function.
+ *    decoupled function decoupled from the one described above that iterates over all
+ *    accessible objects.
  *
  * @param {ChumExporterOptions} options
- * @param {WebsocketPromisifierAPI} options.WebsocketObj
- * @param {function(number,Function)} options.addService The exporter decides itself which services
- * it offers (initially only authentication), but the caller controls the data structure controlling
- * the services because it also controls the websocket-promisifier that uses it. We get a
- * function to add or remove services.
- * @param {function(number)} options.removeService See description of `addService`
- * @param {function(SHA256Hash,?SHA256Hash)} options.logSentObject Log ONE objects
- * @param {function(SHA256Hash)} options.logSentBlob Log BLOBs and CLOBs
- * @param {PromiseWebsocketPromiseValue} options.websocketPromise Promise of the websocket that
- * resolves or rejects when the websocket is closed
- * @param {boolean} options.localKeepRunningSetting Compare with the remote request setting
  * @returns {Promise.<Set.<SHA256Hash>>} Returns a promise that resolves with a Set object
  * containing the hashes of objects we sent but did not receive an acknowledgement for, so we
  * don't know if the recipient was able to successfully add them to their storage, as well as

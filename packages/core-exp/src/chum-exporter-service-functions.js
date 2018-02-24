@@ -80,6 +80,8 @@ module.exports.createAuthenticateFn = (
         throw new Error('Cannot authenticate ' + personIdHash);
     }
 
+    // The callback removes the authentication service and enables the services used for the
+    // actual synchronization
     onAuthenticated(personIdHash);
 };
 
@@ -227,7 +229,8 @@ module.exports.createSendBlobFn = (
     }
 
     // This runs in parallel (no "await"): Ignore stream errors, we are only interested in the
-    // success event
+    // success event. Stream errors are handled in websocket-request-handler's
+    // readStreamHandler, which informs the recipient.
     stream.promise
     .then(() => {
         logSentBlob(hash);
