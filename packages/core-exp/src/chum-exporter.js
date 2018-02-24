@@ -49,7 +49,7 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {TrackingPromise} options.exporterDoneTracker
  * @param {TrackingPromise} options.authenticationTracker
- * @param {TrackingPromise} options.queueProcessorTracker
+ * @param {TrackingPromise} options.iteratorTracker
  * @param {Map.<SHA256Hash,?SHA256Hash>} options.accessibleHashes
  * @param {Set.<SHA256Hash>} options.unacknowledgedByImporter
  * @param {function(SHA256Hash,?SHA256Hash)} options.logSentObject
@@ -64,7 +64,7 @@ const createOnAuthenticatedFn = ({
     WebsocketObj,
     exporterDoneTracker,
     authenticationTracker,
-    queueProcessorTracker,
+    iteratorTracker,
     accessibleHashes,
     unacknowledgedByImporter,
     logSentObject,
@@ -75,7 +75,7 @@ const createOnAuthenticatedFn = ({
     WebsocketObj: WebsocketPromisifierAPI,
     exporterDoneTracker: TrackingPromise<void>,
     authenticationTracker: TrackingPromise<SHA256Hash>,
-    queueProcessorTracker: TrackingPromise<void>,
+    iteratorTracker: TrackingPromise<void>,
     accessibleHashes: Map<SHA256Hash, ?SHA256Hash>,
     unacknowledgedByImporter: Set<SHA256Hash>,
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
@@ -90,7 +90,7 @@ const createOnAuthenticatedFn = ({
 
     let iteratorDone = false;
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
-    queueProcessorTracker.promise.finally(() => {
+    iteratorTracker.promise.finally(() => {
         iteratorDone = true;
     });
 
@@ -128,11 +128,17 @@ const createOnAuthenticatedFn = ({
         onServiceError, true  // rethrow=true to rethrow the intercepted error
     );
 
+    // This also rejects the exporterDoneTracker promise (set up in the parent create() function)
+    const onIteratorError = (err: Error): void => {
+        logError(err);
+        iteratorTracker.reject(err);
+    };
+
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const detachedFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
-        onServiceError, false  // rethrow=false
+    const iteratorErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
+        onIteratorError, false  // rethrow=false
     );
 
     const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
@@ -142,7 +148,7 @@ const createOnAuthenticatedFn = ({
     // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
     // runs decoupled from the actual event handler through setTimeout. Since that means the
     // service function loses control
-    const detachedFindAccessibleObjFn = detachedFnErrorWrapper(
+    const detachedFindAccessibleObjFn = iteratorErrorWrapper(
         ChumExporterIterator.createFindAccessibleObjectsDETACHED(
             EventFunctions,
             // Websocket closed event (status-neutral)
@@ -150,7 +156,7 @@ const createOnAuthenticatedFn = ({
             WebsocketObj.promise.finally,
             accessibleHashes.set,
             remotePersonIdHash,
-            queueProcessorTracker
+            iteratorTracker
         )
     );
 
@@ -251,17 +257,19 @@ module.exports.create = async function (
     // The authentication either ends in failure or with an authenticated Person ID hash.
     const authenticationTracker: TrackingPromise<SHA256Hash> = PromiseHelpers.createTrackingPromise();
 
-    // End condition #1 - Authentication errors are exporter errors
+    // End conditions #1 or #4 - Authentication errors are exporter errors
     authenticationTracker.promise.catch(exporterDoneTracker.reject);
 
-    // For convenience: Track the end condition of the decoupled running queue processor
-    // with a promise (fits better into our async/await based code than callbacks)
-    const queueProcessorTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    // Track the end condition of the decoupled running "find accessible objects" object
+    // graph iterator with a promise (fits better into our async/await based code than
+    // callbacks). The function starts another decoupled function for sending "accessible
+    // objects" events to the remote instance, its errors are reported here too.
+    const iteratorTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
 
-    // Queue processor errors are exporter errors
-    queueProcessorTracker.promise.catch(exporterDoneTracker.reject);
+    // End condition #4 - The iterator errors are exporter errors
+    iteratorTracker.promise.catch(exporterDoneTracker.reject);
 
-    // End condition #2 - This also is the end condition when keepRunning === true
+    // End condition #2 - This also is the main end condition when keepRunning === true
     WebsocketObj.promise
     .catch(ignore => undefined)
     .then(() => exporterDoneTracker.resolve());
@@ -295,7 +303,7 @@ module.exports.create = async function (
         WebsocketObj,
         exporterDoneTracker,
         authenticationTracker,
-        queueProcessorTracker,
+        iteratorTracker,
         accessibleHashes,
         unacknowledgedByImporter,
         logSentObject,
@@ -334,6 +342,7 @@ module.exports.create = async function (
     // STEP #2
     // This tracking promise lets us wait for one of the exporter's end conditions (except
     // authentication failure - here we are past that point)
+    // End conditions #3 and #4 - Success: full sync. done, Failure: Error
     try {
         await exporterDoneTracker;
     } catch (err) {
