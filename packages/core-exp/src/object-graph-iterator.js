@@ -67,7 +67,8 @@ const VersionMapQuery = require('./version-map-query.js');
 const ObjectHelpers = require('./object-helpers.js');
 
 /**
- * Callback functions given to the iterator can throw this specific error to stop the iteration
+ * Callback functions given to the iterator can throw this specific
+ * {@link module:object-graph-iterator|object-graph-iterator} error to stop the iteration
  * without causing the iterator promise to reject. Iteration will simply stop and the iterator
  * promise will resolve normally. This error constructor takes no arguments.
  * @extends Error
@@ -224,6 +225,10 @@ const walk = async function (
  * - ID object links: The behavior when iterating over ID links is configurable (option
  *   parameter). The callback function is called for each version or only for the latest
  *   version. Cycles created by ID object links are detected and iterated over only once.
+ *
+ * You can **stop iteration** without the iterator promise rejecting by throwing a
+ * {@link StopIterator} error from within the callback function. Any other error causes the
+ * iterator promise to reject with that error.
  *
  * @param {Object} options
  * @param {SHA256Hash} options.hash Hash of the ONE object to be used as the starting point
