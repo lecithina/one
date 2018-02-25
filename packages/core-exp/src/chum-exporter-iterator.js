@@ -68,7 +68,7 @@ const createSendAccessibleObjectsEventFn = (
  * @param {function((SHA256Hash,?SHA256Hash))} addAccessibleHashToCache The cache used by the
  * service functions to find out if a requested hash (file) is accessible to the remote
  * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
- * @param {function(Array<HashAndType>,?boolean)} sendAccessibleObjectsEvent
+ * @param {function(Array<HashAndType>,?boolean)} sendAccessibleObjectsEventDETACHED
  * @param {Array.<HashAndType>} accessibleHashes DUMMY - This is not supplied by the caller, we
  * just need a fresh and empty array that is available across all invocations of the returned
  * functions. Creating an array as default value of the function-creating function serves that
@@ -82,15 +82,24 @@ const createCollectAndSendAccessibleHashesFn = (
     shouldStop: () => boolean,
     EventFunctions: ExporterEventFunctions,
     addAccessibleHashToCache: (SHA256Hash, ?SHA256Hash) => mixed,
-    sendAccessibleObjectsEvent: (Array<HashAndType>, done?: boolean) => Promise<void>,
+    sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, done?: boolean) => Promise<void>,
     accessibleHashes?: Array<HashAndType> = []
 ) => (
     accessibleObjectData: IteratorCbParam | null
-): Promise<void> | void => {
+): void => {
+    const sendDetached = (done?: boolean = false): void => {
+        // Clone and then empty the array (but keep the same array object reference) to be on
+        // the safe side, it's dangerous to keep a reference to a mutable object and use the
+        // data in an asynchronous function, who knows what the underlying websocket send
+        // function does (and when!)
+        const list = [...accessibleHashes];
+        accessibleHashes.length = 0;
+        setTimeout(sendAccessibleObjectsEventDETACHED, 0, list, done);
+    };
+
     if (accessibleObjectData === null) {
         // Last call - everything must go (and "done=true")
-        // No "await" because it is in this scope and we already get the stack trace
-        return sendAccessibleObjectsEvent(accessibleHashes, true);
+        return sendDetached(true);
     }
 
     if (shouldStop()) {
@@ -117,15 +126,7 @@ const createCollectAndSendAccessibleHashesFn = (
     });
 
     if (accessibleHashes.length > MAX_HASHES_PER_EVENT) {
-        // Clone and then empty the array (but keep the same array object reference) to be on
-        // the safe side, it's dangerous to keep a reference to a mutable object and use the
-        // data in an asynchronous function, who knows what the underlying websocket send
-        // function does (and when!)
-        const list = [...accessibleHashes];
-        accessibleHashes.length = 0;
-
-        // No "await" because it is in this scope and we already get the stack trace
-        sendAccessibleObjectsEvent(list);
+        return sendDetached();
     }
 };
 
@@ -189,7 +190,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         iteratorTracker.reject(err);
     };
     const sendAccessibleHashesErrorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendFnError);
-    const sendAccessibleObjectsEvent = sendAccessibleHashesErrorWrapper(
+    const sendAccessibleObjectsEventDETACHED = sendAccessibleHashesErrorWrapper(
         createSendAccessibleObjectsEventFn(EventFunctions, () => stopIterator)
     );
 
@@ -200,7 +201,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         () => stopIterator,
         EventFunctions,
         addAccessibleHashToCache,
-        sendAccessibleObjectsEvent
+        sendAccessibleObjectsEventDETACHED
     );
 
     // STEP #2
@@ -226,6 +227,8 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         // Calling it with null tells the function to send everything, the iterator is over and
         // there will be no more new hashes added and this is its last call
         await collectAccessibleHashesFn(null);
+
+        // TODO SENDING ACCESSIBLE HASHES IS NOT YET COMPLETE
 
         iteratorTracker.resolve();
     } catch (err) {
