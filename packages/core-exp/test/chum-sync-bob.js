@@ -1,8 +1,28 @@
+// @flow
+'use strict';
+
+/* eslint-disable no-console, arrow-parens */
+
+/*::
+import type {
+    ChumObj, PersonObj, AccessObj, IdReferenceObj, ReferenceObjUnion, SHA256Hash
+} from '../lib/object-recipes.js.flow';
+import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../lib/storage.js.flow';
+
+type ProcessCom = {|
+    type: number,
+    data: string
+|};
+ */
+
+const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const Storage = require('../lib/storage.js');
 const Instance = require('../lib/instance.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
-const PromiseHelpers = require('../lib/promise-helpers');
+const PromiseHelpers = require('../lib/promise-helpers.js');
 // const logger = require('../lib/logger.js');
+
+const TypeChecks = require('../lib/type-checks.js');
 
 const deleteTestDB = () => {
     // The require is inside the function so that it is not executed unless the function is
@@ -89,7 +109,7 @@ const Conf = {
             type: 'Person',
             email: 'alice@mail.com',
             name: 'Alice',
-            secret: 'hashedAndSaltedPassword'
+            secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
         },
         instance: {
             type: 'Instance',
@@ -107,7 +127,7 @@ const Conf = {
             type: 'Person',
             email: 'bob@mail.com',
             name: 'Bob',
-            secret: 'hashedAndSaltedPassword'
+            secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
         },
         instance: {
             type: 'Instance',
@@ -208,22 +228,24 @@ const onGoingChum = async () => {
     );
 };
 
-const checkExsistence = async idHash => {
-    /* type ProcessCom = {|
-            type: number,
-            data: string
-        |};
-    */
+const checkExsistence = async (idHash/*: SHA256Hash*/) => {
+    // Make Flow happy
+    if (typeof process.send !== 'function') {
+        throw Error('process.send is undefined');
+    }
+
+    const send = process.send;
+
     try {
         // sends an error if it doesn't work
         await Storage.getHashByIdHash(idHash);
-        process.send({message: {
+        send({message: {
                 type: FUNCTION.checkExsistence,
                 data: true
             }
         });
     } catch (err) {
-        process.send({message: {
+        send({message: {
                 type: FUNCTION.checkExsistence,
                 data: err.toString()
             }
@@ -232,6 +254,13 @@ const checkExsistence = async idHash => {
 };
 
 const createObj = async object => {
+    // Make Flow happy
+    if (typeof process.send !== 'function') {
+        throw Error('process.send is undefined');
+    }
+
+    const send = process.send;
+
     try {
         // sends an error if it doesn't work
         await Storage.createSingleObjectThroughPlan(
@@ -241,14 +270,14 @@ const createObj = async object => {
             },
             object
         );
-        process.send({message: {
+        send({message: {
                 type: FUNCTION.createObj,
                 data: true
             }
         });
 
     } catch (err) {
-        process.send({message: {
+        send({message: {
                 type: FUNCTION.createObj,
                 data: err.toString()
             }
@@ -269,15 +298,11 @@ module.exports.FUNCTION = FUNCTION;
 
 process.on('message', msg => {
     try {
-        /* type ProcessCom = {|
-            type: number,
-            data: string
-        |};*/
         const msgObj/*: ProcessCom*/ = JSON.parse(msg);
 
         switch (msgObj.type) {
             case FUNCTION.init:
-                init();
+                init().catch(console.log);
                 break;
 
             case FUNCTION.deleteTestDB:
@@ -285,18 +310,18 @@ process.on('message', msg => {
                 break;
 
             case FUNCTION.emptyChum:
-                emptyChum();
+                emptyChum().catch(console.log);
                 break;
             case FUNCTION.checkExsistence:
-                checkExsistence(msgObj.data);
+                checkExsistence(TypeChecks.ensureHash(msgObj.data)).catch(console.log);
                 break;
 
             case FUNCTION.createObj:
-                createObj(msgObj.data);
+                createObj(msgObj.data).catch(console.log);
                 break;
 
             case FUNCTION.onGoingChum:
-                onGoingChum();
+                onGoingChum().catch(console.log);
                 break;
 
             default:
