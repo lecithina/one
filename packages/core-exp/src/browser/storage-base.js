@@ -433,7 +433,7 @@ module.exports.exists = function (
  * @returns {Promise.<string[]>} Returns an array of all SHA-256 hashes representing objects in
  * storage.
  */
-module.exports.listAllObjectHashes = function (): Promise<string[]> {
+module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
 
@@ -454,7 +454,7 @@ module.exports.listAllObjectHashes = function (): Promise<string[]> {
  * @returns {Promise.<string[]>} Returns an array of all SHA-256 hashes representing objects in
  * storage.
  */
-module.exports.listAllIdHashes = function (): Promise<string[]> {
+module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
 
