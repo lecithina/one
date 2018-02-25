@@ -166,6 +166,10 @@ describe('Promise helpers tests', () => {
         // $FlowIssue - https://github.com/facebook/flow/issues/5810
         await p1.promise.finally(() => {
             finallySeen = true;
+        })
+        .catch(err => {
+            expect(err).to.be.an.instanceof(Error);
+            expect(err.message).to.equal('foo');
         });
         expect(finallySeen).to.be.true;
 

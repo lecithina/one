@@ -433,13 +433,16 @@ module.exports.createTrackingPromise = function <T> (): TrackingPromise<T> {
     // official spec-conform polyfill is HUGE, we only need this one tiny thing.
     if (promise.finally === undefined) {
         // $FlowExpectedError - Assignment to "finally" property
-        promise.finally = async (fn: Function): any => {
+        promise.finally = async (fn: Function): void => {
             try {
                 await promise;
+            } catch (ignore) {
+                // ...
             } finally {
-                // noinspection UnreachableCodeJS - https://youtrack.jetbrains.com/issue/WEB-31327
-                return fn();  // eslint-disable-line no-unsafe-finally
+                await fn();
             }
+
+            return promise;
         };
     }
 
