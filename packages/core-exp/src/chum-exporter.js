@@ -88,6 +88,11 @@ const createOnAuthenticatedFn = ({
     // The remote instance gets only one chance to call the authentication service
     WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
 
+    const isAccessible = (hash: SHA256Hash): boolean => accessibleHashes.has(hash);
+    const addAccessible = (hash: SHA256Hash, idHash: ?SHA256Hash): void => void accessibleHashes.set(hash, idHash);
+    const getIdHash = (hash: SHA256Hash): ?SHA256Hash => accessibleHashes.get(hash);
+    const addUnacknowledged = (hash: SHA256Hash): void => void unacknowledgedByImporter.add(hash);
+
     let iteratorDone = false;
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
     iteratorTracker.promise.finally(() => {
@@ -155,7 +160,7 @@ const createOnAuthenticatedFn = ({
             // Websocket closed event (status-neutral)
             // $FlowIssue - https://github.com/facebook/flow/issues/5810
             WebsocketObj.promise.finally,
-            accessibleHashes.set,
+            addAccessible,
             remotePersonIdHash,
             iteratorTracker
         )
@@ -177,17 +182,17 @@ const createOnAuthenticatedFn = ({
             MESSAGE_TYPES.GET_OBJECT,
             ChumExporterServiceFunctions.createSendObjectFn(
                 logSentObject,
-                accessibleHashes.has,
-                accessibleHashes.get,
-                unacknowledgedByImporter.add
+                isAccessible,
+                getIdHash,
+                addUnacknowledged
             )
         ],
         [
             MESSAGE_TYPES.GET_BLOB,
             ChumExporterServiceFunctions.createSendBlobFn(
                 logSentBlob,
-                accessibleHashes.has,
-                unacknowledgedByImporter.add
+                isAccessible,
+                addUnacknowledged
             )
         ],
         [

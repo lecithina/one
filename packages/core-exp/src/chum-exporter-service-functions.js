@@ -200,7 +200,7 @@ module.exports.createSendRecipeFn = (
 module.exports.createSendBlobFn = (
     logSentBlob: (hash: SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean,
-    addToUnacknowledgedList: (hash: SHA256Hash) => mixed
+    addToUnacknowledgedList: (hash: SHA256Hash) => void
 ) => async (
     data: mixed,
     encoding?: mixed
@@ -260,7 +260,7 @@ module.exports.createSendObjectFn = (
     logSentObject: (hash: SHA256Hash, id: ?SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean,
     getIdHash: (hash: SHA256Hash) => ?SHA256Hash,
-    addToUnacknowledgedList: (hash: SHA256Hash) => mixed
+    addToUnacknowledgedList: (hash: SHA256Hash) => void
 ) => async (
     data: mixed
 ): Promise<string> => {

@@ -159,7 +159,7 @@ module.exports.create = async function ({
     WebsocketObj: WebsocketPromisifierAPI,
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
-    logError: (Error) => mixed,
+    logError: (Error) => void,
     personIdForAuthAtRemote: SHA256Hash,
     secretForAuthAtRemote: SHA256Hash,
     highestRemoteTimestamp?: number,
