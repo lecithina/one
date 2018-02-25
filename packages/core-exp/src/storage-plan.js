@@ -882,7 +882,7 @@ const createPlanResult = async function (
  * @private
  * @param {PlanOptions} planOptions
  * @param {string} sArgs sorted-stringified version of the arguments
- * @param {Array<*>} args
+ * @param {Array.<*>} args
  * @returns {Promise.<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectCreation objects plus the PlanEnd object.
  */

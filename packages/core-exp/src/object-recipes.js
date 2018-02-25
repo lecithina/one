@@ -1218,7 +1218,7 @@ module.exports.BINARY = 'BINARY';
  * already leads to (type-related) trouble.
  *
  * @private
- * @type {Map<string, RecipeObj>}
+ * @type {Map.<string, RecipeObj>}
  */
 const RECIPES: Map<string, RecipeObj> = new Map([
     {
