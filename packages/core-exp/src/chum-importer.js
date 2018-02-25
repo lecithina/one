@@ -247,15 +247,14 @@ module.exports.create = async function ({
             // creates a response websocket message to the event-sending remote instance,
             // resolving its event promise. Our processing should be decoupled from the event.
             setTimeout(
-                () => PromiseHelpers.serializeWithType(
-                    // Using a fixed string serializes across all connections, if there is more
-                    // than one. That's probably desirable depending on the impact of system and
-                    // network load. For per-connection parallelism we need to add a
-                    // per-connection string.
-                    'ACCESSIBLE_OBJECTS_EVENT',
-                    () => processHashesDETACHED(data)
-                ),
-                0
+                PromiseHelpers.serializeWithType,
+                0,
+                // Using a fixed string serializes across all connections, if there is more
+                // than one. That's probably desirable depending on the impact of system and
+                // network load. For per-connection parallelism we need to add a
+                // per-connection string.
+                'ACCESSIBLE_OBJECTS_EVENT',
+                () => processHashesDETACHED(data)
             );
         }
     );

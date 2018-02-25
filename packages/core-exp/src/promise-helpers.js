@@ -38,7 +38,7 @@ const MessageBus = require('./message-bus.js').create('promise-helpers');
  */
 module.exports.wait = function <T> (delay: number, passThroughArg: T): Promise<T> {
     return new Promise((resolve): void => {
-        setTimeout(() => resolve(passThroughArg), delay);
+        setTimeout(resolve, delay, passThroughArg);
     });
 };
 

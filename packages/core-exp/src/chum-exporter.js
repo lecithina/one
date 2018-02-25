@@ -313,9 +313,9 @@ module.exports.create = async function (
         localKeepRunningSetting
     });
 
-    // Make these services available to the websocket connection managed by the parent module.
-    // Initially this is the only service offered by the exporter (saves us from adding code to
-    // each function that requires authentication to have happened).
+    // Make these services available to the websocket connection. Initially this is the only
+    // service offered by the exporter (saves us from adding code to each function that requires
+    // authentication to have happened).
     WebsocketObj.addService(
         MESSAGE_TYPES.AUTHENTICATE,
         authServiceFnErrorWrapper(
