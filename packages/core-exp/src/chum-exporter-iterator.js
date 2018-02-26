@@ -24,8 +24,8 @@ const StorageAccess = require('./storage-access.js');
 
 const BINARY = require('./object-recipes.js').BINARY;
 
-const MAX_HASHES_PER_EVENT: number = 100;
-const RESUME_THRESHOLD = 100;
+const MAX_HASHES_PER_EVENT: number = 50;
+const RESUME_THRESHOLD = 50;
 const SIMULTANEOUS_ITERATORS = 2;
 
 /**
@@ -61,35 +61,50 @@ const createSendAccessibleObjectsEventFn = (
     }
 };
 
-type WaitForRemoteToCatchUpFn = () => TrackingPromiseObj<void>;
+/**
+ * @typedef {function():Promise.<undefined>}
+ */
+type WaitForRemoteToCatchUpFn = () => Promise<void>;
 
 /**
- * Resolves when the number of entries in the Map of accessible hashes (managed by parent module
- * {@link module:chum-exporter.create|chum-exporter}) is less than `RESUME_THRESHOLD`. This
- * function is used to pause iterators by letting them wait for the hash-collecting callbacks,
- * which in turn wait for this function's promise to resolve.
+ * Creates a function that returns a promise that resolves when the number of entries in the Map
+ * of accessible hashes (managed by parent module {@link module:chum-exporter.create|chum-exporter})
+ * is less than `RESUME_THRESHOLD`. This function is used to pause iterators by letting them
+ * wait for the hash-collecting callbacks, which in turn wait for this function's promise to
+ * resolve.
  * @private
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
- * @returns {Promise.<undefined>}
+ * @returns {WaitForRemoteToCatchUpFn} Returns a function that returns a promise that fulfills
+ * when the net number of accessible hashes falls below a threshold value
  */
 const createWaitForRemoteToCatchUpFn = (
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void
 ): WaitForRemoteToCatchUpFn => {
-    let p: TrackingPromiseObj<void>;
+    let promiseWasUsed: boolean = false;
+    let p: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
+    // Each time an ACKNOWLEDGE request is received from the remote importer with a list of
+    // hashes it has processed (retrieved or it determined it already has them) this function is
+    // called with the new size of hashes we sent in "accessible hashes" events AND did not yet
+    // receive an acknowledgement for. The remote instance's importer still is busy processing
+    // these hashes. We don't want to let the list grow too large, so we let the iterator resume
+    // only when the number of hashes in this list falls below a threshold.
     const onAck = (accessibleObjectsSize: number, unacknowledgedSize: number) => {
         if (accessibleObjectsSize < RESUME_THRESHOLD) {
             p.resolve();
-            p = PromiseHelpers.createTrackingPromise();
+
+            if (promiseWasUsed) {
+                p = PromiseHelpers.createTrackingPromise();
+                promiseWasUsed = false;
+            }
         }
     };
 
     subscribeToOnAcknowledgeMsg(onAck);
 
-    p = PromiseHelpers.createTrackingPromise();
-
     return () => {
-        return p;
+        promiseWasUsed = true;
+        return p.promise;
     };
 };
 
@@ -100,7 +115,7 @@ const createWaitForRemoteToCatchUpFn = (
  * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache used by the
  * service functions to find out if a requested hash (file) is accessible to the remote
  * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
- * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
+ * @param {WaitForRemoteToCatchUpFn} waitForRemoteToCatchUp
  * @param {function(Array<HashAndType>,boolean=)} sendAccessibleObjectsEventDETACHED
  * @param {Array.<HashAndType>} collectedHashes DUMMY - This is not supplied by the caller, we
  * just need a fresh and empty array that is available across all invocations of the returned
@@ -117,7 +132,7 @@ const createCollectAndSendAccessibleHashesFn = (
     shouldStop: () => boolean,
     EventFunctions: ExporterEventFunctions,
     addAccessibleHashToCache: (SHA256Hash, ?SHA256Hash) => void,
-    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
+    waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn,
     sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, done?: boolean) => Promise<void>,
     collectedHashes?: Array<HashAndType> = []
 ) => async (
@@ -135,9 +150,7 @@ const createCollectAndSendAccessibleHashesFn = (
 
     if (accessibleObjectData === null) {
         // Last call - everything must go (sets "done:true"). Will do nothing if stop-flag is set.
-        sendDetached(true);
-        await waitForRemoteToCatchUp(subscribeToOnAcknowledgeMsg);
-        return;
+        return sendDetached(true);
     }
 
     // Placed AFTER the "last call" condition so that if this is called as "last call" and teh
@@ -168,7 +181,8 @@ const createCollectAndSendAccessibleHashesFn = (
 
     if (collectedHashes.length > MAX_HASHES_PER_EVENT) {
         sendDetached();
-        await waitForRemoteToCatchUp(subscribeToOnAcknowledgeMsg);
+        // This pauses the entire iterator to give the remote importer time to process hashes
+        await waitForRemoteToCatchUp();
     }
 };
 
@@ -246,6 +260,10 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         )
     );
 
+    const waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn = createWaitForRemoteToCatchUpFn(
+        subscribeToOnAcknowledgeMsg
+    );
+
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).
     // ERRORS are reported through the calling iterator.
@@ -253,7 +271,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         () => stopIterator,
         EventFunctions,
         addAccessibleHashToCache,
-        subscribeToOnAcknowledgeMsg,
+        waitForRemoteToCatchUp,
         sendAccessibleObjectsEventDETACHED
     );
 
