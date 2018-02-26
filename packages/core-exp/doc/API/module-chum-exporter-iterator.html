@@ -64,7 +64,7 @@
     
 
     
-    <h4 class="name" id=".createFindAccessibleObjectsDETACHED"><span class="type-signature">(static) </span>createFindAccessibleObjectsDETACHED<span class="signature">(EventFunctions, onWebsocketClose, addAccessibleHashToCache, subscribeToOnAcknowledgeMsg, personIdUsedByRemote, iteratorTracker)</span><span class="type-signature"> &rarr; {function}</span></h4>
+    <h4 class="name" id=".createFindAccessibleObjectsDETACHED"><span class="type-signature">(static) </span>createFindAccessibleObjectsDETACHED<span class="signature">(EventFunctions, onExporterTrackerEnd, addAccessibleHashToCache, subscribeToOnAcknowledgeMsg, personIdUsedByRemote, iteratorTracker)</span><span class="type-signature"> &rarr; {function}</span></h4>
     
 
     
@@ -143,7 +143,7 @@ processing in the next step</p>
 
         <tr>
             
-                <td class="name"><code>onWebsocketClose</code></td>
+                <td class="name"><code>onExporterTrackerEnd</code></td>
             
 
             <td class="type">
@@ -159,8 +159,10 @@ processing in the next step</p>
 
             
 
-            <td class="description last"><p>Takes a function that is called the websocket
-closes, regardless of reason</p></td>
+            <td class="description last"><p>When the parent's promise resolves or
+rejects (either way, does not matter) this component needs to be informed to be stopped. This
+is going to be relevant only if there is an error in the parent or one of the other
+components reporting to the parent.</p></td>
         </tr>
 
     
@@ -244,7 +246,7 @@ authentication</p></td>
             <td class="type">
             
                 
-<span class="param-type">TrackingPromise</span>
+<span class="param-type">TrackingPromiseObj</span>
 
 
             
@@ -298,7 +300,7 @@ that called us using an error wrapper function) or in the decoupled queue proces
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="chum-exporter-iterator.js.html">chum-exporter-iterator.js</a>, <a href="chum-exporter-iterator.js.html#line167">line 167</a>
+        <a href="chum-exporter-iterator.js.html">chum-exporter-iterator.js</a>, <a href="chum-exporter-iterator.js.html#line194">line 194</a>
     </li></ul></dd>
     
 

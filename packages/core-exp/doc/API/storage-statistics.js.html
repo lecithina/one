@@ -89,7 +89,9 @@ module.exports.storageObjectsOverview = async function (): Promise&lt;StorageObj
         // PromiseHelpers.serializeWithType(
         //   'getFileType', () => StorageBaseCommon.getFileType(hash)
         // )
-        allHashes.map((hash: SHA256Hash) => StorageBaseCommon.getFileType(hash))
+        allHashes.map((hash: SHA256Hash): Promise&lt;OneObjectTypeNamesAndBinary> =>
+            StorageBaseCommon.getFileType(hash)
+        )
     );
 
     const typeCounts: {[OneObjectTypeNames]: number} = types.reduce(

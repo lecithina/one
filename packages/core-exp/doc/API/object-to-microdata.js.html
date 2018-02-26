@@ -127,8 +127,9 @@ const escapeHtml = function (html: string): string {
  * same microdata string is created no matter in which (random) order we get the array. If
  * "sequenceMatters" the caller actually wants the exact sequence so we must not mess with it.
  * @private
- * @param {string[]} array The string array to be sorted
- * @param {boolean} sequenceMatters=false
+ * @param {string[]} array The string array to be sorted (or not)
+ * @param {boolean} [sequenceMatters=false] Treat the array as an array and not as an unsorted
+ * "bag" of stuff
  * @returns {Array}
  */
 const maybeSort = function (array: string[], sequenceMatters?: boolean = false): string[] {
@@ -455,7 +456,7 @@ const convertObject = function (
  * a different SHA-256 compared to the one we would get for the same object, with the same
  * data properties, but as a normal (non-ID) ONE object.
  * @returns {string} Microdata representation of the object
- * @throws {(Error|TypeError)}
+ * @throws {(Error|TypeError)} Throws a `TypeError` if the mandatory object parameter is missing
  */
 module.exports.convert = function (obj: OneObjectTypes, makeIdObject?: boolean = false): string {
     if (typeof obj !== 'object') {

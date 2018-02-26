@@ -40,7 +40,7 @@
 // eslint-disable-next-line no-unused-vars
 import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-response-handler';
 import type {WriteStorageApi} from './storage';
-import type {TrackingPromise} from './promise-helpers';
+import type {TrackingPromiseObj} from './promise-helpers';
 
 /**
  * @global
@@ -305,7 +305,7 @@ module.exports.create = function (
     // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
     // only. The one created here is for the entire websocket connection. The creation of
     // passive "tracking promises" is explained at PromiseHelpers.createTrackingPromise
-    const wsPromise: TrackingPromise&lt;WebsocketStatistics> = PromiseHelpers.createTrackingPromise();
+    const wsPromise: TrackingPromiseObj&lt;WebsocketStatistics> = PromiseHelpers.createTrackingPromise();
 
     let ws: WebSocket;
 

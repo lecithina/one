@@ -52,7 +52,7 @@ const DB = require('./storage-base.js').db;
  * &lt;b>Note:&lt;/b> There will be no error if the file to be deleted does not exist to begin with.
  *
  * @param {string} filename The key to be deleted from the database
- * @param {('objects'|'blobs'|'tmp'|'reverse-maps'|'version-maps')} [type='objects')]
+ * @param {StorageDirTypes} [type='objects')]
  * @returns {Promise.&lt;undefined>} Returns a promise that resolves with `undefined`.
  * @throws {TypeError} Throws a `TypeError` if no filename is given of the IndexedDB database
  * has not yet been initialized

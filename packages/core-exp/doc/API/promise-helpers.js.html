@@ -40,12 +40,12 @@
 /**
  * A "naked" promise that has no function body but is instead controlled from the outside,
  * because we also provide references to those normally internal promise resolution functions.
- * @typedef {Object} TrackingPromise
+ * @typedef {Object} TrackingPromiseObj
  * @property {Promise} promise &lt;i>Note: The promise also provides a `finally` method&lt;/i>
  * @property {function(*)} resolve The `resolve` method of the promise
  * @property {function(Error)} reject The `reject` method of the promise
  */
-export type TrackingPromise&lt;T> = {|
+export type TrackingPromiseObj&lt;T> = {|
     promise: Promise&lt;T>,
     resolve: (result: Promise&lt;T> | T) => void,
     reject: (error: Error) => void
@@ -327,9 +327,9 @@ module.exports.settleParallel = function &lt;T> (promises: Promise&lt;T>[]): Pro
  * The function returning a promise is executed again when the promise rejects until it either
  * resolves or the maximum number of retries is reached.
  * @param {Function} fn A function returning a promise
- * @param {number} [delay = 600] Delay between retries in milliseconds
- * @param {number} [retries = 3] How many times to retry
- * @param {number} [delayMultiplier = 2] The delay is multiplied by this number at each attempt
+ * @param {number} [delay=600] Delay between retries in milliseconds
+ * @param {number} [retries=3] How many times to retry
+ * @param {number} [delayMultiplier=2] The delay is multiplied by this number at each attempt
  * @returns {Promise.&lt;*>} Resolves with whatever the given function fn returns
  */
 module.exports.retry = async function &lt;T> (
@@ -462,7 +462,7 @@ const createFinallyFn = &lt;T> (
  *
  * @returns {{promise: Promise.&lt;*>,resolve:Function,reject:Function}}
  */
-module.exports.createTrackingPromise = function &lt;T> (): TrackingPromise&lt;T> {
+module.exports.createTrackingPromise = function &lt;T> (): TrackingPromiseObj&lt;T> {
     // The variables will immediately be assigned to just below when the newly created promise
     // synchronously executes the function it is given. Reminder: Promise creation itself is
     // synchronous - only the resolution and of course any asynchronous functions are
@@ -482,7 +482,7 @@ module.exports.createTrackingPromise = function &lt;T> (): TrackingPromise&lt;T>
 
     // TODO HACK - remove when Promise.prototype.finally is available on all our platforms. The
     // official spec-conform polyfill is HUGE, we only need this one tiny thing.
-    if (promise.finally === undefined) {
+    if (Promise.prototype.finally === undefined) {
         // $FlowExpectedError - Assignment to "finally" read-only property
         promise.finally = createFinallyFn(promise);
     }

@@ -39,7 +39,7 @@
 
 import type {SHA256Hash} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {TrackingPromise} from './promise-helpers';
+import type {TrackingPromiseObj} from './promise-helpers';
 import type {ExporterEventFunctions} from './chum-exporter-event-functions';
 
 /**
@@ -48,7 +48,7 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj Websocket-promisifier API object
  * @property {function(SHA256Hash)} logRemotePersonIdHash Report ID hash used for authentication
- * @property {function(SHA256Hash,?SHA256Hash)} logSentObject Log ONE object transfers
+ * @property {function(SHA256Hash,SHA256Hash=)} logSentObject Log ONE object transfers
  * @property {function(SHA256Hash)} logSentBlob Log BLOB transfers
  * @property {function(Error)} logError Log Errors
  * @property {boolean} localKeepRunningSetting Keep updating even after a full sync. is done
@@ -74,14 +74,14 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
 /**
  * @private
- * @param {Object} options
+ * @param {Object} options An object with options
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
- * @param {TrackingPromise} options.exporterTracker
- * @param {TrackingPromise} options.authenticationTracker
- * @param {TrackingPromise} options.iteratorTracker
- * @param {Map.&lt;SHA256Hash,?SHA256Hash>} options.accessibleHashes
+ * @param {TrackingPromiseObj} options.exporterTracker
+ * @param {TrackingPromiseObj} options.authenticationTracker
+ * @param {TrackingPromiseObj} options.iteratorTracker
+ * @param {Map.&lt;SHA256Hash,SHA256Hash=>} options.accessibleHashes
  * @param {Set.&lt;SHA256Hash>} options.unacknowledgedByImporter
- * @param {function(SHA256Hash,?SHA256Hash)} options.logSentObject
+ * @param {function(SHA256Hash,SHA256Hash=)} options.logSentObject
  * @param {function(SHA256Hash)} options.logSentBlob
  * @param {function(Error)} options.logError
  * @param {boolean} options.localKeepRunningSetting
@@ -102,9 +102,9 @@ const createOnAuthenticatedFn = ({
     localKeepRunningSetting
 }: {
     WebsocketObj: WebsocketPromisifierAPI,
-    exporterTracker: TrackingPromise&lt;void>,
-    authenticationTracker: TrackingPromise&lt;SHA256Hash>,
-    iteratorTracker: TrackingPromise&lt;void>,
+    exporterTracker: TrackingPromiseObj&lt;void>,
+    authenticationTracker: TrackingPromiseObj&lt;SHA256Hash>,
+    iteratorTracker: TrackingPromiseObj&lt;void>,
     accessibleHashes: Map&lt;SHA256Hash, ?SHA256Hash>,
     unacknowledgedByImporter: Set&lt;SHA256Hash>,
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
@@ -117,8 +117,11 @@ const createOnAuthenticatedFn = ({
     // The remote instance gets only one chance to call the authentication service
     WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
 
+    const addAccessible = (
+        hash: SHA256Hash,
+        idHash: ?SHA256Hash
+    ): void => void accessibleHashes.set(hash, idHash);
     const isAccessible = (hash: SHA256Hash): boolean => accessibleHashes.has(hash);
-    const addAccessible = (hash: SHA256Hash, idHash: ?SHA256Hash): void => void accessibleHashes.set(hash, idHash);
     const getIdHash = (hash: SHA256Hash): ?SHA256Hash => accessibleHashes.get(hash);
     const addUnacknowledged = (hash: SHA256Hash): void => void unacknowledgedByImporter.add(hash);
 
@@ -129,24 +132,27 @@ const createOnAuthenticatedFn = ({
     });
 
     // The chum-exporter-iterator function collecting accessible hashes and sending them to the
-    // remote importer wants to know about acknowledgements and the resulting
-    const onAckSubscribers = [];
-    const subscribeToOnAcknowledgeMsg = (fn: (number) => void): void => {
-        onAckSubscribers.push(fn);
+    // remote importer wants to know about acknowledgements and the resulting sizes of the two
+    // structures for accessible hashes and for unacknowledged (files were actually sent) hashes.
+    const onAckSubscribers: Set&lt;(number, number) => void> = new Set();
+    const subscribeToOnAcknowledgeMsg = (fn: (number, number) => void): void => {
+        onAckSubscribers.add(fn);
     };
-
-    // End condition #2
-    // 1. Storage iteration over all accessible root nodes is finished and all accessible
-    //    hashes have been reported to the remote instance via events (iteratorDone)
-    // 2. All accessible hashes were acknowledged by the remote instance (transferred or not)
-    const onAcknowledgeMsg = (hashes: Array&lt;SHA256Hash>): void => {
-        hashes.forEach((hash: SHA256Hash) => {
+    const onAcknowledgeMsg = (hashesAcknowledgedByRemote: Array&lt;SHA256Hash>): void => {
+        hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
             unacknowledgedByImporter.delete(hash);
             accessibleHashes.delete(hash);
 
             // Inform subscribers about how many entries there still are
-            onAckSubscribers.forEach((fn: (number) => void) => fn(accessibleHashes.size));
+            onAckSubscribers.forEach((fn: (number, number) => void): void =>
+                fn(accessibleHashes.size, unacknowledgedByImporter.size)
+            );
 
+            // End condition #2
+            // 1. Storage iteration over all accessible root nodes is finished and all accessible
+            //    hashes have been reported to the remote instance via events (iteratorDone)
+            // 2. All accessible hashes sent to the remote importer (the hashes, not the files)
+            //    were acknowledged by the remote instance (whether transferred or not needed)
             if (!localKeepRunningSetting &amp;&amp; iteratorDone &amp;&amp; accessibleHashes.size === 0) {
                 exporterTracker.resolve();
             }
@@ -173,9 +179,9 @@ const createOnAuthenticatedFn = ({
         onServiceError, true  // rethrow=true to rethrow the intercepted error
     );
 
-    // This also rejects the exporterTracker promise (set up in the parent create() function)
     const onIteratorError = (err: Error): void => {
         logError(err);
+        // This also rejects the exporterTracker promise (set up in the parent create() function)
         iteratorTracker.reject(err);
     };
 
@@ -196,9 +202,10 @@ const createOnAuthenticatedFn = ({
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
         ChumExporterIterator.createFindAccessibleObjectsDETACHED(
             EventFunctions,
-            // Websocket closed event (status-neutral)
+            // It's really only about errors (i.e. "catch") but finally does it too.
+            // The function has to be bound because it uses "this" internally.
             // $FlowIssue - https://github.com/facebook/flow/issues/5810
-            WebsocketObj.promise.finally,
+            exporterTracker.promise.finally.bind(exporterTracker.promise),
             addAccessible,
             subscribeToOnAcknowledgeMsg,
             remotePersonIdHash,
@@ -216,7 +223,9 @@ const createOnAuthenticatedFn = ({
         ],
         [
             MESSAGE_TYPES.RECIPE,
-            ChumExporterServiceFunctions.createSendRecipeFn(logSentObject)
+            ChumExporterServiceFunctions.createSendRecipeFn(
+                logSentObject
+            )
         ],
         [
             MESSAGE_TYPES.GET_OBJECT,
@@ -242,7 +251,7 @@ const createOnAuthenticatedFn = ({
             )
         ]
     ]
-    .forEach(([id, fn]: [number, Function]) => WebsocketObj.addService(
+    .forEach(([id, fn]: [number, Function]): void => WebsocketObj.addService(
         id,
         serviceFnErrorWrapper(fn)
     ));
@@ -301,11 +310,11 @@ module.exports.create = async function (
 
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise.
-    const exporterTracker: TrackingPromise&lt;void> = PromiseHelpers.createTrackingPromise();
+    const exporterTracker: TrackingPromiseObj&lt;void> = PromiseHelpers.createTrackingPromise();
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
-    const authenticationTracker: TrackingPromise&lt;SHA256Hash> = PromiseHelpers.createTrackingPromise();
+    const authenticationTracker: TrackingPromiseObj&lt;SHA256Hash> = PromiseHelpers.createTrackingPromise();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
     authenticationTracker.promise.catch(exporterTracker.reject);
@@ -314,15 +323,14 @@ module.exports.create = async function (
     // graph iterator with a promise (fits better into our async/await based code than
     // callbacks). The function starts another decoupled function for sending "accessible
     // objects" events to the remote instance, its errors are reported here too.
-    const iteratorTracker: TrackingPromise&lt;void> = PromiseHelpers.createTrackingPromise();
+    const iteratorTracker: TrackingPromiseObj&lt;void> = PromiseHelpers.createTrackingPromise();
 
     // End condition #4 - The iterator errors are exporter errors
     iteratorTracker.promise.catch(exporterTracker.reject);
 
     // End condition #2 - This also is the main end condition when keepRunning === true
-    WebsocketObj.promise
-    .catch(ignore => undefined)
-    .then(() => exporterTracker.resolve());
+    // $FlowIssue - https://github.com/facebook/flow/issues/5810
+    WebsocketObj.promise.finally(() => exporterTracker.resolve());
 
     // Create an exception-intercepting wrapper function for functions we manage but that
     // are invoked by the remote instance through the websocket-promisifier connection. The

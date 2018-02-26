@@ -76,7 +76,7 @@ const SB = require('./storage-base');
  * check to return silently without error if the file does not exist.
  *
  * @param {string} filename Plain filename without directory
- * @param {('objects'|'blobs'|'tmp'|'reverse-maps'|'version-maps')} [type='objects')]
+ * @param {StorageDirTypes} [type='objects')]
  * @returns {Promise.&lt;undefined>} A promise resolving with `undefined`
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */

@@ -94,7 +94,7 @@ export type SimpleReadStream = {|
  *
  * @global
  * @typedef {Object} SystemWriteStream
- * @property {function(string|ArrayBuffer)} write `(data: string | ArrayBuffer) => void`
+ * @property {function((string|ArrayBuffer))} write `(data: string | ArrayBuffer) => void`
  * @property {function():Promise<undefined>} cancel Cancel stream and remove temporary file(s)
  * @property {function():Promise<FileCreation>} end Finish the stream, return final result
  * @property {Promise.<FileCreation>} promise A promise for 3rd parties to get the result
