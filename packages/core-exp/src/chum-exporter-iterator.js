@@ -66,7 +66,7 @@ const createSendAccessibleObjectsEventFn = (
  * function is used to pause iterators by letting them wait for the hash-collecting callbacks,
  * which in turn wait for this function's promise to resolve.
  * @private
- * @param {function(function(number))} subscribeToOnAcknowledgeMsg
+ * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @returns {Promise.<undefined>}
  */
 const waitForRemoteToCatchUp = (
@@ -90,7 +90,7 @@ const waitForRemoteToCatchUp = (
  * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache used by the
  * service functions to find out if a requested hash (file) is accessible to the remote
  * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
- * @param {function(function(number))} subscribeToOnAcknowledgeMsg
+ * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @param {function(Array<HashAndType>,boolean=)} sendAccessibleObjectsEventDETACHED
  * @param {Array.<HashAndType>} collectedHashes DUMMY - This is not supplied by the caller, we
  * just need a fresh and empty array that is available across all invocations of the returned
@@ -181,7 +181,8 @@ const createCollectAndSendAccessibleHashesFn = (
  * closes, regardless of reason
  * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache is used for
  * access control for incoming requests
- * @param {function(function(number))} subscribeToOnAcknowledgeMsg
+ * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
+ * @param {function(function())} onExporterTrackerError
  * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
  * authentication
  * @param {TrackingPromise} iteratorTracker The promise is resolved when a) the iterator
@@ -195,14 +196,20 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     onWebsocketClose: (() => Promise<void> | void) => Promise<void>,
     addAccessibleHashToCache: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
+    onExporterTrackerError: (error: any) => any,
     personIdUsedByRemote: SHA256Hash,
     iteratorTracker: TrackingPromise<void>
 ) => async (
     since: number,
     idObjectsLatestOnly: boolean
 ): Promise<void> => {
-    // TODO Also needs to be stopped by exporter when other things have errors
     let stopIterator: boolean = false;
+
+    // Errors from the parent or other components managed by the parent should stop all of this
+    // module's activities
+    onExporterTrackerError(() => {
+        stopIterator = true;
+    });
 
     onWebsocketClose(() => {
         stopIterator = true;
@@ -243,7 +250,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     // STEP #2
     try {
         while (accessible.length > 0) {
-            // SERIAL EXECUTION in constant steps - no use issuing too much simultaneous I/O
+            // SERIAL EXECUTION in constant small steps - no use issuing too much simultaneous I/O
             // eslint-disable-next-line no-await-in-loop
             await Promise.all(
                 accessible
@@ -264,9 +271,10 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         // so here we always have an actual unexpected error
         iteratorTracker.reject(err);
 
-        // The Promise.all rejects when any one of the iterator functions delivers a rejected
-        // promise, but the other may still be running. This ensures that the next call of any
-        // iterator to the collectAccessibleHashes callback stops the iterators.
+        // The Promise.all rejects when any one of the iterators delivers a rejected promise,
+        // but the other one(s) may still be running. This ensures that the next call of any
+        // iterator to the collectAccessibleHashes callback stops the iterators. It also stops
+        // the decoupled sending of "accessible hashes" events.
         stopIterator = true;
     }
 

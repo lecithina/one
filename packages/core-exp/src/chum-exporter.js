@@ -176,6 +176,7 @@ const createOnAuthenticatedFn = ({
             WebsocketObj.promise.finally.bind(WebsocketObj.promise),
             addAccessible,
             subscribeToOnAcknowledgeMsg,
+            exporterTracker.promise.catch.bind(exporterTracker.promise),
             remotePersonIdHash,
             iteratorTracker
         )
