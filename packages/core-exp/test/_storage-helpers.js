@@ -14,6 +14,7 @@ const Instance = require('../lib/instance.js');
 const TestTypes = require('./_register-types.js');
 
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
+const defaultDbName = 'testDb';
 
 // This is only used when the system is "browser". If the contents of lib/system/ is something
 // different from browser files Flow will find that the "db" property is not defined. To prevent
@@ -24,14 +25,14 @@ const StorageBaseBrowser/*: Object*/ = isBrowser ? require('../lib/system/storag
 
 module.exports.deleteTestDB = isBrowser ?
 
-    ()/*: Promise<*>*/ => {
+    (dbKey/*: string*/ = defaultDbName)/*: Promise<*>*/ => {
         return new Promise((resolve, reject) => {
             // After tests the database still is open and must be closed. Before tests the value
             // is "null".
             StorageBaseBrowser.db.database && StorageBaseBrowser.db.database.close();
 
             // Browser: Remove test object store from IndexedDB
-            const request = window.indexedDB.deleteDatabase('testDB');
+            const request = window.indexedDB.deleteDatabase(dbKey);
 
             request.onerror = event => {
                 reject(event);
@@ -43,7 +44,7 @@ module.exports.deleteTestDB = isBrowser ?
         });
     } :
 
-    () => {
+    (folder/*: string*/ = defaultDbName) => {
         // The require is inside the function so that it is not executed unless the function is
         // executed. This way the file works in non-node.js environments too.
         // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
@@ -103,7 +104,7 @@ module.exports.deleteTestDB = isBrowser ?
             });
         };
 
-        const dir = path.join('test', 'testDB');
+        const dir = path.join('test', folder);
 
         Instance.close();
 
@@ -133,14 +134,19 @@ module.exports.createCodeModule = function (name/*: string */, code/*: string */
     );
 };
 
-module.exports.init = async function () {
+module.exports.init = async function (
+    email/*: string*/ = 'test@test.com',
+    instanceName/*: string*/ = 'test',
+    dbKey/*: string*/ = defaultDbName,
+    createIfMissing/*: boolean*/ = true
+) {
     await module.exports.deleteTestDB();
 
     await Instance.init({
-        email: 'test@test.com',
-        instanceName: 'test',
-        directory: isBrowser ? 'testDB' : 'test/testDB',
-        createIfMissing: true
+        email,
+        instanceName,
+        directory: isBrowser ? dbKey : 'test/' + dbKey,
+        createIfMissing
     });
 
     TestTypes.addTestTypes();
