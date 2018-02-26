@@ -12,7 +12,7 @@
 import type {SHA256Hash} from '../object-recipes';
 import type {FileCreation} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
-import type {TrackingPromise} from '../promise-helpers';
+import type {TrackingPromiseObj} from '../promise-helpers';
 
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
@@ -53,7 +53,7 @@ module.exports.createFileReadStream = function (
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    const streamPromise: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
     // If the file is not found RNFB returns a rejected promise with code "ENOENT". Here we
     // translate this to our stream's tracking promise to reject with our custom FileNotFoundError.
@@ -201,7 +201,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamPromise: TrackingPromise<FileCreation> = PromiseHelpers.createTrackingPromise();
+    const streamPromise: TrackingPromiseObj<FileCreation> = PromiseHelpers.createTrackingPromise();
 
     // This function may look a little strange - but that is because the platform-independent
     // behavior choice for the write method, based on node.js write stream behavior, was that

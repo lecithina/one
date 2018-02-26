@@ -14,11 +14,12 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
 import type {IteratorCbParam} from './object-graph-iterator';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import type {HashAndType} from './chum-base';
-import type {TrackingPromise} from './promise-helpers';
+import type {TrackingPromiseObj} from './promise-helpers';
 
 const FunctionHelpers = require('./function-helpers.js');
 // const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
+const PromiseHelpers = require('./promise-helpers.js');
 const StorageAccess = require('./storage-access.js');
 
 const BINARY = require('./object-recipes.js').BINARY;
@@ -60,6 +61,8 @@ const createSendAccessibleObjectsEventFn = (
     }
 };
 
+type WaitForRemoteToCatchUpFn = () => TrackingPromiseObj<void>;
+
 /**
  * Resolves when the number of entries in the Map of accessible hashes (managed by parent module
  * {@link module:chum-exporter.create|chum-exporter}) is less than `RESUME_THRESHOLD`. This
@@ -69,18 +72,25 @@ const createSendAccessibleObjectsEventFn = (
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @returns {Promise.<undefined>}
  */
-const waitForRemoteToCatchUp = (
-    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
-): Promise<void> => {
-    return new Promise((resolve, reject) => {
-        // accessibleHashes Map<SHA256Hash, ?SHA256Hash> size < RESUME_THRESHOLD
-        subscribeToOnAcknowledgeMsg((accessibleObjectsSize: number, unacknowledgedSize: number) => {
-            if (accessibleObjectsSize < RESUME_THRESHOLD) {
-                resolve();
-            }
-        });
+const createWaitForRemoteToCatchUpFn = (
+    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void
+): WaitForRemoteToCatchUpFn => {
+    let p: TrackingPromiseObj<void>;
 
-    });
+    const onAck = (accessibleObjectsSize: number, unacknowledgedSize: number) => {
+        if (accessibleObjectsSize < RESUME_THRESHOLD) {
+            p.resolve();
+            p = PromiseHelpers.createTrackingPromise();
+        }
+    };
+
+    subscribeToOnAcknowledgeMsg(onAck);
+
+    p = PromiseHelpers.createTrackingPromise();
+
+    return () => {
+        return p;
+    };
 };
 
 /**
@@ -186,7 +196,7 @@ const createCollectAndSendAccessibleHashesFn = (
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
  * authentication
- * @param {TrackingPromise} iteratorTracker The promise is resolved when a) the iterator
+ * @param {TrackingPromiseObj} iteratorTracker The promise is resolved when a) the iterator
  * is done and b) the queue of accessible hashes is empty (everything has been sent). The
  * promise is rejected when there is an exception in this function (caught by the parent function
  * that called us using an error wrapper function) or in the decoupled queue processor function
@@ -198,7 +208,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     addAccessibleHashToCache: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     personIdUsedByRemote: SHA256Hash,
-    iteratorTracker: TrackingPromise<void>
+    iteratorTracker: TrackingPromiseObj<void>
 ) => async (
     since: number,
     idObjectsLatestOnly: boolean

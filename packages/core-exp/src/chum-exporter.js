@@ -11,7 +11,7 @@
 
 import type {SHA256Hash} from './object-recipes';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {TrackingPromise} from './promise-helpers';
+import type {TrackingPromiseObj} from './promise-helpers';
 import type {ExporterEventFunctions} from './chum-exporter-event-functions';
 
 /**
@@ -48,9 +48,9 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  * @private
  * @param {Object} options An object with options
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
- * @param {TrackingPromise} options.exporterTracker
- * @param {TrackingPromise} options.authenticationTracker
- * @param {TrackingPromise} options.iteratorTracker
+ * @param {TrackingPromiseObj} options.exporterTracker
+ * @param {TrackingPromiseObj} options.authenticationTracker
+ * @param {TrackingPromiseObj} options.iteratorTracker
  * @param {Map.<SHA256Hash,SHA256Hash=>} options.accessibleHashes
  * @param {Set.<SHA256Hash>} options.unacknowledgedByImporter
  * @param {function(SHA256Hash,SHA256Hash=)} options.logSentObject
@@ -74,9 +74,9 @@ const createOnAuthenticatedFn = ({
     localKeepRunningSetting
 }: {
     WebsocketObj: WebsocketPromisifierAPI,
-    exporterTracker: TrackingPromise<void>,
-    authenticationTracker: TrackingPromise<SHA256Hash>,
-    iteratorTracker: TrackingPromise<void>,
+    exporterTracker: TrackingPromiseObj<void>,
+    authenticationTracker: TrackingPromiseObj<SHA256Hash>,
+    iteratorTracker: TrackingPromiseObj<void>,
     accessibleHashes: Map<SHA256Hash, ?SHA256Hash>,
     unacknowledgedByImporter: Set<SHA256Hash>,
     logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
@@ -104,27 +104,27 @@ const createOnAuthenticatedFn = ({
     });
 
     // The chum-exporter-iterator function collecting accessible hashes and sending them to the
-    // remote importer wants to know about acknowledgements and the resulting
-    const onAckSubscribers = [];
+    // remote importer wants to know about acknowledgements and the resulting sizes of the two
+    // structures for accessible hashes and for unacknowledged (files were actually sent) hashes.
+    const onAckSubscribers: Set<(number, number) => void> = new Set();
     const subscribeToOnAcknowledgeMsg = (fn: (number, number) => void): void => {
-        onAckSubscribers.push(fn);
+        onAckSubscribers.add(fn);
     };
-
     const onAcknowledgeMsg = (hashesAcknowledgedByRemote: Array<SHA256Hash>): void => {
         hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
             unacknowledgedByImporter.delete(hash);
             accessibleHashes.delete(hash);
 
             // Inform subscribers about how many entries there still are
-            onAckSubscribers.forEach((fn: (number, number) => void) =>
+            onAckSubscribers.forEach((fn: (number, number) => void): void =>
                 fn(accessibleHashes.size, unacknowledgedByImporter.size)
             );
 
             // End condition #2
             // 1. Storage iteration over all accessible root nodes is finished and all accessible
             //    hashes have been reported to the remote instance via events (iteratorDone)
-            // 2. All accessible hashes were acknowledged by the remote instance (transferred or
-            // not)
+            // 2. All accessible hashes sent to the remote importer (the hashes, not the files)
+            //    were acknowledged by the remote instance (whether transferred or not needed)
             if (!localKeepRunningSetting && iteratorDone && accessibleHashes.size === 0) {
                 exporterTracker.resolve();
             }
@@ -282,11 +282,11 @@ module.exports.create = async function (
 
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise.
-    const exporterTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    const exporterTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
-    const authenticationTracker: TrackingPromise<SHA256Hash> = PromiseHelpers.createTrackingPromise();
+    const authenticationTracker: TrackingPromiseObj<SHA256Hash> = PromiseHelpers.createTrackingPromise();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
     authenticationTracker.promise.catch(exporterTracker.reject);
@@ -295,7 +295,7 @@ module.exports.create = async function (
     // graph iterator with a promise (fits better into our async/await based code than
     // callbacks). The function starts another decoupled function for sending "accessible
     // objects" events to the remote instance, its errors are reported here too.
-    const iteratorTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    const iteratorTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
     // End condition #4 - The iterator errors are exporter errors
     iteratorTracker.promise.catch(exporterTracker.reject);

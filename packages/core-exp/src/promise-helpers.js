@@ -12,12 +12,12 @@
 /**
  * A "naked" promise that has no function body but is instead controlled from the outside,
  * because we also provide references to those normally internal promise resolution functions.
- * @typedef {Object} TrackingPromise
+ * @typedef {Object} TrackingPromiseObj
  * @property {Promise} promise <i>Note: The promise also provides a `finally` method</i>
  * @property {function(*)} resolve The `resolve` method of the promise
  * @property {function(Error)} reject The `reject` method of the promise
  */
-export type TrackingPromise<T> = {|
+export type TrackingPromiseObj<T> = {|
     promise: Promise<T>,
     resolve: (result: Promise<T> | T) => void,
     reject: (error: Error) => void
@@ -434,7 +434,7 @@ const createFinallyFn = <T> (
  *
  * @returns {{promise: Promise.<*>,resolve:Function,reject:Function}}
  */
-module.exports.createTrackingPromise = function <T> (): TrackingPromise<T> {
+module.exports.createTrackingPromise = function <T> (): TrackingPromiseObj<T> {
     // The variables will immediately be assigned to just below when the newly created promise
     // synchronously executes the function it is given. Reminder: Promise creation itself is
     // synchronous - only the resolution and of course any asynchronous functions are

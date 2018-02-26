@@ -14,7 +14,7 @@ import type {WriteStorageApi} from './storage';
 import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
-import type {TrackingPromise} from './promise-helpers';
+import type {TrackingPromiseObj} from './promise-helpers';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
 const FunctionHelpers = require('./function-helpers.js');
@@ -173,7 +173,7 @@ module.exports.create = async function ({
     //   #1: Loss of connection ends the importer (connection error state does not matter)
     //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
     //   #3: Any (importer) error ends the importer
-    const importerTracker: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    const importerTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
     // End condition #1 - This also is the end condition when keepRunning === true
     WebsocketObj.promise

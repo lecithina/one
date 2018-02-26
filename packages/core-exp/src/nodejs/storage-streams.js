@@ -12,7 +12,7 @@
 import type {SHA256Hash} from '../object-recipes';
 import type {FileCreation, ObjectCreationStatus} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
-import type {TrackingPromise} from '../promise-helpers';
+import type {TrackingPromiseObj} from '../promise-helpers';
 
 const path = require('path');
 const fs = require('fs');
@@ -174,7 +174,7 @@ module.exports.createFileReadStream = function (
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamPromise: TrackingPromise<void> = PromiseHelpers.createTrackingPromise();
+    const streamPromise: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
     const API: SimpleReadStream = Object.create(
         null,
@@ -303,7 +303,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamPromise: TrackingPromise<FileCreation> = PromiseHelpers.createTrackingPromise();
+    const streamPromise: TrackingPromiseObj<FileCreation> = PromiseHelpers.createTrackingPromise();
 
     const writeFn = (data: string | ArrayBuffer): void => {
         let buf: Buffer;
