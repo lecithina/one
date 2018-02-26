@@ -242,7 +242,7 @@ describe('ChumSync Alice tests', () => {
         const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const group/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const mode/*: SetAccessMode*/ = StorageAccess.SET_ACCESS_MODE.REPLACE;
-        const idHash/* SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj(testPersonObj);
+        const idHash/* SHA256Hash*/ = ObjectHelpers.calculateIdHashOfObj(testPersonObj);
 
         // save testObj
         const testRes/*: VersionedObjectCreation<PersonObj>*/ = await
@@ -303,7 +303,7 @@ describe('ChumSync Alice tests', () => {
         const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const group/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const mode/*: SetAccessMode*/ = StorageAccess.SET_ACCESS_MODE.REPLACE;
-        const idHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj(ongoingTestPersonObj);
+        const idHash/*: SHA256Hash*/ = ObjectHelpers.calculateIdHashOfObj(ongoingTestPersonObj);
 
         // save testObj
         const ongoingTestPersonObjRes: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
