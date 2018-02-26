@@ -299,9 +299,9 @@ module.exports.settleParallel = function <T> (promises: Promise<T>[]): Promise<A
  * The function returning a promise is executed again when the promise rejects until it either
  * resolves or the maximum number of retries is reached.
  * @param {Function} fn A function returning a promise
- * @param {number} [delay = 600] Delay between retries in milliseconds
- * @param {number} [retries = 3] How many times to retry
- * @param {number} [delayMultiplier = 2] The delay is multiplied by this number at each attempt
+ * @param {number} [delay=600] Delay between retries in milliseconds
+ * @param {number} [retries=3] How many times to retry
+ * @param {number} [delayMultiplier=2] The delay is multiplied by this number at each attempt
  * @returns {Promise.<*>} Resolves with whatever the given function fn returns
  */
 module.exports.retry = async function <T> (

@@ -23,7 +23,7 @@
  * <b>Note:</b> There will be no error if the file to be deleted does not exist to begin with.
  *
  * @param {string} filename The filename to be deleted
- * @param {('objects'|'blobs'|'tmp'|'reverse-maps'|'version-maps')} [type='objects')]
+ * @param {StorageDirTypes} [type='objects')]
  * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */

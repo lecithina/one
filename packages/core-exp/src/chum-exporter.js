@@ -20,7 +20,7 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj Websocket-promisifier API object
  * @property {function(SHA256Hash)} logRemotePersonIdHash Report ID hash used for authentication
- * @property {function(SHA256Hash,?SHA256Hash)} logSentObject Log ONE object transfers
+ * @property {function(SHA256Hash,SHA256Hash=)} logSentObject Log ONE object transfers
  * @property {function(SHA256Hash)} logSentBlob Log BLOB transfers
  * @property {function(Error)} logError Log Errors
  * @property {boolean} localKeepRunningSetting Keep updating even after a full sync. is done
@@ -45,14 +45,15 @@ const PromiseHelpers = require('./promise-helpers.js');
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
 /**
- * @param {Object} options
+ * @private
+ * @param {Object} options An object with options
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {TrackingPromise} options.exporterTracker
  * @param {TrackingPromise} options.authenticationTracker
  * @param {TrackingPromise} options.iteratorTracker
- * @param {Map.<SHA256Hash,?SHA256Hash>} options.accessibleHashes
+ * @param {Map.<SHA256Hash,SHA256Hash=>} options.accessibleHashes
  * @param {Set.<SHA256Hash>} options.unacknowledgedByImporter
- * @param {function(SHA256Hash,?SHA256Hash)} options.logSentObject
+ * @param {function(SHA256Hash,SHA256Hash=)} options.logSentObject
  * @param {function(SHA256Hash)} options.logSentBlob
  * @param {function(Error)} options.logError
  * @param {boolean} options.localKeepRunningSetting
@@ -99,6 +100,13 @@ const createOnAuthenticatedFn = ({
         iteratorDone = true;
     });
 
+    // The chum-exporter-iterator function collecting accessible hashes and sending them to the
+    // remote importer wants to know about acknowledgements and the resulting
+    const onAckSubscribers = [];
+    const subscribeToOnAcknowledgeMsg = (fn: (number) => void): void => {
+        onAckSubscribers.push(fn);
+    };
+
     // End condition #2
     // 1. Storage iteration over all accessible root nodes is finished and all accessible
     //    hashes have been reported to the remote instance via events (iteratorDone)
@@ -107,6 +115,9 @@ const createOnAuthenticatedFn = ({
         hashes.forEach((hash: SHA256Hash) => {
             unacknowledgedByImporter.delete(hash);
             accessibleHashes.delete(hash);
+
+            // Inform subscribers about how many entries there still are
+            onAckSubscribers.forEach((fn: (number) => void) => fn(accessibleHashes.size));
 
             if (!localKeepRunningSetting && iteratorDone && accessibleHashes.size === 0) {
                 exporterTracker.resolve();
@@ -161,6 +172,7 @@ const createOnAuthenticatedFn = ({
             // $FlowIssue - https://github.com/facebook/flow/issues/5810
             WebsocketObj.promise.finally,
             addAccessible,
+            subscribeToOnAcknowledgeMsg,
             remotePersonIdHash,
             iteratorTracker
         )
@@ -232,11 +244,15 @@ const createOnAuthenticatedFn = ({
  * 2. **Finding accessible hashes** is a service function run in response to a request from the
  *    remote instance, but it only checks the arguments received over the network and then spawns a
  *    decoupled function which runs independent of and for much longer than the service request
- *    function, and therefore has no parent that errors could bubble up to automatically.
+ *    function, and therefore has no parent that errors could bubble up to automatically. This
+ *    function consists of two parts:
+ *    - Find the directly accessible root-level objects, i.e. the ones where an
+ *      {@link AccessObj|Access object} exists that points to it granting access for a given
+ *      user and/or group,
+ *    - For each root-level object iterate over the graph created by its hash links.
  *
  * 3. **Sending accessible hashes events** to the remote instance's importer is another
- *    decoupled function decoupled from the one described above that iterates over all
- *    accessible objects.
+ *    decoupled function decoupled from the one described above.
  *
  * @param {ChumExporterOptions} options
  * @returns {Promise.<Set.<SHA256Hash>>} Returns a promise that resolves with a Set object

@@ -65,7 +65,7 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
  * @param {ImporterRequestFunctions} RequestFunctions
  * @param {function(Error)} onError
  * @param {function()} onFullSyncDone
- * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
+ * @param {function(SHA256Hash,SHA256Hash=):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
  * @returns {function(AccessibleObjectsEventData):Promise.<undefined>} Returns a function that
  * returns a promise that never rejects
@@ -129,7 +129,7 @@ const createProcessHashesFn = (
  * @param {Object} options An object with options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
- * @param {function(SHA256Hash,?SHA256Hash)} options.logSavedObject
+ * @param {function(SHA256Hash,SHA256Hash=)} options.logSavedObject
  * @param {function(SHA256Hash)} options.logSavedBlob
  * @param {function(SHA256Hash)} options.logError
  * @param {SHA256Hash} options.personIdForAuthAtRemote
