@@ -67,6 +67,11 @@ const grantAccess = async (
     return result;
 };
 
+/**
+ * Takes any VersionedObjectCreation object and returns a VersionedReferenceObj.
+ * @param object
+ * @returns {VersionedReferenceObj}
+ */
  function createVersionedReference (object: VersionedObjectCreation<any>): VersionedReferenceObj {
     const {objHash, idHash} = object;
 
@@ -196,6 +201,7 @@ describe('ChumSync Alice tests', () => {
 
         bobIdRef = {
             type: 'Reference',
+            // $FlowIssue Opaque type aliases test fails.
             id: ObjectHelpers.calculateIdHashOfObj(Conf.bob.person)
         };
     });
@@ -237,11 +243,13 @@ describe('ChumSync Alice tests', () => {
             type: 'Person',
             email: 'testperson@mail.com',
             name: 'Tester',
+            // $FlowIssue Opaque type aliases test fails.
             secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
         };
         const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const group/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const mode/*: SetAccessMode*/ = StorageAccess.SET_ACCESS_MODE.REPLACE;
+        // $FlowIssue Opaque type aliases test fails.
         const idHash/* SHA256Hash*/ = ObjectHelpers.calculateIdHashOfObj(testPersonObj);
 
         // save testObj
@@ -255,7 +263,7 @@ describe('ChumSync Alice tests', () => {
         );
 
         // grant bob access
-        grantAccess(await createVersionedReference(testRes), person, group, mode);
+        await grantAccess(await createVersionedReference(testRes), person, group, mode);
 
         // Start chum sync from bobs side
         sendToBob({type: FUNCTION.emptyChum, data: ''});
@@ -298,11 +306,13 @@ describe('ChumSync Alice tests', () => {
             type: 'Person',
             email: 'onGoingChumtestperson@mail.com',
             name: 'Tester',
+            // $FlowIssue Opaque type aliases test fails.
             secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
         };
         const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const group/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const mode/*: SetAccessMode*/ = StorageAccess.SET_ACCESS_MODE.REPLACE;
+        // $FlowIssue Opaque type aliases test fails.
         const idHash/*: SHA256Hash*/ = ObjectHelpers.calculateIdHashOfObj(ongoingTestPersonObj);
 
         // save testObj
@@ -331,7 +341,7 @@ describe('ChumSync Alice tests', () => {
         );
 
         // grant access after the first sync is finished
-        grantAccess(await createVersionedReference(ongoingTestPersonObjRes), person, group, mode);
+        await grantAccess(await createVersionedReference(ongoingTestPersonObjRes), person, group, mode);
 
         // Define what we do on a message from bob.
         const result = new Promise((resolve, reject) => {
