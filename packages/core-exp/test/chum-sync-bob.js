@@ -19,6 +19,7 @@ const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const Storage = require('../lib/storage.js');
 const StorageHelpers = require('./_storage-helpers');
 const ObjectHelpers = require('../lib/object-helpers.js');
+const TypeChecks = require('../lib/type-checks');
 // const logger = require('../lib/logger.js');
 
 const Conf = {
