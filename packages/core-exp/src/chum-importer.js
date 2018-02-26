@@ -126,7 +126,7 @@ const createProcessHashesFn = (
  * 2. A full synchronization means there is nothing left to do - if keepRunning === false
  * 3. Any error ends the importer (incl. errors in detached functions)
  *
- * @param {Object} options
+ * @param {Object} options An object with options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {function(SHA256Hash,?SHA256Hash)} options.logSavedObject
