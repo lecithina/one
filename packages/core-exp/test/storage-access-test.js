@@ -672,5 +672,7 @@ describe('Storage access test', () => {
         ).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
     });
 
-    after(StorageTestInit.deleteTestDB);
+    after(() => {
+        return StorageTestInit.deleteTestDB;
+    });
 });
