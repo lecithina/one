@@ -12,7 +12,6 @@
 
 import type {
     OneObjectTypeNamesAndBinary,
-    SHA256Hash,
     UnversionedReferenceObj,
     VersionedReferenceObj
 } from './object-recipes';

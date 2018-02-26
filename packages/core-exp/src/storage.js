@@ -21,8 +21,7 @@ import type {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    ReferenceObjUnion,
-    SHA256Hash
+    ReferenceObjUnion
 } from './object-recipes';
 import type {SimpleWriteStream} from './storage-base-common';
 

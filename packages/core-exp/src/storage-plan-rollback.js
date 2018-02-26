@@ -14,7 +14,6 @@ import type {
     ClobCreationResultObj,
     OneObjectTypeNames,
     PlanEndObj,
-    SHA256Hash,
     UnversionedCreationResultObj,
     UnversionedReferenceObj,
     VersionedCreationResultObj

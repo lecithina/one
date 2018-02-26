@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {RecipeObj, RecipeRuleObj, ReferenceObjUnion, SHA256Hash} from './object-recipes';
+import type {RecipeObj, RecipeRuleObj, ReferenceObjUnion} from './object-recipes';
 
 const ObjectRecipes = require('./object-recipes.js');
 

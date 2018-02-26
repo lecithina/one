@@ -9,8 +9,6 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash} from '../object-recipes';
-
 const sha256 = require('js-sha256').sha256;
 
 /**

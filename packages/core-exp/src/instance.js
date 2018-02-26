@@ -14,7 +14,6 @@ import type {
     OneObjectTypeNames,
     PersonObj,
     RecipeObj,
-    SHA256Hash,
     UnversionedReferenceObj
 } from './object-recipes';
 import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage';

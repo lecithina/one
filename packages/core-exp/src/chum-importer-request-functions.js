@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypes, RecipeObj, SHA256Hash} from './object-recipes';
+import type {OneObjectTypes, RecipeObj} from './object-recipes';
 import type {
     FileCreation,
     ObjectCreation,

@@ -16,7 +16,6 @@ import type {
     IdReferenceObj,
     ReferenceObjUnion,
     VersionedCreationResultObj,
-    SHA256Hash,
     VersionedReferenceObj
 } from '../src/object-recipes';
 import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../src/storage';
@@ -201,7 +200,6 @@ describe('ChumSync Alice tests', () => {
 
         bobIdRef = {
             type: 'Reference',
-            // $FlowIssue Opaque type aliases test fails.
             id: ObjectHelpers.calculateIdHashOfObj(Conf.bob.person)
         };
     });
@@ -243,13 +241,11 @@ describe('ChumSync Alice tests', () => {
             type: 'Person',
             email: 'testperson@mail.com',
             name: 'Tester',
-            // $FlowIssue Opaque type aliases test fails.
             secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
         };
         const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const group/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const mode/*: SetAccessMode*/ = StorageAccess.SET_ACCESS_MODE.REPLACE;
-        // $FlowIssue Opaque type aliases test fails.
         const idHash/* SHA256Hash*/ = ObjectHelpers.calculateIdHashOfObj(testPersonObj);
 
         // save testObj
@@ -306,13 +302,11 @@ describe('ChumSync Alice tests', () => {
             type: 'Person',
             email: 'onGoingChumtestperson@mail.com',
             name: 'Tester',
-            // $FlowIssue Opaque type aliases test fails.
             secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
         };
         const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const group/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const mode/*: SetAccessMode*/ = StorageAccess.SET_ACCESS_MODE.REPLACE;
-        // $FlowIssue Opaque type aliases test fails.
         const idHash/*: SHA256Hash*/ = ObjectHelpers.calculateIdHashOfObj(ongoingTestPersonObj);
 
         // save testObj

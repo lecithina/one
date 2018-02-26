@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypes, OneUnversionedObjectTypes, SHA256Hash} from './object-recipes';
+import type {OneObjectTypes, OneUnversionedObjectTypes} from './object-recipes';
 import type {FileCreation, UnversionedObjectCreation} from './storage';
 
 const MessageBus = require('./message-bus.js').create('storage-unversioned-objects');

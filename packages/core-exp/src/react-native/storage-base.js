@@ -32,7 +32,6 @@
 
 import type {ObjectCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
-import type {SHA256Hash} from '../object-recipes';
 
 /*
  * NOTE ABOUT ERRORS

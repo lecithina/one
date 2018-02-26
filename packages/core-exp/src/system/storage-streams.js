@@ -9,7 +9,6 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash} from '../object-recipes';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 
 /**

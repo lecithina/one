@@ -2,6 +2,8 @@
 // Add your own ONE object types
 // =========================================================================================
 
+declare opaque type SHA256Hash: string;
+
 // You MUST declare all four types. If you don't have any types to put into one of them use the
 // special Flow type "empty" (without quotes).
 

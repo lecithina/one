@@ -10,8 +10,10 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash} from '../object-recipes';
-
+/**
+ * @private
+ * @typedef {Object} paramsT
+ */
 type paramsT = {
     user?: string,
     password?: string,

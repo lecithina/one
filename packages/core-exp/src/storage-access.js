@@ -34,7 +34,6 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash} from './object-recipes';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 
 const ReverseMapQuery = require('./reverse-map-query.js');

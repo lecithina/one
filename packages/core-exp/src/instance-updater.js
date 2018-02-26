@@ -21,7 +21,6 @@ import type {
     ModuleObj,
     PersonObj,
     RecipeObj,
-    SHA256Hash,
     UnversionedReferenceObj,
     VersionedReferenceObj
 } from './object-recipes';

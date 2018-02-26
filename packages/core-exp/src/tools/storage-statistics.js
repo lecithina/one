@@ -12,7 +12,7 @@
  *   flow-node ./tools/storage-statistics.js
  */
 
-import type {OneObjectTypeNames, SHA256Hash} from '../object-recipes';
+import type {OneObjectTypeNames} from '../object-recipes';
 import type {StorageObjectsOverview} from '../storage-statistics';
 
 const Instance = require('../instance.js');

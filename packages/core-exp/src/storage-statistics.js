@@ -9,12 +9,7 @@
  * @version 0.0.1
  */
 
-import type {
-    OneObjectTypeNames,
-    OneObjectTypeNamesAndBinary,
-    PlanEndObj,
-    SHA256Hash
-} from './object-recipes';
+import type {OneObjectTypeNames, OneObjectTypeNamesAndBinary, PlanEndObj} from './object-recipes';
 
 /**
  * @global

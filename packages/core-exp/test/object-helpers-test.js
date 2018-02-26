@@ -1,10 +1,6 @@
 // @flow
 'use strict';
 
-/*::
-import type {SHA256Hash} from '../lib/object-recipes.js.flow';
- */
-
 const expect = require('chai').expect;
 
 const sinon = require('sinon');

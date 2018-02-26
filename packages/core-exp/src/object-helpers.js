@@ -15,7 +15,6 @@ import type {
     OneObjectTypes,
     OneVersionedObjectTypes,
     RecipeRuleObj,
-    SHA256Hash,
     UnversionedReferenceObj,
     VersionedReferenceObj
 } from './object-recipes';

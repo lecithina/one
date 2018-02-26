@@ -5,7 +5,7 @@
 
 /*::
 import type {
-    ChumObj, PersonObj, AccessObj, IdReferenceObj, ReferenceObjUnion, SHA256Hash
+    ChumObj, PersonObj, AccessObj, IdReferenceObj, ReferenceObjUnion
 } from '../lib/object-recipes.js.flow';
 import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../lib/storage.js.flow';
 

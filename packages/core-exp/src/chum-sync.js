@@ -50,12 +50,7 @@
  */
 
 import type {VersionedObjectCreation, WriteStorageApi} from './storage';
-import type {
-    ChumObj,
-    SHA256Hash,
-    UnversionedReferenceObj,
-    VersionedReferenceObj
-} from './object-recipes';
+import type {ChumObj, UnversionedReferenceObj, VersionedReferenceObj} from './object-recipes';
 import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier';
 
 /**

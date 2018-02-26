@@ -11,7 +11,6 @@
 
 import type {ObjectCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
-import type {SHA256Hash} from '../object-recipes';
 
 /**
  * The arguments are different depending on the concrete platform. React Native and node.js want

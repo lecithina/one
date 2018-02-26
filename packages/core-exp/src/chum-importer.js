@@ -9,7 +9,6 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash} from './object-recipes';
 import type {WriteStorageApi} from './storage';
 import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';

@@ -12,7 +12,7 @@
  * @version 0.0.1
  */
 
-import type {ModuleObj, SHA256Hash} from './object-recipes';
+import type {ModuleObj} from './object-recipes';
 import type {HashAndIdHash} from './storage';
 
 /**

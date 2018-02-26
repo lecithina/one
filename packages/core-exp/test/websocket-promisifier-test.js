@@ -4,7 +4,6 @@
 /* eslint-disable no-console */
 
 /*::
-import type {SHA256Hash} from '../lib/object-recipes.js.flow';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow';
 import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
 import type {FileCreation, UnversionedObjectCreation, WriteStorageApi} from

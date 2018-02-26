@@ -17,7 +17,6 @@ import type {
     OneVersionedObjectTypes,
     PlanEndObj,
     PlanObj,
-    SHA256Hash,
     UnversionedCreationResultObj,
     VersionedCreationResultObj
 } from './object-recipes';

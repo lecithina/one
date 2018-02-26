@@ -38,7 +38,6 @@
  * @see {@link module:map-query|map-query}
  */
 
-import type {SHA256Hash} from './object-recipes';
 import type {ObjectCreationStatus, VersionUpdatePolicyValues} from './storage';
 
 const StorageBase = require('./system/storage-base.js');

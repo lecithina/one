@@ -1,10 +1,6 @@
 // @flow
 'use strict';
 
-/*::
-import type {SHA256Hash} from '../lib/object-recipes.js.flow';
- */
-
 const StorageBase = require('../lib/system/storage-base.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const Storage = require('../lib/storage.js');

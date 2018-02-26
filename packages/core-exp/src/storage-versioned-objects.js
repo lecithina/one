@@ -12,8 +12,7 @@
 import type {
     OneObjectTypes,
     OneVersionedObjectTypeNames,
-    OneVersionedObjectTypes,
-    SHA256Hash
+    OneVersionedObjectTypes
 } from './object-recipes';
 import type {
     FileCreation,

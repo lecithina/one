@@ -23,7 +23,7 @@
  * @version 0.0.1
  */
 
-import type {PersonObj, SHA256Hash} from './object-recipes';
+import type {PersonObj} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 
 const CryptoHelpers = require('./system/crypto-helpers.js');

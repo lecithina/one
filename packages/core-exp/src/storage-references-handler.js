@@ -9,12 +9,7 @@
  * @version 0.0.1
  */
 
-import type {
-    OneObjectTypeNames,
-    OneObjectTypes,
-    ReferenceObjUnion,
-    SHA256Hash
-} from './object-recipes';
+import type {OneObjectTypeNames, OneObjectTypes, ReferenceObjUnion} from './object-recipes';
 import type {FileCreation} from './storage';
 import type {LinkedObjectsList} from './object-helpers';
 

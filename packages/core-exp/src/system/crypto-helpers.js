@@ -9,8 +9,6 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash} from '../object-recipes';
-
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
  * implementation depends on the platform.

@@ -59,7 +59,6 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash} from './object-recipes';
 import type {ReverseMapEntry} from './reverse-map-updater';
 import type {VersionMapEntry} from './storage';
 

@@ -2,7 +2,7 @@
 'use strict';
 
 /*::
-import type {SHA256Hash,PlanObj} from '../lib/object-recipes.js.flow';
+import type {PlanObj} from '../lib/object-recipes.js.flow';
  */
 
 const expect = require('chai').expect;

@@ -21,7 +21,6 @@
 import type {
     IdReferenceObj,
     OneObjectTypes,
-    SHA256Hash,
     UnversionedReferenceObj,
     VersionedReferenceObj
 } from './object-recipes';
