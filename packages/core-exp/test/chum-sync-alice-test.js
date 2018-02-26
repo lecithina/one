@@ -15,9 +15,9 @@
 
 import type {
     ChumObj, PersonObj, AccessObj, IdReferenceObj,
-    ReferenceObjUnion
+    ReferenceObjUnion, VersionedCreationResultObj, SHA256Hash, VersionedReferenceObj
 } from '../src/object-recipes';
-import type {SetAccessMode} from '../src/storage';
+import type {SetAccessMode, SetAccessParam} from '../src/storage';
 
 type ProcessCom = {|
     type: number,
@@ -43,20 +43,23 @@ const PromiseHelpers = require('../lib/promise-helpers');
 const logger = require('../lib/logger.js');
 // logger.start();
 
+// $FlowFixMe
+const secret: SHA256Hash = '758bd5e2130612dd53ac46ab56cd2b8340fe7c9f25b6d5c219d2a0b0e59b7ddf';
+
 const grantAccess = async (
     object: ReferenceObjUnion,
-    persons: Array<IdReferenceObj>,
+    person: Array<IdReferenceObj>,
     group: Array<IdReferenceObj>,
     mode: SetAccessMode
 ) => {
     const accessArray: Array<SetAccessParam> = [{
         object,
-        persons,
+        person,
         group,
         mode
     }];
 
-    const result: Array<VersionedObjectCreation<AccessObj>> =
+    const result: Array<VersionedCreationResultObj<AccessObj>> =
         await Storage.createManyObjectsThroughPlan(
             {module: 'lib/access'},
             accessArray
@@ -64,6 +67,18 @@ const grantAccess = async (
 
     return result;
 };
+
+async function createVersionedReference (object): Promise<VersionedReferenceObj> {
+    const [hash, id] = await Storage.getHashAndIdHashByIdObj(object);
+
+    const ref: VersionedReferenceObj = {
+        type: 'Reference',
+        hash,
+        id
+    };
+
+    return ref;
+}
 
 const Conf = {
     testConnection: {
@@ -75,7 +90,7 @@ const Conf = {
             type: 'Person',
             email: 'alice@mail.com',
             name: 'Alice',
-            secret: 'hashedAndSaltedPassword'
+            secret
         },
         instance: {
             type: 'Instance',
@@ -93,7 +108,7 @@ const Conf = {
             type: 'Person',
             email: 'bob@mail.com',
             name: 'Bob',
-            secret: 'hashedAndSaltedPassword'
+            secret
         },
         instance: {
             type: 'Instance',
@@ -113,7 +128,7 @@ describe('ChumSync Alice tests', () => {
     let BobsProcces;
     let bobIdRef: IdReferenceObj;
 
-    const sendToBob = (msg: ProcessCom): Promise => {
+    const sendToBob = (msg: ProcessCom): Promise<any> => {
         return new Promise((resolve, reject): void => {
             if (msg.data !== undefined && typeof msg.type === 'number') {
                 BobsProcces.send(JSON.stringify(msg));
@@ -188,7 +203,7 @@ describe('ChumSync Alice tests', () => {
 
         sendToBob({type: FUNCTION.emptyChum, data: ''});
 
-        const syncResult: VersionedObjectCreationResult<ChumObj> = await Storage.createSingleObjectThroughPlan(
+        const syncResult: VersionedCreationResultObj<ChumObj> = await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
             defaultInitialChumObj,
             Conf.alice.instance.name,
@@ -204,7 +219,7 @@ describe('ChumSync Alice tests', () => {
             sendToBob({type: FUNCTION.emptyChum, data: ''});
         }, 1742);
 
-        const syncResult: VersionedObjectCreationResult<ChumObj> = await Storage.createSingleObjectThroughPlan(
+        const syncResult: VersionedCreationResultObj<ChumObj> = await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
             defaultInitialChumObj,
             Conf.alice.instance.name,
@@ -215,38 +230,38 @@ describe('ChumSync Alice tests', () => {
     });
 
     it('One accessible Object full sync', async () => {
-        const object: ReferenceObjUnion = {
+        const testPersonObj: PersonObj = {
             type: 'Person',
             email: 'testperson@mail.com',
             name: 'Tester',
-            secret: 'hashedAndSaltedPassword'
+            secret
         };
-        const persons: Array<IdReferenceObj> = [bobIdRef];
+        const person: Array<IdReferenceObj> = [bobIdRef];
         const group: Array<IdReferenceObj> = [bobIdRef];
         const mode: SetAccessMode = StorageAccess.SET_ACCESS_MODE.REPLACE;
-        const idHash = await ObjectHelpers.calculateIdHashOfObj(object);
+        const idHash = await ObjectHelpers.calculateIdHashOfObj(testPersonObj);
 
         // save testObj
-        await Storage.createSingleObjectThroughPlan(
+        const testRes: VersionedCreationResultObj<PersonObj> = await Storage.createSingleObjectThroughPlan(
             {
                 module: 'lib/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
             },
-            object
+            testPersonObj
         );
 
         // grant bob access
-        grantAccess(object, persons, group, mode);
+        grantAccess(await createVersionedReference(testPersonObj), person, group, mode);
 
         // Start chum sync from bobs side
         sendToBob({type: FUNCTION.emptyChum, data: ''});
 
         // Start chum sync from our side
-        const syncResult: VersionedObjectCreationResult<ChumObj> = await Storage.createSingleObjectThroughPlan(
+        const syncResult: VersionedCreationResultObj<ChumObj> = await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
             defaultInitialChumObj,
             Conf.alice.instance.name,
-            // Dummy: We want a new object being written each time because a Chum object has an
+            // Dummy: We want a new testPersonObj being written each time because a Chum testPersonObj has an
             // implicit dependency on the time when it is run.a
             Date.now()
         );
@@ -264,26 +279,26 @@ describe('ChumSync Alice tests', () => {
             });
         });
 
-        // just to test bob: must succeed because the following object was requested.
-        // await sendToBob({type: FUNCTION.createObj, data: object});
+        // just to test bob: must succeed because the following testPersonObj was requested.
+        // await sendToBob({type: FUNCTION.createObj, data: testPersonObj});
 
-        // tell bob to check fore the object it should have arived after the chum sync
+        // tell bob to check fore the testPersonObj it should have arived after the chum sync
         await sendToBob({type: FUNCTION.checkExsistence, data: idHash});
 
         return result;
     });
 
     it('One accessible Object on going chum', async () => {
-        const onGoingChumTestObj: ReferenceObjUnion = {
+        const ongoingTestPersonObj: PersonObj = {
             type: 'Person',
             email: 'onGoingChumtestperson@mail.com',
             name: 'Tester',
-            secret: 'hashedAndSaltedPassword'
+            secret
         };
-        const persons: Array<IdReferenceObj> = [bobIdRef];
+        const person: Array<IdReferenceObj> = [bobIdRef];
         const group: Array<IdReferenceObj> = [bobIdRef];
         const mode: SetAccessMode = StorageAccess.SET_ACCESS_MODE.REPLACE;
-        const idHash = await ObjectHelpers.calculateIdHashOfObj(onGoingChumTestObj);
+        const idHash = await ObjectHelpers.calculateIdHashOfObj(ongoingTestPersonObj);
 
         // save testObj
         await Storage.createSingleObjectThroughPlan(
@@ -291,7 +306,7 @@ describe('ChumSync Alice tests', () => {
                 module: 'lib/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
             },
-            onGoingChumTestObj
+            ongoingTestPersonObj
         );
 
         // Start on going chum sync from bobs side
@@ -300,7 +315,7 @@ describe('ChumSync Alice tests', () => {
         defaultInitialChumObj.keepRunning = true;
 
         // Start on going chum sync from alice side
-        const syncResult: VersionedObjectCreationResult<ChumObj> = await Storage.createSingleObjectThroughPlan(
+        const syncResult: VersionedCreationResultObj<ChumObj> = await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
             defaultInitialChumObj,
             Conf.alice.instance.name,
@@ -310,7 +325,7 @@ describe('ChumSync Alice tests', () => {
         );
 
         // grant access after the first sync is finished
-        grantAccess(onGoingChumTestObj, persons, group, mode);
+        grantAccess(await createVersionedReference(ongoingTestPersonObj), person, group, mode);
 
         // Define what we do on a message from bob.
         const result = new Promise((resolve, reject): void => {
@@ -325,7 +340,7 @@ describe('ChumSync Alice tests', () => {
             });
         });
 
-        // give the chum sync 500ms to find and transfer the onGoingChumTestObj
+        // give the chum sync 500ms to find and transfer the ongoingTestPersonObj
         setTimeout(
             () => {
                 sendToBob({type: FUNCTION.checkExsistence, data: idHash});
@@ -359,7 +374,7 @@ describe('ChumSync Alice tests', () => {
         defaultInitialChumObj.getStopFunction = closeFn;
 
         // Start on going chum sync from alice side
-        const syncResult: VersionedObjectCreationResult<ChumObj> = await Storage.createSingleObjectThroughPlan(
+        const syncResult: VersionedCreationResultObj<ChumObj> = await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
             defaultInitialChumObj,
             Conf.alice.instance.name,
@@ -367,12 +382,6 @@ describe('ChumSync Alice tests', () => {
             // implicit dependency on the time when it is run.a
             Date.now()
         );
-
-        console.log('WsCloseObj');
-        console.log(WsCloseObj);
-        console.log(typeof WsCloseObj);
-        WsCloseObj();
-
     });
 
     after(() => {
