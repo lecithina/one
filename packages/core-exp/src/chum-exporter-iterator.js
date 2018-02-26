@@ -177,12 +177,13 @@ const createCollectAndSendAccessibleHashesFn = (
  * 3. Sending of "accessible objects" events based on what the first process finds
  *
  * @param {ExporterEventFunctions} EventFunctions Functions to send events to the remote instance
- * @param {function(function())} onWebsocketClose Takes a function that is called the websocket
- * closes, regardless of reason
+ * @param {function(function())} onExporterTrackerEnd When the parent's promise resolves or
+ * rejects (either way, does not matter) this component needs to be informed to be stopped. This
+ * is going to be relevant only if there is an error in the parent or one of the other
+ * components reporting to the parent.
  * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache is used for
  * access control for incoming requests
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
- * @param {function(function())} onExporterTrackerError
  * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
  * authentication
  * @param {TrackingPromise} iteratorTracker The promise is resolved when a) the iterator
@@ -193,10 +194,9 @@ const createCollectAndSendAccessibleHashesFn = (
  */
 module.exports.createFindAccessibleObjectsDETACHED = (
     EventFunctions: ExporterEventFunctions,
-    onWebsocketClose: (() => Promise<void> | void) => Promise<void>,
+    onExporterTrackerEnd: (() => void) => any,
     addAccessibleHashToCache: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
-    onExporterTrackerError: (error: any) => any,
     personIdUsedByRemote: SHA256Hash,
     iteratorTracker: TrackingPromise<void>
 ) => async (
@@ -207,11 +207,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
 
     // Errors from the parent or other components managed by the parent should stop all of this
     // module's activities
-    onExporterTrackerError(() => {
-        stopIterator = true;
-    });
-
-    onWebsocketClose(() => {
+    onExporterTrackerEnd(() => {
         stopIterator = true;
         iteratorTracker.resolve();
     });
@@ -226,19 +222,23 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         since
     );
 
-    // This also rejects the exporterTracker promise (set up in the parent create() function)
+    // SETUP THE DETACHED SEND FUNCTION (requires error wrapper)
     const onSendFnError = (err: Error): void => {
         stopIterator = true;
+        // This also rejects the exporterTracker promise (set up in the parent create() function)
         iteratorTracker.reject(err);
     };
     const sendAccessibleHashesErrorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendFnError);
     const sendAccessibleObjectsEventDETACHED = sendAccessibleHashesErrorWrapper(
-        createSendAccessibleObjectsEventFn(EventFunctions, () => stopIterator)
+        createSendAccessibleObjectsEventFn(
+            EventFunctions,
+            () => stopIterator
+        )
     );
 
     // STEP #3
-    // Iterator callback to collect output from the find-accessible-hashes iterator(s) and place
-    // them in the queue. ERRORS are reported through the iterator.
+    // Iterator callback to collect output from the find-accessible-hashes iterator(s).
+    // ERRORS are reported through the calling iterator.
     const collectAccessibleHashes = createCollectAndSendAccessibleHashesFn(
         () => stopIterator,
         EventFunctions,

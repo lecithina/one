@@ -89,8 +89,11 @@ const createOnAuthenticatedFn = ({
     // The remote instance gets only one chance to call the authentication service
     WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
 
+    const addAccessible = (
+        hash: SHA256Hash,
+        idHash: ?SHA256Hash
+    ): void => void accessibleHashes.set(hash, idHash);
     const isAccessible = (hash: SHA256Hash): boolean => accessibleHashes.has(hash);
-    const addAccessible = (hash: SHA256Hash, idHash: ?SHA256Hash): void => void accessibleHashes.set(hash, idHash);
     const getIdHash = (hash: SHA256Hash): ?SHA256Hash => accessibleHashes.get(hash);
     const addUnacknowledged = (hash: SHA256Hash): void => void unacknowledgedByImporter.add(hash);
 
@@ -107,12 +110,8 @@ const createOnAuthenticatedFn = ({
         onAckSubscribers.push(fn);
     };
 
-    // End condition #2
-    // 1. Storage iteration over all accessible root nodes is finished and all accessible
-    //    hashes have been reported to the remote instance via events (iteratorDone)
-    // 2. All accessible hashes were acknowledged by the remote instance (transferred or not)
-    const onAcknowledgeMsg = (hashes: Array<SHA256Hash>): void => {
-        hashes.forEach((hash: SHA256Hash) => {
+    const onAcknowledgeMsg = (hashesAcknowledgedByRemote: Array<SHA256Hash>): void => {
+        hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
             unacknowledgedByImporter.delete(hash);
             accessibleHashes.delete(hash);
 
@@ -121,6 +120,11 @@ const createOnAuthenticatedFn = ({
                 fn(accessibleHashes.size, unacknowledgedByImporter.size)
             );
 
+            // End condition #2
+            // 1. Storage iteration over all accessible root nodes is finished and all accessible
+            //    hashes have been reported to the remote instance via events (iteratorDone)
+            // 2. All accessible hashes were acknowledged by the remote instance (transferred or
+            // not)
             if (!localKeepRunningSetting && iteratorDone && accessibleHashes.size === 0) {
                 exporterTracker.resolve();
             }
@@ -147,9 +151,9 @@ const createOnAuthenticatedFn = ({
         onServiceError, true  // rethrow=true to rethrow the intercepted error
     );
 
-    // This also rejects the exporterTracker promise (set up in the parent create() function)
     const onIteratorError = (err: Error): void => {
         logError(err);
+        // This also rejects the exporterTracker promise (set up in the parent create() function)
         iteratorTracker.reject(err);
     };
 
@@ -170,13 +174,12 @@ const createOnAuthenticatedFn = ({
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
         ChumExporterIterator.createFindAccessibleObjectsDETACHED(
             EventFunctions,
-            // Websocket closed event (status-neutral). If it is the native method
-            // Promise.prototype.finally it has to be bound because it uses "this" internally.
+            // It's really only about errors (i.e. "catch") but finally does it too.
+            // The function has to be bound because it uses "this" internally.
             // $FlowIssue - https://github.com/facebook/flow/issues/5810
-            WebsocketObj.promise.finally.bind(WebsocketObj.promise),
+            exporterTracker.promise.finally.bind(exporterTracker.promise),
             addAccessible,
             subscribeToOnAcknowledgeMsg,
-            exporterTracker.promise.catch.bind(exporterTracker.promise),
             remotePersonIdHash,
             iteratorTracker
         )

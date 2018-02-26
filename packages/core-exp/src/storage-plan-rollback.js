@@ -88,7 +88,9 @@ const createAllReverseMapNamesHash = function (hash: string): Array<string> {
 //         // PromiseHelpers.serializeWithType(
 //         //   'getFileType', () => StorageBaseCommon.getFileType(hash)
 //         // )
-//         allHashes.map((hash: SHA256Hash) => StorageBaseCommon.getFileType(hash))
+//         allHashes.map((hash: SHA256Hash): Promise<OneObjectTypeNamesAndBinary> =>
+//             StorageBaseCommon.getFileType(hash)
+//         )
 //     );
 //
 //     // Find all hashes that are Plan objects (Error values from unknown types can simply be
@@ -239,7 +241,9 @@ module.exports.rollback = async function (
 
         // Recursion
         await Promise.all(
-            writersResults.subPlans.map((hash: SHA256Hash) => rollbackFinishedPlan(hash))
+            writersResults.subPlans.map(
+                (hash: SHA256Hash): Promise<void> => rollbackFinishedPlan(hash)
+            )
         );
     } catch (err) {
         err.stack += (new Error()).stack;
