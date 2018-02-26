@@ -70,12 +70,12 @@ const createSendAccessibleObjectsEventFn = (
  * @returns {Promise.<undefined>}
  */
 const waitForRemoteToCatchUp = (
-    subscribeToOnAcknowledgeMsg: ((number) => void) => void,
+    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
 ): Promise<void> => {
     return new Promise((resolve, reject) => {
         // accessibleHashes Map<SHA256Hash, ?SHA256Hash> size < RESUME_THRESHOLD
-        subscribeToOnAcknowledgeMsg((size: number) => {
-            if (size < RESUME_THRESHOLD) {
+        subscribeToOnAcknowledgeMsg((accessibleObjectsSize: number, unacknowledgedSize: number) => {
+            if (accessibleObjectsSize < RESUME_THRESHOLD) {
                 resolve();
             }
         });
@@ -107,7 +107,7 @@ const createCollectAndSendAccessibleHashesFn = (
     shouldStop: () => boolean,
     EventFunctions: ExporterEventFunctions,
     addAccessibleHashToCache: (SHA256Hash, ?SHA256Hash) => void,
-    subscribeToOnAcknowledgeMsg: ((number) => void) => void,
+    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, done?: boolean) => Promise<void>,
     collectedHashes?: Array<HashAndType> = []
 ) => async (
@@ -194,7 +194,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     EventFunctions: ExporterEventFunctions,
     onWebsocketClose: (() => Promise<void> | void) => Promise<void>,
     addAccessibleHashToCache: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
-    subscribeToOnAcknowledgeMsg: ((number) => void) => void,
+    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     personIdUsedByRemote: SHA256Hash,
     iteratorTracker: TrackingPromise<void>
 ) => async (

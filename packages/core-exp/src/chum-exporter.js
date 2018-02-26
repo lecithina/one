@@ -103,7 +103,7 @@ const createOnAuthenticatedFn = ({
     // The chum-exporter-iterator function collecting accessible hashes and sending them to the
     // remote importer wants to know about acknowledgements and the resulting
     const onAckSubscribers = [];
-    const subscribeToOnAcknowledgeMsg = (fn: (number) => void): void => {
+    const subscribeToOnAcknowledgeMsg = (fn: (number, number) => void): void => {
         onAckSubscribers.push(fn);
     };
 
@@ -117,7 +117,9 @@ const createOnAuthenticatedFn = ({
             accessibleHashes.delete(hash);
 
             // Inform subscribers about how many entries there still are
-            onAckSubscribers.forEach((fn: (number) => void) => fn(accessibleHashes.size));
+            onAckSubscribers.forEach((fn: (number, number) => void) =>
+                fn(accessibleHashes.size, unacknowledgedByImporter.size)
+            );
 
             if (!localKeepRunningSetting && iteratorDone && accessibleHashes.size === 0) {
                 exporterTracker.resolve();
