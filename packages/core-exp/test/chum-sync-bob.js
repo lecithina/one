@@ -17,88 +17,11 @@ type ProcessCom = {|
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const Storage = require('../lib/storage.js');
-const Instance = require('../lib/instance.js');
+const StorageHelpers = require('./_storage-helpers');
 const ObjectHelpers = require('../lib/object-helpers.js');
-const PromiseHelpers = require('../lib/promise-helpers.js');
 // const logger = require('../lib/logger.js');
-
-const TypeChecks = require('../lib/type-checks.js');
-
-const deleteTestDB = () => {
-    // The require is inside the function so that it is not executed unless the function is
-    // executed. This way the file works in non-node.js environments too.
-    // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
-    // those modules when it looks for imported modules with static parsing.
-    const nodeModules = ['fs', 'path'];
-    const fs = require(nodeModules.shift());  // eslint-disable-line global-require
-    const path = require(nodeModules.shift());  // eslint-disable-line global-require
-
-    const deleteFile = (dir, file) => {
-        return new Promise((resolve, reject) => {
-            const filePath = path.join(dir, file);
-
-            fs.lstat(filePath, (err, stats) => {
-                if (err) {
-                    return reject(err);
-                }
-
-                if (stats.isDirectory()) {
-                    resolve(deleteDirectory(filePath));
-                } else {
-                    fs.unlink(filePath, err => {
-                        if (err) {
-                            return reject(err);
-                        }
-                        resolve();
-                    });
-                }
-            });
-        });
-    };
-
-    const deleteDirectory = dir => {
-        return new Promise((resolve, reject) => {
-            fs.readdir(dir, (err, files) => {
-                if (err && err.code === 'ENOENT') {
-                    return resolve();
-                } else if (err) {
-                    return reject(err);
-                }
-
-                Promise.all(
-                    files.map(file => deleteFile(dir, file))
-                )
-                .then(() => {
-                    fs.rmdir(dir, err => {
-                        if (err) {
-                            return reject(err);
-                        }
-
-                        resolve();
-                    });
-                })
-                // Catches deleteFile() errors only, rmdir() rejects/resolves into the outer
-                // Promise of deleteDirectory()
-                .catch(reject);
-            });
-        });
-    };
-
-    Instance.close();
-
-    return PromiseHelpers.retry(
-        () => deleteDirectory(Conf.bob.initialDataObj.directory).catch(err => {
-            if (err.code !== 'ENOENT') {
-                return Promise.reject(err);
-            }
-        }),
-        {
-            delay: 250
-        }
-    );
-
-};
-
+// $FlowFixMe
+const secret/*: SHA256Hash*/ = '758bd5e2130612dd53ac46ab56cd2b8340fe7c9f25b6d5c219d2a0b0e59b7ddf';
 const Conf = {
     testConnection: {
         host: '127.0.0.1',
@@ -118,7 +41,7 @@ const Conf = {
         initialDataObj: {
             email: 'alice@mail.com',
             instanceName: 'MainAlice',
-            directory: 'C:/ONE/Alice',
+            directory: 'Alice',
             createIfMissing: true
         }
     },
@@ -136,16 +59,20 @@ const Conf = {
         initialDataObj: {
             email: 'bob@mail.com',
             instanceName: 'MainBob',
-            directory: 'C:/ONE/Bob',
+            directory: 'Bob',
             createIfMissing: true
         }
     }
 };
 
 const init = async () => {
-    await Instance.init(Conf.bob.initialDataObj);
-    // need to store both users for the authentication to work
+    await StorageHelpers.init(
+        Conf.bob.initialDataObj.email,
+        Conf.bob.initialDataObj.instanceName,
+        Conf.bob.initialDataObj.directory
+    );
 
+    // need to store both users for the authentication to work
     await Storage.createSingleObjectThroughPlan(
         {
             module: 'lib/identity',
@@ -298,7 +225,7 @@ module.exports.FUNCTION = FUNCTION;
 
 process.on('message', msg => {
     try {
-        const msgObj/*: ProcessCom*/ = JSON.parse(msg);
+        const msgObj/*: ProcessCom*/ = msg.message;
 
         switch (msgObj.type) {
             case FUNCTION.init:
@@ -306,7 +233,7 @@ process.on('message', msg => {
                 break;
 
             case FUNCTION.deleteTestDB:
-                deleteTestDB();
+                StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory);
                 break;
 
             case FUNCTION.emptyChum:
