@@ -36,6 +36,7 @@ const CommunicationServer = require('../tools/communication-server');
 
 const Storage = require('../lib/storage.js');
 const StorageAccess = require('../lib/storage-access.js');
+const StorageHelpers = require('./_storage-helpers');
 const Instance = require('../lib/instance.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 const PromiseHelpers = require('../lib/promise-helpers');
@@ -215,8 +216,12 @@ describe('ChumSync Alice tests', () => {
             const buff = Buffer.from(data);
             console.log('Bob: ' + buff.toString('utf8'));
         });
+        await StorageHelpers.init(
+            Conf.alice.initialDataObj.email,
+            Conf.alice.initialDataObj.instanceName,
+            Conf.alice.initialDataObj.directory
+        );
 
-        await Instance.init(Conf.alice.initialDataObj);
         // need to store both users for the authentication to work
         await Storage.createSingleObjectThroughPlan(
             {
@@ -447,7 +452,7 @@ describe('ChumSync Alice tests', () => {
 
     after(() => {
         sendToBob({type: FUNCTION.deleteTestDB, data: ''});
-        deleteTestDB();
+        StorageHelpers.deleteTestDB(Conf.alice.initialDataObj.directory);
         BobsProcces.disconnect();
         CommunicationServer.stop();
     });
