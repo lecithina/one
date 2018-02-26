@@ -158,7 +158,7 @@ const Conf = {
         initialDataObj: {
             email: 'alice@mail.com',
             instanceName: 'MainAlice',
-            directory: 'C:/ONE/Alice',
+            directory: 'Alice',
             createIfMissing: true
         }
     },
@@ -176,7 +176,7 @@ const Conf = {
         initialDataObj: {
             email: 'bob@mail.com',
             instanceName: 'MainBob',
-            directory: 'C:/ONE/Bob',
+            directory: 'Bob',
             createIfMissing: true
         }
     }
