@@ -16,7 +16,8 @@ import type {OneObjectTypeNamesAndBinary, SHA256Hash} from './object-recipes';
 import type {FileCreation, ObjectCreationStatus} from './storage';
 
 /**
- * Union type consisting of 'objects' | 'blobs' | 'tmp' | 'version-maps' | 'reverse-maps'
+ * One of these fixed strings: `'objects' | 'blobs' | 'tmp' | 'reverse-maps' | 'version-maps'`
+ *
  * The storage space for "blobs" is shared across instances, all others belong to a specific
  * Instance ID.
  * @typedef {'objects' | 'blobs' | 'tmp' | 'version-maps' | 'reverse-maps'} StorageDirTypes
@@ -93,7 +94,7 @@ export type SimpleReadStream = {|
  *
  * @global
  * @typedef {Object} SystemWriteStream
- * @property {function((string|ArrayBuffer)):undefined} write `(data: string | ArrayBuffer) => void`
+ * @property {function(string|ArrayBuffer)} write `(data: string | ArrayBuffer) => void`
  * @property {function():Promise<undefined>} cancel Cancel stream and remove temporary file(s)
  * @property {function():Promise<FileCreation>} end Finish the stream, return final result
  * @property {Promise.<FileCreation>} promise A promise for 3rd parties to get the result

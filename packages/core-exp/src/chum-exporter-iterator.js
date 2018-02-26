@@ -9,24 +9,12 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNamesAndBinary, SHA256Hash} from './object-recipes';
+import type {SHA256Hash} from './object-recipes';
 import type {ExporterEventFunctions} from './chum-exporter-event-functions';
 import type {IteratorCbParam} from './object-graph-iterator';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import type {HashAndType} from './chum-base';
 import type {TrackingPromise} from './promise-helpers';
-
-/**
- * @typedef {Object} HashAndIdHashAndType
- * @property {SHA256Hash} hash
- * @property {SHA256Hash} [idHash]
- * @property {(OneObjectTypeNamesAndBinary)} type
- */
-export type HashAndIdHashAndType = {|
-    hash: SHA256Hash,
-    idHash: ?SHA256Hash,
-    type: OneObjectTypeNamesAndBinary
-|};
 
 const FunctionHelpers = require('./function-helpers.js');
 // const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
@@ -35,9 +23,20 @@ const StorageAccess = require('./storage-access.js');
 
 const BINARY = require('./object-recipes.js').BINARY;
 
-// Send at most this many hashes per "accessible hashes" event
-const MAX_HASHES_PER_EVENT: number = 20;
+const MAX_HASHES_PER_EVENT: number = 100;
+const RESUME_THRESHOLD = 100;
+const SIMULTANEOUS_ITERATORS = 2;
 
+/**
+ * Function to send an "accessible objects" event to the remote importer. The function is
+ * invoked by the `collectAccessibleHashes` callback for the object graph iterator 1) whenever
+ * the number of collected accessible hashes exceeds `MAX_HASHES_PER_EVENT`, 2) when all
+ * iterators (there is one for each accessible root-level object) are done.
+ * @private
+ * @param {ExporterEventFunctions} EventFunctions
+ * @param {function():boolean} shouldStop
+ * @returns {function(Array.<HashAndType>,?boolean):Promise.<undefined>}
+ */
 const createSendAccessibleObjectsEventFn = (
     EventFunctions: ExporterEventFunctions,
     shouldStop: () => boolean
@@ -62,14 +61,38 @@ const createSendAccessibleObjectsEventFn = (
 };
 
 /**
+ * Resolves when the number of entries in the Map of accessible hashes (managed by parent module
+ * {@link module:chum-exporter.create|chum-exporter}) is less than `RESUME_THRESHOLD`. This
+ * function is used to pause iterators by letting them wait for the hash-collecting callbacks,
+ * which in turn wait for this function's promise to resolve.
+ * @private
+ * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
+ * @returns {Promise.<undefined>}
+ */
+const waitForRemoteToCatchUp = (
+    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
+): Promise<void> => {
+    return new Promise((resolve, reject) => {
+        // accessibleHashes Map<SHA256Hash, ?SHA256Hash> size < RESUME_THRESHOLD
+        subscribeToOnAcknowledgeMsg((accessibleObjectsSize: number, unacknowledgedSize: number) => {
+            if (accessibleObjectsSize < RESUME_THRESHOLD) {
+                resolve();
+            }
+        });
+
+    });
+};
+
+/**
  * @private
  * @param {function():boolean} shouldStop
  * @param {ExporterEventFunctions} EventFunctions
- * @param {function((SHA256Hash,?SHA256Hash))} addAccessibleHashToCache The cache used by the
+ * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache used by the
  * service functions to find out if a requested hash (file) is accessible to the remote
  * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
- * @param {function(Array<HashAndType>,?boolean)} sendAccessibleObjectsEvent
- * @param {Array.<HashAndType>} accessibleHashes DUMMY - This is not supplied by the caller, we
+ * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
+ * @param {function(Array<HashAndType>,boolean=)} sendAccessibleObjectsEventDETACHED
+ * @param {Array.<HashAndType>} collectedHashes DUMMY - This is not supplied by the caller, we
  * just need a fresh and empty array that is available across all invocations of the returned
  * functions. Creating an array as default value of the function-creating function serves that
  * purpose. This array is the container for the hashes that are collected each time the returned
@@ -77,22 +100,39 @@ const createSendAccessibleObjectsEventFn = (
  * @returns {Function} Returns function to collect hash and type from the iterator and place
  * them in an array to collect some of them before sending the collected hashes to the remote
  * instance
+ * @throws {StopIterator} Throws a `StopIterator` error to stop the iterator it is called from.
+ * The iterator will stop but not throw an error if it sees this special error.
  */
 const createCollectAndSendAccessibleHashesFn = (
     shouldStop: () => boolean,
     EventFunctions: ExporterEventFunctions,
-    addAccessibleHashToCache: (SHA256Hash, ?SHA256Hash) => mixed,
-    sendAccessibleObjectsEvent: (Array<HashAndType>, done?: boolean) => Promise<void>,
-    accessibleHashes?: Array<HashAndType> = []
-) => (
+    addAccessibleHashToCache: (SHA256Hash, ?SHA256Hash) => void,
+    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
+    sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, done?: boolean) => Promise<void>,
+    collectedHashes?: Array<HashAndType> = []
+) => async (
     accessibleObjectData: IteratorCbParam | null
-): Promise<void> | void => {
+): Promise<void> => {
+    const sendDetached = (done?: boolean = false): void => {
+        // Clone and then empty the array (but keep the same array object reference) to be on
+        // the safe side, it's dangerous to keep a reference to a mutable object and use the
+        // data in an asynchronous function, who knows what the underlying websocket send
+        // function does (and when!)
+        const list = [...collectedHashes];
+        collectedHashes.length = 0;
+        setTimeout(sendAccessibleObjectsEventDETACHED, 0, list, done);
+    };
+
     if (accessibleObjectData === null) {
-        // Last call - everything must go (and "done=true")
-        // No "await" because it is in this scope and we already get the stack trace
-        return sendAccessibleObjectsEvent(accessibleHashes, true);
+        // Last call - everything must go (sets "done:true"). Will do nothing if stop-flag is set.
+        sendDetached(true);
+        await waitForRemoteToCatchUp(subscribeToOnAcknowledgeMsg);
+        return;
     }
 
+    // Placed AFTER the "last call" condition so that if this is called as "last call" and teh
+    // stop-flag is set too no exception is thrown. In that case the function is not called by
+    // an iterator but by the main function as the very last step,
     if (shouldStop()) {
         // Throwing this specific error stops the iterator without letting its promise
         // reject. This enables us to let only actual (unexpected) errors cause that promise
@@ -102,7 +142,7 @@ const createCollectAndSendAccessibleHashesFn = (
 
     addAccessibleHashToCache(accessibleObjectData.hash, accessibleObjectData.idHash);
 
-    accessibleHashes.push({
+    collectedHashes.push({
         hash: accessibleObjectData.hash,
         type: accessibleObjectData.obj.type
     });
@@ -110,22 +150,15 @@ const createCollectAndSendAccessibleHashesFn = (
     // The iterator does not (cannot) descend into BLOB links
     accessibleObjectData.links.hashes.forEach((blobHash: SHA256Hash) => {
         addAccessibleHashToCache(blobHash);
-        accessibleHashes.push({
+        collectedHashes.push({
             hash: blobHash,
             type: BINARY
         });
     });
 
-    if (accessibleHashes.length > MAX_HASHES_PER_EVENT) {
-        // Clone and then empty the array (but keep the same array object reference) to be on
-        // the safe side, it's dangerous to keep a reference to a mutable object and use the
-        // data in an asynchronous function, who knows what the underlying websocket send
-        // function does (and when!)
-        const list = [...accessibleHashes];
-        accessibleHashes.length = 0;
-
-        // No "await" because it is in this scope and we already get the stack trace
-        sendAccessibleObjectsEvent(list);
+    if (collectedHashes.length > MAX_HASHES_PER_EVENT) {
+        sendDetached();
+        await waitForRemoteToCatchUp(subscribeToOnAcknowledgeMsg);
     }
 };
 
@@ -144,10 +177,13 @@ const createCollectAndSendAccessibleHashesFn = (
  * 3. Sending of "accessible objects" events based on what the first process finds
  *
  * @param {ExporterEventFunctions} EventFunctions Functions to send events to the remote instance
- * @param {function(function())} onWebsocketClose Takes a function that is called the websocket
- * closes, regardless of reason
- * @param {function(SHA256Hash,?SHA256Hash)} addAccessibleHashToCache The cache is used for
+ * @param {function(function())} onExporterTrackerEnd When the parent's promise resolves or
+ * rejects (either way, does not matter) this component needs to be informed to be stopped. This
+ * is going to be relevant only if there is an error in the parent or one of the other
+ * components reporting to the parent.
+ * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache is used for
  * access control for incoming requests
+ * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
  * authentication
  * @param {TrackingPromise} iteratorTracker The promise is resolved when a) the iterator
@@ -158,18 +194,20 @@ const createCollectAndSendAccessibleHashesFn = (
  */
 module.exports.createFindAccessibleObjectsDETACHED = (
     EventFunctions: ExporterEventFunctions,
-    onWebsocketClose: (() => Promise<void> | void) => mixed,
-    addAccessibleHashToCache: (hash: SHA256Hash, idHash: ?SHA256Hash) => mixed,
+    onExporterTrackerEnd: (() => void) => any,
+    addAccessibleHashToCache: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
+    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     personIdUsedByRemote: SHA256Hash,
     iteratorTracker: TrackingPromise<void>
 ) => async (
     since: number,
     idObjectsLatestOnly: boolean
 ): Promise<void> => {
-    // TODO Also needs to be stopped by exporter when other things have errors
     let stopIterator: boolean = false;
 
-    onWebsocketClose(() => {
+    // Errors from the parent or other components managed by the parent should stop all of this
+    // module's activities
+    onExporterTrackerEnd(() => {
         stopIterator = true;
         iteratorTracker.resolve();
     });
@@ -184,48 +222,68 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         since
     );
 
-    // This also rejects the exporterTracker promise (set up in the parent create() function)
+    // SETUP THE DETACHED SEND FUNCTION (requires error wrapper)
     const onSendFnError = (err: Error): void => {
+        stopIterator = true;
+        // This also rejects the exporterTracker promise (set up in the parent create() function)
         iteratorTracker.reject(err);
     };
     const sendAccessibleHashesErrorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendFnError);
-    const sendAccessibleObjectsEvent = sendAccessibleHashesErrorWrapper(
-        createSendAccessibleObjectsEventFn(EventFunctions, () => stopIterator)
+    const sendAccessibleObjectsEventDETACHED = sendAccessibleHashesErrorWrapper(
+        createSendAccessibleObjectsEventFn(
+            EventFunctions,
+            () => stopIterator
+        )
     );
 
     // STEP #3
-    // Iterator callback to collect output from the find-accessible-hashes iterator(s) and place
-    // them in the queue. Errors are reported through the iterator.
-    const collectAccessibleHashesFn = createCollectAndSendAccessibleHashesFn(
+    // Iterator callback to collect output from the find-accessible-hashes iterator(s).
+    // ERRORS are reported through the calling iterator.
+    const collectAccessibleHashes = createCollectAndSendAccessibleHashesFn(
         () => stopIterator,
         EventFunctions,
         addAccessibleHashToCache,
-        sendAccessibleObjectsEvent
+        subscribeToOnAcknowledgeMsg,
+        sendAccessibleObjectsEventDETACHED
     );
 
     // STEP #2
     try {
-        await Promise.all(
-            accessible.map(
-                ({hash, idHash}: HashAndIdHashAndTimestamp) => ObjectGraphIterator.iterate({
-                    hash,
-                    idHash,
-                    fn: collectAccessibleHashesFn,
-                    topDown: false,
-                    idObjectsLatestOnly: true
-                })
-            )
-        );
+        while (accessible.length > 0) {
+            // SERIAL EXECUTION in constant small steps - no use issuing too much simultaneous I/O
+            // eslint-disable-next-line no-await-in-loop
+            await Promise.all(
+                accessible
+                .splice(-SIMULTANEOUS_ITERATORS)
+                .map(
+                    ({hash, idHash}: HashAndIdHashAndTimestamp) => ObjectGraphIterator.iterate({
+                        hash,
+                        idHash,
+                        fn: collectAccessibleHashes,
+                        topDown: false,
+                        idObjectsLatestOnly: true
+                    })
+                )
+            );
+        }
     } catch (err) {
         // Note that normal stop via "stopIterator" won't cause an iterator promise rejection,
         // so here we always have an actual unexpected error
         iteratorTracker.reject(err);
+
+        // The Promise.all rejects when any one of the iterators delivers a rejected promise,
+        // but the other one(s) may still be running. This ensures that the next call of any
+        // iterator to the collectAccessibleHashes callback stops the iterators. It also stops
+        // the decoupled sending of "accessible hashes" events.
+        stopIterator = true;
     }
 
     try {
         // Calling it with null tells the function to send everything, the iterator is over and
         // there will be no more new hashes added and this is its last call
-        await collectAccessibleHashesFn(null);
+        await collectAccessibleHashes(null);
+
+        // TODO SENDING ACCESSIBLE HASHES IS NOT YET COMPLETE
 
         iteratorTracker.resolve();
     } catch (err) {

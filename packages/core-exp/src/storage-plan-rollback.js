@@ -88,7 +88,9 @@ const createAllReverseMapNamesHash = function (hash: string): Array<string> {
 //         // PromiseHelpers.serializeWithType(
 //         //   'getFileType', () => StorageBaseCommon.getFileType(hash)
 //         // )
-//         allHashes.map((hash: SHA256Hash) => StorageBaseCommon.getFileType(hash))
+//         allHashes.map((hash: SHA256Hash): Promise<OneObjectTypeNamesAndBinary> =>
+//             StorageBaseCommon.getFileType(hash)
+//         )
 //     );
 //
 //     // Find all hashes that are Plan objects (Error values from unknown types can simply be
@@ -104,12 +106,13 @@ const createAllReverseMapNamesHash = function (hash: string): Array<string> {
  * @private
  * @param {VersionedCreationResultObj} writeResult An versioned object creation result object of a
  * Plan function
- * @param {Map<SHA256Hash, Array<Promise<void>>>} versionedObjectsRollbackJobsMap READ-ONLY: The
- * map is used to lookup if a hash found to reference the object that the function is told to
- * "rollback" (delete) is in the list of active rollback jobs. If that is the case we wait for
- * that job to finish before proceeding. This helps us prevent that the function skips rolling
- * back an object erroneously based merely on accidents of asynchronous timing randomness.
- * @returns {Promise.<void>}
+ * @param {Map.<SHA256Hash, Array.<Promise.<undefined>>>} versionedObjectsRollbackJobsMap
+ * READ-ONLY: The map is used to lookup if a hash found to reference the object that the
+ * function is told to "rollback" (delete) is in the list of active rollback jobs. If that is
+ * the case we wait for that job to finish before proceeding. This helps us prevent that the
+ * function skips rolling back an object erroneously based merely on accidents of asynchronous
+ * timing randomness.
+ * @returns {Promise.<undefined>}
  */
 const rollbackObject = async function (
     writeResult: VersionedCreationResultObj,
@@ -238,7 +241,9 @@ module.exports.rollback = async function (
 
         // Recursion
         await Promise.all(
-            writersResults.subPlans.map((hash: SHA256Hash) => rollbackFinishedPlan(hash))
+            writersResults.subPlans.map(
+                (hash: SHA256Hash): Promise<void> => rollbackFinishedPlan(hash)
+            )
         );
     } catch (err) {
         err.stack += (new Error()).stack;

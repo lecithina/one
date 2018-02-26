@@ -326,7 +326,7 @@ module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
 
 /**
  * @param {*} thing Data e.g. from a network connection expected to be of format Array<SHA256Hash>
- * @returns {Array<SHA256Hash>} Returns the data now confirmed to be of type Array of SHA256Hash
+ * @returns {Array.<SHA256Hash>} Returns the data now confirmed to be of type Array of SHA256Hash
  * @throws {TypeError} Throws a TypeError when the given data is not an array of (only) SHA-256
  * hashes
  */

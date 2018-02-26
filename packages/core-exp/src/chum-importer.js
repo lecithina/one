@@ -65,7 +65,7 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
  * @param {ImporterRequestFunctions} RequestFunctions
  * @param {function(Error)} onError
  * @param {function()} onFullSyncDone
- * @param {function(SHA256Hash,?SHA256Hash):undefined} onObjectSaved
+ * @param {function(SHA256Hash,SHA256Hash=):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
  * @returns {function(AccessibleObjectsEventData):Promise.<undefined>} Returns a function that
  * returns a promise that never rejects
@@ -126,10 +126,10 @@ const createProcessHashesFn = (
  * 2. A full synchronization means there is nothing left to do - if keepRunning === false
  * 3. Any error ends the importer (incl. errors in detached functions)
  *
- * @param {Object} options
+ * @param {Object} options An object with options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
- * @param {function(SHA256Hash,?SHA256Hash)} options.logSavedObject
+ * @param {function(SHA256Hash,SHA256Hash=)} options.logSavedObject
  * @param {function(SHA256Hash)} options.logSavedBlob
  * @param {function(SHA256Hash)} options.logError
  * @param {SHA256Hash} options.personIdForAuthAtRemote
@@ -159,7 +159,7 @@ module.exports.create = async function ({
     WebsocketObj: WebsocketPromisifierAPI,
     logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
-    logError: (Error) => mixed,
+    logError: (Error) => void,
     personIdForAuthAtRemote: SHA256Hash,
     secretForAuthAtRemote: SHA256Hash,
     highestRemoteTimestamp?: number,
@@ -247,15 +247,14 @@ module.exports.create = async function ({
             // creates a response websocket message to the event-sending remote instance,
             // resolving its event promise. Our processing should be decoupled from the event.
             setTimeout(
-                () => PromiseHelpers.serializeWithType(
-                    // Using a fixed string serializes across all connections, if there is more
-                    // than one. That's probably desirable depending on the impact of system and
-                    // network load. For per-connection parallelism we need to add a
-                    // per-connection string.
-                    'ACCESSIBLE_OBJECTS_EVENT',
-                    () => processHashesDETACHED(data)
-                ),
-                0
+                PromiseHelpers.serializeWithType,
+                0,
+                // Using a fixed string serializes across all connections, if there is more
+                // than one. That's probably desirable depending on the impact of system and
+                // network load. For per-connection parallelism we need to add a
+                // per-connection string.
+                'ACCESSIBLE_OBJECTS_EVENT',
+                () => processHashesDETACHED(data)
             );
         }
     );

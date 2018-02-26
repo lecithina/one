@@ -64,7 +64,7 @@
     
 
     
-    <h4 class="name" id=".create"><span class="type-signature">(static) </span>create<span class="signature">(options)</span><span class="type-signature"> &rarr; {Promise.&lt;{unacknowledged:Set.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>, remotePersonId: ?<a href="global.html#SHA256Hash">SHA256Hash</a>}>}</span></h4>
+    <h4 class="name" id=".create"><span class="type-signature">(static) </span>create<span class="signature">(options)</span><span class="type-signature"> &rarr; {Promise.&lt;Set.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>>}</span></h4>
     
 
     
@@ -75,9 +75,10 @@
     <p>Function that creates a Chum exporter instance.</p>
 <h2 id="end-conditions">End conditions</h2>
 <ol>
-<li>Loss of connection ends the exporter (connection error state does not matter)</li>
+<li>Authentication failure</li>
+<li>Loss of connection (connection error state does not matter)</li>
 <li>A full synchronization means there is nothing left to do - if keepRunning === false</li>
-<li>Any (exporter) error ends the exporter</li>
+<li>Any error ends the exporter (incl. errors in detached functions)</li>
 </ol>
 <p>The exporter instance also needs to be aware of some decoupled functions:</p>
 <ol>
@@ -88,13 +89,20 @@ services, even if it is not involved in the actual service function invocation. 
 is an error we probably want to stop the exporter since we are in an undefined state that
 should be fixed.</p>
 </li>
-<li><p><b>Finding accessible hashes</b> is a service function run in response to a request form the
+<li><p><strong>Finding accessible hashes</strong> is a service function run in response to a request from the
 remote instance, but it only checks the arguments received over the network and then spawns a
-decoupled function which runs independent of and far much longer than the service request
-function, and therefore has no parent to report errors to.</p>
+decoupled function which runs independent of and for much longer than the service request
+function, and therefore has no parent that errors could bubble up to automatically. This
+function consists of two parts:</p>
+<ul>
+<li>Find the directly accessible root-level objects, i.e. the ones where an
+<a href="global.html#AccessObj">Access object</a> exists that points to it granting access for a given
+user and/or group,</li>
+<li>For each root-level object iterate over the graph created by its hash links.</li>
+</ul>
 </li>
-<li><p><b>Sending accessible hashes events</b> to the remote instance's importer is another
-decoupled function.</p>
+<li><p><strong>Sending accessible hashes events</strong> to the remote instance's importer is another
+decoupled function decoupled from the one described above.</p>
 </li>
 </ol>
 </div>
@@ -148,198 +156,7 @@ decoupled function.</p>
 
             
 
-            <td class="description last">
-                <h6>Properties</h6>
-                
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>WebsocketObj</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#WebsocketPromisifierAPI">WebsocketPromisifierAPI</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
             <td class="description last"></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>addService</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>The exporter decides itself which services
-it offers (initially only authentication), but the caller controls the data structure controlling
-the services because it also controls the websocket-promisifier that uses it. We get a
-function to add or remove services.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>removeService</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>See description of <code>addService</code></p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>logSentObject</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Log ONE objects</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>logSentBlob</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Log BLOBs and CLOBs</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>websocketPromise</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">PromiseWebsocketPromiseValue</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Promise of the websocket that
-resolves or rejects when the websocket is closed</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>localKeepRunningSetting</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Compare with the remote request setting</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-            </td>
         </tr>
 
     
@@ -380,7 +197,7 @@ resolves or rejects when the websocket is closed</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="chum-exporter.js.html">chum-exporter.js</a>, <a href="chum-exporter.js.html#line72">line 72</a>
+        <a href="chum-exporter.js.html">chum-exporter.js</a>, <a href="chum-exporter.js.html#line186">line 186</a>
     </li></ul></dd>
     
 
@@ -407,10 +224,10 @@ resolves or rejects when the websocket is closed</p></td>
 
         
 <div class="param-desc">
-    <p>Returns a
-promise that resolves with a Set object containing the hashes of objects we sent but did not
-receive an acknowledgement for, so we don't know if the recipient was able to successfully
-add them to their storage, as well as the Person ID hash they used for authentication</p>
+    <p>Returns a promise that resolves with a Set object
+containing the hashes of objects we sent but did not receive an acknowledgement for, so we
+don't know if the recipient was able to successfully add them to their storage, as well as
+the Person ID hash they used for authentication</p>
 </div>
 
 
@@ -421,7 +238,7 @@ add them to their storage, as well as the Person ID hash they used for authentic
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;{unacknowledged:Set.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>, remotePersonId: ?<a href="global.html#SHA256Hash">SHA256Hash</a>}></span>
+<span class="param-type">Promise.&lt;Set.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>></span>
 
 
     </dd>
@@ -441,13 +258,14 @@ add them to their storage, as well as the Person ID hash they used for authentic
 
         
                 
-<h4 class="name" id="~ChumExporterValue">ChumExporterValue</h4>
+<h4 class="name" id="~ChumExporterOptions">ChumExporterOptions</h4>
 
 
 
 
 <div class="description">
-    <p>The return value of the chum exporter promise</p>
+    <p>The <a href="module-chum-exporter.html#.create">Chum exporter module's create function</a> accepts a single
+options object parameter of this type</p>
 </div>
 
 
@@ -480,8 +298,6 @@ add them to their storage, as well as the Person ID hash they used for authentic
         <th>Type</th>
 
         
-        <th>Attributes</th>
-        
 
         
 
@@ -494,60 +310,138 @@ add them to their storage, as well as the Person ID hash they used for authentic
 
         <tr>
             
-                <td class="name"><code>unacknowledged</code></td>
+                <td class="name"><code>WebsocketObj</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">Set.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+<span class="param-type"><a href="global.html#WebsocketPromisifierAPI">WebsocketPromisifierAPI</a></span>
 
 
             
             </td>
 
             
-                <td class="attributes">
-                
-
-                
-                </td>
-            
 
             
 
-            <td class="description last"><p>Hashes of files we sent that went unacknowledged</p></td>
+            <td class="description last"><p>Websocket-promisifier API object</p></td>
         </tr>
 
     
 
         <tr>
             
-                <td class="name"><code>personIdUsedByRemote</code></td>
+                <td class="name"><code>logRemotePersonIdHash</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+<span class="param-type">function</span>
 
 
             
             </td>
 
             
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
 
+            
+
+            <td class="description last"><p>Report ID hash used for authentication</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>logSentObject</code></td>
+            
+
+            <td class="type">
+            
                 
-                </td>
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
             
 
             
 
-            <td class="description last"><p>Person ID hash used by remote</p></td>
+            <td class="description last"><p>Log ONE object transfers</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>logSentBlob</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Log BLOB transfers</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>logError</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Log Errors</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>localKeepRunningSetting</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Keep updating even after a full sync. is done</p></td>
         </tr>
 
     
@@ -616,7 +510,7 @@ add them to their storage, as well as the Person ID hash they used for authentic
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

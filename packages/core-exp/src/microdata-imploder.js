@@ -94,7 +94,7 @@ const implodeMicrodata = async function (microdata: string): Promise<string> {
     const hashes: SHA256Hash[] = findAllReferenceHashes(microdata);
 
     // TODO: Reference objects have changed and are of variable length now
-    const matches: string[] = hashes.map((hash: SHA256Hash) => [
+    const matches: string[] = hashes.map((hash: SHA256Hash): string => [
         // NOTE: The match string starts _after_ <span itemprop="..."
         'itemscope itemtype="http://gecko.io/Reference">',
         `<a itemprop="hash" href="${hash}">${hash}</a>`,

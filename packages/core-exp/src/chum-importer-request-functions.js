@@ -268,7 +268,7 @@ module.exports.createRequestFunctions = function (
     };
 
     /**
-     * After they have been fully written to disk by teh Chum importer use this function to
+     * After they have been fully written to disk by the Chum importer use this function to
      * acknowledge receipt of ONE objects and BLOBs to the Chum exporter.
      * @param {Array.<SHA256Hash>} list
      * @returns {Promise.<void>}

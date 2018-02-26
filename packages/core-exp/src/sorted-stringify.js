@@ -12,6 +12,7 @@
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
  * except for the way to find the object keys, Object.keys() vs. Reflect.ownKeys())
+ * @private
  * @param {Object} obj
  * @param {Array.<string>} keys MUTATED (sorted in place)
  * @param {Set.<Object>} seenObjects

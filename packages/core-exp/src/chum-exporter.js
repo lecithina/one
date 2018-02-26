@@ -20,7 +20,7 @@ import type {ExporterEventFunctions} from './chum-exporter-event-functions';
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj Websocket-promisifier API object
  * @property {function(SHA256Hash)} logRemotePersonIdHash Report ID hash used for authentication
- * @property {function(SHA256Hash,?SHA256Hash)} logSentObject Log ONE object transfers
+ * @property {function(SHA256Hash,SHA256Hash=)} logSentObject Log ONE object transfers
  * @property {function(SHA256Hash)} logSentBlob Log BLOB transfers
  * @property {function(Error)} logError Log Errors
  * @property {boolean} localKeepRunningSetting Keep updating even after a full sync. is done
@@ -45,14 +45,15 @@ const PromiseHelpers = require('./promise-helpers.js');
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
 /**
- * @param {Object} options
+ * @private
+ * @param {Object} options An object with options
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {TrackingPromise} options.exporterTracker
  * @param {TrackingPromise} options.authenticationTracker
  * @param {TrackingPromise} options.iteratorTracker
- * @param {Map.<SHA256Hash,?SHA256Hash>} options.accessibleHashes
+ * @param {Map.<SHA256Hash,SHA256Hash=>} options.accessibleHashes
  * @param {Set.<SHA256Hash>} options.unacknowledgedByImporter
- * @param {function(SHA256Hash,?SHA256Hash)} options.logSentObject
+ * @param {function(SHA256Hash,SHA256Hash=)} options.logSentObject
  * @param {function(SHA256Hash)} options.logSentBlob
  * @param {function(Error)} options.logError
  * @param {boolean} options.localKeepRunningSetting
@@ -88,21 +89,42 @@ const createOnAuthenticatedFn = ({
     // The remote instance gets only one chance to call the authentication service
     WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
 
+    const addAccessible = (
+        hash: SHA256Hash,
+        idHash: ?SHA256Hash
+    ): void => void accessibleHashes.set(hash, idHash);
+    const isAccessible = (hash: SHA256Hash): boolean => accessibleHashes.has(hash);
+    const getIdHash = (hash: SHA256Hash): ?SHA256Hash => accessibleHashes.get(hash);
+    const addUnacknowledged = (hash: SHA256Hash): void => void unacknowledgedByImporter.add(hash);
+
     let iteratorDone = false;
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
     iteratorTracker.promise.finally(() => {
         iteratorDone = true;
     });
 
-    // End condition #2
-    // 1. Storage iteration over all accessible root nodes is finished and all accessible
-    //    hashes have been reported to the remote instance via events (iteratorDone)
-    // 2. All accessible hashes were acknowledged by the remote instance (transferred or not)
-    const onAcknowledgeMsg = (hashes: Array<SHA256Hash>): void => {
-        hashes.forEach((hash: SHA256Hash) => {
+    // The chum-exporter-iterator function collecting accessible hashes and sending them to the
+    // remote importer wants to know about acknowledgements and the resulting
+    const onAckSubscribers = [];
+    const subscribeToOnAcknowledgeMsg = (fn: (number, number) => void): void => {
+        onAckSubscribers.push(fn);
+    };
+
+    const onAcknowledgeMsg = (hashesAcknowledgedByRemote: Array<SHA256Hash>): void => {
+        hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
             unacknowledgedByImporter.delete(hash);
             accessibleHashes.delete(hash);
 
+            // Inform subscribers about how many entries there still are
+            onAckSubscribers.forEach((fn: (number, number) => void) =>
+                fn(accessibleHashes.size, unacknowledgedByImporter.size)
+            );
+
+            // End condition #2
+            // 1. Storage iteration over all accessible root nodes is finished and all accessible
+            //    hashes have been reported to the remote instance via events (iteratorDone)
+            // 2. All accessible hashes were acknowledged by the remote instance (transferred or
+            // not)
             if (!localKeepRunningSetting && iteratorDone && accessibleHashes.size === 0) {
                 exporterTracker.resolve();
             }
@@ -129,9 +151,9 @@ const createOnAuthenticatedFn = ({
         onServiceError, true  // rethrow=true to rethrow the intercepted error
     );
 
-    // This also rejects the exporterTracker promise (set up in the parent create() function)
     const onIteratorError = (err: Error): void => {
         logError(err);
+        // This also rejects the exporterTracker promise (set up in the parent create() function)
         iteratorTracker.reject(err);
     };
 
@@ -152,10 +174,12 @@ const createOnAuthenticatedFn = ({
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
         ChumExporterIterator.createFindAccessibleObjectsDETACHED(
             EventFunctions,
-            // Websocket closed event (status-neutral)
+            // It's really only about errors (i.e. "catch") but finally does it too.
+            // The function has to be bound because it uses "this" internally.
             // $FlowIssue - https://github.com/facebook/flow/issues/5810
-            WebsocketObj.promise.finally,
-            accessibleHashes.set,
+            exporterTracker.promise.finally.bind(exporterTracker.promise),
+            addAccessible,
+            subscribeToOnAcknowledgeMsg,
             remotePersonIdHash,
             iteratorTracker
         )
@@ -171,23 +195,25 @@ const createOnAuthenticatedFn = ({
         ],
         [
             MESSAGE_TYPES.RECIPE,
-            ChumExporterServiceFunctions.createSendRecipeFn(logSentObject)
+            ChumExporterServiceFunctions.createSendRecipeFn(
+                logSentObject
+            )
         ],
         [
             MESSAGE_TYPES.GET_OBJECT,
             ChumExporterServiceFunctions.createSendObjectFn(
                 logSentObject,
-                accessibleHashes.has,
-                accessibleHashes.get,
-                unacknowledgedByImporter.add
+                isAccessible,
+                getIdHash,
+                addUnacknowledged
             )
         ],
         [
             MESSAGE_TYPES.GET_BLOB,
             ChumExporterServiceFunctions.createSendBlobFn(
                 logSentBlob,
-                accessibleHashes.has,
-                unacknowledgedByImporter.add
+                isAccessible,
+                addUnacknowledged
             )
         ],
         [
@@ -197,7 +223,7 @@ const createOnAuthenticatedFn = ({
             )
         ]
     ]
-    .forEach(([id, fn]: [number, Function]) => WebsocketObj.addService(
+    .forEach(([id, fn]: [number, Function]): void => WebsocketObj.addService(
         id,
         serviceFnErrorWrapper(fn)
     ));
@@ -227,11 +253,15 @@ const createOnAuthenticatedFn = ({
  * 2. **Finding accessible hashes** is a service function run in response to a request from the
  *    remote instance, but it only checks the arguments received over the network and then spawns a
  *    decoupled function which runs independent of and for much longer than the service request
- *    function, and therefore has no parent that errors could bubble up to automatically.
+ *    function, and therefore has no parent that errors could bubble up to automatically. This
+ *    function consists of two parts:
+ *    - Find the directly accessible root-level objects, i.e. the ones where an
+ *      {@link AccessObj|Access object} exists that points to it granting access for a given
+ *      user and/or group,
+ *    - For each root-level object iterate over the graph created by its hash links.
  *
  * 3. **Sending accessible hashes events** to the remote instance's importer is another
- *    decoupled function decoupled from the one described above that iterates over all
- *    accessible objects.
+ *    decoupled function decoupled from the one described above.
  *
  * @param {ChumExporterOptions} options
  * @returns {Promise.<Set.<SHA256Hash>>} Returns a promise that resolves with a Set object
@@ -271,9 +301,8 @@ module.exports.create = async function (
     iteratorTracker.promise.catch(exporterTracker.reject);
 
     // End condition #2 - This also is the main end condition when keepRunning === true
-    WebsocketObj.promise
-    .catch(ignore => undefined)
-    .then(() => exporterTracker.resolve());
+    // $FlowIssue - https://github.com/facebook/flow/issues/5810
+    WebsocketObj.promise.finally(() => exporterTracker.resolve());
 
     // Create an exception-intercepting wrapper function for functions we manage but that
     // are invoked by the remote instance through the websocket-promisifier connection. The
@@ -313,9 +342,9 @@ module.exports.create = async function (
         localKeepRunningSetting
     });
 
-    // Make these services available to the websocket connection managed by the parent module.
-    // Initially this is the only service offered by the exporter (saves us from adding code to
-    // each function that requires authentication to have happened).
+    // Make these services available to the websocket connection. Initially this is the only
+    // service offered by the exporter (saves us from adding code to each function that requires
+    // authentication to have happened).
     WebsocketObj.addService(
         MESSAGE_TYPES.AUTHENTICATE,
         authServiceFnErrorWrapper(

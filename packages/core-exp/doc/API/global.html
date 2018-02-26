@@ -155,7 +155,7 @@ Set object containing the values &quot;string&quot; | &quot;boolean&quot; | &quo
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1699">line 1699</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1713">line 1713</a>
     </li></ul></dd>
     
 
@@ -792,7 +792,7 @@ the latest version</i> of a group is granted access!</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line447">line 447</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line449">line 449</a>
     </li></ul></dd>
     
 
@@ -958,7 +958,7 @@ transfers while all other file types are UTF-8 text.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line975">line 975</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line977">line 977</a>
     </li></ul></dd>
     
 
@@ -1333,10 +1333,10 @@ second one is the one the remote instance used to do the same for the local inst
 
             
 
-            <td class="description last"><p>A numeric timestamp specifying a date-time on the remote
-system. We can be sure to have all objects accessible to us created or made accessible to us
-before that time. NOTE: If older objects are made accessible to us it will be through an
-object created at a later time. Since this cutoff date-time specifies the root node of an
+            <td class="description last"><p>A numeric timestamp specifying a date-time on the
+remote system. We can be sure to have all objects accessible to us created or made accessible
+to us before that time. NOTE: If older objects are made accessible to us it will be through
+an object created at a later time. Since this cutoff date-time specifies the root node of an
 accessible directed graph, which by necessity (hash links!) has to be created after all
 others, we get older objects linked from such a root node in any case. This timestamp is only
 used to filter root nodes.</p></td>
@@ -1492,6 +1492,66 @@ of all transfers from B to A</p></td>
 receive an acknowledgement that it was successfully stored by the importer. <b>NOTE:</b>
 These hashes don't cause any reverse map entries to be created - this field is somewhat
 optional and &quot;FYI&quot;. The main fields are the other transfers-recording fields.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>statistics</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#WebsocketStatistics">WebsocketStatistics</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Data about the exchange such as bytes sent/received</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>errors</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;Error></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Record of exceptions encountered while running</p></td>
         </tr>
 
     
@@ -2137,7 +2197,7 @@ transfers while all other file types are UTF-8 text.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line934">line 934</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line936">line 936</a>
     </li></ul></dd>
     
 
@@ -2312,7 +2372,7 @@ general sense.</p>
 <p>To check a status don't use the string constants directly (they could be changed!). Use
 storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
 EXISTS.</p>
-<h3 id="usage">Usage</h3>
+<h2 id="usage">Usage</h2>
 <p>Instead of using these strings directly please use the
 <a href="module-storage-base-common.html#.CREATION_STATUS">StorageBaseCommon.CREATION_STATUS</a>
 export of</p>
@@ -2878,7 +2938,7 @@ object are stored under a hash dependent on the ID hash.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line593">line 593</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line595">line 595</a>
     </li></ul></dd>
     
 
@@ -3159,7 +3219,7 @@ much of their respective data.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line883">line 883</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line885">line 885</a>
     </li></ul></dd>
     
 
@@ -3196,7 +3256,7 @@ much of their respective data.</p>
 <p>When reading microdata and creating a Javascript object representation of the ONE object
 the strings will be converted to these types if the respective rule for the item has type
 information. By default everything remains a string.</p>
-<p><b>For types 'object' (includes arrays), 'Map', 'Set':</b> These properties will be converted
+<p><strong>For types 'object' (includes arrays), 'Map', 'Set':</strong> These properties will be converted
 to strings by <a href="module-sorted-stringify.html">our custom deterministic JSON stringifier function</a>.</p>
 </div>
 
@@ -3260,7 +3320,7 @@ to strings by <a href="module-sorted-stringify.html">our custom deterministic JS
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1016">line 1016</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1018">line 1018</a>
     </li></ul></dd>
     
 
@@ -4639,7 +4699,7 @@ new client connects to our group.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.js.html">websocket-promisifier.js</a>, <a href="websocket-promisifier.js.html#line20">line 20</a>
+        <a href="websocket-promisifier.js.html">websocket-promisifier.js</a>, <a href="websocket-promisifier.js.html#line56">line 56</a>
     </li></ul></dd>
     
 
@@ -5037,7 +5097,7 @@ use the names (keys) on this structure, never use the values themselves!</b></p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line510">line 510</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line512">line 512</a>
     </li></ul></dd>
     
 
@@ -5108,7 +5168,7 @@ use the names (keys) on this structure, never use the values themselves!</b></p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1041">line 1041</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1043">line 1043</a>
     </li></ul></dd>
     
 
@@ -5185,7 +5245,7 @@ use the names (keys) on this structure, never use the values themselves!</b></p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line501">line 501</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line503">line 503</a>
     </li></ul></dd>
     
 
@@ -5285,7 +5345,7 @@ The &quot;type&quot; property strings, not the Flow types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line530">line 530</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line532">line 532</a>
     </li></ul></dd>
     
 
@@ -5391,7 +5451,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1056">line 1056</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1058">line 1058</a>
     </li></ul></dd>
     
 
@@ -5481,7 +5541,7 @@ because Flow only understands string literal comparisons for disjoint union type
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line519">line 519</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line521">line 521</a>
     </li></ul></dd>
     
 
@@ -5569,7 +5629,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1047">line 1047</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1049">line 1049</a>
     </li></ul></dd>
     
 
@@ -5803,7 +5863,7 @@ versions of the same Person object</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line852">line 852</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line854">line 854</a>
     </li></ul></dd>
     
 
@@ -6268,7 +6328,7 @@ ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).</p></
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line767">line 767</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line769">line 769</a>
     </li></ul></dd>
     
 
@@ -7634,7 +7694,7 @@ already is a string anyway when stored as HTML microdata.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line676">line 676</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line678">line 678</a>
     </li></ul></dd>
     
 
@@ -8297,7 +8357,7 @@ meaning: This variable or parameter isn't just any string, it's a crypto-hash.</
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1068">line 1068</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line1070">line 1070</a>
     </li></ul></dd>
     
 
@@ -8958,7 +9018,7 @@ It provides a platform independent interface to streams: filesystem streams on n
 custom minimal implementation on browsers.</p>
 <p>Instead of events for &quot;error&quot; and &quot;finish&quot; there is a <code>promise</code>, which allows for easier
 integration with promise based code in general and async/await based code in particular.</p>
-<h3 id="style">STYLE</h3>
+<h2 id="style">Style</h2>
 <p>This write stream object assumes two different kinds of clients:</p>
 <ul>
 <li><p>A single instance of code that actually uses and manages the stream</p>
@@ -8981,11 +9041,11 @@ stream, it is only used to communicate the official result.</p>
 <p>The code actually using the stream would have no use for a promise though: Streams and
 promises are fundamentally different in their aims. The code that <i>does</i> end up using the
 promise, however, a promise is the perfect abstraction - it only wants to know the final result.</p>
-<p>The reason we don't just use a generalized event interface (with <code>stream.on('event',
-callback)</code>) is a) a bit of going with the herd - after all, the <code>onEvent = callback</code> style
-seems to have been adopted more and more in official Javascript APIs and in areas far from
-the DOM, b) The separation laid out above between the active and passive code (regarding the
-stream) seems to be nicely represented by this dual arrangement.</p>
+<p>The reason we don't just use a generalized event interface (with <code>stream.on('event', callback)</code>)
+is a) a bit of going with the herd - after all, the <code>onEvent = callback</code> style seems to have
+been adopted more and more in official Javascript APIs and in areas far from the DOM, b) The
+separation laid out above between the active and passive code (regarding the stream) seems to
+be nicely represented by this dual arrangement.</p>
 </div>
 
 
@@ -9738,7 +9798,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line635">line 635</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line637">line 637</a>
     </li></ul></dd>
     
 
@@ -10109,7 +10169,7 @@ version either), a new version was created, or the exact same version already ex
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line542">line 542</a>
+        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line544">line 544</a>
     </li></ul></dd>
     
 
@@ -10718,7 +10778,7 @@ position in the version map with 0 denoting the very first object version.</p>
 
 
 <div class="description">
-    <h3 id="what-is-a-version-map">What is a Version Map</h3>
+    <h2 id="what-is-a-version-map">What is a Version Map</h2>
 <p>Version maps are used to make ONE objects that have properties marked with <code>isId: true</code> in
 their recipe into versioned objects. They are stored under the ID hash of the object and contain
 comma-separated key/value pairs with Plan hashes as keys and object hashes as values, showing
@@ -10729,7 +10789,7 @@ character):</p>
 0bb8c123474cc9aaf7e1....123cfc086312,6e5b18cd65111db82...8654941a903a123</code></pre><p>To find a particular version of an object one provides an ID object, from which an ID hash is
 calculated which leads to the version map. The very last entry in the map is the most
 recently created version of the object.</p>
-<h3 id="version-map-updates">Version Map Updates</h3>
+<h2 id="version-map-updates">Version Map Updates</h2>
 <p>Version map updates are always performed if the object is new. There are two cases: 1) There
 is no prior version of this object (create new version map), or 2) a prior version exists but
 this version is new. In both cases version map update policy options are ignored. This means
@@ -10741,22 +10801,22 @@ that every version will have at least the version map entry for its original cre
 <li>The same Plan creates the same object more than once.</li>
 </ol>
 <p>In all three cases the <code>versionMapPolicy</code> option setting is used to determine if an entry
-should be appended to the version map or not. <b>The default setting is to always update the
-version map.</b> This may lead to a large amount of unnecessary entries, which is why you may
+should be appended to the version map or not. <strong>The default setting is to always update the
+version map.</strong> This may lead to a large amount of unnecessary entries, which is why you may
 want to restrict updates to when they are actually necessary. For example, if you were to
 import emails from an IMAP server and create a Person object for each email address mentioned
 in the email messages you may end up with thousands of entries for some often seen email
 addresses that don't add any value at all.</p>
 <p><strong>Version map updates always consist of adding entries</strong>, no previous entries are ever
 changed, moved or even removed.</p>
-<h3 id="sub-plans">Sub-Plans</h3>
+<h2 id="sub-plans">Sub-Plans</h2>
 <p>Plans started using the <a href="global.html#WriteStorageApi">WriteStorageApi</a> object's methods
 <code>createSingleObjectThroughSubPlan</code> and <code>createManyObjectsThroughSubPlan</code> given to the
 <code>createObjects</code> function of a module executed through a Plan are sub-Plans under the current
 Plan and listed in the current Plan's <a href="global.html#PlanEndObj"><code>PlanEnd</code></a> object's <code>child</code> array
 property. This option is not applied to sub-Plans executed within this Plan. They get their
 options from their own Plan invocations.</p>
-<h3 id="versions-in-time-or-in-space">Versions in Time or in Space</h3>
+<h2 id="versions-in-time-or-in-space">Versions in Time or in Space</h2>
 <p>The version map in ONE can be interpreted by an application in either of two ways (but not
 both simultaneously):</p>
 <ul>
@@ -10781,7 +10841,7 @@ probably don't want the running of a Plan that would create an already existing 
 one that is not &quot;current&quot;, from skipping the version map update. We probably want that object
 to become the current one. This means we have to append a new version map entry for the object,
 but we can still skip it if the object already is the value in the last (current) position.</p>
-<h3 id="available-options">Available options</h3>
+<h2 id="available-options">Available options</h2>
 <p>The implicit condition is that the object already exists or these options are not even
 considered.</p>
 <p>The first option is the most simple one:</p>
@@ -10836,7 +10896,7 @@ types the option is a Javascript object where the keys are ONE object type names
 &quot;any ONE object type&quot; and the value is a string describing the version map update policy
 for the type. The '</em>' type is consulted last, i.e. if there is an entry for the concrete type
 it is used and only if no entry for the type of an object can be found is the '*' entry used.</p>
-<h3 id="cost">Cost</h3>
+<h2 id="cost">Cost</h2>
 <p>Version map updates without any options are performed by using an <code>append</code> operation on
 systems where it is available (node.js and react-native), i.e. no reading of the version map
 file is required for an unconditional update. If you add an option to skip the version map
@@ -10848,7 +10908,7 @@ object (or trying to) and with the first option can stop right there. This will 
 lowest cost in terms of CPU, I/O and also space because it requires the least processing,
 file operations and also the least amount of space since it writes the least amount into
 version map files.</p>
-<h3 id="syntax">Syntax</h3>
+<h2 id="syntax">Syntax</h2>
 <pre class="prettyprint source"><code>const Storage = require('One/lib/storage.js');
 
 const myVersionPolicy = {
@@ -10862,7 +10922,7 @@ const myVersionPolicy = {
    &quot;OtherVersionedObjectTypeName&quot;: other-policy,
    // fallback policy (if undefined &quot;always update&quot; will be assumed)
    &quot;*&quot;: Storage.VERSION_UPDATES.NONE
-};</code></pre><h3 id="example">Example</h3>
+};</code></pre><h2 id="example">Example</h2>
 <pre class="prettyprint source lang-javascript"><code>const Storage = require('storage.js');
 
 ...
@@ -11256,228 +11316,6 @@ values themselves!</b></p>
 
             
                 
-<h4 class="name" id="WebsocketConnectOptions">WebsocketConnectOptions</h4>
-
-
-
-
-<div class="description">
-    <p>Options object for the <code>connectAndRegisterServices</code> function of
-<a href="module-websocket-promisifier.html">websocket-promisifier</a></p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-        <th>Attributes</th>
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>WriteStorage</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">WriteStorageApiObj</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>commServerUrl</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>commServerGroupName</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>getServiceById</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.js.html">websocket-promisifier.js</a>, <a href="websocket-promisifier.js.html#line59">line 59</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
 <h4 class="name" id="WebsocketPromisifierAPI">WebsocketPromisifierAPI</h4>
 
 
@@ -11559,8 +11397,30 @@ promise with an Error object with code and reason in the Error's <code>message</
 
             
 
-            <td class="description last"><p>Promise tracking the websocket that
-resolves when the websocket is closed</p></td>
+            <td class="description last"><p>Promise tracking the websocket state</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>connect</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Params: URL, group name</p></td>
         </tr>
 
     
@@ -11583,7 +11443,7 @@ resolves when the websocket is closed</p></td>
 
             
 
-            <td class="description last"><p><code>(type: number, ...args: Array&lt;*&gt;) =&gt; Promise&lt;*&gt;</code></p></td>
+            <td class="description last"><p>1st param: Service ID, rest: params for service function</p></td>
         </tr>
 
     
@@ -11606,7 +11466,7 @@ resolves when the websocket is closed</p></td>
 
             
 
-            <td class="description last"><p>Function: <code>() =&gt; Promise&lt;void&gt;</code></p></td>
+            <td class="description last"><p>Initiate connection shutdown, results are in <code>promise</code></p></td>
         </tr>
 
     
@@ -11629,7 +11489,7 @@ resolves when the websocket is closed</p></td>
 
             
 
-            <td class="description last"><p>Websocket connection statistics</p></td>
+            <td class="description last"><p>Read-only access to sent/received bytes statistics</p></td>
         </tr>
 
     
@@ -11668,7 +11528,7 @@ resolves when the websocket is closed</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.js.html">websocket-promisifier.js</a>, <a href="websocket-promisifier.js.html#line71">line 71</a>
+        <a href="websocket-promisifier.js.html">websocket-promisifier.js</a>, <a href="websocket-promisifier.js.html#line20">line 20</a>
     </li></ul></dd>
     
 
@@ -11811,7 +11671,7 @@ resolves when the websocket is closed</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.js.html">websocket-promisifier.js</a>, <a href="websocket-promisifier.js.html#line44">line 44</a>
+        <a href="websocket-promisifier.js.html">websocket-promisifier.js</a>, <a href="websocket-promisifier.js.html#line80">line 80</a>
     </li></ul></dd>
     
 
@@ -12085,7 +11945,7 @@ and store ONE objects, the actual storage functions are then available inside th
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

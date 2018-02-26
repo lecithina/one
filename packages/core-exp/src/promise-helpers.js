@@ -38,7 +38,7 @@ const MessageBus = require('./message-bus.js').create('promise-helpers');
  */
 module.exports.wait = function <T> (delay: number, passThroughArg: T): Promise<T> {
     return new Promise((resolve): void => {
-        setTimeout(() => resolve(passThroughArg), delay);
+        setTimeout(resolve, delay, passThroughArg);
     });
 };
 
@@ -299,9 +299,9 @@ module.exports.settleParallel = function <T> (promises: Promise<T>[]): Promise<A
  * The function returning a promise is executed again when the promise rejects until it either
  * resolves or the maximum number of retries is reached.
  * @param {Function} fn A function returning a promise
- * @param {number} [delay = 600] Delay between retries in milliseconds
- * @param {number} [retries = 3] How many times to retry
- * @param {number} [delayMultiplier = 2] The delay is multiplied by this number at each attempt
+ * @param {number} [delay=600] Delay between retries in milliseconds
+ * @param {number} [retries=3] How many times to retry
+ * @param {number} [delayMultiplier=2] The delay is multiplied by this number at each attempt
  * @returns {Promise.<*>} Resolves with whatever the given function fn returns
  */
 module.exports.retry = async function <T> (
@@ -348,6 +348,29 @@ module.exports.retry = async function <T> (
         err.stack += (new Error()).stack;
         throw err;
     }
+};
+
+/**
+ * If the platform dos not yet have Promise.prototype.finally create a Promise.finally() function
+ * for a given promise (not on Promise.prototype, it's only for our tracking promises).
+ * @private
+ * @param {Promise.<T>} promise
+ * @returns {function(*): Promise<T>}
+ */
+const createFinallyFn = <T> (
+    promise: Promise<T>
+) => async (
+    fn: Function
+): Promise<T> => {
+    try {
+        await promise;
+    } catch (ignore) {
+        // ...
+    } finally {
+        await fn();
+    }
+
+    return promise;
 };
 
 /**
@@ -429,18 +452,11 @@ module.exports.createTrackingPromise = function <T> (): TrackingPromise<T> {
         rejecter = reject;
     });
 
-    // TODO HACK - remove when promise.prototype.finally is available on all our platforms. The
+    // TODO HACK - remove when Promise.prototype.finally is available on all our platforms. The
     // official spec-conform polyfill is HUGE, we only need this one tiny thing.
-    if (promise.finally === undefined) {
-        // $FlowExpectedError - Assignment to "finally" property
-        promise.finally = async (fn: Function): any => {
-            try {
-                await promise;
-            } finally {
-                // noinspection UnreachableCodeJS - https://youtrack.jetbrains.com/issue/WEB-31327
-                return fn();  // eslint-disable-line no-unsafe-finally
-            }
-        };
+    if (Promise.prototype.finally === undefined) {
+        // $FlowExpectedError - Assignment to "finally" read-only property
+        promise.finally = createFinallyFn(promise);
     }
 
     // Flow insists - but we know that the PROMISE CREATION ABOVE IS SYNCHRONOUS! The
