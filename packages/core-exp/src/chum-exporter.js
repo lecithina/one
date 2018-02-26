@@ -168,9 +168,10 @@ const createOnAuthenticatedFn = ({
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
         ChumExporterIterator.createFindAccessibleObjectsDETACHED(
             EventFunctions,
-            // Websocket closed event (status-neutral)
+            // Websocket closed event (status-neutral). If it is the native method
+            // Promise.prototype.finally it has to be bound because it uses "this" internally.
             // $FlowIssue - https://github.com/facebook/flow/issues/5810
-            WebsocketObj.promise.finally,
+            WebsocketObj.promise.finally.bind(WebsocketObj.promise),
             addAccessible,
             subscribeToOnAcknowledgeMsg,
             remotePersonIdHash,
@@ -188,7 +189,9 @@ const createOnAuthenticatedFn = ({
         ],
         [
             MESSAGE_TYPES.RECIPE,
-            ChumExporterServiceFunctions.createSendRecipeFn(logSentObject)
+            ChumExporterServiceFunctions.createSendRecipeFn(
+                logSentObject
+            )
         ],
         [
             MESSAGE_TYPES.GET_OBJECT,
@@ -214,7 +217,7 @@ const createOnAuthenticatedFn = ({
             )
         ]
     ]
-    .forEach(([id, fn]: [number, Function]) => WebsocketObj.addService(
+    .forEach(([id, fn]: [number, Function]): void => WebsocketObj.addService(
         id,
         serviceFnErrorWrapper(fn)
     ));
@@ -292,9 +295,8 @@ module.exports.create = async function (
     iteratorTracker.promise.catch(exporterTracker.reject);
 
     // End condition #2 - This also is the main end condition when keepRunning === true
-    WebsocketObj.promise
-    .catch(ignore => undefined)
-    .then(() => exporterTracker.resolve());
+    // $FlowIssue - https://github.com/facebook/flow/issues/5810
+    WebsocketObj.promise.finally(() => exporterTracker.resolve());
 
     // Create an exception-intercepting wrapper function for functions we manage but that
     // are invoked by the remote instance through the websocket-promisifier connection. The

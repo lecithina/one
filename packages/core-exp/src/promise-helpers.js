@@ -454,7 +454,7 @@ module.exports.createTrackingPromise = function <T> (): TrackingPromise<T> {
 
     // TODO HACK - remove when Promise.prototype.finally is available on all our platforms. The
     // official spec-conform polyfill is HUGE, we only need this one tiny thing.
-    if (promise.finally === undefined) {
+    if (Promise.prototype.finally === undefined) {
         // $FlowExpectedError - Assignment to "finally" read-only property
         promise.finally = createFinallyFn(promise);
     }
