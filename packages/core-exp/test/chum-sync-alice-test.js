@@ -4,10 +4,6 @@
 /* eslint-disable no-console */
 
 /**
- * To use this test you will have to:
- *      1 start the tools/communication-server.js
- *      2 start the tools/chumSyncTestBog.js
- *
  * If you want to adjust the directory you will have to do it here and in chumSyncTestBob
  * Conf.NAME.initialDataObj.directory
  */
@@ -267,7 +263,6 @@ describe('ChumSync Alice tests', () => {
         // Start chum sync from our side
         const syncResult/*: VersionedObjectCreation<ChumObj>*/ = await
          Storage.createSingleObjectThroughPlan(
-        const syncResult: VersionedObjectCreation<ChumObj> = await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
             defaultInitialChumObj,
             Conf.alice.instance.name,

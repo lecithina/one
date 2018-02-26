@@ -20,8 +20,7 @@ const Storage = require('../lib/storage.js');
 const StorageHelpers = require('./_storage-helpers');
 const ObjectHelpers = require('../lib/object-helpers.js');
 // const logger = require('../lib/logger.js');
-// $FlowFixMe
-const secret/*: SHA256Hash*/ = '758bd5e2130612dd53ac46ab56cd2b8340fe7c9f25b6d5c219d2a0b0e59b7ddf';
+
 const Conf = {
     testConnection: {
         host: '127.0.0.1',
@@ -134,10 +133,8 @@ const onGoingChum = async () => {
         chumName: 'MochaTest',
         localInstanceName: Conf.bob.instance.name,
         remoteInstanceName: Conf.alice.instance.name,
-        localPersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
-        localPersonSecret: Conf.bob.person.secret,
-        remotePersonIdHash: await ObjectHelpers.calculateIdHashOfObj(Conf.alice.person),
-        remotePersonSecret: Conf.alice.person.secret,
+        personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
+        secretForAuthAtRemote: Conf.bob.person.secret,
         // progressReport: function (sent, received) {console.log(sent, received);}
         getStopFunction: wsClose => {
             return wsClose;
