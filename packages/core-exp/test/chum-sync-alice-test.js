@@ -14,8 +14,14 @@
 
 
 import type {
-    ChumObj, PersonObj, AccessObj, IdReferenceObj,
-    ReferenceObjUnion, VersionedCreationResultObj, SHA256Hash, VersionedReferenceObj
+    ChumObj,
+    PersonObj,
+    AccessObj,
+    IdReferenceObj,
+    ReferenceObjUnion,
+    VersionedCreationResultObj,
+    SHA256Hash,
+    VersionedReferenceObj
 } from '../src/object-recipes';
 import type {SetAccessMode, SetAccessParam} from '../src/storage';
 
@@ -37,11 +43,8 @@ const CommunicationServer = require('../tools/communication-server');
 const Storage = require('../lib/storage.js');
 const StorageAccess = require('../lib/storage-access.js');
 const StorageHelpers = require('./_storage-helpers');
-const Instance = require('../lib/instance.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
-const PromiseHelpers = require('../lib/promise-helpers');
-const logger = require('../lib/logger.js');
-// logger.start();
+// const logger = require('../lib/logger.js').start();
 
 // $FlowFixMe
 const secret: SHA256Hash = '758bd5e2130612dd53ac46ab56cd2b8340fe7c9f25b6d5c219d2a0b0e59b7ddf';
@@ -68,8 +71,8 @@ const grantAccess = async (
     return result;
 };
 
-async function createVersionedReference (object): Promise<VersionedReferenceObj> {
-    const [hash, id] = await Storage.getHashAndIdHashByIdObj(object);
+ function createVersionedReference (object: VersionedCreationResultObj): VersionedReferenceObj {
+    const [hash, id] = object;
 
     const ref: VersionedReferenceObj = {
         type: 'Reference',
@@ -90,7 +93,7 @@ const Conf = {
             type: 'Person',
             email: 'alice@mail.com',
             name: 'Alice',
-            secret
+            secret: '758bd5e2130612dd53ac46ab56cd2b8340fe7c9f25b6d5c219d2a0b0e59b7ddf'
         },
         instance: {
             type: 'Instance',
@@ -108,7 +111,7 @@ const Conf = {
             type: 'Person',
             email: 'bob@mail.com',
             name: 'Bob',
-            secret
+            secret: '758bd5e2130612dd53ac46ab56cd2b8340fe7c9f25b6d5c219d2a0b0e59b7ddf'
         },
         instance: {
             type: 'Instance',
@@ -131,7 +134,7 @@ describe('ChumSync Alice tests', () => {
     const sendToBob = (msg: ProcessCom): Promise<any> => {
         return new Promise((resolve, reject): void => {
             if (msg.data !== undefined && typeof msg.type === 'number') {
-                BobsProcces.send(JSON.stringify(msg));
+                BobsProcces.send({message: msg});
                 setTimeout(() => {
                     resolve();
                 }, 250);
@@ -149,7 +152,7 @@ describe('ChumSync Alice tests', () => {
 
     before(async () => {
 
-        BobsProcces = fork('./test/chum-sync-bob', {stdio: 'pipe'});
+        BobsProcces = fork('./test/chum-sync-bob', {stdio: ['pipe', 'pipe', 'pipe', 'ipc']});
 
         // get Bobs console.logs
         BobsProcces.stdout.on('data', data => {
@@ -234,7 +237,7 @@ describe('ChumSync Alice tests', () => {
             type: 'Person',
             email: 'testperson@mail.com',
             name: 'Tester',
-            secret
+            secret: '758bd5e2130612dd53ac46ab56cd2b8340fe7c9f25b6d5c219d2a0b0e59b7ddf'
         };
         const person: Array<IdReferenceObj> = [bobIdRef];
         const group: Array<IdReferenceObj> = [bobIdRef];
@@ -293,7 +296,7 @@ describe('ChumSync Alice tests', () => {
             type: 'Person',
             email: 'onGoingChumtestperson@mail.com',
             name: 'Tester',
-            secret
+            secret: '758bd5e2130612dd53ac46ab56cd2b8340fe7c9f25b6d5c219d2a0b0e59b7ddf'
         };
         const person: Array<IdReferenceObj> = [bobIdRef];
         const group: Array<IdReferenceObj> = [bobIdRef];

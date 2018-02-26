@@ -1,10 +1,12 @@
+/*
+import type {SHA256Hash} from '../src/object-recipes';
+*/
 const Storage = require('../lib/storage.js');
 const StorageHelpers = require('./_storage-helpers');
-const Instance = require('../lib/instance.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
-const PromiseHelpers = require('../lib/promise-helpers');
 // const logger = require('../lib/logger.js');
-
+// $FlowFixMe
+const secret/*: SHA256Hash*/ = '758bd5e2130612dd53ac46ab56cd2b8340fe7c9f25b6d5c219d2a0b0e59b7ddf';
 const Conf = {
     testConnection: {
         host: '127.0.0.1',
@@ -15,7 +17,7 @@ const Conf = {
             type: 'Person',
             email: 'alice@mail.com',
             name: 'Alice',
-            secret: 'hashedAndSaltedPassword'
+            secret
         },
         instance: {
             type: 'Instance',
@@ -33,7 +35,7 @@ const Conf = {
             type: 'Person',
             email: 'bob@mail.com',
             name: 'Bob',
-            secret: 'hashedAndSaltedPassword'
+            secret
         },
         instance: {
             type: 'Instance',
@@ -56,7 +58,6 @@ const init = async () => {
     );
 
     // need to store both users for the authentication to work
-
     await Storage.createSingleObjectThroughPlan(
         {
             module: 'lib/identity',
@@ -204,7 +205,7 @@ process.on('message', msg => {
             type: number,
             data: string
         |};*/
-        const msgObj/*: ProcessCom*/ = JSON.parse(msg);
+        const msgObj/*: ProcessCom*/ = msg.message;
 
         switch (msgObj.type) {
             case FUNCTION.init:
