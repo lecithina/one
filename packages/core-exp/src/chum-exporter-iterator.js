@@ -9,11 +9,11 @@
  * @version 0.0.1
  */
 
-import type {ExporterEventFunctions} from './chum-exporter-event-functions';
 import type {IteratorCbParam} from './object-graph-iterator';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import type {HashAndType} from './chum-base';
 import type {TrackingPromiseObj} from './promise-helpers';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const FunctionHelpers = require('./function-helpers.js');
 // const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
@@ -22,6 +22,7 @@ const PromiseHelpers = require('./promise-helpers.js');
 const StorageAccess = require('./storage-access.js');
 
 const BINARY = require('./object-recipes.js').BINARY;
+const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 const MAX_HASHES_PER_EVENT: number = 50;
 const RESUME_THRESHOLD = 50;
@@ -33,12 +34,16 @@ const SIMULTANEOUS_ITERATORS = 2;
  * the number of collected accessible hashes exceeds `MAX_HASHES_PER_EVENT`, 2) when all
  * iterators (there is one for each accessible root-level object) are done.
  * @private
- * @param {ExporterEventFunctions} EventFunctions
+ * @param {WebsocketPromisifierAPI} WebsocketObj An API object created by
+ * {@link module:websocket-promisifier|websocket-promisifier}
+ * @param {Set.<Promise.<*>>} activeSendFunctionsPromises Set of all currently active
+ * (unresolved) "sendAccessibleObjectsEvent" promises
  * @param {function():boolean} shouldStop
  * @returns {function(Array.<HashAndType>,?boolean):Promise.<undefined>}
  */
 const createSendAccessibleObjectsEventFn = (
-    EventFunctions: ExporterEventFunctions,
+    WebsocketObj: WebsocketPromisifierAPI,
+    activeSendFunctionsPromises: Set<Promise<mixed>>,
     shouldStop: () => boolean
 ) => async (
     accessibleHashes: Array<HashAndType>,
@@ -48,15 +53,28 @@ const createSendAccessibleObjectsEventFn = (
         return;
     }
 
+    const responsePromise: Promise<mixed> = WebsocketObj.send(
+        MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
+        accessibleHashes
+    );
+
+    activeSendFunctionsPromises.add(responsePromise);
+
+    let response: mixed;
+
     try {
-        await EventFunctions.sendAccessibleObjectsEvent({
-            done,
-            list: accessibleHashes
-        });
+        response = await responsePromise;
     } catch (err) {
-        // This could be an error sent from the remote instance's importer
         err.stack += (new Error()).stack;
         throw err;
+    } finally {
+        activeSendFunctionsPromises.delete(responsePromise);
+    }
+
+    // It may seem excessive to check "nothing", but if we get something else this is worth
+    // reporting - there should not be any value.
+    if (response !== undefined) {
+        throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
     }
 };
 
@@ -110,7 +128,6 @@ const createWaitForRemoteToCatchUpFn = (
 /**
  * @private
  * @param {function():boolean} shouldStop
- * @param {ExporterEventFunctions} EventFunctions
  * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache used by the
  * service functions to find out if a requested hash (file) is accessible to the remote
  * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
@@ -129,7 +146,6 @@ const createWaitForRemoteToCatchUpFn = (
  */
 const createCollectAndSendAccessibleHashesFn = (
     shouldStop: () => boolean,
-    EventFunctions: ExporterEventFunctions,
     addAccessibleHashToCache: (SHA256Hash, ?SHA256Hash) => void,
     waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn,
     sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, done?: boolean) => Promise<void>,
@@ -180,7 +196,11 @@ const createCollectAndSendAccessibleHashesFn = (
 
     if (collectedHashes.length > MAX_HASHES_PER_EVENT) {
         sendDetached();
-        // This pauses the entire iterator to give the remote importer time to process hashes
+        // This pauses the entire iterator to give the remote importer time to process hashes.
+        // The wait function will ALWAYS wait for the next ACKs from the remote importer before
+        // even considering resolving this promise. It does not check the wait-condition right
+        // away but only after an ACKNOWLEDGE request is received and the acknowledged hashes
+        // have been removed from our accessibleHashes Map maintained by chum-exporter.
         await waitForRemoteToCatchUp();
     }
 };
@@ -199,7 +219,7 @@ const createCollectAndSendAccessibleHashesFn = (
  *
  * 3. Sending of "accessible objects" events based on what the first process finds
  *
- * @param {ExporterEventFunctions} EventFunctions Functions to send events to the remote instance
+ * @param {WebsocketPromisifierAPI} WebsocketObj
  * @param {function(function())} onExporterTrackerEnd When the parent's promise resolves or
  * rejects (either way, does not matter) this component needs to be informed to be stopped. This
  * is going to be relevant only if there is an error in the parent or one of the other
@@ -216,7 +236,7 @@ const createCollectAndSendAccessibleHashesFn = (
  * @returns {function(number,boolean):Promise<void>}
  */
 module.exports.createFindAccessibleObjectsDETACHED = (
-    EventFunctions: ExporterEventFunctions,
+    WebsocketObj: WebsocketPromisifierAPI,
     onExporterTrackerEnd: (() => void) => any,
     addAccessibleHashToCache: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
@@ -252,9 +272,11 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         iteratorTracker.reject(err);
     };
     const sendAccessibleHashesErrorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendFnError);
+    const activeSendFunctionsPromises: Set<Promise<mixed>> = new Set();
     const sendAccessibleObjectsEventDETACHED = sendAccessibleHashesErrorWrapper(
         createSendAccessibleObjectsEventFn(
-            EventFunctions,
+            WebsocketObj,
+            activeSendFunctionsPromises,
             () => stopIterator
         )
     );
@@ -268,7 +290,6 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     // ERRORS are reported through the calling iterator.
     const collectAccessibleHashes = createCollectAndSendAccessibleHashesFn(
         () => stopIterator,
-        EventFunctions,
         addAccessibleHashToCache,
         waitForRemoteToCatchUp,
         sendAccessibleObjectsEventDETACHED

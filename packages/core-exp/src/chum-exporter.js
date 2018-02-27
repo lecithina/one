@@ -11,7 +11,6 @@
 
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {TrackingPromiseObj} from './promise-helpers';
-import type {ExporterEventFunctions} from './chum-exporter-event-functions';
 
 /**
  * The {@link module:chum-exporter.create|Chum exporter module's create function} accepts a single
@@ -34,7 +33,6 @@ export type ChumExporterOptions = {|
 |};
 
 const ChumBase = require('./chum-base.js');
-const ChumExporterEventFunctions = require('./chum-exporter-event-functions.js');
 const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
 const ChumExporterIterator = require('./chum-exporter-iterator.js');
 const FunctionHelpers = require('./function-helpers.js');
@@ -163,16 +161,12 @@ const createOnAuthenticatedFn = ({
         onIteratorError, false  // rethrow=false
     );
 
-    const EventFunctions: ExporterEventFunctions = ChumExporterEventFunctions.createEventFunctions(
-        WebsocketObj
-    );
-
     // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
     // runs decoupled from the actual event handler through setTimeout. Since that means the
     // service function loses control
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
         ChumExporterIterator.createFindAccessibleObjectsDETACHED(
-            EventFunctions,
+            WebsocketObj,
             // It's really only about errors (i.e. "catch") but finally does it too.
             // The function has to be bound because it uses "this" internally.
             // $FlowIssue - https://github.com/facebook/flow/issues/5810
