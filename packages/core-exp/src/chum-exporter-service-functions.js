@@ -27,6 +27,7 @@ import type {PersonObj} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
+const MessageBus = require('./message-bus.js').create('chum-exporter-service-functions');
 const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
@@ -60,6 +61,8 @@ module.exports.createAuthenticateFn = (
     // RECEIVES NETWORK DATA
     // No need to check "passwordHash" because we compare it to the secret
     const personIdHash: SHA256Hash = TypeChecks.ensureHash(data);
+
+    MessageBus.send('log', 'AUTHENTICATE: ' + personIdHash + ' with ' + String(secret));
 
     let storedPerson: PersonObj;
 
@@ -106,6 +109,8 @@ module.exports.createFindAccessibleObjectsFn = (
 ) => (
     options: mixed
 ): number => {
+    MessageBus.send('log', 'FIND-ACCESSIBLE-OBJECTS: ' + JSON.stringify(options));
+
     // RECEIVES NETWORK DATA
     if (!isObject(options)) {
         throw new TypeError('Bad request: expected options object');
@@ -163,6 +168,8 @@ module.exports.createSendRecipeFn = (
 ) => (
     type: mixed
 ): string => {
+    MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
+
     // RECEIVES NETWORK DATA
     if (typeof type !== 'string') {
         throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
@@ -205,6 +212,8 @@ module.exports.createSendBlobFn = (
     data: mixed,
     encoding?: mixed
 ): Promise<SimpleReadStream> => {
+    MessageBus.send('log', 'SEND-BLOB: ' + JSON.stringify(data));
+
     // RECEIVES NETWORK DATA
     const hash: SHA256Hash = TypeChecks.ensureHash(data);
 
@@ -264,6 +273,8 @@ module.exports.createSendObjectFn = (
 ) => async (
     data: mixed
 ): Promise<string> => {
+    MessageBus.send('log', 'SEND-OBJECT: ' + JSON.stringify(data));
+
     // RECEIVES NETWORK DATA
     const hash: SHA256Hash = TypeChecks.ensureHash(data);
 
@@ -319,6 +330,8 @@ module.exports.createAcknowledgeFn = (
 ) => (
     data: mixed
 ): void => {
+    MessageBus.send('log', 'ACKNOWLEDGE: ' + JSON.stringify(data));
+
     // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
     onAcknowledgeMsg(
         TypeChecks.ensureArrayOfSHA256Hash(data)
