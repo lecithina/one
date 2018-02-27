@@ -36,7 +36,7 @@ const ChumBase = require('./chum-base.js');
 const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
 const ChumExporterIterator = require('./chum-exporter-iterator.js');
 const FunctionHelpers = require('./function-helpers.js');
-// const MessageBus = require('./message-bus.js').create('chum-exporter');
+const MessageBus = require('./message-bus.js').create('chum-exporter');
 const PromiseHelpers = require('./promise-helpers.js');
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
@@ -83,6 +83,8 @@ const createOnAuthenticatedFn = ({
 }) => (
     remotePersonIdHash: SHA256Hash
 ): void => {
+    MessageBus.send('log', 'onAuthenticated: ' + remotePersonIdHash);
+
     // The remote instance gets only one chance to call the authentication service
     WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
 

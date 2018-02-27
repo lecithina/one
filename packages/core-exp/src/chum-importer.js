@@ -17,7 +17,7 @@ import type {TrackingPromiseObj} from './promise-helpers';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
 const FunctionHelpers = require('./function-helpers.js');
-// const MessageBus = require('./message-bus.js').create('chum-importer');
+const MessageBus = require('./message-bus.js').create('chum-importer');
 const PromiseHelpers = require('./promise-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBase = require('./system/storage-base.js');
@@ -175,9 +175,8 @@ module.exports.create = async function ({
     const importerTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
     // End condition #1 - This also is the end condition when keepRunning === true
-    WebsocketObj.promise
-    .catch(ignore => undefined)
-    .then(() => importerTracker.resolve());
+    // $FlowIssue - https://github.com/facebook/flow/issues/5810
+    WebsocketObj.promise.finally(() => importerTracker.resolve());
 
     // Used to decide if we can use the remote timestamp of this synchronization as a mark that
     // we have obtained all accessible objects up to that point
@@ -203,6 +202,8 @@ module.exports.create = async function ({
     );
 
     try {
+        MessageBus.send('log', 'SENT: Authenticate as ' + personIdForAuthAtRemote + ' with ' + secretForAuthAtRemote);
+
         // This throws an error if authentication fails (we don't get an exact reason)
         await RequestFunctions.sendAuthenticationRequest(
             personIdForAuthAtRemote, secretForAuthAtRemote
@@ -215,6 +216,8 @@ module.exports.create = async function ({
         err.stack += (new Error()).stack;
         throw err;
     }
+
+    MessageBus.send('log', 'DONE: Authenticate as ' + personIdForAuthAtRemote);
 
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would

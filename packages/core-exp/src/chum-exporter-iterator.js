@@ -38,7 +38,8 @@ const SIMULTANEOUS_ITERATORS = 2;
  * {@link module:websocket-promisifier|websocket-promisifier}
  * @param {Set.<Promise.<*>>} activeSendFunctionsPromises Set of all currently active
  * (unresolved) "sendAccessibleObjectsEvent" promises
- * @param {function():boolean} shouldStop
+ * @param {function():boolean} shouldStop There was an error somewhere else in the exporter, and
+ * the design decision is that everything should stop
  * @returns {function(Array.<HashAndType>,?boolean):Promise.<undefined>}
  */
 const createSendAccessibleObjectsEventFn = (
@@ -97,6 +98,9 @@ type WaitForRemoteToCatchUpFn = () => Promise<void>;
 const createWaitForRemoteToCatchUpFn = (
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void
 ): WaitForRemoteToCatchUpFn => {
+    // List of unresolved promises. As soon as they are resolved the iterator callback function
+    // that waited exits and we don't need it any more. Each new call to the wait-function
+    // creates a fresh promise that is stored here until it is fulfilled.
     const promises: Array<TrackingPromiseObj<void>> = [];
 
     // Each time an ACKNOWLEDGE request is received from the remote importer with a list of
@@ -331,7 +335,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         // there will be no more new hashes added and this is its last call
         await collectAccessibleHashes(null);
 
-        // Wait for any remaining and still unresolved websocket "send accessible hashes"
+        // Wait for any remaining and still unfulfilled websocket "send accessible hashes"
         // functions to finish
         await Promise.all([...activeSendFunctionsPromises]);
 
