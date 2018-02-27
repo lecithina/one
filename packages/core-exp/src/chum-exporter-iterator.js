@@ -331,7 +331,9 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         // there will be no more new hashes added and this is its last call
         await collectAccessibleHashes(null);
 
-        // TODO SENDING ACCESSIBLE HASHES IS NOT YET COMPLETE
+        // Wait for any remaining and still unresolved websocket "send accessible hashes"
+        // functions to finish
+        await Promise.all([...activeSendFunctionsPromises]);
 
         iteratorTracker.resolve();
     } catch (err) {
