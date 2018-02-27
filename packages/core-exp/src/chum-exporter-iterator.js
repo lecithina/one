@@ -79,8 +79,7 @@ type WaitForRemoteToCatchUpFn = () => Promise<void>;
 const createWaitForRemoteToCatchUpFn = (
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void
 ): WaitForRemoteToCatchUpFn => {
-    let promiseWasUsed: boolean = false;
-    let p: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+    const promises: Array<TrackingPromiseObj<void>> = [];
 
     // Each time an ACKNOWLEDGE request is received from the remote importer with a list of
     // hashes it has processed (retrieved or it determined it already has them) this function is
@@ -90,19 +89,20 @@ const createWaitForRemoteToCatchUpFn = (
     // only when the number of hashes in this list falls below a threshold.
     const onAck = (accessibleObjectsSize: number, unacknowledgedSize: number) => {
         if (accessibleObjectsSize < RESUME_THRESHOLD) {
-            p.resolve();
-
-            if (promiseWasUsed) {
-                p = PromiseHelpers.createTrackingPromise();
-                promiseWasUsed = false;
+            while (promises.length > 0) {
+                promises.pop().resolve();
             }
         }
     };
 
     subscribeToOnAcknowledgeMsg(onAck);
 
+    // Assumption: We ALWAYS wait for the next ACK message from the remote. We don't check the
+    // current state of the wait-condition, we just assume it tells us to wait at least until
+    // the next such message. Every call produces a fresh promise.
     return () => {
-        promiseWasUsed = true;
+        const p = PromiseHelpers.createTrackingPromise();
+        promises.push(p);
         return p.promise;
     };
 };
