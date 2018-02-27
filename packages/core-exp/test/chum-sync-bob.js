@@ -16,10 +16,13 @@ type ProcessCom = {|
  */
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
+const ObjectHelpers = require('../lib/object-helpers.js');
+const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-bob');
 const Storage = require('../lib/storage.js');
 const StorageHelpers = require('./_storage-helpers');
-const ObjectHelpers = require('../lib/object-helpers.js');
 const TypeChecks = require('../lib/type-checks');
+
+const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
 
 require('../lib/logger.js').start();
 
@@ -67,6 +70,8 @@ const Conf = {
 };
 
 const init = async () => {
+    MessageBus.send('log', 'init');
+
     await StorageHelpers.init(
         Conf.bob.initialDataObj.email,
         Conf.bob.initialDataObj.instanceName,
@@ -94,6 +99,8 @@ const init = async () => {
 let waitedForInit = false;
 
 const emptyChum = async () => {
+    MessageBus.send('log', 'emptyChum');
+
     if (!waitedForInit) {
         await init();
         waitedForInit = true;
@@ -107,7 +114,6 @@ const emptyChum = async () => {
         remoteInstanceName: Conf.alice.instance.name,
         personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
         secretForAuthAtRemote: Conf.bob.person.secret,
-        // progressReport: function (sent, received) {console.log(sent, received);}
         getStopFunction: wsClose => wsClose,
         keepRunning: false
     };
@@ -130,6 +136,8 @@ const emptyChum = async () => {
 let onGoingChumObj;
 
 const onGoingChum = async () => {
+    MessageBus.send('log', 'onGoingChum');
+
     if (!waitedForInit) {
         await init();
     }
@@ -141,10 +149,7 @@ const onGoingChum = async () => {
         remoteInstanceName: Conf.alice.instance.name,
         personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
         secretForAuthAtRemote: Conf.bob.person.secret,
-        // progressReport: function (sent, received) {console.log(sent, received);}
-        getStopFunction: wsClose => {
-            return wsClose;
-        },
+        getStopFunction: wsClose => wsClose,
         keepRunning: true
     };
 
@@ -159,6 +164,8 @@ const onGoingChum = async () => {
 };
 
 const checkExsistence = async (idHash/*: SHA256Hash*/) => {
+    MessageBus.send('log', 'checkExsistence ' + idHash);
+
     // Make Flow happy
     if (typeof process.send !== 'function') {
         throw Error('process.send is undefined');
@@ -186,6 +193,8 @@ const checkExsistence = async (idHash/*: SHA256Hash*/) => {
 };
 
 const createObj = async object => {
+    MessageBus.send('log', 'createObj ' + JSON.stringify(object));
+
     // Make Flow happy
     if (typeof process.send !== 'function') {
         throw Error('process.send is undefined');
@@ -219,24 +228,15 @@ const createObj = async object => {
     }
 };
 
-const FUNCTION = {
-    init: 100,
-    deleteTestDB: 101,
-    emptyChum: 102,
-    checkExsistence: 103,
-    createObj: 104,
-    onGoingChum: 105
-};
-
-module.exports.FUNCTION = FUNCTION;
-
 process.on('message', msg => {
+    MessageBus.send('log', 'Messages received: ' + JSON.stringify(msg));
+
     try {
         const msgObj/*: ProcessCom*/ = msg.message;
 
         switch (msgObj.type) {
             case FUNCTION.init:
-                init().catch(console.log);
+                init().catch(err => MessageBus.send('error', err));
                 break;
 
             case FUNCTION.deleteTestDB:
@@ -244,24 +244,26 @@ process.on('message', msg => {
                 break;
 
             case FUNCTION.emptyChum:
-                emptyChum().catch(console.log);
+                emptyChum().catch(err => MessageBus.send('error', err));
                 break;
             case FUNCTION.checkExsistence:
-                checkExsistence(TypeChecks.ensureHash(msgObj.data)).catch(console.log);
+                checkExsistence(
+                    TypeChecks.ensureHash(msgObj.data)
+                ).catch(err => MessageBus.send('error', err));
                 break;
 
             case FUNCTION.createObj:
-                createObj(msgObj.data).catch(console.log);
+                createObj(msgObj.data).catch(err => MessageBus.send('error', err));
                 break;
 
             case FUNCTION.onGoingChum:
-                onGoingChum().catch(console.log);
+                onGoingChum().catch(err => MessageBus.send('error', err));
                 break;
 
             default:
-                console.log(msg);
+                MessageBus.send('log', msg);
         }
     } catch (err) {
-        console.log(err);
+        MessageBus.send('error', err);
     }
 });

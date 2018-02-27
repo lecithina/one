@@ -29,13 +29,14 @@ type ProcessCom = {|
 const chai = require('chai');
 const expect = chai.expect;
 const fork = require('child_process').fork;
-const FUNCTION = require('./chum-sync-bob').FUNCTION;
+const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
 
 // Just requiring the module starts the server at it's default values so that it can run as a
 // standalone script as well.
 const CommunicationServer = require('../tools/communication-server');
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
+const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-alice');
 const Storage = require('../lib/storage.js');
 const StorageAccess = require('../lib/storage-access.js');
 const StorageHelpers = require('./_storage-helpers');
@@ -49,6 +50,8 @@ const grantAccess = async (
     group/*: Array<IdReferenceObj>*/,
     mode/*: SetAccessMode*/
 ) => {
+    MessageBus.send('log', 'grantAccess ' + JSON.stringify(object));
+
     const accessArray/*: Array<SetAccessParam>*/ = [
         {
             object,
@@ -135,6 +138,8 @@ describe('ChumSync Alice tests', () => {
     let bobIdRef/*: IdReferenceObj*/;
 
     const sendToBob = (msg/*: ProcessCom*/)/*: Promise<*>*/ => {
+        MessageBus.send('log', 'sendToBob ' + JSON.stringify(msg));
+
         return new Promise((resolve, reject) => {
             if (msg.data !== undefined && typeof msg.type === 'number') {
                 BobsProcces.send({message: msg});
@@ -154,13 +159,17 @@ describe('ChumSync Alice tests', () => {
     });
 
     before(async () => {
-        BobsProcces = fork('./test/chum-sync-bob', {stdio: ['pipe', 'pipe', 'pipe', 'ipc']});
+        MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
 
-        // get Bobs console.logs
-        BobsProcces.stdout.on('data', data => {
-            const buff = Buffer.from(data);
-            console.log(buff.toString('utf8'));
-        });
+        // BobsProcces = fork('./test/chum-sync-bob', {stdio: ['pipe', 'pipe', 'pipe', 'ipc']});
+        BobsProcces = fork('./test/chum-sync-bob', {stdio: ['pipe', 'inherit', 'inherit', 'ipc']});
+
+        // get Bobs logs
+        // BobsProcces.stdout.on('data', data => {
+        //     const buff = Buffer.from(data);
+        //     MessageBus.send('log', 'From Bob: ' + buff.toString('utf8'));
+        // });
+
         await StorageHelpers.init(
             Conf.alice.initialDataObj.email,
             Conf.alice.initialDataObj.instanceName,
@@ -168,7 +177,7 @@ describe('ChumSync Alice tests', () => {
         );
 
         // need to store both users for the authentication to work
-        await Storage.createSingleObjectThroughPlan(
+        const alicePersonCreationResult = await Storage.createSingleObjectThroughPlan(
             {
                 module: 'lib/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -176,7 +185,7 @@ describe('ChumSync Alice tests', () => {
             Conf.alice.person
         );
 
-        await Storage.createSingleObjectThroughPlan(
+        const bobPersonCreationResult = await Storage.createSingleObjectThroughPlan(
             {
                 module: 'lib/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -190,7 +199,7 @@ describe('ChumSync Alice tests', () => {
             chumName: 'MochaTest',
             localInstanceName: Conf.alice.instance.name,
             remoteInstanceName: Conf.bob.instance.name,
-            personIdForAuthAtRemote: ObjectHelpers.calculateIdHashOfObj(Conf.alice.person),
+            personIdForAuthAtRemote: alicePersonCreationResult.idHash,
             secretForAuthAtRemote: Conf.alice.person.secret,
             getStopFunction: wsClose => wsClose,
             keepRunning: false
@@ -198,7 +207,7 @@ describe('ChumSync Alice tests', () => {
 
         bobIdRef = {
             type: 'Reference',
-            id: ObjectHelpers.calculateIdHashOfObj(Conf.bob.person)
+            id: bobPersonCreationResult.idHash
         };
     });
 
