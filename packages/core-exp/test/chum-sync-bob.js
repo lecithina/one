@@ -91,6 +91,7 @@ const init = async () => {
 };
 
 let waitedForInit = false;
+
 const emptyChum = async () => {
     if (!waitedForInit) {
         await init();
@@ -106,20 +107,23 @@ const emptyChum = async () => {
         personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
         secretForAuthAtRemote: Conf.bob.person.secret,
         // progressReport: function (sent, received) {console.log(sent, received);}
-        getStopFunction: wsClose => {
-            return wsClose;
-        },
+        getStopFunction: wsClose => wsClose,
         keepRunning: false
     };
 
-    await Storage.createSingleObjectThroughPlan(
-        {module: 'lib/chum-sync'},
-        initialChumObj,
-        Conf.bob.instance.name,
-        // Dummy: We want a new object being written each time because a Chum object has an
-        // implicit dependency on the time when it is run.
-        Date.now()
-    );
+    try {
+        await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/chum-sync'},
+            initialChumObj,
+            Conf.bob.instance.name,
+            // Dummy: We want a new object being written each time because a Chum object has an
+            // implicit dependency on the time when it is run.
+            Date.now()
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 let onGoingChumObj;
@@ -164,13 +168,15 @@ const checkExsistence = async (idHash/*: SHA256Hash*/) => {
     try {
         // sends an error if it doesn't work
         await Storage.getHashByIdHash(idHash);
-        send({message: {
+        send({
+            message: {
                 type: FUNCTION.checkExsistence,
                 data: true
             }
         });
     } catch (err) {
-        send({message: {
+        send({
+            message: {
                 type: FUNCTION.checkExsistence,
                 data: err.toString()
             }
@@ -195,14 +201,16 @@ const createObj = async object => {
             },
             object
         );
-        send({message: {
+        send({
+            message: {
                 type: FUNCTION.createObj,
                 data: true
             }
         });
 
     } catch (err) {
-        send({message: {
+        send({
+            message: {
                 type: FUNCTION.createObj,
                 data: err.toString()
             }
@@ -211,12 +219,12 @@ const createObj = async object => {
 };
 
 const FUNCTION = {
-    init: 0,
-    deleteTestDB: 1,
-    emptyChum: 2,
-    checkExsistence: 3,
-    createObj: 4,
-    onGoingChum: 5
+    init: 100,
+    deleteTestDB: 101,
+    emptyChum: 102,
+    checkExsistence: 103,
+    createObj: 104,
+    onGoingChum: 105
 };
 
 module.exports.FUNCTION = FUNCTION;
@@ -255,5 +263,4 @@ process.on('message', msg => {
     } catch (err) {
         console.log(err);
     }
-
 });
