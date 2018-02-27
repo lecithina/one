@@ -20,7 +20,8 @@ const Storage = require('../lib/storage.js');
 const StorageHelpers = require('./_storage-helpers');
 const ObjectHelpers = require('../lib/object-helpers.js');
 const TypeChecks = require('../lib/type-checks');
-// const logger = require('../lib/logger.js');
+
+require('../lib/logger.js').start();
 
 const Conf = {
     testConnection: {

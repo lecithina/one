@@ -40,7 +40,8 @@ const Storage = require('../lib/storage.js');
 const StorageAccess = require('../lib/storage-access.js');
 const StorageHelpers = require('./_storage-helpers');
 const ObjectHelpers = require('../lib/object-helpers.js');
-const logger = require('../lib/logger.js').start();
+
+require('../lib/logger.js').start();
 
 const grantAccess = async (
     object/*: ReferenceObjUnion*/,
@@ -158,7 +159,7 @@ describe('ChumSync Alice tests', () => {
         // get Bobs console.logs
         BobsProcces.stdout.on('data', data => {
             const buff = Buffer.from(data);
-            console.log('Bob: ' + buff.toString('utf8'));
+            console.log(buff.toString('utf8'));
         });
         await StorageHelpers.init(
             Conf.alice.initialDataObj.email,
