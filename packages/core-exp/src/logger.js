@@ -109,17 +109,27 @@ type LogLevels = 'debug' | 'info' | 'alert' | 'error';
  */
 const Log: {[LogLevels]: (id: string, txt: string) => void} = {};
 
-const instName = () => '[' + Instance.getInstanceName() + ']';
-
 // Create logging functions with the id of the module that is going to use them
 // already pre-filled, and ANSI color codes as well.
 ['debug', 'info', 'alert', 'error']
 .forEach((level: LogLevels): void => {
-    Log[level] = (id: string, ...messages: string[]): void =>
+    Log[level] = (id: string, ...messages: string[]): void => {
+        const name = '[' + Instance.getInstanceName() + ']';
+
         isBrowser ?
-            console.log(`${instName()} %c ${id} ${level} ${messages.join(' ')}`, LEVEL_COLOR[level]) :
+
+            console.log(
+                `${name} %c ${id} ${level} ${messages.join(' ')}`,
+                LEVEL_COLOR[level]
+            ) :
+
             // Use "+" to add the ANSI codes because console.log turns commas into spaces
-            console.log(...[instName(), LEVEL_COLOR[level] + id, level + COLOR.OFF].concat(...messages));
+            console.log(...[
+                name,
+                LEVEL_COLOR[level] + id,
+                level + COLOR.OFF
+            ].concat(...messages));
+    };
 });
 
 /**
@@ -176,6 +186,9 @@ const log = function (level: LogLevels, src: string, messages: Array<mixed>): vo
 // Attach to _any_ event, send to the desired log-level function.
 // ------------------------------------------------------------------------------------
 
+/**
+ * @returns {undefined} Returns nothing
+ */
 module.exports.start = function () {
     MessageBus.on('debug', (src, ...messages): void => log('debug', src, messages));
     MessageBus.on('log', (src, ...messages): void => log('info', src, messages));
