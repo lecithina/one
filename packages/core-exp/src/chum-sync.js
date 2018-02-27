@@ -81,10 +81,9 @@ export type ChumSyncOptions = {|
     idObjectsLatestOnly?: boolean
 |};
 
-// const MessageBus = require('./message-bus.js').create('chum-sync');
-
 const ChumImporter = require('./chum-importer.js');
 const ChumExporter = require('./chum-exporter.js');
+const MessageBus = require('./message-bus.js').create('chum-sync');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const WebsocketPromisifier = require('./websocket-promisifier.js');
 
@@ -170,6 +169,11 @@ module.exports.createObjects = async function (
     if (keepRunning && typeof getStopFunction !== 'function') {
         throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
     }
+
+    MessageBus.send(
+        'log',
+        'CHUM SYNC START, local: ' + localInstanceName + ', remote: ' + remoteInstanceName
+    );
 
     const chumObj: ChumObj = {
         type: 'Chum',
