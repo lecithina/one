@@ -32,6 +32,11 @@ let Instance: null | InstanceObj = null;
 let OwnerId: null | PersonObj = null;
 
 /**
+ * @returns {string} Returns the `name` property of the {@link InstanceObj|Instance object}
+ */
+module.exports.getInstanceName = () => Instance === null ? 'n/a' : Instance.name;
+
+/**
  * Load the map files used by the app. If bootstrapping fails because the bootstrap objects
  * don't exist they are silently created.
  *

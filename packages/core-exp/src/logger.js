@@ -38,6 +38,7 @@
  */
 
 
+const Instance = require('./instance.js');
 const MessageBus = require('./message-bus.js').create('logger');
 
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
@@ -108,15 +109,17 @@ type LogLevels = 'debug' | 'info' | 'alert' | 'error';
  */
 const Log: {[LogLevels]: (id: string, txt: string) => void} = {};
 
+const instName = () => '[' + Instance.getInstanceName() + ']';
+
 // Create logging functions with the id of the module that is going to use them
 // already pre-filled, and ANSI color codes as well.
 ['debug', 'info', 'alert', 'error']
 .forEach((level: LogLevels): void => {
     Log[level] = (id: string, ...messages: string[]): void =>
         isBrowser ?
-            console.log(`%c ${id} ${level} ${messages.join(' ')}`, LEVEL_COLOR[level]) :
+            console.log(`${instName()} %c ${id} ${level} ${messages.join(' ')}`, LEVEL_COLOR[level]) :
             // Use "+" to add the ANSI codes because console.log turns commas into spaces
-            console.log(...[LEVEL_COLOR[level] + id, level + COLOR.OFF].concat(...messages));
+            console.log(...[instName(), LEVEL_COLOR[level] + id, level + COLOR.OFF].concat(...messages));
 });
 
 /**
