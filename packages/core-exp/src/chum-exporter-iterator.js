@@ -117,8 +117,12 @@ const createWaitForRemoteToCatchUpFn = (
         }
     };
 
+    // We are informed about ACKNOWLEDGE messages received by chum-exporter-service-functions,
+    // used by the remote instance's importer to acknowledge hashes it received via "accessible
+    // hashes" events that we sent there from this module.
     subscribeToOnAcknowledgeMsg(onAck);
 
+    // THIS is the actual "wait" function used by the iterator callback collecting hashes.
     // Assumption: We ALWAYS wait for the next ACK message from the remote. We don't check the
     // current state of the wait-condition, we just assume it tells us to wait at least until
     // the next such message. Every call produces a fresh promise.
