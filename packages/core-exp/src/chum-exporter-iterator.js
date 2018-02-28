@@ -50,7 +50,7 @@ const createSendAccessibleObjectsEventFn = (
     accessibleHashes: Array<HashAndType>,
     done?: boolean = false
 ): Promise<void> => {
-    if (shouldStop()) {
+    if (shouldStop() || accessibleHashes.length === 0) {
         return;
     }
 
