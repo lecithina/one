@@ -15,8 +15,18 @@ import type {HashAndType} from './chum-base';
 import type {TrackingPromiseObj} from './promise-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
+/**
+ * @typedef {function():Promise.<undefined>}
+ */
+type WaitForRemoteToCatchUpFn = () => Promise<void>;
+
+/**
+ * @typedef {function((IteratorCbParam|null)):Promise.<undefined>}
+ */
+type HashesCollectorFn = (IteratorCbParam | null) => Promise<void>;
+
 const FunctionHelpers = require('./function-helpers.js');
-// const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
+const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const PromiseHelpers = require('./promise-helpers.js');
 const StorageAccess = require('./storage-access.js');
@@ -78,11 +88,6 @@ const createSendAccessibleObjectsEventFn = (
         throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
     }
 };
-
-/**
- * @typedef {function():Promise.<undefined>}
- */
-type WaitForRemoteToCatchUpFn = () => Promise<void>;
 
 /**
  * Creates a function that returns a promise that resolves when the number of entries in the Map
@@ -161,6 +166,10 @@ const createCollectAndSendAccessibleHashesFn = (
 ) => async (
     accessibleObjectData: IteratorCbParam | null
 ): Promise<void> => {
+    MessageBus.send(
+        'debug', 'Collected hashes: [' + collectedHashes.join(',') + '], ' + collectedHashes.length
+    );
+
     const sendDetached = (done?: boolean = false): void => {
         // Clone and then empty the array (but keep the same array object reference) to be on
         // the safe side, it's dangerous to keep a reference to a mutable object and use the
@@ -172,6 +181,7 @@ const createCollectAndSendAccessibleHashesFn = (
     };
 
     if (accessibleObjectData === null) {
+        MessageBus.send('debug', 'accessibleObjectData === null');
         // Last call - everything must go (sets "done:true"). Will do nothing if stop-flag is set.
         return sendDetached(true);
     }
@@ -296,7 +306,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).
     // ERRORS are reported through the calling iterator.
-    const collectAccessibleHashes = createCollectAndSendAccessibleHashesFn(
+    const collectAccessibleHashes: HashesCollectorFn = createCollectAndSendAccessibleHashesFn(
         () => stopIterator,
         addAccessibleHashToCache,
         waitForRemoteToCatchUp,
