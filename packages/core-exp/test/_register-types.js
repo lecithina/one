@@ -57,7 +57,7 @@ module.exports.addTestTypes = function () {
     }
 
     // See JsTypeStringsType for allowed types
-    // JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'Map' | 'Set';
+    // JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object';
     if (!ObjectRecipes.hasType('TypeTest')) {
         ObjectRecipes.addRecipe({
             type: 'Recipe',
@@ -94,16 +94,16 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'Map',
-                    jsType: 'Map',
-                    multiple: true,
-                    sequenceMatters: true
+                    jsType: 'object',
+                    // Array of Map objects
+                    parser: json => JSON.parse(json).map(o => new Map(o))
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'Set',
-                    jsType: 'Set',
-                    multiple: true,
-                    sequenceMatters: true
+                    jsType: 'object',
+                    // Array of Set objects
+                    parser: json => JSON.parse(json).map(o => new Set(o))
                 }
             ]
         });

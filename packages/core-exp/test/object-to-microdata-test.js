@@ -143,10 +143,8 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="number">1.2e+23</span>',
                 '<span itemprop="number">0.01</span>',
                 '<span itemprop="object">[{"array":[],"bar":"foo","map":[["key1","value1"],["key2","value2"]],"set":[1,2,3]},[1,2,3]]</span>',
-                '<span itemprop="Map">[]</span>',
-                '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>',
-                '<span itemprop="Set">[]</span>',
-                '<span itemprop="Set">[1,2,3]</span>',
+                '<span itemprop="Map">[[],[["key1","value1"],["key2","value2"]]]</span>',
+                '<span itemprop="Set">[[],[1,2,3]]</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
@@ -541,7 +539,8 @@ describe('Object to Microdata conversion tests', () => {
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop4',
-                    jsType: 'Map'
+                    jsType: 'object',
+                    parser: json => new Map(JSON.parse(json))
                 },
                 {
                     type: 'RecipeRule',
@@ -575,7 +574,8 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop4</span>',
-                    '<span itemprop="jsType">Map</span>',
+                    '<span itemprop="jsType">object</span>',
+                    '<span itemprop="parser">json =&gt; new Map(JSON.parse(json))</span>',
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop5</span>',

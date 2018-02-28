@@ -91,7 +91,8 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
-    it('should convert imploded microdata with generic reference regardless of reference type',
+    it(
+        'should convert imploded microdata with generic reference regardless of reference type',
         () => {
             const obj = MicrodataToObject.convert([
                 /*eslint-disable indent*/ // @formatter:off
@@ -118,7 +119,8 @@ describe('Microdata to Object conversion tests', () => {
                 person: [],
                 group: []
             });
-        });
+        }
+    );
 
     it('should convert imploded microdata with correct reference type', () => {
         const obj = MicrodataToObject.convert([
@@ -358,10 +360,8 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="number">1.2e+23</span>',
                 '<span itemprop="number">0.01</span>',
                 '<span itemprop="object">[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]]</span>',
-                '<span itemprop="Map">[]</span>',
-                '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>',
-                '<span itemprop="Set">[]</span>',
-                '<span itemprop="Set">[1,2,3]</span>',
+                '<span itemprop="Map">[[],[["key1","value1"],["key2","value2"]]]</span>',
+                '<span itemprop="Set">[[],[1,2,3]]</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
@@ -574,6 +574,96 @@ describe('Microdata to Object conversion tests', () => {
             ],
             blob: [],
             clob: []
+        });
+    });
+
+    it('should convert Recipe object to microdata', () => {
+        const obj = MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/Recipe">',
+                '<span itemprop="name">Demo</span>',
+                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                    '<span itemprop="itemprop">prop1</span>',
+                '</span>',
+                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                    '<span itemprop="itemprop">prop2</span>',
+                    '<span itemprop="makeHref">true</span>',
+                    '<span itemprop="isId">true</span>',
+                '</span>',
+                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                    '<span itemprop="itemprop">prop3</span>',
+                    '<span itemprop="multiple">true</span>',
+                    '<span itemprop="sequenceMatters">true</span>',
+                '</span>',
+                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                    '<span itemprop="itemprop">prop4</span>',
+                    '<span itemprop="jsType">object</span>',
+                    '<span itemprop="parser">json =&gt; new Set(JSON.parse(json))</span>',
+                '</span>',
+                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                    '<span itemprop="itemprop">prop5</span>',
+                    '<span itemprop="includedType">["Email","Mailbox"]</span>',
+                '</span>',
+                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                    '<span itemprop="itemprop">prop6</span>',
+                    '<span itemprop="blobLink">true</span>',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(obj.rule[3].parser.toString()).to.equal('json => new Set(JSON.parse(json))');
+        // HACK: "deep.equal" cannot compare a function. We just checked it so just for the test
+        // we replace it with a string so that makes it clear what it is supposed to be.
+        obj.rule[3].parser = 'json => new Set(JSON.parse(json))';
+
+        expect(obj).to.deep.equal({
+            type: 'Recipe',
+            name: 'Demo',
+            rule: [
+                // itemprop: string,
+                // makeHref: boolean,
+                // includedType: Set<OneObjectTypeNames | '*'>,
+                // isId: boolean,
+                // multiple: boolean,
+                // idLink: true,
+                // clobLink: boolean,  // CLOB file link (plain hash)
+                // blobLink: boolean,  // BLOB file link (plain hash)
+                // sequenceMatters: boolean,
+                // jsType: JsTypeStringsType
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'prop1'
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'prop2',
+                    isId: true,
+                    makeHref: true
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'prop3',
+                    multiple: true,
+                    sequenceMatters: true
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'prop4',
+                    jsType: 'object',
+                    parser: 'json => new Set(JSON.parse(json))'  // SEE HACK COMMENT ABOVE
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'prop5',
+                    includedType: new Set(['Email', 'Mailbox'])
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'prop6',
+                    blobLink: true
+                }
+            ]
         });
     });
 });

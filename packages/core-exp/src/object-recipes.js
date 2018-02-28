@@ -35,30 +35,28 @@ import type {WebsocketStatistics} from './websocket-promisifier';
  * The "type" property strings, not the Flow types.
  * @global
  * @typedef {
- *   "BlobCreationResult" | "ClobCreationResult" | "Link" | "Plan" |
- *   "PlanEnd" | "UnversionedObjectCreation" | "VersionedObjectCreation" | "Recipe" |
- *   "RecipeRule" | "Reference"
+ *   "BlobCreationResult" | "ClobCreationResult" | "Link" | "Plan" | "PlanEnd" |
+ *   "UnversionedObjectCreation" | "VersionedObjectCreation" | "RecipeRule" | "Reference"
  * } OneUnversionedObjectTypeNames
  */
 export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreationResult' |
     'Link' | 'Plan' | 'PlanEnd' | 'UnversionedCreationResult' |
-    'VersionedCreationResult' | 'Recipe' | 'RecipeRule' | 'Reference' |
+    'VersionedCreationResult' | 'RecipeRule' | 'Reference' |
     AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
- * @typedef {BlobCreationResultObj | ClobCreationResultObj |
- *   PlanObj | PlanEndObj | RecipeObj | RecipeRuleObj | UnversionedReferenceObj |
- *   VersionedReferenceObj | IdReferenceObj | UnversionedCreationResultObj |
- *   VersionedCreationResultObj | VersionMapObj
+ * @typedef {BlobCreationResultObj | ClobCreationResultObj | PlanObj | PlanEndObj |
+ *   RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj |
+ *   UnversionedCreationResultObj | VersionedCreationResultObj | VersionMapObj
  * } OneUnversionedObjectTypes
  */
 export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResultObj
     | PlanObj | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj
-    | RecipeObj | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
-    | AppUnversionedObjectTypes | AppVersionedObjectTypes;
+    | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
+    | AppUnversionedObjectTypes;
 
 /**
  * A list of all string constants for all <i>versioned</i> ONE object types.
@@ -66,21 +64,32 @@ export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResu
  * NOTE: ALSO ADJUST the switch/case statement in chum-client-http.js (implemented that awkwardly
  * because Flow only understands string literal comparisons for disjoint union types)
  * @global
- * @typedef {"Access" | "Chum" | "Group" | "Instance" | "Module" | "Person"}
+ * @typedef {"Access" | "Chum" | "Group" | "Instance" | "Module" | "Person" | "Recipe"}
  *     OneVersionedObjectTypeNames
  */
 export type OneVersionedObjectTypeNames = 'Access' | 'Chum' | 'Group' | 'Instance' | 'Module' |
-    'Person' | AppVersionedObjectTypeNames;
+    'Person' | 'Recipe' | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
- * @typedef {AccessObj | ChumObj | GroupObj | InstanceObj | ModuleObj | PersonObj}
+ * @typedef {AccessObj | ChumObj | GroupObj | InstanceObj | ModuleObj | PersonObj | RecipeObj}
  *     OneVersionedObjectTypes
  */
 export type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | InstanceObj | ModuleObj |
-    PersonObj | AppVersionedObjectTypes;
+    PersonObj | RecipeObj | AppVersionedObjectTypes;
+
+/**
+ * The list only includes core ONE object types since this documentation is only for ONE core.
+ * Applications add their own additional types.
+ * @global
+ * @typedef {
+ *   AccessIdObj | ChumIdObj | GroupIdObj | InstanceIdObj | ModuleIdObj | PersonIdObj | RecipeIdObj
+ * } OneVersionedIdObjectTypes
+ */
+export type OneVersionedIdObjectTypes = AccessIdObj | ChumIdObj | GroupIdObj | InstanceIdObj |
+    ModuleIdObj | PersonIdObj | RecipeIdObj | AppVersionedIdObjectTypes;
 
 /**
  * @global
@@ -106,7 +115,7 @@ export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BINARY';
  * } OneObjectTypes
  */
 export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes |
-    AppUnversionedObjectTypes | AppVersionedObjectTypes;
+    OneVersionedIdObjectTypes | AppUnversionedObjectTypes | AppVersionedObjectTypes;
 
 /**
  * ONE microdata object properties can store one of these types:
@@ -114,9 +123,8 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * - string  (default)
  * - boolean
  * - number
- * - object (includes arrays)
- * - Map
- * - Set
+ * - object (includes arrays; option to specify a parser function for JSON.parse)
+ * - function (Javascript code)
  *
  * Conversion from and to the types is performed upon writing and reading ONE microdata objects:
  *
@@ -124,14 +132,10 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * the strings will be converted to these types if the respective rule for the item has type
  * information. By default everything remains a string.
  *
- * **For types 'object' (includes arrays), 'Map', 'Set':** These properties will be converted
- * to strings by {@link module:sorted-stringify|our custom deterministic JSON stringifier
- * function}.
- *
  * @global
- * @typedef {("string"|"boolean"|"number"|"object"|"Map"|"Set")} JsTypeStringsType
+ * @typedef {("string"|"boolean"|"number"|"object"|"function")} JsTypeStringsType
  */
-export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'Map' | 'Set';
+export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'function';
 
 /**
  * ### Example
@@ -177,7 +181,7 @@ export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'Ma
  * ```
  * @global
  * @typedef {Object} AccessObj
- * @property {'Access'} type
+ * @property {'Access'} type Fixed string 'Access'
  * @property {ReferenceObjUnion} object A reference (versioned, unversioned or ID) to the object
  * access rights are being set for
  * @property {Array.<IdReferenceObj>} [person] An array of ID references to Person  objects. The
@@ -190,6 +194,18 @@ export type AccessObj = {|
     object: ReferenceObjUnion,
     person: Array<IdReferenceObj>,
     group: Array<IdReferenceObj>
+|};
+
+/**
+ * The ID object for the {@link AccessObj|Access object} with only the ID properties
+ * @typedef {Object} AccessIdObj
+ * @property {'Access'} type Fixed string 'Access'
+ * @property {ReferenceObjUnion} object A reference (versioned, unversioned or ID) to the object
+ * access rights are being set for
+ */
+export type AccessIdObj = {|
+    type: 'Access',
+    object: ReferenceObjUnion
 |};
 
 /**
@@ -256,7 +272,7 @@ export type BlobCreationResultObj = {|
  * ```
  * @global
  * @typedef {Object} ChumObj
- * @property {'Chum'} type
+ * @property {'Chum'} type Fixed string 'Chum'
  * @property {string} name
  * @property {string[]} instance A pair of instance names
  * @property {SHA256Hash[]} person A pair of Person ID hashes. The first one is the one the
@@ -295,6 +311,23 @@ export type ChumObj = {|
     unacknowledged?: Set<SHA256Hash>,
     statistics?: WebsocketStatistics,
     errors: Array<Error>
+|};
+
+/**
+ * The ID object for the {@link ChumObj|Chum object} with only the ID properties
+ * @typedef {Object} ChumIdObj
+ * @property {'Chum'} type Fixed string 'Chum'
+ * @property {string} name
+ * @property {string[]} instance A pair of instance names
+ * @property {SHA256Hash[]} person A pair of Person ID hashes. The first one is the one the
+ * local instance (owner of the Chum object) used for authentication to the remote instance, the
+ * second one is the one the remote instance used to do the same for the local instance.
+ */
+export type ChumIdObj = {|
+    type: 'Chum',
+    name: string,
+    instance: [string, string],
+    person: [SHA256Hash, ?SHA256Hash]
 |};
 
 /**
@@ -381,7 +414,7 @@ export type ClobCreationResultObj = {|
  * ```
  * @global
  * @typedef {Object} GroupObj
- * @property {'Group'} type
+ * @property {'Group'} type Fixed string 'Group'
  * @property {string} name
  * @property {Array.<IdReferenceObj>} personId
  *
@@ -390,6 +423,17 @@ export type GroupObj = {|
     type: 'Group',
     name: string,
     personId: Array<IdReferenceObj>
+|};
+
+/**
+ * The ID object for the {@link GroupObj|Group object} with only the ID properties
+ * @typedef {Object} GroupIdObj
+ * @property {'Group'} type Fixed string 'Group'
+ * @property {string} name
+ */
+export type GroupIdObj = {|
+    type: 'Group',
+    name: string
 |};
 
 /**
@@ -438,15 +482,28 @@ export type GroupObj = {|
  * @property {'Instance'} type
  * @property {string} name The name of the instance chosen by the user
  * @property {VersionedReferenceObj} ownerId An ID reference to all versions of a Person object
- * @property {Array.<UnversionedReferenceObj>} [recipe] A list of ONE object recipes
+ * @property {Array.<VersionedReferenceObj>} [recipe] A list of ONE object recipes
  * @property {Array.<VersionedReferenceObj>} [module] A list of code modules
  */
 export type InstanceObj = {|
     type: 'Instance',
     name: string,
     ownerId: IdReferenceObj,
-    recipe?: Array<UnversionedReferenceObj>,
+    recipe?: Array<VersionedReferenceObj>,
     module?: Array<VersionedReferenceObj>
+|};
+
+/**
+ * The ID object for the {@link InstanceObj|Instance object} with only the ID properties
+ * @typedef {Object} InstanceIdObj
+ * @property {'Instance'} type Fixed string 'Instance'
+ * @property {string} name The name of the instance chosen by the user
+ * @property {VersionedReferenceObj} ownerId An ID reference to all versions of a Person object
+ */
+export type InstanceIdObj = {|
+    type: 'Instance',
+    name: string,
+    ownerId: IdReferenceObj
 |};
 
 /**
@@ -500,6 +557,17 @@ export type ModuleObj = {|
 |};
 
 /**
+ * The ID object for the {@link ModuleObj|Module object} with only the ID properties
+ * @typedef {Object} ModuleIdObj
+ * @property {'Module'} type Fixed string 'Module'
+ * @property {string} name The name of the module
+ */
+export type ModuleIdObj = {|
+    type: 'Module',
+    name: string
+|};
+
+/**
  * ### Example
  *
  * Javascript representation:
@@ -533,6 +601,17 @@ export type PersonObj = {|
     email: string,
     name?: string,
     secret?: SHA256Hash
+|};
+
+/**
+ * The ID object for the {@link PersonObj|Person object} with only the ID properties
+ * @typedef {Object} PersonIdObj
+ * @property {'Person'} type Fixed string 'Person'
+ * @property {string} email The email address of the person
+ */
+export type PersonIdObj = {|
+    type: 'Person',
+    email: string
 |};
 
 /**
@@ -702,6 +781,7 @@ export type PlanEndObj = {|
  * const obj = {
  *     type: 'Recipe',
  *     name: ONE-object-type-name,
+ *     version: 1,
  *     rule: [
  *         {
  *             type: 'RecipeRule',
@@ -716,7 +796,8 @@ export type PlanEndObj = {|
  *         {
  *             type: 'RecipeRule',
  *             itemprop: property3-name
- *             jsType: 'Map'
+ *             jsType: 'object',
+ *             parser: json => new Map(JSON.parse(json))
  *         },
  *         {
  *             type: 'RecipeRule',
@@ -760,6 +841,17 @@ export type RecipeObj = {|
     type: 'Recipe',
     name: string,
     rule: Array<RecipeRuleObj>
+|};
+
+/**
+ * The ID object for the {@link RecipeObj|Recipe object} with only the ID properties
+ * @typedef {Object} RecipeIdObj
+ * @property {'Recipe'} type Fixed string 'Recipe'
+ * @property {string} name The type-name of the recipe
+ */
+export type RecipeIdObj = {|
+    type: 'Recipe',
+    name: string
 |};
 
 /**
@@ -820,11 +912,13 @@ export type RecipeObj = {|
  * to have such a property.</b>
  * @property {boolean} [clobLink] If true this property is a hash that points to a UTF-8 CLOB file
  * @property {boolean} [blobLink] If true this property is a hash that points to a BLOB file
- * @property {JsTypeStringsType} jsType The Javascript type of this property:
+ * @property {JsTypeStringsType} [jsType] The Javascript type of this property:
  * After reading microdata everything is a "string", settings this to "boolean", "number",
  * "object" (for JSON), "Map" or "Set" lets the Microdata => (JS) Object converter know that it
  * has to convert the strings to these types. The default is "string", because everything
  * already is a string anyway when stored as HTML microdata.
+ * @property {function(string):*} [parser] When `jsType` is set to `object` it is possible to add
+ * a parser function that gets the JSON string and returns the desired revived result type
  *
  * ### Example
  *
@@ -833,7 +927,7 @@ export type RecipeObj = {|
  * ```javascript
  * const obj = {
  *     type: 'RecipeRule',
- *     itemprop: propertyName,
+ *     itemprop: propertyValue,
  *     isId: true,
  *     multiple: true,
  *     jsType: 'number'
@@ -844,7 +938,7 @@ export type RecipeObj = {|
  *
  * ```html
  * <span itemscope itemtype="http://gecko.io/RecipeRule">
- *   <span itemprop="itemprop">${propertyName}</span>
+ *   <span itemprop="itemprop">${propertyValue}</span>
  *   <span itemprop="isId">true</span>
  *   <span itemprop="multiple">true</span>
  *   <span itemprop="jsType">number</span>
@@ -863,7 +957,8 @@ export type RecipeRuleObj = {|
     clobLink?: boolean,  // CLOB file link (plain hash)
     blobLink?: boolean,  // BLOB file link (plain hash)
     sequenceMatters?: boolean,
-    jsType?: JsTypeStringsType
+    jsType?: JsTypeStringsType,
+    parser?: (json: string) => any
 |};
 
 /**
@@ -1370,7 +1465,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // receive an acknowledgement
                 // <span itemprop="unacknowledged">["hash1","hash2"]</span>
                 itemprop: 'unacknowledged',
-                jsType: 'Set'
+                jsType: 'object',
+                parser: json => new Set(JSON.parse(json))
             },
             {
                 type: 'RecipeRule',
@@ -1631,27 +1727,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
 
     {
         type: 'Recipe',
-        name: 'Recipe',  // This recipe describes _itself_ :-)
-        rule: [
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // <span itemprop="name">${name}</span>
-                itemprop: 'name'
-            },
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                itemprop: 'rule',
-                includedType: new Set(['RecipeRule']),
-                multiple: true,
-                sequenceMatters: true
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
         name: 'PlanEnd',
         rule: [
             {
@@ -1750,6 +1825,28 @@ const RECIPES: Map<string, RecipeObj> = new Map([
 
     {
         type: 'Recipe',
+        name: 'Recipe',  // This recipe describes _itself_ :-)
+        rule: [
+            {
+                type: 'RecipeRule',
+                // MANDATORY
+                // <span itemprop="name">${name}</span>
+                itemprop: 'name',
+                isId: true
+            },
+            {
+                type: 'RecipeRule',
+                // MANDATORY
+                itemprop: 'rule',
+                includedType: new Set(['RecipeRule']),
+                multiple: true,
+                sequenceMatters: true
+            }
+        ]
+    },
+
+    {
+        type: 'Recipe',
         name: 'RecipeRule',
         rule: [
             {
@@ -1768,7 +1865,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // type?: Set<OneObjectTypeNames | '*'>,
                 // <span itemprop="includedType">${}</span>
                 itemprop: 'includedType',
-                jsType: 'Set'
+                jsType: 'object',
+                parser: json => new Set(JSON.parse(json))
             },
             {
                 type: 'RecipeRule',
@@ -1817,6 +1915,14 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // jsType?: JsTypeStringsType
                 // <span itemprop="jsType">${'string'|'boolean'|'number'|'object'}</span>
                 itemprop: 'jsType'
+            },
+            {
+                type: 'RecipeRule',
+                // If jsType is 'object' one can have a custom "parser" function that gets the
+                // JSON string as argument
+                // <span itemprop="parser">...Javascript parser function body code...</span>
+                itemprop: 'parser',
+                jsType: 'function'
             }
         ]
     },
@@ -1937,7 +2043,7 @@ for (const [type, recipe]: [string, RecipeObj] of RECIPES.entries()) {
 // Create an extra variable with a Flow type annotation because if we simply put the Set
 // directly on module.exports.JS_TYPE_STRINGS (below) Flow complains about a "missing annotation".
 const JS_TYPE_STRINGS: Set<JsTypeStringsType> = new Set([
-    'string', 'boolean', 'number', 'object', 'Map', 'Set'
+    'string', 'boolean', 'number', 'object'
 ]);
 
 /**

@@ -134,24 +134,24 @@ const Conf = {
 
 describe('ChumSync Alice tests', function () {
     // eslint-disable-next-line no-invalid-this
-    this.timeout(10000);
+    this.timeout(4000);
 
     let defaultInitialChumObj;
-    let BobsProcces;
+    let BobsProcess;
     let bobIdRef/*: IdReferenceObj*/;
 
     const sendToBob = (msg/*: ProcessCom*/)/*: Promise<*>*/ => {
+        if (msg.data === undefined || typeof msg.type !== 'number') {
+            throw new TypeError('Wrong msg structure');
+        }
+
         MessageBus.send('log', 'sendToBob ' + JSON.stringify(msg));
 
         return new Promise((resolve, reject) => {
-            if (msg.data !== undefined && typeof msg.type === 'number') {
-                BobsProcces.send({message: msg});
-                setTimeout(() => {
-                    resolve();
-                }, 250);
-            } else {
-                reject(Error('Wrong msg strukture'));
-            }
+            BobsProcess.send({message: msg});
+            setTimeout(() => {
+                resolve();
+            }, 250);
         });
     };
 
@@ -164,14 +164,17 @@ describe('ChumSync Alice tests', function () {
     before(async () => {
         MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
 
-        // BobsProcces = fork('./test/chum-sync-bob', {stdio: ['pipe', 'pipe', 'pipe', 'ipc']});
-        BobsProcces = fork('./test/chum-sync-bob', {stdio: ['pipe', 'inherit', 'inherit', 'ipc']});
+        BobsProcess = fork('./test/chum-sync-bob', {stdio: ['pipe', 'pipe', 'pipe', 'ipc']});
+        // BobsProcess = fork('./test/chum-sync-bob', {stdio: ['pipe','inherit','inherit','ipc']});
 
         // get Bobs logs
-        // BobsProcces.stdout.on('data', data => {
-        //     const buff = Buffer.from(data);
-        //     MessageBus.send('log', 'From Bob: ' + buff.toString('utf8'));
-        // });
+        BobsProcess.stdout.on('data', data => {
+            const buff = Buffer.from(data);
+            // It already is console.log() output when we receive it, so just dump it to stdout
+            process.stdout.write(buff.toString('utf8'));
+            // If we used yet another console.log we'd have to remove the trailing newline.
+            // console.log(buff.toString('utf8').replace(/\n$/, ''));
+        });
 
         await StorageHelpers.init(
             Conf.alice.initialDataObj.email,
@@ -295,7 +298,7 @@ describe('ChumSync Alice tests', function () {
 
         // Define what we do on a message from bob.
         const result = new Promise((resolve, reject) => {
-            BobsProcces.on('message', data => {
+            BobsProcess.on('message', data => {
                 const bobMsg/*: ProcessCom*/ = data.message;
 
                 if (bobMsg.type === FUNCTION.checkExsistence) {
@@ -362,7 +365,7 @@ describe('ChumSync Alice tests', function () {
 
         // Define what we do on a message from bob.
         const result = new Promise((resolve, reject) => {
-            BobsProcces.on('message', data => {
+            BobsProcess.on('message', data => {
                 const bobMsg/*: ProcessCom*/ = data.message;
 
                 if (bobMsg.type === FUNCTION.checkExsistence) {
@@ -419,9 +422,10 @@ describe('ChumSync Alice tests', function () {
     });
 
     after(() => {
+        MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
         sendToBob({type: FUNCTION.deleteTestDB, data: ''});
         StorageHelpers.deleteTestDB(Conf.alice.initialDataObj.directory);
-        BobsProcces.disconnect();
+        BobsProcess.disconnect();
         CommunicationServer.stop();
     });
 });

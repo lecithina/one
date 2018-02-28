@@ -18,11 +18,33 @@ declare opaque type SHA256Hash: string;
 // Here is an example statement when an app includes the ONE library in node_modules/One:
 // import type {JsTypeStrings, ReferenceObjUnion, SHA256Hash} from One/lib/object-recipes';
 
-declare type AppUnversionedObjectTypeNames = 'KeyValueMap' | 'KeyValueMapItem' | 'ReferenceTest' | 'Matryoschka';
-declare type AppUnversionedObjectTypes = OneTest$KeyValueMapObj | OneTest$ReferenceTestObj | OneTest$MatryoschkaObj;
+declare type AppUnversionedObjectTypeNames =
+    'KeyValueMap'
+    | 'KeyValueMapItem'
+    | 'ReferenceTest'
+    | 'Matryoschka';
+
+declare type AppUnversionedObjectTypes =
+    OneTest$KeyValueMapObj
+    | OneTest$ReferenceTestObj
+    | OneTest$MatryoschkaObj;
+
 declare type AppVersionedObjectTypeNames = 'ImapAccount' | 'Mailbox' | 'Email';
-declare type AppVersionedObjectTypes = OneTest$ImapAccountObj |
-    OneTest$MailboxObj | OneTest$EmailObj;
+
+declare type AppVersionedObjectTypes =
+    OneTest$ImapAccountObj
+    | OneTest$MailboxObj
+    | OneTest$EmailObj;
+
+// Here you have the option to specify the ID objects of the versioned objects, which is the
+// same as the versioned object (obviously) - except that you can leave out all non-ID
+// properties. If they are all declared "optional" there is no real difference (even if you end
+// up sending too many properties to ONE, it ignors non-ID properties when dealing with ID
+// objects). However, if you choose to declare your mandatory but non-ID properties as mandatory
+// instead of as optional you either superfluously have to include those mandatory (but non-ID!)
+// properties each time you want to use an ID object (e.g. Storage.getObjectByIdObject(idObj)),
+// or you create an extra type for the ID object which you include right here.
+declare type AppVersionedIdObjectTypes = AppVersionedObjectTypes;
 
 // These are the types we define and use for the ONE test suite. They don't have properties
 // because the test files don't have type annotations, but the "type" property is used by Flow

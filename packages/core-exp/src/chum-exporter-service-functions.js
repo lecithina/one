@@ -25,6 +25,7 @@
 
 import type {PersonObj} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
+import type {HashAndIdHash} from './storage';
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-service-functions');
@@ -164,10 +165,10 @@ module.exports.createFindAccessibleObjectsFn = (
  * and returns a ONE Recipe object in microdata form
  */
 module.exports.createSendRecipeFn = (
-    logSentObject: (hash: SHA256Hash) => void
-) => (
+    logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void
+) => async (
     type: mixed
-): string => {
+): Promise<string> => {
     MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
 
     // RECEIVES NETWORK DATA
@@ -175,16 +176,17 @@ module.exports.createSendRecipeFn = (
         throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
     }
 
-    const microdata = ObjectToMicrodata.convert(
-        ObjectRecipes.getRecipe(type)
-    );
+    const recipeInfo: HashAndIdHash = await StorageVersionedObjects.getHashAndIdHashByIdObj({
+        type: 'Recipe',
+        name: type
+    });
+
+    const microdata = await StorageBase.readUTF8TextFile(recipeInfo.hash);
 
     // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
 
     // Recipe: unversioned object (no ID hash)
-    logSentObject(
-        CryptoHelpers.createCryptoHash(microdata)
-    );
+    logSentObject(recipeInfo.hash, recipeInfo.idHash);
 
     return microdata;
 };

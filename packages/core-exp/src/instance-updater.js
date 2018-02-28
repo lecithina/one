@@ -51,7 +51,7 @@ module.exports.createObjects = async function (
     ownerId: PersonObj,
     recipes: Array<RecipeObj> = [],
     modules: Array<ModuleObj> = []
-): Promise<Array<ObjectCreation<RecipeObj, InstanceObj | ModuleObj | PersonObj>>> {
+): Promise<Array<ObjectCreation<empty, InstanceObj | ModuleObj | RecipeObj | PersonObj>>> {
     const ownerIdHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(ownerId);
 
     // This is an array for convenience at the end, there will be zero or one elements and it
@@ -114,18 +114,18 @@ module.exports.createObjects = async function (
     }
 
     // For FLow, which assumes the object could be changed by any function that is called
-    const recipeConstRef: Array<UnversionedReferenceObj> = newInstanceObj.recipe;
+    const recipeConstRef: Array<VersionedReferenceObj> = newInstanceObj.recipe;
     const moduleConstRef: Array<VersionedReferenceObj> = newInstanceObj.module;
 
-    let recipeCreation: Array<UnversionedObjectCreation<RecipeObj>>;
+    let recipeCreation: Array<VersionedObjectCreation<RecipeObj>>;
     let moduleCreation: Array<VersionedObjectCreation<ModuleObj>>;
 
     try {
         recipeCreation = await Promise.all(
-            recipes.map((recipe: RecipeObj): Promise<UnversionedObjectCreation<RecipeObj>> => {
+            recipes.map((recipe: RecipeObj): Promise<VersionedObjectCreation<RecipeObj>> => {
                 // This will throw an error if a Recipe object is invalid
                 TypeChecks.ensureRecipeObj(recipe);
-                return WriteStorage.storeUnversionedObject(recipe);
+                return WriteStorage.storeVersionedObject(recipe);
             })
         );
 
@@ -146,9 +146,10 @@ module.exports.createObjects = async function (
     }
 
     recipeConstRef.push(
-        ...recipeCreation.map((result: UnversionedObjectCreation<RecipeObj>) => ({
+        ...recipeCreation.map((result: VersionedObjectCreation<RecipeObj>) => ({
             type: 'Reference',
-            hash: result.objHash
+            hash: result.objHash,
+            id: result.idHash
         }))
     );
 

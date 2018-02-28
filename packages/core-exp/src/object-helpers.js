@@ -13,6 +13,7 @@ import type {
     IdReferenceObj,
     OneObjectTypeNames,
     OneObjectTypes,
+    OneVersionedIdObjectTypes,
     OneVersionedObjectTypes,
     RecipeRuleObj,
     UnversionedReferenceObj,
@@ -82,7 +83,9 @@ const calculateHashOfObj = module.exports.calculateHashOfObj;
  * @param {OneVersionedObjectTypes} obj A versioned ONE object
  * @returns {SHA256Hash} ID hash of the given versioned ONE object
  */
-module.exports.calculateIdHashOfObj = function (obj: OneVersionedObjectTypes): SHA256Hash {
+module.exports.calculateIdHashOfObj = function (
+    obj: OneVersionedObjectTypes | OneVersionedIdObjectTypes
+): SHA256Hash {
     return calculateHashOfObj(obj, true);
 };
 

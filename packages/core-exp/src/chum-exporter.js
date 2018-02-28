@@ -393,5 +393,10 @@ module.exports.create = async function (
         ].forEach(WebsocketObj.removeService);
     }
 
+    MessageBus.send(
+        'log',
+        'END OF EXPORTER, unacknowledgedByImporter: ' + JSON.stringify([...unacknowledgedByImporter])
+    );
+
     return unacknowledgedByImporter;
 };

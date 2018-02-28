@@ -14,7 +14,7 @@ import type {
     OneObjectTypeNames,
     PersonObj,
     RecipeObj,
-    UnversionedReferenceObj
+    VersionedReferenceObj
 } from './object-recipes';
 import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage';
 
@@ -128,7 +128,7 @@ module.exports.init = async function ({
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
     await Promise.all(
-        (Instance.recipe || []).map(async (ref: UnversionedReferenceObj): Promise<void> =>
+        (Instance.recipe || []).map(async (ref: VersionedReferenceObj): Promise<void> =>
             ObjectRecipes.addRecipe(
                 await StorageUnversionedObjects.getObjectWithType(ref.hash, 'Recipe')
             )
@@ -217,7 +217,7 @@ module.exports.init = async function ({
 module.exports.registerRecipes = async function (
     recipes: Array<RecipeObj>,
     WriteAPI?: WriteStorageApi
-): Promise<Array<ObjectCreation<RecipeObj, InstanceObj | PersonObj>>> {
+): Promise<Array<ObjectCreation<empty, InstanceObj | RecipeObj | PersonObj>>> {
     if (!Instance || !Instance.recipe) {
         throw new Error('Initialize instance first');
     }
@@ -247,7 +247,7 @@ module.exports.registerRecipes = async function (
                 Instance.name,
                 OwnerId,
                 recipes
-            ): any): Array<ObjectCreation<RecipeObj, InstanceObj | PersonObj>>
+            ): any): Array<ObjectCreation<empty, InstanceObj | RecipeObj | PersonObj>>
         );
     } catch (err) {
         err.stack += (new Error()).stack;

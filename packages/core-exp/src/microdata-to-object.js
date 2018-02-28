@@ -221,13 +221,17 @@ const unescapeHtml = function (html: string): string {
  * @param {JsTypeStringsType} type Default (if undefined): treat as string
  * @param {string} value The value string extracted from the ONE microdata object before
  * conversion to the target type
+ * @param {function(string):*} [parser] When `jsType` is set to `object` it is possible to add
+ * a custom parser function that receives the JSON string for the value as its single argument.
+ * If no parser is specified in the recipe we use `json => JSON.parse(json)` by default.
  * @returns {*}
  */
 module.exports.convertJsType = function (
     type: JsTypeStringsType,
-    value: string
+    value: string,
+    parser?: (json: string) => any = (json: string) => JSON.parse(json)
 ): any {
-    // Supported types: 'string' | 'boolean' | 'number' | 'object' | 'Map' | 'Set'
+    // Supported types: 'string' | 'boolean' | 'number' | 'object' | 'function'
     switch (type) {
 
         case 'boolean':
@@ -244,19 +248,13 @@ module.exports.convertJsType = function (
             // No try/catch - we *want* this to throw if the JSON is invalid! It makes the
             // entire object invalid, there should not be a ONE object with syntactically
             // wrong data in the first place. This failure must be investigated!
-            return JSON.parse(unescapeHtml(value));
+            return parser(unescapeHtml(value));
 
-        case 'Map':
-            return new Map(
-                // This should yield something like [[key,value], [key,value],...]
-                JSON.parse(unescapeHtml(value))
-            );
-
-        case 'Set':
-            return new Set(
-                // This should yield something like [value1,value2,value3,...]
-                JSON.parse(unescapeHtml(value))
-            );
+        case 'function':
+            // The eval is wrapped in a comma expression so that it is created in global scope
+            // and not in the scope of this function - see http://stackoverflow.com/a/9107367/544779
+            //noinspection CommaExpressionJS
+            return (0, eval)(unescapeHtml(value));
 
         default:
             // The value remains a string.
@@ -352,7 +350,7 @@ module.exports.parseValue = function (
         }
 
         return {
-            value: convertJsType(rule.jsType || 'string', valueStr),
+            value: convertJsType(rule.jsType || 'string', valueStr, rule.parser),
             position: position + startStrLen + valueStr.length + endStr.length
         };
     } else {

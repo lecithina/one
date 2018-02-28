@@ -13,7 +13,7 @@ import type {OneObjectTypes, RecipeObj} from './object-recipes';
 import type {
     FileCreation,
     ObjectCreation,
-    UnversionedObjectCreation,
+    VersionedObjectCreation,
     WriteStorageApi
 } from './storage';
 import type {AccessibleObjectsRequestOptions} from './chum-base';
@@ -25,7 +25,7 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
  *   sendAccessibleObjectsEventsRequest
  * @property {function(Array.<SHA256Hash>):Promise.<undefined>} sendAcknowledgement
  * @property {function(SHA256Hash,SHA256Hash):Promise.<undefined>} sendAuthenticationRequest
- * @property {function(string):Promise.<UnversionedObjectCreation>} getRecipe
+ * @property {function(string):Promise.<VersionedObjectCreation>} getRecipe
  * @property {function(SHA256Hash):Promise.<FileCreation>} getBLOB
  * @property {function(SHA256Hash):Promise.<ObjectCreation>} getObject
  */
@@ -35,7 +35,7 @@ export type ImporterRequestFunctions = {|
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: SHA256Hash) => Promise<void>,
     getBLOB: (hash: SHA256Hash) => Promise<FileCreation>,
     getObject: (hash: SHA256Hash) => Promise<ObjectCreation<*, *>>,
-    getRecipe: (type: string) => Promise<UnversionedObjectCreation<RecipeObj>>
+    getRecipe: (type: string) => Promise<VersionedObjectCreation<RecipeObj>>
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
@@ -123,11 +123,11 @@ module.exports.createRequestFunctions = function (
     /**
      * Get a ONE "Recipe" object for a ONE object type that this instance does not yet know.
      * @param {string} type Name of a ONE object type not yet known to this instance
-     * @returns {Promise.<UnversionedObjectCreation>}
+     * @returns {Promise.<VersionedObjectCreation>}
      */
     const sendGetRecipeRequest = async function (
         type: string
-    ): Promise<UnversionedObjectCreation<RecipeObj>> {
+    ): Promise<VersionedObjectCreation<RecipeObj>> {
         let microdata: mixed;
 
         try {
@@ -152,7 +152,7 @@ module.exports.createRequestFunctions = function (
         const recipeObj: RecipeObj = MicrodataToObject.convert(microdata, 'Recipe');
 
         try {
-            return await WriteStorage.storeUnversionedObject(recipeObj);
+            return await WriteStorage.storeVersionedObject(recipeObj);
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;

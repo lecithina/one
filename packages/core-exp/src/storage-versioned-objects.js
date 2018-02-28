@@ -11,6 +11,7 @@
 
 import type {
     OneObjectTypes,
+    OneVersionedIdObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
 } from './object-recipes';
@@ -277,7 +278,7 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
+module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes | OneVersionedIdObjectTypes> (
     obj: T,
     index?: number = -1
 ): Promise<T> {
@@ -311,7 +312,7 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
  * StorageBaseCommon.FileNotFoundError if the object does not exist.
  */
 module.exports.getHashAndIdHashByIdObj = async function (
-    obj: OneVersionedObjectTypes,
+    obj: OneVersionedObjectTypes | OneVersionedIdObjectTypes,
     index?: number = -1
 ): Promise<HashAndIdHash> {
     const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);

@@ -178,6 +178,10 @@ const isTypeCorrect = (newVal: any, jsType?: JsTypeStringsType = 'string'): bool
         return true;
     }
 
+    if (jsType === 'function' && typeof newVal === 'function') {
+        return true;
+    }
+
     // Generously accept that the automatic conversion inside our back-tick-string to a string
     // works for those types
     if (
@@ -192,16 +196,8 @@ const isTypeCorrect = (newVal: any, jsType?: JsTypeStringsType = 'string'): bool
     }
 
     // The basic types can be checked with "typeof"
-    if (['string', 'number', 'boolean'].includes(jsType) && typeof newVal === jsType) {
-        return true;
-    }
-
-    // The advanced types require "instanceof"
     // noinspection RedundantIfStatementJS
-    if (
-        (jsType === 'Set' && newVal instanceof Set) ||
-        (jsType === 'Map' && newVal instanceof Map)
-    ) {
+    if (['string', 'number', 'boolean'].includes(jsType) && typeof newVal === jsType) {
         return true;
     }
 
@@ -232,7 +228,7 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
             }
 
             if (typeof newVal === 'object' && newVal !== null) {
-                if (rule.jsType === 'object' || rule.jsType === 'Map' || rule.jsType === 'Set') {
+                if (rule.jsType === 'object') {
                     // The rule must say this is an object - but it must also actually BE an
                     // object. If it's just a regular type let its toString() method do the job.
                     // Note: We need a deterministic stringify that produces the exact same

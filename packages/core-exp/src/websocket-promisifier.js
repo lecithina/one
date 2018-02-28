@@ -392,7 +392,7 @@ module.exports.create = function (
 
             // The error leads to the closing of the connection, so the wsPromise will be rejected
             ws.onerror = (ev: Event): void => {
-                MessageBus.send('alert', 'Websocket Error', ev);
+                MessageBus.send('alert', 'Websocket Error, event object: ', ev);
 
                 reject(new WebsocketError('Unspecified Error'));
                 // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a

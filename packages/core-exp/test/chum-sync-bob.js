@@ -240,7 +240,8 @@ process.on('message', msg => {
                 break;
 
             case FUNCTION.deleteTestDB:
-                StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory);
+                StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory)
+                .catch(err => MessageBus.send('error', err));
                 break;
 
             case FUNCTION.emptyChum:

@@ -296,6 +296,8 @@ module.exports.createObjects = async function (
         // Logging here would only log the first error coming from either the importer or the
         // exporter but not both, if they both fail.
     } finally {
+        MessageBus.send('log', 'ALMOST END of chum-sync, closing websocket');
+
         // If it is not close yet, close it. We expect to need this for the case when keepRunning is
         // false and we complete a full synchronization on both sides, i.e. both exporter and
         // importer are done (their promises resolved but the websocket connection still is there).
@@ -318,6 +320,10 @@ module.exports.createObjects = async function (
     }
 
     try {
+        MessageBus.send(
+            'log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj)
+        );
+
         // The silly-looking "await" enables the try/catch for the promise
         return await WriteStorage.storeVersionedObject(chumObj);
     } catch (err) {

@@ -309,9 +309,11 @@ module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
         throw new TypeError(`Not a "Recipe" object but "${String(thing.type)}"`);
     }
 
-    if (typeof thing.name !== 'string' || /[<>\s]+/.test(thing.name)) {
+    if (typeof thing.name !== 'string' || thing.name === '' || /[<>\s]+/.test(thing.name)) {
         // Very basic check: We only guard against HTML-breaking characters "<", ">" and whitespace
-        throw new TypeError(`Type "${String(thing.name)}" must not contain <, > or whitespace`);
+        throw new TypeError(
+            `Type "${String(thing.name)}" must not be empty or contain <, > or whitespace`
+        );
     }
 
     if (!Array.isArray(thing.rule)) {
