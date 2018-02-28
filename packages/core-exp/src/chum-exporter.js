@@ -110,6 +110,8 @@ const createOnAuthenticatedFn = ({
         onAckSubscribers.add(fn);
     };
     const onAcknowledgeMsg = (hashesAcknowledgedByRemote: Array<SHA256Hash>): void => {
+        MessageBus.send('log', 'onAcknowledgeMsg: ' + hashesAcknowledgedByRemote.join(','));
+
         hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
             unacknowledgedByImporter.delete(hash);
             accessibleHashes.delete(hash);
@@ -369,7 +371,7 @@ module.exports.create = async function (
     // authentication failure - here we are past that point)
     // End conditions #3 and #4 - Success: full sync. done, Failure: Error
     try {
-        await exporterTracker;
+        await exporterTracker.promise;
     } catch (err) {
         err.stack += (new Error()).stack;
 

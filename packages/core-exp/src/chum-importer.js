@@ -271,7 +271,7 @@ module.exports.create = async function ({
 
     // This tracking promise lets us wait for one of the end conditions
     try {
-        await importerTracker;
+        await importerTracker.promise;
     } catch (err) {
         err.stack += (new Error()).stack;
 
