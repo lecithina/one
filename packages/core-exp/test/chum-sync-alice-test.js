@@ -132,7 +132,10 @@ const Conf = {
     }
 };
 
-describe('ChumSync Alice tests', () => {
+describe('ChumSync Alice tests', function () {
+    // eslint-disable-next-line no-invalid-this
+    this.timeout(10000);
+
     let defaultInitialChumObj;
     let BobsProcces;
     let bobIdRef/*: IdReferenceObj*/;
