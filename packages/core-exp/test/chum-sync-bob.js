@@ -167,11 +167,13 @@ const checkExsistence = async (idHash/*: SHA256Hash*/) => {
     MessageBus.send('log', 'checkExsistence ' + idHash);
 
     // Make Flow happy
-    if (typeof process.send !== 'function') {
-        throw Error('process.send is undefined');
-    }
+    const send = (msg) => {
+        if (typeof process.send !== 'function') {
+            throw Error('process.send is undefined');
+        }
 
-    const send = process.send;
+        return process.send(msg);
+    };
 
     try {
         // sends an error if it doesn't work
@@ -196,11 +198,13 @@ const createObj = async object => {
     MessageBus.send('log', 'createObj ' + JSON.stringify(object));
 
     // Make Flow happy
-    if (typeof process.send !== 'function') {
-        throw Error('process.send is undefined');
-    }
+    const send = (msg) => {
+        if (typeof process.send !== 'function') {
+            throw Error('process.send is undefined');
+        }
 
-    const send = process.send;
+        return process.send(msg);
+    };
 
     try {
         // sends an error if it doesn't work
