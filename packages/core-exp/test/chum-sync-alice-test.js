@@ -61,31 +61,17 @@ const grantAccess = async (
         }
     ];
 
-    const result/*: Array<VersionedObjectCreation<AccessObj>>*/ =
-        await Storage.createManyObjectsThroughPlan(
+    try {
+        // const result/*: Array<VersionedObjectCreation<AccessObj>>*/ =
+        return await Storage.createManyObjectsThroughPlan(
             {module: 'lib/access'},
             accessArray
         );
-
-    return result;
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
-
-/**
- * Takes any VersionedObjectCreation object and returns a VersionedReferenceObj.
- * @param object
- * @returns {VersionedReferenceObj}
- */
-function createVersionedReference (object: VersionedObjectCreation<any>): VersionedReferenceObj {
-    const {objHash, idHash} = object;
-
-    const ref: VersionedReferenceObj = {
-        type: 'Reference',
-        hash: objHash,
-        id: idHash
-    };
-
-    return ref;
-}
 
 const Conf = {
     testConnection: {
@@ -280,21 +266,30 @@ describe('ChumSync Alice tests', function () {
             );
 
         // grant bob access
-        await grantAccess(await createVersionedReference(testRes), person, group, mode);
+        await grantAccess(
+            {
+                type: 'Reference',
+                hash: testRes.objHash,
+                id: testRes.idHash
+            },
+            person,
+            group,
+            mode
+        );
 
         // Start chum sync from bobs side
         sendToBob({type: FUNCTION.emptyChum, data: ''});
 
         // Start chum sync from our side
-        const syncResult/*: VersionedObjectCreation<ChumObj>*/ = await
-            Storage.createSingleObjectThroughPlan(
-                {module: 'lib/chum-sync'},
-                defaultInitialChumObj,
-                Conf.alice.instance.name,
-                // Dummy: We want a new testPersonObj being written each time because a Chum
-                // testPersonObj has an implicit dependency on the time when it is run.a
-                Date.now()
-            );
+        // const syncResult/*: VersionedObjectCreation<ChumObj>*/ =
+        await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/chum-sync'},
+            defaultInitialChumObj,
+            Conf.alice.instance.name,
+            // Dummy: We want a new testPersonObj being written each time because a Chum
+            // testPersonObj has an implicit dependency on the time when it is run.a
+            Date.now()
+        );
 
         // Define what we do on a message from bob.
         const result = new Promise((resolve, reject) => {
@@ -312,7 +307,7 @@ describe('ChumSync Alice tests', function () {
         // just to test bob: must succeed because the following testPersonObj was requested.
         // await sendToBob({type: FUNCTION.createObj, data: testPersonObj});
 
-        // tell bob to check fore the testPersonObj it should have arived after the chum sync
+        // tell bob to check fore the testPersonObj it should have arrived after the chum sync
         await sendToBob({type: FUNCTION.checkExsistence, data: idHash});
 
         return result;
@@ -345,19 +340,23 @@ describe('ChumSync Alice tests', function () {
         defaultInitialChumObj.keepRunning = true;
 
         // Start on going chum sync from alice side
-        const syncResult/*: VersionedObjectCreation<ChumObj>*/ = await
-            Storage.createSingleObjectThroughPlan(
-                {module: 'lib/chum-sync'},
-                defaultInitialChumObj,
-                Conf.alice.instance.name,
-                // Dummy: We want a new object being written each time because a Chum object has an
-                // implicit dependency on the time when it is run.a
-                Date.now()
-            );
+        // const syncResult/*: VersionedObjectCreation<ChumObj>*/ =
+        await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/chum-sync'},
+            defaultInitialChumObj,
+            Conf.alice.instance.name,
+            // Dummy: We want a new object being written each time because a Chum object has an
+            // implicit dependency on the time when it is run.a
+            Date.now()
+        );
 
         // grant access after the first sync is finished
         await grantAccess(
-            await createVersionedReference(ongoingTestPersonObjRes),
+            {
+                type: 'Reference',
+                hash: ongoingTestPersonObjRes.objHash,
+                id: ongoingTestPersonObjRes.idHash
+            },
             person,
             group,
             mode
@@ -391,34 +390,24 @@ describe('ChumSync Alice tests', function () {
         // Start on going chum sync from bobs side
         sendToBob({type: FUNCTION.onGoingChum, data: ''});
 
-        let WsCloseObj;
-
-        // TODO figure the closeFn/getStopFunction out.
-        /**
-         * Function to try and get the WebSocketObj.close function outside of the closeFn scope.
-         * @param wsClose
-         */
-        function closeFn (wsClose) {
-            // TODO figure out how i can save the context of the first call.
-            // immediately closes the ws connection
-            // wsClose()
-            // if I return wsClose and call it later it doesn't do a thing.
-            WsCloseObj = wsClose;
-        }
+        let stopChum;
 
         defaultInitialChumObj.keepRunning = true;
-        defaultInitialChumObj.getStopFunction = closeFn;
+
+        defaultInitialChumObj.getStopFunction = closeFn => {
+            stopChum = closeFn;
+        };
 
         // Start on going chum sync from alice side
-        const syncResult/*: VersionedObjectCreation<ChumObj>*/ = await
-            Storage.createSingleObjectThroughPlan(
-                {module: 'lib/chum-sync'},
-                defaultInitialChumObj,
-                Conf.alice.instance.name,
-                // Dummy: We want a new object being written each time because a Chum object has an
-                // implicit dependency on the time when it is run.a
-                Date.now()
-            );
+        // const syncResult/*: VersionedObjectCreation<ChumObj>*/ =
+        await Storage.createSingleObjectThroughPlan(
+            {module: 'lib/chum-sync'},
+            defaultInitialChumObj,
+            Conf.alice.instance.name,
+            // Dummy: We want a new object being written each time because a Chum object has an
+            // implicit dependency on the time when it is run.a
+            Date.now()
+        );
     });
 
     after(() => {
