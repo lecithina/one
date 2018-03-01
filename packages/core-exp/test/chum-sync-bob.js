@@ -7,12 +7,10 @@
 import type {
     ChumObj, PersonObj, AccessObj, IdReferenceObj, ReferenceObjUnion
 } from '../lib/object-recipes.js.flow';
-import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../lib/storage.js.flow';
-
-type ProcessCom = {|
-    type: number,
-    data: string
-|};
+import type {
+    ObjectCreation, SetAccessMode, SetAccessParam, VersionedObjectCreation
+} from '../lib/storage.js.flow';
+import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test.js';
  */
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
@@ -69,7 +67,16 @@ const Conf = {
     }
 };
 
-const init = async () => {
+const send = (obj/*: ProcessComResponse*/)/*: void*/ => {
+    // Make Flow happy
+    if (typeof process.send !== 'function') {
+        throw Error('process.send is not a function');
+    }
+
+    return process.send(obj);
+};
+
+const init = async ()/*: Promise<void>*/ => {
     MessageBus.send('log', 'init');
 
     await StorageHelpers.init(
@@ -98,8 +105,8 @@ const init = async () => {
 
 let waitedForInit = false;
 
-const emptyChum = async () => {
-    MessageBus.send('log', 'emptyChum');
+const emptyChum = async ()/*: Promise<void>*/ => {
+    MessageBus.send('log', 'Running "emptyChum"');
 
     if (!waitedForInit) {
         await init();
@@ -119,7 +126,7 @@ const emptyChum = async () => {
     };
 
     try {
-        await Storage.createSingleObjectThroughPlan(
+        const result = await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
             initialChumObj,
             Conf.bob.instance.name,
@@ -127,35 +134,30 @@ const emptyChum = async () => {
             // implicit dependency on the time when it is run.
             Date.now()
         );
+
+        MessageBus.send('log', 'emptyChum SUCCESS: ' + JSON.stringify(result));
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 };
 
-let onGoingChumObj;
-
-const onGoingChum = async () => {
-    MessageBus.send('log', 'onGoingChum');
-
-    if (!waitedForInit) {
-        await init();
-    }
-    onGoingChumObj = {
-        commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
-        commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
-        chumName: 'MochaTest',
-        localInstanceName: Conf.bob.instance.name,
-        remoteInstanceName: Conf.alice.instance.name,
-        personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
-        secretForAuthAtRemote: Conf.bob.person.secret,
-        getStopFunction: wsClose => wsClose,
-        keepRunning: true
-    };
+const onGoingChum = async ()/*: Promise<void>*/ => {
+    MessageBus.send('log', 'Running "onGoingChum"');
 
     await Storage.createSingleObjectThroughPlan(
         {module: 'lib/chum-sync'},
-        onGoingChumObj,
+        {
+            commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
+            commServerGroupName: `${Conf.alice.person.name}:${Conf.bob.person.name}`,
+            chumName: 'MochaTest',
+            localInstanceName: Conf.bob.instance.name,
+            remoteInstanceName: Conf.alice.instance.name,
+            personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
+            secretForAuthAtRemote: Conf.bob.person.secret,
+            getStopFunction: wsClose => wsClose,
+            keepRunning: true
+        },
         Conf.bob.instance.name,
         // Dummy: We want a new object being written each time because a Chum object has an
         // implicit dependency on the time when it is run.
@@ -163,107 +165,104 @@ const onGoingChum = async () => {
     );
 };
 
-const checkExsistence = async (idHash/*: SHA256Hash*/) => {
-    MessageBus.send('log', 'checkExsistence ' + idHash);
-
-    // Make Flow happy
-    const send = (msg) => {
-        if (typeof process.send !== 'function') {
-            throw Error('process.send is undefined');
-        }
-
-        return process.send(msg);
-    };
+const checkExistence = async (hash/*: SHA256Hash*/)/*: Promise<boolean>*/ => {
+    MessageBus.send('log', 'Running "checkExistence" for ' + hash);
 
     try {
-        // sends an error if it doesn't work
-        await Storage.getHashByIdHash(idHash);
-        send({
-            message: {
-                type: FUNCTION.checkExsistence,
-                data: true
-            }
-        });
+        await Storage.getObject(hash);
+
+        return true;
     } catch (err) {
-        send({
-            message: {
-                type: FUNCTION.checkExsistence,
-                data: err.toString()
-            }
-        });
+        if (err.name === 'FileNotFoundError') {
+            return false;
+        }
+
+        err.stack += (new Error()).stack;
+        throw err;
     }
 };
 
-const createObj = async object => {
-    MessageBus.send('log', 'createObj ' + JSON.stringify(object));
-
-    // Make Flow happy
-    const send = (msg) => {
-        if (typeof process.send !== 'function') {
-            throw Error('process.send is undefined');
-        }
-
-        return process.send(msg);
-    };
+const createObj = async (object)/*: Promise<ObjectCreation<*,*>>*/ => {
+    MessageBus.send('log', 'Running "createObj" for ' + JSON.stringify(object));
 
     try {
-        // sends an error if it doesn't work
-        await Storage.createSingleObjectThroughPlan(
+        return await Storage.createSingleObjectThroughPlan(
             {
                 module: 'lib/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
             },
             object
         );
-        send({
-            message: {
-                type: FUNCTION.createObj,
-                data: true
-            }
-        });
-
     } catch (err) {
-        send({
-            message: {
-                type: FUNCTION.createObj,
-                data: err.toString()
-            }
-        });
+        err.stack += (new Error()).stack;
+        throw err;
     }
 };
 
-process.on('message', msg => {
-    MessageBus.send('log', 'Messages received: ' + JSON.stringify(msg));
+process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
+    MessageBus.send('log', 'Received message ' + JSON.stringify(msg));
 
     try {
-        const msgObj/*: ProcessCom*/ = msg.message;
-
-        switch (msgObj.type) {
-            case FUNCTION.init:
-                init().catch(err => MessageBus.send('error', err));
+        switch (msg.type) {
+            case FUNCTION.init: {
+                init()
+                .then(() => send({id: msg.id}))
+                .catch(err => {
+                    MessageBus.send('error', err);
+                    send({id: msg.id, error: err});
+                });
                 break;
+            }
 
-            case FUNCTION.deleteTestDB:
+            case FUNCTION.deleteTestDB: {
                 StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory)
-                .catch(err => MessageBus.send('error', err));
+                .then(result => send({id: msg.id, data: result}))
+                .catch(err => {
+                    MessageBus.send('error', err);
+                    send({id: msg.id, error: err});
+                });
                 break;
+            }
 
-            case FUNCTION.emptyChum:
-                emptyChum().catch(err => MessageBus.send('error', err));
+            case FUNCTION.emptyChum: {
+                emptyChum()
+                .then(result => send({id: msg.id, data: result}))
+                .catch(err => {
+                    MessageBus.send('error', err);
+                    send({id: msg.id, error: err});
+                });
                 break;
-            case FUNCTION.checkExsistence:
-                checkExsistence(
-                    TypeChecks.ensureHash(msgObj.data)
-                ).catch(err => MessageBus.send('error', err));
-                break;
+            }
 
-            case FUNCTION.createObj:
-                createObj(msgObj.data).catch(err => MessageBus.send('error', err));
+            case FUNCTION.checkExistence: {
+                checkExistence(TypeChecks.ensureHash(msg.data))
+                .then(result => send({id: msg.id, data: result}))
+                .catch(err => {
+                    MessageBus.send('error', err);
+                    send({id: msg.id, error: err});
+                });
                 break;
+            }
 
-            case FUNCTION.onGoingChum:
-                onGoingChum().catch(err => MessageBus.send('error', err));
+            case FUNCTION.createObj: {
+                createObj(msg.data)
+                .then(result => send({id: msg.id, data: result}))
+                .catch(err => {
+                    MessageBus.send('error', err);
+                    send({id: msg.id, error: err});
+                });
                 break;
+            }
+
+            case FUNCTION.onGoingChum: {
+                onGoingChum()
+                .then(result => send({id: msg.id, data: result}))
+                .catch(err => {
+                    MessageBus.send('error', err);
+                    send({id: msg.id, error: err});
+                });
+                break;
+            }
 
             default:
                 MessageBus.send('log', msg);
