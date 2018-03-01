@@ -277,7 +277,7 @@ module.exports.create = function (
     // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
     // only. The one created here is for the entire websocket connection. The creation of
     // passive "tracking promises" is explained at PromiseHelpers.createTrackingPromise
-    const wsPromise: TrackingPromiseObj<WebsocketStatistics> = PromiseHelpers.createTrackingPromise();
+    const wsTracker: TrackingPromiseObj<WebsocketStatistics> = PromiseHelpers.createTrackingPromise();
 
     let ws: WebSocket;
 
@@ -390,10 +390,9 @@ module.exports.create = function (
                 requestId += 1;
             };
 
-            // The error leads to the closing of the connection, so the wsPromise will be rejected
+            // The error leads to the closing of the connection, so the wsTracker promise will be
+            // rejected
             ws.onerror = (ev: Event): void => {
-                MessageBus.send('alert', 'Websocket Error, event object: ', ev);
-
                 reject(new WebsocketError('Unspecified Error'));
                 // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
                 // pointless NOOP after the "onopen" event, of course. This is meaningful only for
@@ -441,10 +440,10 @@ module.exports.create = function (
                     // connection and didn't sent a response. Lets not be that request the cause
                     // of a "Request pending upon close" error message (added below).
                     requests.delete(0);
-                    // The wsPromise in the API object is going to remain hidden from the caller
-                    // and it would be rejected below, leading to a Javascript runtime error
+                    // The wsTracker's promise in the API object is going to remain hidden from the
+                    // caller and it would be rejected below, leading to a Javascript runtime error
                     // reporting an uncaught promise. Let's resolve it to prevent that.
-                    wsPromise.resolve(statistics);
+                    wsTracker.resolve(statistics);
                 }
 
                 // This is a purely internal cleanup canceling any open write-streams and is
@@ -456,9 +455,9 @@ module.exports.create = function (
                 }
 
                 if (ev.code === CLOSE_EVENT.NORMAL || ev.code === CLOSE_EVENT.PARTNER_DISCONNECT) {
-                    wsPromise.resolve(statistics);
+                    wsTracker.resolve(statistics);
                 } else {
-                    wsPromise.reject(error);
+                    wsTracker.reject(error);
                 }
 
                 requests.clear();
@@ -510,7 +509,7 @@ module.exports.create = function (
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: wsPromise.promise
+                value: wsTracker.promise
             },
             addService: {
                 enumerable: true,
