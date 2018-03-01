@@ -181,8 +181,8 @@ module.exports.create = async function ({
     // End condition #1 - This also is the end condition when keepRunning === true
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
     WebsocketObj.promise
-    .catch(ignore => undefined)
-    .finally(() => importerTracker.resolve());
+    .finally(() => importerTracker.resolve())
+    .catch(ignore => undefined);
 
     // Used to decide if we can use the remote timestamp of this synchronization as a mark that
     // we have obtained all accessible objects up to that point

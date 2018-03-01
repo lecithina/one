@@ -99,10 +99,10 @@ const createOnAuthenticatedFn = ({
     let iteratorDone = false;
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
     iteratorTracker.promise
-    .catch(ignore => undefined)
     .finally(() => {
         iteratorDone = true;
-    });
+    })
+    .catch(ignore => undefined);
 
     // The chum-exporter-iterator function collecting accessible hashes and sending them to the
     // remote importer wants to know about acknowledgements and the resulting sizes of the two
@@ -167,16 +167,19 @@ const createOnAuthenticatedFn = ({
         onIteratorError, false  // rethrow=false
     );
 
+    // It's really only about errors (i.e. "catch") but finally does it too.
+    const onWebsocketEnd = (fn: () => void): Promise<void> => {
+        // $FlowIssue - https://github.com/facebook/flow/issues/5810
+        return exporterTracker.promise.finally(fn).catch(ignore => undefined);
+    };
+
     // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
     // runs decoupled from the actual event handler through setTimeout. Since that means the
     // service function loses control
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
         ChumExporterIterator.createFindAccessibleObjectsDETACHED(
             WebsocketObj,
-            // It's really only about errors (i.e. "catch") but finally does it too.
-            // The function has to be bound because it uses "this" internally.
-            // $FlowIssue - https://github.com/facebook/flow/issues/5810
-            exporterTracker.promise.finally.bind(exporterTracker.promise),
+            onWebsocketEnd,
             addAccessible,
             subscribeToOnAcknowledgeMsg,
             remotePersonIdHash,
@@ -302,8 +305,8 @@ module.exports.create = async function (
     // End condition #2 - This also is the main end condition when keepRunning === true
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
     WebsocketObj.promise
-    .catch(ignore => undefined)
-    .finally(() => exporterTracker.resolve());
+    .finally(() => exporterTracker.resolve())
+    .catch(ignore => undefined);
 
     // Create an exception-intercepting wrapper function for functions we manage but that
     // are invoked by the remote instance through the websocket-promisifier connection. The
@@ -375,6 +378,7 @@ module.exports.create = async function (
     // authentication failure - here we are past that point)
     // End conditions #3 and #4 - Success: full sync. done, Failure: Error
     try {
+        MessageBus.send('log', 'AWAIT EXPORTER PROMISE');
         await exporterTracker.promise;
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -387,6 +391,7 @@ module.exports.create = async function (
         // write a Chum object based on what it knows from **both** importer and exporter
         throw err;
     } finally {
+        MessageBus.send('log', 'AWAIT EXPORTER PROMISE - DONE');
         [
             MESSAGE_TYPES.AUTHENTICATE,
             MESSAGE_TYPES.RECIPE,
