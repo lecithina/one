@@ -243,11 +243,11 @@ module.exports.createSendBlobFn = (
     // success event. Stream errors are handled in websocket-request-handler's
     // readStreamHandler, which informs the recipient.
     stream.promise
+    .catch(ignore => undefined)
     .then(() => {
         logSentBlob(hash);
         addToUnacknowledgedList(hash);
-    })
-    .catch(ignore => undefined);
+    });
 
     return stream;
 };

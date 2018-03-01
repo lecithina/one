@@ -180,7 +180,9 @@ module.exports.create = async function ({
 
     // End condition #1 - This also is the end condition when keepRunning === true
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
-    WebsocketObj.promise.finally(() => importerTracker.resolve());
+    WebsocketObj.promise
+    .catch(ignore => undefined)
+    .finally(() => importerTracker.resolve());
 
     // Used to decide if we can use the remote timestamp of this synchronization as a mark that
     // we have obtained all accessible objects up to that point
@@ -295,10 +297,14 @@ module.exports.create = async function ({
         WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
     }
 
-    MessageBus.send('log', 'END OF IMPORTER, fullSyncDone: ' + String(fullSyncDone));
-
     // If we did not obtain every single accessible object we cannot confidently say that we
     // have all objects accessible to us created and made accessible to us on the remote
     // instance before that timestamp.
-    return fullSyncDone ? remoteTimestamp : 0;
+    const result: number = fullSyncDone ? remoteTimestamp : 0;
+
+    MessageBus.send(
+        'log', 'END OF IMPORTER, fullSyncDone: ' + String(fullSyncDone) + ', TS: ' + result
+    );
+
+    return result;
 };

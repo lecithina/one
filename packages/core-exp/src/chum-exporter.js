@@ -98,7 +98,9 @@ const createOnAuthenticatedFn = ({
 
     let iteratorDone = false;
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
-    iteratorTracker.promise.finally(() => {
+    iteratorTracker.promise
+    .catch(ignore => undefined)
+    .finally(() => {
         iteratorDone = true;
     });
 
@@ -299,7 +301,9 @@ module.exports.create = async function (
 
     // End condition #2 - This also is the main end condition when keepRunning === true
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
-    WebsocketObj.promise.finally(() => exporterTracker.resolve());
+    WebsocketObj.promise
+    .catch(ignore => undefined)
+    .finally(() => exporterTracker.resolve());
 
     // Create an exception-intercepting wrapper function for functions we manage but that
     // are invoked by the remote instance through the websocket-promisifier connection. The
