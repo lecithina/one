@@ -109,24 +109,25 @@ type LogLevels = 'debug' | 'info' | 'alert' | 'error';
  */
 const Log: {[LogLevels]: (id: string, txt: string) => void} = {};
 
+let printInstanceName: boolean = false;
+
 // Create logging functions with the id of the module that is going to use them
 // already pre-filled, and ANSI color codes as well.
 ['debug', 'info', 'alert', 'error']
 .forEach((level: LogLevels): void => {
     Log[level] = (id: string, ...messages: string[]): void => {
-        const name = '[' + Instance.getInstanceName() + ']';
+        const name = printInstanceName ? '[' + Instance.getInstanceName() + '] ' : '';
 
         isBrowser ?
 
             console.log(
-                `${name} %c ${id} ${level} ${messages.join(' ')}`,
+                `${name}%c ${id} ${level} ${messages.join(' ')}`,
                 LEVEL_COLOR[level]
             ) :
 
             // Use "+" to add the ANSI codes because console.log turns commas into spaces
             console.log(...[
-                name,
-                LEVEL_COLOR[level] + id,
+                name + LEVEL_COLOR[level] + id,
                 level + COLOR.OFF
             ].concat(...messages));
     };
@@ -189,7 +190,11 @@ const log = function (level: LogLevels, src: string, messages: Array<mixed>): vo
 /**
  * @returns {undefined} Returns nothing
  */
-module.exports.start = function () {
+module.exports.start = function (
+    {includeInstanceName = false}: {includeInstanceName: boolean} = {}
+) {
+    printInstanceName = includeInstanceName;
+
     MessageBus.on('debug', (src, ...messages): void => log('debug', src, messages));
     MessageBus.on('log', (src, ...messages): void => log('info', src, messages));
     MessageBus.on('alert', (src, ...messages): void => log('alert', src, messages));
