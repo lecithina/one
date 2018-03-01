@@ -100,11 +100,11 @@ describe('WebSocket promisifier tests', () => {
         return Storage.createFileReadStream(hash, encoding);
     };
 
-    const doMath = function (n/*: number */)/*: number*/ {
+    const doMath = (n/*: number */)/*: number*/ => {
         return n * n;
     };
 
-    const doNothing = async function ()/*: Promise<void>*/ {
+    const doNothing = async ()/*: Promise<void>*/ => {
         await PromiseHelpers.wait(10);
     };
 

@@ -44,12 +44,13 @@ const CommunicationServer = require('../tools/communication-server');
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-alice');
+const PromiseHelpers = require('../lib/promise-helpers.js');
 const Storage = require('../lib/storage.js');
 const StorageAccess = require('../lib/storage-access.js');
 const StorageHelpers = require('./_storage-helpers');
 // const ObjectHelpers = require('../lib/object-helpers.js');
 
-require('../lib/logger.js').start();
+require('../lib/logger.js').start({includeInstanceName: true});
 
 const grantAccess = async (
     object/*: ReferenceObjUnion*/,
@@ -125,10 +126,7 @@ const Conf = {
     }
 };
 
-describe('ChumSync Alice tests', function () {
-    // eslint-disable-next-line no-invalid-this
-    this.timeout(4000);
-
+describe('ChumSync Alice tests', () => {
     let defaultInitialChumObj;
     let BobsProcess;
     let bobIdRef/*: IdReferenceObj*/;
@@ -154,10 +152,12 @@ describe('ChumSync Alice tests', function () {
     };
 
     beforeEach(async () => {
+        MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
         CommunicationServer.stop();
         CommunicationServer.resetGroups();
         CommunicationServer.start();
-        await sendToBob(FUNCTION.init);
+        await sendToBob(FUNCTION.init)
+        .catch(err => MessageBus.send('error', err));
     });
 
     before(async () => {
@@ -243,18 +243,24 @@ describe('ChumSync Alice tests', function () {
                 Date.now()
             );
         } catch (err) {
+            MessageBus.send('error', err);
             expect(false).to.be.true;
         }
 
-        await bobPromise;
+        try {
+            await bobPromise;
+        } catch (err) {
+            MessageBus.send('error', err);
+            expect(false).to.be.true;
+        }
     });
 
     it.skip(
         'should run a full sync of no accessible objects with delayed start of Bob',
         async () => {
-            setTimeout(() => {
-                sendToBob(FUNCTION.emptyChum);
-            }, 1742);
+            const bobPromise = PromiseHelpers.wait(1742)
+            .then(() => sendToBob(FUNCTION.emptyChum))
+            .catch(err => MessageBus.send('error', err));
 
             try {
                 await Storage.createSingleObjectThroughPlan(
@@ -266,6 +272,13 @@ describe('ChumSync Alice tests', function () {
                     Date.now()
                 );
             } catch (err) {
+                expect(false).to.be.true;
+            }
+
+            try {
+                await bobPromise;
+            } catch (err) {
+                MessageBus.send('error', err);
                 expect(false).to.be.true;
             }
         }
@@ -342,7 +355,12 @@ describe('ChumSync Alice tests', function () {
 
         expect(result).to.equal(true);
 
-        await bobEmptyChumPromise;
+        try {
+            await bobEmptyChumPromise;
+        } catch (err) {
+            MessageBus.send('error', err);
+            expect(false).to.be.true;
+        }
     });
 
     it.skip(
@@ -354,11 +372,10 @@ describe('ChumSync Alice tests', function () {
                 name: 'Tester',
                 secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
             };
+
             const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
             const group/*: Array<IdReferenceObj>*/ = [bobIdRef];
             const mode/*: SetAccessMode*/ = StorageAccess.SET_ACCESS_MODE.REPLACE;
-            // const idHash/*: SHA256Hash*/ =
-            // ObjectHelpers.calculateIdHashOfObj(ongoingTestPersonObj);
 
             // save testObj
             const ongoingTestPersonObjRes: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
@@ -370,7 +387,7 @@ describe('ChumSync Alice tests', function () {
             );
 
             // Start on going chum sync from bobs side
-            sendToBob(FUNCTION.onGoingChum);
+            const bobPromise = sendToBob(FUNCTION.onGoingChum);
 
             defaultInitialChumObj.keepRunning = true;
 
@@ -413,12 +430,22 @@ describe('ChumSync Alice tests', function () {
             // give the chum sync 500ms to find and transfer the ongoingTestPersonObj
             const result = await sendToBob(FUNCTION.checkExistence, ongoingTestPersonObjRes.objHash);
             expect(result).to.equal(true);
+
+            try {
+                await bobPromise;
+            } catch (err) {
+                MessageBus.send('error', err);
+                expect(false).to.be.true;
+            }
         }
     );
 
-    it.skip('should stop a chum', async () => {
+    it.skip('should stop a chum', async function () {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(7000);
+
         // Start on going chum sync from bobs side
-        sendToBob(FUNCTION.onGoingChum);
+        const bobPromise = sendToBob(FUNCTION.onGoingChum);
 
         let stopChum;
 
@@ -427,6 +454,13 @@ describe('ChumSync Alice tests', function () {
         defaultInitialChumObj.getStopFunction = closeFn => {
             stopChum = closeFn;
         };
+
+        if (typeof stopChum !== 'function') {
+            throw new Error('stopChum not a function');
+        }
+
+        // noinspection JSUnusedAssignment
+        setTimeout(stopChum, 5000);
 
         // Start on going chum sync from alice side
         // const syncResult/*: VersionedObjectCreation<ChumObj>*/ =
@@ -439,12 +473,12 @@ describe('ChumSync Alice tests', function () {
             Date.now()
         );
 
-        if (typeof stopChum !== 'function') {
-            throw new Error('stopChum not a function');
+        try {
+            await bobPromise;
+        } catch (err) {
+            MessageBus.send('error', err);
+            expect(false).to.be.true;
         }
-
-        // noinspection JSUnusedAssignment
-        setTimeout(stopChum, 5000);
     });
 
     after(async () => {

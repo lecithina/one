@@ -16,13 +16,16 @@ import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-bob');
+const PromiseHelpers = require('../lib/promise-helpers.js');
 const Storage = require('../lib/storage.js');
 const StorageHelpers = require('./_storage-helpers');
 const TypeChecks = require('../lib/type-checks');
 
 const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
 
-require('../lib/logger.js').start();
+const TIMEOUT = 2000;
+
+require('../lib/logger.js').start({includeInstanceName: true});
 
 const Conf = {
     testConnection: {
@@ -205,62 +208,92 @@ process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
     try {
         switch (msg.type) {
             case FUNCTION.init: {
-                init()
-                .then(() => send({id: msg.id}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                PromiseHelpers.serializeWithType('BOB', () =>
+                    PromiseHelpers.timeout(
+                        TIMEOUT,
+                        init()
+                        .then(() => send({id: msg.id}))
+                        .catch(err => {
+                            MessageBus.send('error', err);
+                            send({id: msg.id, error: err});
+                        })
+                    )
+                );
                 break;
             }
 
             case FUNCTION.deleteTestDB: {
-                StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory)
-                .then(result => send({id: msg.id, data: result}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                PromiseHelpers.serializeWithType('BOB', () =>
+                    PromiseHelpers.timeout(
+                        TIMEOUT,
+                        StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory)
+                        .then(result => send({id: msg.id, data: result}))
+                        .catch(err => {
+                            MessageBus.send('error', err);
+                            send({id: msg.id, error: err});
+                        })
+                    )
+                );
                 break;
             }
 
             case FUNCTION.emptyChum: {
-                emptyChum()
-                .then(result => send({id: msg.id, data: result}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                PromiseHelpers.serializeWithType('BOB', () =>
+                    PromiseHelpers.timeout(
+                        TIMEOUT,
+                        emptyChum()
+                        .then(result => send({id: msg.id, data: result}))
+                        .catch(err => {
+                            MessageBus.send('error', err);
+                            send({id: msg.id, error: err});
+                        })
+                    )
+                );
                 break;
             }
 
             case FUNCTION.checkExistence: {
-                checkExistence(TypeChecks.ensureHash(msg.data))
-                .then(result => send({id: msg.id, data: result}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                PromiseHelpers.serializeWithType('BOB', () =>
+                    PromiseHelpers.timeout(
+                        TIMEOUT,
+                        checkExistence(TypeChecks.ensureHash(msg.data))
+                        .then(result => send({id: msg.id, data: result}))
+                        .catch(err => {
+                            MessageBus.send('error', err);
+                            send({id: msg.id, error: err});
+                        })
+                    )
+                );
                 break;
             }
 
             case FUNCTION.createObj: {
-                createObj(msg.data)
-                .then(result => send({id: msg.id, data: result}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                PromiseHelpers.serializeWithType('BOB', () =>
+                    PromiseHelpers.timeout(
+                        TIMEOUT,
+                        createObj(msg.data)
+                        .then(result => send({id: msg.id, data: result}))
+                        .catch(err => {
+                            MessageBus.send('error', err);
+                            send({id: msg.id, error: err});
+                        })
+                    )
+                );
                 break;
             }
 
             case FUNCTION.onGoingChum: {
-                onGoingChum()
-                .then(result => send({id: msg.id, data: result}))
-                .catch(err => {
-                    MessageBus.send('error', err);
-                    send({id: msg.id, error: err});
-                });
+                PromiseHelpers.serializeWithType('BOB', () =>
+                    PromiseHelpers.timeout(
+                        TIMEOUT,
+                        onGoingChum()
+                        .then(result => send({id: msg.id, data: result}))
+                        .catch(err => {
+                            MessageBus.send('error', err);
+                            send({id: msg.id, error: err});
+                        })
+                    )
+                );
                 break;
             }
 
