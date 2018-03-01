@@ -243,7 +243,7 @@ const createCollectAndSendAccessibleHashesFn = (
  * 3. Sending of "accessible objects" events based on what the first process finds
  *
  * @param {WebsocketPromisifierAPI} WebsocketObj
- * @param {function(function())} onExporterTrackerEnd When the parent's promise resolves or
+ * @param {function(function())} subscribeToExporterEnd When the parent's promise resolves or
  * rejects (either way, does not matter) this component needs to be informed to be stopped. This
  * is going to be relevant only if there is an error in the parent or one of the other
  * components reporting to the parent.
@@ -260,7 +260,7 @@ const createCollectAndSendAccessibleHashesFn = (
  */
 module.exports.createFindAccessibleObjectsDETACHED = (
     WebsocketObj: WebsocketPromisifierAPI,
-    onExporterTrackerEnd: (() => void) => any,
+    subscribeToExporterEnd: (() => void) => any,
     addAccessibleHashToCache: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     personIdUsedByRemote: SHA256Hash,
@@ -273,7 +273,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
 
     // Errors from the parent or other components managed by the parent should stop all of this
     // module's activities
-    onExporterTrackerEnd(() => {
+    subscribeToExporterEnd(() => {
         stopIterator = true;
         iteratorTracker.resolve();
     });

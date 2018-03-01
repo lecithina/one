@@ -80,14 +80,7 @@ const createProcessHashesFn = (
 ): Promise<void> => {
     const {done, list}: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
 
-    if (done) {
-        // There may still be new events when keepRunning===true, but the main job is done
-        onFullSyncDone();
-    }
-
-    if (list.length === 0) {
-        return;
-    }
+    MessageBus.send('log', 'Process received hashes ' + JSON.stringify(data));
 
     // Results not needed because they are logged a) into the Chum object, b) by the Plan
     await Promise.all(
@@ -118,6 +111,11 @@ const createProcessHashesFn = (
     await RequestFunctions.sendAcknowledgement(
         list.map(({hash}) => hash)
     );
+
+    if (done) {
+        // There may still be new events when keepRunning===true, but the main job is done
+        onFullSyncDone();
+    }
 };
 
 /**

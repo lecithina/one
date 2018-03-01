@@ -122,16 +122,16 @@ const createOnAuthenticatedFn = ({
             onAckSubscribers.forEach((fn: (number, number) => void): void =>
                 fn(accessibleHashes.size, unacknowledgedByImporter.size)
             );
-
-            // End condition #2
-            // 1. Storage iteration over all accessible root nodes is finished and all accessible
-            //    hashes have been reported to the remote instance via events (iteratorDone)
-            // 2. All accessible hashes sent to the remote importer (the hashes, not the files)
-            //    were acknowledged by the remote instance (whether transferred or not needed)
-            if (!localKeepRunningSetting && iteratorDone && accessibleHashes.size === 0) {
-                exporterTracker.resolve();
-            }
         });
+
+        // End condition #2
+        // 1. Storage iteration over all accessible root nodes is finished and all accessible
+        //    hashes have been reported to the remote instance via events (iteratorDone)
+        // 2. All accessible hashes sent to the remote importer (the hashes, not the files)
+        //    were acknowledged by the remote instance (whether transferred or not needed)
+        if (!localKeepRunningSetting && iteratorDone && accessibleHashes.size === 0) {
+            exporterTracker.resolve();
+        }
     };
 
     // End condition #3
@@ -168,7 +168,7 @@ const createOnAuthenticatedFn = ({
     );
 
     // It's really only about errors (i.e. "catch") but finally does it too.
-    const onWebsocketEnd = (fn: () => void): Promise<void> => {
+    const subscribeToExporterEnd = (fn: () => void): Promise<void> => {
         // $FlowIssue - https://github.com/facebook/flow/issues/5810
         return exporterTracker.promise.finally(fn).catch(ignore => undefined);
     };
@@ -179,7 +179,7 @@ const createOnAuthenticatedFn = ({
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
         ChumExporterIterator.createFindAccessibleObjectsDETACHED(
             WebsocketObj,
-            onWebsocketEnd,
+            subscribeToExporterEnd,
             addAccessible,
             subscribeToOnAcknowledgeMsg,
             remotePersonIdHash,
