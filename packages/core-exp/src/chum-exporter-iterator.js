@@ -60,13 +60,19 @@ const createSendAccessibleObjectsEventFn = (
     accessibleHashes: Array<HashAndType>,
     done?: boolean = false
 ): Promise<void> => {
-    if (shouldStop() || accessibleHashes.length === 0) {
+    if (
+        shouldStop() ||
+        (!done && accessibleHashes.length === 0)
+    ) {
         return;
     }
 
     const responsePromise: Promise<mixed> = WebsocketObj.send(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-        accessibleHashes
+        {
+            done,
+            list: accessibleHashes
+        }
     );
 
     activeSendFunctionsPromises.add(responsePromise);
@@ -181,7 +187,6 @@ const createCollectAndSendAccessibleHashesFn = (
     };
 
     if (accessibleObjectData === null) {
-        MessageBus.send('debug', 'accessibleObjectData === null');
         // Last call - everything must go (sets "done:true"). Will do nothing if stop-flag is set.
         return sendDetached(true);
     }
@@ -283,6 +288,8 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         since
     );
 
+    MessageBus.send('log', 'Found directly accessible hashes: ' + JSON.stringify(accessible));
+
     // SETUP THE DETACHED SEND FUNCTION (requires error wrapper)
     const onSendFnError = (err: Error): void => {
         stopIterator = true;
@@ -345,6 +352,8 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     }
 
     try {
+        MessageBus.send('debug', 'END of exporter-iterator, cleaning up');
+
         // Calling it with null tells the function to send everything, the iterator is over and
         // there will be no more new hashes added and this is its last call
         await collectAccessibleHashes(null);

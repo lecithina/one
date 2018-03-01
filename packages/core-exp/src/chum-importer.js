@@ -42,8 +42,8 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
     if (
         isObject(data) &&
         typeof data.done === 'boolean' &&
-        Array.isArray(data) &&
-        data.every((item: mixed): boolean =>
+        Array.isArray(data.list) &&
+        data.list.every((item: mixed): boolean =>
             isObject(item) &&
             Object.keys(item).length === 2 &&
             isHash(item.hash) &&
@@ -83,6 +83,10 @@ const createProcessHashesFn = (
     if (done) {
         // There may still be new events when keepRunning===true, but the main job is done
         onFullSyncDone();
+    }
+
+    if (list.length === 0) {
+        return;
     }
 
     // Results not needed because they are logged a) into the Chum object, b) by the Plan
@@ -290,6 +294,8 @@ module.exports.create = async function ({
         // its normal job but we don't want that).
         WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
     }
+
+    MessageBus.send('log', 'END OF IMPORTER, fullSyncDone: ' + String(fullSyncDone));
 
     // If we did not obtain every single accessible object we cannot confidently say that we
     // have all objects accessible to us created and made accessible to us on the remote
