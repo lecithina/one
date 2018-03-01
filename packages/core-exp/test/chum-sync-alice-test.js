@@ -203,7 +203,7 @@ describe('ChumSync Alice tests', function () {
         };
     });
 
-    it('Empty full sync', async () => {
+    it.skip('Empty full sync', async () => {
         try {
             sendToBob({type: FUNCTION.emptyChum, data: ''});
         } catch (err) {
@@ -243,7 +243,7 @@ describe('ChumSync Alice tests', function () {
         }
     });
 
-    it.skip('One accessible Object full sync', async () => {
+    it('One accessible Object full sync', async () => {
         const testPersonObj/*: PersonObj*/ = {
             type: 'Person',
             email: 'testperson@mail.com',
@@ -295,7 +295,7 @@ describe('ChumSync Alice tests', function () {
         const result = new Promise((resolve, reject) => {
             BobsProcess.on('message', data => {
                 const bobMsg/*: ProcessCom*/ = data.message;
-
+                MessageBus.send('log', 'checkExistence result ' + JSON.stringify(bobMsg));
                 if (bobMsg.type === FUNCTION.checkExsistence) {
                     expect(bobMsg.data).to.equal(true);
                     resolve();
