@@ -255,7 +255,7 @@ describe('ChumSync Alice tests', () => {
         }
     });
 
-    it.skip(
+    it(
         'should run a full sync of no accessible objects with delayed start of Bob',
         async () => {
             const bobPromise = PromiseHelpers.wait(1742)
@@ -284,7 +284,7 @@ describe('ChumSync Alice tests', () => {
         }
     );
 
-    it.skip('should run a full sync', async () => {
+    it('should run a full sync', async () => {
         const testPersonObj/*: PersonObj*/ = {
             type: 'Person',
             email: 'testperson@mail.com',
@@ -331,21 +331,6 @@ describe('ChumSync Alice tests', () => {
             // testPersonObj has an implicit dependency on the time when it is run.a
             Date.now()
         );
-
-        // Define what we do on a message from bob.
-        // const result = new Promise((resolve, reject) => {
-        //     BobsProcess.on('message', data => {
-        //         const bobMsg/*: ProcessCom*/ = data.message;
-        //
-        //         MessageBus.send('log', 'checkExistence result ' + JSON.stringify(bobMsg));
-        //
-        //         if (bobMsg.type === FUNCTION.checkExistence) {
-        //             expect(bobMsg.data).to.equal(true);
-        //             resolve();
-        //         }
-        //
-        //     });
-        // });
 
         // just to test bob: must succeed because the following testPersonObj was requested.
         // await sendToBob({type: FUNCTION.createObj, data: testPersonObj});
@@ -414,21 +399,11 @@ describe('ChumSync Alice tests', () => {
                 mode
             );
 
-            // Define what we do on a message from bob.
-            // const result = new Promise((resolve, reject) => {
-            //     BobsProcess.on('message', data => {
-            //         const bobMsg/*: ProcessCom*/ = data.message;
-            //
-            //         if (bobMsg.type === FUNCTION.checkExistence) {
-            //             expect(bobMsg.data).to.equal(true);
-            //             resolve();
-            //         }
-            //
-            //     });
-            // });
-
             // give the chum sync 500ms to find and transfer the ongoingTestPersonObj
-            const result = await sendToBob(FUNCTION.checkExistence, ongoingTestPersonObjRes.objHash);
+            const result = await sendToBob(
+                FUNCTION.checkExistence,
+                ongoingTestPersonObjRes.objHash
+            );
             expect(result).to.equal(true);
 
             try {

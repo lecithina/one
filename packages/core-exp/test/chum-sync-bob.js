@@ -297,8 +297,9 @@ process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
                 break;
             }
 
-            default:
+            default: {
                 MessageBus.send('log', msg);
+            }
         }
     } catch (err) {
         MessageBus.send('error', err);
