@@ -337,6 +337,18 @@ const createPlanStorageApiObj = function (
 
             return stream;
         },
+        storeNodeJSReadStream: typeof StorageStreams.storeNodeJSReadStream === 'function' ?
+            function (readStream: Object): Promise<FileCreation> {
+                // $FlowIssue - Forget Flow, I make this check above!
+                const stream: Promise<FileCreation> = StorageStreams.storeNodeJSReadStream(
+                    readStream
+                );
+
+                writers.blobs.push(stream);
+
+                return stream;
+            } :
+            undefined,
         storeUnversionedObject: async function <T: OneUnversionedObjectTypes> (
             obj: T
         ): Promise<UnversionedObjectCreation<T>> {
