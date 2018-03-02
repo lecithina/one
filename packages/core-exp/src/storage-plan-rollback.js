@@ -43,11 +43,11 @@ const ReverseMapQuery = require('./reverse-map-query.js');
 // const ReverseMapUpdater = require('./reverse-map-updater.js');
 // const StorageBaseCommon = require('./storage-base-common.js');
 // const StorageBase = require('./system/storage-base.js');
-const StorageBaseDeleteFile = require('./system/storage-base-delete-file.js');
+// const StorageBaseDeleteFile = require('./system/storage-base-delete-file.js');
 // const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 // const StorageVersionedObjects = require('./storage-versioned-objects.js');
 // const StorageReferencesHandler = require('./storage-references-handler.js');
-const StoragePlan = require('./storage-plan.js');
+// const StoragePlan = require('./storage-plan.js');
 const ObjectRecipes = require('./object-recipes.js');
 
 /**
@@ -286,7 +286,7 @@ module.exports.rollback = async function (
     // );
 };
 
-const rollback = module.exports.rollback;
+// const rollback = module.exports.rollback;
 
 /**
  * Rollback by deleting all files and objects created by this {@link PlanObj|Plan} (provided
@@ -319,4 +319,4 @@ module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Pro
     // (new Error()).stack; throw err; }
 };
 
-const rollbackFinishedPlan = module.exports.rollbackFinishedPlan;
+// const rollbackFinishedPlan = module.exports.rollbackFinishedPlan;

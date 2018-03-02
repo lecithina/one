@@ -10,18 +10,12 @@
  * @version 0.0.1
  */
 
-import type {
-    ObjectCreation,
-    UnversionedObjectCreation,
-    VersionedObjectCreation,
-    WriteStorageApi
-} from './storage';
+import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage';
 import type {
     InstanceObj,
     ModuleObj,
     PersonObj,
     RecipeObj,
-    UnversionedReferenceObj,
     VersionedReferenceObj
 } from './object-recipes';
 

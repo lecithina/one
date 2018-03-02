@@ -27,11 +27,8 @@ import type {PersonObj} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import type {HashAndIdHash} from './storage';
 
-const CryptoHelpers = require('./system/crypto-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-service-functions');
 const ObjectHelpers = require('./object-helpers.js');
-const ObjectRecipes = require('./object-recipes.js');
-const ObjectToMicrodata = require('./object-to-microdata.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageStreams = require('./system/storage-streams.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');

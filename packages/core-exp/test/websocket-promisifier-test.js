@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-/* eslint-disable no-console */
+/* eslint-disable no-console, arrow-parens */
 
 /*::
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow';
@@ -17,15 +17,16 @@ const expect = chai.expect;
 // standalone script as well.
 const CommunicationServer = require('../tools/communication-server');
 
-const WSPromisifier = require('../lib/websocket-promisifier.js');
+// const MessageBus = require('../lib/message-bus.js');
 const PromiseHelpers = require('../lib/promise-helpers.js');
 const Storage = require('../lib/storage.js');
 const StorageStreams = require('../lib/system/storage-streams.js');
+const WSPromisifier = require('../lib/websocket-promisifier.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-// require('../lib/logger.js').start();
+require('../lib/logger.js').start();
 
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
 const UUID = Math.random().toString(36).substring(2) + (new Date()).getTime().toString(36);
@@ -133,12 +134,14 @@ describe('WebSocket promisifier tests', () => {
                 WS1.connect(commServerUrl, commServerGroupName),
                 WS2.connect(commServerUrl, commServerGroupName)
             ]
-        )
-        .catch(err => {
-            console.log('\nMake sure the communication server is running at localhost:8000\n');
-            console.log(err);
-            throw err;
-        });
+        );
+
+        // TODO
+        // .catch(err => {
+        //     console.log('\nMake sure the communication server is running at localhost:8000\n');
+        //     console.log(err);
+        //     throw err;
+        // });
 
         WS1.promise.catch(err => {
             console.log(

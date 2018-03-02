@@ -20,7 +20,9 @@
 <div id="errors"></div>
 <div id="mocha"></div>
 <script>
-    /*global mocha, SystemJS */
+    /*global SystemJS, mocha, sinon */
+    'use strict';
+
     mocha.setup({
         ui: 'bdd',
         ignoreLeaks: false
