@@ -134,14 +134,12 @@ describe('WebSocket promisifier tests', () => {
                 WS1.connect(commServerUrl, commServerGroupName),
                 WS2.connect(commServerUrl, commServerGroupName)
             ]
-        );
-
-        // TODO
-        // .catch(err => {
-        //     console.log('\nMake sure the communication server is running at localhost:8000\n');
-        //     console.log(err);
-        //     throw err;
-        // });
+        )
+        .catch(err => {
+            console.log('\nMake sure the communication server is running at localhost:8000\n');
+            console.log(err);
+            throw err;
+        });
 
         WS1.promise.catch(err => {
             console.log(
