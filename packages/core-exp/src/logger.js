@@ -188,6 +188,9 @@ const log = function (level: LogLevels, src: string, messages: Array<mixed>): vo
 // ------------------------------------------------------------------------------------
 
 /**
+ * This function attaches the log functions for message bus message types "debug", "log",
+ * "alert" and "error" to the message bus. The function take an option object parameter.
+ * @param {{includeInstanceName:boolean}} [includeInstanceName={includeInstanceName:false}]
  * @returns {undefined} Returns nothing
  */
 module.exports.start = function (
