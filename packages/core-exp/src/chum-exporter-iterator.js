@@ -62,6 +62,7 @@ const createSendAccessibleObjectsEventFn = (
 ): Promise<void> => {
     if (
         shouldStop() ||
+        // The "done:true" needs to be sent even without data
         (!done && accessibleHashes.length === 0)
     ) {
         return;
