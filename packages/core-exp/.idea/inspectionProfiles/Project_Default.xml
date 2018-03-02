@@ -349,8 +349,8 @@
     <inspection_tool class="JSUnresolvedFunction" enabled="false" level="WEAK WARNING" enabled_by_default="false">
       <scope name="One Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
-    <inspection_tool class="JSUnresolvedLibraryURL" enabled="true" level="WARNING" enabled_by_default="false">
-      <scope name="One Source and Tests" level="WARNING" enabled="true" />
+    <inspection_tool class="JSUnresolvedLibraryURL" enabled="false" level="WARNING" enabled_by_default="false">
+      <scope name="One Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
     <inspection_tool class="JSUnresolvedVariable" enabled="false" level="WEAK WARNING" enabled_by_default="false">
       <scope name="One Source and Tests" level="WARNING" enabled="false" />
