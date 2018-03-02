@@ -325,7 +325,7 @@ describe('WebSocket promisifier tests', () => {
 
     after(() => {
             CommunicationServer.stop();
-            return StorageTestInit.deleteTestDB;
+            return StorageTestInit.deleteTestDB();
         }
     );
 });

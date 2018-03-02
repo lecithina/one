@@ -693,6 +693,6 @@ describe('Object graph iterator test', () => {
     });
 
     after(() => {
-        return StorageTestInit.deleteTestDB;
+        return StorageTestInit.deleteTestDB();
     });
 });

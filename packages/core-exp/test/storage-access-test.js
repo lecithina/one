@@ -673,6 +673,6 @@ describe('Storage access test', () => {
     });
 
     after(() => {
-        return StorageTestInit.deleteTestDB;
+        return StorageTestInit.deleteTestDB();
     });
 });
