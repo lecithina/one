@@ -289,9 +289,11 @@ module.exports.settleParallel = function <T> (promises: Promise<T>[]): Promise<A
                     return await p;
                 } catch (err) {
                     err.stack += (new Error()).stack;
+                    // NOTE: No "throw" but a regular value return statement!
                     return err;
                 }
-            })
+            }
+        )
     );
 };
 
