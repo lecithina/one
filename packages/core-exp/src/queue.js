@@ -36,7 +36,7 @@ export type SimpleQueue<T> = {|
 /**
  * @private
  * @typedef {Object} QueueItem
- * @property {(QueueItem|null)} next Points to the next more recent queue entry
+ * @property {?QueueItem} next Points to the next more recent queue entry
  * @property {*} data The data put into the queue
  */
 type QueueItem<T> = {|

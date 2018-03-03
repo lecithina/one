@@ -6,10 +6,14 @@
  * cycles, without ID links cycles are not possible (one would have to calculate the SHA-256
  * hashes of objects directly or indirectly pointing at one another).
  *
- * This module implements a general ONE object object graph iterator. It takes the hash of a
- * concrete ONE object and then iterates over every single reachable node in the graph using a DEPTH
+ * This module implements a general ONE object graph iterator. It takes the hash of a concrete
+ * ONE object and then iterates over every single reachable node in the graph using a DEPTH
  * FIRST strategy to avoid too much parallelism (too many open paths, potentially too much
  * memory usage). It calls the given callback function for each ONE object node that it visits.
+ *
+ * It only descends if the linked file is a ONE object, it does not descend for links to BLOBs.
+ * We know those always are leave nodes though and those links are made available with the
+ * current object.
  *
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
@@ -49,10 +53,11 @@ export type IteratorOptions = {|
  * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}
  * to call for each object receives an object of this type as its parameter.
  * @typedef {Object} IteratorCbParam
- * @property {SHA256Hash} hash
- * @property {SHA256Hash} [idHash]
- * @property {OneObjectTypes} obj
- * @property {LinkedObjectsList} links
+ * @property {SHA256Hash} hash The hash of the current object
+ * @property {SHA256Hash} [idHash] Available if the current object is a versioned object
+ * @property {OneObjectTypes} obj The current object
+ * @property {LinkedObjectsList} links All links in the current object including links to BLOBs and
+ * CLOBs in `links.hashes`
  */
 export type IteratorCbParam = {|
     hash: SHA256Hash,
@@ -234,7 +239,7 @@ const walk = async function (
  * (root node)
  * @param {SHA256Hash} [options.idHash] ID hash of the ONE object to be used as the starting point
  * (root node), if it is a versioned object.
- * @param {function(OneObjectTypes,LinkedObjectsList):undefined|Promise.<undefined>} options.fn
+ * @param {function(IteratorCbParam):undefined|Promise.<undefined>} options.fn
  * Callback function called for each ONE object node. It receives the ONE object and an object
  * with lists of hash links found in the object as arguments. If the callback function returns a
  * promise the iteration waits until the promise resolves before proceeding. Return values are
@@ -246,7 +251,6 @@ const walk = async function (
  * @returns {Promise.<undefined>}
  */
 module.exports.iterate = function (options: IteratorOptions): Promise<void> {
-    // Using a function frontend has the purpose of hiding the internal parameters Set of seen
-    // hashes and the root object flag used for recursion
+    // The wrapper has the purpose of hiding the internal parameter "Set of seen hashes"
     return walk(options, new Set());
 };

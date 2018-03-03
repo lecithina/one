@@ -16,12 +16,12 @@ import type {TrackingPromiseObj} from './promise-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 /**
- * @typedef {function():Promise.<undefined>}
+ * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
  */
 type WaitForRemoteToCatchUpFn = () => Promise<void>;
 
 /**
- * @typedef {function((IteratorCbParam|null)):Promise.<undefined>}
+ * @typedef {function(?IteratorCbParam):Promise.<undefined>} HashesCollectorFn
  */
 type HashesCollectorFn = (IteratorCbParam | null) => Promise<void>;
 
@@ -158,11 +158,12 @@ const createWaitForRemoteToCatchUpFn = (
  * functions. Creating an array as default value of the function-creating function serves that
  * purpose. This array is the container for the hashes that are collected each time the returned
  * function is called by the iterator.
- * @returns {Function} Returns function to collect hash and type from the iterator and place
- * them in an array to collect some of them before sending the collected hashes to the remote
- * instance
- * @throws {StopIterator} Throws a `StopIterator` error to stop the iterator it is called from.
- * The iterator will stop but not throw an error if it sees this special error.
+ * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
+ * place them in an array to collect some of them before sending the collected hashes to the
+ * remote instance
+ * @throws {StopIterator} **The returned function** throws a `StopIterator` error to stop the
+ * iterator it is called from. The iterator will stop but then not itself throw an error if it
+ * sees this special error.
  */
 const createCollectAndSendAccessibleHashesFn = (
     shouldStop: () => boolean,
