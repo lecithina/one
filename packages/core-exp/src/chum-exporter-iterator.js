@@ -25,7 +25,7 @@ type WaitForRemoteToCatchUpFn = () => Promise<void>;
  */
 type HashesCollectorFn = (IteratorCbParam | null) => Promise<void>;
 
-const FindAccessibleHashes = require('./find-access-objects.js');
+const FindAccessObjects = require('./find-access-objects.js');
 const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
@@ -281,15 +281,13 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     });
 
     // STEP #1
-    // Map of Access object hashes and their respective creation timestamp. The timestamps are
-    // used to find the timestamp that after synchronization has finished is going to indicate
-    // the cutoff timestamp for future synchronizations because we already exchanged everything
-    // created before the given date-time
-    const accessible: Array<HashAndIdHashAndTimestamp> = await FindAccessibleHashes.find(
+    // Access objects are root objects pointing to graphs of linked ONE objects accessible to
+    // the given Person ID. Nodes may be shared between the graphs.
+    const accessObjectData: Array<HashAndIdHashAndTimestamp> = await FindAccessObjects.find(
         personIdUsedByRemote
     );
 
-    MessageBus.send('log', 'Found directly accessible hashes: ' + JSON.stringify(accessible));
+    MessageBus.send('log', 'Found Access object hashes: ' + JSON.stringify(accessObjectData));
 
     // SETUP THE DETACHED SEND FUNCTION (requires error wrapper)
     const onSendFnError = (err: Error): void => {
@@ -323,17 +321,18 @@ module.exports.createFindAccessibleObjectsDETACHED = (
 
     // STEP #2
     try {
-        while (accessible.length > 0) {
+        while (accessObjectData.length > 0) {
             // SERIAL EXECUTION in constant small steps - no use issuing too much simultaneous I/O
             // eslint-disable-next-line no-await-in-loop
             await Promise.all(
-                accessible
+                accessObjectData
                 .splice(-SIMULTANEOUS_ITERATORS)
                 .map(
                     ({hash, idHash}: HashAndIdHashAndTimestamp) => ObjectGraphIterator.iterate({
                         hash,
                         idHash,
                         fn: collectAccessibleHashes,
+                        since,
                         topDown: false,
                         idObjectsLatestOnly: true
                     })
