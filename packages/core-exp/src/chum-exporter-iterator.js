@@ -25,7 +25,7 @@ type WaitForRemoteToCatchUpFn = () => Promise<void>;
  */
 type HashesCollectorFn = (IteratorCbParam | null) => Promise<void>;
 
-const FindAccessibleHashes = require('./find-accessible-hashes.js');
+const FindAccessibleHashes = require('./find-access-objects.js');
 const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
@@ -286,8 +286,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     // the cutoff timestamp for future synchronizations because we already exchanged everything
     // created before the given date-time
     const accessible: Array<HashAndIdHashAndTimestamp> = await FindAccessibleHashes.find(
-        personIdUsedByRemote,
-        since
+        personIdUsedByRemote
     );
 
     MessageBus.send('log', 'Found directly accessible hashes: ' + JSON.stringify(accessible));

@@ -11,7 +11,7 @@ const expect = require('chai').expect;
 const Storage = require('../lib/storage.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
-const FindAccessibleHashes = require('../lib/find-accessible-hashes.js');
+const FindAccessObjects = require('../lib/find-access-objects.js');
 const TypeChecks = require('../lib/type-checks.js');
 
 const isHash = TypeChecks.isHash;
@@ -387,8 +387,8 @@ describe('Storage access test', () => {
     });
 
     it('should find all accessible object hashes (no group)', async () => {
-        const accessibleHashes1 = await FindAccessibleHashes.find(person1IdHash);
-        const accessibleHashes2 = await FindAccessibleHashes.find(person2IdHash);
+        const accessibleHashes1 = await FindAccessObjects.find(person1IdHash);
+        const accessibleHashes2 = await FindAccessObjects.find(person2IdHash);
 
         const email1Access = {
             type: 'Access',
@@ -596,7 +596,7 @@ describe('Storage access test', () => {
     });
 
     it('should find all accessible Access object hashes (with group)', async () => {
-        const accessibleHashes = await FindAccessibleHashes.find(person2IdHash);
+        const accessibleHashes = await FindAccessObjects.find(person2IdHash);
 
         const email1Access = {
             type: 'Access',
