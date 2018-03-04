@@ -46,7 +46,7 @@ const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-alice');
 const PromiseHelpers = require('../lib/promise-helpers.js');
 const Storage = require('../lib/storage.js');
-const StorageAccess = require('../lib/storage-access.js');
+const StorageBaseCommon = require('../lib/storage-base-common.js');
 const StorageHelpers = require('./_storage-helpers');
 // const ObjectHelpers = require('../lib/object-helpers.js');
 
@@ -296,7 +296,7 @@ describe('ChumSync Alice tests', () => {
 
         const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
         const group/*: Array<IdReferenceObj>*/ = [bobIdRef];
-        const mode/*: SetAccessMode*/ = StorageAccess.SET_ACCESS_MODE.REPLACE;
+        const mode/*: SetAccessMode*/ = StorageBaseCommon.SET_ACCESS_MODE.REPLACE;
 
         // save testObj
         const testRes/*: VersionedObjectCreation<PersonObj>*/ = await
