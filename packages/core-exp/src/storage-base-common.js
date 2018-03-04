@@ -196,6 +196,15 @@ class FileNotFoundError extends Error {
 
 module.exports.FileNotFoundError = FileNotFoundError;
 
+/**
+ * String constants for {@link SetAccessParam}'s `mode` parameter.
+ * @type {{REPLACE: 'replace', ADD: 'add'}}
+ */
+module.exports.SET_ACCESS_MODE = {
+    REPLACE: 'replace',
+    ADD: 'add'
+};
+
 // Used to ensure createTempFileName() DEFINITELY creates unique names
 let tempFileNameCounter: number = 0;
 

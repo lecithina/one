@@ -50,6 +50,8 @@ const StorageAccess = require('../lib/storage-access.js');
 const StorageHelpers = require('./_storage-helpers');
 // const ObjectHelpers = require('../lib/object-helpers.js');
 
+const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE;
+
 require('../lib/logger.js').start({includeInstanceName: true});
 
 const grantAccess = async (
@@ -360,7 +362,7 @@ describe('ChumSync Alice tests', () => {
 
             const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
             const group/*: Array<IdReferenceObj>*/ = [bobIdRef];
-            const mode/*: SetAccessMode*/ = StorageAccess.SET_ACCESS_MODE.REPLACE;
+            const mode/*: SetAccessMode*/ = SET_ACCESS_MODE.REPLACE;
 
             // save testObj
             const ongoingTestPersonObjRes: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(

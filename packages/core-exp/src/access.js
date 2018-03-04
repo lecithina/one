@@ -14,12 +14,12 @@ import type {AccessObj, IdReferenceObj} from './object-recipes';
 import type {SetAccessParam, VersionedObjectCreation, WriteStorageApi} from './storage';
 
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const StorageAccess = require('./storage-access.js');
-
 const TypeChecks = require('./type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isReferenceObject = TypeChecks.isReferenceObject;
+
+const SET_ACCESS_MODE = require('./storage-base-common.js').SET_ACCESS_MODE;
 
 /**
  * The function creates an Access object
@@ -33,8 +33,8 @@ const setAccessForOneObject = async function (
     accessRequest: SetAccessParam
 ): Promise<VersionedObjectCreation<AccessObj>> {
     if (
-        accessRequest.mode !== StorageAccess.SET_ACCESS_MODE.ADD &&
-        accessRequest.mode !== StorageAccess.SET_ACCESS_MODE.REPLACE
+        accessRequest.mode !== SET_ACCESS_MODE.ADD &&
+        accessRequest.mode !== SET_ACCESS_MODE.REPLACE
     ) {
         throw new TypeError(
             '"mode" must be set and have value Storage.SET_ACCESS_MODE.[ADD|REPLACE]; ' +
@@ -78,7 +78,7 @@ const setAccessForOneObject = async function (
             group: groupIdRefs
         };
 
-        if (accessRequest.mode === StorageAccess.SET_ACCESS_MODE.ADD) {
+        if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
             const previousAccessObj: AccessObj = await StorageVersionedObjects.getObjectByIdObj(
                 accessObj
             );

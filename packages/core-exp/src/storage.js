@@ -574,8 +574,6 @@ const VersionMapQuery = require('./version-map-query.js');
 // Object creation is only allowed through Plans
 const StoragePlan = require('./storage-plan.js');
 
-const StorageAccess = require('./storage-access.js');
-
 
 // ===========================================================================================
 // (Recommended) PUBLIC STORAGE API
@@ -801,4 +799,4 @@ module.exports.createSingleObjectThroughPlan = StoragePlan.createSingleObject;
  * String constants for {@link SetAccessParam}'s `mode` parameter.
  * @type {{REPLACE: 'replace', ADD: 'add'}}
  */
-module.exports.SET_ACCESS_MODE = StorageAccess.SET_ACCESS_MODE;
+module.exports.SET_ACCESS_MODE = StorageBaseCommon.SET_ACCESS_MODE;
