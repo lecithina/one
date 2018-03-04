@@ -133,10 +133,13 @@ module.exports.getNthEntry = async function (
  * Reads the version map with the given ID hash
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
+ * @param {number} [since] An optional timestamp to filter all entries whose timestamp is less
+ * than the given one
  * @returns {Promise.<Array.<VersionMapEntry>>} Returns an array VersionMapEntry objects
  */
 module.exports.getAllEntries = async function (
-    idHash: SHA256Hash
+    idHash: SHA256Hash,
+    since?: number
 ): Promise<Array<VersionMapEntry>> {
     let mapData: string;
 
@@ -153,6 +156,9 @@ module.exports.getAllEntries = async function (
     .slice(0, -1)  // Remove the final newline character
     .split('\n')
     .map((line: string) => line.split(','))  // Exactly three items per line
+    .filter(([timestamp, planHash, objHash]): boolean =>
+        typeof since === 'number' ? +timestamp > since : true
+    )
     .map(([timestamp, planHash, objHash]): VersionMapEntry => ({
         timestamp: +timestamp,
         planHash: ensureHash(planHash),
