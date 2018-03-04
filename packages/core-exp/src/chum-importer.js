@@ -268,7 +268,7 @@ module.exports.create = async function ({
     // Everything above is setup - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
     const remoteTimestamp: number = await RequestFunctions.sendAccessibleObjectsEventsRequest({
-        since: highestRemoteTimestamp,
+        createdAfter: highestRemoteTimestamp,
         idObjectsLatestOnly,
         keepRunning
     });

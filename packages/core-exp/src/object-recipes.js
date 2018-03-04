@@ -64,32 +64,35 @@ export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResu
  * NOTE: ALSO ADJUST the switch/case statement in chum-client-http.js (implemented that awkwardly
  * because Flow only understands string literal comparisons for disjoint union types)
  * @global
- * @typedef {"Access" | "Chum" | "Group" | "Instance" | "Module" | "Person" | "Recipe"}
- *     OneVersionedObjectTypeNames
+ * @typedef {
+ *     "Access" | "Chum" | "Group" | "IdAccess" | "Instance" | "Module" | "Person" | "Recipe"
+ * } OneVersionedObjectTypeNames
  */
-export type OneVersionedObjectTypeNames = 'Access' | 'Chum' | 'Group' | 'Instance' | 'Module' |
-    'Person' | 'Recipe' | AppVersionedObjectTypeNames;
-
-/**
- * The list only includes core ONE object types since this documentation is only for ONE core.
- * Applications add their own additional types.
- * @global
- * @typedef {AccessObj | ChumObj | GroupObj | InstanceObj | ModuleObj | PersonObj | RecipeObj}
- *     OneVersionedObjectTypes
- */
-export type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | InstanceObj | ModuleObj |
-    PersonObj | RecipeObj | AppVersionedObjectTypes;
+export type OneVersionedObjectTypeNames = 'Access' | 'Chum' | 'Group' | 'IdAccess' | 'Instance' |
+    'Module' | 'Person' | 'Recipe' | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
  * @typedef {
- *   AccessIdObj | ChumIdObj | GroupIdObj | InstanceIdObj | ModuleIdObj | PersonIdObj | RecipeIdObj
+ *     AccessObj | ChumObj | GroupObj | IdAccessj | InstanceObj | ModuleObj | PersonObj | RecipeObj
+ * } OneVersionedObjectTypes
+ */
+export type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | IdAccessObj | InstanceObj |
+    ModuleObj | PersonObj | RecipeObj | AppVersionedObjectTypes;
+
+/**
+ * The list only includes core ONE object types since this documentation is only for ONE core.
+ * Applications add their own additional types.
+ * @global
+ * @typedef {
+ *   AccessIdObj | ChumIdObj | GroupIdObj | IdAccessIdObj | InstanceIdObj | ModuleIdObj |
+ *   PersonIdObj | RecipeIdObj
  * } OneVersionedIdObjectTypes
  */
-export type OneVersionedIdObjectTypes = AccessIdObj | ChumIdObj | GroupIdObj | InstanceIdObj |
-    ModuleIdObj | PersonIdObj | RecipeIdObj | AppVersionedIdObjectTypes;
+export type OneVersionedIdObjectTypes = AccessIdObj | ChumIdObj | GroupIdObj | IdAccessIdObj |
+    InstanceIdObj | ModuleIdObj | PersonIdObj | RecipeIdObj | AppVersionedIdObjectTypes;
 
 /**
  * @global
@@ -182,7 +185,8 @@ export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'fu
  * @global
  * @typedef {Object} AccessObj
  * @property {'Access'} type Fixed string 'Access'
- * @property {ReferenceObjUnion} object A reference (versioned, unversioned or ID) to the object
+ * @property {(UnversionedReferenceObj|VersionedReferenceObj)} object A versioned or unversioned
+ * reference object link to a concrete versioned or unversioned object
  * access rights are being set for
  * @property {Array.<IdReferenceObj>} [person] An array of ID references to Person  objects. The
  * right is granted to <i>all</i> versions of a referenced Person ID object.
@@ -191,7 +195,7 @@ export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'fu
  */
 export type AccessObj = {|
     type: 'Access',
-    object: ReferenceObjUnion,
+    object: UnversionedReferenceObj | VersionedReferenceObj,
     person: Array<IdReferenceObj>,
     group: Array<IdReferenceObj>
 |};
@@ -205,7 +209,42 @@ export type AccessObj = {|
  */
 export type AccessIdObj = {|
     type: 'Access',
-    object: ReferenceObjUnion
+    object: UnversionedReferenceObj | VersionedReferenceObj
+|};
+
+/**
+ * This object is the same as the {@link Access object}, except that it has an ID reference to
+ * all current *and future* versions of a versioned object, instead of pointing to a concrete
+ * object. This means that after creation of the `IdAccess` object there can still be new objects
+ * created that the ID reference points to, something not possible with an Access object that
+ * points to a concrete object (with a concrete SHa-256 hash).
+ * @global
+ * @typedef {Object} IdAccessObj
+ * @property {'IdAccess'} type Fixed string 'IdAccess'
+ * @property {IdReferenceObj} object An ID reference to all (current and future) versions of the
+ * object access rights are being set for
+ * @property {Array.<IdReferenceObj>} [person] An array of ID references to Person  objects. The
+ * right is granted to <i>all</i> versions of a referenced Person ID object.
+ * @property {Array.<IdReferenceObj>} [group] An array of ID references to Group objects. <i>Only
+ * the latest version</i> of a group is granted access!
+ */
+export type IdAccessObj = {|
+    type: 'IdAccess',
+    object: IdReferenceObj,
+    person: Array<IdReferenceObj>,
+    group: Array<IdReferenceObj>
+|};
+
+/**
+ * The ID object for the {@link IdAccessObj|Access object} with only the ID property
+ * @typedef {Object} IdAccessIdObj
+ * @property {'IdAccess'} type Fixed string 'IdAccess'
+ * @property {IdReferenceObj} object An ID reference to all (current and future) versions of the
+ * object access rights are being set for
+ */
+export type IdAccessIdObj = {|
+    type: 'IdAccess',
+    object: IdReferenceObj
 |};
 
 /**

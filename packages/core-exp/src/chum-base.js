@@ -21,7 +21,7 @@ import type {
  * {@link module:chum-base.sendAccessibleObjectsEventsRequest|sendAccessibleObjectsEventsRequest}
  * @global
  * @typedef {Object} AccessibleObjectsRequestOptions
- * @property {number} [since] Numeric millisecond timestamp (since 1/1/1970) to only list
+ * @property {number} [createdAfter] Numeric millisecond timestamp (since 1/1/1970) to only list
  * accessible objects created later than this
  * @property {boolean} [idObjectsLatestOnly=false] How to treat ID object links: If `true` only the
  * latest version of the linked object is visited, if `false` all versions are visited.
@@ -31,7 +31,7 @@ import type {
  * objects depending on millisecond timing - but the Chum importer has double-download prevention)
  */
 export type AccessibleObjectsRequestOptions = {|
-    since?: number,
+    createdAfter?: number,
     idObjectsLatestOnly?: boolean,
     keepRunning?: boolean
 |};

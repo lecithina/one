@@ -116,8 +116,8 @@ module.exports.createFindAccessibleObjectsFn = (
 
     // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
 
-    const since: number = typeof options.since === 'number' ?
-        options.since :
+    const createdAfter: number = typeof options.createdAfter === 'number' ?
+        options.createdAfter :
         0;
 
     const idObjectsLatestOnly: boolean = typeof options.idObjectsLatestOnly === 'boolean' ?
@@ -144,7 +144,7 @@ module.exports.createFindAccessibleObjectsFn = (
 
     // DECOUPLE and run independently after this function ends. This function is going to send
     // "accessible objects" events to the remote instance.
-    setTimeout(findAccessibleObjectsDETACHED, 0, since, idObjectsLatestOnly);
+    setTimeout(findAccessibleObjectsDETACHED, 0, createdAfter, idObjectsLatestOnly);
 
     // This is going to be the cutoff timestamp stored in the remote instance's Chum object for the
     // next synchronization: Provided this instance's clock does not jump around, the remote

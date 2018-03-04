@@ -10,7 +10,7 @@
  * @version 0.0.1
  */
 
-import type {AccessObj, IdReferenceObj} from './object-recipes';
+import type {AccessObj, IdAccessObj, IdReferenceObj} from './object-recipes';
 import type {SetAccessParam, VersionedObjectCreation, WriteStorageApi} from './storage';
 
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
@@ -26,12 +26,12 @@ const SET_ACCESS_MODE = require('./storage-base-common.js').SET_ACCESS_MODE;
  * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {SetAccessParam} accessRequest
- * @returns {Promise.<void>}
+ * @returns {Promise.<VersionedObjectCreation>}
  */
 const setAccessForOneObject = async function (
     WriteStorage: WriteStorageApi,
     accessRequest: SetAccessParam
-): Promise<VersionedObjectCreation<AccessObj>> {
+): Promise<VersionedObjectCreation<IdAccessObj | AccessObj>> {
     if (
         accessRequest.mode !== SET_ACCESS_MODE.ADD &&
         accessRequest.mode !== SET_ACCESS_MODE.REPLACE
@@ -41,6 +41,9 @@ const setAccessForOneObject = async function (
             'Set-Access request: ' + JSON.stringify(accessRequest)
         );
     }
+
+    // Throws an error if it is not a valid ONE Reference object
+    TypeChecks.ensureReferenceObject(accessRequest.object);
 
     const personIdRefs: Array<IdReferenceObj> = accessRequest.person === undefined ?
         [] :
@@ -70,8 +73,12 @@ const setAccessForOneObject = async function (
     }
 
     try {
-        const accessObj: AccessObj = {
-            type: 'Access',
+        // $FlowExpectedError - "item.hash" is okay because of the prior isReferenceObject(item)
+        const isIdReference: boolean = accessRequest.object.hash === undefined;
+
+        // $FlowExpectedError - Flow does not understand isIdReference does a type refinement
+        const accessObj: IdAccessObj | AccessObj = {
+            type: isIdReference ? 'IdAccess' : 'Access',
             // 'object' is the (only) ID property of 'Access' objects
             object: accessRequest.object,  // unversioned, versioned or ID reference
             person: personIdRefs,
@@ -79,7 +86,7 @@ const setAccessForOneObject = async function (
         };
 
         if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
-            const previousAccessObj: AccessObj = await StorageVersionedObjects.getObjectByIdObj(
+            const previousAccessObj: IdAccessObj | AccessObj = await StorageVersionedObjects.getObjectByIdObj(
                 accessObj
             );
 
@@ -167,7 +174,7 @@ const setAccessForOneObject = async function (
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApi,
     accessRequests: Array<SetAccessParam>
-): Promise<Array<VersionedObjectCreation<AccessObj>>> {
+): Promise<Array<VersionedObjectCreation<IdAccessObj | AccessObj>>> {
     try {
         // The silly-looking "await" enables the try/catch for this promise
         return await Promise.all(

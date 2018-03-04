@@ -148,7 +148,7 @@ const getAllValues = module.exports.getAllValues;
  * hash. If there is any entry without an ID hash a `TypeError` is thrown.
  * @private
  * @param {Array.<ReverseMapEntry>} values The raw values of a reverse map (hash and ID hash pairs)
- * @param {number} [cutoffTimestamp] Optional timestamp: The most current object is included
+ * @param {number} [createdAfter] Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp <i>after</i> this time
  * @returns {Array.<HashAndIdHashAndTimestamp>} Array of triples hash, ID hash and a creation
  * timestamp. Both the hashes as well as the ID hashes will be unique by themselves, because
@@ -156,7 +156,7 @@ const getAllValues = module.exports.getAllValues;
  */
 const findOnlyCurrentObjLinks = async function (
     values: Array<ReverseMapEntry>,
-    cutoffTimestamp?: number
+    createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
     // This map is used to group reverse map entries by ID hash.
     // Key: an ID hash, Value: Set of hashes (versions) for the ID hash for which there are
@@ -197,8 +197,7 @@ const findOnlyCurrentObjLinks = async function (
                     idHash
                 );
 
-                // If a cutoff timestamp is given ignore any entries before that timestamp
-                if (typeof cutoffTimestamp !== 'number' || timestamp > cutoffTimestamp) {
+                if (typeof createdAfter !== 'number' || timestamp > createdAfter) {
                     const hashesSet: ?Set<SHA256Hash> = idHashesMap.get(idHash);
 
                     if (hashesSet instanceof Set && hashesSet.has(objHash)) {
@@ -245,7 +244,7 @@ const findOnlyCurrentObjLinks = async function (
  * Similar for Access objects which revoke a previously granted right.
  *
  * @param {string} mapName The filename of the reverse map
- * @param {number} [cutoffTimestamp] Optional timestamp: The most current object is included
+ * @param {number} [createdAfter] Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp <i>after</i> this time
  * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Returns an array of pairs of hashes and
  * ID hashes of versioned objects referencing the object(s) the reverse map is for. Note that this
@@ -254,13 +253,13 @@ const findOnlyCurrentObjLinks = async function (
  */
 module.exports.getAllValuesLinkingMostCurrent = async function (
     mapName: string,
-    cutoffTimestamp?: number
+    createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
     try {
         const values: Array<ReverseMapEntry> = await getAllValues(mapName);
 
         // The silly-looking "await" enables the try/catch for this promise
-        return await findOnlyCurrentObjLinks(values, cutoffTimestamp);
+        return await findOnlyCurrentObjLinks(values, createdAfter);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

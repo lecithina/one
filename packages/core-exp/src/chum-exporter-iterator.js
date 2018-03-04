@@ -268,7 +268,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     personIdUsedByRemote: SHA256Hash,
     iteratorTracker: TrackingPromiseObj<void>
 ) => async (
-    since: number,
+    createdAfter: number,
     idObjectsLatestOnly: boolean
 ): Promise<void> => {
     let stopIterator: boolean = false;
@@ -332,7 +332,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
                         hash,
                         idHash,
                         fn: collectAccessibleHashes,
-                        since,
+                        createdAfter,
                         topDown: false,
                         idObjectsLatestOnly: true
                     })

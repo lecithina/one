@@ -38,8 +38,8 @@ import type {VersionMapEntry} from './storage';
  * @property {SHA256Hash} hash Hash of the root object
  * @property {SHA256Hash} [idHash] ID hash of the root object, if versioned
  * @property {function(IteratorCbParam)} fn Callback called for each object
- * @property {number} [since] A millisecond timestamp to be used when evaluating ID hash links
- * pointing to all versions (even those created in the future) of an object to filter out
+ * @property {number} [createdAfter] A millisecond timestamp to be used when evaluating ID hash
+ * links pointing to all versions (even those created in the future) of an object to filter out
  * objects from iteration that have a creation timestamp earlier than this number.
  * @property {boolean} [topDown] Invoke callback for root nodes first, or for leave nodes?
  * @property {boolean} [idObjectsLatestOnly] ID object references: Follow latest version or all?
@@ -48,7 +48,7 @@ export type IteratorOptions = {|
     hash: SHA256Hash,
     idHash: ?SHA256Hash,
     fn: (IteratorCbParam) => void | Promise<void>,
-    since?: number,
+    createdAfter?: number,
     topDown?: boolean,
     idObjectsLatestOnly?: boolean
 |};
@@ -103,7 +103,7 @@ const walk = async function (
         hash,
         idHash,
         fn,
-        since,
+        createdAfter,
         topDown = true,
         idObjectsLatestOnly = false
     }: IteratorOptions,
@@ -142,7 +142,7 @@ const walk = async function (
             // Array<Array<SHA256Hash>>
             (await Promise.all(
                 links.idReferences.map((ref: IdReferenceObj): Promise<Array<VersionMapEntry>> =>
-                    VersionMapQuery.getAllEntries(ref.id, since)
+                    VersionMapQuery.getAllEntries(ref.id, createdAfter)
                 )
             ))
             // Flatten: Array<VersionMapEntry>
@@ -178,7 +178,7 @@ const walk = async function (
                     hash: childHash,
                     idHash: childIdHash,
                     fn,
-                    since,
+                    createdAfter,
                     topDown,
                     idObjectsLatestOnly
                 },
