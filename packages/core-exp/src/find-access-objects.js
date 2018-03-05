@@ -25,8 +25,8 @@ const isHash = require('./type-checks.js').isHash;
  * @param {SHA256Hash} personIdHash The ID hash of a Person object
  * @param {number} [createdAfter] Optional timestamp: Only include Access objects with a version map
  * timestamp <i>after</i> this time
- * @returns {Promise.<Map.<SHA256Hash,Array.<(number|SHA256Hash)>>>} Hashes of Access objects and
- * their ID hash and creation timestamp according to their ID object's version map.
+ * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timstamp}`
+ * objects
  */
 module.exports.find = async function (
     personIdHash: SHA256Hash,
