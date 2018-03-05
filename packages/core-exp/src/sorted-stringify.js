@@ -92,6 +92,10 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             break;
         }
 
+        case '[object Function]':
+            jsonStr = obj.toString();
+            break;
+
         case '[object Null]':
             jsonStr = 'null';
             break;
