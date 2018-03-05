@@ -1,8 +1,6 @@
 // @flow
 'use strict';
 
-/* eslint-disable no-unused-vars */
-
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -18,21 +16,19 @@ const isHash = TypeChecks.isHash;
 
 const StorageTestInit = require('./_storage-helpers.js');
 
-const TestTypes = require('./_register-types.js');
-
 const person1 = {
     type: 'Person',
     email: 'winfried@mail.com'
 };
-let person1Hash;
-let person1IdHash;
+const person1Hash = ObjectHelpers.calculateHashOfObj(person1);
+const person1IdHash = ObjectHelpers.calculateIdHashOfObj(person1);
 
 const person2 = {
     type: 'Person',
     email: 'foo@test.com'
 };
-let person2Hash;
-let person2IdHash;
+const person2Hash = ObjectHelpers.calculateHashOfObj(person2);
+const person2IdHash = ObjectHelpers.calculateIdHashOfObj(person2);
 
 const email1 = {
     type: 'Email',
@@ -40,15 +36,15 @@ const email1 = {
     from: [
         {
             type: 'Reference',
-            hash: person1Hash,
-            id: person1IdHash
+            hash: ObjectHelpers.calculateHashOfObj(person1),
+            id: ObjectHelpers.calculateIdHashOfObj(person1)
         }
     ],
     to: [
         {
             type: 'Reference',
-            hash: person2Hash,
-            id: person2IdHash
+            hash: ObjectHelpers.calculateHashOfObj(person2),
+            id: ObjectHelpers.calculateIdHashOfObj(person2)
         }
     ],
     subject: 'Holladiyo Didudeldei #1',
@@ -70,8 +66,8 @@ const email2 = {
     from: [
         {
             type: 'Reference',
-            hash: person1Hash,
-            id: person1IdHash
+            hash: ObjectHelpers.calculateHashOfObj(person1),
+            id: ObjectHelpers.calculateIdHashOfObj(person1)
         }
     ],
     subject: 'Holladiyo Didudeldei #2',
@@ -93,8 +89,8 @@ const email3 = {
     from: [
         {
             type: 'Reference',
-            hash: person2Hash,
-            id: person2IdHash
+            hash: ObjectHelpers.calculateHashOfObj(person2),
+            id: ObjectHelpers.calculateIdHashOfObj(person2)
         }
     ],
     subject: 'Holladiyo Didudeldei #3',
@@ -129,11 +125,18 @@ const blobHash2 = CryptoHelpers.createRandomHexString(64);
 
 let refObjHash;
 
-
 describe('Storage access test', () => {
     before(async () => {
         try {
             await StorageTestInit.init();
+
+            email1Hash = ObjectHelpers.calculateHashOfObj(email1);
+            email1IdHash = ObjectHelpers.calculateIdHashOfObj(email1);
+            email2Hash = ObjectHelpers.calculateHashOfObj(email2);
+            email2IdHash = ObjectHelpers.calculateIdHashOfObj(email2);
+            email3Hash = ObjectHelpers.calculateHashOfObj(email3);
+            email3IdHash = ObjectHelpers.calculateIdHashOfObj(email3);
+            unversionedObjHash = ObjectHelpers.calculateHashOfObj(unversionedObj);
 
             await Storage.createManyObjectsThroughPlan(
                 {
@@ -189,18 +192,6 @@ describe('Storage access test', () => {
             console.error(err);
             throw err;
         }
-
-        person1Hash = ObjectHelpers.calculateHashOfObj(person1);
-        person1IdHash = ObjectHelpers.calculateIdHashOfObj(person1);
-        person2Hash = ObjectHelpers.calculateHashOfObj(person2);
-        person2IdHash = ObjectHelpers.calculateIdHashOfObj(person2);
-        email1Hash = ObjectHelpers.calculateHashOfObj(email1);
-        email1IdHash = ObjectHelpers.calculateIdHashOfObj(email1);
-        email2Hash = ObjectHelpers.calculateHashOfObj(email2);
-        email2IdHash = ObjectHelpers.calculateIdHashOfObj(email2);
-        email3Hash = ObjectHelpers.calculateHashOfObj(email3);
-        email3IdHash = ObjectHelpers.calculateIdHashOfObj(email3);
-        unversionedObjHash = ObjectHelpers.calculateHashOfObj(unversionedObj);
     });
 
     it('should create access rights', async () => {
@@ -264,7 +255,7 @@ describe('Storage access test', () => {
                     mode: Storage.SET_ACCESS_MODE.REPLACE
                 },
                 {
-                    // ReferenceTest object (UNVERSIONED)
+                    // ReferenceTest object
                     object: {
                         type: 'Reference',
                         hash: refObjHash
@@ -279,7 +270,7 @@ describe('Storage access test', () => {
                     mode: Storage.SET_ACCESS_MODE.REPLACE
                 },
                 {
-                    // ReferenceTest object (UNVERSIONED)
+                    // Unversioned object
                     object: {
                         type: 'Reference',
                         hash: unversionedObjHash
@@ -316,7 +307,8 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: false
         });
 
         // Email 2 <= Person 1
@@ -333,7 +325,8 @@ describe('Storage access test', () => {
                     id: person1IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: false
         });
 
         // Email 3 <= Person 2
@@ -350,7 +343,8 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: false
         });
 
         // ReferenceTest <= Person 1
@@ -366,7 +360,8 @@ describe('Storage access test', () => {
                     id: person1IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: true
         });
 
         // ReferenceTest <= Recipe
@@ -382,7 +377,8 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: false
         });
     });
 
@@ -407,7 +403,8 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: false
         };
 
         const email2Access = {
@@ -423,7 +420,8 @@ describe('Storage access test', () => {
                     id: person1IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: false
         };
 
         const email3Access = {
@@ -439,7 +437,8 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: false
         };
 
         const refObjAccess = {
@@ -454,7 +453,8 @@ describe('Storage access test', () => {
                     id: person1IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: true
         };
 
         const unversionedObjAccess = {
@@ -469,18 +469,24 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: false
         };
 
         expect(
-            accessibleHashes1.map(({hash, idHash}) => [hash, idHash])
-        ).to.deep.equal(
+            accessibleHashes1.map(({hash, idHash}) => hash + ',' + idHash).sort()
+        )
+        .to.deep.equal(
             [
-                [ObjectHelpers.calculateHashOfObj(email1Access), ObjectHelpers.calculateIdHashOfObj(email1Access)],
-                [ObjectHelpers.calculateHashOfObj(email2Access), ObjectHelpers.calculateIdHashOfObj(email2Access)],
-                [ObjectHelpers.calculateHashOfObj(refObjAccess), ObjectHelpers.calculateIdHashOfObj(refObjAccess)]
-            ]
+                ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
+                ObjectHelpers.calculateIdHashOfObj(email1Access),
+                ObjectHelpers.calculateHashOfObj(email2Access) + ',' +
+                ObjectHelpers.calculateIdHashOfObj(email2Access),
+                ObjectHelpers.calculateHashOfObj(refObjAccess) + ',' +
+                ObjectHelpers.calculateIdHashOfObj(refObjAccess)
+            ].sort()
         );
+
         expect(
             accessibleHashes1.map(
                 ({hash, idHash, timestamp}) => [isHash(hash), isHash(idHash), typeof timestamp]
@@ -488,23 +494,18 @@ describe('Storage access test', () => {
         ).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
 
         expect(
-            accessibleHashes2.map(({hash, idHash}) => [hash, idHash])
+            accessibleHashes2.map(({hash, idHash}) => hash + ',' + idHash).sort()
         ).to.deep.equal(
             [
-                [
-                    ObjectHelpers.calculateHashOfObj(email1Access),
-                    ObjectHelpers.calculateIdHashOfObj(email1Access)
-                ],
-                [
-                    ObjectHelpers.calculateHashOfObj(email3Access),
-                    ObjectHelpers.calculateIdHashOfObj(email3Access)
-                ],
-                [
-                    ObjectHelpers.calculateHashOfObj(unversionedObjAccess),
-                    ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess)
-                ]
-            ]
+                ObjectHelpers.calculateHashOfObj(email3Access) + ',' +
+                ObjectHelpers.calculateIdHashOfObj(email3Access),
+                ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
+                ObjectHelpers.calculateIdHashOfObj(email1Access),
+                ObjectHelpers.calculateHashOfObj(unversionedObjAccess) + ',' +
+                ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess)
+            ].sort()
         );
+
         expect(
             accessibleHashes2.map(
                 ({hash, idHash, timestamp}) => [isHash(hash), isHash(idHash), typeof timestamp]
@@ -584,7 +585,8 @@ describe('Storage access test', () => {
                     type: 'Reference',
                     id: groupResult.idHash
                 }
-            ]
+            ],
+            graphHasIdLinks: false
         };
 
         expect(accessResult).to.deep.equal({
@@ -622,7 +624,8 @@ describe('Storage access test', () => {
                         ]
                     })
                 }
-            ]
+            ],
+            graphHasIdLinks: false
         };
 
         const email3Access = {
@@ -638,7 +641,8 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: false
         };
 
         const unversionedObjAccess = {
@@ -653,18 +657,23 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: []
+            group: [],
+            graphHasIdLinks: false
         };
 
         expect(
-            accessibleHashes.map(({hash, idHash}) => [hash, idHash])
+            accessibleHashes.map(({hash, idHash}) => hash + ',' + idHash).sort()
         ).to.deep.equal(
             [
-                [ObjectHelpers.calculateHashOfObj(email3Access), ObjectHelpers.calculateIdHashOfObj(email3Access)],
-                [ObjectHelpers.calculateHashOfObj(unversionedObjAccess), ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess)],
-                [ObjectHelpers.calculateHashOfObj(email1Access), ObjectHelpers.calculateIdHashOfObj(email1Access)]
-            ]
+                ObjectHelpers.calculateHashOfObj(email3Access) + ',' +
+                ObjectHelpers.calculateIdHashOfObj(email3Access),
+                ObjectHelpers.calculateHashOfObj(unversionedObjAccess) + ',' +
+                ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess),
+                ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
+                ObjectHelpers.calculateIdHashOfObj(email1Access)
+            ].sort()
         );
+
         expect(
             accessibleHashes.map(
                 ({hash, idHash, timestamp}) => [isHash(hash), isHash(idHash), typeof timestamp]
