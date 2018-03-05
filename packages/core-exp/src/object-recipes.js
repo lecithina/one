@@ -76,7 +76,8 @@ export type OneVersionedObjectTypeNames = 'Access' | 'Chum' | 'Group' | 'IdAcces
  * Applications add their own additional types.
  * @global
  * @typedef {
- *     AccessObj | ChumObj | GroupObj | IdAccessj | InstanceObj | ModuleObj | PersonObj | RecipeObj
+ *     AccessObj | ChumObj | GroupObj | IdAccessObj | InstanceObj | ModuleObj | PersonObj |
+ *     RecipeObj
  * } OneVersionedObjectTypes
  */
 export type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | IdAccessObj | InstanceObj |
@@ -947,8 +948,8 @@ export type RecipeIdObj = {|
  * a concrete ONE object in storage. <b>Only the built-in "Reference" object type is allowed to
  * have such a property.</b>
  * @property {boolean} [idLink] If true the value or values are SHA-256 ID(!) hashes pointing to
- * all versions of a versioned One object. <b>Only the built-in "Reference" object type is allowed
- * to have such a property.</b>
+ * all versions of a versioned One object. **Only the built-in "Reference" object type is allowed
+ * to have such a property.**
  * @property {boolean} [clobLink] If true this property is a hash that points to a UTF-8 CLOB file
  * @property {boolean} [blobLink] If true this property is a hash that points to a BLOB file
  * @property {JsTypeStringsType} [jsType] The Javascript type of this property:
@@ -2164,7 +2165,7 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
  * @returns {RecipeObj} returns a Recipe object describing the ONE object type
  * @throws {TypeError} If the given type is unknown
  */
-module.exports.getRecipe = function (type: string): RecipeObj {
+module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
     const recipe: ?RecipeObj = RECIPES.get(type);
 
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
@@ -2326,48 +2327,3 @@ module.exports.getKnownTypes = function (): Array<OneObjectTypeNames> {
     // However, here we want to be specific, so we apply a type-cast
     return ((Array.from(RECIPES.keys()): any): Array<OneObjectTypeNames>);
 };
-
-/**
- * TODO What about recursion (included types)
- * Get an array with all types whose rules allow Reference objects to the given type. References
- * can only be made from versioned to other versioned objects because only those objects have
- * ReverseMaps (i.e. they can be referenced) and only for those objects ReverseMaps are created and
- * updated (i.e. they can do the referencing).
- * @property {OneVersionedObjectTypeNames} type The name of a versioned object
- * @returns {Array.<OneObjectTypeNames>} Returns an array of names of currently known (registered)
- * ONE object types.
- */
-/*
-module.exports.getTypesReferencingType = function (
-    type: OneVersionedObjectTypeNames
-): Array<OneVersionedObjectTypeNames> {
-    if (!isVersionedObjectType(type)) {
-        throw TypeError(`"${type}" is not a versioned object type`);
-    }
-
-    const names: Array<OneVersionedObjectTypeNames> = [];
-
-    // I created a "modern" version of this using .map, .filter, .reduce - but in this case the
-    // for...of loop is much more readable.
-
-    for (const [name, recipe] of RECIPES.entries()) {
-        if (
-            recipe.rule.some((rule: RecipeRuleObj) => {
-                // Flow needs this because it is afraid the "has" function could mutate "rule" /s
-                const includedType = rule.includedType;
-                return includedType instanceof Set &&
-                    includedType.has('Reference') &&
-                    (includedType.has(type) || includedType.has('*'));
-            })
-        ) {
-            names.push(
-                // Flow type cast because RECIPE keys are "string" (can't use a more restrictive
-                // type or an app cannot check a string )
-                ((name: any): OneVersionedObjectTypeNames)
-            );
-        }
-    }
-
-    return names;
-};
-*/
