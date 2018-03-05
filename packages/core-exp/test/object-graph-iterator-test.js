@@ -356,7 +356,7 @@ describe('Object graph iterator test', () => {
 
         const seqBottomUp = [];
 
-        await ObjectGraphIterator.iterate({
+        const status1 = await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
             fn: ({hash, idHash, obj, links}/*: Object*/) => {
@@ -366,9 +366,11 @@ describe('Object graph iterator test', () => {
             idObjectsLatestOnly: false
         });
 
+        expect(status1).to.be.true;
+
         const seqTopDown = [];
 
-        await ObjectGraphIterator.iterate({
+        const status2 = await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
             fn: ({hash, idHash, obj, links}/*: Object*/) => {
@@ -377,6 +379,8 @@ describe('Object graph iterator test', () => {
             topDown: true,
             idObjectsLatestOnly: false
         });
+
+        expect(status2).to.be.true;
 
         expect(seqBottomUp.length).to.equal(21);
         expect(seqBottomUp).to.deep.equal([
@@ -439,7 +443,7 @@ describe('Object graph iterator test', () => {
 
         const seqBottomUp = [];
 
-        await ObjectGraphIterator.iterate({
+        const status1 = await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
             fn: ({hash, idHash, obj, links}/*: Object*/) => {
@@ -449,9 +453,11 @@ describe('Object graph iterator test', () => {
             idObjectsLatestOnly: true
         });
 
+        expect(status1).to.be.true;
+
         const seqTopDown = [];
 
-        await ObjectGraphIterator.iterate({
+        const status2 = await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
             fn: ({hash, idHash, obj, links}/*: Object*/) => {
@@ -460,6 +466,8 @@ describe('Object graph iterator test', () => {
             topDown: true,
             idObjectsLatestOnly: true
         });
+
+        expect(status2).to.be.true;
 
         // Missing from the 21 total: "semiOrphan" and the old version of "0311"
 
@@ -520,7 +528,7 @@ describe('Object graph iterator test', () => {
 
         const seqBottomUp = [];
 
-        await ObjectGraphIterator.iterate({
+        const status1 = await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
             fn: ({hash, idHash, obj, links}/*: Object*/) => {
@@ -530,9 +538,11 @@ describe('Object graph iterator test', () => {
             idObjectsLatestOnly: false
         });
 
+        expect(status1).to.be.true;
+
         const seqTopDown = [];
 
-        await ObjectGraphIterator.iterate({
+        const status2 = await ObjectGraphIterator.iterate({
             hash: rootHash,
             idHash: rootIdHash,
             fn: ({hash, idHash, obj, links}/*: Object*/) => {
@@ -541,6 +551,8 @@ describe('Object graph iterator test', () => {
             topDown: true,
             idObjectsLatestOnly: false
         });
+
+        expect(status2).to.be.true;
 
         expect(seqBottomUp.length).to.equal(21);
         expect(seqBottomUp).to.deep.equal([
@@ -609,10 +621,11 @@ describe('Object graph iterator test', () => {
         });
 
         const seqBottomUp = [];
+        let status;
 
         try {
             let count = 0;
-            await ObjectGraphIterator.iterate({
+            status = await ObjectGraphIterator.iterate({
                 hash: rootHash,
                 idHash: rootIdHash,
                 fn: ({hash, idHash, obj, links}/*: Object*/) => {
@@ -631,6 +644,8 @@ describe('Object graph iterator test', () => {
             expect(err.name).to.equal('CustomError');
             expect(err.message).to.equal('Stop after 10 iterations');
         }
+
+        expect(status).to.be.undefined;
 
         expect(seqBottomUp.length).to.equal(10);
         expect(seqBottomUp).to.deep.equal([
@@ -656,10 +671,11 @@ describe('Object graph iterator test', () => {
         });
 
         const seqBottomUp = [];
+        let status;
 
         try {
             let count = 0;
-            await ObjectGraphIterator.iterate({
+            status = await ObjectGraphIterator.iterate({
                 hash: rootHash,
                 idHash: rootIdHash,
                 fn: ({hash, idHash, obj, links}/*: Object*/) => {
@@ -676,6 +692,8 @@ describe('Object graph iterator test', () => {
         } catch (err) {
             expect(true).to.equal(false);
         }
+
+        expect(status).to.be.false;
 
         expect(seqBottomUp.length).to.equal(10);
         expect(seqBottomUp).to.deep.equal([

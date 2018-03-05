@@ -92,11 +92,51 @@ class StopIterator extends Error {
 module.exports.StopIterator = StopIterator;
 
 /**
+ * @param {boolean} idObjectsLatestOnly
+ * @param {Array<IdReferenceObj>} idRefs
+ * @param {number} [createdAfter]
+ * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns a pair of `[hash, ID hash]`. There is
+ * one hash for one ID hash if `idObjectsLatestOnly === true`, otherwise there may be many
+ * hashes for each ID hash.
+ */
+const getHashesForIdHash = async function (
+    idObjectsLatestOnly: boolean,
+    idRefs: Array<IdReferenceObj>,
+    createdAfter?: number
+): Promise<Array<[SHA256Hash, ?SHA256Hash]>> {
+    return idObjectsLatestOnly ?
+
+        // 1:1 mapping per ID Reference (only 1 version is used)
+        Promise.all(
+            idRefs.map(async (ref: IdReferenceObj): Promise<[SHA256Hash, ?SHA256Hash]> =>
+                [
+                    (await VersionMapQuery.getNthEntry(ref.id)).objHash,
+                    ref.id
+                ]
+            )
+        ) :
+
+        // 1:n mapping per ID Reference (all versions are used)
+        (await Promise.all(
+            idRefs.map(async (ref: IdReferenceObj): Promise<Array<[SHA256Hash, ?SHA256Hash]>> =>
+                (
+                    await VersionMapQuery.getAllEntries(ref.id, createdAfter)
+                )
+                .map((o: VersionMapEntry) => [o.objHash, ref.id])
+            )
+        ))
+        .reduce((prev, curr) => prev.concat(curr), []);
+};
+
+/**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
  * @private
  * @param {ObjectGraphIteratorOptions} options
  * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
- * @returns {Promise.<undefined>} Returns a promise that resolves when the iteration is over
+ * @returns {Promise.<boolean>} Returns a promise that resolves when the iteration is over. It
+ * resolves with `true` when the iteration completed, i.e. all objects in the graph were
+ * visited. It resolves with `false` if the iterator was stopped by the callback using a
+ * `StopIterator` error.
  */
 const walk = async function (
     {
@@ -109,6 +149,13 @@ const walk = async function (
     }: ObjectGraphIteratorOptions,
     seenHashes: Set<SHA256Hash>
 ): Promise<void> {
+    // This should only ever be possible at iteration start, but we place it in the recursive
+    // function just in case there is anything weird in the data. After the initial call there
+    // should always be a hash since in the code below we exchange any ID hash links for
+    if (hash === undefined) {
+        throw new TypeError('"hash" is undefined but iteration must start with concrete object');
+    }
+
     // Every node is iterated over only once no matter how often it appears in the graph
     if (seenHashes.has(hash)) {
         return;
@@ -127,26 +174,16 @@ const walk = async function (
 
     const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
-    let hashesFromIdHash: Array<VersionMapEntry>;
+    let hashesForIdHash: Array<[SHA256Hash, ?SHA256Hash]>;
 
     try {
-        hashesFromIdHash = idObjectsLatestOnly ?
-
-            // Array<TimestampAndHash>
-            await Promise.all(
-                links.idReferences.map((ref: IdReferenceObj): Promise<VersionMapEntry> =>
-                    VersionMapQuery.getNthEntry(ref.id)
-                )
+        hashesForIdHash = links.idReferences.length > 0 ?
+            await getHashesForIdHash(
+                idObjectsLatestOnly,
+                links.idReferences,
+                createdAfter
             ) :
-
-            // Array<Array<SHA256Hash>>
-            (await Promise.all(
-                links.idReferences.map((ref: IdReferenceObj): Promise<Array<VersionMapEntry>> =>
-                    VersionMapQuery.getAllEntries(ref.id, createdAfter)
-                )
-            ))
-            // Flatten: Array<VersionMapEntry>
-            .reduce((prev, curr) => prev.concat(curr), []);
+            [];
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -155,7 +192,7 @@ const walk = async function (
     const objHashes: Array<[SHA256Hash, ?SHA256Hash]> = [
         ...links.unversionedReferences.map((ref: UnversionedReferenceObj) => [ref.hash, undefined]),
         ...links.versionedReferences.map((ref: VersionedReferenceObj) => [ref.hash, ref.id]),
-        ...hashesFromIdHash.map((o: VersionMapEntry) => [o.objHash, undefined])
+        ...hashesForIdHash
     ];
 
     try {
@@ -196,12 +233,8 @@ const walk = async function (
             });
         }
     } catch (err) {
-        // If the callback function throws this particular error the iterator just stops, but
-        // the overall promise status remains a success.
-        if (err.name !== 'StopIterator') {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        err.stack += (new Error()).stack;
+        throw err;
     }
 };
 
@@ -254,9 +287,24 @@ const walk = async function (
  * @param {boolean} [options.topDown=true] The iteration direction: top-down (default) or bottom up
  * @param {boolean} [options.idObjectsLatestOnly=false] How to treat ID object links: If `true`
  * only the latest version of the linked object is visited, if `false` all versions are visited.
- * @returns {Promise.<undefined>}
+ * @returns {Promise.<boolean>} Returns a promise that resolves when the iteration is over. It
+ * resolves with `true` when the iteration completed, i.e. all objects in the graph were
+ * visited. It resolves with `false` if the iterator was stopped by the callback using a
+ * `StopIterator` error.
  */
-module.exports.iterate = function (options: ObjectGraphIteratorOptions): Promise<void> {
-    // The wrapper has the purpose of hiding the internal parameter "Set of seen hashes"
-    return walk(options, new Set());
+module.exports.iterate = async function (options: ObjectGraphIteratorOptions): Promise<boolean> {
+    try {
+        await walk(options, new Set());
+    } catch (err) {
+        // If the callback function throws this particular error the iterator just stops, but
+        // the overall promise status remains a success.
+        if (err.name === 'StopIterator') {
+            return false;
+        } else {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    }
+
+    return true;
 };
