@@ -32,28 +32,6 @@ import type {LinkedObjectsList} from './object-helpers';
 import type {VersionMapEntry} from './storage';
 
 /**
- * The options object parameter of the {@link module:object-graph-iterator.iterate|iterate}
- * function.
- * @typedef {Object} IteratorOptions
- * @property {SHA256Hash} hash Hash of the root object
- * @property {SHA256Hash} [idHash] ID hash of the root object, if versioned
- * @property {function(IteratorCbParam)} fn Callback called for each object
- * @property {number} [createdAfter] A millisecond timestamp to be used when evaluating ID hash
- * links pointing to all versions (even those created in the future) of an object to filter out
- * objects from iteration that have a creation timestamp earlier than this number.
- * @property {boolean} [topDown] Invoke callback for root nodes first, or for leave nodes?
- * @property {boolean} [idObjectsLatestOnly] ID object references: Follow latest version or all?
- */
-export type IteratorOptions = {|
-    hash: SHA256Hash,
-    idHash: ?SHA256Hash,
-    fn: (IteratorCbParam) => void | Promise<void>,
-    createdAfter?: number,
-    topDown?: boolean,
-    idObjectsLatestOnly?: boolean
-|};
-
-/**
  * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}
  * to call for each object receives an object of this type as its parameter.
  * @typedef {Object} IteratorCbParam
@@ -68,6 +46,28 @@ export type IteratorCbParam = {|
     idHash: ?SHA256Hash,
     obj: OneObjectTypes,
     links: LinkedObjectsList
+|};
+
+/**
+ * The options object parameter of the {@link module:object-graph-iterator.iterate|iterate}
+ * function.
+ * @typedef {Object} ObjectGraphIteratorOptions
+ * @property {SHA256Hash} hash Hash of the root object
+ * @property {SHA256Hash} [idHash] ID hash of the root object, if versioned
+ * @property {function(IteratorCbParam)} fn Callback called for each object
+ * @property {number} [createdAfter] A millisecond timestamp to be used when evaluating ID hash
+ * links pointing to all versions (even those created in the future) of an object to filter out
+ * objects from iteration that have a creation timestamp earlier than this number.
+ * @property {boolean} [topDown] Invoke callback for root nodes first, or for leave nodes?
+ * @property {boolean} [idObjectsLatestOnly] ID object references: Follow latest version or all?
+ */
+export type ObjectGraphIteratorOptions = {|
+    hash: SHA256Hash,
+    idHash: ?SHA256Hash,
+    fn: (IteratorCbParam) => void | Promise<void>,
+    createdAfter?: number,
+    topDown?: boolean,
+    idObjectsLatestOnly?: boolean
 |};
 
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
@@ -94,7 +94,7 @@ module.exports.StopIterator = StopIterator;
 /**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
  * @private
- * @param {IteratorOptions} options
+ * @param {ObjectGraphIteratorOptions} options
  * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
  * @returns {Promise.<undefined>} Returns a promise that resolves when the iteration is over
  */
@@ -106,10 +106,10 @@ const walk = async function (
         createdAfter,
         topDown = true,
         idObjectsLatestOnly = false
-    }: IteratorOptions,
+    }: ObjectGraphIteratorOptions,
     seenHashes: Set<SHA256Hash>
 ): Promise<void> {
-    // Every node is iterated over only once no matter how often it is linked
+    // Every node is iterated over only once no matter how often it appears in the graph
     if (seenHashes.has(hash)) {
         return;
     }
@@ -256,7 +256,7 @@ const walk = async function (
  * only the latest version of the linked object is visited, if `false` all versions are visited.
  * @returns {Promise.<undefined>}
  */
-module.exports.iterate = function (options: IteratorOptions): Promise<void> {
+module.exports.iterate = function (options: ObjectGraphIteratorOptions): Promise<void> {
     // The wrapper has the purpose of hiding the internal parameter "Set of seen hashes"
     return walk(options, new Set());
 };

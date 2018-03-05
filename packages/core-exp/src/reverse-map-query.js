@@ -154,13 +154,14 @@ const getAllValues = module.exports.getAllValues;
  * timestamp. Both the hashes as well as the ID hashes will be unique by themselves, because
  * there will be only and exactly one concrete object hash for any given ID hash.
  */
-const findOnlyCurrentObjLinks = async function (
+const filterNonCurrentLinks = async function (
     values: Array<ReverseMapEntry>,
     createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
-    // This map is used to group reverse map entries by ID hash.
-    // Key: an ID hash, Value: Set of hashes (versions) for the ID hash for which there are
-    // entries in the reverse map
+    // STEP 1 -- Preparation: Transform the array of reverse map entries to get a Map
+
+    // This Map is used to group reverse map entries by ID hash. Key: An ID hash, Value: Set of
+    // hashes (versions) for the ID hash for which there are entries in the reverse map
     const idHashesMap: Map<SHA256Hash, Set<SHA256Hash>> = new Map();
 
     values.forEach(({fromHash, toHash, toIdHash}: ReverseMapEntry) => {
@@ -185,12 +186,12 @@ const findOnlyCurrentObjLinks = async function (
         }
     });
 
-    // The raw result will be one entry per ID hash with empty (undefined) items whenever the
-    // reverse links don't point to the latest version of the referencing versioned object
-    let rawResults: Array<?HashAndIdHashAndTimestamp>;
+    // STEP 2 -- For each ID hash find the latest version hash
 
     try {
-        rawResults = await Promise.all(
+        // The raw result will be one entry per ID hash with empty (undefined) items whenever the
+        // reverse links don't point to the latest version of the referencing versioned object
+        const rawResults: Array<?HashAndIdHashAndTimestamp> = await Promise.all(
             [...idHashesMap.keys()]
             .map(async (idHash: SHA256Hash): Promise<?HashAndIdHashAndTimestamp> => {
                 const {timestamp, objHash}: VersionMapEntry = await VersionMapQuery.getNthEntry(
@@ -210,16 +211,17 @@ const findOnlyCurrentObjLinks = async function (
                 }
             })
         );
+
+        // Filter all reverse map entries for ID hashes where that ID object's latest version does
+        // not link to the object the current reverse map is for.
+        // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for type
+        // refinement of array elements (and it only allows undefined or null but not `false`
+        // itself for falsy values!).
+        return rawResults.filter(Boolean);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
-
-    // Filter all reverse map entries for ID hashes where that ID object's latest version does
-    // not link to the object the current reverse map is for.
-    // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for type
-    // refinement of array elements
-    return rawResults.filter(Boolean);
 };
 
 /**
@@ -259,7 +261,7 @@ module.exports.getAllValuesLinkingMostCurrent = async function (
         const values: Array<ReverseMapEntry> = await getAllValues(mapName);
 
         // The silly-looking "await" enables the try/catch for this promise
-        return await findOnlyCurrentObjLinks(values, createdAfter);
+        return await filterNonCurrentLinks(values, createdAfter);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
