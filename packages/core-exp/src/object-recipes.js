@@ -184,9 +184,9 @@ export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'fu
  * @global
  * @typedef {Object} AccessObj
  * @property {'Access'} type Fixed string 'Access'
- * @property {(UnversionedReferenceObj|VersionedReferenceObj)} object A versioned or unversioned
- * reference object link to a concrete versioned or unversioned object
- * access rights are being set for
+ * @property {ReferenceObjUnion} object A versioned, unversioned or ID reference object link to a
+ * concrete versioned or unversioned object or to all versions of an ID object that the access
+ * rights are being set for
  * @property {Array.<IdReferenceObj>} [person] An array of ID references to Person  objects. The
  * right is granted to <i>all</i> versions of a referenced Person ID object.
  * @property {Array.<IdReferenceObj>} [group] An array of ID references to Group objects. <i>Only
@@ -194,7 +194,7 @@ export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'fu
  */
 export type AccessObj = {|
     type: 'Access',
-    object: UnversionedReferenceObj | VersionedReferenceObj,
+    object: ReferenceObjUnion,
     person: Array<IdReferenceObj>,
     group: Array<IdReferenceObj>
 |};
@@ -208,7 +208,7 @@ export type AccessObj = {|
  */
 export type AccessIdObj = {|
     type: 'Access',
-    object: UnversionedReferenceObj | VersionedReferenceObj
+    object: ReferenceObjUnion
 |};
 
 /**
