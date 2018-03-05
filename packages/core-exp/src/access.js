@@ -12,7 +12,9 @@
 
 import type {AccessObj, IdReferenceObj} from './object-recipes';
 import type {SetAccessParam, VersionedObjectCreation, WriteStorageApi} from './storage';
+import type {IteratorCbParam} from './object-graph-iterator';
 
+const ObjectGraphIterator = require('./object-graph-iterator.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const TypeChecks = require('./type-checks.js');
 
@@ -20,6 +22,19 @@ const TypeChecks = require('./type-checks.js');
 const isReferenceObject = TypeChecks.isReferenceObject;
 
 const SET_ACCESS_MODE = require('./storage-base-common.js').SET_ACCESS_MODE;
+
+/**
+ * If there is an ID Reference object in any object in the graph of ONE objects stop the
+ * iterator because the graph is immutable only if there is not a single ID link.
+ * @private
+ * @param {IteratorCbParam} object
+ * @returns {undefined}
+ */
+const hasIdLink = function ({links, obj}: IteratorCbParam): void {
+    if (links.idReferences.length > 0) {
+        throw new ObjectGraphIterator.StopIterator();
+    }
+};
 
 /**
  * The function creates an Access object
@@ -73,13 +88,30 @@ const setAccessForOneObject = async function (
     }
 
     try {
-        // $FlowExpectedError - Flow does not understand isIdReference does a type refinement
+        const graphHasIdLinks: boolean = accessRequest.object.hash === undefined ?
+
+            // No hash means it is an ID Reference and we don't even need to start the iterator.
+            true :
+
+            // The callback stops the iterator if it encounters any ID link, which causes it to
+            // stop the iteration and return `false`. If there is no ID link in any object in the
+            // graph the iterator will finish and return `true`.
+            !(await ObjectGraphIterator.iterate({
+                hash: accessRequest.object.hash,
+                // $FlowExpectedError - This can be undefined if it is an unversioned reference
+                idHash: accessRequest.object.id,
+                fn: hasIdLink,
+                topDown: false,
+                idObjectsLatestOnly: true
+            }));
+
         const accessObj: AccessObj = {
             type: 'Access',
             // 'object' is the (only) ID property of 'Access' objects
             object: accessRequest.object,  // unversioned, versioned or ID reference
             person: personIdRefs,
-            group: groupIdRefs
+            group: groupIdRefs,
+            graphHasIdLinks
         };
 
         if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
