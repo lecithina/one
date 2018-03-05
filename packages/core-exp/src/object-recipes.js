@@ -191,12 +191,23 @@ export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'fu
  * right is granted to <i>all</i> versions of a referenced Person ID object.
  * @property {Array.<IdReferenceObj>} [group] An array of ID references to Group objects. <i>Only
  * the latest version</i> of a group is granted access!
+ * @property {boolean} graphHasIdLinks If the directed graph of which the `Access` object is the
+ * root by pointing to another object contains an ID hash Reference object anywhere in one of
+ * the nodes this property will be set to `true`, otherwise it is `false` or missing. ID hash
+ * based links can point to **future** objects, i.e. the creation timestamp of the linked object
+ * may be greater than the one of the linking object. It means the graph can change after
+ * linking it. This is impossible when there only are links to concrete objects because nothing
+ * can be inserted without changing those hashes, which means nothing can be inserted, period.
+ * This property can therefore be used for optimization of Chum synchronization: If the remote
+ * instance has a timestamp of the last sync we can use it if there are no ID links. If this is
+ * `true` we have to check all ID links for new objects.
  */
 export type AccessObj = {|
     type: 'Access',
     object: ReferenceObjUnion,
     person: Array<IdReferenceObj>,
-    group: Array<IdReferenceObj>
+    group: Array<IdReferenceObj>,
+    graphHasIdLinks?: boolean
 |};
 
 /**
@@ -1338,7 +1349,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // Reference to ID hashes of persons
                 // <span itemprop="person" itemscope itemtype="http://gecko.io/Reference">
-                //   <span itemprop="id">${hash}</a>
+                //   <span itemprop="id">${hash}</span>
                 // </span>
                 itemprop: 'person',
                 // ID reference
@@ -1349,12 +1360,18 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // References to ID hashes of groups
                 // <span itemprop="group" itemscope itemtype="http://gecko.io/Reference">
-                //   <span itemprop="id">${hash}</a>
+                //   <span itemprop="id">${hash}</span>
                 // </span>
                 itemprop: 'group',
                 // ID reference
                 includedType: new Set(['Reference', 'Group']),
                 multiple: true
+            },
+            {
+                type: 'RecipeRule',
+                // <span itemprop="graphHasIdLinks">${true|false}</span>
+                itemprop: 'graphHasIdLinks',
+                jsType: 'boolean'
             }
         ]
     },
