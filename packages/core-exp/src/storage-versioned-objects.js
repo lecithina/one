@@ -128,38 +128,28 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
 
     try {
         objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
 
-    // IMPORTANT: WE DELIBERATELY DON'T USE "await" on this promise object because we want all of
-    // these to run in parallel with the version map update instead of having that operation
-    // wait for the ReverseMap updates for no reasons (they are completely independent).
-    const reverseMapUpdatersPromises: Promise<Array<void>> =
-        StorageReferencesHandler.referenceObjectsHandler(
-            obj, objFileWriteResult, objId
-        );
+        // The reverse and version map update promises can be run in parallel.
+        await Promise.all([
+            StorageReferencesHandler.referenceObjectsHandler(
+                obj, objFileWriteResult, objId
+            ),
 
-    try {
-        // Attempt to update the version map. If this succeeds we know the map and therefore
-        // previous version(s) of the object exist. The returned status is NEW or EXISTS depending
-        // on values were added or not.
-        await VersionMapUpdater.createMapOrAppendEntry(
-            objId,              // map filename
-            planHash,           // key
-            objFileWriteResult.objHash,  // value
-            // To ensure every object has at least one entry for its creation in the version map
-            // (otherwise we would not be able to find it using the ID object): Overwrite the
-            // version map policy and set to ALWAYS if the object is new
-            objFileWriteResult.status === CREATION_STATUS.NEW ?
-                VERSION_UPDATES.ALWAYS :
-                versionMapUpdatePolicy
-        );
-
-        // Now that the version map update is through we can await the reverse map updates that
-        // ran in parallel
-        await reverseMapUpdatersPromises;
+            // Attempt to update the version map. If this succeeds we know the map and therefore
+            // previous version(s) of the object exist. The returned status is NEW or EXISTS
+            // depending on values were added or not.
+            VersionMapUpdater.createMapOrAppendEntry(
+                objId,              // map filename
+                planHash,           // key
+                objFileWriteResult.objHash,  // value
+                // To ensure every object has at least one entry for its creation in the version
+                // map (otherwise we would not be able to find it using the ID object):
+                // Overwrite the version map policy and set to ALWAYS if the object is new
+                objFileWriteResult.status === CREATION_STATUS.NEW ?
+                    VERSION_UPDATES.ALWAYS :
+                    versionMapUpdatePolicy
+            )
+        ]);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
