@@ -52,23 +52,17 @@ export type IteratorCbParam = {|
  * The options object parameter of the {@link module:object-graph-iterator.iterate|iterate}
  * function.
  * @typedef {Object} ObjectGraphIteratorOptions
- * @property {SHA256Hash} hash Hash of the root object
- * @property {SHA256Hash} [idHash] ID hash of the root object, if versioned
- * @property {function(IteratorCbParam)} fn Callback called for each object
  * @property {number} [createdAfter] A millisecond timestamp to be used when evaluating ID hash
  * links pointing to all versions (even those created in the future) of an object to filter out
  * objects from iteration that have a creation timestamp earlier than this number.
  * @property {boolean} [topDown] Invoke callback for root nodes first, or for leave nodes?
  * @property {boolean} [idObjectsLatestOnly] ID object references: Follow latest version or all?
  */
-export type ObjectGraphIteratorOptions = {|
-    hash: SHA256Hash,
-    idHash: ?SHA256Hash,
-    fn: (IteratorCbParam) => void | Promise<void>,
+export type ObjectGraphIteratorOptions = {
     createdAfter?: number,
     topDown?: boolean,
     idObjectsLatestOnly?: boolean
-|};
+};
 
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const VersionMapQuery = require('./version-map-query.js');
@@ -92,45 +86,90 @@ class StopIterator extends Error {
 module.exports.StopIterator = StopIterator;
 
 /**
- * @param {boolean} idObjectsLatestOnly
- * @param {Array<IdReferenceObj>} idRefs
- * @param {number} [createdAfter]
+ * @private
+ * @param {Array<SHA256Hash>} idHashes
+ * @param {ObjectGraphIteratorOptions} options
  * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns a pair of `[hash, ID hash]`. There is
  * one hash for one ID hash if `idObjectsLatestOnly === true`, otherwise there may be many
  * hashes for each ID hash.
  */
 const getHashesForIdHash = async function (
-    idObjectsLatestOnly: boolean,
-    idRefs: Array<IdReferenceObj>,
-    createdAfter?: number
+    idHashes: Array<SHA256Hash>,
+    options: ObjectGraphIteratorOptions,
 ): Promise<Array<[SHA256Hash, ?SHA256Hash]>> {
-    return idObjectsLatestOnly ?
+    return options.idObjectsLatestOnly === true ?
 
         // 1:1 mapping per ID Reference (only 1 version is used)
-        Promise.all(
-            idRefs.map(async (ref: IdReferenceObj): Promise<[SHA256Hash, ?SHA256Hash]> =>
-                [
-                    (await VersionMapQuery.getNthEntry(ref.id)).objHash,
-                    ref.id
-                ]
-            )
-        ) :
+        (await Promise.all(
+            idHashes.map(async (idHash: SHA256Hash): Promise<?[SHA256Hash, ?SHA256Hash]> => {
+                const entry: VersionMapEntry = await VersionMapQuery.getNthEntry(idHash);
+
+                if (options.createdAfter === undefined || entry.timestamp > options.createdAfter) {
+                    return [entry.objHash, idHash];
+                }
+            })
+        ))
+        // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for
+        // type refinement of array elements (and it only allows undefined or null but not `false`
+        // itself for falsy values!).
+        .filter(Boolean)
+
+        :
 
         // 1:n mapping per ID Reference (all versions are used)
         (await Promise.all(
-            idRefs.map(async (ref: IdReferenceObj): Promise<Array<[SHA256Hash, ?SHA256Hash]>> =>
+            idHashes.map(async (idHash: SHA256Hash): Promise<Array<[SHA256Hash, ?SHA256Hash]>> =>
                 (
-                    await VersionMapQuery.getAllEntries(ref.id, createdAfter)
+                    await VersionMapQuery.getAllEntries(idHash, options.createdAfter)
                 )
-                .map((o: VersionMapEntry) => [o.objHash, ref.id])
+                .map((o: VersionMapEntry) => [o.objHash, idHash])
             )
         ))
         .reduce((prev, curr) => prev.concat(curr), []);
 };
 
 /**
+ * @private
+ * @param {Array.<SHA256Hash>} idHashes
+ * @param {function(IteratorCbParam)} fn Callback called for each object
+ * @param {ObjectGraphIteratorOptions} options
+ * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
+ * @returns {Promise.<void>}
+ */
+const walkIdRefs = async function (
+    idHashes: Array<SHA256Hash>,
+    fn: (IteratorCbParam) => void | Promise<void>,
+    options: ObjectGraphIteratorOptions,
+    seenHashes: Set<SHA256Hash>
+): Promise<void> {
+    try {
+        const hashesForIdHash: Array<[SHA256Hash, ?SHA256Hash]> = await getHashesForIdHash(
+            idHashes,
+            options
+        );
+
+        for (const [hash, idHash]: [SHA256Hash, ?SHA256Hash] of hashesForIdHash) {
+            // eslint-disable-next-line no-await-in-loop
+            await walk(
+                hash,
+                idHash,
+                fn,
+                options,
+                seenHashes
+            );
+        }
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
+
+/**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
  * @private
+ * @param {SHA256Hash} hash Hash of the root object
+ * @param {SHA256Hash} [idHash] ID hash of the root object, if versioned
+ * @param {function(IteratorCbParam)} fn Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
  * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
  * @returns {Promise.<boolean>} Returns a promise that resolves when the iteration is over. It
@@ -139,14 +178,10 @@ const getHashesForIdHash = async function (
  * `StopIterator` error.
  */
 const walk = async function (
-    {
-        hash,
-        idHash,
-        fn,
-        createdAfter,
-        topDown = true,
-        idObjectsLatestOnly = false
-    }: ObjectGraphIteratorOptions,
+    hash: SHA256Hash,
+    idHash: ?SHA256Hash,
+    fn: (IteratorCbParam) => void | Promise<void>,
+    options: ObjectGraphIteratorOptions,
     seenHashes: Set<SHA256Hash>
 ): Promise<void> {
     // This should only ever be possible at iteration start, but we place it in the recursive
@@ -174,26 +209,12 @@ const walk = async function (
 
     const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
-    let hashesForIdHash: Array<[SHA256Hash, ?SHA256Hash]>;
-
-    try {
-        hashesForIdHash = links.idReferences.length > 0 ?
-            await getHashesForIdHash(
-                idObjectsLatestOnly,
-                links.idReferences,
-                createdAfter
-            ) :
-            [];
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
     const objHashes: Array<[SHA256Hash, ?SHA256Hash]> = [
         ...links.unversionedReferences.map((ref: UnversionedReferenceObj) => [ref.hash, undefined]),
-        ...links.versionedReferences.map((ref: VersionedReferenceObj) => [ref.hash, ref.id]),
-        ...hashesForIdHash
+        ...links.versionedReferences.map((ref: VersionedReferenceObj) => [ref.hash, ref.id])
     ];
+
+    const topDown = options.topDown === true;
 
     try {
         // Parent before children
@@ -211,14 +232,19 @@ const walk = async function (
         for (const [childHash, childIdHash]: [SHA256Hash, ?SHA256Hash] of objHashes) {
             // eslint-disable-next-line no-await-in-loop
             await walk(
-                {
-                    hash: childHash,
-                    idHash: childIdHash,
-                    fn,
-                    createdAfter,
-                    topDown,
-                    idObjectsLatestOnly
-                },
+                childHash,
+                childIdHash,
+                fn,
+                options,
+                seenHashes
+            );
+        }
+
+        if (links.idReferences.length > 0) {
+            await walkIdRefs(
+                links.idReferences.map((o: IdReferenceObj) => o.id),
+                fn,
+                options,
                 seenHashes
             );
         }
@@ -273,28 +299,33 @@ const walk = async function (
  * {@link StopIterator} error from within the callback function. Any other error causes the
  * iterator promise to reject with that error.
  *
- * @param {Object} options An object with options
- * @param {SHA256Hash} options.hash Hash of the ONE object to be used as the starting point
+ * @param {SHA256Hash} hash Hash of the ONE object to be used as the starting point
  * (root node)
- * @param {SHA256Hash} [options.idHash] ID hash of the ONE object to be used as the starting point
+ * @param {SHA256Hash} [idHash] ID hash of the ONE object to be used as the starting point
  * (root node), if it is a versioned object.
- * @param {function(IteratorCbParam):undefined|Promise.<undefined>} options.fn
+ * @param {function(IteratorCbParam):undefined|Promise.<undefined>} fn
  * Callback function called for each ONE object node. It receives the ONE object and an object
  * with lists of hash links found in the object as arguments. If the callback function returns a
  * promise the iteration waits until the promise resolves before proceeding. Return values are
  * ignored.
- * @param {Object} [options.options] An optional object with options
- * @param {boolean} [options.topDown=true] The iteration direction: top-down (default) or bottom up
- * @param {boolean} [options.idObjectsLatestOnly=false] How to treat ID object links: If `true`
- * only the latest version of the linked object is visited, if `false` all versions are visited.
+ * @param {ObjectGraphIteratorOptions} [options] An optional object with options
  * @returns {Promise.<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using a
  * `StopIterator` error.
  */
-module.exports.iterate = async function (options: ObjectGraphIteratorOptions): Promise<boolean> {
+module.exports.iterate = async function (
+    hash: SHA256Hash,
+    idHash: SHA256Hash,
+    fn: (IteratorCbParam) => void | Promise<void>,
+    options: ObjectGraphIteratorOptions = {}
+): Promise<boolean> {
     try {
-        await walk(options, new Set());
+        if (hash === undefined && idHash !== undefined) {
+            await walkIdRefs([idHash], fn, options, new Set());
+        } else {
+            await walk(hash, idHash, fn, options, new Set());
+        }
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
         // the overall promise status remains a success.

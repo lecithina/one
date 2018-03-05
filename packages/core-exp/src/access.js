@@ -96,14 +96,16 @@ const setAccessForOneObject = async function (
             // The callback stops the iterator if it encounters any ID link, which causes it to
             // stop the iteration and return `false`. If there is no ID link in any object in the
             // graph the iterator will finish and return `true`.
-            !(await ObjectGraphIterator.iterate({
-                hash: accessRequest.object.hash,
+            !(await ObjectGraphIterator.iterate(
+                accessRequest.object.hash,
                 // $FlowExpectedError - This can be undefined if it is an unversioned reference
-                idHash: accessRequest.object.id,
-                fn: hasIdLink,
-                topDown: false,
-                idObjectsLatestOnly: true
-            }));
+                accessRequest.object.id,
+                hasIdLink,
+                {
+                    topDown: false,
+                    idObjectsLatestOnly: true
+                }
+            ));
 
         const accessObj: AccessObj = {
             type: 'Access',

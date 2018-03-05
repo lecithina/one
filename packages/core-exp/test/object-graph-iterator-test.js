@@ -356,29 +356,33 @@ describe('Object graph iterator test', () => {
 
         const seqBottomUp = [];
 
-        const status1 = await ObjectGraphIterator.iterate({
-            hash: rootHash,
-            idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}/*: Object*/) => {
+        const status1 = await ObjectGraphIterator.iterate(
+            rootHash,
+            rootIdHash,
+            ({hash, idHash, obj, links}/*: Object*/) => {
                 seqBottomUp.push(obj.name);
             },
-            topDown: false,
-            idObjectsLatestOnly: false
-        });
+            {
+                topDown: false,
+                idObjectsLatestOnly: false
+            }
+        );
 
         expect(status1).to.be.true;
 
         const seqTopDown = [];
 
-        const status2 = await ObjectGraphIterator.iterate({
-            hash: rootHash,
-            idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}/*: Object*/) => {
+        const status2 = await ObjectGraphIterator.iterate(
+            rootHash,
+            rootIdHash,
+            ({hash, idHash, obj, links}/*: Object*/) => {
                 seqTopDown.push(obj.name);
             },
-            topDown: true,
-            idObjectsLatestOnly: false
-        });
+            {
+                topDown: true,
+                idObjectsLatestOnly: false
+            }
+        );
 
         expect(status2).to.be.true;
 
@@ -443,29 +447,33 @@ describe('Object graph iterator test', () => {
 
         const seqBottomUp = [];
 
-        const status1 = await ObjectGraphIterator.iterate({
-            hash: rootHash,
-            idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}/*: Object*/) => {
+        const status1 = await ObjectGraphIterator.iterate(
+            rootHash,
+            rootIdHash,
+            ({hash, idHash, obj, links}/*: Object*/) => {
                 seqBottomUp.push(obj.name);
             },
-            topDown: false,
-            idObjectsLatestOnly: true
-        });
+            {
+                topDown: false,
+                idObjectsLatestOnly: true
+            }
+        );
 
         expect(status1).to.be.true;
 
         const seqTopDown = [];
 
-        const status2 = await ObjectGraphIterator.iterate({
-            hash: rootHash,
-            idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}/*: Object*/) => {
+        const status2 = await ObjectGraphIterator.iterate(
+            rootHash,
+            rootIdHash,
+            ({hash, idHash, obj, links}/*: Object*/) => {
                 seqTopDown.push(obj.name);
             },
-            topDown: true,
-            idObjectsLatestOnly: true
-        });
+            {
+                topDown: true,
+                idObjectsLatestOnly: true
+            }
+        );
 
         expect(status2).to.be.true;
 
@@ -528,29 +536,33 @@ describe('Object graph iterator test', () => {
 
         const seqBottomUp = [];
 
-        const status1 = await ObjectGraphIterator.iterate({
-            hash: rootHash,
-            idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}/*: Object*/) => {
+        const status1 = await ObjectGraphIterator.iterate(
+            rootHash,
+            rootIdHash,
+            ({hash, idHash, obj, links}/*: Object*/) => {
                 seqBottomUp.push(obj.name);
             },
-            topDown: false,
-            idObjectsLatestOnly: false
-        });
+            {
+                topDown: false,
+                idObjectsLatestOnly: false
+            }
+        );
 
         expect(status1).to.be.true;
 
         const seqTopDown = [];
 
-        const status2 = await ObjectGraphIterator.iterate({
-            hash: rootHash,
-            idHash: rootIdHash,
-            fn: ({hash, idHash, obj, links}/*: Object*/) => {
+        const status2 = await ObjectGraphIterator.iterate(
+            rootHash,
+            rootIdHash,
+            ({hash, idHash, obj, links}/*: Object*/) => {
                 seqTopDown.push(obj.name);
             },
-            topDown: true,
-            idObjectsLatestOnly: false
-        });
+            {
+                topDown: true,
+                idObjectsLatestOnly: false
+            }
+        );
 
         expect(status2).to.be.true;
 
@@ -625,10 +637,10 @@ describe('Object graph iterator test', () => {
 
         try {
             let count = 0;
-            status = await ObjectGraphIterator.iterate({
-                hash: rootHash,
-                idHash: rootIdHash,
-                fn: ({hash, idHash, obj, links}/*: Object*/) => {
+            status = await ObjectGraphIterator.iterate(
+                rootHash,
+                rootIdHash,
+                ({hash, idHash, obj, links}/*: Object*/) => {
                     if (count >= 10) {
                         throw new CustomError('Stop after 10 iterations');
                     }
@@ -636,9 +648,11 @@ describe('Object graph iterator test', () => {
                     seqBottomUp.push(obj.name);
                     count += 1;
                 },
-                topDown: false,
-                idObjectsLatestOnly: true
-            });
+                {
+                    topDown: false,
+                    idObjectsLatestOnly: true
+                }
+            );
         } catch (err) {
             expect(err).to.be.an.instanceof(CustomError);
             expect(err.name).to.equal('CustomError');
@@ -662,53 +676,58 @@ describe('Object graph iterator test', () => {
         ]);
     });
 
-    it('Should stop iteration without rejection using special Error class in callback', async () => {
-        // [SHA256Hash, SHA256Hash]
-        // $FlowFixMe
-        const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
-            type: 'VersionedReferenceTest',
-            name: 'root'
-        });
-
-        const seqBottomUp = [];
-        let status;
-
-        try {
-            let count = 0;
-            status = await ObjectGraphIterator.iterate({
-                hash: rootHash,
-                idHash: rootIdHash,
-                fn: ({hash, idHash, obj, links}/*: Object*/) => {
-                    if (count >= 10) {
-                        throw new ObjectGraphIterator.StopIterator();
-                    }
-
-                    seqBottomUp.push(obj.name);
-                    count += 1;
-                },
-                topDown: false,
-                idObjectsLatestOnly: true
+    it(
+        'Should stop iteration without rejection using special Error class in callback',
+        async () => {
+            // [SHA256Hash, SHA256Hash]
+            // $FlowFixMe
+            const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
+                type: 'VersionedReferenceTest',
+                name: 'root'
             });
-        } catch (err) {
-            expect(true).to.equal(false);
+
+            const seqBottomUp = [];
+            let status;
+
+            try {
+                let count = 0;
+                status = await ObjectGraphIterator.iterate(
+                    rootHash,
+                    rootIdHash,
+                    ({hash, idHash, obj, links}/*: Object*/) => {
+                        if (count >= 10) {
+                            throw new ObjectGraphIterator.StopIterator();
+                        }
+
+                        seqBottomUp.push(obj.name);
+                        count += 1;
+                    },
+                    {
+                        topDown: false,
+                        idObjectsLatestOnly: true
+                    }
+                );
+            } catch (err) {
+                expect(true).to.equal(false);
+            }
+
+            expect(status).to.be.false;
+
+            expect(seqBottomUp.length).to.equal(10);
+            expect(seqBottomUp).to.deep.equal([
+                'o312',
+                'o111',
+                'o11',
+                'o12',
+                'o1',
+                'o21111',
+                'o2111',
+                'o3111',
+                'o3112',
+                'o311'
+            ]);
         }
-
-        expect(status).to.be.false;
-
-        expect(seqBottomUp.length).to.equal(10);
-        expect(seqBottomUp).to.deep.equal([
-            'o312',
-            'o111',
-            'o11',
-            'o12',
-            'o1',
-            'o21111',
-            'o2111',
-            'o3111',
-            'o3112',
-            'o311'
-        ]);
-    });
+    );
 
     after(() => {
         return StorageTestInit.deleteTestDB();
