@@ -14,6 +14,7 @@ import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import type {HashAndType} from './chum-base';
 import type {TrackingPromiseObj} from './promise-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {AccessObj} from './object-recipes';
 
 /**
  * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
@@ -30,6 +31,7 @@ const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const PromiseHelpers = require('./promise-helpers.js');
+const StorageUnversionedObjects = require('./storage-unversioned-objects');
 
 const BINARY = require('./object-recipes.js').BINARY;
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
@@ -203,13 +205,6 @@ const createCollectAndSendAccessibleHashesFn = (
         throw new ObjectGraphIterator.StopIterator();
     }
 
-    // The root level object of a graph is an "Access" object, and they are not meant for the
-    // remote instance.
-    // TODO This can't be final, this looks like a hack.
-    if (accessibleObjectData.obj.type === 'Access') {
-        return;
-    }
-
     addAccessibleHashToCache(accessibleObjectData.hash, accessibleObjectData.idHash);
 
     collectedHashes.push({
@@ -329,20 +324,33 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     // STEP #2
     try {
         while (accessObjectData.length > 0) {
-            // SERIAL EXECUTION in constant small steps - no use issuing too much simultaneous I/O
+            // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
             // eslint-disable-next-line no-await-in-loop
             await Promise.all(
                 accessObjectData
                 .splice(-SIMULTANEOUS_ITERATORS)
                 .map(
-                    ({hash, idHash}: HashAndIdHashAndTimestamp) => ObjectGraphIterator.iterate({
-                        hash,
-                        idHash,
-                        fn: collectAccessibleHashes,
-                        createdAfter,
-                        topDown: false,
-                        idObjectsLatestOnly: true
-                    })
+                    async ({hash, idHash}: HashAndIdHashAndTimestamp) => {
+                        // The Access object itself should not be part of the iteration, it just
+                        // points to the start.
+                        const accessObj: AccessObj = await StorageUnversionedObjects.getObjectWithType(
+                            hash,
+                            'Access'
+                        );
+
+                        return ObjectGraphIterator.iterate(
+                            // $FlowExpectedError - hash can be undefined (ID object)
+                            accessObj.object.hash,
+                            // $FlowExpectedError - id can be undefined (unversioned object)
+                            accessObj.object.idHash,
+                            collectAccessibleHashes,
+                            {
+                                createdAfter,
+                                topDown: false,
+                                idObjectsLatestOnly: true
+                            }
+                        );
+                    }
                 )
             );
         }
