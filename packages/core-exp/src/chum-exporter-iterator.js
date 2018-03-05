@@ -203,6 +203,13 @@ const createCollectAndSendAccessibleHashesFn = (
         throw new ObjectGraphIterator.StopIterator();
     }
 
+    // The root level object of a graph is an "Access" object, and they are not meant for the
+    // remote instance.
+    // TODO This can't be final, this looks like a hack.
+    if (accessibleObjectData.obj.type === 'Access') {
+        return;
+    }
+
     addAccessibleHashToCache(accessibleObjectData.hash, accessibleObjectData.idHash);
 
     collectedHashes.push({
