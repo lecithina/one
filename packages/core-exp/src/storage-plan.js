@@ -292,7 +292,6 @@ const getExistingPlanResult = async function (
 
     return {
         planEnd: planEndObj,
-        // The silly-looking "await" enables the try/catch for this promise
         results
     };
 };
