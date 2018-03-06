@@ -356,7 +356,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
                             {
                                 createdAfter,
                                 topDown: false,
-                                idObjectsLatestOnly: true
+                                idObjectsLatestOnly
                             }
                         );
                     }
