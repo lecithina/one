@@ -30,6 +30,7 @@ import type {
 } from './object-recipes';
 import type {LinkedObjectsList} from './object-helpers';
 import type {VersionMapEntry} from './storage';
+import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 
 /**
  * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}
@@ -86,27 +87,32 @@ class StopIterator extends Error {
 module.exports.StopIterator = StopIterator;
 
 /**
+ * An ID hash stands for 1...n concrete objects. When iterating over the graph we need to
+ * transform ID object links to their individual members. This function finds the member objects
+ * behind the given ID object hashes by querying the version map for each ID hash.
  * @private
  * @param {Array<SHA256Hash>} idHashes
  * @param {ObjectGraphIteratorOptions} options
- * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns a pair of `[hash, ID hash]`. There is
- * one hash for one ID hash if `idObjectsLatestOnly === true`, otherwise there may be many
- * hashes for each ID hash.
+ * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Returns an object with hash, ID hash
+ * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
+ * true`, otherwise there may be many hashes for each ID hash.
  */
 const getHashesForIdHash = async function (
     idHashes: Array<SHA256Hash>,
-    options: ObjectGraphIteratorOptions,
-): Promise<Array<[SHA256Hash, ?SHA256Hash]>> {
+    options: ObjectGraphIteratorOptions
+): Promise<Array<HashAndIdHashAndTimestamp>> {
     return options.idObjectsLatestOnly === true ?
 
         // 1:1 mapping per ID Reference (only 1 version is used)
         (await Promise.all(
-            idHashes.map(async (idHash: SHA256Hash): Promise<?[SHA256Hash, ?SHA256Hash]> => {
+            idHashes.map(async (idHash: SHA256Hash): Promise<?HashAndIdHashAndTimestamp> => {
                 const entry: VersionMapEntry = await VersionMapQuery.getNthEntry(idHash);
 
-                if (options.createdAfter === undefined || entry.timestamp > options.createdAfter) {
-                    return [entry.objHash, idHash];
-                }
+                return {
+                    hash: entry.objHash,
+                    idHash,
+                    timestamp: entry.timestamp
+                };
             })
         ))
         // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for
@@ -118,11 +124,15 @@ const getHashesForIdHash = async function (
 
         // 1:n mapping per ID Reference (all versions are used)
         (await Promise.all(
-            idHashes.map(async (idHash: SHA256Hash): Promise<Array<[SHA256Hash, ?SHA256Hash]>> =>
+            idHashes.map(async (idHash: SHA256Hash): Promise<Array<HashAndIdHashAndTimestamp>> =>
                 (
                     await VersionMapQuery.getAllEntries(idHash, options.createdAfter)
                 )
-                .map((o: VersionMapEntry) => [o.objHash, idHash])
+                .map((entry: VersionMapEntry) => ({
+                    hash: entry.objHash,
+                    idHash,
+                    timestamp: entry.timestamp
+                }))
             )
         ))
         .reduce((prev, curr) => prev.concat(curr), []);
@@ -143,12 +153,12 @@ const walkIdRefs = async function (
     seenHashes: Set<SHA256Hash>
 ): Promise<void> {
     try {
-        const hashesForIdHash: Array<[SHA256Hash, ?SHA256Hash]> = await getHashesForIdHash(
+        const hashesForIdHash: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHash(
             idHashes,
             options
         );
 
-        for (const [hash, idHash]: [SHA256Hash, ?SHA256Hash] of hashesForIdHash) {
+        for (const {hash, idHash}: HashAndIdHashAndTimestamp of hashesForIdHash) {
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 hash,
