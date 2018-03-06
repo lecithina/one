@@ -23,11 +23,17 @@ const isHash = require('./type-checks.js').isHash;
  * limit the returned hashes to Access objects created after the given time (by timestamp entry
  * in the Access object's version map).
  * @param {SHA256Hash} personIdHash The ID hash of a Person object
+ * @param {number} [createdAfter] Optional numeric timestamp to only list Access objects created
+ * later than this if they are of type `Access`, i.e. they point to an immutable graph without
+ * ID object links. The timestamp is not used for access objects of type 'AccessMutable', since
+ * we don't know if a new version was created later than `timestamp` for any ID object link in
+ * the graph.
  * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timestamp}`
  * objects
  */
 module.exports.find = async function (
-    personIdHash: SHA256Hash
+    personIdHash: SHA256Hash,
+    createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
     if (!isHash(personIdHash)) {
         throw new TypeError('Invalid "personIdHash" parameter: ' + String(personIdHash));
@@ -49,10 +55,15 @@ module.exports.find = async function (
         // There are as many reverse maps to check as there are (current) Group objects
         // referencing the Person ID.
         const accessHashesFromGroups: Array<Array<HashAndIdHashAndTimestamp>> = await Promise.all(
-            groupHashes.map(({idHash: groupIdHash}: HashAndIdHashAndTimestamp) =>
-                ReverseMapQuery.getAllValuesLinkingMostCurrent(
-                    groupIdHash + '.I.to.Access'
-                )
+            groupHashes.map(async ({idHash: groupIdHash}: HashAndIdHashAndTimestamp) =>
+                [
+                    ...(await ReverseMapQuery.getAllValuesLinkingMostCurrent(
+                        groupIdHash + '.I.to.Access', createdAfter
+                    )),
+                    ...(await ReverseMapQuery.getAllValuesLinkingMostCurrent(
+                        groupIdHash + '.I.to.AccessMutable'
+                    ))
+                ]
             )
         );
 
@@ -61,10 +72,16 @@ module.exports.find = async function (
         // Hashes from Access objects referencing the Person ID object directly. There is only
         // one reverse map to check, the one for the Person ID. Only (reverse) links to Access
         // objects that are the most recent version of their Access ID object may be used!
-        const accessHashesForPerson: Array<HashAndIdHashAndTimestamp> = await ReverseMapQuery.getAllValuesLinkingMostCurrent(
-            // Reverse map naming is explained in reverse-map-updater.js
-            personIdHash + '.I.to.Access'
-        );
+        const accessHashesForPerson: Array<HashAndIdHashAndTimestamp> = await Promise.all([
+            ...(await ReverseMapQuery.getAllValuesLinkingMostCurrent(
+                // Reverse map naming is explained in reverse-map-updater.js
+                personIdHash + '.I.to.Access', createdAfter
+            )),
+            ...(await ReverseMapQuery.getAllValuesLinkingMostCurrent(
+                // Reverse map naming is explained in reverse-map-updater.js
+                personIdHash + '.I.to.AccessMutable'
+            ))
+        ]);
 
         return [
             ...accessHashesForPerson,

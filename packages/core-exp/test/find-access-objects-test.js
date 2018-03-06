@@ -307,8 +307,7 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: false
+            group: []
         });
 
         // Email 2 <= Person 1
@@ -325,8 +324,7 @@ describe('Storage access test', () => {
                     id: person1IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: false
+            group: []
         });
 
         // Email 3 <= Person 2
@@ -343,13 +341,12 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: false
+            group: []
         });
 
         // ReferenceTest <= Person 1
         expect(accessResult[3].obj).to.deep.equal({
-            type: 'Access',
+            type: 'AccessMutable',
             object: {
                 type: 'Reference',
                 hash: refObjHash
@@ -360,8 +357,7 @@ describe('Storage access test', () => {
                     id: person1IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: true
+            group: []
         });
 
         // ReferenceTest <= Recipe
@@ -377,8 +373,7 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: false
+            group: []
         });
     });
 
@@ -403,8 +398,7 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: false
+            group: []
         };
 
         const email2Access = {
@@ -420,8 +414,7 @@ describe('Storage access test', () => {
                     id: person1IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: false
+            group: []
         };
 
         const email3Access = {
@@ -437,12 +430,11 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: false
+            group: []
         };
 
         const refObjAccess = {
-            type: 'Access',
+            type: 'AccessMutable',
             object: {
                 type: 'Reference',
                 hash: refObjHash
@@ -453,8 +445,7 @@ describe('Storage access test', () => {
                     id: person1IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: true
+            group: []
         };
 
         const unversionedObjAccess = {
@@ -469,8 +460,7 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: false
+            group: []
         };
 
         expect(
@@ -585,8 +575,7 @@ describe('Storage access test', () => {
                     type: 'Reference',
                     id: groupResult.idHash
                 }
-            ],
-            graphHasIdLinks: false
+            ]
         };
 
         expect(accessResult).to.deep.equal({
@@ -624,8 +613,7 @@ describe('Storage access test', () => {
                         ]
                     })
                 }
-            ],
-            graphHasIdLinks: false
+            ]
         };
 
         const email3Access = {
@@ -641,8 +629,7 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: false
+            group: []
         };
 
         const unversionedObjAccess = {
@@ -657,8 +644,7 @@ describe('Storage access test', () => {
                     id: person2IdHash
                 }
             ],
-            group: [],
-            graphHasIdLinks: false
+            group: []
         };
 
         expect(

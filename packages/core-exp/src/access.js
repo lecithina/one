@@ -90,7 +90,8 @@ const setAccessForOneObject = async function (
     try {
         const graphHasIdLinks: boolean = accessRequest.object.hash === undefined ?
 
-            // No hash means it is an ID Reference and we don't even need to start the iterator.
+            // No hash means it is an ID Reference right in the Access object and we don't even
+            // need to start the iterator.
             true :
 
             // The callback stops the iterator if it encounters any ID link, which causes it to
@@ -108,12 +109,11 @@ const setAccessForOneObject = async function (
             ));
 
         const accessObj: AccessObj = {
-            type: 'Access',
+            type: graphHasIdLinks ? 'AccessMutable' : 'Access',
             // 'object' is the (only) ID property of 'Access' objects
             object: accessRequest.object,  // unversioned, versioned or ID reference
             person: personIdRefs,
-            group: groupIdRefs,
-            graphHasIdLinks
+            group: groupIdRefs
         };
 
         if (accessRequest.mode === SET_ACCESS_MODE.ADD) {

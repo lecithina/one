@@ -68,8 +68,8 @@ export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResu
  *     "Access" | "Chum" | "Group" | "Instance" | "Module" | "Person" | "Recipe"
  * } OneVersionedObjectTypeNames
  */
-export type OneVersionedObjectTypeNames = 'Access' | 'Chum' | 'Group' | 'Instance' | 'Module' |
-    'Person' | 'Recipe' | AppVersionedObjectTypeNames;
+export type OneVersionedObjectTypeNames = 'Access' | 'AccessMutable' | 'Chum' | 'Group' |
+    'Instance' | 'Module' | 'Person' | 'Recipe' | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
@@ -140,6 +140,13 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
 export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'function';
 
 /**
+ * There are two Access objects that are identical in structure and purpose except for in name:
+ * 'Access' points to immutable graphs, 'AccessMutable' points to mutable graphs that contain at
+ * least one ID object link.
+ *
+ * Since ID object links point to *all* versions of an object instead of a concrete one it is
+ * possible to add new versions even after the access was granted.
+ *
  * ### Example
  *
  * Javascript representation:
@@ -183,7 +190,8 @@ export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'fu
  * ```
  * @global
  * @typedef {Object} AccessObj
- * @property {'Access'} type Fixed string 'Access'
+ * @property {('Access'|'AccessMutable')} type Fixed string 'Access' or 'AccessMutable'
+ * depending on if the directed graph of ONE objects it points to contains any ID object links.
  * @property {ReferenceObjUnion} object A versioned, unversioned or ID reference object link to a
  * concrete versioned or unversioned object or to all versions of an ID object that the access
  * rights are being set for
@@ -191,34 +199,24 @@ export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'fu
  * right is granted to <i>all</i> versions of a referenced Person ID object.
  * @property {Array.<IdReferenceObj>} [group] An array of ID references to Group objects. <i>Only
  * the latest version</i> of a group is granted access!
- * @property {boolean} graphHasIdLinks If the directed graph of which the `Access` object is the
- * root by pointing to another object contains an ID hash Reference object anywhere in one of
- * the nodes this property will be set to `true`, otherwise it is `false` or missing. ID hash
- * based links can point to **future** objects, i.e. the creation timestamp of the linked object
- * may be greater than the one of the linking object. It means the graph can change after
- * linking it. This is impossible when there only are links to concrete objects because nothing
- * can be inserted without changing those hashes, which means nothing can be inserted, period.
- * This property can therefore be used for optimization of Chum synchronization: If the remote
- * instance has a timestamp of the last sync we can use it if there are no ID links. If this is
- * `true` we have to check all ID links for new objects.
  */
 export type AccessObj = {|
-    type: 'Access',
+    type: 'Access' | 'AccessMutable',
     object: ReferenceObjUnion,
     person: Array<IdReferenceObj>,
-    group: Array<IdReferenceObj>,
-    graphHasIdLinks?: boolean
+    group: Array<IdReferenceObj>
 |};
 
 /**
  * The ID object for the {@link AccessObj|Access object} with only the ID properties
  * @typedef {Object} AccessIdObj
- * @property {'Access'} type Fixed string 'Access'
+ * @property {('Access'|'AccessMutable')} type Fixed string 'Access' or 'AccessMutable'
+ * depending on if the directed graph of ONE objects it points to contains any ID object links.
  * @property {ReferenceObjUnion} object A reference (versioned, unversioned or ID) to the object
  * access rights are being set for
  */
 export type AccessIdObj = {|
-    type: 'Access',
+    type: 'Access' | 'AccessMutable',
     object: ReferenceObjUnion
 |};
 
@@ -1366,12 +1364,47 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // ID reference
                 includedType: new Set(['Reference', 'Group']),
                 multiple: true
+            }
+        ]
+    },
+
+    // EXACT SAME AS 'Access', only the name is different
+    {
+        type: 'Recipe',
+        name: 'AccessMutable',
+        rule: [
+            {
+                type: 'RecipeRule',
+                // The object hash of the object this access object grants access to.
+                // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+                //   <a itemprop="hash" href="${hash}">${hash}</a>
+                //   <span itemprop="id">${hash}</span>
+                // </span>
+                itemprop: 'object',
+                includedType: new Set(['Reference', '*']),
+                isId: true
             },
             {
                 type: 'RecipeRule',
-                // <span itemprop="graphHasIdLinks">${true|false}</span>
-                itemprop: 'graphHasIdLinks',
-                jsType: 'boolean'
+                // Reference to ID hashes of persons
+                // <span itemprop="person" itemscope itemtype="http://gecko.io/Reference">
+                //   <span itemprop="id">${hash}</span>
+                // </span>
+                itemprop: 'person',
+                // ID reference
+                includedType: new Set(['Reference', 'Person']),
+                multiple: true
+            },
+            {
+                type: 'RecipeRule',
+                // References to ID hashes of groups
+                // <span itemprop="group" itemscope itemtype="http://gecko.io/Reference">
+                //   <span itemprop="id">${hash}</span>
+                // </span>
+                itemprop: 'group',
+                // ID reference
+                includedType: new Set(['Reference', 'Group']),
+                multiple: true
             }
         ]
     },
