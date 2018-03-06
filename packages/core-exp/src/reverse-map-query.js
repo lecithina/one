@@ -143,9 +143,11 @@ module.exports.getAllValues = async function (
 const getAllValues = module.exports.getAllValues;
 
 /**
- * This function takes [hash, ID hash] pairs found in a reverse map and filters out all pairs
- * where the hash is not the most current version of the versioned object identified by the ID
- * hash. If there is any entry without an ID hash a `TypeError` is thrown.
+ * This function takes {@link ReverseMapEntry} entries found in a reverse map and filters out those
+ * where the hash is not the most current version of the versioned object identified by the
+ * ID hash. If there is any entry without an ID hash a `TypeError` is thrown.
+ * This function only works for reverse maps pointing to versioned objects, since it reads the
+ * version maps.
  * @private
  * @param {Array.<ReverseMapEntry>} values The raw values of a reverse map (hash and ID hash pairs)
  * @param {number} [createdAfter] Optional timestamp: The most current object is included
@@ -226,8 +228,7 @@ const filterNonCurrentLinks = async function (
 
 /**
  * Frontend to {@link module:reverse-map-query.getAllValues|getAllValues} which only returns
- * entries
- * that point to the most current version of a referencing object.
+ * entries that point to the most current version of a referencing object.
  *
  * This function is only useful if the reverse map is for referencing objects that are
  * <i>versioned</i>. If it is called for an unversioned referencing object type, where the
