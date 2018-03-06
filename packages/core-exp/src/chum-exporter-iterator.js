@@ -233,6 +233,14 @@ const createCollectAndSendAccessibleHashesFn = (
 };
 
 /**
+ * Gets one Access[Mutable] object and then calls the object-graph-iterator to collect the
+ * hashes of the objects made accessible by being reachable from the Access object.
+ * The creation timestamp of the Access object sets the upper bound creation timestamp for all
+ * reachable objects, unless the iterator encounters ID object references. If a cutoff
+ * "createdAfter" timestamp is given the creation dates of all objects iterated over (or the
+ * Access object's creation timestamp for all objects not derived from an ID object link) is
+ * compared with that cutoff timestamp, and only objects newer than that timestamp are send to
+ * the collector callback function.
  * @private
  * @param {HashAndIdHashAndTimestamp} data
  * @param {HashesCollectorFn} collectAccessibleHashes
@@ -263,7 +271,7 @@ const iterateOverAccesssibleGraph = async (
             // $FlowExpectedError - id can be undefined (unversioned object)
             idHash: accessObj.object.id,
             createdAt: timestamp
-        }   ,
+        },
         collectAccessibleHashes,
         {
             createdAfter,
