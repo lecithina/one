@@ -117,7 +117,8 @@ export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BINARY';
  * } OneObjectTypes
  */
 export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes |
-    OneVersionedIdObjectTypes | AppUnversionedObjectTypes | AppVersionedObjectTypes;
+    OneVersionedIdObjectTypes | OneVersionedIdObjectTypes | AppUnversionedObjectTypes |
+    AppVersionedObjectTypes;
 
 /**
  * ONE microdata object properties can store one of these types:

@@ -71,11 +71,11 @@ export type ObjectGraphIteratorOptions = {
  * @property {SHA256Hash} [idHash]
  * @property {number} [createdAt]
  */
-export type IteratorObjectData = {
+export type IteratorObjectData = {|
     hash: SHA256Hash,
     idHash: ?SHA256Hash,
     createdAt?: number
-};
+|};
 
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const VersionMapQuery = require('./version-map-query.js');
@@ -332,8 +332,15 @@ const walk = async function (
 module.exports.iterate = async function (
     objData: IteratorObjectData,
     fn: (IteratorCbParam) => void | Promise<void>,
-    options: ObjectGraphIteratorOptions = {}
+    {
+        createdAfter = 0,
+        idObjectsLatestOnly = false,
+        topDown = false
+    }: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
+    // The destructuring was done to set defaults when anything is missing
+    const options: ObjectGraphIteratorOptions = {createdAfter, idObjectsLatestOnly, topDown};
+
     try {
         if (objData.hash === undefined && objData.idHash !== undefined) {
             await walkIdRefs([objData.idHash], fn, options, new Set());
