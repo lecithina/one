@@ -113,7 +113,8 @@ const getHashesForIdHash = async function (
     idHashes: Array<SHA256Hash>,
     options: ObjectGraphIteratorOptions
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
-    return options.idObjectsLatestOnly === true ?
+    // $FlowIssue - The frontend function sets a default
+    return options.idObjectsLatestOnly ?
 
         // 1:1 mapping per ID Reference (only 1 version is used)
         (await Promise.all(
@@ -233,11 +234,9 @@ const walk = async function (
         ...links.versionedReferences.map((ref: VersionedReferenceObj) => [ref.hash, ref.id])
     ];
 
-    const topDown = options.topDown === true;
-
     try {
-        // Parent before children
-        if (topDown) {
+        // Parent before children; $FlowIssue - The frontend function sets a default
+        if (options.topDown) {
             await fn({
                 hash,
                 idHash,
@@ -267,8 +266,8 @@ const walk = async function (
             );
         }
 
-        // Parent after children (bottom up)
-        if (!topDown) {
+        // Parent after children (bottom up); $FlowIssue - The frontend function sets a default
+        if (!options.topDown) {
             await fn({
                 hash,
                 idHash,
@@ -338,7 +337,7 @@ module.exports.iterate = async function (
         topDown = false
     }: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
-    // The destructuring was done to set defaults when anything is missing
+    // The destructuring was only done to set defaults when anything is missing
     const options: ObjectGraphIteratorOptions = {createdAfter, idObjectsLatestOnly, topDown};
 
     try {
