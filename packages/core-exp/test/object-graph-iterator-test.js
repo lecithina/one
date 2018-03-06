@@ -357,8 +357,7 @@ describe('Object graph iterator test', () => {
         const seqBottomUp = [];
 
         const status1 = await ObjectGraphIterator.iterate(
-            rootHash,
-            rootIdHash,
+            {hash: rootHash, idHash: rootIdHash},
             ({hash, idHash, obj, links}/*: Object*/) => {
                 seqBottomUp.push(obj.name);
             },
@@ -373,8 +372,7 @@ describe('Object graph iterator test', () => {
         const seqTopDown = [];
 
         const status2 = await ObjectGraphIterator.iterate(
-            rootHash,
-            rootIdHash,
+            {hash: rootHash, idHash: rootIdHash},
             ({hash, idHash, obj, links}/*: Object*/) => {
                 seqTopDown.push(obj.name);
             },
@@ -448,8 +446,7 @@ describe('Object graph iterator test', () => {
         const seqBottomUp = [];
 
         const status1 = await ObjectGraphIterator.iterate(
-            rootHash,
-            rootIdHash,
+            {hash: rootHash, idHash: rootIdHash},
             ({hash, idHash, obj, links}/*: Object*/) => {
                 seqBottomUp.push(obj.name);
             },
@@ -464,8 +461,7 @@ describe('Object graph iterator test', () => {
         const seqTopDown = [];
 
         const status2 = await ObjectGraphIterator.iterate(
-            rootHash,
-            rootIdHash,
+            {hash: rootHash, idHash: rootIdHash},
             ({hash, idHash, obj, links}/*: Object*/) => {
                 seqTopDown.push(obj.name);
             },
@@ -537,8 +533,7 @@ describe('Object graph iterator test', () => {
         const seqBottomUp = [];
 
         const status1 = await ObjectGraphIterator.iterate(
-            rootHash,
-            rootIdHash,
+            {hash: rootHash, idHash: rootIdHash},
             ({hash, idHash, obj, links}/*: Object*/) => {
                 seqBottomUp.push(obj.name);
             },
@@ -553,8 +548,7 @@ describe('Object graph iterator test', () => {
         const seqTopDown = [];
 
         const status2 = await ObjectGraphIterator.iterate(
-            rootHash,
-            rootIdHash,
+            {hash: rootHash, idHash: rootIdHash},
             ({hash, idHash, obj, links}/*: Object*/) => {
                 seqTopDown.push(obj.name);
             },
@@ -638,8 +632,7 @@ describe('Object graph iterator test', () => {
         try {
             let count = 0;
             status = await ObjectGraphIterator.iterate(
-                rootHash,
-                rootIdHash,
+                {hash: rootHash, idHash: rootIdHash},
                 ({hash, idHash, obj, links}/*: Object*/) => {
                     if (count >= 10) {
                         throw new CustomError('Stop after 10 iterations');
@@ -692,8 +685,7 @@ describe('Object graph iterator test', () => {
             try {
                 let count = 0;
                 status = await ObjectGraphIterator.iterate(
-                    rootHash,
-                    rootIdHash,
+                    {hash: rootHash, idHash: rootIdHash},
                     ({hash, idHash, obj, links}/*: Object*/) => {
                         if (count >= 10) {
                             throw new ObjectGraphIterator.StopIterator();

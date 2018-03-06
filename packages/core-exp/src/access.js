@@ -19,16 +19,15 @@ const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const TypeChecks = require('./type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isReferenceObject = TypeChecks.isReferenceObject;
+const isIdReferenceObject = TypeChecks.isIdReferenceObject;
 
 const SET_ACCESS_MODE = require('./storage-base-common.js').SET_ACCESS_MODE;
 
 /**
- * If there is an ID Reference object in any object in the graph of ONE objects stop the
- * iterator because the graph is immutable only if there is not a single ID link.
  * @private
- * @param {IteratorCbParam} object
- * @returns {undefined}
+ * @param {IteratorCbParam} object Data of the current ONE object from the iterator
+ * @returns {undefined} Returns nothing
+ * @throws {StopIterator} Throws a {@link StopIterator} error if the object has any ID object links
  */
 const hasIdLink = function ({links, obj}: IteratorCbParam): void {
     if (links.idReferences.length > 0) {
@@ -75,10 +74,10 @@ const setAccessForOneObject = async function (
     // anything to storage - it would only affect the version map - depends on the Plan's
     // `versionMapPolicy`.
     if (
-        !(Array.isArray(personIdRefs) && Array.isArray(groupIdRefs)) ||
+        !Array.isArray(personIdRefs) ||
+        !Array.isArray(groupIdRefs) ||
         ![...personIdRefs, ...groupIdRefs].every(
-            // $FlowExpectedError - "item.hash" is okay because of the prior isReferenceObject(item)
-            (item: mixed): boolean => isReferenceObject(item) && item.hash === undefined
+            (item: mixed): boolean => isIdReferenceObject(item)
         )
     ) {
         throw new TypeError(
@@ -98,9 +97,11 @@ const setAccessForOneObject = async function (
             // stop the iteration and return `false`. If there is no ID link in any object in the
             // graph the iterator will finish and return `true`.
             !(await ObjectGraphIterator.iterate(
-                accessRequest.object.hash,
-                // $FlowExpectedError - This can be undefined if it is an unversioned reference
-                accessRequest.object.id,
+                {
+                    hash: accessRequest.object.hash,
+                    // $FlowExpectedError - id can be undefined (unversioned object)
+                    idHash: accessRequest.object.id
+                },
                 hasIdLink,
                 {
                     topDown: false,

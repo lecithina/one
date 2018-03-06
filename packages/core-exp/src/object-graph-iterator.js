@@ -65,6 +65,18 @@ export type ObjectGraphIteratorOptions = {
     idObjectsLatestOnly?: boolean
 };
 
+/**
+ * @typedef {Object} IteratorObjectData
+ * @property {SHA256Hash} [hash]
+ * @property {SHA256Hash} [idHash]
+ * @property {number} [createdAt]
+ */
+export type IteratorObjectData = {
+    hash: SHA256Hash,
+    idHash: ?SHA256Hash,
+    createdAt?: number
+};
+
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const VersionMapQuery = require('./version-map-query.js');
 const ObjectHelpers = require('./object-helpers.js');
@@ -158,11 +170,10 @@ const walkIdRefs = async function (
             options
         );
 
-        for (const {hash, idHash}: HashAndIdHashAndTimestamp of hashesForIdHash) {
+        for (const {hash, idHash, timestamp}: HashAndIdHashAndTimestamp of hashesForIdHash) {
             // eslint-disable-next-line no-await-in-loop
             await walk(
-                hash,
-                idHash,
+                {hash, idHash, createdAt: timestamp},
                 fn,
                 options,
                 seenHashes
@@ -177,8 +188,7 @@ const walkIdRefs = async function (
 /**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
  * @private
- * @param {SHA256Hash} hash Hash of the root object
- * @param {SHA256Hash} [idHash] ID hash of the root object, if versioned
+ * @param {HashAndIdHashAndTimestamp} objData
  * @param {function(IteratorCbParam)} fn Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
  * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
@@ -188,8 +198,7 @@ const walkIdRefs = async function (
  * `StopIterator` error.
  */
 const walk = async function (
-    hash: SHA256Hash,
-    idHash: ?SHA256Hash,
+    {hash, idHash, createdAt}: IteratorObjectData,
     fn: (IteratorCbParam) => void | Promise<void>,
     options: ObjectGraphIteratorOptions,
     seenHashes: Set<SHA256Hash>
@@ -198,7 +207,7 @@ const walk = async function (
     // function just in case there is anything weird in the data. After the initial call there
     // should always be a hash since in the code below we exchange any ID hash links for
     if (hash === undefined) {
-        throw new TypeError('"hash" is undefined but iteration must start with concrete object');
+        throw new TypeError('"hash" must not be undefined');
     }
 
     // Every node is iterated over only once no matter how often it appears in the graph
@@ -242,8 +251,7 @@ const walk = async function (
         for (const [childHash, childIdHash]: [SHA256Hash, ?SHA256Hash] of objHashes) {
             // eslint-disable-next-line no-await-in-loop
             await walk(
-                childHash,
-                childIdHash,
+                {hash: childHash, idHash: childIdHash, createdAt},
                 fn,
                 options,
                 seenHashes
@@ -309,10 +317,7 @@ const walk = async function (
  * {@link StopIterator} error from within the callback function. Any other error causes the
  * iterator promise to reject with that error.
  *
- * @param {SHA256Hash} hash Hash of the ONE object to be used as the starting point
- * (root node)
- * @param {SHA256Hash} [idHash] ID hash of the ONE object to be used as the starting point
- * (root node), if it is a versioned object.
+ * @param {HashAndIdHashAndTimestamp} objData
  * @param {function(IteratorCbParam):undefined|Promise.<undefined>} fn
  * Callback function called for each ONE object node. It receives the ONE object and an object
  * with lists of hash links found in the object as arguments. If the callback function returns a
@@ -325,16 +330,15 @@ const walk = async function (
  * `StopIterator` error.
  */
 module.exports.iterate = async function (
-    hash: SHA256Hash,
-    idHash: SHA256Hash,
+    objData: IteratorObjectData,
     fn: (IteratorCbParam) => void | Promise<void>,
     options: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
     try {
-        if (hash === undefined && idHash !== undefined) {
-            await walkIdRefs([idHash], fn, options, new Set());
+        if (objData.hash === undefined && objData.idHash !== undefined) {
+            await walkIdRefs([objData.idHash], fn, options, new Set());
         } else {
-            await walk(hash, idHash, fn, options, new Set());
+            await walk(objData, fn, options, new Set());
         }
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but

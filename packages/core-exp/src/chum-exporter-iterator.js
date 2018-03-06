@@ -330,19 +330,28 @@ module.exports.createFindAccessibleObjectsDETACHED = (
                 accessObjectData
                 .splice(-SIMULTANEOUS_ITERATORS)
                 .map(
-                    async ({hash, idHash}: HashAndIdHashAndTimestamp) => {
-                        // The Access object itself should not be part of the iteration, it just
-                        // points to the start.
+                    async ({hash, idHash, timestamp}: HashAndIdHashAndTimestamp) => {
+                        // Reason for not including the Access object: 1) It is not meant for
+                        // the remote instance, 2) if we filtered in the iterator's callback
+                        // function we might catch Access[Mutable] objects further down the
+                        // graph. I cannot think of a reason why it may be a valid use case for
+                        // a ONE object to link to an Access[Mutable] object, but neither do I
+                        // want to create a restriction that would be unexpected. Taking the
+                        // root Access[Mutable] object out even before the iteration starts
+                        // solves that problem.
                         const accessObj: AccessObj = await StorageUnversionedObjects.getObjectWithType(
                             hash,
                             'Access'
                         );
 
                         return ObjectGraphIterator.iterate(
-                            // $FlowExpectedError - hash can be undefined (ID object)
-                            accessObj.object.hash,
-                            // $FlowExpectedError - id can be undefined (unversioned object)
-                            accessObj.object.idHash,
+                            {
+                                // $FlowExpectedError - hash can be undefined (ID object)
+                                hash: accessObj.object.hash,
+                                // $FlowExpectedError - id can be undefined (unversioned object)
+                                idHash: accessObj.object.id,
+                                createdAt: timestamp
+                            },
                             collectAccessibleHashes,
                             {
                                 createdAfter,
