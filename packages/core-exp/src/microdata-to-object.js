@@ -666,22 +666,26 @@ const parseObject = module.exports.parseObject;
  * checks, if the code continues to run we know everything is fine.
  *
  * @param {string} html One object in HTML (MicroData) representation
- * @param {OneObjectTypeNames} [expectedType] An optional expected type which if not matched by the
- * microdata leads to a failure (`TypeError`) to pass the object.
+ * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
+ * type or an array of expected type names which if not matched by the microdata leads to a
+ * (`TypeError`) when attempting to parse the microdata
  * @returns {OneObjectTypes} Returns the Javascript object version of the parsed microdata
  * @throws {(Error|TypeError)}
  */
 module.exports.convert = function <T: OneObjectTypes> (
     html: string,
-    expectedType?: $PropertyType<T, 'type'>
+    expectedType?: $ElementType<T, 'type'> | Array<$ElementType<T, 'type'>>
 ): T {
     if (html === undefined) {
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
 
+    // noinspection NestedConditionalExpressionJS
     const {value: obj, position}: ValueAndPosition = parseObject(
         html,
-        expectedType ? new Set([expectedType]) : null,
+        expectedType ?
+            new Set(Array.isArray(expectedType) ? expectedType : [expectedType]) :
+            null,
         0
     );
 

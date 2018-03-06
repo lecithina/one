@@ -230,7 +230,7 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
  */
 module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
     objId: SHA256Hash,
-    type: $PropertyType<T, 'type'>,
+    type: $ElementType<T, 'type'>,
     index?: number = -1
 ): Promise<T> {
     // There is exactly one storage module for the app so using a static string for the

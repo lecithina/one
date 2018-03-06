@@ -65,7 +65,7 @@ export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResu
  * because Flow only understands string literal comparisons for disjoint union types)
  * @global
  * @typedef {
- *     "Access" | "Chum" | "Group" | "Instance" | "Module" | "Person" | "Recipe"
+ *     "Access" | "AccessMutable" | "Chum" | "Group" | "Instance" | "Module" | "Person" | "Recipe"
  * } OneVersionedObjectTypeNames
  */
 export type OneVersionedObjectTypeNames = 'Access' | 'AccessMutable' | 'Chum' | 'Group' |
