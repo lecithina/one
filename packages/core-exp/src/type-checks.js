@@ -31,6 +31,10 @@ declare function isHash(x: mixed): boolean %checks(typeof x === "string");
 declare function isReferenceObj(x: mixed): boolean %checks(
     typeof x === 'object' && x !== null && x.type === 'Reference'
 );
+declare function isIdReferenceObj(x: mixed): boolean %checks(
+    typeof x === 'object' && x !== null && x.type === 'Reference' &&
+    x.hash === undefined && typeof x.id === 'string'
+);
 declare function isSimpleReadStream(x: mixed): boolean %checks (
     typeof x === 'object' && x !== null &&
     typeof x.pause === 'function' &&
@@ -129,6 +133,19 @@ function isReferenceObject (thing: mixed): boolean {
 }
 
 module.exports.isReferenceObject = isReferenceObject;
+
+/**
+ * This is a refinement of the `isReferenceObject` check that also checks that the `id` property
+ * but no `hash` property is present.
+ * @param {*} thing Any value
+ * @returns {boolean} True if the given value is a ONE ID Reference object
+ */
+function isIdReferenceObject (thing: mixed): boolean {
+    // $FlowIssue I did an isObject(thing) check, why is Flow complaining???
+    return isReferenceObject(thing) && isHash(thing.id) && thing.hash === undefined;
+}
+
+module.exports.isIdReferenceObject = isIdReferenceObject;
 
 /**
  * The function returns the given value after making sure it is a ONE Reference object. It throws
