@@ -26,7 +26,7 @@ import type {TrackingPromiseObj} from './promise-helpers';
 export type ChumExporterOptions = {|
     WebsocketObj: WebsocketPromisifierAPI,
     logRemotePersonIdHash: (SHA256Hash) => void,
-    logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
+    logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     logError: (error: Error) => void,
     localKeepRunningSetting: boolean
@@ -74,9 +74,9 @@ const createOnAuthenticatedFn = ({
     exporterTracker: TrackingPromiseObj<void>,
     authenticationTracker: TrackingPromiseObj<SHA256Hash>,
     iteratorTracker: TrackingPromiseObj<void>,
-    accessibleHashes: Map<SHA256Hash, ?SHA256Hash>,
+    accessibleHashes: Map<SHA256Hash, void | SHA256Hash>,
     unacknowledgedByImporter: Set<SHA256Hash>,
-    logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
+    logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     logError: (error: Error) => void,
     localKeepRunningSetting: boolean
@@ -90,10 +90,10 @@ const createOnAuthenticatedFn = ({
 
     const addAccessible = (
         hash: SHA256Hash,
-        idHash: ?SHA256Hash
+        idHash?: SHA256Hash
     ): void => void accessibleHashes.set(hash, idHash);
     const isAccessible = (hash: SHA256Hash): boolean => accessibleHashes.has(hash);
-    const getIdHash = (hash: SHA256Hash): ?SHA256Hash => accessibleHashes.get(hash);
+    const getIdHash = (hash: SHA256Hash): void | SHA256Hash => accessibleHashes.get(hash);
     const addUnacknowledged = (hash: SHA256Hash): void => void unacknowledgedByImporter.add(hash);
 
     let iteratorDone = false;
@@ -326,7 +326,7 @@ module.exports.create = async function (
     // only need to look up an ID hash if the hash is accessible to begin with. This is used by
     // service function sendObject which logs outbound transfers of ONE objects as "Reference"
     // object links, which require an ID hash for versioned objects.
-    const accessibleHashes: Map<SHA256Hash, ?SHA256Hash> = new Map();
+    const accessibleHashes: Map<SHA256Hash, void | SHA256Hash> = new Map();
 
     // Collect hashes for files we sent and when we get the importer's acknowledgement that
     // they were successfully stored on the remote instance remove them. This Set only contains

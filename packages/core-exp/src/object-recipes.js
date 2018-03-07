@@ -315,7 +315,7 @@ export type ChumObj = {|
     type: 'Chum',
     name: string,
     instance: [string, string],
-    person: [SHA256Hash, ?SHA256Hash],
+    person: [SHA256Hash, void | SHA256Hash],
     highestRemoteTimestamp: number,
     AtoBObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
     BtoAObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
@@ -340,7 +340,7 @@ export type ChumIdObj = {|
     type: 'Chum',
     name: string,
     instance: [string, string],
-    person: [SHA256Hash, ?SHA256Hash]
+    person: [SHA256Hash, void | SHA256Hash]
 |};
 
 /**
@@ -2180,7 +2180,7 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
  * @throws {TypeError} If the given type is unknown
  */
 module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
-    const recipe: ?RecipeObj = RECIPES.get(type);
+    const recipe: void | RecipeObj = RECIPES.get(type);
 
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
     // a more complete test: The type string can be anything at this point given how we still

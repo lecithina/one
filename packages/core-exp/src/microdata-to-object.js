@@ -489,7 +489,7 @@ const parseData = module.exports.parseData;
  */
 module.exports.parseType = function (
     html: string,
-    expectedType: ?Set<OneObjectTypeNames | '*'>,
+    expectedType: null | Set<OneObjectTypeNames | '*'>,
     position: number,
     itemprop?: string
 ): ValueAndPosition {
@@ -590,7 +590,7 @@ const parseType = module.exports.parseType;
  */
 module.exports.parseObject = function (
     html: string,
-    expectedType: ?Set<OneObjectTypeNames | '*'>,
+    expectedType: null | Set<OneObjectTypeNames | '*'>,
     position: number,
     itemprop?: string
 ): ValueAndPosition {

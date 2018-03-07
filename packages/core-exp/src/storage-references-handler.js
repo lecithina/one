@@ -72,7 +72,7 @@ const writeReverseIndex = async function (
     // ReverseMap (unversioned objects, each one stands alone).
 
     // $FlowExpectedError - It is okay that "hash" and/or "id" may not exist
-    const refHash: ?SHA256Hash = refObj.hash || refObj.id;
+    const refHash: void | SHA256Hash = refObj.hash || refObj.id;
 
     if (!refHash) {
         throw new TypeError('No hash in "Reference" object: ' + JSON.stringify(refObj));

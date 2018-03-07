@@ -122,7 +122,7 @@ module.exports.init = async function ({
             },
             instanceName,
             OwnerId
-        ): any): [VersionedObjectCreation<InstanceObj>, ?VersionedObjectCreation<PersonObj>]
+        ): any): [VersionedObjectCreation<InstanceObj>, void | VersionedObjectCreation<PersonObj>]
     );
 
     // Load all registered recipes so that the instance from here on understands ONE objects of

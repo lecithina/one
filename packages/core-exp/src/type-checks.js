@@ -187,7 +187,7 @@ module.exports.isSimpleReadStream = isSimpleReadStream;
 let KNOWN_RULE_PROPERTIES: Set<string>;
 
 const setupIsRecipeRuleObjCache = function () {
-    const recipeRuleObj: ?RecipeObj = ObjectRecipes.getRecipe('RecipeRule');
+    const recipeRuleObj: void | RecipeObj = ObjectRecipes.getRecipe('RecipeRule');
 
     // This check is for Flow. We (humans) know we hard-coded that recipe in object-recipes.js.
     if (!recipeRuleObj) {

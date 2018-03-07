@@ -99,7 +99,7 @@ module.exports.requireModule = function (name: string): Object {
     // The function uses the 2nd cache. We used the js-ending-stripped version of the name when
     // filling the cache so we do the same here - this takes care of code that loads the same
     // module sometimes with, sometimes without .js ending.
-    const exports: ?Object = loadedModulesExports.get(translatedPath.replace(/\.js$/, ''));
+    const exports: void | Object = loadedModulesExports.get(translatedPath.replace(/\.js$/, ''));
 
     if (exports) {
         return exports;
@@ -179,7 +179,7 @@ const compileModuleCode = (script: string, moduleName: string): void => {
  * @returns {Promise.<undefined>}
  */
 const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string): Promise<void> {
-    const cached: ?Promise<void> = scriptLoaderCache.get(moduleIdHash);
+    const cached: void | Promise<void> = scriptLoaderCache.get(moduleIdHash);
 
     if (cached instanceof Promise) {
         try {
@@ -236,7 +236,7 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
     const nameWithoutJsEnding = name.replace(/\.js$/, '');
 
     // Only for versioned ONE modules (name starts with "@module/")
-    const cached: ?LoadModule = loadedModulesHashes.get(nameWithoutJsEnding);
+    const cached: void | LoadModule = loadedModulesHashes.get(nameWithoutJsEnding);
 
     if (cached instanceof Promise) {
         try {

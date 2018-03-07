@@ -169,7 +169,7 @@ module.exports.createFindAccessibleObjectsFn = (
  * and returns a ONE Recipe object in microdata form
  */
 module.exports.createSendRecipeFn = (
-    logSentObject: (hash: SHA256Hash, idHash: ?SHA256Hash) => void
+    logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void
 ) => async (
     type: mixed
 ): Promise<string> => {
@@ -272,9 +272,9 @@ module.exports.createSendBlobFn = (
  * microdata string of the ONE object identified by the given SHA-256 hash
  */
 module.exports.createSendObjectFn = (
-    logSentObject: (hash: SHA256Hash, id: ?SHA256Hash) => void,
+    logSentObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean,
-    getIdHash: (hash: SHA256Hash) => ?SHA256Hash,
+    getIdHash: (hash: SHA256Hash) => void | SHA256Hash,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
 ) => async (
     data: mixed

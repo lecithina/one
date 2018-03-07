@@ -184,7 +184,7 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
     // conversion is the most rigorous check. This step is unnecessary if the input can be
     // guaranteed to be a valid ONE microdata string. In all other cases this prevents us from
     // writing a broken string.
-    if (microdataAsObjects.some((o: ?OneObjectTypes): boolean => o === null)) {
+    if (microdataAsObjects.some((o: null | OneObjectTypes): boolean => o === null)) {
         throw new Error('Invalid microdata');
     }
 

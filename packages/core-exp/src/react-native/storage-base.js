@@ -168,7 +168,7 @@ module.exports.readUTF8TextFile = async function (
         throw new TypeError('No filename given');
     }
 
-    let value: ?string = null;
+    let value: null | string = null;
 
     try {
         value = await RNFetchBlob.fs.readFile(STORAGE_DIR[type] + '/' + filename, 'utf8');

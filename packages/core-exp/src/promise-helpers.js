@@ -238,7 +238,7 @@ module.exports.serializeWithType = async function <T> (
     type: string,
     ...functions: Array<(...args: any) => Promise<T>>
 ): Promise<T> {
-    let p: ?Promise<*> = promiseTypes.get(type);
+    let p: void | Promise<*> = promiseTypes.get(type);
 
     if (p instanceof Promise) {
         // Add new elements to an existing serialization chain's last promise-producing element.

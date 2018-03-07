@@ -44,10 +44,10 @@ import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
  */
 export type IteratorCbParam = {|
     hash: SHA256Hash,
-    idHash: ?SHA256Hash,
+    idHash: void | SHA256Hash,
     obj: OneObjectTypes,
     links: LinkedObjectsList,
-    createdAtOrBefore: ?number
+    createdAtOrBefore?: number
 |};
 
 /**
@@ -80,7 +80,7 @@ export type ObjectGraphIteratorOptions = {
  */
 export type IteratorRootObjectData = {|
     hash: SHA256Hash,
-    idHash: ?SHA256Hash,
+    idHash?: SHA256Hash,
     createdAt?: number
 |};
 
@@ -124,7 +124,7 @@ const getHashesForIdHashes = async function (
 
         // 1:1 mapping per ID Reference (only 1 version is used)
         (await Promise.all(
-            idHashes.map(async (idHash: SHA256Hash): Promise<?HashAndIdHashAndTimestamp> => {
+            idHashes.map(async (idHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp> => {
                 const entry: VersionMapEntry = await VersionMapQuery.getNthEntry(idHash);
 
                 return {
@@ -254,7 +254,7 @@ const walk = async function (
 
     const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
-    const objHashes: Array<[SHA256Hash, ?SHA256Hash]> = [
+    const objHashes: Array<[SHA256Hash, void | SHA256Hash]> = [
         ...links.unversionedReferences.map((ref: UnversionedReferenceObj) => [ref.hash, undefined]),
         ...links.versionedReferences.map((ref: VersionedReferenceObj) => [ref.hash, ref.id])
     ];
@@ -275,7 +275,7 @@ const walk = async function (
 
         // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
         // we follow a single path to a single leaf node to the end before exploring the next path.
-        for (const [childHash, childIdHash]: [SHA256Hash, ?SHA256Hash] of objHashes) {
+        for (const [childHash, childIdHash]: [SHA256Hash, void | SHA256Hash] of objHashes) {
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 {hash: childHash, idHash: childIdHash, createdAt},

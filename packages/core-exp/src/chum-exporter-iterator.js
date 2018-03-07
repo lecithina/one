@@ -175,7 +175,7 @@ const createWaitForRemoteToCatchUpFn = (
 const createCollectAndSendAccessibleHashesFn = (
     shouldStop: () => boolean,
     createdAfter: number,
-    addAccessibleHashToCache: (SHA256Hash, ?SHA256Hash) => void,
+    addAccessibleHashToCache: (SHA256Hash, void | SHA256Hash) => void,
     waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn,
     sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, done?: boolean) => Promise<void>,
     collectedHashes?: Array<HashAndType> = []
@@ -334,7 +334,7 @@ const iterateOverAccesssibleGraph = async (
 module.exports.createFindAccessibleObjectsDETACHED = (
     WebsocketObj: WebsocketPromisifierAPI,
     subscribeToExporterEnd: (() => void) => any,
-    addAccessibleHashToCache: (hash: SHA256Hash, idHash: ?SHA256Hash) => void,
+    addAccessibleHashToCache: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     personIdUsedByRemote: SHA256Hash,
     iteratorTracker: TrackingPromiseObj<void>

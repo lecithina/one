@@ -254,7 +254,7 @@ const getExistingPlanResult = async function (
 
                     // POSSIBILITY #1 - versioned object
 
-                    const versionedResult: ?VersionedCreationResultObj = versionedResults.find(
+                    const versionedResult: void | VersionedCreationResultObj = versionedResults.find(
                         (r: VersionedCreationResultObj) => r.object.hash === hash
                     );
 
@@ -267,7 +267,7 @@ const getExistingPlanResult = async function (
 
                     // POSSIBILITY #2 - unversioned object
 
-                    const unversionedResult: ?UnversionedCreationResultObj = unversionedResults.find(
+                    const unversionedResult: void | UnversionedCreationResultObj = unversionedResults.find(
                         (r: UnversionedCreationResultObj) => r.object.hash === hash
                     );
 
@@ -1103,7 +1103,7 @@ const callPlan = async function (
     // change over time, for example if module version is "Latest" and modules get updated.
     const stringPlanId = `[${planOptions.module}](${sArgs})`;
 
-    const running: ?Promise<PlanResult> = runningPlans.get(stringPlanId);
+    const running: void | Promise<PlanResult> = runningPlans.get(stringPlanId);
 
     if (running instanceof Promise) {
         MessageBus.send(

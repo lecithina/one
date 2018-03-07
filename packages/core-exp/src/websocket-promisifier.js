@@ -254,7 +254,7 @@ module.exports.create = function (
     const services: Map<number, Function> = new Map();
 
     // Internal use to find a service
-    const getService = (id: number): ?Function => services.get(id);
+    const getService = (id: number): void | Function => services.get(id);
 
     // Exported for external use to control services
     const addService = (id: number, fn: Function): void => void services.set(id, fn);
