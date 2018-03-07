@@ -67,9 +67,15 @@ export type ObjectGraphIteratorOptions = {
 
 /**
  * @typedef {Object} IteratorObjectData
- * @property {SHA256Hash} [hash]
- * @property {SHA256Hash} [idHash]
- * @property {number} [createdAt]
+ * @property {SHA256Hash} [hash] Hash of the current object
+ * @property {SHA256Hash} [idHash] ID hash of the current object
+ * @property {number} [createdAt] Used when there is a "createdAfter" cutoff timestamp to only
+ * call the iterator callback function when the object is newer than the cutoff timestamp. This
+ * is usually not the creation timestamp of the current object but that of the highest level
+ * parent, since no object in the graph can be newer than the root object. Exceptions are
+ * objects found through ID object links, and they are the main target of this mechanism
+ * (without ID object links we could make a decision oon the root object already and would not
+ * need to iterate over the whole graph).
  */
 export type IteratorObjectData = {|
     hash: SHA256Hash,
@@ -104,17 +110,16 @@ module.exports.StopIterator = StopIterator;
  * behind the given ID object hashes by querying the version map for each ID hash.
  * @private
  * @param {Array<SHA256Hash>} idHashes
- * @param {ObjectGraphIteratorOptions} options
+ * @param {boolean} idObjectsLatestOnly
  * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Returns an object with hash, ID hash
  * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
  * true`, otherwise there may be many hashes for each ID hash.
  */
-const getHashesForIdHash = async function (
+const getHashesForIdHashes = async function (
     idHashes: Array<SHA256Hash>,
-    options: ObjectGraphIteratorOptions
+    idObjectsLatestOnly?: boolean = false
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
-    // $FlowIssue - The frontend function sets a default
-    return options.idObjectsLatestOnly ?
+    return idObjectsLatestOnly ?
 
         // 1:1 mapping per ID Reference (only 1 version is used)
         (await Promise.all(
@@ -139,7 +144,7 @@ const getHashesForIdHash = async function (
         (await Promise.all(
             idHashes.map(async (idHash: SHA256Hash): Promise<Array<HashAndIdHashAndTimestamp>> =>
                 (
-                    await VersionMapQuery.getAllEntries(idHash, options.createdAfter)
+                    await VersionMapQuery.getAllEntries(idHash)
                 )
                 .map((entry: VersionMapEntry) => ({
                     hash: entry.objHash,
@@ -152,6 +157,32 @@ const getHashesForIdHash = async function (
 };
 
 /**
+ * An ID object also disrupts a fundamental property of our hash-link based directed graphs:
+ *
+ * Normally it is not possible to write a new linked object after the linking parent object has
+ * been written. While you can calculate hashes manually and not write an object to storage this
+ * is highly discouraged. Since you need to have all the data at that point in any case it makes
+ * no sense not to write the object right away, before you store the parent linking to it, since
+ * you could end up with an inconsistent or broken object graph for no gain at all (again, you
+ * already have all the data or you could not calculate the hash of the microdata string).
+ *
+ * ID object links however make it possible to link to *future objects*, new versions belonging
+ * to the ID object.
+ *
+ * Normally we can therefore assume the creation timestamp of the root object is the latest
+ * date-time of any object in the graph. However, when we encounter an ID object link this
+ * assumption may break since it is only true for versions of the linked ID object written prior
+ * to the linking parent object. That is why when we encounter an ID link we start a new
+ * iteration with a new `createdAt` timestamp of what now is the new root of the graph hanging
+ * on the concrete version. We do this for all versions of the ID object.
+ *
+ * We cannot use the creation timestamps and the cutoff `createdAfter` timestamp to decide not
+ * to iterate over a part of the graph! Any old object may contain an ID object link behind
+ * which there a newer objects hiding. We can only find them by looking at each and every ID
+ * object link in the whole graph, and since we don't know where they are that means we have to
+ * look at every single node of the graph, including the branches that open up when we encounter
+ * an ID object link.
+ *
  * @private
  * @param {Array.<SHA256Hash>} idHashes
  * @param {function(IteratorCbParam)} fn Callback called for each object
@@ -166,11 +197,18 @@ const walkIdRefs = async function (
     seenHashes: Set<SHA256Hash>
 ): Promise<void> {
     try {
-        const hashesForIdHash: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHash(
+        const hashesForIdHash: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
             idHashes,
-            options
+            options.idObjectsLatestOnly
         );
 
+        // No filtering by "createdAfter" - any object anywhere in the tree could have an ID
+        // object link that has objects newer than the timestamp, we have to iterate over the
+        // whole graph. The timestamp is only use dto decide whether to call the iterator
+        // callback function provided by the caller. What we do here is set a new "createdAt"
+        // timestamp: Each version of this ID object link is treated like a new root level
+        // object linking a graph underneath, and no linked object can be newer unless it is
+        // another ID object link with the possibility of an even newer object.
         for (const {hash, idHash, timestamp}: HashAndIdHashAndTimestamp of hashesForIdHash) {
             // eslint-disable-next-line no-await-in-loop
             await walk(
@@ -185,6 +223,24 @@ const walkIdRefs = async function (
         throw err;
     }
 };
+
+/**
+ * This is an extra function instead of inlining the simple and plain comparison because the
+ * possibility of undefined values make the use of a default-value setting function the better
+ * option. If either parameter is undefined returns `true`, if both parameters are defined
+ * return the result of comparing them.
+ * @param {number} [created=Infinity] Upper-limit creation date of a ONE object. This may not be
+ * the actual creation date but the one of a parent object, which sets an upper limit on what
+ * the creation date of the object could be because linked objects would have to be written
+ * before the parent due to linking through hashes (hacking the process by manual hash
+ * calculation without writing the object is discouraged and useless too, if you have the object
+ * and want to link to it, write it, no use delaying the write). If no value is given we assume
+ * `Infinity`, which means the comparison will always return `true`.
+ * @param {number} [cutoff=0] The timestamp that divides the timeline in a "before" and "after"
+ * part. If set, we only want to iterate over objects created in the "after" part.
+ * @returns {boolean}
+ */
+const isNewerThanCutoff = (created?: number = Infinity, cutoff?: number = 0) => created > cutoff;
 
 /**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
@@ -234,10 +290,12 @@ const walk = async function (
         ...links.versionedReferences.map((ref: VersionedReferenceObj) => [ref.hash, ref.id])
     ];
 
+    // For Flow which does not see that we set a default in the calling function
+    const topDown: boolean = options.topDown === true;
+
     try {
-        // Parent before children; $FlowIssue - The frontend function sets a default
-        if (options.topDown) {
-            await fn({
+        if (topDown && isNewerThanCutoff(createdAt, options.createdAfter)) {
+            fn({
                 hash,
                 idHash,
                 obj,
@@ -266,8 +324,8 @@ const walk = async function (
             );
         }
 
-        // Parent after children (bottom up); $FlowIssue - The frontend function sets a default
-        if (!options.topDown) {
+        // Parent after children (bottom up)
+        if (!topDown && isNewerThanCutoff(createdAt, options.createdAfter)) {
             await fn({
                 hash,
                 idHash,
