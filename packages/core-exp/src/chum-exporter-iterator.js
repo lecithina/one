@@ -150,6 +150,11 @@ const createWaitForRemoteToCatchUpFn = (
 /**
  * @private
  * @param {function():boolean} shouldStop
+ * @param {number} createdAfter Provided by the remote instance that called or exporter's
+ * `ACCESSIBLE_OBJECTS_EVENTS_REQUEST` service. If missing it is there set to 0, so here we get
+ * a number for sure. We only collect the object and send it to the remote instance if it's
+ * `createdAtOrBefore` timestamp is later than this cutoff timestamp, because that means it was
+ * created after the last synchronization took place.
  * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache used by the
  * service functions to find out if a requested hash (file) is accessible to the remote
  * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
@@ -169,12 +174,13 @@ const createWaitForRemoteToCatchUpFn = (
  */
 const createCollectAndSendAccessibleHashesFn = (
     shouldStop: () => boolean,
+    createdAfter: number,
     addAccessibleHashToCache: (SHA256Hash, ?SHA256Hash) => void,
     waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn,
     sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, done?: boolean) => Promise<void>,
     collectedHashes?: Array<HashAndType> = []
 ) => async (
-    accessibleObjectData: IteratorCbParam | null
+    objectData: IteratorCbParam | null
 ): Promise<void> => {
     MessageBus.send(
         'debug', 'Collected hashes: [' + collectedHashes.join(',') + '], ' + collectedHashes.length
@@ -190,7 +196,7 @@ const createCollectAndSendAccessibleHashesFn = (
         setTimeout(sendAccessibleObjectsEventDETACHED, 0, list, done);
     };
 
-    if (accessibleObjectData === null) {
+    if (objectData === null) {
         // Last call - everything must go (sets "done:true"). Will do nothing if stop-flag is set.
         return sendDetached(true);
     }
@@ -205,15 +211,29 @@ const createCollectAndSendAccessibleHashesFn = (
         throw new ObjectGraphIterator.StopIterator();
     }
 
-    addAccessibleHashToCache(accessibleObjectData.hash, accessibleObjectData.idHash);
+    // TODO collect ID object links
+
+    // Don't send objects to the remote instance that were created before the timestamp of the
+    // last synchronization. This usually is the creation timestamp of a parent linking the
+    // object, i.e usually the timestamp is even later than the actual creation date of the
+    // object, which is the right direction (we would not err towards the other side, making an
+    // object older than it is so that we erroneously assume the other instance already got it).
+    if (
+        typeof objectData.createdAtOrBefore === 'number' &&
+        objectData.createdAtOrBefore < createdAfter
+    ) {
+        return;
+    }
+
+    addAccessibleHashToCache(objectData.hash, objectData.idHash);
 
     collectedHashes.push({
-        hash: accessibleObjectData.hash,
-        type: accessibleObjectData.obj.type
+        hash: objectData.hash,
+        type: objectData.obj.type
     });
 
     // The iterator does not (cannot) descend into BLOB links
-    accessibleObjectData.links.hashes.forEach((blobHash: SHA256Hash) => {
+    objectData.links.hashes.forEach((blobHash: SHA256Hash) => {
         addAccessibleHashToCache(blobHash);
         collectedHashes.push({
             hash: blobHash,
@@ -365,6 +385,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     // ERRORS are reported through the calling iterator.
     const collectAccessibleHashes: HashesCollectorFn = createCollectAndSendAccessibleHashesFn(
         () => stopIterator,
+        createdAfter,
         addAccessibleHashToCache,
         waitForRemoteToCatchUp,
         sendAccessibleObjectsEventDETACHED

@@ -46,38 +46,39 @@ export type IteratorCbParam = {|
     hash: SHA256Hash,
     idHash: ?SHA256Hash,
     obj: OneObjectTypes,
-    links: LinkedObjectsList
+    links: LinkedObjectsList,
+    createdAtOrBefore: ?number
 |};
 
 /**
  * The options object parameter of the {@link module:object-graph-iterator.iterate|iterate}
  * function.
  * @typedef {Object} ObjectGraphIteratorOptions
- * @property {number} [createdAfter] A millisecond timestamp to be used when evaluating ID hash
- * links pointing to all versions (even those created in the future) of an object to filter out
- * objects from iteration that have a creation timestamp earlier than this number.
  * @property {boolean} [topDown] Invoke callback for root nodes first, or for leave nodes?
  * @property {boolean} [idObjectsLatestOnly] ID object references: Follow latest version or all?
  */
 export type ObjectGraphIteratorOptions = {
-    createdAfter?: number,
     topDown?: boolean,
     idObjectsLatestOnly?: boolean
 };
 
 /**
- * @typedef {Object} IteratorObjectData
+ * @typedef {Object} IteratorRootObjectData
  * @property {SHA256Hash} [hash] Hash of the current object
  * @property {SHA256Hash} [idHash] ID hash of the current object
- * @property {number} [createdAt] Used when there is a "createdAfter" cutoff timestamp to only
- * call the iterator callback function when the object is newer than the cutoff timestamp. This
- * is usually not the creation timestamp of the current object but that of the highest level
- * parent, since no object in the graph can be newer than the root object. Exceptions are
- * objects found through ID object links, and they are the main target of this mechanism
- * (without ID object links we could make a decision oon the root object already and would not
- * need to iterate over the whole graph).
+ * @property {number} [createdAt] Timestamp of an upper limit of the creation date for the given
+ * object. If this is an object found through an ID object link in a parent object it is the
+ * real creation timestamp, otherwise it is the creation timestamp of a parent object, possibly
+ * the {@link AccessObj|Access object} itself if there are no ID object links in between. The
+ * nature of the cryptographic hash linkage means that the parents are written after the objects
+ * they link, and since circular links are impossible for the same reason manually calculating a
+ * hash and writing the parent before the child is an anti-pattern with no use case, means that
+ * linked objects always are older than the objects linking them. Since our intended use of the
+ * timestamps is to select objects created before or after the timestamp of the last
+ * synchronization of two instances the exact creation date does not matter and the parent
+ * creation timestamp is sufficient.
  */
-export type IteratorObjectData = {|
+export type IteratorRootObjectData = {|
     hash: SHA256Hash,
     idHash: ?SHA256Hash,
     createdAt?: number
@@ -176,13 +177,6 @@ const getHashesForIdHashes = async function (
  * iteration with a new `createdAt` timestamp of what now is the new root of the graph hanging
  * on the concrete version. We do this for all versions of the ID object.
  *
- * We cannot use the creation timestamps and the cutoff `createdAfter` timestamp to decide not
- * to iterate over a part of the graph! Any old object may contain an ID object link behind
- * which there a newer objects hiding. We can only find them by looking at each and every ID
- * object link in the whole graph, and since we don't know where they are that means we have to
- * look at every single node of the graph, including the branches that open up when we encounter
- * an ID object link.
- *
  * @private
  * @param {Array.<SHA256Hash>} idHashes
  * @param {function(IteratorCbParam)} fn Callback called for each object
@@ -202,13 +196,6 @@ const walkIdRefs = async function (
             options.idObjectsLatestOnly
         );
 
-        // No filtering by "createdAfter" - any object anywhere in the tree could have an ID
-        // object link that has objects newer than the timestamp, we have to iterate over the
-        // whole graph. The timestamp is only use dto decide whether to call the iterator
-        // callback function provided by the caller. What we do here is set a new "createdAt"
-        // timestamp: Each version of this ID object link is treated like a new root level
-        // object linking a graph underneath, and no linked object can be newer unless it is
-        // another ID object link with the possibility of an even newer object.
         for (const {hash, idHash, timestamp}: HashAndIdHashAndTimestamp of hashesForIdHash) {
             // eslint-disable-next-line no-await-in-loop
             await walk(
@@ -225,28 +212,10 @@ const walkIdRefs = async function (
 };
 
 /**
- * This is an extra function instead of inlining the simple and plain comparison because the
- * possibility of undefined values make the use of a default-value setting function the better
- * option. If either parameter is undefined returns `true`, if both parameters are defined
- * return the result of comparing them.
- * @param {number} [created=Infinity] Upper-limit creation date of a ONE object. This may not be
- * the actual creation date but the one of a parent object, which sets an upper limit on what
- * the creation date of the object could be because linked objects would have to be written
- * before the parent due to linking through hashes (hacking the process by manual hash
- * calculation without writing the object is discouraged and useless too, if you have the object
- * and want to link to it, write it, no use delaying the write). If no value is given we assume
- * `Infinity`, which means the comparison will always return `true`.
- * @param {number} [cutoff=0] The timestamp that divides the timeline in a "before" and "after"
- * part. If set, we only want to iterate over objects created in the "after" part.
- * @returns {boolean}
- */
-const isNewerThanCutoff = (created?: number = Infinity, cutoff?: number = 0) => created > cutoff;
-
-/**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
  * @private
  * @param {HashAndIdHashAndTimestamp} objData
- * @param {function(IteratorCbParam)} fn Callback called for each object
+ * @param {function(IteratorCbParam)} onObjectCallback Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
  * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
  * @returns {Promise.<boolean>} Returns a promise that resolves when the iteration is over. It
@@ -255,8 +224,8 @@ const isNewerThanCutoff = (created?: number = Infinity, cutoff?: number = 0) => 
  * `StopIterator` error.
  */
 const walk = async function (
-    {hash, idHash, createdAt}: IteratorObjectData,
-    fn: (IteratorCbParam) => void | Promise<void>,
+    {hash, idHash, createdAt}: IteratorRootObjectData,
+    onObjectCallback: (IteratorCbParam) => void | Promise<void>,
     options: ObjectGraphIteratorOptions,
     seenHashes: Set<SHA256Hash>
 ): Promise<void> {
@@ -294,12 +263,13 @@ const walk = async function (
     const topDown: boolean = options.topDown === true;
 
     try {
-        if (topDown && isNewerThanCutoff(createdAt, options.createdAfter)) {
-            fn({
+        if (topDown) {
+            onObjectCallback({
                 hash,
                 idHash,
                 obj,
-                links
+                links,
+                createdAtOrBefore: createdAt
             });
         }
 
@@ -309,7 +279,7 @@ const walk = async function (
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 {hash: childHash, idHash: childIdHash, createdAt},
-                fn,
+                onObjectCallback,
                 options,
                 seenHashes
             );
@@ -318,19 +288,20 @@ const walk = async function (
         if (links.idReferences.length > 0) {
             await walkIdRefs(
                 links.idReferences.map((o: IdReferenceObj) => o.id),
-                fn,
+                onObjectCallback,
                 options,
                 seenHashes
             );
         }
 
         // Parent after children (bottom up)
-        if (!topDown && isNewerThanCutoff(createdAt, options.createdAfter)) {
-            await fn({
+        if (!topDown) {
+            await onObjectCallback({
                 hash,
                 idHash,
                 obj,
-                links
+                links,
+                createdAtOrBefore: createdAt
             });
         }
     } catch (err) {
@@ -387,16 +358,15 @@ const walk = async function (
  * `StopIterator` error.
  */
 module.exports.iterate = async function (
-    objData: IteratorObjectData,
+    objData: IteratorRootObjectData,
     fn: (IteratorCbParam) => void | Promise<void>,
     {
-        createdAfter = 0,
         idObjectsLatestOnly = false,
         topDown = false
     }: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
     // The destructuring was only done to set defaults when anything is missing
-    const options: ObjectGraphIteratorOptions = {createdAfter, idObjectsLatestOnly, topDown};
+    const options: ObjectGraphIteratorOptions = {idObjectsLatestOnly, topDown};
 
     try {
         if (objData.hash === undefined && objData.idHash !== undefined) {

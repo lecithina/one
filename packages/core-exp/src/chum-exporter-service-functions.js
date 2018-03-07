@@ -140,6 +140,12 @@ module.exports.createFindAccessibleObjectsFn = (
     // then decide to download the new object(s).
     if (keepRunning) {
         // TODO ...
+        // Subscribe to
+        // - Version map updates of ID hashes of ID object links in any accessible object, each
+        //   new entry is a new "accessible object" which needs to be sent to the remote instance
+        // - Creation of new Group objects that include the Person ID used by the remote instance
+        // - Creation of new Access[Mutable] objects that include the Person ID used by the
+        //   remote instance, or a Group ID that includes that Person ID
     }
 
     // DECOUPLE and run independently after this function ends. This function is going to send
