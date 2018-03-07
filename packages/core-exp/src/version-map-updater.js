@@ -99,6 +99,7 @@ module.exports.unsubscribeFromUpdates = function (
 };
 
 /**
+ * @private
  * @param {SHA256Hash} mapName
  * @param {number} timestamp
  * @param {SHA256Hash} planHash
