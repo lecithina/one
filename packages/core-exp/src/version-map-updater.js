@@ -57,20 +57,20 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * Each callback function comes with a different Set of ID hashes to monitor.
  * @type {Map<function(VersionMapEntry), Set.<SHA256Hash>>}
  */
-const subscriptions: Map<(VersionMapEntry) => void, Set<SHA256Hash>> = new Map();
+const subscriptions: Map<(VersionMapEntry) => void, ?Set<SHA256Hash>> = new Map();
 
 /**
- *
  * @param {function(VersionMapEntry)} onVersionMapUpdate A callback function to invoke whenever
  * one of the given version maps changes
- * @param {Set.<SHA256Hash>} idHashes Hashes of version maps for which updates should trigger
- * the calling of the callback function
+ * @param {Set.<SHA256Hash>} [idHashes] Optional set of hashes of version maps for which updates
+ * should trigger the calling of the callback function. If this parameter is left out the
+ * callback will be called for every update.
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
  */
 module.exports.subscribeToUpdates = function (
     onVersionMapUpdate: (VersionMapEntry) => void,
-    idHashes: Set<SHA256Hash>
+    idHashes?: Set<SHA256Hash>
 ): void {
     // Guard against accidental overrides of an existing subscription, if you really want to you
     // have to be explicit
@@ -96,6 +96,30 @@ module.exports.unsubscribeFromUpdates = function (
     }
 
     throw Error('The given function is not subscribed');
+};
+
+/**
+ * @param {SHA256Hash} mapName
+ * @param {number} timestamp
+ * @param {SHA256Hash} planHash
+ * @param {SHA256Hash} objHash
+ * @returns {undefined} Returns nothing
+ */
+const informSubscribers = function (
+    mapName: SHA256Hash,
+    timestamp: number,
+    planHash: SHA256Hash,
+    objHash: SHA256Hash
+): void {
+    for (const [fn, hashes]: [(VersionMapEntry) => void, ?Set<SHA256Hash>] of subscriptions.entries()) {
+        if (!(hashes instanceof Set) || hashes.has(mapName)) {
+            fn({
+                timestamp,
+                planHash,
+                objHash
+            });
+        }
+    }
 };
 
 /**
@@ -133,21 +157,6 @@ const serializedAppendEntry = async function (
     // fixed hash string lengths and the knowledge that the last character of the file is a newline.
     const newEntry: string = timestampString + ',' + planHash + ',' + objectHash + '\n';
 
-    // The exit-function when the version map gets changed
-    const informSubscribersAndReturnWithNEW = function (): ObjectCreationStatus {
-        for (const [fn, hashes]: [(VersionMapEntry) => void, Set<SHA256Hash>] of subscriptions.entries()) {
-            if (hashes.has(mapName)) {
-                fn({
-                    timestamp: timestampNumeric,
-                    planHash,
-                    objHash: objectHash
-                });
-            }
-        }
-
-        return StorageBaseCommon.CREATION_STATUS.NEW;
-    };
-
     // The FAST path and early exit - no reading of the map file plus we append instead of
     // writing the whole file. This also creates the file if it does not exist yet.
     // ALWAYS: Our default policy when none is set, or a new object - or explicitly set PLan policy
@@ -159,7 +168,9 @@ const serializedAppendEntry = async function (
             throw err;
         }
 
-        return informSubscribersAndReturnWithNEW();
+        informSubscribers(mapName, timestampNumeric, planHash, objectHash);
+
+        return StorageBaseCommon.CREATION_STATUS.NEW;
     }
 
     let mapData: string;
@@ -222,7 +233,9 @@ const serializedAppendEntry = async function (
         throw err;
     }
 
-    return informSubscribersAndReturnWithNEW();
+    informSubscribers(mapName, timestampNumeric, planHash, objectHash);
+
+    return StorageBaseCommon.CREATION_STATUS.NEW;
 };
 
 /**
