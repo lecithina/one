@@ -27,6 +27,7 @@
       <w>ieee</w>
       <w>imap</w>
       <w>imploder</w>
+      <w>inlining</w>
       <w>itemprop</w>
       <w>itemscope</w>
       <w>itemtype</w>
@@ -65,6 +66,7 @@
       <w>stringifying</w>
       <w>struct</w>
       <w>thenable</w>
+      <w>timeline</w>
       <w>truthy</w>
       <w>tuples</w>
       <w>uidnext</w>
