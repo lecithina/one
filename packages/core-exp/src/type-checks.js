@@ -26,7 +26,6 @@ export type V<T> = void | T;
 export type N<T> = null | T;
 
 const ObjectRecipes = require('./object-recipes.js');
-
 const StorageBaseCommon = require('./storage-base-common.js');
 
 // THIS IS FOR FLOW to accept isHash() as type refinement function
