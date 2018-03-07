@@ -16,6 +16,8 @@
  * http://drupalmotion.com/article/debounce-and-throttle-visual-explanation
  */
 
+import type {V} from './type-checks';
+
 /**
  * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
  * function and reports them through a callback function. Optionally it rethrows the intercepted
@@ -158,7 +160,7 @@ module.exports.memoize = function <T> (
 
     return (...args): T => {
         const hashKey: mixed = keyFunc(args);
-        const cachedResult: void | T = cache.get(hashKey);
+        const cachedResult: V<T> = cache.get(hashKey);
 
         if (cachedResult === undefined) {
             const result: T = fn(...args);

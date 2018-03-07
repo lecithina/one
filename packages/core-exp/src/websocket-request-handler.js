@@ -3,6 +3,7 @@
 
 import type {SimpleReadStream} from './storage-base-common';
 import type {ObjectMessageHandler} from './websocket-response-handler';
+import type {V} from './type-checks';
 
 type ReadStreamHandler = (msg: Object, stream: SimpleReadStream) => void;
 
@@ -119,7 +120,7 @@ const createReadStreamHandler = (
  * @returns {RequestHandler} Returns a {@link RequestHandler} function
  */
 module.exports.createHandler = (
-    getServiceById: (id: number) => void | Function,
+    getServiceById: (id: number) => V<Function>,
     ws: WebSocket
 ): ObjectMessageHandler => {
     // Keep a Map of all ongoing streams in case we have to cancel one
@@ -135,7 +136,7 @@ module.exports.createHandler = (
         // createAndRegisterWriteStream function, and in it the stream.onerror handler.
         if (msg.error) {
             // By common consent: this special message type uses "requestId"
-            const stream: void | SimpleReadStream = streams.get(msg.requestId);
+            const stream: V<SimpleReadStream> = streams.get(msg.requestId);
 
             if (stream) {
                 stream.close();
@@ -144,7 +145,7 @@ module.exports.createHandler = (
             }
         }
 
-        const fn: void | Function = getServiceById(msg.type);
+        const fn: V<Function> = getServiceById(msg.type);
 
         if (typeof fn !== 'function') {
             return ws.send(

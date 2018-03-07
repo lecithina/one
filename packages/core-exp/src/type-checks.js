@@ -11,6 +11,20 @@
 
 import type {RecipeObj, RecipeRuleObj, ReferenceObjUnion} from './object-recipes';
 
+/**
+ * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
+ * simply write `V<T>`. This is better than writing `?T` because that would include `null`.
+ * @typedef {undefined|*} V
+ */
+export type V<T> = void | T;
+
+/**
+ * This is a shortcut type so that instead of having to write the lengthy `null | T` one can
+ * simply write `N<T>`. This is better than writing `?T` because that would include `undefined`.
+ * @typedef {null|*} N
+ */
+export type N<T> = null | T;
+
 const ObjectRecipes = require('./object-recipes.js');
 
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -187,7 +201,7 @@ module.exports.isSimpleReadStream = isSimpleReadStream;
 let KNOWN_RULE_PROPERTIES: Set<string>;
 
 const setupIsRecipeRuleObjCache = function () {
-    const recipeRuleObj: void | RecipeObj = ObjectRecipes.getRecipe('RecipeRule');
+    const recipeRuleObj: V<RecipeObj> = ObjectRecipes.getRecipe('RecipeRule');
 
     // This check is for Flow. We (humans) know we hard-coded that recipe in object-recipes.js.
     if (!recipeRuleObj) {

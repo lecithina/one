@@ -172,6 +172,7 @@ import type {
     OneObjectTypes,
     RecipeRuleObj
 } from './object-recipes';
+import type {N} from './type-checks';
 
 
 /**
@@ -489,7 +490,7 @@ const parseData = module.exports.parseData;
  */
 module.exports.parseType = function (
     html: string,
-    expectedType: null | Set<OneObjectTypeNames | '*'>,
+    expectedType: N<Set<OneObjectTypeNames | '*'>>,
     position: number,
     itemprop?: string
 ): ValueAndPosition {
@@ -590,7 +591,7 @@ const parseType = module.exports.parseType;
  */
 module.exports.parseObject = function (
     html: string,
-    expectedType: null | Set<OneObjectTypeNames | '*'>,
+    expectedType: N<Set<OneObjectTypeNames | '*'>>,
     position: number,
     itemprop?: string
 ): ValueAndPosition {

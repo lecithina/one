@@ -13,6 +13,7 @@
 import type {BinaryMessageHandler, ObjectMessageHandler} from './websocket-response-handler';
 import type {WriteStorageApi} from './storage';
 import type {TrackingPromiseObj} from './promise-helpers';
+import type {N, V} from './type-checks';
 
 /**
  * @global
@@ -100,7 +101,7 @@ export type MsgObject = {|
     data?: Object,
     // If it's binary there is no MsgObject, only a binary Buffer. "null" is used to signal the
     // end of a stream, "string" is used for the chunks of a binary stream encoded as base64.
-    chunk?: null | string,
+    chunk?: N<string>,
     // If this exists it is interpreted as error. With the exception of errors of our local write
     // streams for received file stream responses the error property is only set in responses to
     // the other party signaling that a request they made could not be fulfilled.
@@ -254,7 +255,7 @@ module.exports.create = function (
     const services: Map<number, Function> = new Map();
 
     // Internal use to find a service
-    const getService = (id: number): void | Function => services.get(id);
+    const getService = (id: number): V<Function> => services.get(id);
 
     // Exported for external use to control services
     const addService = (id: number, fn: Function): void => void services.set(id, fn);

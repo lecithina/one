@@ -32,6 +32,7 @@ import type {
 } from './storage';
 import type {WritersResults} from './storage-plan-rollback';
 import type {SimpleWriteStream} from './storage-base-common';
+import type {V} from './type-checks';
 
 /**
  * The result of a "Plan" is returned in this form from the helper methods so that the PlanEnd
@@ -254,7 +255,7 @@ const getExistingPlanResult = async function (
 
                     // POSSIBILITY #1 - versioned object
 
-                    const versionedResult: void | VersionedCreationResultObj = versionedResults.find(
+                    const versionedResult: V<VersionedCreationResultObj> = versionedResults.find(
                         (r: VersionedCreationResultObj) => r.object.hash === hash
                     );
 
@@ -267,7 +268,7 @@ const getExistingPlanResult = async function (
 
                     // POSSIBILITY #2 - unversioned object
 
-                    const unversionedResult: void | UnversionedCreationResultObj = unversionedResults.find(
+                    const unversionedResult: V<UnversionedCreationResultObj> = unversionedResults.find(
                         (r: UnversionedCreationResultObj) => r.object.hash === hash
                     );
 
@@ -1103,7 +1104,7 @@ const callPlan = async function (
     // change over time, for example if module version is "Latest" and modules get updated.
     const stringPlanId = `[${planOptions.module}](${sArgs})`;
 
-    const running: void | Promise<PlanResult> = runningPlans.get(stringPlanId);
+    const running: V<Promise<PlanResult>> = runningPlans.get(stringPlanId);
 
     if (running instanceof Promise) {
         MessageBus.send(

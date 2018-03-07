@@ -18,6 +18,8 @@
 /**
  * Callback function definition for message bus event handlers
  */
+import type {V} from './type-checks';
+
 export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
 
 /**
@@ -86,7 +88,7 @@ const handlers: Map<string, Set<MessageHandlerCB>> = new Map();
  * @returns {undefined}
  */
 const on = function (type: string, fn: MessageHandlerCB): void {
-    let handler: void | Set<MessageHandlerCB> = handlers.get(type);
+    let handler: V<Set<MessageHandlerCB>> = handlers.get(type);
 
     // If no listener has been registered for "type" - which may be "source:type" or just "type"
     // - initialize the Map first. Note that this separates event subscriptions for the same
@@ -139,7 +141,7 @@ const once = function once (type: string, fn: MessageHandlerCB) {
  * @returns {undefined}
  */
 const remove = function (type: string, fn: MessageHandlerCB): void {
-    const handler: void | Set<MessageHandlerCB> = handlers.get(type);
+    const handler: V<Set<MessageHandlerCB>> = handlers.get(type);
 
     if (handler instanceof Set) {
         handler.delete(fn);
@@ -163,14 +165,14 @@ const send = function (src: string, type: string, ...messages: Array<mixed>): vo
 
     // Notify listeners that want to be notified of this event only if it comes from the
     // specified source.
-    const srcAndTypeHandler: void | Set<MessageHandlerCB> = handlers.get(src + ':' + type);
+    const srcAndTypeHandler: V<Set<MessageHandlerCB>> = handlers.get(src + ':' + type);
 
     if (srcAndTypeHandler instanceof Set) {
         callbacks.push(...srcAndTypeHandler.values());
     }
 
     // Now notify all listeners that want to be notified regardless of the source of the event.
-    const typeHandler: void | Set<MessageHandlerCB> = handlers.get(type);
+    const typeHandler: V<Set<MessageHandlerCB>> = handlers.get(type);
 
     if (typeHandler instanceof Set) {
         callbacks.push(...typeHandler.values());

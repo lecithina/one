@@ -39,6 +39,7 @@
  */
 
 import type {ObjectCreationStatus, VersionMapEntry, VersionUpdatePolicyValues} from './storage';
+import type {V} from './type-checks';
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -57,7 +58,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * Each callback function comes with a different Set of ID hashes to monitor.
  * @type {Map<function(VersionMapEntry), Set.<SHA256Hash>>}
  */
-const subscriptions: Map<(VersionMapEntry) => void, void | Set<SHA256Hash>> = new Map();
+const subscriptions: Map<(VersionMapEntry) => void, V<Set<SHA256Hash>>> = new Map();
 
 /**
  * @param {function(VersionMapEntry)} onVersionMapUpdate A callback function to invoke whenever
@@ -112,7 +113,7 @@ const informSubscribers = function (
     planHash: SHA256Hash,
     objHash: SHA256Hash
 ): void {
-    for (const [fn, hashes]: [(VersionMapEntry) => void, void | Set<SHA256Hash>] of subscriptions.entries()) {
+    for (const [fn, hashes]: [(VersionMapEntry) => void, V<Set<SHA256Hash>>] of subscriptions.entries()) {
         if (!(hashes instanceof Set) || hashes.has(mapName)) {
             fn({
                 timestamp,

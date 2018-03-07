@@ -17,6 +17,7 @@ import type {
     VersionedReferenceObj
 } from './object-recipes';
 import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage';
+import type {N, V} from './type-checks';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const ObjectRecipes = require('./object-recipes.js');
@@ -28,8 +29,8 @@ const StoragePlan = require('./storage-plan.js');
 
 // GLOBAL INSTANCE VARIABLES
 // The Instance object representing the running instance. There can be only one.
-let Instance: null | InstanceObj = null;
-let OwnerId: null | PersonObj = null;
+let Instance: N<InstanceObj> = null;
+let OwnerId: N<PersonObj> = null;
 
 /**
  * @returns {string} Returns the `name` property of the {@link InstanceObj|Instance object}
@@ -122,7 +123,7 @@ module.exports.init = async function ({
             },
             instanceName,
             OwnerId
-        ): any): [VersionedObjectCreation<InstanceObj>, void | VersionedObjectCreation<PersonObj>]
+        ): any): [VersionedObjectCreation<InstanceObj>, V<VersionedObjectCreation<PersonObj>>]
     );
 
     // Load all registered recipes so that the instance from here on understands ONE objects of

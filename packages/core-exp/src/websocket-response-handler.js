@@ -3,6 +3,7 @@
 
 import type {FileCreation, WriteStorageApi} from './storage';
 import type {SimpleWriteStream} from './storage-base-common';
+import type {V} from './type-checks';
 
 /**
  * Handles incoming WebSocket messages received in response to requests sent by us.
@@ -117,7 +118,7 @@ module.exports.createHandlers = function (
         // stream belongs to
         const responseId: number = new Float64Array(chunk, 0, 1)[0];
 
-        let stream: void | SimpleWriteStream = streams.get(responseId);
+        let stream: V<SimpleWriteStream> = streams.get(responseId);
 
         if (!stream) {
             stream = createAndRegisterWriteStream(responseId);
@@ -145,7 +146,7 @@ module.exports.createHandlers = function (
 
         // A chunk of a string-based base64 stream (binary chunks are handled by the binary handler)
         if (typeof msg.chunk === 'string') {
-            let stream: void | SimpleWriteStream = streams.get(responseId);
+            let stream: V<SimpleWriteStream> = streams.get(responseId);
 
             if (!stream) {
                 // ASSUMPTION: Our string-based streams are supposed to be base64 encoded
@@ -160,7 +161,7 @@ module.exports.createHandlers = function (
             return;
         } else if (msg.chunk === null) {
             // Signals the end of BOTH binary or string-based streams
-            const stream: void | SimpleWriteStream = streams.get(responseId);
+            const stream: V<SimpleWriteStream> = streams.get(responseId);
 
             if (stream) {
                 streams.delete(responseId);

@@ -15,6 +15,7 @@ import type {HashAndType} from './chum-base';
 import type {TrackingPromiseObj} from './promise-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {AccessObj} from './object-recipes';
+import type {V} from './type-checks';
 
 /**
  * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
@@ -175,7 +176,7 @@ const createWaitForRemoteToCatchUpFn = (
 const createCollectAndSendAccessibleHashesFn = (
     shouldStop: () => boolean,
     createdAfter: number,
-    addAccessibleHashToCache: (SHA256Hash, void | SHA256Hash) => void,
+    addAccessibleHashToCache: (SHA256Hash, V<SHA256Hash>) => void,
     waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn,
     sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, done?: boolean) => Promise<void>,
     collectedHashes?: Array<HashAndType> = []
