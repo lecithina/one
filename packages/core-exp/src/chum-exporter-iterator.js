@@ -25,7 +25,7 @@ type WaitForRemoteToCatchUpFn = () => Promise<void>;
 /**
  * @typedef {function(IteratorCbParam=):Promise.<undefined>} HashesCollectorFn
  */
-type HashesCollectorFn = (IteratorCbParam | null) => Promise<void>;
+type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
 const FindAccessObjects = require('./find-access-objects.js');
 const FunctionHelpers = require('./function-helpers.js');
@@ -42,6 +42,37 @@ const RESUME_THRESHOLD = 50;
 const SIMULTANEOUS_ITERATORS = 2;
 
 /**
+ * This code has been "outsourced" into an extra function so that we can use async/await. If
+ * this was left in its original place we would have to use .then()/.catch() promise functions
+ * because we could not "await" the result right there.
+ * @private
+ * @param {function(Promise)} removePromiseFromCollection
+ * @param {Promise.<*>} responsePromise
+ * @returns {Promise<void>} Returns a promise that may be rejected
+ */
+const checkSendAccessibleObjectsResponse = async function (
+    removePromiseFromCollection: (Promise<mixed>) => void,
+    responsePromise: Promise<mixed>
+): Promise<void> {
+    let response: mixed;
+
+    try {
+        response = await responsePromise;
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    } finally {
+        removePromiseFromCollection(responsePromise);
+    }
+
+    // It may seem excessive to check "nothing", but if we get something else this is worth
+    // reporting - there should not be any value.
+    if (response !== undefined) {
+        throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+    }
+};
+
+/**
  * Function to send an "accessible objects" event to the remote importer. The function is
  * invoked by the `collectAccessibleHashes` callback for the object graph iterator 1) whenever
  * the number of collected accessible hashes exceeds `MAX_HASHES_PER_EVENT`, 2) when all
@@ -51,23 +82,18 @@ const SIMULTANEOUS_ITERATORS = 2;
  * {@link module:websocket-promisifier|websocket-promisifier}
  * @param {Set.<Promise.<*>>} activeSendFunctionsPromises Set of all currently active
  * (unresolved) "sendAccessibleObjectsEvent" promises
- * @param {function():boolean} shouldStop There was an error somewhere else in the exporter, and
- * the design decision is that everything should stop
- * @returns {function(Array.<HashAndType>,boolean=):Promise.<undefined>}
+ * @returns {function(Array.<HashAndType>,boolean=):Promise.<undefined>} Returns a function that
+ * returns a promise that never rejects
  */
 const createSendAccessibleObjectsEventFn = (
     WebsocketObj: WebsocketPromisifierAPI,
-    activeSendFunctionsPromises: Set<Promise<mixed>>,
-    shouldStop: () => boolean
+    activeSendFunctionsPromises: Set<Promise<mixed>>
 ) => async (
-    accessibleHashes: Array<HashAndType>,
+    list: Array<HashAndType>,
     done?: boolean = false
 ): Promise<void> => {
-    if (
-        shouldStop() ||
-        // The "done:true" needs to be sent even without data
-        (!done && accessibleHashes.length === 0)
-    ) {
+    // The "done:true" needs to be sent in any case, but no data *and* no "done" flag does not
+    if (!done && list.length === 0) {
         return;
     }
 
@@ -75,27 +101,24 @@ const createSendAccessibleObjectsEventFn = (
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         {
             done,
-            list: accessibleHashes
+            list
         }
     );
 
-    activeSendFunctionsPromises.add(responsePromise);
-
-    let response: mixed;
+    activeSendFunctionsPromises.add(
+        checkSendAccessibleObjectsResponse(
+            (p: Promise<mixed>) => void activeSendFunctionsPromises.delete(p),
+            responsePromise
+        )
+    );
 
     try {
-        response = await responsePromise;
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    } finally {
-        activeSendFunctionsPromises.delete(responsePromise);
-    }
-
-    // It may seem excessive to check "nothing", but if we get something else this is worth
-    // reporting - there should not be any value.
-    if (response !== undefined) {
-        throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+        await responsePromise;
+    } catch (ignore) {
+        // This function is run through setTimeout by teh accessible-objects collector and
+        // should therefore never reject the promise. Errors are sent through the promise that
+        // was added to Set activeSendFunctionsPromises and are handled by the main function at
+        // the very end.
     }
 };
 
@@ -156,13 +179,18 @@ const createWaitForRemoteToCatchUpFn = (
  * a number for sure. We only collect the object and send it to the remote instance if it's
  * `createdAtOrBefore` timestamp is later than this cutoff timestamp, because that means it was
  * created after the last synchronization took place.
+ * @param {boolean} keepRunning The value of the `keepRunning` parameter sent by the remote
+ * instance in its request for accessible object events. The service function receiving the
+ * request made sure it matches our own local setting used in our importer.
  * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache used by the
  * service functions to find out if a requested hash (file) is accessible to the remote
  * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
  * @param {function(SHA256Hash)} addIdLinkHashToCache The cache used to subscribe to version map
  * update events
  * @param {WaitForRemoteToCatchUpFn} waitForRemoteToCatchUp
- * @param {function(Array<HashAndType>,boolean=)} sendAccessibleObjectsEventDETACHED
+ * @param {function(Array<HashAndType>,boolean=)} sendAccessibleObjectsEventDETACHED The
+ * function returns a promise that never rejects - promise rejections are collected in the main
+ * function `createFindAccessibleObjectsDETACHED` and "await"-ed at the very end
  * @param {Array.<HashAndType>} collectedHashes DUMMY - This is not supplied by the caller, we
  * just need a fresh and empty array that is available across all invocations of the returned
  * functions. Creating an array as default value of the function-creating function serves that
@@ -182,30 +210,11 @@ const createCollectAndSendAccessibleHashesFn = (
     addAccessibleHashToCache: (SHA256Hash, V<SHA256Hash>) => void,
     addIdLinkHashToCache: (SHA256Hash) => void,
     waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn,
-    sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, done?: boolean) => Promise<void>,
+    sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, V<boolean>) => Promise<void>,
     collectedHashes?: Array<HashAndType> = []
 ) => async (
-    objectData: IteratorCbParam | null
+    objectData: IteratorCbParam
 ): Promise<void> => {
-    MessageBus.send(
-        'debug', 'Collected hashes: [' + collectedHashes.join(',') + '], ' + collectedHashes.length
-    );
-
-    const sendDetached = (done?: boolean = false): void => {
-        // Clone and then empty the array (but keep the same array object reference) to be on
-        // the safe side, it's dangerous to keep a reference to a mutable object and use the
-        // data in an asynchronous function, who knows what the underlying websocket send
-        // function does (and when!)
-        const list = [...collectedHashes];
-        collectedHashes.length = 0;
-        setTimeout(sendAccessibleObjectsEventDETACHED, 0, list, done);
-    };
-
-    if (objectData === null) {
-        // Last call - everything must go (sets "done:true"). Will do nothing if stop-flag is set.
-        return sendDetached(true);
-    }
-
     // Placed AFTER the "last call" condition so that if this is called as "last call" and teh
     // stop-flag is set too no exception is thrown. In that case the function is not called by
     // an iterator but by the main function as the very last step,
@@ -257,7 +266,11 @@ const createCollectAndSendAccessibleHashesFn = (
     });
 
     if (collectedHashes.length > MAX_HASHES_PER_EVENT) {
-        sendDetached();
+        // Clone and then empty the array
+        setTimeout(sendAccessibleObjectsEventDETACHED, 0, [...collectedHashes]);
+
+        collectedHashes.length = 0;
+
         // This pauses the entire iterator to give the remote importer time to process hashes.
         // The wait function will ALWAYS wait for the next ACKs from the remote importer before
         // even considering resolving this promise. It does not check the wait-condition right
@@ -374,7 +387,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         personIdUsedByRemote
     );
 
-    MessageBus.send('log', 'Found Access object hashes: ' + JSON.stringify(accessObjectData));
+    MessageBus.send('log', 'Found Access[Mutable] object hashes: ' + JSON.stringify(accessObjectData));
 
     // SETUP THE DETACHED SEND FUNCTION (requires error wrapper)
     const onSendFnError = (err: Error): void => {
@@ -387,8 +400,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     const sendAccessibleObjectsEventDETACHED = sendAccessibleHashesErrorWrapper(
         createSendAccessibleObjectsEventFn(
             WebsocketObj,
-            activeSendFunctionsPromises,
-            () => stopIterator
+            activeSendFunctionsPromises
         )
     );
 
@@ -399,6 +411,20 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     // Only used if keepRunning is true
     const idLinkHashes: Set<SHA256Hash> = new Set();
     const addIdLinkHashToCache = (idHash: SHA256Hash): void => void idLinkHashes.add(idHash);
+
+    // While we are connected any new objects created by this instance that are accessible
+    // to the remote instance trigger a notification sent to the other instance, which can
+    // then decide to download the new object(s).
+    if (keepRunning) {
+        // Subscribe to
+        // - Version map updates of ID hashes of ID object links in any accessible object, each
+        //   new entry is a new "accessible object" which needs to be sent to the remote instance
+        // - Creation of new Group objects that include the Person ID used by the remote instance
+        // - Creation of new Access[Mutable] objects that include the Person ID used by the
+        //   remote instance, or a Group ID that includes that Person ID
+        // - TODO Subscribe to CHANGES in existing rights: Version map updates of existing Group
+        //   and Access objects right now linking to the person, in case access is revoked
+    }
 
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).
@@ -442,11 +468,16 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     }
 
     try {
+        if (keepRunning) {
+            await WebsocketObj.promise.catch(ignore => undefined);
+        }
+
         MessageBus.send('debug', 'END of exporter-iterator, cleaning up');
 
-        // Calling it with null tells the function to send everything, the iterator is over and
-        // there will be no more new hashes added and this is its last call
-        await collectAccessibleHashes(null);
+        // The promise will also be placed in activeSendFunctionsPromises but that does not
+        // matter. If we used setTimeout like the accessible-hashes collecting callback does the
+        // following "await" would be reached before the promise is added to that collection.
+        await sendAccessibleObjectsEventDETACHED([], true);
 
         // Wait for any remaining and still unfulfilled websocket "send accessible hashes"
         // functions to finish
