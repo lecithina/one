@@ -331,7 +331,7 @@ const iterateOverAccesssibleGraph = async (
 const onVersionMapUpdates = function (
     newEntry: VersionMapEntry
 ): void {
-
+    // FunctionHelpers.throttleWithFixedDelay();
 };
 
 /**
@@ -374,7 +374,8 @@ module.exports.createFindAccessibleObjectsDETACHED = (
 ) => async (
     createdAfter: number,
     idObjectsLatestOnly: boolean,
-    keepRunning: boolean
+    keepRunning: boolean,
+    maxNotificationDelay: number  // TODO use it
 ): Promise<void> => {
     let stopIterator: boolean = false;
 

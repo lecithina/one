@@ -135,12 +135,10 @@ const createProcessHashesFn = (
  * @param {function(SHA256Hash)} options.logError
  * @param {SHA256Hash} options.personIdForAuthAtRemote
  * @param {number} [options.highestRemoteTimestamp=0]
- * @param {boolean} [options.keepRunning=false] If `true` the Chum importer will tell the other
- * instance's Chum exporter to watch the storage system for new accessible objects and send
- * events back to the importer whenever there are any. In this case both side's importer and
- * exporter will be kept running until stopped explicitly.
+ * @param {boolean} [options.keepRunning=false]
  * @param {boolean} [options.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
  * property of the same name
+ * @param {number} maxNotificationDelay
  * @returns {Promise.<number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
@@ -154,7 +152,8 @@ module.exports.create = async function ({
     secretForAuthAtRemote,
     highestRemoteTimestamp = 0,
     keepRunning = false,
-    idObjectsLatestOnly = false
+    idObjectsLatestOnly = false,
+    maxNotificationDelay
 }: {|
     WriteStorage: WriteStorageApi,
     WebsocketObj: WebsocketPromisifierAPI,
@@ -165,7 +164,8 @@ module.exports.create = async function ({
     secretForAuthAtRemote: SHA256Hash,
     highestRemoteTimestamp?: number,
     keepRunning?: boolean,
-    idObjectsLatestOnly?: boolean
+    idObjectsLatestOnly?: boolean,
+    maxNotificationDelay?: number
 |}): Promise<number> {
     // Used to wait for the end condition of the importer. It depends on the asynchronously running
     // processing function, which is an event handler and cannot be used directly for this "async"
@@ -270,7 +270,8 @@ module.exports.create = async function ({
     const remoteTimestamp: number = await RequestFunctions.sendAccessibleObjectsEventsRequest({
         createdAfter: highestRemoteTimestamp,
         idObjectsLatestOnly,
-        keepRunning
+        keepRunning,
+        maxNotificationDelay
     });
 
     // This tracking promise lets us wait for one of the end conditions

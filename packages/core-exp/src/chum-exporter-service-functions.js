@@ -129,6 +129,10 @@ module.exports.createFindAccessibleObjectsFn = (
         options.keepRunning :
         false;
 
+    const maxNotificationDelay: number = typeof options.maxNotificationDelay === 'number' ?
+        options.maxNotificationDelay :
+        500;
+
     if (keepRunningLocalSetting !== keepRunning) {
         throw new Error(
             'Local and remote setting for "keepRunning" differ, ' +
@@ -138,7 +142,14 @@ module.exports.createFindAccessibleObjectsFn = (
 
     // DECOUPLE and run independently after this function ends. This function is going to send
     // "accessible objects" events to the remote instance.
-    setTimeout(findAccessibleObjectsDETACHED, 0, createdAfter, idObjectsLatestOnly, keepRunning);
+    setTimeout(
+        findAccessibleObjectsDETACHED,
+        0,
+        createdAfter,
+        idObjectsLatestOnly,
+        keepRunning,
+        maxNotificationDelay
+    );
 
     // This is going to be the cutoff timestamp stored in the remote instance's Chum object for the
     // next synchronization: Provided this instance's clock does not jump around, the remote

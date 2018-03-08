@@ -29,11 +29,21 @@ import type {
  * websocket connection and the Chum exchange remain active, informing the Chum importer of any
  * newly created objects that it has access to (may overlap with the initial list of accessible
  * objects depending on millisecond timing - but the Chum importer has double-download prevention)
+ * @property {number} maxNotificationDelay When `keepRunning` is true and the full
+ * synchronization is over, what should be the maximum delay between new accessible objects
+ * being created and notification events sent to us? The remote instance is going to collect all
+ * new accessible hashes and only sends them after waiting this amount of milliseconds. If there
+ * are a lot of new hashes, exceeding a hard-coded threshold, it sends them right away though.
+ * If you require fast notifications about rare new-accessible-object events you can set the
+ * delay low (**1 ms is the minimum**), if it is not urgent you can set the delay higher and let
+ * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
+ * seconds, because it will make less and less of a difference very quickly with increasing values.
  */
 export type AccessibleObjectsRequestOptions = {|
     createdAfter?: number,
     idObjectsLatestOnly?: boolean,
-    keepRunning?: boolean
+    keepRunning?: boolean,
+    maxNotificationDelay?: number
 |};
 
 /**

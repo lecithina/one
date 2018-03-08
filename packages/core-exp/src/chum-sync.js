@@ -64,6 +64,15 @@ import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-pro
  * @property {SHA256Hash} personIdForAuthAtRemote Person ID hash to use to authenticate to remote
  * @property {SHA256Hash} secretForAuthAtRemote Secret to use to authenticate to remote
  * @property {boolean} [keepRunning=false] The connection remains until stopped explicitly
+ * @property {number} maxNotificationDelay When `keepRunning` is true and the full
+ * synchronization is over, what should be the maximum delay between new accessible objects
+ * being created and notification events sent to us? The remote instance is going to collect all
+ * new accessible hashes and only sends them after waiting this amount of milliseconds. If there
+ * are a lot of new hashes, exceeding a hard-coded threshold, it sends them right away though.
+ * If you require fast notifications about rare new-accessible-object events you can set the
+ * delay low (*1 ms is the minimum*), if it is not urgent you can set the delay higher and let
+ * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
+ * seconds, because it will make less and less of a difference very quickly with increasing values.
  * @property {function(function())} [getStopFunction] Obtain function to stop Chum synchronization
  * @property {boolean} [idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
  */
@@ -76,6 +85,7 @@ export type ChumSyncOptions = {|
     personIdForAuthAtRemote: SHA256Hash,
     secretForAuthAtRemote: SHA256Hash,
     keepRunning?: boolean,
+    maxNotificationDelay?: number,
     getStopFunction?: (() => void) => void,
     getStatisticsObj?: ($ReadOnly<WebsocketStatistics>) => void,
     idObjectsLatestOnly?: boolean
@@ -161,6 +171,7 @@ module.exports.createObjects = async function (
         personIdForAuthAtRemote,
         secretForAuthAtRemote,
         keepRunning = false,
+        maxNotificationDelay,
         getStopFunction,
         getStatisticsObj,
         idObjectsLatestOnly = false
@@ -266,7 +277,8 @@ module.exports.createObjects = async function (
         secretForAuthAtRemote,
         highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,
-        idObjectsLatestOnly
+        idObjectsLatestOnly,
+        maxNotificationDelay
     });
 
     // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
