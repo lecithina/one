@@ -9,14 +9,7 @@
  * @version 0.0.1
  */
 
-/*
- * Last version of this module before deletion, with only a debounce() function:
- * https://github.com/winpuc/one/blob/fadf88d2a1751a07c194ba346e0b9f2e553bbeee/src/function-helpers.js
- * Look there if debounce() is needed. Use case for debounce, and debounce() vs throttle():
- * http://drupalmotion.com/article/debounce-and-throttle-visual-explanation
- */
-
-import type {V} from './type-checks';
+import type {Void} from './type-checks';
 
 /**
  * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
@@ -160,7 +153,7 @@ module.exports.memoize = function <T> (
 
     return (...args): T => {
         const hashKey: mixed = keyFunc(args);
-        const cachedResult: V<T> = cache.get(hashKey);
+        const cachedResult: Void<T> = cache.get(hashKey);
 
         if (cachedResult === undefined) {
             const result: T = fn(...args);
@@ -169,5 +162,41 @@ module.exports.memoize = function <T> (
         } else {
             return cachedResult;
         }
+    };
+};
+
+/**
+ * This is a throttle function with a "guaranteed and fixed delay since call" guarantee:
+ * Whenever the function gets called, its execution always takes place exactly `delay`
+ * milliseconds later. Any calls to the function between the first call and the execution are
+ * ignored. Any calls to the function after it executed again start the delayed execution. This
+ * means that there will *always* be an execution of the given function after any call to the
+ * throttled function, be it through the active timer or through setting up a new timer.
+ * @param {function()} fn The function whose calls are to be throttled but with fixed delay
+ * execution guarantee. Its return values, if there are any, are lost!
+ * @param {number} delay The fixed "best effort" delay in milliseconds. It is only as accurate as a
+ * Javascript timer can be, so slight deviations are to be expected (also depends on how full the
+ * Javascript event loop is at the time).
+ * @returns {Function} Returns a function that executes the given function after the given delay
+ * and ignores any calls to the function in this period between call and delayed execution
+ */
+module.exports.throttleWithFixedDelay = function (fn: () => void, delay: number): () => void {
+    let timeout: Void<TimeoutID>;
+
+    return (...args): void => {
+        // The timer is already active and will execute the function. The function being called
+        // at this time neither delays nor hastens the calling of the function - any calls
+        // during this time are ignored.
+        if (timeout !== undefined) {
+            return;
+        }
+
+        timeout = setTimeout(
+            () => {
+                timeout = undefined;
+                fn(...args);
+            },
+            delay
+        );
     };
 };

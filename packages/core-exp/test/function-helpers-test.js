@@ -1,10 +1,14 @@
 // @flow
 'use strict';
 
+/* eslint-disable no-console, no-await-in-loop */
+
 const chai = require('chai');
 const expect = chai.expect;
 
 const FunctionHelpers = require('../lib/function-helpers.js');
+
+const wait = require('../lib/promise-helpers.js').wait;
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Function helpers tests', () => {
@@ -98,5 +102,43 @@ describe('Function helpers tests', () => {
         }
 
         expect(memoizedRandomFunc(2)).to.not.equal(firstRunVal);
+    });
+
+    it('Should throttle a function', async function () {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(4000);
+
+        const executionTimes = [];
+        let timeOfLastExecution = Date.now();
+
+        const testFn = () => {
+            const previousExecutionTime = timeOfLastExecution;
+            timeOfLastExecution = Date.now();
+            executionTimes.push(timeOfLastExecution - previousExecutionTime);
+        };
+
+        const DELAY = 50;
+
+        const throttledFunc = FunctionHelpers.throttleWithFixedDelay(testFn, DELAY);
+
+        const start = Date.now();
+
+        for (let i = 0; i < 200; i++) {
+            await wait(1);
+            throttledFunc();
+        }
+
+        const duration = Date.now() - start;
+
+        // There is one more delayed function execution after the for loop ends
+        await wait(2 * DELAY);
+
+        expect(executionTimes.length).to.equal(Math.floor((duration / DELAY) + 1));
+
+        // Expect the measured delays to be within 10% of the target - this is not guaranteed
+        // but we have to measure _something_
+        executionTimes.forEach(
+            time => expect(time).to.be.within(DELAY - (DELAY / 10), DELAY + (DELAY / 10))
+        );
     });
 });
