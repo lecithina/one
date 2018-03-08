@@ -191,11 +191,8 @@ const createWaitForRemoteToCatchUpFn = (
  * @param {function(Array<HashAndType>,boolean=)} sendAccessibleObjectsEventDETACHED The
  * function returns a promise that never rejects - promise rejections are collected in the main
  * function `createFindAccessibleObjectsDETACHED` and "await"-ed at the very end
- * @param {Array.<HashAndType>} collectedHashes DUMMY - This is not supplied by the caller, we
- * just need a fresh and empty array that is available across all invocations of the returned
- * functions. Creating an array as default value of the function-creating function serves that
- * purpose. This array is the container for the hashes that are collected each time the returned
- * function is called by the iterator.
+ * @param {Array.<HashAndType>} collectedHashes This array is the container for the hashes that
+ * are collected each time the returned function is called by the iterator.
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
  * place them in an array to collect some of them before sending the collected hashes to the
  * remote instance
@@ -211,7 +208,7 @@ const createCollectAndSendAccessibleHashesFn = (
     addIdLinkHashToCache: (SHA256Hash) => void,
     waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn,
     sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, V<boolean>) => Promise<void>,
-    collectedHashes?: Array<HashAndType> = []
+    collectedHashes: Array<HashAndType>
 ) => async (
     objectData: IteratorCbParam
 ): Promise<void> => {
@@ -426,6 +423,12 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         //   and Access objects right now linking to the person, in case access is revoked
     }
 
+    // The collector will add new hashes to this collection until it reaches MAX_HASHES_PER_EVENT.
+    // Then it will send the hashes after cloning and then emptying the contents. After iteration
+    // ends there will be an amount less than MAX_HASHES_PER_EVENT left, which is sent at the
+    // very end of this function.
+    const collectedHashes: Array<HashAndType> = [];
+
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).
     // ERRORS are reported through the calling iterator.
@@ -436,7 +439,8 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         addAccessibleHashToCache,
         addIdLinkHashToCache,
         waitForRemoteToCatchUp,
-        sendAccessibleObjectsEventDETACHED
+        sendAccessibleObjectsEventDETACHED,
+        collectedHashes
     );
 
     // STEP #2
@@ -470,6 +474,8 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     try {
         if (keepRunning) {
             await WebsocketObj.promise.catch(ignore => undefined);
+
+            // TODO Unsubscribe from version map updates and new Access/Group object events
         }
 
         MessageBus.send('debug', 'END of exporter-iterator, cleaning up');
@@ -477,7 +483,10 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         // The promise will also be placed in activeSendFunctionsPromises but that does not
         // matter. If we used setTimeout like the accessible-hashes collecting callback does the
         // following "await" would be reached before the promise is added to that collection.
-        await sendAccessibleObjectsEventDETACHED([], true);
+        // NOTE: Since there is no more object graph iteration or object-update events to collect
+        // more accessible hashes we can now use the collection directly (instead of cloning and
+        // emptying it)
+        await sendAccessibleObjectsEventDETACHED(collectedHashes, true);
 
         // Wait for any remaining and still unfulfilled websocket "send accessible hashes"
         // functions to finish
