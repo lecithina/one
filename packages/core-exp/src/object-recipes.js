@@ -21,7 +21,7 @@
 
 import type {FileCreationStatus, ObjectCreationStatus} from './storage';
 import type {WebsocketStatistics} from './websocket-promisifier';
-import type {V} from './type-checks';
+import type {Void} from './type-checks';
 
 /**
  * Create an alias for "string" that nevertheless to human readers of the code better shows the
@@ -316,7 +316,7 @@ export type ChumObj = {|
     type: 'Chum',
     name: string,
     instance: [string, string],
-    person: [SHA256Hash, V<SHA256Hash>],
+    person: [SHA256Hash, Void<SHA256Hash>],
     highestRemoteTimestamp: number,
     AtoBObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
     BtoAObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
@@ -341,7 +341,7 @@ export type ChumIdObj = {|
     type: 'Chum',
     name: string,
     instance: [string, string],
-    person: [SHA256Hash, V<SHA256Hash>]
+    person: [SHA256Hash, Void<SHA256Hash>]
 |};
 
 /**
@@ -2181,7 +2181,7 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
  * @throws {TypeError} If the given type is unknown
  */
 module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
-    const recipe: V<RecipeObj> = RECIPES.get(type);
+    const recipe: Void<RecipeObj> = RECIPES.get(type);
 
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
     // a more complete test: The type string can be anything at this point given how we still

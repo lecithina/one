@@ -14,7 +14,7 @@
 
 import type {OneObjectTypeNamesAndBinary} from './object-recipes';
 import type {FileCreation, ObjectCreationStatus} from './storage';
-import type {N} from './type-checks';
+import type {Null} from './type-checks';
 
 /**
  * One of these fixed strings: `'objects' | 'blobs' | 'tmp' | 'reverse-maps' | 'version-maps'`
@@ -43,7 +43,7 @@ export type StorageDirTypes = 'objects' | 'blobs' | 'tmp' | 'version-maps' | 're
  * @property {Promise.<void>} promise A promise for 3rd parties to get the result
  */
 export type SimpleReadStream = {|
-    ondata: N<(data: string | ArrayBuffer) => void>,
+    ondata: Null<(data: string | ArrayBuffer) => void>,
     pause: () => void,
     resume: () => void,
     close: () => void,

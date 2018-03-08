@@ -26,7 +26,7 @@
 import type {PersonObj} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import type {HashAndIdHash} from './storage';
-import type {V} from './type-checks';
+import type {Void} from './type-checks';
 
 const MessageBus = require('./message-bus.js').create('chum-exporter-service-functions');
 const ObjectHelpers = require('./object-helpers.js');
@@ -103,7 +103,7 @@ module.exports.createAuthenticateFn = (
  * single argument (received over the network), which is type-checked before use.
  */
 module.exports.createFindAccessibleObjectsFn = (
-    findAccessibleObjectsDETACHED: (number, boolean) => V<Promise<void>>,
+    findAccessibleObjectsDETACHED: (number, boolean) => Void<Promise<void>>,
     keepRunningLocalSetting: boolean
 ) => (
     options: mixed
@@ -261,7 +261,7 @@ module.exports.createSendBlobFn = (
 module.exports.createSendObjectFn = (
     logSentObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean,
-    getIdHash: (hash: SHA256Hash) => V<SHA256Hash>,
+    getIdHash: (hash: SHA256Hash) => Void<SHA256Hash>,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
 ) => async (
     data: mixed

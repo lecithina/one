@@ -39,7 +39,7 @@
  */
 
 import type {ObjectCreationStatus, VersionMapEntry, VersionUpdatePolicyValues} from './storage';
-import type {V} from './type-checks';
+import type {Void} from './type-checks';
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -59,7 +59,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * MUTABLE, the caller can change their contents at any time.
  * @type {Map<function(VersionMapEntry), Set.<SHA256Hash>>}
  */
-const subscriptions: Map<(VersionMapEntry) => void, V<Set<SHA256Hash>>> = new Map();
+const subscriptions: Map<(VersionMapEntry) => void, Void<Set<SHA256Hash>>> = new Map();
 
 /**
  * @param {function(VersionMapEntry)} onVersionMapUpdate A callback function to invoke whenever
@@ -117,7 +117,7 @@ const informSubscribers = function (
 ): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
-    for (const [fn, hashes]: [(VersionMapEntry) => void, V<Set<SHA256Hash>>] of subscriptions.entries()) {
+    for (const [fn, hashes]: [(VersionMapEntry) => void, Void<Set<SHA256Hash>>] of subscriptions.entries()) {
         if (!(hashes instanceof Set) || hashes.has(mapName)) {
             fn({
                 timestamp,

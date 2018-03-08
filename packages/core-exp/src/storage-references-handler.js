@@ -12,7 +12,7 @@
 import type {OneObjectTypeNames, OneObjectTypes, ReferenceObjUnion} from './object-recipes';
 import type {FileCreation} from './storage';
 import type {LinkedObjectsList} from './object-helpers';
-import type {V} from './type-checks';
+import type {Void} from './type-checks';
 
 const StorageBaseCommon = require('./storage-base-common.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');
@@ -73,7 +73,7 @@ const writeReverseIndex = async function (
     // ReverseMap (unversioned objects, each one stands alone).
 
     // $FlowExpectedError - It is okay that "hash" and/or "id" may not exist
-    const refHash: V<SHA256Hash> = refObj.hash || refObj.id;
+    const refHash: Void<SHA256Hash> = refObj.hash || refObj.id;
 
     if (!refHash) {
         throw new TypeError('No hash in "Reference" object: ' + JSON.stringify(refObj));

@@ -12,7 +12,7 @@
 import type {FileCreation, ObjectCreationStatus} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import type {TrackingPromiseObj} from '../promise-helpers';
-import type {N} from '../type-checks';
+import type {Null} from '../type-checks';
 
 const path = require('path');
 const fs = require('fs');
@@ -189,7 +189,7 @@ module.exports.createFileReadStream = function (
                 // event triggers "flow mode" in node.js streams, which means the underlying
                 // node.js ReadStream would send data but we don't have a callback to send the
                 // data to. That is why a setting of "null" also pauses the stream.
-                set: (fn: N<(data: string | ArrayBuffer) => void>) => {
+                set: (fn: Null<(data: string | ArrayBuffer) => void>) => {
                     if (typeof fn === 'function') {
                         // Remove any existing listeners: The higher-level context of how we
                         // advertise "ondata" requires that there can only be one function, or null.

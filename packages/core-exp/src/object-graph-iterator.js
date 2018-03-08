@@ -31,7 +31,7 @@ import type {
 import type {LinkedObjectsList} from './object-helpers';
 import type {VersionMapEntry} from './storage';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import type {V} from './type-checks';
+import type {Void} from './type-checks';
 
 /**
  * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}
@@ -187,7 +187,7 @@ const getHashesForIdHashes = async function (
  */
 const walkIdRefs = async function (
     idHashes: Array<SHA256Hash>,
-    fn: (IteratorCbParam) => V<Promise<void>>,
+    fn: (IteratorCbParam) => Void<Promise<void>>,
     options: ObjectGraphIteratorOptions,
     seenHashes: Set<SHA256Hash>
 ): Promise<void> {
@@ -226,7 +226,7 @@ const walkIdRefs = async function (
  */
 const walk = async function (
     {hash, idHash, createdAt}: IteratorRootObjectData,
-    onObjectCallback: (IteratorCbParam) => V<Promise<void>>,
+    onObjectCallback: (IteratorCbParam) => Void<Promise<void>>,
     options: ObjectGraphIteratorOptions,
     seenHashes: Set<SHA256Hash>
 ): Promise<void> {
@@ -255,7 +255,7 @@ const walk = async function (
 
     const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
-    const objHashes: Array<[SHA256Hash, V<SHA256Hash>]> = [
+    const objHashes: Array<[SHA256Hash, Void<SHA256Hash>]> = [
         ...links.unversionedReferences.map((ref: UnversionedReferenceObj) => [ref.hash, undefined]),
         ...links.versionedReferences.map((ref: VersionedReferenceObj) => [ref.hash, ref.id])
     ];
@@ -276,7 +276,7 @@ const walk = async function (
 
         // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
         // we follow a single path to a single leaf node to the end before exploring the next path.
-        for (const [childHash, childIdHash]: [SHA256Hash, V<SHA256Hash>] of objHashes) {
+        for (const [childHash, childIdHash]: [SHA256Hash, Void<SHA256Hash>] of objHashes) {
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 {hash: childHash, idHash: childIdHash, createdAt},
@@ -360,7 +360,7 @@ const walk = async function (
  */
 module.exports.iterate = async function (
     objData: IteratorRootObjectData,
-    fn: (IteratorCbParam) => V<Promise<void>>,
+    fn: (IteratorCbParam) => Void<Promise<void>>,
     {
         idObjectsLatestOnly = false,
         topDown = false

@@ -32,7 +32,7 @@
 
 import type {ObjectCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
-import type {N} from '../type-checks';
+import type {Null} from '../type-checks';
 
 /*
  * NOTE ABOUT ERRORS
@@ -169,7 +169,7 @@ module.exports.readUTF8TextFile = async function (
         throw new TypeError('No filename given');
     }
 
-    let value: N<string> = null;
+    let value: Null<string> = null;
 
     try {
         value = await RNFetchBlob.fs.readFile(STORAGE_DIR[type] + '/' + filename, 'utf8');

@@ -61,7 +61,7 @@
 
 import type {ReverseMapEntry} from './reverse-map-updater';
 import type {VersionMapEntry} from './storage';
-import type {V} from './type-checks';
+import type {Void} from './type-checks';
 
 /**
  * A concrete version hash of a versioned object identified by an ID hash, and the timestamp of
@@ -180,7 +180,7 @@ const filterNonCurrentLinks = async function (
         // made the most current version again. This would leave the version that didn't have a
         // link as the last entry in the reverse map, and the entry pointing to the actually
         // most current version an earlier one.
-        const hashesSet: V<Set<SHA256Hash>> = idHashesMap.get(toIdHash);
+        const hashesSet: Void<Set<SHA256Hash>> = idHashesMap.get(toIdHash);
 
         if (hashesSet instanceof Set) {
             hashesSet.add(toHash);
@@ -194,15 +194,15 @@ const filterNonCurrentLinks = async function (
     try {
         // The raw result will be one entry per ID hash with empty (undefined) items whenever the
         // reverse links don't point to the latest version of the referencing versioned object
-        const rawResults: Array<V<HashAndIdHashAndTimestamp>> = await Promise.all(
+        const rawResults: Array<Void<HashAndIdHashAndTimestamp>> = await Promise.all(
             [...idHashesMap.keys()]
-            .map(async (idHash: SHA256Hash): Promise<V<HashAndIdHashAndTimestamp>> => {
+            .map(async (idHash: SHA256Hash): Promise<Void<HashAndIdHashAndTimestamp>> => {
                 const {timestamp, objHash}: VersionMapEntry = await VersionMapQuery.getNthEntry(
                     idHash
                 );
 
                 if (typeof createdAfter !== 'number' || timestamp > createdAfter) {
-                    const hashesSet: V<Set<SHA256Hash>> = idHashesMap.get(idHash);
+                    const hashesSet: Void<Set<SHA256Hash>> = idHashesMap.get(idHash);
 
                     if (hashesSet instanceof Set && hashesSet.has(objHash)) {
                         return {
@@ -323,7 +323,7 @@ module.exports.getAllEntries = async function (
         const toIdHash = ensureHash(part2);
         const toHash = ensureHash(part3);
 
-        const targetsArray: V<Array<ReverseMapEntry>> = from1HashToNTargets.get(fromHash);
+        const targetsArray: Void<Array<ReverseMapEntry>> = from1HashToNTargets.get(fromHash);
 
         const mapValue: ReverseMapEntry = {
             fromHash: fromHash,

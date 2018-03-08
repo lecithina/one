@@ -12,7 +12,7 @@
 import type {FileCreation} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import type {TrackingPromiseObj} from '../promise-helpers';
-import type {N} from '../type-checks';
+import type {Null} from '../type-checks';
 
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
@@ -85,7 +85,7 @@ module.exports.createFileReadStream = function (
     // only asynchronously but our own API function to get/set onData is synchronous we cannot
     // use the react-native-fetch-blob API object for storage, we actually have to store a
     // pointer to the callback ourselves, right here.
-    let onData: N<(data: string | Array<number>) => void> = null;
+    let onData: Null<(data: string | Array<number>) => void> = null;
 
     return Object.create(
         null,
@@ -101,7 +101,7 @@ module.exports.createFileReadStream = function (
                 // event triggers "flow mode" in node.js streams, which means the underlying
                 // node.js ReadStream would send data but we don't have a callback to send the
                 // data to. That is why a setting of "null" also pauses the stream.
-                set: (fn: N<(data: string | Array<number>) => void>) => {
+                set: (fn: Null<(data: string | Array<number>) => void>) => {
                     if (typeof fn === 'function') {
                         onData = fn;
 

@@ -23,7 +23,7 @@
  * @property {function():boolean} isEmpty `true` if the queue is empty, `false` if not
  * @property {function()} clear Removes all elements from this queue
  */
-import type {N} from './type-checks';
+import type {Null} from './type-checks';
 
 export type SimpleQueue<T> = {|
     enqueue: (T) => void,
@@ -42,7 +42,7 @@ export type SimpleQueue<T> = {|
  * @property {*} data The data put into the queue
  */
 type QueueItem<T> = {|
-    next: N<QueueItem<T>>,
+    next: Null<QueueItem<T>>,
     data: T
 |};
 
@@ -84,8 +84,8 @@ type QueueItem<T> = {|
  * @returns {SimpleQueue} Returns an API object for a simple queue
  */
 module.exports.create = function <T> (): SimpleQueue<T> {
-    let first: N<QueueItem<T>> = null;
-    let last: N<QueueItem<T>> = null;
+    let first: Null<QueueItem<T>> = null;
+    let last: Null<QueueItem<T>> = null;
     let count: number = 0;
 
     // Add at the head

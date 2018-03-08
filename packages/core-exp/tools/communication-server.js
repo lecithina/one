@@ -4,7 +4,7 @@
 
 /* eslint-disable no-console */
 
-                                      
+                                         
 
 const WebSocketServer = require('ws').Server;
 
@@ -22,7 +22,7 @@ const Groups                              = new Map();
  * @param {*} msg
  * @returns {?string} Returns the group name or undefined
  */
-const registerNewClient = function (ws           , msg       )            {
+const registerNewClient = function (ws           , msg       )               {
     // NOTE: CLOSE CODES 4001, 4002
     // These magic numbers are used in ONE's websocket-promisifier module. No import() of the enum
     // used there because the comm.server may not have the ONE source code always available.
@@ -50,7 +50,7 @@ const registerNewClient = function (ws           , msg       )            {
         return ws.close(4001, 'Missing group name');
     }
 
-    const currentMembers                    = Groups.get(groupName);
+    const currentMembers                       = Groups.get(groupName);
 
     if (currentMembers) {
         if (currentMembers.size === 2) {
@@ -95,7 +95,7 @@ const broadcastMessageToGroup = function (
     message       ,
     msgOriginWs            
 )       {
-    const allMemberWs                    = Groups.get(groupName);
+    const allMemberWs                       = Groups.get(groupName);
 
     if (!allMemberWs) {
         throw new Error(`No member Set object for group ${groupName}`);
@@ -120,13 +120,13 @@ module.exports.start = (host         = 'localhost', port         = 8000) => {
         console.log('A client connected.');
 
         // This variable is also used as "isConnected?" flag
-        let groupName           ;
+        let groupName              ;
 
         ws.onclose = () => {
             if (typeof groupName === 'string') {
                 console.log(`Client in group "${groupName}" disconnected.`);
 
-                const allMemberWs                    = Groups.get(groupName);
+                const allMemberWs                       = Groups.get(groupName);
 
                 if (!allMemberWs) {
                     throw new Error(`No member Set object for group ${groupName}`);
