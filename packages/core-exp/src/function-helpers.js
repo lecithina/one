@@ -172,6 +172,10 @@ module.exports.memoize = function <T> (
  * ignored. Any calls to the function after it executed again start the delayed execution. This
  * means that there will *always* be an execution of the given function after any call to the
  * throttled function, be it through the active timer or through setting up a new timer.
+ *
+ * **IMPORTANT:** The function should not throw any errors or return a promise that could be
+ * rejected! It is executed through `setTimeout`, i.e. it has no parent to catch the error.
+ *
  * @param {function()} fn The function whose calls are to be throttled but with fixed delay
  * execution guarantee. Its return values, if there are any, are lost!
  * @param {number} delay The fixed "best effort" delay in milliseconds. It is only as accurate as a
