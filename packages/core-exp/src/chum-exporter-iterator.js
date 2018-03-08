@@ -485,11 +485,14 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     }
 
     try {
+        // Without this option the iteratorTracker's promise is resolved when a full
+        // synchronization has completed
         if (keepRunning) {
             await WebsocketObj.promise.catch(ignore => undefined);
 
-            // TODO Unsubscribe from version map updates and new Access/Group object events
             VersionMapUpdater.unsubscribeFromUpdates(onVersionMapUpdates);
+
+            // TODO Unsubscribe from version map updates and new Access/Group object events
         }
 
         MessageBus.send('debug', 'END of exporter-iterator, cleaning up');
