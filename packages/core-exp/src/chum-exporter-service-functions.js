@@ -136,20 +136,6 @@ module.exports.createFindAccessibleObjectsFn = (
         );
     }
 
-    // While we are connected any new objects created by this instance that are accessible
-    // to the remote instance trigger a notification sent to the other instance, which can
-    // then decide to download the new object(s).
-    if (keepRunning) {
-        // Subscribe to
-        // - Version map updates of ID hashes of ID object links in any accessible object, each
-        //   new entry is a new "accessible object" which needs to be sent to the remote instance
-        // - Creation of new Group objects that include the Person ID used by the remote instance
-        // - Creation of new Access[Mutable] objects that include the Person ID used by the
-        //   remote instance, or a Group ID that includes that Person ID
-        // - TODO Subscribe to CHANGES in existing rights: Version map updates of existing Group
-        //   and Access objects right now linking to the person, in case access is revoked
-    }
-
     // DECOUPLE and run independently after this function ends. This function is going to send
     // "accessible objects" events to the remote instance.
     setTimeout(findAccessibleObjectsDETACHED, 0, createdAfter, idObjectsLatestOnly, keepRunning);
