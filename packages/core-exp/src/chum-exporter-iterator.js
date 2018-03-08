@@ -15,7 +15,8 @@ import type {HashAndType} from './chum-base';
 import type {TrackingPromiseObj} from './promise-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {AccessObj, IdReferenceObj} from './object-recipes';
-import type {V} from './type-checks';
+import type {Void} from './type-checks';
+import type {VersionMapEntry} from './storage';
 
 /**
  * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
@@ -33,6 +34,7 @@ const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const PromiseHelpers = require('./promise-helpers.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects');
+const VersionMapUpdater = require('./version-map-updater.js');
 
 const BINARY = require('./object-recipes.js').BINARY;
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
@@ -174,7 +176,7 @@ const createWaitForRemoteToCatchUpFn = (
 /**
  * @private
  * @param {function():boolean} shouldStop
- * @param {number} createdAfter Provided by the remote instance that called or exporter's
+ * @param {number} cutoffTimestamp Provided by the remote instance that called or exporter's
  * `ACCESSIBLE_OBJECTS_EVENTS_REQUEST` service. If missing it is there set to 0, so here we get
  * a number for sure. We only collect the object and send it to the remote instance if it's
  * `createdAtOrBefore` timestamp is later than this cutoff timestamp, because that means it was
@@ -191,8 +193,8 @@ const createWaitForRemoteToCatchUpFn = (
  * @param {function(Array<HashAndType>,boolean=)} sendAccessibleObjectsEventDETACHED The
  * function returns a promise that never rejects - promise rejections are collected in the main
  * function `createFindAccessibleObjectsDETACHED` and "await"-ed at the very end
- * @param {Array.<HashAndType>} collectedHashes This array is the container for the hashes that
- * are collected each time the returned function is called by the iterator.
+ * @param {Array.<HashAndType>} collectedHashes MUTATED This array is the container for the hashes
+ * that are collected each time the returned function is called by the iterator.
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
  * place them in an array to collect some of them before sending the collected hashes to the
  * remote instance
@@ -202,12 +204,12 @@ const createWaitForRemoteToCatchUpFn = (
  */
 const createCollectAndSendAccessibleHashesFn = (
     shouldStop: () => boolean,
-    createdAfter: number,
+    cutoffTimestamp: number,
     keepRunning: boolean,
-    addAccessibleHashToCache: (SHA256Hash, V<SHA256Hash>) => void,
+    addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => void,
     addIdLinkHashToCache: (SHA256Hash) => void,
     waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn,
-    sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, V<boolean>) => Promise<void>,
+    sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, Void<boolean>) => Promise<void>,
     collectedHashes: Array<HashAndType>
 ) => async (
     objectData: IteratorCbParam
@@ -241,7 +243,7 @@ const createCollectAndSendAccessibleHashesFn = (
     // object older than it is so that we erroneously assume the other instance already got it).
     if (
         typeof objectData.createdAtOrBefore === 'number' &&
-        objectData.createdAtOrBefore < createdAfter
+        objectData.createdAtOrBefore < cutoffTimestamp
     ) {
         return;
     }
@@ -324,6 +326,12 @@ const iterateOverAccesssibleGraph = async (
             idObjectsLatestOnly
         }
     );
+};
+
+const onVersionMapUpdates = function (
+    newEntry: VersionMapEntry
+): void {
+
 };
 
 /**
@@ -416,9 +424,13 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         // Subscribe to
         // - Version map updates of ID hashes of ID object links in any accessible object, each
         //   new entry is a new "accessible object" which needs to be sent to the remote instance
+        VersionMapUpdater.subscribeToUpdates(onVersionMapUpdates, idLinkHashes);
+
         // - Creation of new Group objects that include the Person ID used by the remote instance
+
         // - Creation of new Access[Mutable] objects that include the Person ID used by the
         //   remote instance, or a Group ID that includes that Person ID
+
         // - TODO Subscribe to CHANGES in existing rights: Version map updates of existing Group
         //   and Access objects right now linking to the person, in case access is revoked
     }
@@ -476,6 +488,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
             await WebsocketObj.promise.catch(ignore => undefined);
 
             // TODO Unsubscribe from version map updates and new Access/Group object events
+            VersionMapUpdater.unsubscribeFromUpdates(onVersionMapUpdates);
         }
 
         MessageBus.send('debug', 'END of exporter-iterator, cleaning up');
