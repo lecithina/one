@@ -152,7 +152,7 @@ module.exports.createFindAccessibleObjectsFn = (
 
     // DECOUPLE and run independently after this function ends. This function is going to send
     // "accessible objects" events to the remote instance.
-    setTimeout(findAccessibleObjectsDETACHED, 0, createdAfter, idObjectsLatestOnly);
+    setTimeout(findAccessibleObjectsDETACHED, 0, createdAfter, idObjectsLatestOnly, keepRunning);
 
     // This is going to be the cutoff timestamp stored in the remote instance's Chum object for the
     // next synchronization: Provided this instance's clock does not jump around, the remote

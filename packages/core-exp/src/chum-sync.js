@@ -95,7 +95,7 @@ const WebsocketPromisifier = require('./websocket-promisifier.js');
  * the linked objects to the Chum object.
  * @private
  * @param {Array.<UnversionedReferenceObj|VersionedReferenceObj>} objects
- * @returns {function(SHA256Hash,?SHA256Hash)}
+ * @returns {function(SHA256Hash,SHA256Hash=)}
  */
 const createLogSentObjectFn = (
     objects: Array<UnversionedReferenceObj | VersionedReferenceObj>
