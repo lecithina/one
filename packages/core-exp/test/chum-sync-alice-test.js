@@ -274,6 +274,7 @@ describe('ChumSync Alice tests', () => {
                     Date.now()
                 );
             } catch (err) {
+                MessageBus.send('error', err);
                 expect(false).to.be.true;
             }
 
