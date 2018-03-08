@@ -55,7 +55,8 @@ const PromiseHelpers = require('./promise-helpers.js');
 const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 
 /**
- * Each callback function comes with a different Set of ID hashes to monitor.
+ * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
+ * MUTABLE, the caller can change their contents at any time.
  * @type {Map<function(VersionMapEntry), Set.<SHA256Hash>>}
  */
 const subscriptions: Map<(VersionMapEntry) => void, V<Set<SHA256Hash>>> = new Map();
@@ -63,9 +64,10 @@ const subscriptions: Map<(VersionMapEntry) => void, V<Set<SHA256Hash>>> = new Ma
 /**
  * @param {function(VersionMapEntry)} onVersionMapUpdate A callback function to invoke whenever
  * one of the given version maps changes
- * @param {Set.<SHA256Hash>} [idHashes] Optional set of hashes of version maps for which updates
- * should trigger the calling of the callback function. If this parameter is left out the
- * callback will be called for every update.
+ * @param {Set.<SHA256Hash>} [idHashes] MUTABLE Optional set of hashes of version maps for which
+ * updates should trigger the calling of the callback function. If this parameter is left out the
+ * callback will be called for every update. The subscriber can update the Set at any time,
+ * which is why we don't clone the contents but keep a reference to the Set object.
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
  */
@@ -113,6 +115,8 @@ const informSubscribers = function (
     planHash: SHA256Hash,
     objHash: SHA256Hash
 ): void {
+    // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
+    // b) the list can be updated by the subscriber at any time
     for (const [fn, hashes]: [(VersionMapEntry) => void, V<Set<SHA256Hash>>] of subscriptions.entries()) {
         if (!(hashes instanceof Set) || hashes.has(mapName)) {
             fn({
