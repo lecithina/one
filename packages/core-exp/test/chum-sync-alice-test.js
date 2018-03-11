@@ -351,7 +351,7 @@ describe('ChumSync Alice tests', () => {
         }
     });
 
-    it.skip(
+    it(
         'should run a full sync and then remain connected and send new accessible objects',
         async () => {
             const ongoingTestPersonObj/*: PersonObj*/ = {
