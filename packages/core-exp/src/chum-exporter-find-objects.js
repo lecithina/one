@@ -275,10 +275,6 @@ const createOnVersionMapUpdatesFn = (
  * 3. Sending of "accessible objects" events based on what the first process finds
  *
  * @param {WebsocketPromisifierAPI} WebsocketObj
- * @param {function(function())} subscribeToExporterEnd When the parent's promise resolves or
- * rejects (either way, does not matter) this component needs to be informed to be stopped. This
- * is going to be relevant only if there is an error in the parent or one of the other
- * components reporting to the parent.
  * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache is used for
  * access control for incoming requests
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
@@ -290,9 +286,8 @@ const createOnVersionMapUpdatesFn = (
  * that called us using an error wrapper function) or in the decoupled queue processor function
  * @returns {function(number,boolean):Promise<void>}
  */
-module.exports.createFindAccessibleObjectsDETACHED = (
+module.exports.createFindAccessibleObjects = (
     WebsocketObj: WebsocketPromisifierAPI,
-    subscribeToExporterEnd: (() => void) => any,
     addAccessibleHashToCache: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     personIdUsedByRemote: SHA256Hash,
@@ -307,9 +302,11 @@ module.exports.createFindAccessibleObjectsDETACHED = (
 
     // Errors from the parent or other components managed by the parent should stop all of this
     // module's activities
-    subscribeToExporterEnd(() => {
+    iteratorTracker.promise
+    .catch(ignore => undefined)
+    // $FlowIssue - https://github.com/facebook/flow/issues/5810 (no "finally")
+    .finally(() => {
         stopIterator = true;
-        iteratorTracker.resolve();
     });
 
     // STEP #1
@@ -406,16 +403,10 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     }
 
     try {
-        // The promise will also be placed in activeSendFunctionsPromises but that does not
-        // matter. If we used setTimeout like the accessible-hashes collecting callback does the
-        // following "await" would be reached before the promise is added to that collection.
-        // NOTE: Since there is no more object graph iteration or object-update events to collect
-        // more accessible hashes we can now use the collection directly (instead of cloning and
-        // emptying it)
+        // Send everything that is left and set done:true to signal that a full synchronization
+        // has been achieved (one way - from us to the remote instance).
         await hashesCollection.sendAll(true);
 
-        // Without this option the iteratorTracker's promise is resolved when a full
-        // synchronization has completed
         if (keepRunning) {
             await WebsocketObj.promise.catch(ignore => undefined);
 

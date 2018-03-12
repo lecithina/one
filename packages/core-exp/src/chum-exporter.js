@@ -168,21 +168,12 @@ const createOnAuthenticatedFn = ({
         onIteratorError, false  // rethrow=false
     );
 
-    // It's really only about errors (i.e. "catch") but finally does it too.
-    const subscribeToExporterEnd = (fn: () => void): Promise<void> => {
-        // The returned promise should never be rejected because it is not caught and would lead
-        // to an "Unhandled promise rejection" error
-        // $FlowIssue - https://github.com/facebook/flow/issues/5810
-        return exporterTracker.promise.catch(ignore => undefined).finally(fn);
-    };
-
     // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
     // runs decoupled from the actual event handler through setTimeout. Since that means the
     // service function loses control
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
-        ChumExporterFindObjects.createFindAccessibleObjectsDETACHED(
+        ChumExporterFindObjects.createFindAccessibleObjects(
             WebsocketObj,
-            subscribeToExporterEnd,
             addAccessible,
             subscribeToOnAcknowledgeMsg,
             remotePersonIdHash,
@@ -305,11 +296,18 @@ module.exports.create = async function (
     // End condition #4 - The iterator errors are exporter errors
     iteratorTracker.promise.catch(exporterTracker.reject);
 
+    // Errors from the parent or other components managed by the parent also end the
+    // find-objects module's activities (it listens to its own tracker promise too)
+    // $FlowIssue - https://github.com/facebook/flow/issues/5810 (no "finally")
+    exporterTracker.promise
+    .catch(ignore => undefined)
+    .finally(iteratorTracker.resolve);
+
     // End condition #2 - This also is the main end condition when keepRunning === true
     // $FlowIssue - https://github.com/facebook/flow/issues/5810 (no "finally")
     WebsocketObj.promise
     .catch(ignore => undefined)
-    .finally(() => exporterTracker.resolve());
+    .finally(exporterTracker.resolve);
 
     // Create an exception-intercepting wrapper function for functions we manage but that
     // are invoked by the remote instance through the websocket-promisifier connection. The
