@@ -19,10 +19,13 @@ type AccessibleObjectsEventFn = (Array<HashAndType>, Void<boolean>) => Promise<v
 
 /**
  * @typedef {Object} HashesCollectionApi
- * @property {Set.<Promise.<*>>} activeSendPromises
+ * @property {Set.<Promise.<*>>} activeSendPromises Promises for all "accessible objects" websocket
+ * event messages we sent and which have not yet been fulfilled
  * @property {function(SHA256Hash,SHA256Hash=,OneObjectTypeNamesAndBinary,Array.<SHA256Hash>):Promise.<undefined>}
- *     addHash
- * @property {function(boolean)} send
+ * addHash Add a hash, its ID hash (if applicable), its type, and an array of BLOBs that it links
+ * to to the collection. If a threshold number of hashes in the collection is exceeded this
+ * trigger the sending of all the thus far collected hashes to the remote instance.
+ * @property {function(boolean)} sendAll Send all hashes in the collection to the remote instance
  */
 export type HashesCollectionApi = {|
     activeSendPromises: Set<Promise<mixed>>,
@@ -32,7 +35,7 @@ export type HashesCollectionApi = {|
         OneObjectTypeNamesAndBinary,
         Array<SHA256Hash>
     ) => Promise<void>,
-    send: (boolean) => Promise<void>
+    sendAll: (boolean) => Promise<void>
 |};
 
 const FunctionHelpers = require('./function-helpers.js');
@@ -44,13 +47,11 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 /**
  * The maximum amount of hashes sent in one "accessible hashes" event (Array<HashAndType> and a
  * "done" boolean flag indicating whether a full sync. has been done of all currently accessible
- * objects). When after a call of a collector callback of an iterator finds the total number of
- * hashes
- * thus far
- * collected exceeds this number it
+ * objects). When the collection exceeds this amount of collected hashes it triggers the sending
+ * of all of them to the remote instance.
  * @type {number}
  */
-const MAX_HASHES_PER_EVENT: number = 50;
+const AUTO_SEND_THRESHOLD: number = 50;
 
 /**
  * A parallel (asynchronous) part of the function created by
@@ -156,7 +157,7 @@ module.exports.create = function (
     addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => void,
     waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn
 ): HashesCollectionApi {
-    // We add new hashes to this collection until we reach MAX_HASHES_PER_EVENT. Then we send
+    // We add new hashes to this collection until we reach MAX_HASHES_PER_EVENT. Then we end
     // the hashes after cloning and then emptying the contents. When all accessible objects have
     // been found by the iterators there will probably be an amount less than MAX_HASHES_PER_EVENT
     // left, which needs to be sent.
@@ -176,7 +177,7 @@ module.exports.create = function (
         sendAccessibleObjectsEvent
     );
 
-    const send = (done: boolean = false): Promise<void> => {
+    const sendAll = (done: boolean = false): Promise<void> => {
         // Clone and then empty the array
         const copy: Array<HashAndType> = [...collectedHashes];
         collectedHashes.length = 0;
@@ -212,7 +213,7 @@ module.exports.create = function (
             });
         });
 
-        if (collectedHashes.length > MAX_HASHES_PER_EVENT) {
+        if (collectedHashes.length > AUTO_SEND_THRESHOLD) {
             setTimeout(sendAccessibleObjectsEventDETACHED, 0, [...collectedHashes], true);
             collectedHashes.length = 0;
 
@@ -228,6 +229,6 @@ module.exports.create = function (
     return {
         activeSendPromises,
         add,
-        send
+        sendAll
     };
 };

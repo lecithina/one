@@ -412,7 +412,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         // NOTE: Since there is no more object graph iteration or object-update events to collect
         // more accessible hashes we can now use the collection directly (instead of cloning and
         // emptying it)
-        await hashesCollection.send(true);
+        await hashesCollection.sendAll(true);
 
         // Without this option the iteratorTracker's promise is resolved when a full
         // synchronization has completed
