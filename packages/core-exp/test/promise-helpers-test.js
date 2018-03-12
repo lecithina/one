@@ -1,6 +1,8 @@
 // @flow
 'use strict';
 
+/* eslint-disable padding-line-between-statements */
+
 const expect = require('chai').expect;
 
 const PromiseHelpers = require('../lib/promise-helpers.js');
@@ -157,6 +159,30 @@ describe('Promise helpers tests', () => {
         })
         .catch(ignore => undefined);
 
+        // Make sure there is a .finally() on the promise returned by .catch()
+        let catchFinallyWorks = false;
+        try {
+            await p1.promise
+            .catch(ignore => undefined)
+            // $FlowIssue - https://github.com/facebook/flow/issues/5810
+            .finally(() => {
+                catchFinallyWorks = true;
+            });
+        } catch (err) {
+            if (err.message.includes('is not a function')) {
+                expect(false).to.equal(
+                    true,
+                    'No finally() method on the promise returned by catch(); \n' + err.message
+                );
+            }
+            if (err.message === 'foo') {
+                expect(catchFinallyWorks).to.be.true;
+            } else {
+                expect(false).to.equal(true, err.message);
+            }
+        }
+        expect(catchFinallyWorks).to.be.true;
+
         await p1.promise.catch(err => {
             expect(err).to.be.an.instanceof(Error);
             expect(err.message).to.equal('foo');
@@ -191,5 +217,25 @@ describe('Promise helpers tests', () => {
             finallySeen = true;
         });
         expect(finallySeen).to.be.true;
+
+        // Make sure there is a .finally() on the promise returned by .then()
+        let thenFinallyWorks = false;
+        try {
+            await p2.promise
+            .then(() => undefined)
+            // $FlowIssue - https://github.com/facebook/flow/issues/5810
+            .finally(() => {
+                thenFinallyWorks = true;
+            });
+        } catch (err) {
+            if (err.message.includes('is not a function')) {
+                expect(false).to.equal(
+                    true,
+                    'No finally() method on the promise returned by then(); \n' + err.message
+                );
+            }
+            expect(false).to.equal(true, err.message);
+        }
+        expect(thenFinallyWorks).to.be.true;
     });
 });
