@@ -377,11 +377,13 @@ module.exports.iterate = async function (
     // The destructuring was only done to set defaults when anything is missing
     const options: ObjectGraphIteratorOptions = {idObjectsLatestOnly, topDown};
 
+    const seenHashes: Set<SHA256Hash> = new Set();
+
     try {
         if (objData.hash === undefined && objData.idHash !== undefined) {
-            await walkIdRefs([objData.idHash], fn, options, new Set());
+            await walkIdRefs([objData.idHash], fn, options, seenHashes);
         } else {
-            await walk(objData, fn, options, new Set());
+            await walk(objData, fn, options, seenHashes);
         }
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
