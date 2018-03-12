@@ -34,8 +34,8 @@ export type ChumExporterOptions = {|
 |};
 
 const ChumBase = require('./chum-base.js');
+const ChumExporterFindObjects = require('./chum-exporter-find-objects.js');
 const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
-const ChumExporterIterator = require('./chum-exporter-iterator.js');
 const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter');
 const PromiseHelpers = require('./promise-helpers.js');
@@ -100,10 +100,10 @@ const createOnAuthenticatedFn = ({
     let iteratorDone = false;
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
     iteratorTracker.promise
+    .catch(ignore => undefined)
     .finally(() => {
         iteratorDone = true;
-    })
-    .catch(ignore => undefined);
+    });
 
     // The chum-exporter-iterator function collecting accessible hashes and sending them to the
     // remote importer wants to know about acknowledgements and the resulting sizes of the two
@@ -170,15 +170,17 @@ const createOnAuthenticatedFn = ({
 
     // It's really only about errors (i.e. "catch") but finally does it too.
     const subscribeToExporterEnd = (fn: () => void): Promise<void> => {
+        // The returned promise should never be rejected because it is not caught and would lead
+        // to an "Unhandled promise rejection" error
         // $FlowIssue - https://github.com/facebook/flow/issues/5810
-        return exporterTracker.promise.finally(fn).catch(ignore => undefined);
+        return exporterTracker.promise.catch(ignore => undefined).finally(fn);
     };
 
     // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
     // runs decoupled from the actual event handler through setTimeout. Since that means the
     // service function loses control
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
-        ChumExporterIterator.createFindAccessibleObjectsDETACHED(
+        ChumExporterFindObjects.createFindAccessibleObjectsDETACHED(
             WebsocketObj,
             subscribeToExporterEnd,
             addAccessible,
@@ -306,8 +308,8 @@ module.exports.create = async function (
     // End condition #2 - This also is the main end condition when keepRunning === true
     // $FlowIssue - https://github.com/facebook/flow/issues/5810 (no "finally")
     WebsocketObj.promise
-    .finally(() => exporterTracker.resolve())
-    .catch(ignore => undefined);
+    .catch(ignore => undefined)
+    .finally(() => exporterTracker.resolve());
 
     // Create an exception-intercepting wrapper function for functions we manage but that
     // are invoked by the remote instance through the websocket-promisifier connection. The

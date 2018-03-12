@@ -9,119 +9,137 @@
  * @version 0.0.1
  */
 
-import type {IteratorCbParam} from './object-graph-iterator';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import type {HashAndType} from './chum-base';
 import type {TrackingPromiseObj} from './promise-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {AccessObj, IdReferenceObj} from './object-recipes';
-import type {Void} from './type-checks';
+import type {AccessObj, IdReferenceObj, OneObjectTypeNamesAndBinary} from './object-recipes';
 import type {VersionMapEntry} from './storage';
+import type {Void} from './type-checks';
+import type {IteratorCbParam} from './object-graph-iterator';
 
 /**
  * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
  */
-type WaitForRemoteToCatchUpFn = () => Promise<void>;
+export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 
 /**
+ * Chum exporter callback function for the
+ * {@link module:object-graph-iterator|object graph iterator} iterating over all accessible
+ * objects starting from reference object links in {@link AccessObj|Access[Mutable]} objects.
+ * The function collects hashes of accessible objects as well as ID object link hashes. It does
+ * not collect created before a cutoff timestamp sent by the remote instance.
  * @typedef {function(IteratorCbParam=):Promise.<undefined>} HashesCollectorFn
  */
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
+const ChumExporterCollector = require('./chum-exporter-collector.js');
 const FindAccessObjects = require('./find-access-objects.js');
-const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const PromiseHelpers = require('./promise-helpers.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects');
 const VersionMapUpdater = require('./version-map-updater.js');
 
-const BINARY = require('./object-recipes.js').BINARY;
-const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
-
-const MAX_HASHES_PER_EVENT: number = 50;
-const RESUME_THRESHOLD = 50;
+/**
+ * Each Access[Mutable] object is the root of a graph of objects accessible to the remote
+ * instance. Depending on many variables like the sizes of those graphs, the number of graphs
+ * (i.e. the number of Access[Mutable] objects), how many objects total and per graph the remote
+ * instance already has and how many it needs to download, how large the downloads are (small
+ * text files, large BLOB files) it may be beneficial to run more than one iterator at once locally.
+ *
+ * Starting from an Access[Mutable] object the iterator walks along the ONE object graph created
+ * by {@link ReferenceObjUnion|Reference object} links inside ONE objects. A callback function
+ * collects those hashes and when a certain number of them is reached sends a message to the
+ * importer with those hashes. The importer than proceeds to process those hashes. This number
+ * can be used to fine-tune the speed of iteration on the exporter side.
+ * @type {number}
+ */
 const SIMULTANEOUS_ITERATORS = 2;
 
 /**
- * This code has been "outsourced" into an extra function so that we can use async/await. If
- * this was left in its original place we would have to use .then()/.catch() promise functions
- * because we could not "await" the result right there.
- * @private
- * @param {function(Promise)} removePromiseFromCollection
- * @param {Promise.<*>} responsePromise
- * @returns {Promise<void>} Returns a promise that may be rejected
+ * This number is used to bind the speed at which the exporter generates accessible hashes to
+ * the speed with which the remote importer is able to process them, including downloading objects
+ * from us.
+ *
+ * The iterator(s) iterating over the accessible object graphs linked from Access[Mutable]
+ * objects are stopped by waiting for the asynchronous collector callback functions that they
+ * call for each visited node (ONE object) in the graph. They are resumed when the size of the
+ * Map<SHA256Hash, ?SHA256Hash> storing the hashes and (if applicable) ID hashes of collected
+ * accessible hashes falls below this amount of entries. This map is grown by collecting
+ * accessible hashes and it is reduced each time the remote instance sends an acknowledgement
+ * message with an Array<SHA256Hash> of hashes it processed (it does not need them or it
+ * downloaded them from us).
+ * @type {number}
  */
-const checkSendAccessibleObjectsResponse = async function (
-    removePromiseFromCollection: (Promise<mixed>) => void,
-    responsePromise: Promise<mixed>
-): Promise<void> {
-    let response: mixed;
-
-    try {
-        response = await responsePromise;
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    } finally {
-        removePromiseFromCollection(responsePromise);
-    }
-
-    // It may seem excessive to check "nothing", but if we get something else this is worth
-    // reporting - there should not be any value.
-    if (response !== undefined) {
-        throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
-    }
-};
+const RESUME_THRESHOLD = 50;
 
 /**
- * Function to send an "accessible objects" event to the remote importer. The function is
- * invoked by the `collectAccessibleHashes` callback for the object graph iterator 1) whenever
- * the number of collected accessible hashes exceeds `MAX_HASHES_PER_EVENT`, 2) when all
- * iterators (there is one for each accessible root-level object) are done.
+ * Creates the callback function for the object-graph-iterator
  * @private
- * @param {WebsocketPromisifierAPI} WebsocketObj An API object created by
- * {@link module:websocket-promisifier|websocket-promisifier}
- * @param {Set.<Promise.<*>>} activeSendFunctionsPromises Set of all currently active
- * (unresolved) "sendAccessibleObjectsEvent" promises
- * @returns {function(Array.<HashAndType>,boolean=):Promise.<undefined>} Returns a function that
- * returns a promise that never rejects
+ * @param {number} cutoffTimestamp Provided by the remote instance that called or exporter's
+ * `ACCESSIBLE_OBJECTS_EVENTS_REQUEST` service. If missing it is there set to 0, so here we get
+ * a number for sure. We only collect the object and send it to the remote instance if it's
+ * `createdAtOrBefore` timestamp is later than this cutoff timestamp, because that means it was
+ * created after the last synchronization took place.
+ * @param {function(SHA256Hash)} addIdLinkHashes The cache used to subscribe to version map
+ * update events
+ * @param {function(*)} addCollectedHash
+ * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
+ * place them in an array to collect some of them before sending the collected hashes to the
+ * remote instance
+ * @throws {StopIterator} **The returned function** throws a `StopIterator` error to stop the
+ * iterator it is called from. The iterator will stop but then not itself throw an error if it
+ * sees this special error.
  */
-const createSendAccessibleObjectsEventFn = (
-    WebsocketObj: WebsocketPromisifierAPI,
-    activeSendFunctionsPromises: Set<Promise<mixed>>
-) => async (
-    list: Array<HashAndType>,
-    done?: boolean = false
+const createCollectorFn = (
+    cutoffTimestamp: number,
+    addIdLinkHashes: (Array<SHA256Hash>) => void,
+    addCollectedHash: (
+        SHA256Hash,
+        Void<SHA256Hash>,
+        OneObjectTypeNamesAndBinary,
+        Array<SHA256Hash>
+    ) => Promise<void>
+): HashesCollectorFn => async (
+    objectData: IteratorCbParam
 ): Promise<void> => {
-    // The "done:true" needs to be sent in any case, but no data *and* no "done" flag does not
-    if (!done && list.length === 0) {
+    // SEQUENCE MATTERs - Collect ID hashes always, but hashes only after timestamp check
+
+    // #1
+    // ID link hashes are not sent to the remote instance, the iterator resolves them into its
+    // components (the actual concrete objects). Unlike the immutable links to hashes of
+    // concrete objects ID object links may get new members (versions) and since they are
+    // accessible to the remote instance if keepRunning=true we have to inform the remote
+    // instance when new versions are created.
+    addIdLinkHashes(
+        objectData.links.idReferences.map((idRef: IdReferenceObj): SHA256Hash => idRef.id)
+    );
+
+    // #2
+    // Don't send objects to the remote instance that were created before the timestamp of the
+    // last synchronization. This usually is the creation timestamp of a parent linking the
+    // object, i.e usually the timestamp is even later than the actual creation date of the
+    // object, which is the right direction (we would not err towards the other side, making an
+    // object older than it is so that we erroneously assume the other instance already got it).
+    if (
+        typeof objectData.createdAtOrBefore === 'number' &&
+        objectData.createdAtOrBefore < cutoffTimestamp
+    ) {
         return;
     }
 
-    const responsePromise: Promise<mixed> = WebsocketObj.send(
-        MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-        {
-            done,
-            list
-        }
+    // #3 - TWO FUNCTIONS IN ONE (data collection and synchronization)
+    // This function includes a wait that pauses the collector and with it the iterator if there
+    // is a backlog of hashes sent to the remote instance that has not yet been acknowledged by
+    // the remote instance (i.e. it either determined it does not need a hash or it just obtained
+    // it from us). We add the hash of the current object - but also all its hash links to
+    // BLOBs. The iterator only visits ONE object nodes linked through Reference object links.
+    await addCollectedHash(
+        objectData.hash,
+        objectData.idHash,
+        objectData.obj.type,
+        objectData.links.hashes  // BLOBs
     );
-
-    activeSendFunctionsPromises.add(
-        checkSendAccessibleObjectsResponse(
-            (p: Promise<mixed>) => void activeSendFunctionsPromises.delete(p),
-            responsePromise
-        )
-    );
-
-    try {
-        await responsePromise;
-    } catch (ignore) {
-        // This function is run through setTimeout by teh accessible-objects collector and
-        // should therefore never reject the promise. Errors are sent through the promise that
-        // was added to Set activeSendFunctionsPromises and are handled by the main function at
-        // the very end.
-    }
 };
 
 /**
@@ -174,112 +192,6 @@ const createWaitForRemoteToCatchUpFn = (
 };
 
 /**
- * @private
- * @param {function():boolean} shouldStop
- * @param {number} cutoffTimestamp Provided by the remote instance that called or exporter's
- * `ACCESSIBLE_OBJECTS_EVENTS_REQUEST` service. If missing it is there set to 0, so here we get
- * a number for sure. We only collect the object and send it to the remote instance if it's
- * `createdAtOrBefore` timestamp is later than this cutoff timestamp, because that means it was
- * created after the last synchronization took place.
- * @param {boolean} keepRunning The value of the `keepRunning` parameter sent by the remote
- * instance in its request for accessible object events. The service function receiving the
- * request made sure it matches our own local setting used in our importer.
- * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache used by the
- * service functions to find out if a requested hash (file) is accessible to the remote
- * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
- * @param {function(SHA256Hash)} addIdLinkHashToCache The cache used to subscribe to version map
- * update events
- * @param {WaitForRemoteToCatchUpFn} waitForRemoteToCatchUp
- * @param {function(Array<HashAndType>,boolean=)} sendAccessibleObjectsEventDETACHED The
- * function returns a promise that never rejects - promise rejections are collected in the main
- * function `createFindAccessibleObjectsDETACHED` and "await"-ed at the very end
- * @param {Array.<HashAndType>} collectedHashes MUTATED This array is the container for the hashes
- * that are collected each time the returned function is called by the iterator.
- * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
- * place them in an array to collect some of them before sending the collected hashes to the
- * remote instance
- * @throws {StopIterator} **The returned function** throws a `StopIterator` error to stop the
- * iterator it is called from. The iterator will stop but then not itself throw an error if it
- * sees this special error.
- */
-const createCollectAndSendAccessibleHashesFn = (
-    shouldStop: () => boolean,
-    cutoffTimestamp: number,
-    keepRunning: boolean,
-    addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => void,
-    addIdLinkHashToCache: (SHA256Hash) => void,
-    waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn,
-    sendAccessibleObjectsEventDETACHED: (Array<HashAndType>, Void<boolean>) => Promise<void>,
-    collectedHashes: Array<HashAndType>
-) => async (
-    objectData: IteratorCbParam
-): Promise<void> => {
-    // Placed AFTER the "last call" condition so that if this is called as "last call" and teh
-    // stop-flag is set too no exception is thrown. In that case the function is not called by
-    // an iterator but by the main function as the very last step,
-    if (shouldStop()) {
-        // Throwing this specific error stops the iterator without letting its promise
-        // reject. This enables us to let only actual (unexpected) errors cause that promise
-        // to reject.
-        throw new ObjectGraphIterator.StopIterator();
-    }
-
-    // Must be before the timestamp check because we have to collect ALL ID object links
-    if (keepRunning) {
-        // ID link hashes are not sent to the remote instance, the iterator resolves them into its
-        // components (the actual concrete objects). Unlike the immutable links to hashes of
-        // concrete objects ID object links may get new members (versions) and since they are
-        // accessible to the remote instance if keepRunning=true we have to inform the remote
-        // instance when new versions are created.
-        objectData.links.idReferences.forEach((idRef: IdReferenceObj): void => {
-            addIdLinkHashToCache(idRef.id);
-        });
-    }
-
-    // Don't send objects to the remote instance that were created before the timestamp of the
-    // last synchronization. This usually is the creation timestamp of a parent linking the
-    // object, i.e usually the timestamp is even later than the actual creation date of the
-    // object, which is the right direction (we would not err towards the other side, making an
-    // object older than it is so that we erroneously assume the other instance already got it).
-    if (
-        typeof objectData.createdAtOrBefore === 'number' &&
-        objectData.createdAtOrBefore < cutoffTimestamp
-    ) {
-        return;
-    }
-
-    addAccessibleHashToCache(objectData.hash, objectData.idHash);
-
-    collectedHashes.push({
-        hash: objectData.hash,
-        type: objectData.obj.type
-    });
-
-    // The iterator does not (cannot) descend into BLOB links
-    objectData.links.hashes.forEach((blobHash: SHA256Hash): void => {
-        addAccessibleHashToCache(blobHash);
-        collectedHashes.push({
-            hash: blobHash,
-            type: BINARY
-        });
-    });
-
-    if (collectedHashes.length > MAX_HASHES_PER_EVENT) {
-        // Clone and then empty the array
-        setTimeout(sendAccessibleObjectsEventDETACHED, 0, [...collectedHashes]);
-
-        collectedHashes.length = 0;
-
-        // This pauses the entire iterator to give the remote importer time to process hashes.
-        // The wait function will ALWAYS wait for the next ACKs from the remote importer before
-        // even considering resolving this promise. It does not check the wait-condition right
-        // away but only after an ACKNOWLEDGE request is received and the acknowledged hashes
-        // have been removed from our accessibleHashes Map maintained by chum-exporter.
-        await waitForRemoteToCatchUp();
-    }
-};
-
-/**
  * Gets one Access[Mutable] object and then calls the object-graph-iterator to collect the
  * hashes of the objects made accessible by being reachable from the Access object.
  * The creation timestamp of the Access object sets the upper bound creation timestamp for all
@@ -290,14 +202,14 @@ const createCollectAndSendAccessibleHashesFn = (
  * the collector callback function.
  * @private
  * @param {HashAndIdHashAndTimestamp} data
- * @param {HashesCollectorFn} collectAccessibleHashes
+ * @param {HashesCollectorFn} collector
  * @param {number} createdAfter
  * @param {boolean} idObjectsLatestOnly
  * @returns {Promise.<boolean>}
  */
 const iterateOverAccesssibleGraph = async (
     {hash, idHash, timestamp}: HashAndIdHashAndTimestamp,
-    collectAccessibleHashes: HashesCollectorFn,
+    collector: HashesCollectorFn,
     createdAfter: number,
     idObjectsLatestOnly: boolean
 ): Promise<boolean> => {
@@ -319,7 +231,7 @@ const iterateOverAccesssibleGraph = async (
             idHash: accessObj.object.id,
             createdAt: timestamp
         },
-        collectAccessibleHashes,
+        collector,
         {
             createdAfter,
             topDown: false,
@@ -328,9 +240,23 @@ const iterateOverAccesssibleGraph = async (
     );
 };
 
-const onVersionMapUpdates = function (
+/**
+ * @private
+ * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache used by the
+ * service functions to find out if a requested hash (file) is accessible to the remote
+ * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
+ * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
+ * update events
+ * @param {HashesCollectorFn} hashCollector
+ * @returns {function(VersionMapEntry)} Returns a function used to subscribe to version map updates
+ */
+const createOnVersionMapUpdatesFn = (
+    addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => void,
+    addIdLinkHashes: (Array<SHA256Hash>) => void,
+    hashCollector: HashesCollectorFn
+) => (
     newEntry: VersionMapEntry
-): void {
+): void => {
     // FunctionHelpers.throttleWithFixedDelay();
 };
 
@@ -395,28 +321,43 @@ module.exports.createFindAccessibleObjectsDETACHED = (
 
     MessageBus.send('log', 'Found Access[Mutable] object hashes: ' + JSON.stringify(accessObjectData));
 
-    // SETUP THE DETACHED SEND FUNCTION (requires error wrapper)
-    const onSendFnError = (err: Error): void => {
-        stopIterator = true;
-        // This also rejects the exporterTracker promise (set up in the parent create() function)
-        iteratorTracker.reject(err);
-    };
-    const sendAccessibleHashesErrorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendFnError);
-    const activeSendFunctionsPromises: Set<Promise<mixed>> = new Set();
-    const sendAccessibleObjectsEventDETACHED = sendAccessibleHashesErrorWrapper(
-        createSendAccessibleObjectsEventFn(
-            WebsocketObj,
-            activeSendFunctionsPromises
-        )
-    );
-
     const waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn = createWaitForRemoteToCatchUpFn(
         subscribeToOnAcknowledgeMsg
     );
 
-    // Only used if keepRunning is true
+    const onSendError = (err: Error): void => {
+        stopIterator = true;
+        // This also rejects the exporterTracker promise (set up in the parent create() function)
+        iteratorTracker.reject(err);
+    };
+    const hashesCollection = ChumExporterCollector.create(
+        WebsocketObj,
+        onSendError,
+        () => stopIterator,
+        addAccessibleHashToCache,
+        waitForRemoteToCatchUp
+    );
+
+    // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
     const idLinkHashes: Set<SHA256Hash> = new Set();
-    const addIdLinkHashToCache = (idHash: SHA256Hash): void => void idLinkHashes.add(idHash);
+    const addIdLinkHashes = (idHashes: Array<SHA256Hash>): void =>
+        idHashes.forEach((idHash: SHA256Hash) => idLinkHashes.add(idHash));
+
+    // STEP #3
+    // Iterator callback to collect output from the find-accessible-hashes iterator(s).
+    // ERRORS are reported through the calling iterator.
+    const collector: HashesCollectorFn = createCollectorFn(
+        createdAfter,
+        addIdLinkHashes,
+        hashesCollection.add
+    );
+
+    // TODO
+    const onVersionMapUpdates = createOnVersionMapUpdatesFn(
+        addAccessibleHashToCache,
+        addIdLinkHashes,
+        collector
+    );
 
     // While we are connected any new objects created by this instance that are accessible
     // to the remote instance trigger a notification sent to the other instance, which can
@@ -436,26 +377,6 @@ module.exports.createFindAccessibleObjectsDETACHED = (
         //   and Access objects right now linking to the person, in case access is revoked
     }
 
-    // The collector will add new hashes to this collection until it reaches MAX_HASHES_PER_EVENT.
-    // Then it will send the hashes after cloning and then emptying the contents. After iteration
-    // ends there will be an amount less than MAX_HASHES_PER_EVENT left, which is sent at the
-    // very end of this function.
-    const collectedHashes: Array<HashAndType> = [];
-
-    // STEP #3
-    // Iterator callback to collect output from the find-accessible-hashes iterator(s).
-    // ERRORS are reported through the calling iterator.
-    const collectAccessibleHashes: HashesCollectorFn = createCollectAndSendAccessibleHashesFn(
-        () => stopIterator,
-        createdAfter,
-        keepRunning,
-        addAccessibleHashToCache,
-        addIdLinkHashToCache,
-        waitForRemoteToCatchUp,
-        sendAccessibleObjectsEventDETACHED,
-        collectedHashes
-    );
-
     // STEP #2
     try {
         while (accessObjectData.length > 0) {
@@ -466,7 +387,7 @@ module.exports.createFindAccessibleObjectsDETACHED = (
                 .splice(-SIMULTANEOUS_ITERATORS)
                 .map((data: HashAndIdHashAndTimestamp) => iterateOverAccesssibleGraph(
                     data,
-                    collectAccessibleHashes,
+                    collector,
                     createdAfter,
                     idObjectsLatestOnly
                 ))
@@ -485,6 +406,14 @@ module.exports.createFindAccessibleObjectsDETACHED = (
     }
 
     try {
+        // The promise will also be placed in activeSendFunctionsPromises but that does not
+        // matter. If we used setTimeout like the accessible-hashes collecting callback does the
+        // following "await" would be reached before the promise is added to that collection.
+        // NOTE: Since there is no more object graph iteration or object-update events to collect
+        // more accessible hashes we can now use the collection directly (instead of cloning and
+        // emptying it)
+        await hashesCollection.send(true);
+
         // Without this option the iteratorTracker's promise is resolved when a full
         // synchronization has completed
         if (keepRunning) {
@@ -497,17 +426,9 @@ module.exports.createFindAccessibleObjectsDETACHED = (
 
         MessageBus.send('debug', 'END of exporter-iterator, cleaning up');
 
-        // The promise will also be placed in activeSendFunctionsPromises but that does not
-        // matter. If we used setTimeout like the accessible-hashes collecting callback does the
-        // following "await" would be reached before the promise is added to that collection.
-        // NOTE: Since there is no more object graph iteration or object-update events to collect
-        // more accessible hashes we can now use the collection directly (instead of cloning and
-        // emptying it)
-        await sendAccessibleObjectsEventDETACHED(collectedHashes, true);
-
         // Wait for any remaining and still unfulfilled websocket "send accessible hashes"
         // functions to finish
-        await Promise.all([...activeSendFunctionsPromises]);
+        await Promise.all([...hashesCollection.activeSendPromises]);
 
         iteratorTracker.resolve();
     } catch (err) {
