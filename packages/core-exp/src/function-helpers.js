@@ -177,17 +177,20 @@ module.exports.memoize = function <T> (
  * rejected! It is executed through `setTimeout`, i.e. it has no parent to catch the error.
  *
  * @param {function()} fn The function whose calls are to be throttled but with fixed delay
- * execution guarantee. Its return values, if there are any, are lost!
+ * execution guarantee. Its return values, if there are any, are lost.
  * @param {number} delay The fixed "best effort" delay in milliseconds. It is only as accurate as a
  * Javascript timer can be, so slight deviations are to be expected (also depends on how full the
  * Javascript event loop is at the time).
  * @returns {Function} Returns a function that executes the given function after the given delay
  * and ignores any calls to the function in this period between call and delayed execution
  */
-module.exports.throttleWithFixedDelay = function (fn: () => void, delay: number): () => void {
+module.exports.throttleWithFixedDelay = function (
+    fn: (any) => void | Promise<void>,
+    delay: number
+): () => void {
     let timeout: Void<TimeoutID>;
 
-    return (...args): void => {
+    return (...args: any): void => {
         // The timer is already active and will execute the function. The function being called
         // at this time neither delays nor hastens the calling of the function - any calls
         // during this time are ignored.
