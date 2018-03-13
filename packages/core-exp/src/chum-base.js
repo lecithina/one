@@ -6,7 +6,7 @@
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
  * @copyright REFINIO GmbH & Maximilian Wisgickl 2017
- * @license MIT License
+ * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
