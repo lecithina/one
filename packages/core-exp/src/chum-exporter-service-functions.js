@@ -26,7 +26,7 @@
 import type {PersonObj} from './object-recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import type {HashAndIdHash} from './storage';
-import type {Void} from './type-checks';
+import type {Null, Void} from './type-checks';
 
 const MessageBus = require('./message-bus.js').create('chum-exporter-service-functions');
 const ObjectHelpers = require('./object-helpers.js');
@@ -272,7 +272,7 @@ module.exports.createSendBlobFn = (
 module.exports.createSendObjectFn = (
     logSentObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
     isAccessible: (hash: SHA256Hash) => boolean,
-    getIdHash: (hash: SHA256Hash) => Void<SHA256Hash>,
+    getIdHash: (hash: SHA256Hash) => Void<Null<SHA256Hash>>,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
 ) => async (
     data: mixed
@@ -285,6 +285,14 @@ module.exports.createSendObjectFn = (
     if (!isAccessible(hash)) {
         // NOTE: The remote instance will not receive the concrete error message
         throw new Error('Unauthorized');
+    }
+
+    // undefined if hash is of an unversioned object, null if the object has already been
+    // acknowledge by the importer - in which case we should not have to send it again (Error!)
+    const idHash: ?SHA256Hash = getIdHash(hash);
+
+    if (idHash === null) {
+        throw new Error('This object was already sent previously');
     }
 
     let microdata: string;
@@ -302,7 +310,7 @@ module.exports.createSendObjectFn = (
 
     logSentObject(
         hash,
-        getIdHash(hash)  // undefined if hash is of an unversioned object
+        idHash
     );
 
     addToUnacknowledgedList(hash);
