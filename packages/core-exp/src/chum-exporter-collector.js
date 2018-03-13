@@ -36,7 +36,7 @@ export type HashesCollectionApi = {|
         OneObjectTypeNamesAndBinary,
         Array<SHA256Hash>
     ) => Promise<void>,
-    sendAll: (boolean) => Promise<void>
+    fullSyncDone: () => Promise<void>
 |};
 
 const FunctionHelpers = require('./function-helpers.js');
@@ -233,8 +233,6 @@ module.exports.create = function (
     // Promises for all websocket messages sent but not yet fulfilled
     const activeSendPromises: Set<Promise<mixed>> = new Set();
 
-    let fullSyncDone: boolean = false;
-
     const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendError);
     // The actual send function, which can throw an error or fulfill with a resolved or a rejected
     // promise
@@ -255,13 +253,11 @@ module.exports.create = function (
     // When sending less than AUTO_SEND_THRESHOLD wait to try to minimize nr. of messages
     // FunctionHelpers.throttleWithFixedDelay(fn, maxNotificationDelay);
 
-    const sendAll = (done: boolean = false): Promise<void> => {
-        fullSyncDone = done;
-
+    const fullSyncDone = (): Promise<void> => {
         // Clone and then empty the array
         const copy: Array<HashAndType> = [...collectedHashes];
         collectedHashes.length = 0;
-        return sendAccessibleObjectsEvent(copy, done);
+        return sendAccessibleObjectsEvent(copy, true);
     };
 
     const add = async (
@@ -309,6 +305,6 @@ module.exports.create = function (
     return {
         activeSendPromises,
         add,
-        sendAll
+        fullSyncDone
     };
 };

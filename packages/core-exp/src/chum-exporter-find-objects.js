@@ -56,7 +56,8 @@ const VersionMapUpdater = require('./version-map-updater.js');
 const SIMULTANEOUS_ITERATORS = 2;
 
 /**
- * Creates the callback function for the object-graph-iterator
+ * Creates a function that is used as the callback function for the object-graph-iterator and
+ * also for version map updated (keepRunning:true mode monitoring of ID object links).
  * @private
  * @param {number} cutoffTimestamp Provided by the remote instance that called or exporter's
  * `ACCESSIBLE_OBJECTS_EVENTS_REQUEST` service. If missing it is there set to 0, so here we get
@@ -65,7 +66,7 @@ const SIMULTANEOUS_ITERATORS = 2;
  * created after the last synchronization took place.
  * @param {function(SHA256Hash)} addIdLinkHashes The cache used to subscribe to version map
  * update events
- * @param {function(*)} addCollectedHash
+ * @param {function(*)} addHashToCollection
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
  * place them in an array to collect some of them before sending the collected hashes to the
  * remote instance
@@ -73,10 +74,10 @@ const SIMULTANEOUS_ITERATORS = 2;
  * iterator it is called from. The iterator will stop but then not itself throw an error if it
  * sees this special error.
  */
-const createCollectorFn = (
+const createAccessibleHashFoundFn = (
     cutoffTimestamp: number,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
-    addCollectedHash: (
+    addHashToCollection: (
         SHA256Hash,
         Void<SHA256Hash>,
         OneObjectTypeNamesAndBinary,
@@ -116,7 +117,7 @@ const createCollectorFn = (
     // the remote instance (i.e. it either determined it does not need a hash or it just obtained
     // it from us). We add the hash of the current object - but also all its hash links to
     // BLOBs. The iterator only visits ONE object nodes linked through Reference object links.
-    await addCollectedHash(
+    await addHashToCollection(
         objectData.hash,
         objectData.idHash,
         objectData.obj.type,
@@ -280,7 +281,7 @@ module.exports.createFindAccessibleObjects = (
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).
     // ERRORS are reported through the calling iterator.
-    const collector: HashesCollectorFn = createCollectorFn(
+    const accessibleHashFound: HashesCollectorFn = createAccessibleHashFoundFn(
         createdAfter,
         addIdLinkHashes,
         hashesCollection.add
@@ -289,12 +290,15 @@ module.exports.createFindAccessibleObjects = (
     const onVersionMapUpdates = createOnVersionMapUpdatesFn(
         addAccessibleHashToCache,
         addIdLinkHashes,
-        collector
+        accessibleHashFound
     );
 
-    // While we are connected any new objects created by this instance that are accessible
-    // to the remote instance trigger a notification sent to the other instance, which can
-    // then decide to download the new object(s).
+    // While we are connected any new objects created by this instance that are accessible to
+    // the remote instance trigger a notification sent to the other instance, which can then
+    // decide to download the new object(s).
+    // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
+    // objects are still running we may already receive updates. They will just be added to the
+    // hashes collection mixed with those coming from the iterator(s).
     if (keepRunning) {
         // Subscribe to
         // - Version map updates of ID hashes of ID object links in any accessible object, each
@@ -320,7 +324,7 @@ module.exports.createFindAccessibleObjects = (
                 .splice(-SIMULTANEOUS_ITERATORS)
                 .map((data: HashAndIdHashAndTimestamp) => iterateOverAccesssibleGraph(
                     data,
-                    collector,
+                    accessibleHashFound,
                     createdAfter,
                     idObjectsLatestOnly
                 ))
@@ -339,9 +343,9 @@ module.exports.createFindAccessibleObjects = (
     }
 
     try {
-        // Send everything that is left and set done:true to signal that a full synchronization
-        // has been achieved (one way - from us to the remote instance).
-        await hashesCollection.sendAll(true);
+        // Full synchronization has been achieved (one way - from us to the remote instance),
+        // send everything that is left unsent
+        await hashesCollection.fullSyncDone();
 
         if (keepRunning) {
             await WebsocketObj.promise.catch(ignore => undefined);
