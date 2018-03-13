@@ -142,6 +142,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
                 objId,              // map filename
                 planHash,           // key
                 objFileWriteResult.objHash,  // value
+                obj,                // for version map update subscribers
                 // To ensure every object has at least one entry for its creation in the version
                 // map (otherwise we would not be able to find it using the ID object):
                 // Overwrite the version map policy and set to ALWAYS if the object is new

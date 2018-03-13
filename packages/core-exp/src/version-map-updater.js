@@ -38,8 +38,23 @@
  * @see {@link module:map-query|map-query}
  */
 
-import type {ObjectCreationStatus, VersionMapEntry, VersionUpdatePolicyValues} from './storage';
+import type {ObjectCreationStatus, VersionUpdatePolicyValues} from './storage';
 import type {Void} from './type-checks';
+import type {OneObjectTypes} from './object-recipes';
+
+/**
+ * @typedef {Object} VersionMapUpdateInfo
+ * @property {OneObjectTypes} obj
+ * @property {SHA256Hash} objHash
+ * @property {SHA256Hash} idHash
+ * @property {number} timestamp
+ */
+export type VersionMapUpdateInfo = {|
+    obj: OneObjectTypes,
+    objHash: SHA256Hash,
+    idHash: SHA256Hash,
+    timestamp: number
+|};
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -57,13 +72,13 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
  * MUTABLE, the caller can change their contents at any time.
- * @type {Map<function(VersionMapEntry), Set.<SHA256Hash>>}
+ * @type {Map<function(VersionMapUpdateInfo), Set.<SHA256Hash>>}
  */
-const subscriptions: Map<(VersionMapEntry) => void, Void<Set<SHA256Hash>>> = new Map();
+const subscriptions: Map<(VersionMapUpdateInfo) => void, Void<Set<SHA256Hash>>> = new Map();
 
 /**
- * @param {function(VersionMapEntry)} onVersionMapUpdate A callback function to invoke whenever
- * one of the given version maps changes
+ * @param {function(VersionMapUpdateInfo)} onVersionMapUpdate A callback function to invoke
+ * whenever one of the given version maps changes
  * @param {Set.<SHA256Hash>} [idHashes] MUTABLE Optional set of hashes of version maps for which
  * updates should trigger the calling of the callback function. If this parameter is left out the
  * callback will be called for every update. The subscriber can update the Set at any time,
@@ -72,7 +87,7 @@ const subscriptions: Map<(VersionMapEntry) => void, Void<Set<SHA256Hash>>> = new
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
  */
 module.exports.subscribeToUpdates = function (
-    onVersionMapUpdate: (VersionMapEntry) => void,
+    onVersionMapUpdate: (VersionMapUpdateInfo) => void,
     idHashes?: Set<SHA256Hash>
 ): void {
     // Guard against accidental overrides of an existing subscription, if you really want to you
@@ -86,12 +101,12 @@ module.exports.subscribeToUpdates = function (
 
 /**
  * You must use the exact function that was used to subscribe in order to unsubscribe.
- * @param {function(VersionMapEntry)} onVersionMapUpdate A callback function that was
+ * @param {function(VersionMapUpdateInfo)} onVersionMapUpdate A callback function that was
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
 module.exports.unsubscribeFromUpdates = function (
-    onVersionMapUpdate: (VersionMapEntry) => void
+    onVersionMapUpdate: (VersionMapUpdateInfo) => void
 ): void {
     // Don't unconditionally delete even if it works to help guard against programming errors
     if (subscriptions.has(onVersionMapUpdate)) {
@@ -103,26 +118,27 @@ module.exports.unsubscribeFromUpdates = function (
 
 /**
  * @private
- * @param {SHA256Hash} mapName
- * @param {number} timestamp
- * @param {SHA256Hash} planHash
+ * @param {OneObjectTypes} obj
  * @param {SHA256Hash} objHash
+ * @param {SHA256Hash} idHash
+ * @param {number} timestamp
  * @returns {undefined} Returns nothing
  */
 const informSubscribers = function (
-    mapName: SHA256Hash,
-    timestamp: number,
-    planHash: SHA256Hash,
-    objHash: SHA256Hash
+    obj: OneObjectTypes,
+    objHash: SHA256Hash,
+    idHash: SHA256Hash,
+    timestamp: number
 ): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
-    for (const [fn, hashes]: [(VersionMapEntry) => void, Void<Set<SHA256Hash>>] of subscriptions.entries()) {
-        if (!(hashes instanceof Set) || hashes.has(mapName)) {
+    for (const [fn, hashes]: [(VersionMapUpdateInfo) => void, Void<Set<SHA256Hash>>] of subscriptions.entries()) {
+        if (!(hashes instanceof Set) || hashes.has(idHash)) {
             fn({
-                timestamp,
-                planHash,
-                objHash
+                obj,
+                objHash,
+                idHash,
+                timestamp
             });
         }
     }
@@ -130,16 +146,18 @@ const informSubscribers = function (
 
 /**
  * @private
- * @param {SHA256Hash} mapName The filename of the version map, which is an ID hash
+ * @param {SHA256Hash} idHash The filename of the version map, which is an ID hash
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
+ * @param {OneObjectTypes} object
  * @param {VersionUpdatePolicyValues} versionMapUpdatePolicy
  * @returns {Promise.<ObjectCreationStatus>}
  */
 const serializedAppendEntry = async function (
-    mapName: SHA256Hash,
+    idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
+    object: OneObjectTypes,
     versionMapUpdatePolicy: VersionUpdatePolicyValues
 ): Promise<ObjectCreationStatus> {
     // If we get here and VERSION_UPDATES.NONE is the policy we know that the object already
@@ -168,13 +186,13 @@ const serializedAppendEntry = async function (
     // ALWAYS: Our default policy when none is set, or a new object - or explicitly set PLan policy
     if (versionMapUpdatePolicy === VERSION_UPDATES.ALWAYS) {
         try {
-            await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'version-maps');
+            await StorageBase.appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;
         }
 
-        informSubscribers(mapName, timestampNumeric, planHash, objectHash);
+        informSubscribers(object, objectHash, idHash, timestampNumeric);
 
         return StorageBaseCommon.CREATION_STATUS.NEW;
     }
@@ -188,7 +206,7 @@ const serializedAppendEntry = async function (
     // is set to ALWAYS.
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(mapName, 'version-maps');
+        mapData = await StorageBase.readUTF8TextFile(idHash, 'version-maps');
     } catch (err) {
         // No need to check for FileNotFound error, if that happens it's a real bug
         err.stack += (new Error()).stack;
@@ -233,23 +251,24 @@ const serializedAppendEntry = async function (
     // Store with the original hash as name: Map object filenames are derived from a fixed
     // object and not from their changing contents.
     try {
-        await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'version-maps');
+        await StorageBase.appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    informSubscribers(mapName, timestampNumeric, planHash, objectHash);
+    informSubscribers(object, objectHash, idHash, timestampNumeric);
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
 };
 
 /**
  * This is a method to append to internal version maps.
- * @param {SHA256Hash} mapName The filename of the version map to append to, which should be an
+ * @param {SHA256Hash} idHash The filename of the version map to append to, which should be an
  * ID hash
  * @param {SHA256Hash} planHash Hash of the Plan (object) that created the object
  * @param {SHA256Hash} objectHash The hash of the object itself
+ * @param {OneObjectTypes} object The object for which we are updating the version map
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
  * @returns {Promise.<ObjectCreationStatus>} The returned status is
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
@@ -257,18 +276,19 @@ const serializedAppendEntry = async function (
  * @throws {TypeError} Throws a `TypeError` if any of the three required parameters are missing
  */
 module.exports.createMapOrAppendEntry = function (
-    mapName: SHA256Hash,
+    idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
+    object: OneObjectTypes,
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise<ObjectCreationStatus> {
     // Deliberately not a complete check (type-checks.js module) to a) have a minimum guard
     // against programmer error, but b) not waste CPU on a lot of regex checks since this is
     // only called from other ONE code so its pretty static and errors unlikely
-    if (mapName === undefined || planHash === undefined || objectHash === undefined) {
+    if (idHash === undefined || planHash === undefined || objectHash === undefined) {
         throw new TypeError(
             'Missing required parameters, ' +
-            `mapHash: ${mapName}, planHash: ${planHash}, objectHash: ${objectHash}`
+            `mapHash: ${idHash}, planHash: ${planHash}, objectHash: ${objectHash}`
         );
     }
 
@@ -278,12 +298,12 @@ module.exports.createMapOrAppendEntry = function (
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,
         // then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
-        'Storage.write VersionMap ' + mapName,
+        'Storage.write VersionMap ' + idHash,
         async (): Promise<ObjectCreationStatus> => {
             try {
                 // The silly-looking "await" enables the try/catch for the promise
                 return await serializedAppendEntry(
-                    mapName, planHash, objectHash, versionMapUpdatePolicy
+                    idHash, planHash, objectHash, object, versionMapUpdatePolicy
                 );
             } catch (err) {
                 err.stack += (new Error()).stack;
@@ -295,20 +315,20 @@ module.exports.createMapOrAppendEntry = function (
 
 /**
  * @private
- * @param {SHA256Hash} mapName The filename of the version map
+ * @param {SHA256Hash} idHash The filename of the version map
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @returns {Promise.<boolean>}
  */
 const serializedRemoveEntry = async function (
-    mapName: SHA256Hash,
+    idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): Promise<boolean> {
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(mapName, 'version-maps');
+        mapData = await StorageBase.readUTF8TextFile(idHash, 'version-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -326,7 +346,7 @@ const serializedRemoveEntry = async function (
 
     if (mapData.length !== newMapData.length) {
         try {
-            await StorageBase.writeUTF8SystemMapFile(newMapData, mapName, 'version-maps');
+            await StorageBase.writeUTF8SystemMapFile(newMapData, idHash, 'version-maps');
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;
@@ -348,7 +368,7 @@ const serializedRemoveEntry = async function (
  * look for. The key does not matter, entries for _any_ key should be removed if they point to
  * the object that is about to be removed.
  *
- * @param {SHA256Hash} mapName The filename of the version map to remove the entry from, which
+ * @param {SHA256Hash} idHash The filename of the version map to remove the entry from, which
  * should be an ID hash.
  * @param {SHA256Hash} planHash A key already converted to a string.
  * @param {SHA256Hash} objectHash A value already converted to a string.
@@ -358,17 +378,17 @@ const serializedRemoveEntry = async function (
  * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the version map does not exist
  */
 module.exports.removeEntry = function (
-    mapName: SHA256Hash,
+    idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): Promise<boolean> {
     // Deliberately not a complete check (type-checks.js module) to a) have a minimum guard
     // against programmer error, but b) not waste CPU on a lot of regex checks since this is
     // only called from other ONE code so its pretty static and errors unlikely
-    if (mapName === undefined || planHash === undefined || objectHash === undefined) {
+    if (idHash === undefined || planHash === undefined || objectHash === undefined) {
         throw new TypeError(
             'Missing required parameters, ' +
-            `mapHash: ${mapName}, planHash: ${planHash}, objectHash: ${objectHash}`
+            `mapHash: ${idHash}, planHash: ${planHash}, objectHash: ${objectHash}`
         );
     }
 
@@ -378,11 +398,11 @@ module.exports.removeEntry = function (
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,
         // then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
-        'Storage.write VersionMap ' + mapName,
+        'Storage.write VersionMap ' + idHash,
         async (): Promise<boolean> => {
             try {
                 // The silly-looking "await" enables the try/catch for the promise
-                return await serializedRemoveEntry(mapName, planHash, objectHash);
+                return await serializedRemoveEntry(idHash, planHash, objectHash);
             } catch (err) {
                 err.stack += (new Error()).stack;
                 throw err;

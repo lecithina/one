@@ -192,20 +192,21 @@ const createPreviousVersionedObjectCreation = async (
     let obj: OneVersionedObjectTypes;
 
     try {
+        obj = await StorageVersionedObjects.getVersionedObjectByHash(previousResult.object.hash);
+
         // Returning previous Plan results should still update the version map - depending on
         // the given version map policy (default is to always update it).
         await VersionMapUpdater.createMapOrAppendEntry(
             previousResult.object.id,
             planEndObj.plan,
             previousResult.object.hash,
+            obj,   // for version map update subscribers
             (
                 versionMapPolicy[previousResult.objType] ||
                 versionMapPolicy['*'] ||
                 VERSION_UPDATES.ALWAYS
             )
         );
-
-        obj = await StorageVersionedObjects.getVersionedObjectByHash(previousResult.object.hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
