@@ -36,7 +36,6 @@ const ChumExporterCollector = require('./chum-exporter-collector.js');
 const FindAccessObjects = require('./find-access-objects.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
-const PromiseHelpers = require('./promise-helpers.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects');
 const VersionMapUpdater = require('./version-map-updater.js');
 
@@ -55,23 +54,6 @@ const VersionMapUpdater = require('./version-map-updater.js');
  * @type {number}
  */
 const SIMULTANEOUS_ITERATORS = 2;
-
-/**
- * This number is used to bind the speed at which the exporter generates accessible hashes to
- * the speed with which the remote importer is able to process them, including downloading objects
- * from us.
- *
- * The iterator(s) iterating over the accessible object graphs linked from Access[Mutable]
- * objects are stopped by waiting for the asynchronous collector callback functions that they
- * call for each visited node (ONE object) in the graph. They are resumed when the size of the
- * Map<SHA256Hash, ?SHA256Hash> storing the hashes and (if applicable) ID hashes of collected
- * accessible hashes falls below this amount of entries. This map is grown by collecting
- * accessible hashes and it is reduced each time the remote instance sends an acknowledgement
- * message with an Array<SHA256Hash> of hashes it processed (it does not need them or it
- * downloaded them from us).
- * @type {number}
- */
-const RESUME_THRESHOLD = 50;
 
 /**
  * Creates the callback function for the object-graph-iterator
@@ -140,55 +122,6 @@ const createCollectorFn = (
         objectData.obj.type,
         objectData.links.hashes  // BLOBs
     );
-};
-
-/**
- * Creates a function that returns a promise that resolves when the number of entries in the Map
- * of accessible hashes (managed by parent module {@link module:chum-exporter.create|chum-exporter})
- * is less than `RESUME_THRESHOLD`. This function is used to pause iterators by letting them
- * wait for the hash-collecting callbacks, which in turn wait for this function's promise to
- * resolve.
- * @private
- * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
- * @returns {WaitForRemoteToCatchUpFn} Returns a function that returns a promise that fulfills
- * when the net number of accessible hashes falls below a threshold value
- */
-const createWaitForRemoteToCatchUpFn = (
-    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void
-): WaitForRemoteToCatchUpFn => {
-    // List of unresolved promises. As soon as they are resolved the iterator callback function
-    // that waited exits and we don't need it any more. Each new call to the wait-function
-    // creates a fresh promise that is stored here until it is fulfilled.
-    const promises: Array<TrackingPromiseObj<void>> = [];
-
-    // Each time an ACKNOWLEDGE request is received from the remote importer with a list of
-    // hashes it has processed (retrieved or it determined it already has them) this function is
-    // called with the new size of hashes we sent in "accessible hashes" events AND did not yet
-    // receive an acknowledgement for. The remote instance's importer still is busy processing
-    // these hashes. We don't want to let the list grow too large, so we let the iterator resume
-    // only when the number of hashes in this list falls below a threshold.
-    const onAck = (accessibleObjectsSize: number, unacknowledgedSize: number) => {
-        if (accessibleObjectsSize < RESUME_THRESHOLD) {
-            while (promises.length > 0) {
-                promises.pop().resolve();
-            }
-        }
-    };
-
-    // We are informed about ACKNOWLEDGE messages received by chum-exporter-service-functions,
-    // used by the remote instance's importer to acknowledge hashes it received via "accessible
-    // hashes" events that we sent there from this module.
-    subscribeToOnAcknowledgeMsg(onAck);
-
-    // THIS is the actual "wait" function used by the iterator callback collecting hashes.
-    // Assumption: We ALWAYS wait for the next ACK message from the remote. We don't check the
-    // current state of the wait-condition, we just assume it tells us to wait at least until
-    // the next such message. Every call produces a fresh promise.
-    return () => {
-        const p = PromiseHelpers.createTrackingPromise();
-        promises.push(p);
-        return p.promise;
-    };
 };
 
 /**
@@ -322,27 +255,25 @@ module.exports.createFindAccessibleObjects = (
 
     MessageBus.send('log', 'Found Access[Mutable] object hashes: ' + JSON.stringify(accessObjectData));
 
-    const waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn = createWaitForRemoteToCatchUpFn(
-        subscribeToOnAcknowledgeMsg
-    );
-
-    const onSendError = (err: Error): void => {
+    const onCollectorSendError = (err: Error): void => {
         stopIterator = true;
         // This also rejects the exporterTracker promise (in the parent module)
         findObjectsTracker.reject(err);
     };
+
     const hashesCollection = ChumExporterCollector.create(
         WebsocketObj,
-        onSendError,
+        onCollectorSendError,
         () => stopIterator,
         addAccessibleHashToCache,
-        waitForRemoteToCatchUp
+        subscribeToOnAcknowledgeMsg
     );
 
     // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
     const idLinkHashes: Set<SHA256Hash> = new Set();
-    const addIdLinkHashes = (idHashes: Array<SHA256Hash>): void =>
-        idHashes.forEach((idHash: SHA256Hash) => idLinkHashes.add(idHash));
+    const addIdLinkHashes = (idHashes: Array<SHA256Hash>): void => idHashes.forEach(
+        (idHash: SHA256Hash) => idLinkHashes.add(idHash)
+    );
 
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).

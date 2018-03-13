@@ -329,6 +329,12 @@ module.exports.create = async function (
         localKeepRunningSetting
     } = options;
 
+    const exporterStats: ExporterStats = {
+        sentWaitingForImporterAck: new Set(),
+        nrOfAccessible: 0,
+        nrOfAcknowledged: 0
+    };
+
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise.
     const exporterTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
@@ -370,12 +376,6 @@ module.exports.create = async function (
     const authServiceFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
         authenticationTracker.reject, true  // rethrow=true to rethrow the intercepted error
     );
-
-    const exporterStats: ExporterStats = {
-        sentWaitingForImporterAck: new Set(),
-        nrOfAccessible: 0,
-        nrOfAcknowledged: 0
-    };
 
     const onAuthenticated: (SHA256Hash) => void = createOnAuthenticatedFn({
         WebsocketObj,
