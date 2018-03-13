@@ -52,6 +52,7 @@
 import type {VersionedObjectCreation, WriteStorageApi} from './storage';
 import type {ChumObj, UnversionedReferenceObj, VersionedReferenceObj} from './object-recipes';
 import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier';
+import type {ExporterStats} from './chum-exporter';
 
 /**
  * @global
@@ -246,7 +247,7 @@ module.exports.createObjects = async function (
     // NO WAITING, just promise creation. This makes the authentication service available.
     // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
     // available already without even the slightest delay.
-    const exporterPromise: Promise<Set<SHA256Hash>> = ChumExporter.create({
+    const exporterPromise: Promise<ExporterStats> = ChumExporter.create({
         WebsocketObj: websocketObj,
         logRemotePersonIdHash,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
@@ -288,13 +289,13 @@ module.exports.createObjects = async function (
     // 3. Any error independently ends (only) importer or exporter (incl. errors in detached
     //    functions)
     try {
-        const [unacknowledged, highestRemoteTimestamp] = await Promise.all([
+        const [exporterStats, highestRemoteTimestamp] = await Promise.all([
             exporterPromise,
             importerPromise
         ]);
 
         chumObj.highestRemoteTimestamp = highestRemoteTimestamp;
-        chumObj.unacknowledged = unacknowledged;
+        chumObj.unacknowledged = exporterStats.sentWaitingForImporterAck;
     } catch (err) {
         // POLICY DECISION
         // If nothing was transferred yet we don't bother writing a Chum object. As soon as
@@ -321,12 +322,12 @@ module.exports.createObjects = async function (
             chumObj.statistics = await websocketObj.promise;
         } catch (err) {
             // Websocket errors are websocket close codes other than CLOSE_EVENT.NORMAL and
-            // CLOSE_EVENT.PARTNER_DISCONNECT (defined in websocket-promisifier.js). Both importer and
-            // exporter ignore websocket error state, they only care about that the connection was
-            // closed. That means we have to treat errors here (by logging them in the Chum object).
-            // There is no action, we don't really care much why a connection was closed, the
-            // synchronization attempts to do what it can and when it's over it's over. We assume the
-            // connection _always_ is unreliable to begin with.
+            // CLOSE_EVENT.PARTNER_DISCONNECT (defined in websocket-promisifier.js). Both importer
+            // and exporter ignore websocket error state, they only care about that the connection
+            // was closed. That means we have to treat errors here (by logging them in the Chum
+            // object). There is no action, we don't really care much why a connection was closed,
+            // the synchronization attempts to do what it can and when it's over it's over. We
+            // assume the connection _always_ is unreliable to begin with.
             chumObj.errors.push(err);
         }
     }

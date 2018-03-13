@@ -11,7 +11,7 @@
 
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {TrackingPromiseObj} from './promise-helpers';
-import type {Void} from './type-checks';
+import type {Null, Void} from './type-checks';
 
 /**
  * The {@link module:chum-exporter.create|Chum exporter module's create function} accepts a single
@@ -33,6 +33,23 @@ export type ChumExporterOptions = {|
     localKeepRunningSetting: boolean
 |};
 
+/**
+ * @typedef {Object} ExporterStats
+ * @property {Set.<SHA256Hash>} sentWaitingForImporterAck Collect hashes for files we sent and
+ * when we get the importer's acknowledgement that they were successfully stored on the remote
+ * instance remove them. This Set only contains hashes of objects actually requested by and sent
+ * to the remote instance.
+ * @property {number} nrOfAccessible The total number of unique and concrete (i.e. non ID)
+ * object hashes found while gathering the hashes of all objects accessible to the remote instance
+ * @property {number} nrOfAcknowledged The total number of hashes acknowledged as "processed" by
+ * the remote instance. This should be the same as `nrOfAccessible` at the end of the exchange.
+ */
+export type ExporterStats = {|
+    sentWaitingForImporterAck: Set<SHA256Hash>,
+    nrOfAccessible: number,
+    nrOfAcknowledged: number
+|};
+
 const ChumBase = require('./chum-base.js');
 const ChumExporterFindObjects = require('./chum-exporter-find-objects.js');
 const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
@@ -48,9 +65,8 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {TrackingPromiseObj} options.exporterTracker
  * @param {TrackingPromiseObj} options.authenticationTracker
- * @param {TrackingPromiseObj} options.iteratorTracker
- * @param {Map.<SHA256Hash,SHA256Hash=>} options.accessibleHashes
- * @param {Set.<SHA256Hash>} options.unacknowledgedByImporter
+ * @param {TrackingPromiseObj} options.findObjectsTracker
+ * @param {ExporterStats} options.exporterStats
  * @param {function(SHA256Hash,SHA256Hash=)} options.logSentObject
  * @param {function(SHA256Hash)} options.logSentBlob
  * @param {function(Error)} options.logError
@@ -63,9 +79,8 @@ const createOnAuthenticatedFn = ({
     WebsocketObj,
     exporterTracker,
     authenticationTracker,
-    iteratorTracker,
-    accessibleHashes,
-    unacknowledgedByImporter,
+    findObjectsTracker,
+    exporterStats,
     logSentObject,
     logSentBlob,
     logError,
@@ -74,9 +89,8 @@ const createOnAuthenticatedFn = ({
     WebsocketObj: WebsocketPromisifierAPI,
     exporterTracker: TrackingPromiseObj<void>,
     authenticationTracker: TrackingPromiseObj<SHA256Hash>,
-    iteratorTracker: TrackingPromiseObj<void>,
-    accessibleHashes: Map<SHA256Hash, Void<SHA256Hash>>,
-    unacknowledgedByImporter: Set<SHA256Hash>,
+    findObjectsTracker: TrackingPromiseObj<void>,
+    exporterStats: ExporterStats,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     logError: (error: Error) => void,
@@ -89,17 +103,46 @@ const createOnAuthenticatedFn = ({
     // The remote instance gets only one chance to call the authentication service
     WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
 
+    // THREE IN ONE (multi-purpose data structure)
+    // Declared in this module because it is used by several functions (services). Keys are object
+    // hashes, values are ID hashes if the hash is for a versioned object, undefined if it is a
+    // hash of an unversioned object or a BLOB, and null when the remote instance acknowledged
+    // processing of this hash.
+    // 1. The key alone is for the actual core function, to determine if a given has is accessible
+    // (Map's has(hash) function is used).
+    // 2. The ID hash as optional value is a lowest-cost trick to use the same data structure to
+    // also be able to lookup ID hashes for accessible versioned objects (Map's get(hash)
+    // function is used). This is used by service function sendObject which logs outbound
+    // transfers of ONE objects as "Reference" object links, which require an ID hash for
+    // versioned objects.
+    // 3. Double use the value: Setting it to "null" after acknowledgement by the remote instance
+    // is a hack but it's convenient, and it saves lots of space when the list of hashes becomes
+    // large compared to other methods to avoid duplicates.
+    const accessibleHashes: Map<SHA256Hash, Void<Null<SHA256Hash>>> = new Map();
+
     const addAccessible = (
         hash: SHA256Hash,
         idHash?: SHA256Hash
-    ): void => void accessibleHashes.set(hash, idHash);
+    ): void => {
+        // Duplicates are possible because the object graph iterator only prevents duplicates
+        // within each graph, but a new iterator is created for each Access[Mutable] object, and
+        // the object graphs they point to may overlap
+        if (!accessibleHashes.has(hash)) {
+            accessibleHashes.set(hash, idHash);
+            exporterStats.nrOfAccessible += 1;
+        }
+    };
     const isAccessible = (hash: SHA256Hash): boolean => accessibleHashes.has(hash);
-    const getIdHash = (hash: SHA256Hash): Void<SHA256Hash> => accessibleHashes.get(hash);
-    const addUnacknowledged = (hash: SHA256Hash): void => void unacknowledgedByImporter.add(hash);
+    const getIdHash = (hash: SHA256Hash): Void<Null<SHA256Hash>> => accessibleHashes.get(hash);
 
+    const addUnacknowledged = (hash: SHA256Hash): void => {
+        exporterStats.sentWaitingForImporterAck.add(hash);
+    };
+
+    // TODO needs to track a "full sync" event, not this tracker promise
     let iteratorDone = false;
     // $FlowIssue - https://github.com/facebook/flow/issues/5810
-    iteratorTracker.promise
+    findObjectsTracker.promise
     .catch(ignore => undefined)
     .finally(() => {
         iteratorDone = true;
@@ -116,21 +159,31 @@ const createOnAuthenticatedFn = ({
         MessageBus.send('log', 'onAcknowledgeMsg: ' + hashesAcknowledgedByRemote.join(','));
 
         hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
-            unacknowledgedByImporter.delete(hash);
-            accessibleHashes.delete(hash);
+            exporterStats.sentWaitingForImporterAck.delete(hash);
+            accessibleHashes.set(hash, null);
+
+            exporterStats.nrOfAcknowledged += 1;
 
             // Inform subscribers about how many entries there still are
             onAckSubscribers.forEach((fn: (number, number) => void): void =>
-                fn(accessibleHashes.size, unacknowledgedByImporter.size)
+                fn(
+                    exporterStats.nrOfAccessible - exporterStats.nrOfAcknowledged,
+                    exporterStats.sentWaitingForImporterAck.size
+                )
             );
         });
 
-        // End condition #2
-        // 1. Storage iteration over all accessible root nodes is finished and all accessible
+        // End condition #3
+        // 1. We stop when a full synchronization has been achieved (keepRunning is false)
+        // 2. Storage iteration over all accessible root nodes is finished and all accessible
         //    hashes have been reported to the remote instance via events (iteratorDone)
-        // 2. All accessible hashes sent to the remote importer (the hashes, not the files)
+        // 3. All accessible hashes sent to the remote importer (the hashes, not the files)
         //    were acknowledged by the remote instance (whether transferred or not needed)
-        if (!localKeepRunningSetting && iteratorDone && accessibleHashes.size === 0) {
+        if (
+            !localKeepRunningSetting &&
+            iteratorDone &&
+            exporterStats.nrOfAccessible === exporterStats.nrOfAcknowledged
+        ) {
             exporterTracker.resolve();
         }
     };
@@ -158,7 +211,7 @@ const createOnAuthenticatedFn = ({
     const onIteratorError = (err: Error): void => {
         logError(err);
         // This also rejects the exporterTracker promise (set up in the parent create() function)
-        iteratorTracker.reject(err);
+        findObjectsTracker.reject(err);
     };
 
     // A second error wrapper function that prevents exceptions from being thrown. This is
@@ -177,7 +230,7 @@ const createOnAuthenticatedFn = ({
             addAccessible,
             subscribeToOnAcknowledgeMsg,
             remotePersonIdHash,
-            iteratorTracker
+            findObjectsTracker
         )
     );
 
@@ -267,7 +320,7 @@ const createOnAuthenticatedFn = ({
  */
 module.exports.create = async function (
     options: ChumExporterOptions
-): Promise<Set<SHA256Hash>> {
+): Promise<ExporterStats> {
     const {
         WebsocketObj,
         logSentObject,
@@ -291,17 +344,18 @@ module.exports.create = async function (
     // graph iterator with a promise (fits better into our async/await based code than
     // callbacks). The function starts another decoupled function for sending "accessible
     // objects" events to the remote instance, its errors are reported here too.
-    const iteratorTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+    const findObjectsTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
     // End condition #4 - The iterator errors are exporter errors
-    iteratorTracker.promise.catch(exporterTracker.reject);
+    findObjectsTracker.promise.catch(exporterTracker.reject);
 
     // Errors from the parent or other components managed by the parent also end the
     // find-objects module's activities (it listens to its own tracker promise too)
+    // TODO
     // $FlowIssue - https://github.com/facebook/flow/issues/5810 (no "finally")
     exporterTracker.promise
     .catch(ignore => undefined)
-    .finally(iteratorTracker.resolve);
+    .finally(findObjectsTracker.resolve);
 
     // End condition #2 - This also is the main end condition when keepRunning === true
     // $FlowIssue - https://github.com/facebook/flow/issues/5810 (no "finally")
@@ -317,30 +371,18 @@ module.exports.create = async function (
         authenticationTracker.reject, true  // rethrow=true to rethrow the intercepted error
     );
 
-    // TWO IN ONE (dual purpose data structure)
-    // Declared in this module because it is used by several functions (services). Keys are object
-    // hashes, values are ID hashes if the hash is for a versioned object, undefined if it is a
-    // hash of an unversioned object or a BLOB. The key alone is for the actual core function, to
-    // determine if a given has is accessible (Map's has(hash) function is used), the ID hash as
-    // optional value is a lowest-cost trick to use the same data structure to also be able to
-    // lookup ID hashes for accessible versioned objects (Map's get(hash) function is used). We
-    // only need to look up an ID hash if the hash is accessible to begin with. This is used by
-    // service function sendObject which logs outbound transfers of ONE objects as "Reference"
-    // object links, which require an ID hash for versioned objects.
-    const accessibleHashes: Map<SHA256Hash, Void<SHA256Hash>> = new Map();
-
-    // Collect hashes for files we sent and when we get the importer's acknowledgement that
-    // they were successfully stored on the remote instance remove them. This Set only contains
-    // hashes of objects actually requested by and sent to the remote instance.
-    const unacknowledgedByImporter: Set<SHA256Hash> = new Set();
+    const exporterStats: ExporterStats = {
+        sentWaitingForImporterAck: new Set(),
+        nrOfAccessible: 0,
+        nrOfAcknowledged: 0
+    };
 
     const onAuthenticated: (SHA256Hash) => void = createOnAuthenticatedFn({
         WebsocketObj,
         exporterTracker,
         authenticationTracker,
-        iteratorTracker,
-        accessibleHashes,
-        unacknowledgedByImporter,
+        findObjectsTracker,
+        exporterStats,
         logSentObject,
         logSentBlob,
         logError,
@@ -371,7 +413,7 @@ module.exports.create = async function (
         // from logging the error. Throwing an exception would stop our importer too, and we
         // think it is okay that if one side fails but the other one is successful we should let
         // the now one-sided exchange of file go ahead.
-        return new Set();
+        return exporterStats;
     }
 
     // STEP #2
@@ -405,8 +447,10 @@ module.exports.create = async function (
 
     MessageBus.send(
         'log',
-        'END OF EXPORTER, unacknowledgedByImporter: ' + JSON.stringify([...unacknowledgedByImporter])
+        'END OF EXPORTER, sentWaitingForImporterAck: ' + JSON.stringify(
+            [...exporterStats.sentWaitingForImporterAck]
+        )
     );
 
-    return unacknowledgedByImporter;
+    return exporterStats;
 };
