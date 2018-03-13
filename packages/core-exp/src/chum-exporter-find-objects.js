@@ -190,7 +190,7 @@ const createOnVersionMapUpdatesFn = (
 ) => (
     newEntry: VersionMapEntry
 ): void => {
-    // FunctionHelpers.throttleWithFixedDelay();
+    // TODO
 };
 
 /**
@@ -217,7 +217,8 @@ const createOnVersionMapUpdatesFn = (
  * is done and b) the queue of accessible hashes is empty (everything has been sent). The
  * promise is rejected when there is an exception in this function (caught by the parent function
  * that called us using an error wrapper function) or in the decoupled queue processor function
- * @returns {function(number,boolean):Promise<void>}
+ * @returns {function(number,boolean,boolean,number):Promise<void>} Returns a function that
+ * handles the decoupled part of the remote request to send accessible object events
  */
 module.exports.createFindAccessibleObjects = (
     WebsocketObj: WebsocketPromisifierAPI,
@@ -229,7 +230,7 @@ module.exports.createFindAccessibleObjects = (
     createdAfter: number,
     idObjectsLatestOnly: boolean,
     keepRunning: boolean,
-    maxNotificationDelay: number  // TODO use it
+    maxNotificationDelay: number
 ): Promise<void> => {
     // This is independent of the iteratorTracker promise because even if that is resolved, e.g.
     // by the parent module when it declares its own tracking promise fulfilled, we still need
@@ -266,7 +267,8 @@ module.exports.createFindAccessibleObjects = (
         onCollectorSendError,
         () => stopIterator,
         addAccessibleHashToCache,
-        subscribeToOnAcknowledgeMsg
+        subscribeToOnAcknowledgeMsg,
+        maxNotificationDelay
     );
 
     // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
@@ -284,7 +286,6 @@ module.exports.createFindAccessibleObjects = (
         hashesCollection.add
     );
 
-    // TODO
     const onVersionMapUpdates = createOnVersionMapUpdatesFn(
         addAccessibleHashToCache,
         addIdLinkHashes,

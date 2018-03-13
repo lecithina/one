@@ -216,6 +216,7 @@ const createWaitForRemoteToCatchUpFn = (
  * @param {function():boolean} shouldStop
  * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
+ * @param {number} maxNotificationDelay
  * @returns {HashesCollectionApi} An object with methods to access the collection of hashes
  */
 module.exports.create = function (
@@ -223,13 +224,16 @@ module.exports.create = function (
     onSendError: (Error) => void,
     shouldStop: () => boolean,
     addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => void,
-    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void
+    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
+    maxNotificationDelay: number
 ): HashesCollectionApi {
     // When we send accessible hashes we send whatever is in this collection, emptying it
     const collectedHashes: Array<HashAndType> = [];
 
     // Promises for all websocket messages sent but not yet fulfilled
     const activeSendPromises: Set<Promise<mixed>> = new Set();
+
+    let fullSyncDone: boolean = false;
 
     const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendError);
     // The actual send function, which can throw an error or fulfill with a resolved or a rejected
@@ -247,7 +251,13 @@ module.exports.create = function (
         subscribeToOnAcknowledgeMsg
     );
 
+    // ONLY IN keepRunning:true MODE:
+    // When sending less than AUTO_SEND_THRESHOLD wait to try to minimize nr. of messages
+    // FunctionHelpers.throttleWithFixedDelay(fn, maxNotificationDelay);
+
     const sendAll = (done: boolean = false): Promise<void> => {
+        fullSyncDone = done;
+
         // Clone and then empty the array
         const copy: Array<HashAndType> = [...collectedHashes];
         collectedHashes.length = 0;
