@@ -446,10 +446,10 @@ module.exports.create = async function (
     }
 
     MessageBus.send(
-        'log',
-        'END OF EXPORTER, sentWaitingForImporterAck: ' + JSON.stringify(
-            [...exporterStats.sentWaitingForImporterAck]
-        )
+        'debug',
+        'END OF EXPORTER, nrOfAccessible: ' + exporterStats.nrOfAccessible +
+        ', nrOfAcknowledged: ' + exporterStats.nrOfAcknowledged +
+        ', sentWaitingForImporterAck: ' + JSON.stringify([...exporterStats.sentWaitingForImporterAck])
     );
 
     return exporterStats;
