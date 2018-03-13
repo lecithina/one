@@ -89,7 +89,7 @@ const awaitAccessibleObjectsResponse = async function (
 /**
  * DETACHED FUNCTION (run through `setTimeout`) to send an "accessible objects" event to the
  * remote importer. The function is invoked by the collector of accessible hashes
- * 1) whenever the number of collected accessible hashes exceeds `MAX_HASHES_PER_EVENT`,
+ * 1) whenever the number of collected accessible hashes exceeds `AUTO_SEND_THRESHOLD`,
  * 2) when all iterators (there is one for each accessible root-level object) are done, and
  * 3) when a full synchronization has already been done and we are in "keepRunning" mode, in
  *    which case new hashes are not collected by using a threshold number of them but a threshold
@@ -157,16 +157,14 @@ module.exports.create = function (
     addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => void,
     waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn
 ): HashesCollectionApi {
-    // We add new hashes to this collection until we reach MAX_HASHES_PER_EVENT. Then we end
-    // the hashes after cloning and then emptying the contents. When all accessible objects have
-    // been found by the iterators there will probably be an amount less than MAX_HASHES_PER_EVENT
-    // left, which needs to be sent.
+    // When we send accessible hashes we send whatever is in this collection, emptying it
     const collectedHashes: Array<HashAndType> = [];
 
-    // SETUP THE DETACHED SEND FUNCTION (requires error wrapper)
-    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendError);
+    // Promises for all websocket messages sent but not yet fulfilled
     const activeSendPromises: Set<Promise<mixed>> = new Set();
-    // The actual function, which can throw an error or fulfill with a resolved or a rejected
+
+    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendError);
+    // The actual send function, which can throw an error or fulfill with a resolved or a rejected
     // promise
     const sendAccessibleObjectsEvent: AccessibleObjectsEventFn = createSendAccessibleObjectsEventFn(
         WebsocketObj,
