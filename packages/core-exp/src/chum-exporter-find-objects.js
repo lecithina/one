@@ -280,7 +280,7 @@ const createOnVersionMapUpdatesFn = (
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
  * authentication
- * @param {TrackingPromiseObj} iteratorTracker The promise is resolved when a) the iterator
+ * @param {TrackingPromiseObj} findObjectsTracker The promise is resolved when a) the iterator
  * is done and b) the queue of accessible hashes is empty (everything has been sent). The
  * promise is rejected when there is an exception in this function (caught by the parent function
  * that called us using an error wrapper function) or in the decoupled queue processor function
@@ -291,18 +291,22 @@ module.exports.createFindAccessibleObjects = (
     addAccessibleHashToCache: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     personIdUsedByRemote: SHA256Hash,
-    iteratorTracker: TrackingPromiseObj<void>
+    findObjectsTracker: TrackingPromiseObj<void>
 ) => async (
     createdAfter: number,
     idObjectsLatestOnly: boolean,
     keepRunning: boolean,
     maxNotificationDelay: number  // TODO use it
 ): Promise<void> => {
+    // This is independent of the iteratorTracker promise because even if that is resolved, e.g.
+    // by the parent module when it declares its own tracking promise fulfilled, we still need
+    // a synchronously(!) testable flag variable. This flag is checked by the hash collector,
+    // which stops the object graph iterator by throwing a special error if this is true.
     let stopIterator: boolean = false;
 
     // Errors from the parent or other components managed by the parent should stop all of this
     // module's activities
-    iteratorTracker.promise
+    findObjectsTracker.promise
     .catch(ignore => undefined)
     // $FlowIssue - https://github.com/facebook/flow/issues/5810 (no "finally")
     .finally(() => {
@@ -324,8 +328,8 @@ module.exports.createFindAccessibleObjects = (
 
     const onSendError = (err: Error): void => {
         stopIterator = true;
-        // This also rejects the exporterTracker promise (set up in the parent create() function)
-        iteratorTracker.reject(err);
+        // This also rejects the exporterTracker promise (in the parent module)
+        findObjectsTracker.reject(err);
     };
     const hashesCollection = ChumExporterCollector.create(
         WebsocketObj,
@@ -393,7 +397,7 @@ module.exports.createFindAccessibleObjects = (
     } catch (err) {
         // Note that normal stop via "stopIterator" won't cause an iterator promise rejection,
         // so here we always have an actual unexpected error
-        iteratorTracker.reject(err);
+        findObjectsTracker.reject(err);
 
         // The Promise.all rejects when any one of the iterators delivers a rejected promise,
         // but the other one(s) may still be running. This ensures that the next call of any
@@ -421,8 +425,8 @@ module.exports.createFindAccessibleObjects = (
         // functions to finish
         await Promise.all([...hashesCollection.activeSendPromises]);
 
-        iteratorTracker.resolve();
+        findObjectsTracker.resolve();
     } catch (err) {
-        iteratorTracker.reject(err);
+        findObjectsTracker.reject(err);
     }
 };
