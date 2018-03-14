@@ -120,16 +120,20 @@ const createOnAuthenticatedFn = ({
     // large compared to other methods to avoid duplicates.
     const accessibleHashes: Map<SHA256Hash, Void<Null<SHA256Hash>>> = new Map();
 
+    // Returns a boolean indicating whether or not there already was an entry for that hash
     const addAccessible = (
         hash: SHA256Hash,
         idHash?: SHA256Hash
-    ): void => {
+    ): boolean => {
         // Duplicates are possible because the object graph iterator only prevents duplicates
         // within each graph, but a new iterator is created for each Access[Mutable] object, and
         // the object graphs they point to may overlap
-        if (!accessibleHashes.has(hash)) {
+        if (accessibleHashes.has(hash)) {
+            return true;
+        } else {
             accessibleHashes.set(hash, idHash);
             exporterStats.nrOfAccessible += 1;
+            return false;
         }
     };
     const isAccessible = (hash: SHA256Hash): boolean => accessibleHashes.has(hash);
@@ -160,6 +164,7 @@ const createOnAuthenticatedFn = ({
 
         hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
             exporterStats.sentWaitingForImporterAck.delete(hash);
+            // The ID hash value is no longer needed, reuse the value to store the ACK
             accessibleHashes.set(hash, null);
 
             exporterStats.nrOfAcknowledged += 1;
