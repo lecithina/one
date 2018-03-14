@@ -118,11 +118,11 @@ import type {Void} from './type-checks';
 module.exports.createAsyncErrorWrapper = (
     onError: (Error) => void,
     rethrow: boolean = false
-) => <T> (
-    fn: (...args: Array<*>) => T
+) => (
+    fn: (...args: Array<*>) => Promise<*>
 ) => async (
     ...args: Array<*>
-): Promise<Void<T>> => {
+): Promise<Void<*>> => {
     try {
         // The silly-looking "await" enables the try/catch for the promise
         return await fn(...args);
