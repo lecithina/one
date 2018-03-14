@@ -30,12 +30,18 @@ type AccessibleObjectsEventFn = (Array<HashAndType>, Void<boolean>) => Promise<v
  */
 export type HashesCollectionApi = {|
     activeSendPromises: Set<Promise<mixed>>,
-    add: (
+    addFromIterator: (
         SHA256Hash,
         Void<SHA256Hash>,
         OneObjectTypeNamesAndBinary,
         Array<SHA256Hash>
     ) => Promise<void>,
+    addFromVersionMapUpdate: (
+        SHA256Hash,
+        Void<SHA256Hash>,
+        OneObjectTypeNamesAndBinary,
+        Array<SHA256Hash>
+    ) => void,
     fullSyncDone: () => Promise<void>
 |};
 
@@ -214,7 +220,7 @@ const createWaitForRemoteToCatchUpFn = (
  * @param {WebsocketPromisifierAPI} WebsocketObj
  * @param {function(Error)} onSendError
  * @param {function():boolean} shouldStop
- * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache
+ * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @param {number} maxNotificationDelay
  * @returns {HashesCollectionApi} An object with methods to access the collection of hashes
@@ -223,35 +229,36 @@ module.exports.create = function (
     WebsocketObj: WebsocketPromisifierAPI,
     onSendError: (Error) => void,
     shouldStop: () => boolean,
-    addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => void,
+    addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     maxNotificationDelay: number
 ): HashesCollectionApi {
     // When we send accessible hashes we send whatever is in this collection, emptying it
     const collectedHashes: Array<HashAndType> = [];
 
-    // Promises for all websocket messages sent but not yet fulfilled
+    // API object property: Promises for all websocket messages sent but not yet fulfilled
     const activeSendPromises: Set<Promise<mixed>> = new Set();
 
-    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendError);
     // The actual send function, which can throw an error or fulfill with a resolved or a rejected
     // promise
     const sendAccessibleObjectsEvent: AccessibleObjectsEventFn = createSendAccessibleObjectsEventFn(
         WebsocketObj,
         activeSendPromises
     );
+
     // The wrapper function, which always ends with a resolved promise and never rejects
-    const sendAccessibleObjectsEventDETACHED: AccessibleObjectsEventFn = errorWrapper(
+    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendError);
+    const sendAccessibleObjectsEventWRAPPED: AccessibleObjectsEventFn = errorWrapper(
         sendAccessibleObjectsEvent
     );
+
+    // ONLY IN keepRunning:true MODE and only for new objects caught by storage monitoring:
+    // When sending less than AUTO_SEND_THRESHOLD wait to try to minimize nr. of messages
+    // FunctionHelpers.throttleWithFixedDelay(fn, maxNotificationDelay);
 
     const waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn = createWaitForRemoteToCatchUpFn(
         subscribeToOnAcknowledgeMsg
     );
-
-    // ONLY IN keepRunning:true MODE:
-    // When sending less than AUTO_SEND_THRESHOLD wait to try to minimize nr. of messages
-    // FunctionHelpers.throttleWithFixedDelay(fn, maxNotificationDelay);
 
     const fullSyncDone = (): Promise<void> => {
         // Clone and then empty the array
@@ -260,7 +267,7 @@ module.exports.create = function (
         return sendAccessibleObjectsEvent(copy, true);
     };
 
-    const add = async (
+    const addFromIterator = async (
         hash: SHA256Hash,
         idHash: Void<SHA256Hash>,
         type: OneObjectTypeNamesAndBinary,
@@ -273,7 +280,12 @@ module.exports.create = function (
             throw new ObjectGraphIterator.StopIterator();
         }
 
-        addAccessibleHashToCache(hash, idHash);
+        const exists: boolean = addAccessibleHashToCache(hash, idHash);
+
+        if (exists) {
+            // Duplicate - don't send it
+            return;
+        }
 
         collectedHashes.push({
             hash,
@@ -290,7 +302,7 @@ module.exports.create = function (
         });
 
         if (collectedHashes.length > AUTO_SEND_THRESHOLD) {
-            setTimeout(sendAccessibleObjectsEventDETACHED, 0, [...collectedHashes], true);
+            setTimeout(sendAccessibleObjectsEventWRAPPED, 0, [...collectedHashes], true);
             collectedHashes.length = 0;
 
             // This pauses the entire iterator to give the remote importer time to process hashes.
@@ -302,9 +314,43 @@ module.exports.create = function (
         }
     };
 
+    const addFromVersionMapUpdate = (
+        hash: SHA256Hash,
+        idHash: Void<SHA256Hash>,
+        type: OneObjectTypeNamesAndBinary,
+        blobs: Array<SHA256Hash>
+    ): void => {
+        const exists: boolean = addAccessibleHashToCache(hash, idHash);
+
+        if (exists) {
+            // Duplicate - don't send it
+            return;
+        }
+
+        collectedHashes.push({
+            hash,
+            type
+        });
+
+        // The iterator does not (cannot) descend into BLOB links
+        blobs.forEach((blobHash: SHA256Hash): void => {
+            addAccessibleHashToCache(blobHash);
+            collectedHashes.push({
+                hash: blobHash,
+                type: BINARY
+            });
+        });
+
+        if (collectedHashes.length > AUTO_SEND_THRESHOLD) {
+            setTimeout(sendAccessibleObjectsEventWRAPPED, 0, [...collectedHashes], true);
+            collectedHashes.length = 0;
+        }
+    };
+
     return {
         activeSendPromises,
-        add,
+        addFromIterator,
+        addFromVersionMapUpdate,
         fullSyncDone
     };
 };

@@ -13,9 +13,10 @@ import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import type {TrackingPromiseObj} from './promise-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {AccessObj, IdReferenceObj, OneObjectTypeNamesAndBinary} from './object-recipes';
-import type {VersionMapEntry} from './storage';
 import type {Void} from './type-checks';
 import type {IteratorCbParam} from './object-graph-iterator';
+import type {VersionMapUpdateInfo} from './version-map-updater';
+import type {LinkedObjectsList} from './object-helpers';
 
 /**
  * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
@@ -36,6 +37,7 @@ const ChumExporterCollector = require('./chum-exporter-collector.js');
 const FindAccessObjects = require('./find-access-objects.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
+const ObjectHelpers = require('./object-helpers.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects');
 const VersionMapUpdater = require('./version-map-updater.js');
 
@@ -176,16 +178,17 @@ const iterateOverAccesssibleGraph = async (
 
 /**
  * @private
- * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache used by the
- * service functions to find out if a requested hash (file) is accessible to the remote
+ * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache The cache used by
+ * the service functions to find out if a requested hash (file) is accessible to the remote
  * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
  * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
  * update events
  * @param {HashesCollectorFn} hashCollector
- * @returns {function(VersionMapEntry)} Returns a function used to subscribe to version map updates
+ * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
+ * updates
  */
 const createOnVersionMapUpdatesFn = (
-    addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => void,
+    addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => boolean,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     hashCollector: HashesCollectorFn
 ) => (
@@ -209,8 +212,8 @@ const createOnVersionMapUpdatesFn = (
  * 3. Sending of "accessible objects" events based on what the first process finds
  *
  * @param {WebsocketPromisifierAPI} WebsocketObj
- * @param {function(SHA256Hash,SHA256Hash=)} addAccessibleHashToCache The cache is used for
- * access control for incoming requests
+ * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache The cache is used
+ * for access control for incoming requests
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
  * authentication
@@ -223,7 +226,7 @@ const createOnVersionMapUpdatesFn = (
  */
 module.exports.createFindAccessibleObjects = (
     WebsocketObj: WebsocketPromisifierAPI,
-    addAccessibleHashToCache: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
+    addAccessibleHashToCache: (hash: SHA256Hash, idHash?: SHA256Hash) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     personIdUsedByRemote: SHA256Hash,
     findObjectsTracker: TrackingPromiseObj<void>
@@ -284,7 +287,7 @@ module.exports.createFindAccessibleObjects = (
     const accessibleHashFound: HashesCollectorFn = createAccessibleHashFoundFn(
         createdAfter,
         addIdLinkHashes,
-        hashesCollection.add
+        hashesCollection.addFromIterator
     );
 
     const onVersionMapUpdates = createOnVersionMapUpdatesFn(
