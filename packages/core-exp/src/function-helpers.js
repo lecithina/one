@@ -110,17 +110,19 @@ import type {Void} from './type-checks';
  *
  * @param {function(Error)} onError Callback function to receive the error object
  * @param {boolean} [rethrow=false] Should the error be rethrown after the interception?
- * @returns {function(Function):function(*):Promise<*>} Returns a function that takes a function
- * (synchronous or asynchronous) as argument, which has been wrapped by a try/catch
+ * @returns {function(Function):function(*):Promise.<*>} Returns a function that takes a
+ * function (synchronous or asynchronous) as argument, which is then wrapped by a try/catch. The
+ * wrapped function returns the return value of the function it wraps **or `undefined`** in case
+ * of an error, unless `rethrow` is `true`.
  */
 module.exports.createAsyncErrorWrapper = (
     onError: (Error) => void,
     rethrow: boolean = false
-) => (
-    fn: (...args: Array<*>) => *
+) => <T> (
+    fn: (...args: Array<*>) => T
 ) => async (
     ...args: Array<*>
-): Promise<*> => {
+): Promise<Void<T>> => {
     try {
         // The silly-looking "await" enables the try/catch for the promise
         return await fn(...args);
