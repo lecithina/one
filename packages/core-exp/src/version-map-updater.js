@@ -77,6 +77,15 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 const subscriptions: Map<(VersionMapUpdateInfo) => void, Void<Set<SHA256Hash>>> = new Map();
 
 /**
+ * Note that version map updates may add an entry for an already existing object (hash), in this
+ * case the object-creation effect will be to make this hash the most current version but no new
+ * object was created, despite the version map update. You have to check the version map to find
+ * out if the object is new if you get a "version map update" event: If there is an entry for the
+ * object hash apart from the last one it is not a new object. The version map updater code does
+ * not do that because it would always have to read and search the entire version map for a
+ * feature that is normally not used/needed. Right now it only does that for version map update
+ * policy values that require it to, but the more common cases simply append to the version map
+ * file.
  * @param {function(VersionMapUpdateInfo)} onVersionMapUpdate A callback function to invoke
  * whenever one of the given version maps changes
  * @param {Set.<SHA256Hash>} [idHashes] MUTABLE Optional set of hashes of version maps for which
