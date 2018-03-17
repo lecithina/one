@@ -259,7 +259,7 @@ module.exports.createFileReadStream = function (
     );
 
     // No need to close the underlying platform stream since "autoClose" is true by default
-    stream.on('error', (err: Error) => {
+    stream.on('error', (err: ErrnoError) => {
         if (err.code === 'ENOENT') {
             streamPromise.reject(new StorageBaseCommon.FileNotFoundError(hash, 'blobs'));
         } else {
