@@ -192,9 +192,17 @@ const createOnVersionMapUpdatesFn = (
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     hashCollector: HashesCollectorFn
 ) => (
-    newEntry: VersionMapEntry
+    newEntry: VersionMapUpdateInfo
 ): void => {
-    // TODO
+    const links: LinkedObjectsList = ObjectHelpers.findLinks(newEntry.obj);
+
+    hashCollector({
+        hash: newEntry.objHash,
+        idHash: newEntry.idHash,
+        obj: newEntry.obj,
+        links: links,
+        createdAtOrBefore: 0
+    });
 };
 
 /**
@@ -236,6 +244,13 @@ module.exports.createFindAccessibleObjects = (
     keepRunning: boolean,
     maxNotificationDelay: number
 ): Promise<void> => {
+    // Mark the time when we start looking for all currently accessible objects. If we manage
+    // to finish this task and manage to iterate over all accessible graphs pointed to by
+    // Access[Mutable] objects as root nodes, and also send all collected hashes to the remote
+    // importer, we can send them this hash to tell them that they now have all hashes created
+    // before this time.
+    const timestamp = Date.now();
+
     // This is independent of the iteratorTracker promise because even if that is resolved, e.g.
     // by the parent module when it declares its own tracking promise fulfilled, we still need
     // a synchronously(!) testable flag variable. This flag is checked by the hash collector,
@@ -246,7 +261,6 @@ module.exports.createFindAccessibleObjects = (
     // module's activities
     findObjectsTracker.promise
     .catch(ignore => undefined)
-    // $FlowIssue - https://github.com/facebook/flow/issues/5810 (no "finally")
     .finally(() => {
         stopIterator = true;
     });
@@ -287,7 +301,7 @@ module.exports.createFindAccessibleObjects = (
     const accessibleHashFound: HashesCollectorFn = createAccessibleHashFoundFn(
         createdAfter,
         addIdLinkHashes,
-        hashesCollection.addFromIterator
+        hashesCollection.addHash
     );
 
     const onVersionMapUpdates = createOnVersionMapUpdatesFn(
@@ -348,7 +362,7 @@ module.exports.createFindAccessibleObjects = (
     try {
         // Full synchronization has been achieved (one way - from us to the remote instance),
         // send everything that is left unsent
-        await hashesCollection.fullSyncDone();
+        await hashesCollection.sendNow(timestamp);
 
         if (keepRunning) {
             await WebsocketObj.promise.catch(ignore => undefined);

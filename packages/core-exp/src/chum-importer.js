@@ -41,7 +41,7 @@ const BINARY = ObjectRecipes.BINARY;
 const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventData => {
     if (
         isObject(data) &&
-        typeof data.done === 'boolean' &&
+        (data.timestamp === undefined || typeof data.timestamp === 'number') &&
         Array.isArray(data.list) &&
         data.list.every((item: mixed): boolean =>
             isObject(item) &&
@@ -63,7 +63,7 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
  * @private
  * @param {ImporterRequestFunctions} RequestFunctions
  * @param {function(Error)} onError
- * @param {function()} onFullSyncDone
+ * @param {function(number)} onTimestampReceived
  * @param {function(SHA256Hash,SHA256Hash=):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
  * @returns {function(AccessibleObjectsEventData):Promise.<undefined>} Returns a function that
@@ -72,13 +72,13 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
 const createProcessHashesFn = (
     RequestFunctions: ImporterRequestFunctions,
     onError: (err: Error) => void,
-    onFullSyncDone: () => void,
+    onTimestampReceived: (number) => void,
     onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void
 ) => async (
     data: mixed
 ): Promise<void> => {
-    const {done, list}: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
+    const {list, timestamp}: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
 
     MessageBus.send('log', 'Process received hashes ' + JSON.stringify(data));
 
@@ -112,9 +112,9 @@ const createProcessHashesFn = (
         list.map(({hash}) => hash)
     );
 
-    if (done) {
+    if (typeof timestamp === 'number') {
         // There may still be new events when keepRunning===true, but the main job is done
-        onFullSyncDone();
+        onTimestampReceived(timestamp);
     }
 };
 
@@ -177,18 +177,18 @@ module.exports.create = async function ({
     const importerTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
     // End condition #1 - This also is the end condition when keepRunning === true
-    // $FlowIssue - https://github.com/facebook/flow/issues/5810 (no "finally")
     WebsocketObj.promise
     .catch(ignore => undefined)
     .finally(() => importerTracker.resolve());
 
-    // Used to decide if we can use the remote timestamp of this synchronization as a mark that
-    // we have obtained all accessible objects up to that point
-    let fullSyncDone: boolean = false;
+    // The remote instance sends a timestamp when it is sure to have sent all hashes created
+    // before that time
+    let remoteTimestamp: number = 0;
 
-    // End condition #2
-    const onFullSyncDone = (): void => {
-        fullSyncDone = true;
+    // End condition #2 - The very first timestamp is sent after all hashes required for a full
+    // synchronization have been sent by the remote. There may be more if keepRunning is true.
+    const onTimestampReceived = (timestamp: number): void => {
+        remoteTimestamp = timestamp;
 
         if (!keepRunning) {
             importerTracker.resolve();
@@ -206,7 +206,10 @@ module.exports.create = async function ({
     );
 
     try {
-        MessageBus.send('log', 'SENT: Authenticate as ' + personIdForAuthAtRemote + ' with ' + secretForAuthAtRemote);
+        MessageBus.send(
+            'log',
+            'SENT: Authenticate as ' + personIdForAuthAtRemote + ' with ' + secretForAuthAtRemote
+        );
 
         // This throws an error if authentication fails (we don't get an exact reason)
         await RequestFunctions.sendAuthenticationRequest(
@@ -239,7 +242,7 @@ module.exports.create = async function ({
         createProcessHashesFn(
             RequestFunctions,
             onDecoupledProcessingError,
-            onFullSyncDone,
+            onTimestampReceived,
             logSavedObject,
             logSavedBlob
         )
@@ -267,7 +270,7 @@ module.exports.create = async function ({
 
     // Everything above is setup - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
-    const remoteTimestamp: number = await RequestFunctions.sendAccessibleObjectsEventsRequest({
+    await RequestFunctions.sendAccessibleObjectsEventsRequest({
         createdAfter: highestRemoteTimestamp,
         idObjectsLatestOnly,
         keepRunning,
@@ -296,14 +299,9 @@ module.exports.create = async function ({
         WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
     }
 
-    // If we did not obtain every single accessible object we cannot confidently say that we
-    // have all objects accessible to us created and made accessible to us on the remote
-    // instance before that timestamp.
-    const result: number = fullSyncDone ? remoteTimestamp : 0;
-
     MessageBus.send(
-        'log', 'END OF IMPORTER, fullSyncDone: ' + String(fullSyncDone) + ', TS: ' + result
+        'log', 'END OF IMPORTER, timestamp: ' + remoteTimestamp
     );
 
-    return result;
+    return remoteTimestamp;
 };

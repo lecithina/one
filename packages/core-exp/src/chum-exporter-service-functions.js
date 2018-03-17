@@ -107,7 +107,7 @@ module.exports.createFindAccessibleObjectsFn = (
     keepRunningLocalSetting: boolean
 ) => (
     options: mixed
-): number => {
+): void => {
     MessageBus.send('log', 'FIND-ACCESSIBLE-OBJECTS: ' + JSON.stringify(options));
 
     // RECEIVES NETWORK DATA
@@ -150,11 +150,6 @@ module.exports.createFindAccessibleObjectsFn = (
         keepRunning,
         maxNotificationDelay
     );
-
-    // This is going to be the cutoff timestamp stored in the remote instance's Chum object for the
-    // next synchronization: Provided this instance's clock does not jump around, the remote
-    // instance can be sure to have all objects made accessible before right now.
-    return Date.now();
 };
 
 /**

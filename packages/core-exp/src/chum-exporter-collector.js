@@ -16,7 +16,7 @@ import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {TrackingPromiseObj} from './promise-helpers';
 
-type AccessibleObjectsEventFn = (Array<HashAndType>, Void<boolean>) => Promise<void>;
+type AccessibleObjectsEventFn = (Array<HashAndType>, Void<number>) => Promise<void>;
 
 /**
  * @typedef {Object} HashesCollectionApi
@@ -30,19 +30,13 @@ type AccessibleObjectsEventFn = (Array<HashAndType>, Void<boolean>) => Promise<v
  */
 export type HashesCollectionApi = {|
     activeSendPromises: Set<Promise<mixed>>,
-    addFromIterator: (
+    addHash: (
         SHA256Hash,
         Void<SHA256Hash>,
         OneObjectTypeNamesAndBinary,
         Array<SHA256Hash>
     ) => Promise<void>,
-    addFromVersionMapUpdate: (
-        SHA256Hash,
-        Void<SHA256Hash>,
-        OneObjectTypeNamesAndBinary,
-        Array<SHA256Hash>
-    ) => void,
-    fullSyncDone: () => Promise<void>
+    sendNow: (number) => Promise<void>
 |};
 
 const FunctionHelpers = require('./function-helpers.js');
@@ -53,10 +47,9 @@ const BINARY = require('./object-recipes.js').BINARY;
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 /**
- * The maximum amount of hashes sent in one "accessible hashes" event (Array<HashAndType> and a
- * "done" boolean flag indicating whether a full sync. has been done of all currently accessible
- * objects). When the collection exceeds this amount of collected hashes it triggers the sending
- * of all of them to the remote instance.
+ * The maximum amount of hashes sent in one "accessible hashes" event. When the collection
+ * exceeds this amount of collected hashes it triggers the sending of all of them to the remote
+ * instance.
  * @type {number}
  */
 const AUTO_SEND_THRESHOLD: number = 50;
@@ -132,18 +125,18 @@ const createSendAccessibleObjectsEventFn = (
     activeSendPromises: Set<Promise<mixed>>
 ) => async (
     list: Array<HashAndType>,
-    done?: boolean = false
+    timestamp?: number
 ): Promise<void> => {
-    // The "done:true" needs to be sent in any case, but no data *and* no "done" flag does not
-    if (!done && list.length === 0) {
+    // "timestamp" needs to be sent in any case, but no data and also no "timestamp" does not
+    if (timestamp === undefined && list.length === 0) {
         return Promise.resolve();
     }
 
     const responsePromise: Promise<mixed> = WebsocketObj.send(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         {
-            done,
-            list
+            list,
+            timestamp
         }
     );
 
@@ -260,14 +253,33 @@ module.exports.create = function (
         subscribeToOnAcknowledgeMsg
     );
 
-    const fullSyncDone = (): Promise<void> => {
+    const sendNow = (timestamp: number): Promise<void> => {
         // Clone and then empty the array
         const copy: Array<HashAndType> = [...collectedHashes];
         collectedHashes.length = 0;
-        return sendAccessibleObjectsEvent(copy, true);
+        return sendAccessibleObjectsEvent(copy, timestamp);
     };
 
-    const addFromIterator = async (
+    const sendNowThrottled: () => void = FunctionHelpers.throttleWithFixedDelay(
+        sendNow,
+        maxNotificationDelay,
+        onSendError
+    );
+
+    // Can be called from
+    // - initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
+    //   Access[Mutable] objects
+    // The following may occur both before and after a full sync. from the initial request is done
+    // - version map update events
+    // - new Access[Mutable] object triggers object hash iterator
+    // - new Group membership triggers finding of Access[Mutable] objects and then the object hash
+    //   iterator
+    // As long as the initially requested full synchronization is still running "accessible
+    // objects" events are only sent to the remote instance's importer when AUTO_SEND_THRESHOLD
+    // is reached. After the full sync. is done "accessible objects" are sent
+    // - when AUTO_SEND_THRESHOLD is reached (not using the throttled function!)
+    // - through a throttled function after a maximum delay of maxNotificationDelay
+    const addHash = async (
         hash: SHA256Hash,
         idHash: Void<SHA256Hash>,
         type: OneObjectTypeNamesAndBinary,
@@ -280,10 +292,10 @@ module.exports.create = function (
             throw new ObjectGraphIterator.StopIterator();
         }
 
-        const exists: boolean = addAccessibleHashToCache(hash, idHash);
+        const wasAdded: boolean = addAccessibleHashToCache(hash, idHash);
 
-        if (exists) {
-            // Duplicate - don't send it
+        if (!wasAdded) {
+            // Duplicate: This hash was already reported earlier
             return;
         }
 
@@ -302,7 +314,7 @@ module.exports.create = function (
         });
 
         if (collectedHashes.length > AUTO_SEND_THRESHOLD) {
-            setTimeout(sendAccessibleObjectsEventWRAPPED, 0, [...collectedHashes], true);
+            setTimeout(sendAccessibleObjectsEventWRAPPED, 0, [...collectedHashes]);
             collectedHashes.length = 0;
 
             // This pauses the entire iterator to give the remote importer time to process hashes.
@@ -314,43 +326,9 @@ module.exports.create = function (
         }
     };
 
-    const addFromVersionMapUpdate = (
-        hash: SHA256Hash,
-        idHash: Void<SHA256Hash>,
-        type: OneObjectTypeNamesAndBinary,
-        blobs: Array<SHA256Hash>
-    ): void => {
-        const exists: boolean = addAccessibleHashToCache(hash, idHash);
-
-        if (exists) {
-            // Duplicate - don't send it
-            return;
-        }
-
-        collectedHashes.push({
-            hash,
-            type
-        });
-
-        // The iterator does not (cannot) descend into BLOB links
-        blobs.forEach((blobHash: SHA256Hash): void => {
-            addAccessibleHashToCache(blobHash);
-            collectedHashes.push({
-                hash: blobHash,
-                type: BINARY
-            });
-        });
-
-        if (collectedHashes.length > AUTO_SEND_THRESHOLD) {
-            setTimeout(sendAccessibleObjectsEventWRAPPED, 0, [...collectedHashes], true);
-            collectedHashes.length = 0;
-        }
-    };
-
     return {
         activeSendPromises,
-        addFromIterator,
-        addFromVersionMapUpdate,
-        fullSyncDone
+        addHash,
+        sendNow
     };
 };

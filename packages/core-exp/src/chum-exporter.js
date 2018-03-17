@@ -120,7 +120,7 @@ const createOnAuthenticatedFn = ({
     // large compared to other methods to avoid duplicates.
     const accessibleHashes: Map<SHA256Hash, Void<Null<SHA256Hash>>> = new Map();
 
-    // Returns a boolean indicating whether or not there already was an entry for that hash
+    // Returns a boolean indicating whether or not the hash was added
     const addAccessible = (
         hash: SHA256Hash,
         idHash?: SHA256Hash
@@ -129,11 +129,11 @@ const createOnAuthenticatedFn = ({
         // within each graph, but a new iterator is created for each Access[Mutable] object, and
         // the object graphs they point to may overlap
         if (accessibleHashes.has(hash)) {
-            return true;
+            return false;  // Hash was not added
         } else {
             accessibleHashes.set(hash, idHash);
             exporterStats.nrOfAccessible += 1;
-            return false;
+            return true;  // Hash was added
         }
     };
     const isAccessible = (hash: SHA256Hash): boolean => accessibleHashes.has(hash);
@@ -363,13 +363,11 @@ module.exports.create = async function (
     // Errors from the parent or other components managed by the parent also end the
     // find-objects module's activities (it listens to its own tracker promise too)
     // TODO
-    // $FlowIssue - https://github.com/facebook/flow/issues/5810 (no "finally")
     exporterTracker.promise
     .catch(ignore => undefined)
     .finally(findObjectsTracker.resolve);
 
     // End condition #2 - This also is the main end condition when keepRunning === true
-    // $FlowIssue - https://github.com/facebook/flow/issues/5810 (no "finally")
     WebsocketObj.promise
     .catch(ignore => undefined)
     .finally(exporterTracker.resolve);

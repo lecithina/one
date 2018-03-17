@@ -58,21 +58,21 @@ export type HashAndType = {hash: SHA256Hash, type: OneObjectTypeNamesAndBinary};
 /**
  * @global
  * @typedef {Object} AccessibleObjectsEventData
- * @property {boolean} done Initially false, turns to true with the last list of accessible
- * hashes that were found through the initial search for accessible objects. When `keepRunning`
- * is `true` for the connection and the exporter keeps watching for objects that become
- * accessible to the logged-in person the flag remains set to `true`, indicating that each batch
- * could be the last one.
  * @property {Array.<HashAndType>} list Array of hash and type string pairs. Type can be any ONE
  * object type name or "BIN" for all other types of files. This type is used by the
  * {@link module:chum-exporter|chum-exporter} to send events about accessible objects to the
  * connected ONE instance's {@link module:chum-importer|chum-importer}. The importer uses the
  * type information to select the right method to request the hash: ONE objects are transferred
  * as microdata strings, everything else (type "BINARY") as a binary stream.
+ * @property {number} timestamp When a timestamp is sent it indicates that the hashes of all
+ * accessible objects created up to this point in time have been sent. If the importer manages
+ * to process all those hashes (obtain them or find that it already has the file) it can use the
+ * timestamp as parameter for the next synchronization to tell the remote exporter to only send
+ * hashes created after the given time.
  */
 export type AccessibleObjectsEventData = {|
-    done: boolean,
-    list: Array<HashAndType>
+    list: Array<HashAndType>,
+    timestamp?: number
 |};
 
 /**

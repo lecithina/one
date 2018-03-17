@@ -21,7 +21,7 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 /**
  * @typedef {Object} ImporterRequestFunctions
- * @property {function(AccessibleObjectsRequestOptions):Promise.<number>}
+ * @property {function(AccessibleObjectsRequestOptions):Promise.<undefined>}
  *   sendAccessibleObjectsEventsRequest
  * @property {function(Array.<SHA256Hash>):Promise.<undefined>} sendAcknowledgement
  * @property {function(SHA256Hash,SHA256Hash):Promise.<undefined>} sendAuthenticationRequest
@@ -30,7 +30,7 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
  * @property {function(SHA256Hash):Promise.<ObjectCreation>} getObject
  */
 export type ImporterRequestFunctions = {|
-    sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<number>,
+    sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<void>,
     sendAcknowledgement: (list: Array<SHA256Hash>) => Promise<void>,
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: SHA256Hash) => Promise<void>,
     getBLOB: (hash: SHA256Hash) => Promise<FileCreation>,
@@ -95,12 +95,12 @@ module.exports.createRequestFunctions = function (
     /**
      * Request an array of hashes of all ONE objects accessible to us on the other system.
      * @param {AccessibleObjectsRequestOptions} [options]
-     * @returns {Promise.<number>} The current time on the remote instance as milliseconds since
+     * @returns {Promise.<undefined>} The current time on the remote instance as milliseconds since
      * 1/1/1970 timestamp.
      */
     const sendAccessibleObjectsEventsRequest = async function (
         options?: AccessibleObjectsRequestOptions
-    ): Promise<number> {
+    ): Promise<void> {
         let response: mixed;
 
         try {
@@ -113,10 +113,8 @@ module.exports.createRequestFunctions = function (
             throw err;
         }
 
-        if (typeof response === 'number') {
-            return response;
-        } else {
-            throw new TypeError('Expected a timestamp, got ' + JSON.stringify(response));
+        if (response !== undefined) {
+            throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
         }
     };
 
