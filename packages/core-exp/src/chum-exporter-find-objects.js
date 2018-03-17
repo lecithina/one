@@ -183,26 +183,34 @@ const iterateOverAccesssibleGraph = async (
  * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
  * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
  * update events
- * @param {HashesCollectorFn} hashCollector
+ * @param {function(*)} addHashToCollection
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
 const createOnVersionMapUpdatesFn = (
     addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => boolean,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
-    hashCollector: HashesCollectorFn
+    addHashToCollection: (
+        SHA256Hash,
+        Void<SHA256Hash>,
+        OneObjectTypeNamesAndBinary,
+        Array<SHA256Hash>
+    ) => void
 ) => (
     newEntry: VersionMapUpdateInfo
 ): void => {
     const links: LinkedObjectsList = ObjectHelpers.findLinks(newEntry.obj);
 
-    hashCollector({
-        hash: newEntry.objHash,
-        idHash: newEntry.idHash,
-        obj: newEntry.obj,
-        links: links,
-        createdAtOrBefore: 0
-    });
+    addIdLinkHashes(
+        links.idReferences.map((idRef: IdReferenceObj): SHA256Hash => idRef.id)
+    );
+
+    addHashToCollection(
+        newEntry.objHash,
+        newEntry.idHash,
+        newEntry.obj.type,
+        links.hashes  // BLOBs
+    );
 };
 
 /**
@@ -298,16 +306,10 @@ module.exports.createFindAccessibleObjects = (
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).
     // ERRORS are reported through the calling iterator.
-    const accessibleHashFound: HashesCollectorFn = createAccessibleHashFoundFn(
+    const accessibleHashFoundThroughIterator: HashesCollectorFn = createAccessibleHashFoundFn(
         createdAfter,
         addIdLinkHashes,
-        hashesCollection.addHash
-    );
-
-    const onVersionMapUpdates = createOnVersionMapUpdatesFn(
-        addAccessibleHashToCache,
-        addIdLinkHashes,
-        accessibleHashFound
+        hashesCollection.addHashFromIterator
     );
 
     // While we are connected any new objects created by this instance that are accessible to
@@ -316,7 +318,15 @@ module.exports.createFindAccessibleObjects = (
     // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
     // objects are still running we may already receive updates. They will just be added to the
     // hashes collection mixed with those coming from the iterator(s).
+    let onVersionMapUpdates: (VersionMapUpdateInfo) => void;
+
     if (keepRunning) {
+        onVersionMapUpdates = createOnVersionMapUpdatesFn(
+            addAccessibleHashToCache,
+            addIdLinkHashes,
+            hashesCollection.addHashFromVersionMapUpdate
+        );
+
         // Subscribe to
         // - Version map updates of ID hashes of ID object links in any accessible object, each
         //   new entry is a new "accessible object" which needs to be sent to the remote instance
@@ -341,7 +351,7 @@ module.exports.createFindAccessibleObjects = (
                 .splice(-SIMULTANEOUS_ITERATORS)
                 .map((data: HashAndIdHashAndTimestamp) => iterateOverAccesssibleGraph(
                     data,
-                    accessibleHashFound,
+                    accessibleHashFoundThroughIterator,
                     createdAfter,
                     idObjectsLatestOnly
                 ))
@@ -364,7 +374,7 @@ module.exports.createFindAccessibleObjects = (
         // send everything that is left unsent
         await hashesCollection.sendNow(timestamp);
 
-        if (keepRunning) {
+        if (keepRunning && onVersionMapUpdates) {
             await WebsocketObj.promise.catch(ignore => undefined);
 
             VersionMapUpdater.unsubscribeFromUpdates(onVersionMapUpdates);

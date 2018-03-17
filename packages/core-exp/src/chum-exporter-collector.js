@@ -30,13 +30,19 @@ type AccessibleObjectsEventFn = (Array<HashAndType>, Void<number>) => Promise<vo
  */
 export type HashesCollectionApi = {|
     activeSendPromises: Set<Promise<mixed>>,
-    addHash: (
+    addHashFromIterator: (
         SHA256Hash,
         Void<SHA256Hash>,
         OneObjectTypeNamesAndBinary,
         Array<SHA256Hash>
     ) => Promise<void>,
-    sendNow: (number) => Promise<void>
+    addHashFromVersionMapUpdate: (
+        SHA256Hash,
+        Void<SHA256Hash>,
+        OneObjectTypeNamesAndBinary,
+        Array<SHA256Hash>
+    ) => void,
+    sendNow: (Void<number>) => Promise<void>
 |};
 
 const FunctionHelpers = require('./function-helpers.js');
@@ -239,12 +245,6 @@ module.exports.create = function (
         activeSendPromises
     );
 
-    // The wrapper function, which always ends with a resolved promise and never rejects
-    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onSendError);
-    const sendAccessibleObjectsEventWRAPPED: AccessibleObjectsEventFn = errorWrapper(
-        sendAccessibleObjectsEvent
-    );
-
     // ONLY IN keepRunning:true MODE and only for new objects caught by storage monitoring:
     // When sending less than AUTO_SEND_THRESHOLD wait to try to minimize nr. of messages
     // FunctionHelpers.throttleWithFixedDelay(fn, maxNotificationDelay);
@@ -253,14 +253,14 @@ module.exports.create = function (
         subscribeToOnAcknowledgeMsg
     );
 
-    const sendNow = (timestamp: number): Promise<void> => {
+    const sendNow = (timestamp?: number): Promise<void> => {
         // Clone and then empty the array
         const copy: Array<HashAndType> = [...collectedHashes];
         collectedHashes.length = 0;
         return sendAccessibleObjectsEvent(copy, timestamp);
     };
 
-    const sendNowThrottled: () => void = FunctionHelpers.throttleWithFixedDelay(
+    const sendThrottled: () => void = FunctionHelpers.throttleWithFixedDelay(
         sendNow,
         maxNotificationDelay,
         onSendError
@@ -279,19 +279,12 @@ module.exports.create = function (
     // is reached. After the full sync. is done "accessible objects" are sent
     // - when AUTO_SEND_THRESHOLD is reached (not using the throttled function!)
     // - through a throttled function after a maximum delay of maxNotificationDelay
-    const addHash = async (
+    const addHash = (
         hash: SHA256Hash,
         idHash: Void<SHA256Hash>,
         type: OneObjectTypeNamesAndBinary,
         blobs: Array<SHA256Hash>
-    ): Promise<void> => {
-        if (shouldStop()) {
-            // Throwing this specific error stops the iterator without letting its promise
-            // reject. This enables us to let only actual (unexpected) errors cause that promise
-            // to reject.
-            throw new ObjectGraphIterator.StopIterator();
-        }
-
+    ): void => {
         const wasAdded: boolean = addAccessibleHashToCache(hash, idHash);
 
         if (!wasAdded) {
@@ -313,22 +306,55 @@ module.exports.create = function (
             });
         });
 
-        if (collectedHashes.length > AUTO_SEND_THRESHOLD) {
-            setTimeout(sendAccessibleObjectsEventWRAPPED, 0, [...collectedHashes]);
-            collectedHashes.length = 0;
+    };
 
-            // This pauses the entire iterator to give the remote importer time to process hashes.
-            // The wait function will ALWAYS wait for the next ACKs from the remote importer before
-            // even considering resolving this promise. It does not check the wait-condition right
-            // away but only after an ACKNOWLEDGE request is received and the acknowledged hashes
-            // have been removed from our accessibleHashes Map maintained by chum-exporter.
-            await waitForRemoteToCatchUp();
+    const addHashFromIterator = async (
+        hash: SHA256Hash,
+        idHash: Void<SHA256Hash>,
+        type: OneObjectTypeNamesAndBinary,
+        blobs: Array<SHA256Hash>
+    ): Promise<void> => {
+        if (shouldStop()) {
+            // Throwing this specific error stops the iterator without letting its promise
+            // reject. This enables us to let only actual (unexpected) errors cause that promise
+            // to reject.
+            throw new ObjectGraphIterator.StopIterator();
         }
+
+        addHash(hash, idHash, type, blobs);
+
+        if (collectedHashes.length > AUTO_SEND_THRESHOLD) {
+            try {
+                await sendNow();
+
+                // This pauses the entire iterator to give the remote importer time to process
+                // hashes. The wait function will ALWAYS wait for the next ACKs from the remote
+                // importer before even considering resolving this promise. It does not check the
+                // wait-condition right away but only after an ACKNOWLEDGE request is received and
+                // the acknowledged hashes have been removed from our accessibleHashes Map
+                // maintained by chum-exporter.
+                await waitForRemoteToCatchUp();
+            } catch (err) {
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        }
+    };
+
+    const addHashFromVersionMapUpdate = (
+        hash: SHA256Hash,
+        idHash: Void<SHA256Hash>,
+        type: OneObjectTypeNamesAndBinary,
+        blobs: Array<SHA256Hash>
+    ): void => {
+        addHash(hash, idHash, type, blobs);
+        sendThrottled();
     };
 
     return {
         activeSendPromises,
-        addHash,
+        addHashFromIterator,
+        addHashFromVersionMapUpdate,
         sendNow
     };
 };
