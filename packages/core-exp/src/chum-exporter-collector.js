@@ -19,31 +19,43 @@ import type {TrackingPromiseObj} from './promise-helpers';
 type AccessibleObjectsEventFn = (Array<HashAndType>, Void<number>) => Promise<void>;
 
 /**
+ * Type of function in {@link HashesCollectionApi} to add hashes to the collection
+ * @typedef {function(SHA256Hash,SHA256Hash=,OneObjectTypeNamesAndBinary,SHA256Hash[],number=)}
+ */
+export type AddHashToCollection = (
+    SHA256Hash,
+    Void<SHA256Hash>,
+    OneObjectTypeNamesAndBinary,
+    Array<SHA256Hash>,
+    Void<number>
+) => void;
+
+/**
+ * Type of function in {@link HashesCollectionApi} to add hashes to the collection
+ * @typedef {function(SHA256Hash,SHA256Hash=,OneObjectTypeNamesAndBinary,SHA256Hash[],number=):Promise.<undefined>}
+ */
+export type AddHashToCollectionAndWait = (
+    SHA256Hash,
+    Void<SHA256Hash>,
+    OneObjectTypeNamesAndBinary,
+    Array<SHA256Hash>,
+    Void<number>
+) => Promise<void>;
+
+/**
  * @typedef {Object} HashesCollectionApi
  * @property {Set.<Promise.<*>>} activeSendPromises Promises for all "accessible objects" websocket
  * event messages we sent and which have not yet been fulfilled
- * @property {function(SHA256Hash,SHA256Hash=,OneObjectTypeNamesAndBinary,Array.<SHA256Hash>)}
- *     addHash Add a hash, its ID hash (if applicable), its type, and an array of BLOBs that it
- *     links to to the collection.
- * @property {function(SHA256Hash,SHA256Hash=,OneObjectTypeNamesAndBinary,Array.<SHA256Hash>):Promise.<undefined>}
- *     addHashAndWaitForRemote Add a hash, its ID hash (if applicable), its type, and an array of BLOBs that it
- *     links to to the collection.
+ * @property {AddHashToCollection} addHash Add a hash, its ID hash (if applicable), its type,
+ * and an array of BLOBs that it links to to the collection.
+ * @property {AddHashToCollectionAndWait} addHashAndWaitForRemote Add a hash, its ID hash (if
+ * applicable), its type, and an array of BLOBs that it links to to the collection.
  * @property {function(boolean)} sendNow Send all hashes in the collection to the remote instance
  */
 export type HashesCollectionApi = {|
     activeSendPromises: Set<Promise<mixed>>,
-    addHash: (
-        SHA256Hash,
-        Void<SHA256Hash>,
-        OneObjectTypeNamesAndBinary,
-        Array<SHA256Hash>
-    ) => void,
-    addHashAndWaitForRemote: (
-        SHA256Hash,
-        Void<SHA256Hash>,
-        OneObjectTypeNamesAndBinary,
-        Array<SHA256Hash>
-    ) => Promise<void>,
+    addHash: AddHashToCollection,
+    addHashAndWaitForRemote: AddHashToCollectionAndWait,
     sendNow: (Void<number>) => Promise<void>
 |};
 
@@ -276,7 +288,7 @@ module.exports.create = function (
     // - when AUTO_SEND_THRESHOLD is reached (not using the throttled function!)
     // - through a throttled function after a maximum delay of maxNotificationDelay
 
-    const addHash = (
+    const addHash: AddHashToCollection = (
         hash: SHA256Hash,
         idHash: Void<SHA256Hash>,
         type: OneObjectTypeNamesAndBinary,
@@ -307,7 +319,7 @@ module.exports.create = function (
         sendThrottled(timestamp);
     };
 
-    const addHashAndWaitForRemote = async (
+    const addHashAndWaitForRemote: AddHashToCollectionAndWait = async (
         hash: SHA256Hash,
         idHash: Void<SHA256Hash>,
         type: OneObjectTypeNamesAndBinary,

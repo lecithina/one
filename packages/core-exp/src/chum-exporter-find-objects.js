@@ -12,11 +12,12 @@
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import type {TrackingPromiseObj} from './promise-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {AccessObj, IdReferenceObj, OneObjectTypeNamesAndBinary} from './object-recipes';
+import type {AccessObj, IdReferenceObj} from './object-recipes';
 import type {Void} from './type-checks';
 import type {IteratorCbParam} from './object-graph-iterator';
 import type {VersionMapUpdateInfo} from './version-map-updater';
 import type {LinkedObjectsList} from './object-helpers';
+import type {AddHashToCollection, AddHashToCollectionAndWait} from './chum-exporter-collector';
 
 /**
  * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
@@ -69,7 +70,7 @@ const SIMULTANEOUS_ITERATORS = 2;
  * created after the last synchronization took place.
  * @param {function(SHA256Hash)} addIdLinkHashes The cache used to subscribe to version map
  * update events
- * @param {function(*)} addHashToCollection
+ * @param {function(*)} addHashAndWaitForRemote
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
  * place them in an array to collect some of them before sending the collected hashes to the
  * remote instance
@@ -77,16 +78,11 @@ const SIMULTANEOUS_ITERATORS = 2;
  * iterator it is called from. The iterator will stop but then not itself throw an error if it
  * sees this special error.
  */
-const createAccessibleHashFoundFn = (
+const createIteratorObjectFn = (
     shouldStop: () => boolean,
     cutoffTimestamp: number,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
-    addHashToCollection: (
-        SHA256Hash,
-        Void<SHA256Hash>,
-        OneObjectTypeNamesAndBinary,
-        Array<SHA256Hash>
-    ) => Promise<void>
+    addHashAndWaitForRemote: AddHashToCollectionAndWait
 ): HashesCollectorFn => async (
     objectData: IteratorCbParam
 ): Promise<void> => {
@@ -128,7 +124,7 @@ const createAccessibleHashFoundFn = (
     // the remote instance (i.e. it either determined it does not need a hash or it just obtained
     // it from us). We add the hash of the current object - but also all its hash links to
     // BLOBs. The iterator only visits ONE object nodes linked through Reference object links.
-    await addHashToCollection(
+    await addHashAndWaitForRemote(
         objectData.hash,
         objectData.idHash,
         objectData.obj.type,
@@ -152,7 +148,7 @@ const createAccessibleHashFoundFn = (
  * @param {boolean} idObjectsLatestOnly
  * @returns {Promise.<boolean>}
  */
-const iterateOverAccesssibleGraph = async (
+const iterateOverAccessibleGraph = async (
     {hash, idHash, timestamp}: HashAndIdHashAndTimestamp,
     collector: HashesCollectorFn,
     createdAfter: number,
@@ -199,12 +195,7 @@ const iterateOverAccesssibleGraph = async (
 const createOnVersionMapUpdatesFn = (
     addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => boolean,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
-    addHashToCollection: (
-        SHA256Hash,
-        Void<SHA256Hash>,
-        OneObjectTypeNamesAndBinary,
-        Array<SHA256Hash>
-    ) => void
+    addHashToCollection: AddHashToCollection
 ) => (
     newEntry: VersionMapUpdateInfo
 ): void => {
@@ -314,7 +305,7 @@ module.exports.createFindAccessibleObjects = (
     // STEP #3
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).
     // ERRORS are reported through the calling iterator.
-    const accessibleHashFoundThroughIterator: HashesCollectorFn = createAccessibleHashFoundFn(
+    const onIteratorObject: HashesCollectorFn = createIteratorObjectFn(
         () => stopIterator,
         createdAfter,
         addIdLinkHashes,
@@ -358,9 +349,9 @@ module.exports.createFindAccessibleObjects = (
             await Promise.all(
                 accessObjectData
                 .splice(-SIMULTANEOUS_ITERATORS)
-                .map((data: HashAndIdHashAndTimestamp) => iterateOverAccesssibleGraph(
+                .map((data: HashAndIdHashAndTimestamp) => iterateOverAccessibleGraph(
                     data,
-                    accessibleHashFoundThroughIterator,
+                    onIteratorObject,
                     createdAfter,
                     idObjectsLatestOnly
                 ))
