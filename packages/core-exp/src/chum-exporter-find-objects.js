@@ -233,6 +233,7 @@ const createOnVersionMapUpdatesFn = (
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
  * authentication
+ * @param {TrackingPromiseObj} exporterTracker The promise is resolved when a) the iterator
  * @param {TrackingPromiseObj} findObjectsTracker The promise is resolved when a) the iterator
  * is done and b) the queue of accessible hashes is empty (everything has been sent). The
  * promise is rejected when there is an exception in this function (caught by the parent function
@@ -245,6 +246,7 @@ module.exports.createFindAccessibleObjects = (
     addAccessibleHashToCache: (hash: SHA256Hash, idHash?: SHA256Hash) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     personIdUsedByRemote: SHA256Hash,
+    exporterTracker: TrackingPromiseObj<void>,
     findObjectsTracker: TrackingPromiseObj<void>
 ) => async (
     createdAfter: number,
@@ -267,7 +269,7 @@ module.exports.createFindAccessibleObjects = (
 
     // Errors from the parent or other components managed by the parent should stop all of this
     // module's activities
-    findObjectsTracker.promise
+    exporterTracker.promise
     .catch(ignore => undefined)
     .finally(() => {
         stopIterator = true;

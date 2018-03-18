@@ -235,6 +235,7 @@ const createOnAuthenticatedFn = ({
             addAccessible,
             subscribeToOnAcknowledgeMsg,
             remotePersonIdHash,
+            exporterTracker,
             findObjectsTracker
         )
     );
@@ -359,13 +360,6 @@ module.exports.create = async function (
 
     // End condition #4 - The iterator errors are exporter errors
     findObjectsTracker.promise.catch(exporterTracker.reject);
-
-    // Errors from the parent or other components managed by the parent also end the
-    // find-objects module's activities (it listens to its own tracker promise too)
-    // TODO
-    exporterTracker.promise
-    .catch(ignore => undefined)
-    .finally(findObjectsTracker.resolve);
 
     // End condition #2 - This also is the main end condition when keepRunning === true
     WebsocketObj.promise
