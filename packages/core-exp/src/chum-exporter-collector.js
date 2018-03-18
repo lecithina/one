@@ -22,43 +22,36 @@ type AccessibleObjectsEventFn = (Array<HashAndType>, Void<number>) => Promise<vo
  * @typedef {Object} HashesCollectionApi
  * @property {Set.<Promise.<*>>} activeSendPromises Promises for all "accessible objects" websocket
  * event messages we sent and which have not yet been fulfilled
- * @property {function(SHA256Hash,SHA256Hash=,OneObjectTypeNamesAndBinary,Array.<SHA256Hash>):Promise.<undefined>}
+ * @property {function(SHA256Hash,SHA256Hash=,OneObjectTypeNamesAndBinary,Array.<SHA256Hash>)}
  *     addHash Add a hash, its ID hash (if applicable), its type, and an array of BLOBs that it
- *     links to to the collection. If a threshold number of hashes in the collection is exceeded
- *     this trigger the sending of all the thus far collected hashes to the remote instance.
- * @property {function(boolean)} sendAll Send all hashes in the collection to the remote instance
+ *     links to to the collection.
+ * @property {function(SHA256Hash,SHA256Hash=,OneObjectTypeNamesAndBinary,Array.<SHA256Hash>):Promise.<undefined>}
+ *     addHashAndWaitForRemote Add a hash, its ID hash (if applicable), its type, and an array of BLOBs that it
+ *     links to to the collection.
+ * @property {function(boolean)} sendNow Send all hashes in the collection to the remote instance
  */
 export type HashesCollectionApi = {|
     activeSendPromises: Set<Promise<mixed>>,
-    addHashFromIterator: (
-        SHA256Hash,
-        Void<SHA256Hash>,
-        OneObjectTypeNamesAndBinary,
-        Array<SHA256Hash>
-    ) => Promise<void>,
-    addHashFromVersionMapUpdate: (
+    addHash: (
         SHA256Hash,
         Void<SHA256Hash>,
         OneObjectTypeNamesAndBinary,
         Array<SHA256Hash>
     ) => void,
+    addHashAndWaitForRemote: (
+        SHA256Hash,
+        Void<SHA256Hash>,
+        OneObjectTypeNamesAndBinary,
+        Array<SHA256Hash>
+    ) => Promise<void>,
     sendNow: (Void<number>) => Promise<void>
 |};
 
 const FunctionHelpers = require('./function-helpers.js');
-const ObjectGraphIterator = require('./object-graph-iterator.js');
 const PromiseHelpers = require('./promise-helpers.js');
 
 const BINARY = require('./object-recipes.js').BINARY;
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
-
-/**
- * The maximum amount of hashes sent in one "accessible hashes" event. When the collection
- * exceeds this amount of collected hashes it triggers the sending of all of them to the remote
- * instance.
- * @type {number}
- */
-const AUTO_SEND_THRESHOLD: number = 50;
 
 /**
  * This number is used to bind the speed at which the exporter generates accessible hashes to
@@ -111,13 +104,7 @@ const awaitAccessibleObjectsResponse = async function (
 };
 
 /**
- * DETACHED FUNCTION (run through `setTimeout`) to send an "accessible objects" event to the
- * remote importer. The function is invoked by the collector of accessible hashes
- * 1) whenever the number of collected accessible hashes exceeds `AUTO_SEND_THRESHOLD`,
- * 2) when all iterators (there is one for each accessible root-level object) are done, and
- * 3) when a full synchronization has already been done and we are in "keepRunning" mode, in
- *    which case new hashes are not collected by using a threshold number of them but a threshold
- *    maximum delay, after which we send whatever we have, even if it is only one hash.
+ * Creates a function to send an "accessible objects" event to the remote importer.
  * @private
  * @param {WebsocketPromisifierAPI} WebsocketObj An API object created by
  * {@link module:websocket-promisifier|websocket-promisifier}
@@ -178,13 +165,20 @@ const createWaitForRemoteToCatchUpFn = (
     // creates a fresh promise that is stored here until it is fulfilled.
     const promises: Array<TrackingPromiseObj<void>> = [];
 
+    let lastAccessibleObjectsSize: number = 0;
+    // let lastUnacknowledgedSize: number = 0;
+
     // Each time an ACKNOWLEDGE request is received from the remote importer with a list of
     // hashes it has processed (retrieved or it determined it already has them) this function is
     // called with the new size of hashes we sent in "accessible hashes" events AND did not yet
     // receive an acknowledgement for. The remote instance's importer still is busy processing
-    // these hashes. We don't want to let the list grow too large, so we let the iterator resume
-    // only when the number of hashes in this list falls below a threshold.
+    // these hashes. We don't want to let the list grow too large (the iterator keeps adding to it),
+    // so we let the iterator resume only when the number of hashes in this list falls below a
+    // threshold.
     const onAck = (accessibleObjectsSize: number, unacknowledgedSize: number) => {
+        lastAccessibleObjectsSize = accessibleObjectsSize;
+        // lastUnacknowledgedSize = unacknowledgedSize;
+
         if (accessibleObjectsSize < RESUME_THRESHOLD) {
             while (promises.length > 0) {
                 promises.pop().resolve();
@@ -201,7 +195,11 @@ const createWaitForRemoteToCatchUpFn = (
     // Assumption: We ALWAYS wait for the next ACK message from the remote. We don't check the
     // current state of the wait-condition, we just assume it tells us to wait at least until
     // the next such message. Every call produces a fresh promise.
-    return () => {
+    return (): Promise<void> => {
+        if (lastAccessibleObjectsSize < RESUME_THRESHOLD) {
+            return Promise.resolve();
+        }
+
         const p = PromiseHelpers.createTrackingPromise();
         promises.push(p);
         return p.promise;
@@ -218,7 +216,6 @@ const createWaitForRemoteToCatchUpFn = (
  * @private
  * @param {WebsocketPromisifierAPI} WebsocketObj
  * @param {function(Error)} onSendError
- * @param {function():boolean} shouldStop
  * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @param {number} maxNotificationDelay
@@ -227,7 +224,6 @@ const createWaitForRemoteToCatchUpFn = (
 module.exports.create = function (
     WebsocketObj: WebsocketPromisifierAPI,
     onSendError: (Error) => void,
-    shouldStop: () => boolean,
     addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     maxNotificationDelay: number
@@ -266,8 +262,8 @@ module.exports.create = function (
         onSendError
     );
 
-    // Can be called from
-    // - initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
+    // Hashes can be added from
+    // - the initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
     //   Access[Mutable] objects
     // The following may occur both before and after a full sync. from the initial request is done
     // - version map update events
@@ -279,6 +275,7 @@ module.exports.create = function (
     // is reached. After the full sync. is done "accessible objects" are sent
     // - when AUTO_SEND_THRESHOLD is reached (not using the throttled function!)
     // - through a throttled function after a maximum delay of maxNotificationDelay
+
     const addHash = (
         hash: SHA256Hash,
         idHash: Void<SHA256Hash>,
@@ -306,55 +303,23 @@ module.exports.create = function (
             });
         });
 
+        sendThrottled();
     };
 
-    const addHashFromIterator = async (
+    const addHashAndWaitForRemote = async (
         hash: SHA256Hash,
         idHash: Void<SHA256Hash>,
         type: OneObjectTypeNamesAndBinary,
         blobs: Array<SHA256Hash>
     ): Promise<void> => {
-        if (shouldStop()) {
-            // Throwing this specific error stops the iterator without letting its promise
-            // reject. This enables us to let only actual (unexpected) errors cause that promise
-            // to reject.
-            throw new ObjectGraphIterator.StopIterator();
-        }
-
         addHash(hash, idHash, type, blobs);
-
-        if (collectedHashes.length > AUTO_SEND_THRESHOLD) {
-            try {
-                await sendNow();
-
-                // This pauses the entire iterator to give the remote importer time to process
-                // hashes. The wait function will ALWAYS wait for the next ACKs from the remote
-                // importer before even considering resolving this promise. It does not check the
-                // wait-condition right away but only after an ACKNOWLEDGE request is received and
-                // the acknowledged hashes have been removed from our accessibleHashes Map
-                // maintained by chum-exporter.
-                await waitForRemoteToCatchUp();
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        }
-    };
-
-    const addHashFromVersionMapUpdate = (
-        hash: SHA256Hash,
-        idHash: Void<SHA256Hash>,
-        type: OneObjectTypeNamesAndBinary,
-        blobs: Array<SHA256Hash>
-    ): void => {
-        addHash(hash, idHash, type, blobs);
-        sendThrottled();
+        await waitForRemoteToCatchUp();
     };
 
     return {
         activeSendPromises,
-        addHashFromIterator,
-        addHashFromVersionMapUpdate,
+        addHash,
+        addHashAndWaitForRemote,
         sendNow
     };
 };

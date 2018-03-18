@@ -61,6 +61,7 @@ const SIMULTANEOUS_ITERATORS = 2;
  * Creates a function that is used as the callback function for the object-graph-iterator and
  * also for version map updated (keepRunning:true mode monitoring of ID object links).
  * @private
+ * @param {function():boolean} shouldStop
  * @param {number} cutoffTimestamp Provided by the remote instance that called or exporter's
  * `ACCESSIBLE_OBJECTS_EVENTS_REQUEST` service. If missing it is there set to 0, so here we get
  * a number for sure. We only collect the object and send it to the remote instance if it's
@@ -77,6 +78,7 @@ const SIMULTANEOUS_ITERATORS = 2;
  * sees this special error.
  */
 const createAccessibleHashFoundFn = (
+    shouldStop: () => boolean,
     cutoffTimestamp: number,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     addHashToCollection: (
@@ -88,6 +90,13 @@ const createAccessibleHashFoundFn = (
 ): HashesCollectorFn => async (
     objectData: IteratorCbParam
 ): Promise<void> => {
+    if (shouldStop()) {
+        // Throwing this specific error stops the iterator without letting its promise
+        // reject. This enables us to let only actual (unexpected) errors cause that promise
+        // to reject.
+        throw new ObjectGraphIterator.StopIterator();
+    }
+
     // SEQUENCE MATTERs - Collect ID hashes always, but hashes only after timestamp check
 
     // #1
@@ -291,7 +300,6 @@ module.exports.createFindAccessibleObjects = (
     const hashesCollection = ChumExporterCollector.create(
         WebsocketObj,
         onCollectorSendError,
-        () => stopIterator,
         addAccessibleHashToCache,
         subscribeToOnAcknowledgeMsg,
         maxNotificationDelay
@@ -307,9 +315,10 @@ module.exports.createFindAccessibleObjects = (
     // Iterator callback to collect output from the find-accessible-hashes iterator(s).
     // ERRORS are reported through the calling iterator.
     const accessibleHashFoundThroughIterator: HashesCollectorFn = createAccessibleHashFoundFn(
+        () => stopIterator,
         createdAfter,
         addIdLinkHashes,
-        hashesCollection.addHashFromIterator
+        hashesCollection.addHashAndWaitForRemote
     );
 
     // While we are connected any new objects created by this instance that are accessible to
@@ -324,7 +333,7 @@ module.exports.createFindAccessibleObjects = (
         onVersionMapUpdates = createOnVersionMapUpdatesFn(
             addAccessibleHashToCache,
             addIdLinkHashes,
-            hashesCollection.addHashFromVersionMapUpdate
+            hashesCollection.addHash
         );
 
         // Subscribe to
