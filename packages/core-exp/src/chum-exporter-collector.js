@@ -274,20 +274,19 @@ module.exports.create = function (
         onSendError
     );
 
-    // Hashes can be added from
-    // - the initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
+    // Hashes can be added from:
+    // - The initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
     //   Access[Mutable] objects
-    // The following may occur both before and after a full sync. from the initial request is done
-    // - version map update events
-    // - new Access[Mutable] object triggers object hash iterator
-    // - new Group membership triggers finding of Access[Mutable] objects and then the object hash
+    // The following may occur both before and after a full sync. from the initial request is done:
+    // - Version map update events
+    // - New Access[Mutable] object triggers object hash iterator
+    // - New Group membership triggers finding of Access[Mutable] objects and then the object hash
     //   iterator
     // As long as the initially requested full synchronization is still running "accessible
     // objects" events are only sent to the remote instance's importer when AUTO_SEND_THRESHOLD
     // is reached. After the full sync. is done "accessible objects" are sent
     // - when AUTO_SEND_THRESHOLD is reached (not using the throttled function!)
     // - through a throttled function after a maximum delay of maxNotificationDelay
-
     const addHash: AddHashToCollection = (
         hash: SHA256Hash,
         idHash: Void<SHA256Hash>,
@@ -307,7 +306,9 @@ module.exports.create = function (
             type
         });
 
-        // The iterator does not (cannot) descend into BLOB links
+        // The iterator does not (cannot) descend into BLOB links and the version map updates
+        // also only yield the object itself. That means BLOB links (i.e. everything that is not
+        // a Reference object link to another ONE object) have to be added here too.
         blobs.forEach((blobHash: SHA256Hash): void => {
             addAccessibleHashToCache(blobHash);
             collectedHashes.push({
