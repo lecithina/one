@@ -256,7 +256,7 @@ module.exports.create = function (
         return sendAccessibleObjectsEvent(copy, timestamp);
     };
 
-    const sendThrottled: () => void = FunctionHelpers.throttleWithFixedDelay(
+    const sendThrottled: (timestamp?: number) => void = FunctionHelpers.throttleWithFixedDelay(
         sendNow,
         maxNotificationDelay,
         onSendError
@@ -280,7 +280,8 @@ module.exports.create = function (
         hash: SHA256Hash,
         idHash: Void<SHA256Hash>,
         type: OneObjectTypeNamesAndBinary,
-        blobs: Array<SHA256Hash>
+        blobs: Array<SHA256Hash>,
+        timestamp?: number
     ): void => {
         const wasAdded: boolean = addAccessibleHashToCache(hash, idHash);
 
@@ -303,16 +304,17 @@ module.exports.create = function (
             });
         });
 
-        sendThrottled();
+        sendThrottled(timestamp);
     };
 
     const addHashAndWaitForRemote = async (
         hash: SHA256Hash,
         idHash: Void<SHA256Hash>,
         type: OneObjectTypeNamesAndBinary,
-        blobs: Array<SHA256Hash>
+        blobs: Array<SHA256Hash>,
+        timestamp?: number
     ): Promise<void> => {
-        addHash(hash, idHash, type, blobs);
+        addHash(hash, idHash, type, blobs, timestamp);
         await waitForRemoteToCatchUp();
     };
 
