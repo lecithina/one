@@ -147,8 +147,6 @@ describe('Promise helpers tests', () => {
         expect(p1.promise).to.be.an.instanceof(Promise);
         expect(p1.promise.then).to.be.an.instanceof(Function);
         expect(p1.promise.catch).to.be.an.instanceof(Function);
-        // $FlowIssue - https://github.com/facebook/flow/issues/5810
-        expect(p1.promise.finally).to.be.an.instanceof(Function);
         expect(p1.resolve).to.be.an.instanceof(Function);
         expect(p1.reject).to.be.an.instanceof(Function);
 
@@ -159,45 +157,10 @@ describe('Promise helpers tests', () => {
         })
         .catch(ignore => undefined);
 
-        // Make sure there is a .finally() on the promise returned by .catch()
-        let catchFinallyWorks = false;
-        try {
-            await p1.promise
-            .catch(ignore => undefined)
-            // $FlowIssue - https://github.com/facebook/flow/issues/5810
-            .finally(() => {
-                catchFinallyWorks = true;
-            });
-        } catch (err) {
-            if (err.message.includes('is not a function')) {
-                expect(false).to.equal(
-                    true,
-                    'No finally() method on the promise returned by catch(); \n' + err.message
-                );
-            }
-            if (err.message === 'foo') {
-                expect(catchFinallyWorks).to.be.true;
-            } else {
-                expect(false).to.equal(true, err.message);
-            }
-        }
-        expect(catchFinallyWorks).to.be.true;
-
         await p1.promise.catch(err => {
             expect(err).to.be.an.instanceof(Error);
             expect(err.message).to.equal('foo');
         });
-
-        let finallySeen = false;
-        // $FlowIssue - https://github.com/facebook/flow/issues/5810
-        await p1.promise.finally(() => {
-            finallySeen = true;
-        })
-        .catch(err => {
-            expect(err).to.be.an.instanceof(Error);
-            expect(err.message).to.equal('foo');
-        });
-        expect(finallySeen).to.be.true;
 
         try {
             await p1.promise;
@@ -210,32 +173,5 @@ describe('Promise helpers tests', () => {
         const p2 = PromiseHelpers.createTrackingPromise();
         p2.resolve(42);
         expect(await p2.promise).to.equal(42);
-
-        finallySeen = false;
-        // $FlowIssue - https://github.com/facebook/flow/issues/5810
-        await p2.promise.finally(() => {
-            finallySeen = true;
-        });
-        expect(finallySeen).to.be.true;
-
-        // Make sure there is a .finally() on the promise returned by .then()
-        let thenFinallyWorks = false;
-        try {
-            await p2.promise
-            .then(() => undefined)
-            // $FlowIssue - https://github.com/facebook/flow/issues/5810
-            .finally(() => {
-                thenFinallyWorks = true;
-            });
-        } catch (err) {
-            if (err.message.includes('is not a function')) {
-                expect(false).to.equal(
-                    true,
-                    'No finally() method on the promise returned by then(); \n' + err.message
-                );
-            }
-            expect(false).to.equal(true, err.message);
-        }
-        expect(thenFinallyWorks).to.be.true;
     });
 });

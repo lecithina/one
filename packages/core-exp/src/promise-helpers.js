@@ -13,7 +13,7 @@
  * A "naked" promise that has no function body but is instead controlled from the outside,
  * because we also provide references to those normally internal promise resolution functions.
  * @typedef {Object} TrackingPromiseObj
- * @property {Promise} promise <i>Note: The promise also provides a `finally` method</i>
+ * @property {Promise} promise The actual promise
  * @property {function(*)} resolve The `resolve` method of the promise
  * @property {function(Error)} reject The `reject` method of the promise
  */
@@ -362,65 +362,6 @@ module.exports.retry = async function <T> (
 };
 
 /**
- * If the platform dos not yet have Promise.prototype.finally create a Promise.finally() function
- * for a given promise (not on Promise.prototype, it's only for our tracking promises).
- * @private
- * @param {Promise.<T>} promise
- * @returns {function(*): Promise<T>}
- */
-const createFinallyFn = <T> (
-    promise: Promise<T>
-) => async (
-    fn: Function
-): Promise<T> => {
-    try {
-        await promise;
-    } catch (ignore) {
-        // ...
-    } finally {
-        await fn();
-    }
-
-    return promise;
-};
-
-/**
- * This function adds a `finally()` method to a promise object (only to one individual promise
- * object, not to the global Promise.prototype). **It mutates the given promise object!**
- * Methods `then()` and `catch()` are intercepted too, to add the same finally() method to the
- * promises returned by those functions. This hack will be removed when all supported platforms
- * implement `Promise.prototype.finally` natively. We only support and use it for "tracking
- * promises".
- * @private
- * @param {Promise.<*>} promise MUTATED Methods added and methods intercepted
- * @returns {undefined} Returns nothing
- */
-const addFinallyMethodToPromiseObject = function <T> (promise: Promise<T>): void {
-    // $FlowExpectedError - Assignment to "finally"
-    promise.finally = createFinallyFn(promise);
-
-    const originalThen = promise.then.bind(promise);
-
-    // $FlowExpectedError - Assignment to "then"
-    promise.then = (onFulfilled: ?Function, onRejected?: Function): Promise<T> => {
-        const p: Promise<T> = originalThen(onFulfilled, onRejected);
-        // $FlowExpectedError - Assignment to "finally"
-        p.finally = promise.finally;
-        return p;
-    };
-
-    const originalCatch = promise.catch.bind(promise);
-
-    // $FlowExpectedError - Assignment to "catch"
-    promise.catch = (onRejected: Function): Promise<T> => {
-        const p: Promise<T> = originalCatch(onRejected);
-        // $FlowExpectedError - Assignment to "finally"
-        p.finally = promise.finally;
-        return p;
-    };
-};
-
-/**
  * This function creates a "passive tracking promise".
  *
  * ## Explanation
@@ -499,12 +440,6 @@ module.exports.createTrackingPromise = function <T> (): TrackingPromiseObj<T> {
         resolver = resolve;
         rejecter = reject;
     });
-
-    // TODO HACK - remove when Promise.prototype.finally is available on all our platforms. The
-    // official spec-conform polyfill is HUGE, we only need this one tiny thing.
-    if (Promise.prototype.finally === undefined) {
-        addFinallyMethodToPromiseObject(promise);
-    }
 
     // Flow insists - but we know that the PROMISE CREATION ABOVE IS SYNCHRONOUS! The
     // resolve/reject functions are created synchronously.
