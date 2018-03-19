@@ -1121,20 +1121,18 @@ const callPlan = async function (
 
     runningPlans.set(stringPlanId, planPromise);
 
-    // This just removes the cached entry, the empty catch converts it to a "finally()" method.
-    // There is no need to synchronize this with the caller so there is no need to put it into the
-    // promise chain sent to the caller.
-    planPromise
-    .catch(ignore => undefined)
-    .then(() => runningPlans.delete(stringPlanId));
+    let planResult: PlanResult;
 
     try {
-        // The silly-looking "await" enables the try/catch for this promise
-        return await planPromise;
+        planResult = await planPromise;
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
+    } finally {
+        runningPlans.delete(stringPlanId);
     }
+
+    return planResult;
 };
 
 /**
