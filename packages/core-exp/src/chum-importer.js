@@ -276,7 +276,8 @@ module.exports.create = async function ({
     try {
         await Promise.race([
             // End condition #1 - This also is the end condition when keepRunning === true
-            WebsocketObj.promise,
+            // Ignore websocket errors - the parent logs them
+            WebsocketObj.promise.catch(ignore => undefined),
             importerTracker.promise
         ]);
     } catch (err) {

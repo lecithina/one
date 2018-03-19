@@ -417,7 +417,8 @@ module.exports.create = async function (
 
         await Promise.race([
             // End condition #2 - This also is the main end condition when keepRunning === true
-            WebsocketObj.promise,
+            // Ignore websocket errors - the parent logs them
+            WebsocketObj.promise.catch(ignore => undefined),
             exporterTracker.promise
         ]);
     } catch (err) {

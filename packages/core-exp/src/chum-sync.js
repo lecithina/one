@@ -321,11 +321,11 @@ module.exports.createObjects = async function (
     } finally {
         MessageBus.send('log', 'ALMOST END of chum-sync, closing websocket');
 
-        // If it is not close yet, close it. We expect to need this for the case when keepRunning is
-        // false and we complete a full synchronization on both sides, i.e. both exporter and
-        // importer are done (their promises resolved but the websocket connection still is there).
-        // This function is synchronous, its possibly asynchronous effect is reflected by the
-        // websocket connection's tracking promise.
+        // If it is not closed yet, close it. We expect to need this for the case when
+        // keepRunning is false and we complete a full synchronization on both sides, i.e. both
+        // exporter and importer are done (their promises resolved but the websocket connection
+        // still is there). This function is synchronous, its possibly asynchronous effect is
+        // reflected by the websocket connection's tracking promise.
         websocketObj.close();
 
         try {
