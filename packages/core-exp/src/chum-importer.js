@@ -202,7 +202,7 @@ module.exports.create = async function ({
     };
 
     const RequestFunctions: ImporterRequestFunctions = ChumImporterRequestFunctions.createRequestFunctions(
-        WriteStorage, WebsocketObj
+        WriteStorage, WebsocketObj.send
     );
 
     try {

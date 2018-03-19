@@ -52,12 +52,12 @@ const isHash = TypeChecks.isHash;
 
 /**
  * @param {WriteStorageApi} WriteStorage
- * @param {WebsocketPromisifierAPI} WebsocketObj
+ * @param {function(number,*):Promise<*>} wsSend
  * @returns {ImporterRequestFunctions}
  */
 module.exports.createRequestFunctions = function (
     WriteStorage: WriteStorageApi,
-    WebsocketObj: WebsocketPromisifierAPI
+    wsSend: (type: number, ...args: Array<mixed>) => Promise<mixed>,
 ): ImporterRequestFunctions {
 
     /**
@@ -73,7 +73,7 @@ module.exports.createRequestFunctions = function (
         let response: mixed;
 
         try {
-            response = await WebsocketObj.send(
+            response = await wsSend(
                 MESSAGE_TYPES.AUTHENTICATE,
                 personIdHash,
                 personPasswordHash
@@ -104,7 +104,7 @@ module.exports.createRequestFunctions = function (
         let response: mixed;
 
         try {
-            response = await WebsocketObj.send(
+            response = await wsSend(
                 MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
                 options
             );
@@ -129,7 +129,7 @@ module.exports.createRequestFunctions = function (
         let microdata: mixed;
 
         try {
-            microdata = await WebsocketObj.send(
+            microdata = await wsSend(
                 MESSAGE_TYPES.RECIPE,
                 type
             );
@@ -168,7 +168,7 @@ module.exports.createRequestFunctions = function (
         let microdata: mixed;
 
         try {
-            microdata = await WebsocketObj.send(
+            microdata = await wsSend(
                 MESSAGE_TYPES.GET_OBJECT,
                 hash
             );
@@ -231,7 +231,7 @@ module.exports.createRequestFunctions = function (
         const encoding = 'base64';
 
         try {
-            blobResult = await WebsocketObj.send(
+            blobResult = await wsSend(
                 MESSAGE_TYPES.GET_BLOB,
                 hash,
                 encoding
@@ -276,7 +276,7 @@ module.exports.createRequestFunctions = function (
 
         try {
             // The silly-looking "await" enables the try/catch for this promise
-            response = await WebsocketObj.send(
+            response = await wsSend(
                 MESSAGE_TYPES.ACKNOWLEDGE,
                 list
             );
