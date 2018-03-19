@@ -176,11 +176,6 @@ module.exports.create = async function ({
     //   #3: Any (importer) error ends the importer
     const importerTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
-    // End condition #1 - This also is the end condition when keepRunning === true
-    WebsocketObj.promise
-    .catch(ignore => undefined)
-    .finally(() => importerTracker.resolve());
-
     // The remote instance sends a timestamp when it is sure to have sent all hashes created
     // before that time
     let remoteTimestamp: number = 0;
@@ -279,7 +274,11 @@ module.exports.create = async function ({
 
     // This tracking promise lets us wait for one of the end conditions
     try {
-        await importerTracker.promise;
+        await Promise.race([
+            // End condition #1 - This also is the end condition when keepRunning === true
+            WebsocketObj.promise.catch(ignore => undefined),
+            importerTracker.promise
+        ]);
     } catch (err) {
         err.stack += (new Error()).stack;
 

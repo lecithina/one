@@ -215,7 +215,8 @@ const createOnAuthenticatedFn = ({
 
     const onIteratorError = (err: Error): void => {
         logError(err);
-        // This also rejects the exporterTracker promise (set up in the parent create() function)
+        // This also rejects the exporterTracker promise (set up in the parent create()
+        // function), and since the iterator listens on exporterTracker promise it stops itself.
         findObjectsTracker.reject(err);
     };
 
@@ -361,11 +362,6 @@ module.exports.create = async function (
     // End condition #4 - The iterator errors are exporter errors
     findObjectsTracker.promise.catch(exporterTracker.reject);
 
-    // End condition #2 - This also is the main end condition when keepRunning === true
-    WebsocketObj.promise
-    .catch(ignore => undefined)
-    .finally(exporterTracker.resolve);
-
     // Create an exception-intercepting wrapper function for functions we manage but that
     // are invoked by the remote instance through the websocket-promisifier connection. The
     // actual caller only gets a generic error message, the place where the error must be
@@ -419,7 +415,12 @@ module.exports.create = async function (
     // End conditions #3 and #4 - Success: full sync. done, Failure: Error
     try {
         MessageBus.send('log', 'AWAIT EXPORTER PROMISE');
-        await exporterTracker.promise;
+
+        await Promise.race([
+            // End condition #2 - This also is the main end condition when keepRunning === true
+            WebsocketObj.promise.catch(ignore => undefined),
+            exporterTracker.promise
+        ]);
     } catch (err) {
         err.stack += (new Error()).stack;
 
