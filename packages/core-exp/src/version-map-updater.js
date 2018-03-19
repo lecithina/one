@@ -38,23 +38,14 @@
  * @see {@link module:map-query|map-query}
  */
 
-import type {ObjectCreationStatus, VersionUpdatePolicyValues} from './storage';
+import type {
+    FileCreationStatus,
+    ObjectCreationStatus,
+    VersionedObjectCreation,
+    VersionUpdatePolicyValues
+} from './storage';
 import type {Void} from './type-checks';
-import type {OneObjectTypes} from './object-recipes';
-
-/**
- * @typedef {Object} VersionMapUpdateInfo
- * @property {OneObjectTypes} obj
- * @property {SHA256Hash} objHash
- * @property {SHA256Hash} idHash
- * @property {number} timestamp
- */
-export type VersionMapUpdateInfo = {|
-    obj: OneObjectTypes,
-    objHash: SHA256Hash,
-    idHash: SHA256Hash,
-    timestamp: number
-|};
+import type {OneObjectTypes, OneVersionedObjectTypes} from './object-recipes';
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -72,9 +63,9 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
  * MUTABLE, the caller can change their contents at any time.
- * @type {Map<function(VersionMapUpdateInfo), Set.<SHA256Hash>>}
+ * @type {Map<function(VersionedObjectCreation), Set.<SHA256Hash>>}
  */
-const subscriptions: Map<(VersionMapUpdateInfo) => void, Void<Set<SHA256Hash>>> = new Map();
+const subscriptions: Map<(VersionedObjectCreation<*>) => void, Void<Set<SHA256Hash>>> = new Map();
 
 /**
  * Note that version map updates may add an entry for an already existing object (hash), in this
@@ -86,7 +77,7 @@ const subscriptions: Map<(VersionMapUpdateInfo) => void, Void<Set<SHA256Hash>>> 
  * feature that is normally not used/needed. Right now it only does that for version map update
  * policy values that require it to, but the more common cases simply append to the version map
  * file.
- * @param {function(VersionMapUpdateInfo)} onVersionMapUpdate A callback function to invoke
+ * @param {function(VersionedObjectCreation)} onVersionMapUpdate A callback function to invoke
  * whenever one of the given version maps changes
  * @param {Set.<SHA256Hash>} [idHashes] MUTABLE Optional set of hashes of version maps for which
  * updates should trigger the calling of the callback function. If this parameter is left out the
@@ -96,7 +87,7 @@ const subscriptions: Map<(VersionMapUpdateInfo) => void, Void<Set<SHA256Hash>>> 
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
  */
 module.exports.subscribeToUpdates = function (
-    onVersionMapUpdate: (VersionMapUpdateInfo) => void,
+    onVersionMapUpdate: (VersionedObjectCreation<*>) => void,
     idHashes?: Set<SHA256Hash>
 ): void {
     // Guard against accidental overrides of an existing subscription, if you really want to you
@@ -110,12 +101,12 @@ module.exports.subscribeToUpdates = function (
 
 /**
  * You must use the exact function that was used to subscribe in order to unsubscribe.
- * @param {function(VersionMapUpdateInfo)} onVersionMapUpdate A callback function that was
+ * @param {function(VersionedObjectCreation)} onVersionMapUpdate A callback function that was
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
 module.exports.unsubscribeFromUpdates = function (
-    onVersionMapUpdate: (VersionMapUpdateInfo) => void
+    onVersionMapUpdate: (VersionedObjectCreation<*>) => void
 ): void {
     // Don't unconditionally delete even if it works to help guard against programming errors
     if (subscriptions.has(onVersionMapUpdate)) {
@@ -130,24 +121,27 @@ module.exports.unsubscribeFromUpdates = function (
  * @param {OneObjectTypes} obj
  * @param {SHA256Hash} objHash
  * @param {SHA256Hash} idHash
+ * @param {FileCreationStatus} status
  * @param {number} timestamp
  * @returns {undefined} Returns nothing
  */
 const informSubscribers = function (
-    obj: OneObjectTypes,
+    obj: OneVersionedObjectTypes,
     objHash: SHA256Hash,
     idHash: SHA256Hash,
+    status: FileCreationStatus,
     timestamp: number
 ): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
-    for (const [fn, hashes]: [(VersionMapUpdateInfo) => void, Void<Set<SHA256Hash>>] of subscriptions.entries()) {
+    for (const [fn, hashes]: [(VersionedObjectCreation<*>) => void, Void<Set<SHA256Hash>>] of subscriptions.entries()) {
         if (!(hashes instanceof Set) || hashes.has(idHash)) {
             fn({
                 obj,
                 objHash,
                 idHash,
-                timestamp
+                timestamp,
+                status
             });
         }
     }
@@ -158,7 +152,8 @@ const informSubscribers = function (
  * @param {SHA256Hash} idHash The filename of the version map, which is an ID hash
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
- * @param {OneObjectTypes} object
+ * @param {OneVersionedObjectTypes} object
+ * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} versionMapUpdatePolicy
  * @returns {Promise.<ObjectCreationStatus>}
  */
@@ -166,7 +161,8 @@ const serializedAppendEntry = async function (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
-    object: OneObjectTypes,
+    object: OneVersionedObjectTypes,
+    status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues
 ): Promise<ObjectCreationStatus> {
     // If we get here and VERSION_UPDATES.NONE is the policy we know that the object already
@@ -175,7 +171,7 @@ const serializedAppendEntry = async function (
     // "ALWAYS" in `storeVersionedObject` no matter what policy the Plan had for the object.
     // Therefore we can safely return from here without even looking at the version map.
     if (versionMapUpdatePolicy === VERSION_UPDATES.NONE) {
-        // EXISTS means nothing was written
+        // A status of "EXISTS" means no new object was written
         return StorageBaseCommon.CREATION_STATUS.EXISTS;
     }
 
@@ -201,7 +197,7 @@ const serializedAppendEntry = async function (
             throw err;
         }
 
-        informSubscribers(object, objectHash, idHash, timestampNumeric);
+        informSubscribers(object, objectHash, idHash, status, timestampNumeric);
 
         return StorageBaseCommon.CREATION_STATUS.NEW;
     }
@@ -266,7 +262,7 @@ const serializedAppendEntry = async function (
         throw err;
     }
 
-    informSubscribers(object, objectHash, idHash, timestampNumeric);
+    informSubscribers(object, objectHash, idHash, status, timestampNumeric);
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
 };
@@ -277,7 +273,8 @@ const serializedAppendEntry = async function (
  * ID hash
  * @param {SHA256Hash} planHash Hash of the Plan (object) that created the object
  * @param {SHA256Hash} objectHash The hash of the object itself
- * @param {OneObjectTypes} object The object for which we are updating the version map
+ * @param {OneVersionedObjectTypes} object The object for which we are updating the version map
+ * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
  * @returns {Promise.<ObjectCreationStatus>} The returned status is
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
@@ -288,7 +285,8 @@ module.exports.createMapOrAppendEntry = function (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
-    object: OneObjectTypes,
+    object: OneVersionedObjectTypes,
+    status: FileCreationStatus,
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise<ObjectCreationStatus> {
     // Deliberately not a complete check (type-checks.js module) to a) have a minimum guard
@@ -312,7 +310,7 @@ module.exports.createMapOrAppendEntry = function (
             try {
                 // The silly-looking "await" enables the try/catch for the promise
                 return await serializedAppendEntry(
-                    idHash, planHash, objectHash, object, versionMapUpdatePolicy
+                    idHash, planHash, objectHash, object, status, versionMapUpdatePolicy
                 );
             } catch (err) {
                 err.stack += (new Error()).stack;

@@ -201,6 +201,7 @@ const createPreviousVersionedObjectCreation = async (
             planEndObj.plan,
             previousResult.object.hash,
             obj,   // for version map update subscribers
+            StorageBaseCommon.CREATION_STATUS.EXISTS,
             (
                 versionMapPolicy[previousResult.objType] ||
                 versionMapPolicy['*'] ||

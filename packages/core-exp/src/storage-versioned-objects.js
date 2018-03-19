@@ -139,10 +139,11 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
             // previous version(s) of the object exist. The returned status is NEW or EXISTS
             // depending on values were added or not.
             VersionMapUpdater.createMapOrAppendEntry(
-                objId,              // map filename
-                planHash,           // key
+                objId,                       // map filename
+                planHash,                    // key
                 objFileWriteResult.objHash,  // value
-                obj,                // for version map update subscribers
+                obj,                         // for version map update subscribers
+                objFileWriteResult.status,   // 'NEW' or 'EXISTS'
                 // To ensure every object has at least one entry for its creation in the version
                 // map (otherwise we would not be able to find it using the ID object):
                 // Overwrite the version map policy and set to ALWAYS if the object is new

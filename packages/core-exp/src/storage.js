@@ -149,6 +149,7 @@ export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
  * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
  * and also the filename.
  * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
+ * @property {number} [timestamp]
  * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  */
@@ -156,7 +157,8 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
     +obj: T,
     objHash: SHA256Hash,
     idHash: SHA256Hash,
-    status: ObjectCreationStatus
+    status: ObjectCreationStatus,
+    timestamp?: number
 |};
 
 /**

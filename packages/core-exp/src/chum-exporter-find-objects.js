@@ -15,9 +15,9 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {AccessObj, IdReferenceObj} from './object-recipes';
 import type {Void} from './type-checks';
 import type {IteratorCbParam} from './object-graph-iterator';
-import type {VersionMapUpdateInfo} from './version-map-updater';
 import type {LinkedObjectsList} from './object-helpers';
 import type {AddHashToCollection, AddHashToCollectionAndWait} from './chum-exporter-collector';
+import type {VersionedObjectCreation} from './storage';
 
 /**
  * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
@@ -197,7 +197,7 @@ const createOnVersionMapUpdatesFn = (
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     addHashToCollection: AddHashToCollection
 ) => (
-    newEntry: VersionMapUpdateInfo
+    newEntry: VersionedObjectCreation<*>
 ): void => {
     const links: LinkedObjectsList = ObjectHelpers.findLinks(newEntry.obj);
 
@@ -265,13 +265,14 @@ module.exports.createFindAccessibleObjects = (
     // by the parent module when it declares its own tracking promise fulfilled, we still need
     // a synchronously(!) testable flag variable. This flag is checked by the hash collector,
     // which stops the object graph iterator by throwing a special error if this is true.
+    // TODO unsubscribe keepRunning:true functions
     let stopIterator: boolean = false;
 
     // Errors from the parent or other components managed by the parent should stop all of this
     // module's activities
     exporterTracker.promise
     .catch(ignore => undefined)
-    .finally(() => {
+    .then(() => {
         stopIterator = true;
     });
 
@@ -320,7 +321,7 @@ module.exports.createFindAccessibleObjects = (
     // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
     // objects are still running we may already receive updates. They will just be added to the
     // hashes collection mixed with those coming from the iterator(s).
-    let onVersionMapUpdates: (VersionMapUpdateInfo) => void;
+    let onVersionMapUpdates: (VersionedObjectCreation<*>) => void;
 
     if (keepRunning) {
         onVersionMapUpdates = createOnVersionMapUpdatesFn(
