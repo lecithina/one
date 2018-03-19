@@ -268,7 +268,7 @@ module.exports.createFindAccessibleObjects = (
     // TODO unsubscribe keepRunning:true functions
     let stopIterator: boolean = false;
 
-    // Errors from the parent or other components managed by the parent should stop all of this
+    // The end of the parent or other components managed by the parent should stop all of this
     // module's activities
     exporterTracker.promise
     .catch(ignore => undefined)
@@ -378,7 +378,15 @@ module.exports.createFindAccessibleObjects = (
         await hashesCollection.sendNow(timestamp);
 
         if (keepRunning && onVersionMapUpdates) {
-            await WebsocketObj.promise.catch(ignore => undefined);
+            try {
+                await Promise.race([
+                    exporterTracker.promise,
+                    WebsocketObj.promise
+                ]);
+            } catch (ignore) {
+                // We use those promises for synchronization and timing, the errors are
+                // already handled by the parent
+            }
 
             VersionMapUpdater.unsubscribeFromUpdates(onVersionMapUpdates);
 

@@ -404,7 +404,7 @@ module.exports.create = async function (
         // If the remote instance fails to authenticate the exporter simply does nothing apart
         // from logging the error. Throwing an exception would stop our importer too, and we
         // think it is okay that if one side fails but the other one is successful we should let
-        // the now one-sided exchange of file go ahead.
+        // the now one-sided exchange of files go ahead.
         return exporterStats;
     }
 
