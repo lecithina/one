@@ -145,10 +145,6 @@ const createSendAccessibleObjectsEventFn = (
         }
     );
 
-    // For one, Promise.prototype.finally still is rare, second, we outsource it to the
-    // async/await using function introduced so that we don't need to use "old" promise
-    // functions. It is easier to reason about a function that stops than about a function that
-    // creates a promise that continues to run even after the function exited.
     const onResponsePromiseFulfillment = () => void activeSendPromises.delete(responsePromise);
 
     activeSendPromises.add(
