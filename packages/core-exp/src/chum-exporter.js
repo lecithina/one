@@ -145,10 +145,9 @@ const createOnAuthenticatedFn = ({
 
     // TODO needs to track a "full sync" event, not this tracker promise
     let iteratorDone = false;
-    // $FlowIssue - https://github.com/facebook/flow/issues/5810
     findObjectsTracker.promise
     .catch(ignore => undefined)
-    .finally(() => {
+    .then(() => {
         iteratorDone = true;
     });
 
