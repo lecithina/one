@@ -292,7 +292,7 @@ module.exports.createFindAccessibleObjects = (
     };
 
     const hashesCollection = ChumExporterCollector.create(
-        WebsocketObj,
+        WebsocketObj.send,
         onCollectorSendError,
         addAccessibleHashToCache,
         subscribeToOnAcknowledgeMsg,

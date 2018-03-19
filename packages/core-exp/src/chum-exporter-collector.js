@@ -118,15 +118,15 @@ const awaitAccessibleObjectsResponse = async function (
 /**
  * Creates a function to send an "accessible objects" event to the remote importer.
  * @private
- * @param {WebsocketPromisifierAPI} WebsocketObj An API object created by
- * {@link module:websocket-promisifier|websocket-promisifier}
+ * @param {function(number,*):Promise<*>} wsSend Websocket promisifier API send function created
+ * by {@link module:websocket-promisifier|websocket-promisifier}
  * @param {Set.<Promise.<*>>} activeSendPromises Set of all currently active
  * (unresolved) "sendAccessibleObjectsEvent" promises
  * @returns {function(Array.<HashAndType>,boolean=):Promise.<undefined>} Returns a function that
  * sends an ACCESSIBLE_OBJECTS_EVENT message
  */
 const createSendAccessibleObjectsEventFn = (
-    WebsocketObj: WebsocketPromisifierAPI,
+    wsSend: (type: number, ...args: Array<mixed>) => Promise<mixed>,
     activeSendPromises: Set<Promise<mixed>>
 ) => async (
     list: Array<HashAndType>,
@@ -137,7 +137,7 @@ const createSendAccessibleObjectsEventFn = (
         return Promise.resolve();
     }
 
-    const responsePromise: Promise<mixed> = WebsocketObj.send(
+    const responsePromise: Promise<mixed> = wsSend(
         MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
         {
             list,
@@ -222,7 +222,8 @@ const createWaitForRemoteToCatchUpFn = (
  * because new rights are created. Hashes are removed from the collection when they are sent to
  * the remote instance.
  * @private
- * @param {WebsocketPromisifierAPI} WebsocketObj
+ * @param {function(number,*):Promise<*>} wsSend Websocket promisifier API send function created
+ * by {@link module:websocket-promisifier|websocket-promisifier}
  * @param {function(Error)} onSendError
  * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
@@ -230,7 +231,7 @@ const createWaitForRemoteToCatchUpFn = (
  * @returns {HashesCollectionApi} An object with methods to access the collection of hashes
  */
 module.exports.create = function (
-    WebsocketObj: WebsocketPromisifierAPI,
+    wsSend: (type: number, ...args: Array<mixed>) => Promise<mixed>,
     onSendError: (Error) => void,
     addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
@@ -245,7 +246,7 @@ module.exports.create = function (
     // The actual send function, which can throw an error or fulfill with a resolved or a rejected
     // promise
     const sendAccessibleObjectsEvent: AccessibleObjectsEventFn = createSendAccessibleObjectsEventFn(
-        WebsocketObj,
+        wsSend,
         activeSendPromises
     );
 
