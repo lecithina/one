@@ -10,7 +10,7 @@
  */
 
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import type {AccessObj, GroupObj} from './object-recipes';
+import type {AccessObj} from './object-recipes';
 
 const ReverseMapQuery = require('./reverse-map-query.js');
 

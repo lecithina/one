@@ -36,6 +36,7 @@ type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
 const ChumExporterCollector = require('./chum-exporter-collector.js');
 const FindAccessObjects = require('./find-access-objects.js');
+const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const ObjectHelpers = require('./object-helpers.js');
@@ -151,7 +152,10 @@ const createIteratorObjectFn = (
  * @param {HashesCollectorFn} collector
  * @param {number} createdAfter
  * @param {boolean} idObjectsLatestOnly
- * @returns {Promise.<boolean>}
+ * @returns {Promise.<boolean>} Returns a promise that resolves when the iteration is over. It
+ * resolves with `true` when the iteration completed, i.e. all objects in the graph were
+ * visited. It resolves with `false` if the iterator was stopped by the callback using a
+ * `StopIterator` error.
  */
 const iterateOverAccessibleGraph = async (
     {hash, idHash, timestamp}: HashAndIdHashAndTimestamp,
@@ -220,18 +224,58 @@ const createOnVersionMapUpdatesFn = (
 
 /**
  * @private
- * @param {SHA256Hash} personIdUsedByRemote
  * @param {HashesCollectorFn} onIteratorObject
  * @param {number} createdAfter
  * @param {boolean} idObjectsLatestOnly
+ * @returns {function(HashAndIdHashAndTimestamp[],?function(boolean)):Promise.<undefined>} Returns a
+ * function that processes Access objects using the object graph iterator and returns a boolean
+ * indicating whether the iteration completed or not, i.e. if all objects in the accessible
+ * graphs where visited
+ */
+const createProcessAccessObjDataFn = (
+    onIteratorObject: HashesCollectorFn,
+    createdAfter: number,
+    idObjectsLatestOnly: boolean
+) => async (
+    accessObjectData: Array<HashAndIdHashAndTimestamp>,
+    onFinished?: (boolean) => void
+): Promise<void> => {
+    // If an iterator does not complete we want to stop altogether, because it means a
+    // StopIterator error was deliberately thrown
+    let iteratorsCompleted: boolean = true;
+
+    while (accessObjectData.length > 0 && iteratorsCompleted) {
+        // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
+        // eslint-disable-next-line no-await-in-loop
+        const values: Array<boolean> = await Promise.all(
+            accessObjectData
+            .splice(-SIMULTANEOUS_ITERATORS)
+            .map((data: HashAndIdHashAndTimestamp): Promise<boolean> => iterateOverAccessibleGraph(
+                data,
+                onIteratorObject,
+                createdAfter,
+                idObjectsLatestOnly
+            ))
+        );
+
+        iteratorsCompleted = values.every((value: boolean) => value);
+    }
+
+    if (isFunction(onFinished)) {
+        onFinished(iteratorsCompleted);
+    }
+};
+
+/**
+ * @private
+ * @param {SHA256Hash} personIdUsedByRemote
+ * @param {function(HashAndIdHashAndTimestamp[]):Promise.<undefined>} processAccessObjData
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
 const createOnNewGroupObjectFn = (
     personIdUsedByRemote: SHA256Hash,
-    onIteratorObject: HashesCollectorFn,
-    createdAfter: number,
-    idObjectsLatestOnly: boolean
+    processAccessObjData: (Array<HashAndIdHashAndTimestamp>) => Promise<void>
 ) => async (
     newObjectData: VersionedObjectCreation<GroupObj>
 ): Promise<void> => {
@@ -239,30 +283,42 @@ const createOnNewGroupObjectFn = (
         return;
     }
 
-    // ...
+    try {
+        const accessObjectData: Array<HashAndIdHashAndTimestamp> = await FindAccessObjects.findForGroup(
+            newObjectData.idHash
+        );
+
+        await processAccessObjData(accessObjectData);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**
  * @private
  * @param {SHA256Hash} personIdUsedByRemote
- * @param {HashesCollectorFn} onIteratorObject
- * @param {number} createdAfter
- * @param {boolean} idObjectsLatestOnly
+ * @param {function(HashAndIdHashAndTimestamp[]):Promise.<undefined>} processAccessObjData
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
 const createOnNewAccessObjectFn = (
     personIdUsedByRemote: SHA256Hash,
-    onIteratorObject: HashesCollectorFn,
-    createdAfter: number,
-    idObjectsLatestOnly: boolean
+    processAccessObjData: (Array<HashAndIdHashAndTimestamp>) => Promise<void>
 ) => async (
     newObjectData: VersionedObjectCreation<AccessObj>
 ): Promise<void> => {
-    const isForPerson: boolean = await FindAccessObjects.isAccessObjectForPerson(
-        personIdUsedByRemote,
-        newObjectData.obj
-    );
+    let isForPerson: boolean;
+
+    try {
+        isForPerson = await FindAccessObjects.isAccessObjectForPerson(
+            personIdUsedByRemote,
+            newObjectData.obj
+        );
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
     if (!isForPerson) {
         return;
@@ -272,17 +328,18 @@ const createOnNewAccessObjectFn = (
         throw new Error('timestamp is undefined');
     }
 
-    // Access[Mutable]
-    await iterateOverAccessibleGraph(
-        {
-            hash: newObjectData.objHash,
-            idHash: newObjectData.idHash,
-            timestamp: newObjectData.timestamp
-        },
-        onIteratorObject,
-        createdAfter,
-        idObjectsLatestOnly
-    );
+    try {
+        await processAccessObjData([
+            {
+                hash: newObjectData.objHash,
+                idHash: newObjectData.idHash,
+                timestamp: newObjectData.timestamp
+            }
+        ]);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 };
 
 /**
@@ -351,13 +408,13 @@ module.exports.createFindAccessibleObjects = (
     // STEP #1
     // Access objects are root objects pointing to graphs of linked ONE objects accessible to
     // the given Person ID. Nodes may be shared between the graphs.
-    const accessObjectData: Array<HashAndIdHashAndTimestamp> = await FindAccessObjects.find(
+    const accessObjectData: Array<HashAndIdHashAndTimestamp> = await FindAccessObjects.findForPerson(
         personIdUsedByRemote
     );
 
     MessageBus.send('log', 'Found Access[Mutable] object hashes: ' + JSON.stringify(accessObjectData));
 
-    const onCollectorSendError = (err: Error): void => {
+    const onError = (err: Error): void => {
         stopIterator = true;
         // This also rejects the exporterTracker promise (in the parent module)
         findObjectsTracker.reject(err);
@@ -365,7 +422,7 @@ module.exports.createFindAccessibleObjects = (
 
     const hashesCollection = ChumExporterCollector.create(
         WebsocketObj.send,
-        onCollectorSendError,
+        onError,
         addAccessibleHashToCache,
         subscribeToOnAcknowledgeMsg,
         maxNotificationDelay
@@ -387,6 +444,17 @@ module.exports.createFindAccessibleObjects = (
         hashesCollection.addHashAndWaitForRemote
     );
 
+    const errorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
+        onError, false  // rethrow=false
+    );
+    const processAccessObjData = errorWrapper(
+        createProcessAccessObjDataFn(
+            onIteratorObject,
+            createdAfter,
+            idObjectsLatestOnly
+        )
+    );
+
     // While we are connected any new objects created by this instance that are accessible to
     // the remote instance trigger a notification sent to the other instance, which can then
     // decide to download the new object(s).
@@ -400,15 +468,11 @@ module.exports.createFindAccessibleObjects = (
     );
     const onNewGroupObject: (VersionedObjectCreation<GroupObj>) => Promise<void> = createOnNewGroupObjectFn(
         personIdUsedByRemote,
-        onIteratorObject,
-        createdAfter,
-        idObjectsLatestOnly
+        processAccessObjData
     );
     const onNewAccessObject: (VersionedObjectCreation<AccessObj>) => Promise<void> = createOnNewAccessObjectFn(
         personIdUsedByRemote,
-        onIteratorObject,
-        createdAfter,
-        idObjectsLatestOnly
+        processAccessObjData
     );
 
     if (keepRunning) {
@@ -432,21 +496,13 @@ module.exports.createFindAccessibleObjects = (
 
     // STEP #2
     try {
-        while (accessObjectData.length > 0) {
-            // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
-            // eslint-disable-next-line no-await-in-loop
-            await Promise.all(
-                accessObjectData
-                .splice(-SIMULTANEOUS_ITERATORS)
-                .map((data: HashAndIdHashAndTimestamp) => iterateOverAccessibleGraph(
-                    data,
-                    onIteratorObject,
-                    createdAfter,
-                    idObjectsLatestOnly
-                ))
-            );
-        }
+        await processAccessObjData(
+            accessObjectData
+            // TODO onCompleted function to signal "full sync. done"
+        );
     } catch (err) {
+        err.stack += (new Error()).stack;
+
         // Note that normal stop via "stopIterator" won't cause an iterator promise rejection,
         // so here we always have an actual unexpected error
         findObjectsTracker.reject(err);
