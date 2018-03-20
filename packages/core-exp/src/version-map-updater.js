@@ -40,12 +40,11 @@
 
 import type {
     FileCreationStatus,
-    ObjectCreationStatus,
     VersionedObjectCreation,
     VersionUpdatePolicyValues
 } from './storage';
 import type {Void} from './type-checks';
-import type {OneObjectTypes, OneVersionedObjectTypes} from './object-recipes';
+import type {OneVersionedObjectTypes} from './object-recipes';
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -108,9 +107,8 @@ module.exports.subscribeToUpdates = function (
 module.exports.unsubscribeFromUpdates = function (
     onVersionMapUpdate: (VersionedObjectCreation<*>) => void
 ): void {
-    // Don't unconditionally delete even if it works to help guard against programming errors
-    if (subscriptions.has(onVersionMapUpdate)) {
-        subscriptions.delete(onVersionMapUpdate);
+    if (subscriptions.delete(onVersionMapUpdate)) {
+        return;
     }
 
     throw Error('The given function is not subscribed');
@@ -118,7 +116,7 @@ module.exports.unsubscribeFromUpdates = function (
 
 /**
  * @private
- * @param {OneObjectTypes} obj
+ * @param {OneVersionedObjectTypes} obj
  * @param {SHA256Hash} objHash
  * @param {SHA256Hash} idHash
  * @param {FileCreationStatus} status
@@ -148,6 +146,42 @@ const informSubscribers = function (
 };
 
 /**
+ * Non-regex version of module type-checks' "isHash" function in a misguided attempt to save a
+ * tiny bit of CPU because we don't need a full regex check here. "Premature optimization" vs.
+ * "it's cheap and easy", and version map updates are frequent.
+ * @private
+ * @param {*} s
+ * @returns {boolean}
+ */
+const looksLikeHash = (s: mixed): boolean => typeof s === 'string' && s.length === 64;
+
+/**
+ * The append and remove functions have these three parameters in common. Deliberately not a
+ * complete check (no regex test of the hashes, only test those three parameters). The purpose
+ * only is to a) have a minimum guard against programmer error, but b) not waste CPU on regex
+ * checks since this is only called from other ONE code so its pretty static and errors
+ * unlikely, c) these are the core parameters with meta data ending up in critical system files
+ * @private
+ * @param {SHA256Hash} idHash The filename of the version map, which is an ID hash
+ * @param {SHA256Hash} planHash
+ * @param {SHA256Hash} objectHash
+ * @returns {undefined} Returns nothing
+ * @throws {TypeError} Throws a `TypeError` if a parameter is missing or wrong
+ */
+const checkHashParameters = function (
+    idHash: SHA256Hash,
+    planHash: SHA256Hash,
+    objectHash: SHA256Hash
+): void {
+    if (looksLikeHash(idHash) || looksLikeHash(planHash) || looksLikeHash(objectHash)) {
+        throw new TypeError(
+            'Required parameters should be strings, ' +
+            `mapHash: ${idHash}, planHash: ${planHash}, objectHash: ${objectHash}`
+        );
+    }
+};
+
+/**
  * @private
  * @param {SHA256Hash} idHash The filename of the version map, which is an ID hash
  * @param {SHA256Hash} planHash
@@ -155,7 +189,8 @@ const informSubscribers = function (
  * @param {OneVersionedObjectTypes} object
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} versionMapUpdatePolicy
- * @returns {Promise.<ObjectCreationStatus>}
+ * @returns {Promise.<number=>} Returns the timestamp for the version map entry or undefined if
+ * no entry was added
  */
 const serializedAppendEntry = async function (
     idHash: SHA256Hash,
@@ -164,15 +199,21 @@ const serializedAppendEntry = async function (
     object: OneVersionedObjectTypes,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues
-): Promise<ObjectCreationStatus> {
+): Promise<Void<number>> {
+    // To ensure every object has at least one entry for its creation in the version map
+    // (otherwise we would not be able to find it using the ID object): Overwrite the version
+    // map policy and set to ALWAYS if the object is new
+    const policy: VersionUpdatePolicyValues = status === StorageBaseCommon.CREATION_STATUS.NEW ?
+        VERSION_UPDATES.ALWAYS :
+        versionMapUpdatePolicy;
+
     // If we get here and VERSION_UPDATES.NONE is the policy we know that the object already
     // existed when it was attempted to be written, and therefore there is at least the entry of
     // its first creation in the map because when the object is new the policy is set to
     // "ALWAYS" in `storeVersionedObject` no matter what policy the Plan had for the object.
     // Therefore we can safely return from here without even looking at the version map.
-    if (versionMapUpdatePolicy === VERSION_UPDATES.NONE) {
-        // A status of "EXISTS" means no new object was written
-        return StorageBaseCommon.CREATION_STATUS.EXISTS;
+    if (policy === VERSION_UPDATES.NONE) {
+        return;
     }
 
     // Record a fixed-string-length timestamp showing when the version map was updated. The
@@ -186,10 +227,10 @@ const serializedAppendEntry = async function (
     // fixed hash string lengths and the knowledge that the last character of the file is a newline.
     const newEntry: string = timestampString + ',' + planHash + ',' + objectHash + '\n';
 
-    // The FAST path and early exit - no reading of the map file plus we append instead of
-    // writing the whole file. This also creates the file if it does not exist yet.
-    // ALWAYS: Our default policy when none is set, or a new object - or explicitly set PLan policy
-    if (versionMapUpdatePolicy === VERSION_UPDATES.ALWAYS) {
+    // The fast path and an early exit: No reading of the file, and we append instead of writing
+    // the whole file. This also creates the file if it does not exist yet. "Always" is the
+    // default policy when none is set, or a new object is created, or the Plan set it explicitly.
+    if (policy === VERSION_UPDATES.ALWAYS) {
         try {
             await StorageBase.appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
         } catch (err) {
@@ -199,12 +240,12 @@ const serializedAppendEntry = async function (
 
         informSubscribers(object, objectHash, idHash, status, timestampNumeric);
 
-        return StorageBaseCommon.CREATION_STATUS.NEW;
+        return timestampNumeric;
     }
 
-    let mapData: string;
+    // No fast way to do this, we actually have to read the whole file now.
 
-    // No fast way to do this, we actually have to read the whole file.
+    let mapData: string;
 
     // NOTE: We only get here when the version map already exists! That's because if after
     // writing the object we have a status of "new" for the object file the version map policy
@@ -220,13 +261,13 @@ const serializedAppendEntry = async function (
 
     // Note: Duplicate keys (Plan hashes) are okay! Even duplicate key/value entries.
 
-    switch (versionMapUpdatePolicy) {
+    switch (policy) {
 
         case VERSION_UPDATES.NONE_IF_LATEST:
             // Which Plan created it does not matter, we only make sure this object(-hash) is the
             // last entry ("current version" for versions in time, not space).
             if (mapData.endsWith(objectHash + '\n')) {
-                return StorageBaseCommon.CREATION_STATUS.EXISTS;
+                return;
             }
 
             break;
@@ -237,7 +278,7 @@ const serializedAppendEntry = async function (
             // creating this object (the same object could be created by different Plans).
             // NOTE: We need to leave out the timestamp from the match string
             if (mapData.includes(planHash + ',' + objectHash + '\n')) {
-                return StorageBaseCommon.CREATION_STATUS.EXISTS;
+                return;
             }
 
             break;
@@ -245,16 +286,13 @@ const serializedAppendEntry = async function (
         case VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN:
             // Combination of the two options above
             if (mapData.includes(planHash) && mapData.endsWith(objectHash + '\n')) {
-                return StorageBaseCommon.CREATION_STATUS.EXISTS;
+                return;
             }
 
             break;
 
     }
 
-    // We can ignore the result: The status returned will always be "NEW" and the hash is fixed.
-    // Store with the original hash as name: Map object filenames are derived from a fixed
-    // object and not from their changing contents.
     try {
         await StorageBase.appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
     } catch (err) {
@@ -264,7 +302,7 @@ const serializedAppendEntry = async function (
 
     informSubscribers(object, objectHash, idHash, status, timestampNumeric);
 
-    return StorageBaseCommon.CREATION_STATUS.NEW;
+    return timestampNumeric;
 };
 
 /**
@@ -276,9 +314,8 @@ const serializedAppendEntry = async function (
  * @param {OneVersionedObjectTypes} object The object for which we are updating the version map
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
- * @returns {Promise.<ObjectCreationStatus>} The returned status is
- * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
- * write (all key/value pairs to be added were already present in the map).
+ * @returns {Promise.<number=>} Returns the timestamp for the version map entry or undefined if
+ * no entry was added
  * @throws {TypeError} Throws a `TypeError` if any of the three required parameters are missing
  */
 module.exports.createMapOrAppendEntry = function (
@@ -288,16 +325,8 @@ module.exports.createMapOrAppendEntry = function (
     object: OneVersionedObjectTypes,
     status: FileCreationStatus,
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
-): Promise<ObjectCreationStatus> {
-    // Deliberately not a complete check (type-checks.js module) to a) have a minimum guard
-    // against programmer error, but b) not waste CPU on a lot of regex checks since this is
-    // only called from other ONE code so its pretty static and errors unlikely
-    if (idHash === undefined || planHash === undefined || objectHash === undefined) {
-        throw new TypeError(
-            'Missing required parameters, ' +
-            `mapHash: ${idHash}, planHash: ${planHash}, objectHash: ${objectHash}`
-        );
-    }
+): Promise<Void<number>> {
+    checkHashParameters(idHash, planHash, objectHash);
 
     return PromiseHelpers.serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
@@ -306,7 +335,7 @@ module.exports.createMapOrAppendEntry = function (
         // then one writes the new file, then the other. We can also limit serialization to
         // operations on one and the same map file.
         'Storage.write VersionMap ' + idHash,
-        async (): Promise<ObjectCreationStatus> => {
+        async (): Promise<Void<number>> => {
             try {
                 // The silly-looking "await" enables the try/catch for the promise
                 return await serializedAppendEntry(
@@ -389,15 +418,7 @@ module.exports.removeEntry = function (
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): Promise<boolean> {
-    // Deliberately not a complete check (type-checks.js module) to a) have a minimum guard
-    // against programmer error, but b) not waste CPU on a lot of regex checks since this is
-    // only called from other ONE code so its pretty static and errors unlikely
-    if (idHash === undefined || planHash === undefined || objectHash === undefined) {
-        throw new TypeError(
-            'Missing required parameters, ' +
-            `mapHash: ${idHash}, planHash: ${planHash}, objectHash: ${objectHash}`
-        );
-    }
+    checkHashParameters(idHash, planHash, objectHash);
 
     return PromiseHelpers.serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
