@@ -191,12 +191,14 @@ const createPreviousVersionedObjectCreation = async (
 ): Promise<VersionedObjectCreation<*>> => {
     let obj: OneVersionedObjectTypes;
 
+    let timestamp: Void<number>;
+
     try {
         obj = await StorageVersionedObjects.getVersionedObjectByHash(previousResult.object.hash);
 
         // Returning previous Plan results should still update the version map - depending on
         // the given version map policy (default is to always update it).
-        await VersionMapUpdater.createMapOrAppendEntry(
+        timestamp = await VersionMapUpdater.createMapOrAppendEntry(
             previousResult.object.id,
             planEndObj.plan,
             previousResult.object.hash,
@@ -218,7 +220,8 @@ const createPreviousVersionedObjectCreation = async (
         objHash: previousResult.object.hash,
         idHash: previousResult.object.id,
         // DIFFERENT: The object (obviously) already exists this time around
-        status: StorageBaseCommon.CREATION_STATUS.EXISTS
+        status: StorageBaseCommon.CREATION_STATUS.EXISTS,
+        timestamp
     };
 };
 

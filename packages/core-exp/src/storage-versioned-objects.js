@@ -17,10 +17,12 @@ import type {
 } from './object-recipes';
 import type {
     FileCreation,
+    FileCreationStatus,
     HashAndIdHash,
     VersionedObjectCreation,
     VersionUpdatePolicyValues
 } from './storage';
+import type {Void} from './type-checks';
 
 const MessageBus = require('./message-bus.js').create('storage-versioned-objects');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -36,15 +38,6 @@ const TypeChecks = require('./type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;
-
-/**
- * Caching this imported property saves approximately half a femtosecond each time this property is
- * accessed /s
- * @private
- * @see {@link module:storage-base-common.CREATION_STATUS}
- * @type {ObjectCreationStatusEnum}
- */
-const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
 
 /**
  * Caching this imported property saves approximately half a femtosecond each time this property is
@@ -126,11 +119,13 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // already exists we don't want to update the version map, but we simply do nothing.
     let objFileWriteResult: FileCreation;
 
+    let timestamp: Void<number>;
+
     try {
         objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
 
         // The reverse and version map update promises can be run in parallel.
-        await Promise.all([
+        [, timestamp] = await Promise.all([
             StorageReferencesHandler.referenceObjectsHandler(
                 obj, objFileWriteResult, objId
             ),
@@ -144,12 +139,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
                 objFileWriteResult.objHash,  // value
                 obj,                         // for version map update subscribers
                 objFileWriteResult.status,   // 'NEW' or 'EXISTS'
-                // To ensure every object has at least one entry for its creation in the version
-                // map (otherwise we would not be able to find it using the ID object):
-                // Overwrite the version map policy and set to ALWAYS if the object is new
-                objFileWriteResult.status === CREATION_STATUS.NEW ?
-                    VERSION_UPDATES.ALWAYS :
-                    versionMapUpdatePolicy
+                versionMapUpdatePolicy
             )
         ]);
     } catch (err) {
@@ -169,7 +159,8 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         obj,
         idHash: objId,
         objHash: objFileWriteResult.objHash,
-        status: objFileWriteResult.status
+        status: objFileWriteResult.status,
+        timestamp
     };
 };
 

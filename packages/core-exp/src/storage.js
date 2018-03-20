@@ -24,6 +24,7 @@ import type {
     ReferenceObjUnion
 } from './object-recipes';
 import type {SimpleWriteStream} from './storage-base-common';
+import type {Void} from './type-checks';
 
 // ===========================================================================================
 // Files (UTF-8 text files in general, CLOBs, BLOBs)
@@ -149,7 +150,11 @@ export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
  * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
  * and also the filename.
  * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
- * @property {number} [timestamp]
+ * @property {number=} timestamp Creation date-time of the version-map entry for the object.
+ * This is not the creation date-time of the object! The timestamp is only provided if a version
+ * map entry was made. Version map entries can be made repeatedly for already existing objects
+ * to make an already existing object the most current version without creating it (since it
+ * already exists...)
  * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  */
@@ -158,7 +163,7 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
     objHash: SHA256Hash,
     idHash: SHA256Hash,
     status: ObjectCreationStatus,
-    timestamp?: number
+    timestamp: Void<number>
 |};
 
 /**
