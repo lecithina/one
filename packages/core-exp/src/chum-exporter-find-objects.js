@@ -12,7 +12,7 @@
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import type {TrackingPromiseObj} from './promise-helpers';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {AccessObj, IdReferenceObj} from './object-recipes';
+import type {AccessObj, GroupObj, IdReferenceObj} from './object-recipes';
 import type {Void} from './type-checks';
 import type {IteratorCbParam} from './object-graph-iterator';
 import type {LinkedObjectsList} from './object-helpers';
@@ -40,7 +40,12 @@ const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const ObjectHelpers = require('./object-helpers.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects');
+const StorageVersionedObjects = require('./storage-versioned-objects');
+const TypeChecks = require('./type-checks.js');
 const VersionMapUpdater = require('./version-map-updater.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isFunction = TypeChecks.isFunction;
 
 /**
  * Each Access[Mutable] object is the root of a graph of objects accessible to the remote
@@ -197,19 +202,86 @@ const createOnVersionMapUpdatesFn = (
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     addHashToCollection: AddHashToCollection
 ) => (
-    newEntry: VersionedObjectCreation<*>
+    newObjectData: VersionedObjectCreation<*>
 ): void => {
-    const links: LinkedObjectsList = ObjectHelpers.findLinks(newEntry.obj);
+    const links: LinkedObjectsList = ObjectHelpers.findLinks(newObjectData.obj);
 
     addIdLinkHashes(
         links.idReferences.map((idRef: IdReferenceObj): SHA256Hash => idRef.id)
     );
 
     addHashToCollection(
-        newEntry.objHash,
-        newEntry.idHash,
-        newEntry.obj.type,
+        newObjectData.objHash,
+        newObjectData.idHash,
+        newObjectData.obj.type,
         links.hashes  // BLOBs
+    );
+};
+
+/**
+ * @private
+ * @param {SHA256Hash} personIdUsedByRemote
+ * @param {HashesCollectorFn} onIteratorObject
+ * @param {number} createdAfter
+ * @param {boolean} idObjectsLatestOnly
+ * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
+ * updates
+ */
+const createOnNewGroupObjectFn = (
+    personIdUsedByRemote: SHA256Hash,
+    onIteratorObject: HashesCollectorFn,
+    createdAfter: number,
+    idObjectsLatestOnly: boolean
+) => async (
+    newObjectData: VersionedObjectCreation<GroupObj>
+): Promise<void> => {
+    if (newObjectData.obj.personId !== personIdUsedByRemote) {
+        return;
+    }
+
+    // ...
+};
+
+/**
+ * @private
+ * @param {SHA256Hash} personIdUsedByRemote
+ * @param {HashesCollectorFn} onIteratorObject
+ * @param {number} createdAfter
+ * @param {boolean} idObjectsLatestOnly
+ * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
+ * updates
+ */
+const createOnNewAccessObjectFn = (
+    personIdUsedByRemote: SHA256Hash,
+    onIteratorObject: HashesCollectorFn,
+    createdAfter: number,
+    idObjectsLatestOnly: boolean
+) => async (
+    newObjectData: VersionedObjectCreation<AccessObj>
+): Promise<void> => {
+    const isForPerson: boolean = await FindAccessObjects.isAccessObjectForPerson(
+        personIdUsedByRemote,
+        newObjectData.obj
+    );
+
+    if (!isForPerson) {
+        return;
+    }
+
+    if (newObjectData.timestamp === undefined) {
+        throw new Error('timestamp is undefined');
+    }
+
+    // Access[Mutable]
+    await iterateOverAccessibleGraph(
+        {
+            hash: newObjectData.objHash,
+            idHash: newObjectData.idHash,
+            timestamp: newObjectData.timestamp
+        },
+        onIteratorObject,
+        createdAfter,
+        idObjectsLatestOnly
     );
 };
 
@@ -321,27 +393,41 @@ module.exports.createFindAccessibleObjects = (
     // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
     // objects are still running we may already receive updates. They will just be added to the
     // hashes collection mixed with those coming from the iterator(s).
-    let onVersionMapUpdates: (VersionedObjectCreation<*>) => void;
+    const onVersionMapUpdate: (VersionedObjectCreation<*>) => void = createOnVersionMapUpdatesFn(
+        addAccessibleHashToCache,
+        addIdLinkHashes,
+        hashesCollection.addHash
+    );
+    const onNewGroupObject: (VersionedObjectCreation<GroupObj>) => Promise<void> = createOnNewGroupObjectFn(
+        personIdUsedByRemote,
+        onIteratorObject,
+        createdAfter,
+        idObjectsLatestOnly
+    );
+    const onNewAccessObject: (VersionedObjectCreation<AccessObj>) => Promise<void> = createOnNewAccessObjectFn(
+        personIdUsedByRemote,
+        onIteratorObject,
+        createdAfter,
+        idObjectsLatestOnly
+    );
 
     if (keepRunning) {
-        onVersionMapUpdates = createOnVersionMapUpdatesFn(
-            addAccessibleHashToCache,
-            addIdLinkHashes,
-            hashesCollection.addHash
-        );
-
         // Subscribe to
         // - Version map updates of ID hashes of ID object links in any accessible object, each
         //   new entry is a new "accessible object" which needs to be sent to the remote instance
-        VersionMapUpdater.subscribeToUpdates(onVersionMapUpdates, idLinkHashes);
+        VersionMapUpdater.subscribeToUpdates(onVersionMapUpdate, idLinkHashes);
 
         // - Creation of new Group objects that include the Person ID used by the remote instance
-
         // - Creation of new Access[Mutable] objects that include the Person ID used by the
         //   remote instance, or a Group ID that includes that Person ID
-
-        // - TODO Subscribe to CHANGES in existing rights: Version map updates of existing Group
-        //   and Access objects right now linking to the person, in case access is revoked
+        StorageVersionedObjects.subscribeToNewObjectEvents(
+            onNewGroupObject,
+            new Set(['Group'])
+        );
+        StorageVersionedObjects.subscribeToNewObjectEvents(
+            onNewAccessObject,
+            new Set(['Access', 'AccessMutable'])
+        );
     }
 
     // STEP #2
@@ -377,7 +463,7 @@ module.exports.createFindAccessibleObjects = (
         // send everything that is left unsent
         await hashesCollection.sendNow(timestamp);
 
-        if (keepRunning && onVersionMapUpdates) {
+        if (keepRunning) {
             try {
                 await Promise.race([
                     exporterTracker.promise,
@@ -388,9 +474,9 @@ module.exports.createFindAccessibleObjects = (
                 // already handled by the parent
             }
 
-            VersionMapUpdater.unsubscribeFromUpdates(onVersionMapUpdates);
-
-            // TODO Unsubscribe from version map updates and new Access/Group object events
+            VersionMapUpdater.unsubscribeFromUpdates(onVersionMapUpdate);
+            VersionMapUpdater.unsubscribeFromUpdates(onNewGroupObject);
+            VersionMapUpdater.unsubscribeFromUpdates(onNewAccessObject);
         }
 
         MessageBus.send('debug', 'END of exporter-iterator, cleaning up');
