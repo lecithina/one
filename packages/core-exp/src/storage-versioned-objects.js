@@ -49,6 +49,85 @@ const isObject = TypeChecks.isObject;
 const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 
 /**
+ * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
+ * MUTABLE, the caller can change their contents at any time.
+ * @type {Set.<function(VersionedObjectCreation)>}
+ */
+const subscriptions: Set<(VersionedObjectCreation<*>) => void> = new Set();
+
+/**
+ * Subscribe to "new object" events. If you want to know about new versions (new version map
+ * entry) for objects that already exist subscribe to {@link module:version-map|version-map's}
+ * "on update" events which fire for existing objects too if there is a version map change
+ * (such as making an older version the current one again).
+ *
+ * In the {@link VersionedObjectCreation} object given to the callback function property `status`
+ * will always be "new". Property `timestamp` will always be a number since for new objects a
+ * version map entry always is created.
+ *
+ * @param {function(VersionedObjectCreation)} onNewObject A callback function to invoke whenever
+ * a new versioned object was created
+ * @returns {undefined} Returns nothing
+ * @throws {Error} Throws an error when the function already is in the map of subscribed functions
+ */
+module.exports.subscribeToNewObjectEvents = function (
+    onNewObject: (VersionedObjectCreation<*>) => void
+): void {
+    // Guard against accidental overrides of an existing subscription, if you really want to you
+    // have to be explicit
+    if (subscriptions.has(onNewObject)) {
+        throw Error('The given function is already subscribed, please unsubscribe first');
+    }
+
+    subscriptions.add(onNewObject);
+};
+
+/**
+ * You must use the exact function that was used to subscribe in order to unsubscribe.
+ * @param {function(VersionedObjectCreation)} onNewObject A callback function that was
+ * @returns {undefined} Returns nothing
+ * @throws {Error} Throws an error when the function is not in the map of subscribed functions
+ */
+module.exports.unsubscribeFromNewObjectEvents = function (
+    onNewObject: (VersionedObjectCreation<*>) => void
+): void {
+    if (subscriptions.delete(onNewObject)) {
+        return;
+    }
+
+    throw Error('The given function is not subscribed');
+};
+
+/**
+ * @private
+ * @param {OneObjectTypes} obj
+ * @param {SHA256Hash} objHash
+ * @param {SHA256Hash} idHash
+ * @param {FileCreationStatus} status  Always "new" since we only inform about new objects
+ * @param {number=} timestamp  Always a number, actually
+ * @returns {undefined} Returns nothing
+ */
+const informSubscribers = function (
+    obj: OneVersionedObjectTypes,
+    objHash: SHA256Hash,
+    idHash: SHA256Hash,
+    status: FileCreationStatus,
+    timestamp: Void<number>
+): void {
+    // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
+    // b) the list can be updated by the subscriber at any time
+    for (const fn: (VersionedObjectCreation<*>) => void of subscriptions.keys()) {
+        fn({
+            obj,
+            objHash,
+            idHash,
+            status,
+            timestamp
+        });
+    }
+};
+
+/**
  * Object writing policy:
  * a) If the exact same object already exists do nothing, just return the hash of the object.
  * b) If a version of the object exists (based on ID-object) but not exactly the same, create
@@ -154,6 +233,16 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // of the Chum partner listens for SwipeLeft actions. If it detects one it checks if she
     // isn't the instance who wrote it in the first place and then executes it.
     MessageBus.send('StoredOneObjects', obj);
+
+    if (objFileWriteResult.status === StorageBaseCommon.CREATION_STATUS.NEW) {
+        informSubscribers(
+            obj,
+            objFileWriteResult.objHash,
+            objId,
+            objFileWriteResult.status,
+            timestamp
+        );
+    }
 
     return {
         obj,
@@ -261,20 +350,21 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes | OneVersionedIdObjectTypes> (
-    obj: T,
-    index?: number = -1
-): Promise<T> {
-    const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+module.exports.getObjectByIdObj =
+    async function <T: OneVersionedObjectTypes | OneVersionedIdObjectTypes> (
+        obj: T,
+        index?: number = -1
+    ): Promise<T> {
+        const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
 
-    try {
-        // The silly-looking "await" enables the try/catch for the promise
-        return await getObjectByIdHash(idHash, obj.type, index);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-};
+        try {
+            // The silly-looking "await" enables the try/catch for the promise
+            return await getObjectByIdHash(idHash, obj.type, index);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    };
 
 /**
  * This function does what
