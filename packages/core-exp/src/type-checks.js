@@ -40,6 +40,9 @@ const StorageBaseCommon = require('./storage-base-common.js');
 // is no need to include that there also is a RegEx check of the string.
 /*::
 declare function isObject(x: mixed): boolean %checks(typeof x === "object" && x !== null);
+declare function isString(x: mixed): boolean %checks(typeof x === "string");
+declare function isNumber(x: mixed): boolean %checks(typeof x === "number");
+declare function isFunction(x: mixed): boolean %checks(typeof x === "function");
 declare function isHash(x: mixed): boolean %checks(typeof x === "string");
 declare function isReferenceObj(x: mixed): boolean %checks(
     typeof x === 'object' && x !== null && x.type === 'Reference'
@@ -70,6 +73,36 @@ function isObject (thing: mixed): boolean {
 }
 
 module.exports.isObject = isObject;
+
+/**
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isString (thing: mixed): boolean {
+    return typeof thing === 'string';
+}
+
+module.exports.isString = isString;
+
+/**
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isNumber (thing: mixed): boolean {
+    return typeof thing === 'number';
+}
+
+module.exports.isNumber = isNumber;
+
+/**
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isFunction (thing: mixed): boolean {
+    return typeof thing === 'function';
+}
+
+module.exports.isFunction = isFunction;
 
 /**
  * ONE uses SHA-256 hashes in hexadecimal lowercase format to represent the contents of files.
@@ -105,7 +138,7 @@ module.exports.isObject = isObject;
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
 function isHash (thing: mixed): boolean {
-    return typeof thing === 'string' && StorageBaseCommon.CRYPTO_HASH_RE.test(thing);
+    return isString(thing) && StorageBaseCommon.CRYPTO_HASH_RE.test(thing);
 }
 
 module.exports.isHash = isHash;
@@ -181,11 +214,11 @@ module.exports.ensureReferenceObject = function (value: mixed): ReferenceObjUnio
  */
 function isSimpleReadStream (thing: mixed): boolean {
     return isObject(thing) &&
-        typeof thing.pause === 'function' &&
-        typeof thing.resume === 'function' &&
-        typeof thing.close === 'function' &&
+        isFunction(thing.pause) &&
+        isFunction(thing.resume) &&
+        isFunction(thing.close) &&
         thing.promise instanceof Promise &&
-        (thing.ondata === null || typeof thing.ondata === 'function');
+        (thing.ondata === null || isFunction(thing.ondata));
 }
 
 module.exports.isSimpleReadStream = isSimpleReadStream;
@@ -249,7 +282,7 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
     }
 
     // The only must-have property
-    if (typeof thing.itemprop !== 'string') {
+    if (!isString(thing.itemprop)) {
         throw new TypeError(
             `Rule #${index}: mandatory "itemprop" must be string but is ${typeof thing.itemprop}`
         );
@@ -339,7 +372,7 @@ module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
         throw new TypeError(`Not a "Recipe" object but "${String(thing.type)}"`);
     }
 
-    if (typeof thing.name !== 'string' || thing.name === '' || /[<>\s]+/.test(thing.name)) {
+    if (!isString(thing.name) || thing.name === '' || /[<>\s]+/.test(thing.name)) {
         // Very basic check: We only guard against HTML-breaking characters "<", ">" and whitespace
         throw new TypeError(
             `Type "${String(thing.name)}" must not be empty or contain <, > or whitespace`
