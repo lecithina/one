@@ -62,7 +62,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
  * MUTABLE, the caller can change their contents at any time.
- * @type {Map<function(VersionedObjectCreation), Set.<SHA256Hash>>}
+ * @type {Map.<function(VersionedObjectCreation), Set.<SHA256Hash>>}
  */
 const subscriptions: Map<(VersionedObjectCreation<*>) => void, Void<Set<SHA256Hash>>> = new Map();
 
@@ -76,6 +76,9 @@ const subscriptions: Map<(VersionedObjectCreation<*>) => void, Void<Set<SHA256Ha
  * feature that is normally not used/needed. Right now it only does that for version map update
  * policy values that require it to, but the more common cases simply append to the version map
  * file.
+ *
+ * In the {@link VersionedObjectCreation} object given to the callback function property
+ * `status` can be anything. Property `timestamp` will always be a number.
  * @param {function(VersionedObjectCreation)} onVersionMapUpdate A callback function to invoke
  * whenever one of the given version maps changes
  * @param {Set.<SHA256Hash>} [idHashes] MUTABLE Optional set of hashes of version maps for which
@@ -173,9 +176,9 @@ const checkHashParameters = function (
     planHash: SHA256Hash,
     objectHash: SHA256Hash
 ): void {
-    if (looksLikeHash(idHash) || looksLikeHash(planHash) || looksLikeHash(objectHash)) {
+    if (!looksLikeHash(idHash) || !looksLikeHash(planHash) || !looksLikeHash(objectHash)) {
         throw new TypeError(
-            'Required parameters should be strings, ' +
+            'Required parameters should be hashes, ' +
             `mapHash: ${idHash}, planHash: ${planHash}, objectHash: ${objectHash}`
         );
     }
