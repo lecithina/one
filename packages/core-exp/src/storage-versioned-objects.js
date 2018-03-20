@@ -24,14 +24,14 @@ import type {
 import type {Void} from './type-checks';
 
 /**
- * @typedef {function(VersionedObjectCreation)}
+ * @typedef {function(VersionedObjectCreation):?Promise.<undefined>}
  */
-type subscriptionsCb = (VersionedObjectCreation<*>) => void;
+export type SubscriptionsCb<T: OneVersionedObjectTypes> = (VersionedObjectCreation<T>) => Void<Promise<void>>;
 
 /**
  * @typedef {undefined | Set.<OneVersionedObjectTypeNames>}
  */
-type subscriptionsTypes = Void<Set<OneVersionedObjectTypeNames>>;
+type SubscriptionsTypes = Void<Set<OneVersionedObjectTypeNames>>;
 
 const MessageBus = require('./message-bus.js').create('storage-versioned-objects');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -62,7 +62,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * MUTABLE, the caller can change their contents at any time.
  * @type {Map.<function(VersionedObjectCreation),?Set.<OneVersionedObjectTypeNames>>}
  */
-const subscriptions: Map<subscriptionsCb, subscriptionsTypes> = new Map();
+const subscriptions: Map<SubscriptionsCb<any>, SubscriptionsTypes> = new Map();
 
 /**
  * Subscribe to "new object" events. If you want to know about new versions (new version map
@@ -81,8 +81,8 @@ const subscriptions: Map<subscriptionsCb, subscriptionsTypes> = new Map();
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
  */
-module.exports.subscribeToNewObjectEvents = function (
-    onNewObject: (VersionedObjectCreation<*>) => void,
+module.exports.subscribeToNewObjectEvents = function <T: OneVersionedObjectTypes> (
+    onNewObject: SubscriptionsCb<T>,
     types?: Set<OneVersionedObjectTypeNames>
 ): void {
     // Guard against accidental overrides of an existing subscription, if you really want to you
@@ -100,8 +100,8 @@ module.exports.subscribeToNewObjectEvents = function (
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
-module.exports.unsubscribeFromNewObjectEvents = function (
-    onNewObject: (VersionedObjectCreation<*>) => void
+module.exports.unsubscribeFromNewObjectEvents = function <T: OneVersionedObjectTypes> (
+    onNewObject: SubscriptionsCb<T>
 ): void {
     if (subscriptions.delete(onNewObject)) {
         return;
@@ -118,7 +118,7 @@ module.exports.unsubscribeFromNewObjectEvents = function (
 const informSubscribers = function (o: VersionedObjectCreation<*>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
-    for (const [fn, types]: [subscriptionsCb, subscriptionsTypes] of subscriptions.entries()) {
+    for (const [fn, types]: [SubscriptionsCb<*>, SubscriptionsTypes] of subscriptions.entries()) {
         if (!(types instanceof Set) || types.has(o.obj.type)) {
             fn(o);
         }
