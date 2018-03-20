@@ -10,11 +10,43 @@
  */
 
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import type {AccessObj} from './object-recipes';
 
 const ReverseMapQuery = require('./reverse-map-query.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = require('./type-checks.js').isHash;
+
+/**
+ * This function checks if an Access[Mutable] object grants access to a given Person ID object
+ * - directly, if the Person ID hash is included (easy)
+ * - indirectly, if a Person ID hash is included in a group whose ID hash is included in the
+ * Access object.
+ * @param {SHA256Hash} personIdHash
+ * @param {AccessObj} accessObj
+ * @returns {Promise.<boolean>} Returns `true` if the given Access object grants access to the
+ * given Person ID, `false` otherwise
+ */
+module.exports.isAccessObjectForPerson = async function (
+    personIdHash: SHA256Hash,
+    accessObj: AccessObj
+): Promise<boolean> {
+    if (accessObj.person.includes(personIdHash)) {
+        return true;
+    }
+
+    const groupHashes: Array<HashAndIdHashAndTimestamp> = await ReverseMapQuery.getAllValuesLinkingMostCurrent(
+        personIdHash + '.I.to.Group'
+    );
+
+    for (const {idHash}: HashAndIdHashAndTimestamp of groupHashes) {
+        if (accessObj.group.includes(idHash)) {
+            return true;
+        }
+    }
+
+    return false;
+};
 
 /**
  * This function returns an array of Access object hashes that set a positive Access right for
