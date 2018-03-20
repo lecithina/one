@@ -129,31 +129,15 @@ module.exports.unsubscribeFromUpdates = function (
 
 /**
  * @private
- * @param {OneVersionedObjectTypes} obj
- * @param {SHA256Hash} objHash
- * @param {SHA256Hash} idHash
- * @param {FileCreationStatus} status
- * @param {number} timestamp
+ * @param {VersionedObjectCreation} o
  * @returns {undefined} Returns nothing
  */
-const informSubscribers = function (
-    obj: OneVersionedObjectTypes,
-    objHash: SHA256Hash,
-    idHash: SHA256Hash,
-    status: FileCreationStatus,
-    timestamp: number
-): void {
+const informSubscribers = function (o: VersionedObjectCreation<*>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
     for (const [fn, hashes]: [subscriptionsCb, subscriptionsIdHashes] of subscriptions.entries()) {
-        if (!(hashes instanceof Set) || hashes.has(idHash)) {
-            fn({
-                obj,
-                objHash,
-                idHash,
-                timestamp,
-                status
-            });
+        if (!(hashes instanceof Set) || hashes.has(o.idHash)) {
+            fn(o);
         }
     }
 };
@@ -251,7 +235,13 @@ const serializedAppendEntry = async function (
             throw err;
         }
 
-        informSubscribers(object, objectHash, idHash, status, timestampNumeric);
+        informSubscribers({
+            obj: object,
+            objHash: objectHash,
+            idHash,
+            status,
+            timestamp: timestampNumeric
+        });
 
         return timestampNumeric;
     }
@@ -313,7 +303,13 @@ const serializedAppendEntry = async function (
         throw err;
     }
 
-    informSubscribers(object, objectHash, idHash, status, timestampNumeric);
+    informSubscribers({
+        obj: object,
+        objHash: objectHash,
+        idHash,
+        status,
+        timestamp: timestampNumeric
+    });
 
     return timestampNumeric;
 };

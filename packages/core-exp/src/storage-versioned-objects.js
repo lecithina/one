@@ -17,7 +17,6 @@ import type {
 } from './object-recipes';
 import type {
     FileCreation,
-    FileCreationStatus,
     HashAndIdHash,
     VersionedObjectCreation,
     VersionUpdatePolicyValues
@@ -113,31 +112,15 @@ module.exports.unsubscribeFromNewObjectEvents = function (
 
 /**
  * @private
- * @param {OneObjectTypes} obj
- * @param {SHA256Hash} objHash
- * @param {SHA256Hash} idHash
- * @param {FileCreationStatus} status  Always "new" since we only inform about new objects
- * @param {number=} timestamp  Always a number, actually
+ * @param {VersionedObjectCreation} o
  * @returns {undefined} Returns nothing
  */
-const informSubscribers = function (
-    obj: OneVersionedObjectTypes,
-    objHash: SHA256Hash,
-    idHash: SHA256Hash,
-    status: FileCreationStatus,
-    timestamp: Void<number>
-): void {
+const informSubscribers = function (o: VersionedObjectCreation<*>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
     for (const [fn, types]: [subscriptionsCb, subscriptionsTypes] of subscriptions.entries()) {
-        if (!(types instanceof Set) || types.has(obj.type)) {
-            fn({
-                obj,
-                objHash,
-                idHash,
-                status,
-                timestamp
-            });
+        if (!(types instanceof Set) || types.has(o.obj.type)) {
+            fn(o);
         }
     }
 };
@@ -249,23 +232,19 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // isn't the instance who wrote it in the first place and then executes it.
     MessageBus.send('StoredOneObjects', obj);
 
-    if (objFileWriteResult.status === StorageBaseCommon.CREATION_STATUS.NEW) {
-        informSubscribers(
-            obj,
-            objFileWriteResult.objHash,
-            objId,
-            objFileWriteResult.status,
-            timestamp
-        );
-    }
-
-    return {
+    const objCreationResult: VersionedObjectCreation<T> = {
         obj,
-        idHash: objId,
         objHash: objFileWriteResult.objHash,
+        idHash: objId,
         status: objFileWriteResult.status,
         timestamp
     };
+
+    if (objFileWriteResult.status === StorageBaseCommon.CREATION_STATUS.NEW) {
+        informSubscribers(objCreationResult);
+    }
+
+    return objCreationResult;
 };
 
 /**
