@@ -24,6 +24,16 @@ import type {
 } from './storage';
 import type {Void} from './type-checks';
 
+/**
+ * @typedef {function(VersionedObjectCreation)}
+ */
+type subscriptionsCb = (VersionedObjectCreation<*>) => void;
+
+/**
+ * @typedef {undefined | Set.<OneVersionedObjectTypeNames>}
+ */
+type subscriptionsTypes = Void<Set<OneVersionedObjectTypeNames>>;
+
 const MessageBus = require('./message-bus.js').create('storage-versioned-objects');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
@@ -51,9 +61,9 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
  * MUTABLE, the caller can change their contents at any time.
- * @type {Set.<function(VersionedObjectCreation)>}
+ * @type {Map.<function(VersionedObjectCreation),?Set.<OneVersionedObjectTypeNames>>}
  */
-const subscriptions: Set<(VersionedObjectCreation<*>) => void> = new Set();
+const subscriptions: Map<subscriptionsCb, subscriptionsTypes> = new Map();
 
 /**
  * Subscribe to "new object" events. If you want to know about new versions (new version map
@@ -67,11 +77,14 @@ const subscriptions: Set<(VersionedObjectCreation<*>) => void> = new Set();
  *
  * @param {function(VersionedObjectCreation)} onNewObject A callback function to invoke whenever
  * a new versioned object was created
+ * @param {Set.<OneVersionedObjectTypeNames>} [types] An optional Set object with versioned ONE
+ * object types for which you want notifications
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
  */
 module.exports.subscribeToNewObjectEvents = function (
-    onNewObject: (VersionedObjectCreation<*>) => void
+    onNewObject: (VersionedObjectCreation<*>) => void,
+    types?: Set<OneVersionedObjectTypeNames>
 ): void {
     // Guard against accidental overrides of an existing subscription, if you really want to you
     // have to be explicit
@@ -79,7 +92,7 @@ module.exports.subscribeToNewObjectEvents = function (
         throw Error('The given function is already subscribed, please unsubscribe first');
     }
 
-    subscriptions.add(onNewObject);
+    subscriptions.set(onNewObject, types);
 };
 
 /**
@@ -116,14 +129,16 @@ const informSubscribers = function (
 ): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
-    for (const fn: (VersionedObjectCreation<*>) => void of subscriptions.keys()) {
-        fn({
-            obj,
-            objHash,
-            idHash,
-            status,
-            timestamp
-        });
+    for (const [fn, types]: [subscriptionsCb, subscriptionsTypes] of subscriptions.entries()) {
+        if (!(types instanceof Set) || types.has(obj.type)) {
+            fn({
+                obj,
+                objHash,
+                idHash,
+                status,
+                timestamp
+            });
+        }
     }
 };
 

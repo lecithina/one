@@ -46,6 +46,16 @@ import type {
 import type {Void} from './type-checks';
 import type {OneVersionedObjectTypes} from './object-recipes';
 
+/**
+ * @typedef {function(VersionedObjectCreation)}
+ */
+type subscriptionsCb = (VersionedObjectCreation<*>) => void;
+
+/**
+ * @typedef {undefined | Set.<SHA256Hash>}
+ */
+type subscriptionsIdHashes = Void<Set<SHA256Hash>>;
+
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const PromiseHelpers = require('./promise-helpers.js');
@@ -64,7 +74,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * MUTABLE, the caller can change their contents at any time.
  * @type {Map.<function(VersionedObjectCreation), Set.<SHA256Hash>>}
  */
-const subscriptions: Map<(VersionedObjectCreation<*>) => void, Void<Set<SHA256Hash>>> = new Map();
+const subscriptions: Map<subscriptionsCb, subscriptionsIdHashes> = new Map();
 
 /**
  * Note that version map updates may add an entry for an already existing object (hash), in this
@@ -135,7 +145,7 @@ const informSubscribers = function (
 ): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
-    for (const [fn, hashes]: [(VersionedObjectCreation<*>) => void, Void<Set<SHA256Hash>>] of subscriptions.entries()) {
+    for (const [fn, hashes]: [subscriptionsCb, subscriptionsIdHashes] of subscriptions.entries()) {
         if (!(hashes instanceof Set) || hashes.has(idHash)) {
             fn({
                 obj,
