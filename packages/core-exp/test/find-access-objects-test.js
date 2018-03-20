@@ -378,8 +378,8 @@ describe('Storage access test', () => {
     });
 
     it('should find all accessible object hashes (no group)', async () => {
-        const accessibleHashes1 = await FindAccessObjects.find(person1IdHash);
-        const accessibleHashes2 = await FindAccessObjects.find(person2IdHash);
+        const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
+        const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
 
         const email1Access = {
             type: 'Access',
@@ -587,7 +587,7 @@ describe('Storage access test', () => {
     });
 
     it('should find all accessible Access object hashes (with group)', async () => {
-        const accessibleHashes = await FindAccessObjects.find(person2IdHash);
+        const accessibleHashes = await FindAccessObjects.findForPerson(person2IdHash);
 
         const email1Access = {
             type: 'Access',
