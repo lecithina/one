@@ -29,6 +29,7 @@ import type {Void} from './type-checks';
  * @global
  * @typedef {string} SHA256Hash A SHA-256 hash in the form of 64 hexadecimal characters (lowercase)
  */
+// "OUTSOURCED" to global definition in flow-typed/One.js
 // export opaque type SHA256Hash: string = string;
 
 /**
