@@ -446,9 +446,7 @@ module.exports.createFindAccessibleObjects = (
         hashesCollection.addHashAndWaitForRemote
     );
 
-    const errorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
-        onError, false  // rethrow=false
-    );
+    const errorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(onError);
     const processAccessObjData = errorWrapper(
         createProcessAccessObjDataFn(
             onIteratorObject,
