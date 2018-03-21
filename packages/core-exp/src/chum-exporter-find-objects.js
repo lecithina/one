@@ -479,7 +479,7 @@ module.exports.createFindAccessibleObjects = (
         // Subscribe to
         // - Version map updates of ID hashes of ID object links in any accessible object, each
         //   new entry is a new "accessible object" which needs to be sent to the remote instance
-        VersionMapUpdater.subscribeToUpdates(onVersionMapUpdate, idLinkHashes);
+        VersionMapUpdater.subscribeToNewEntryEvents(onVersionMapUpdate, idLinkHashes);
 
         // - Creation of new Group objects that include the Person ID used by the remote instance
         // - Creation of new Access[Mutable] objects that include the Person ID used by the
@@ -530,9 +530,9 @@ module.exports.createFindAccessibleObjects = (
                 // already handled by the parent
             }
 
-            VersionMapUpdater.unsubscribeFromUpdates(onVersionMapUpdate);
-            VersionMapUpdater.unsubscribeFromUpdates(onNewGroupObject);
-            VersionMapUpdater.unsubscribeFromUpdates(onNewAccessObject);
+            VersionMapUpdater.unsubscribeFromNewEntryEvents(onVersionMapUpdate);
+            VersionMapUpdater.unsubscribeFromNewEntryEvents(onNewGroupObject);
+            VersionMapUpdater.unsubscribeFromNewEntryEvents(onNewAccessObject);
         }
 
         MessageBus.send('debug', 'END of exporter-iterator, cleaning up');

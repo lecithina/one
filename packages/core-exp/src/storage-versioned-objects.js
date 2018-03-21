@@ -24,9 +24,12 @@ import type {
 import type {Void} from './type-checks';
 
 /**
+ * This is the type of the callback function when you subscribe to "new versioned object" events
+ * using {@link module:storage-versioned-object|storage-versioned-object's} function
+ * `subscribeToNewObjectEvents`.
  * @typedef {function(VersionedObjectCreation):?Promise.<undefined>}
  */
-export type SubscriptionsCb<T: OneVersionedObjectTypes> = (VersionedObjectCreation<T>) => Void<Promise<void>>;
+export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = (VersionedObjectCreation<T>) => Void<Promise<void>>;
 
 /**
  * @typedef {undefined | Set.<OneVersionedObjectTypeNames>}
@@ -62,7 +65,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * MUTABLE, the caller can change their contents at any time.
  * @type {Map.<function(VersionedObjectCreation),?Set.<OneVersionedObjectTypeNames>>}
  */
-const subscriptions: Map<SubscriptionsCb<any>, SubscriptionsTypes> = new Map();
+const subscriptions: Map<NewVersionMapEntryCb<any>, SubscriptionsTypes> = new Map();
 
 /**
  * Subscribe to "new object" events. If you want to know about new versions (new version map
@@ -82,7 +85,7 @@ const subscriptions: Map<SubscriptionsCb<any>, SubscriptionsTypes> = new Map();
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
  */
 module.exports.subscribeToNewObjectEvents = function <T: OneVersionedObjectTypes> (
-    onNewObject: SubscriptionsCb<T>,
+    onNewObject: NewVersionMapEntryCb<T>,
     types?: Set<OneVersionedObjectTypeNames>
 ): void {
     // Guard against accidental overrides of an existing subscription, if you really want to you
@@ -101,7 +104,7 @@ module.exports.subscribeToNewObjectEvents = function <T: OneVersionedObjectTypes
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
 module.exports.unsubscribeFromNewObjectEvents = function <T: OneVersionedObjectTypes> (
-    onNewObject: SubscriptionsCb<T>
+    onNewObject: NewVersionMapEntryCb<T>
 ): void {
     if (subscriptions.delete(onNewObject)) {
         return;
@@ -118,7 +121,7 @@ module.exports.unsubscribeFromNewObjectEvents = function <T: OneVersionedObjectT
 const informSubscribers = function (o: VersionedObjectCreation<*>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
-    for (const [fn, types]: [SubscriptionsCb<*>, SubscriptionsTypes] of subscriptions.entries()) {
+    for (const [fn, types]: [NewVersionMapEntryCb<*>, SubscriptionsTypes] of subscriptions.entries()) {
         if (!(types instanceof Set) || types.has(o.obj.type)) {
             fn(o);
         }
