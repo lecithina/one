@@ -520,11 +520,13 @@ describe('Storage access test', () => {
             group
         );
 
+        expect(typeof groupResult.timestamp).to.equal('number');
         expect(groupResult).to.deep.equal({
             objHash: ObjectHelpers.calculateHashOfObj(group),
             idHash: ObjectHelpers.calculateIdHashOfObj(group),
             obj: group,
-            status: 'new'
+            status: 'new',
+            timestamp: groupResult.timestamp
         });
 
         const accessResult = await Storage.createSingleObjectThroughPlan(
@@ -578,11 +580,13 @@ describe('Storage access test', () => {
             ]
         };
 
+        expect(typeof accessResult.timestamp).to.equal('number');
         expect(accessResult).to.deep.equal({
             obj: expectedAccessObj,
             objHash: ObjectHelpers.calculateHashOfObj(expectedAccessObj),
             idHash: ObjectHelpers.calculateIdHashOfObj(expectedAccessObj),
-            status: 'new'
+            status: 'new',
+            timestamp: accessResult.timestamp
         });
     });
 
