@@ -52,7 +52,7 @@ import type {OneVersionedObjectTypes} from './object-recipes';
  * `subscribeToNewEntryEvents`.
  * @typedef {function(VersionedObjectCreation):?Promise.<undefined>}
  */
-export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = (VersionedObjectCreation<T>) => Void<Promise<void>>;
+export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = (VersionedObjectCreation<T>) => Void<Promise<void>>;
 
 /**
  * @typedef {undefined | Set.<SHA256Hash>}
@@ -77,7 +77,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * MUTABLE, the caller can change their contents at any time.
  * @type {Map.<function(VersionedObjectCreation), Set.<SHA256Hash>>}
  */
-const subscriptions: Map<NewVersionedObjectCb<any>, SubscriptionsIdHashes> = new Map();
+const subscriptions: Map<NewVersionMapEntryCb<any>, SubscriptionsIdHashes> = new Map();
 
 /**
  * Note that version map updates may add an entry for an already existing object (hash), in this
@@ -102,7 +102,7 @@ const subscriptions: Map<NewVersionedObjectCb<any>, SubscriptionsIdHashes> = new
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
  */
 module.exports.subscribeToNewEntryEvents = function <T: OneVersionedObjectTypes> (
-    onVersionMapUpdate: NewVersionedObjectCb<T>,
+    onVersionMapUpdate: NewVersionMapEntryCb<T>,
     idHashes?: Set<SHA256Hash>
 ): void {
     // Guard against accidental overrides of an existing subscription, if you really want to you
@@ -121,7 +121,7 @@ module.exports.subscribeToNewEntryEvents = function <T: OneVersionedObjectTypes>
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
 module.exports.unsubscribeFromNewEntryEvents = function <T: OneVersionedObjectTypes> (
-    onVersionMapUpdate: NewVersionedObjectCb<T>
+    onVersionMapUpdate: NewVersionMapEntryCb<T>
 ): void {
     if (subscriptions.delete(onVersionMapUpdate)) {
         return;
@@ -138,7 +138,7 @@ module.exports.unsubscribeFromNewEntryEvents = function <T: OneVersionedObjectTy
 const informSubscribers = function (o: VersionedObjectCreation<*>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
-    for (const [fn, hashes]: [NewVersionedObjectCb<*>, SubscriptionsIdHashes] of subscriptions.entries()) {
+    for (const [fn, hashes]: [NewVersionMapEntryCb<*>, SubscriptionsIdHashes] of subscriptions.entries()) {
         if (!(hashes instanceof Set) || hashes.has(o.idHash)) {
             fn(o);
         }

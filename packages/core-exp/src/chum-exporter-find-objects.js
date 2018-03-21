@@ -18,6 +18,8 @@ import type {IteratorCbParam} from './object-graph-iterator';
 import type {LinkedObjectsList} from './object-helpers';
 import type {AddHashToCollection, AddHashToCollectionAndWait} from './chum-exporter-collector';
 import type {VersionedObjectCreation} from './storage';
+import type {NewVersionedObjectCb} from './storage-versioned-objects';
+import type {NewVersionMapEntryCb} from './version-map-updater';
 
 /**
  * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
@@ -461,16 +463,16 @@ module.exports.createFindAccessibleObjects = (
     // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
     // objects are still running we may already receive updates. They will just be added to the
     // hashes collection mixed with those coming from the iterator(s).
-    const onVersionMapUpdate: (VersionedObjectCreation<*>) => void = createOnVersionMapUpdatesFn(
+    const onVersionMapUpdate: NewVersionMapEntryCb<*> = createOnVersionMapUpdatesFn(
         addAccessibleHashToCache,
         addIdLinkHashes,
         hashesCollection.addHash
     );
-    const onNewGroupObject: (VersionedObjectCreation<GroupObj>) => Promise<void> = createOnNewGroupObjectFn(
+    const onNewGroupObject: NewVersionedObjectCb<GroupObj> = createOnNewGroupObjectFn(
         personIdUsedByRemote,
         processAccessObjData
     );
-    const onNewAccessObject: (VersionedObjectCreation<AccessObj>) => Promise<void> = createOnNewAccessObjectFn(
+    const onNewAccessObject: NewVersionedObjectCb<AccessObj> = createOnNewAccessObjectFn(
         personIdUsedByRemote,
         processAccessObjData
     );
