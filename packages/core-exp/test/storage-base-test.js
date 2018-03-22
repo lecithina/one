@@ -126,6 +126,8 @@ describe('Storage base test', () => {
         // We don't know the exact timestamp, checking for "number" should be enough
         expect(typeof planEndObj.startTime).to.equal('number');
         expect(typeof planEndObj.endTime).to.equal('number');
+        expect(typeof planEndObj.objectVersioned[0].timestamp).to.equal('number');
+        expect(typeof planEndObj.objectVersioned[1].timestamp).to.equal('number');
         expect(planEndObj).to.deep.equal({
             type: 'PlanEnd',
             plan: planHash,
@@ -133,6 +135,7 @@ describe('Storage base test', () => {
             endTime: planEndObj.endTime,
             objectVersioned: [
                 {
+                    type: 'VersionedCreationResult',
                     object: {
                         type: 'Reference',
                         hash: instanceObjVersionMap[0].objHash,
@@ -140,9 +143,10 @@ describe('Storage base test', () => {
                     },
                     objType: 'Instance',
                     status: 'new',
-                    type: 'VersionedCreationResult'
+                    timestamp: planEndObj.objectVersioned[0].timestamp
                 },
                 {
+                    type: 'VersionedCreationResult',
                     object: {
                         type: 'Reference',
                         hash: ownerObjVersionMap[0].objHash,
@@ -150,7 +154,7 @@ describe('Storage base test', () => {
                     },
                     objType: 'Person',
                     status: 'new',
-                    type: 'VersionedCreationResult'
+                    timestamp: planEndObj.objectVersioned[1].timestamp
                 }
             ],
             blob: [],

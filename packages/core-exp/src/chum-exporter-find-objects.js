@@ -498,7 +498,7 @@ module.exports.createFindAccessibleObjects = (
     try {
         await processAccessObjData(
             accessObjectData
-            // TODO onCompleted function to signal "full sync. done"
+            // TODO onCompleted function to signal "full sync. done" to send timestamp
         );
     } catch (err) {
         err.stack += (new Error()).stack;

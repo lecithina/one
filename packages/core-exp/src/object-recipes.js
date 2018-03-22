@@ -714,6 +714,7 @@ export type PlanObj = {|
  *     </span>
  *     <span itemprop="objType">Email</span>
  *     <span itemprop="status">new</span>
+ *     <span itemprop="timestamp">1521709477991</span>
  *   </span>
  *   <span itemprop="objectVersioned" itemscope itemtype="http://gecko.io/VersionedCreationResult">
  *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
@@ -722,11 +723,13 @@ export type PlanObj = {|
  *     </span>
  *     <span itemprop="objType">Person</span>
  *     <span itemprop="status">exists</span>
+ *     <span itemprop="timestamp">1521709477991</span>
  *   </span>
  *   <span itemprop="objectVersioned" itemscope itemtype="http://gecko.io/VersionedCreationResult">
  *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *       <a itemprop="hash" href="${hash}">${hash}</a>
  *       <span itemprop="id">${idHash}</span>
+ *     <span itemprop="timestamp">1521709477991</span>
  *     </span>
  *     <span itemprop="objType">Person</span>
  *     <span itemprop="status">exists</span>
@@ -1268,6 +1271,7 @@ export type UnversionedCreationResultObj = {|
  *     },
  *     objType: 'Mailbox',
  *     status: 'new'
+ *     timestamp: 1521709477991
  * };
  * ```
  *
@@ -1281,6 +1285,7 @@ export type UnversionedCreationResultObj = {|
  *   </span>
  *   <span itemprop="objType">Mailbox</span>
  *   <span itemprop="status">'new'</span>
+ *   <span itemprop="timestamp">1521709477991</span>
  * </span>
  * ```
  * @global
@@ -1294,12 +1299,14 @@ export type UnversionedCreationResultObj = {|
  * object type name of the created object is stored in this property
  * @property {ObjectCreationStatus} status The object is completely new (no previous
  * version either), a new version was created, or the exact same version already existed
+ * @property {number} timestamp Timestamp of the version map entry
  */
 export type VersionedCreationResultObj = {|
     type: 'VersionedCreationResult',
     object: VersionedReferenceObj,
     objType: OneVersionedObjectTypeNames,
-    status: ObjectCreationStatus
+    status: ObjectCreationStatus,
+    timestamp: Void<number>
 |};
 
 const MessageBus = require('./message-bus.js').create('object-recipes');
@@ -2074,6 +2081,14 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // well.
                 // <span itemprop="status">${"new"|"exists"}</span>
                 itemprop: 'status'
+            },
+            {
+                type: 'RecipeRule',
+                // MANDATORY
+                // This property is used in PlanEnd's "object" array.
+                // <span itemprop="timestamp">${number}</span>
+                itemprop: 'timestamp',
+                jsType: 'number'
             }
         ]
     }

@@ -191,14 +191,14 @@ const createPreviousVersionedObjectCreation = async (
 ): Promise<VersionedObjectCreation<*>> => {
     let obj: OneVersionedObjectTypes;
 
-    let timestamp: Void<number>;
+    let timestamp: Void<number> = previousResult.timestamp;
 
     try {
         obj = await StorageVersionedObjects.getVersionedObjectByHash(previousResult.object.hash);
 
         // Returning previous Plan results should still update the version map - depending on
         // the given version map policy (default is to always update it).
-        timestamp = await VersionMapUpdater.createMapOrAppendEntry(
+        const newTimestamp: Void<number> = await VersionMapUpdater.createMapOrAppendEntry(
             previousResult.object.id,
             planEndObj.plan,
             previousResult.object.hash,
@@ -210,6 +210,13 @@ const createPreviousVersionedObjectCreation = async (
                 VERSION_UPDATES.ALWAYS
             )
         );
+
+        // Depending on the versionMapPolicy there may not be a new version map entry, in that
+        // case we use the previous timestamp. If we add a new version map entry we use the new
+        // timestamp though and don't use the stored value from the original object creation.
+        timestamp = newTimestamp === undefined ?
+            timestamp :
+            newTimestamp;
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -617,7 +624,8 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
                             id: o.idHash
                         },
                         objType: o.obj.type,
-                        status: o.status
+                        status: o.status,
+                        timestamp: o.timestamp
                     })
             ),
             unversionedObjs: (await PromiseHelpers.settleParallel(writers.unversionedObjs))
