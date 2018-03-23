@@ -54,6 +54,8 @@ const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE
 
 require('../lib/logger.js').start({includeInstanceName: true});
 
+const Conf = require('./_chum-sync-common.js').Configuration;
+
 const grantAccess = async (
     object/*: ReferenceObjUnion*/,
     person/*: Array<IdReferenceObj>*/,
@@ -83,50 +85,6 @@ const grantAccess = async (
     }
 };
 
-const Conf = {
-    testConnection: {
-        host: '127.0.0.1',
-        port: 8000
-    },
-    alice: {
-        person: {
-            type: 'Person',
-            email: 'alice@mail.com',
-            name: 'Alice',
-            // SHA 256 of password!
-            secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
-        },
-        instance: {
-            type: 'Instance',
-            name: 'MainAlice'
-        },
-        initialDataObj: {
-            email: 'alice@mail.com',
-            instanceName: 'MainAlice',
-            directory: 'Alice',
-            createIfMissing: true
-        }
-    },
-    bob: {
-        person: {
-            type: 'Person',
-            email: 'bob@mail.com',
-            name: 'Bob',
-            // SHA 256 of password "hashedAndSaltedPassword"!
-            secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
-        },
-        instance: {
-            type: 'Instance',
-            name: 'MainBob'
-        },
-        initialDataObj: {
-            email: 'bob@mail.com',
-            instanceName: 'MainBob',
-            directory: 'Bob',
-            createIfMissing: true
-        }
-    }
-};
 
 describe('ChumSync Alice tests', () => {
     let defaultInitialChumObj;
@@ -198,19 +156,12 @@ describe('ChumSync Alice tests', () => {
         );
 
         // need to store both users for the authentication to work
-        const alicePersonCreationResult = await Storage.createSingleObjectThroughPlan(
+        const [alice, bob] = await Storage.createManyObjectsThroughPlan(
             {
                 module: 'lib/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
             },
-            Conf.alice.person
-        );
-
-        const bobPersonCreationResult = await Storage.createSingleObjectThroughPlan(
-            {
-                module: 'lib/identity',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
-            },
+            Conf.alice.person,
             Conf.bob.person
         );
 
@@ -220,7 +171,7 @@ describe('ChumSync Alice tests', () => {
             chumName: 'MochaTest',
             localInstanceName: Conf.alice.instance.name,
             remoteInstanceName: Conf.bob.instance.name,
-            personIdForAuthAtRemote: alicePersonCreationResult.idHash,
+            personIdForAuthAtRemote: alice.idHash,
             secretForAuthAtRemote: Conf.alice.person.secret,
             getStopFunction: wsClose => wsClose,
             keepRunning: false
@@ -228,7 +179,7 @@ describe('ChumSync Alice tests', () => {
 
         bobIdRef = {
             type: 'Reference',
-            id: bobPersonCreationResult.idHash
+            id: bob.idHash
         };
     });
 
@@ -377,13 +328,21 @@ describe('ChumSync Alice tests', () => {
             // Start on going chum sync from bobs side
             const bobPromise = sendToBob(FUNCTION.onGoingChum);
 
-            defaultInitialChumObj.keepRunning = true;
-
+            let stopChum;
             // Start on going chum sync from alice side
             // const syncResult/*: VersionedObjectCreation<ChumObj>*/ =
-            await Storage.createSingleObjectThroughPlan(
+            const alicePromise = Storage.createSingleObjectThroughPlan(
                 {module: 'lib/chum-sync'},
-                defaultInitialChumObj,
+                Object.assign(
+                    {},
+                    defaultInitialChumObj,
+                    {
+                        keepRunning: true,
+                        getStopFunction: closeFn => {
+                            stopChum = closeFn;
+                        }
+                    }
+                ),
                 Conf.alice.instance.name,
                 // Dummy: We want a new object being written each time because a Chum object has an
                 // implicit dependency on the time when it is run.a
@@ -402,6 +361,8 @@ describe('ChumSync Alice tests', () => {
                 mode
             );
 
+            await PromiseHelpers.wait(1000);
+
             // give the chum sync 500ms to find and transfer the ongoingTestPersonObj
             const result = await sendToBob(
                 FUNCTION.checkExistence,
@@ -409,8 +370,16 @@ describe('ChumSync Alice tests', () => {
             );
             expect(result).to.equal(true);
 
+            if (stopChum === undefined) {
+                throw new Error('No stopChum function');
+            }
+
+            stopChum();
+
             try {
-                await bobPromise;
+                const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
+                console.log(JSON.stringify(bob, null, 4));
+                console.log(JSON.stringify(alice, null, 4));
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false).to.be.true;
@@ -418,7 +387,7 @@ describe('ChumSync Alice tests', () => {
         }
     );
 
-    it.skip('should stop a chum', async function () {
+    it('should stop a chum', async function () {
         // eslint-disable-next-line no-invalid-this
         this.timeout(7000);
 
@@ -426,12 +395,6 @@ describe('ChumSync Alice tests', () => {
         const bobPromise = sendToBob(FUNCTION.onGoingChum);
 
         let stopChum;
-
-        defaultInitialChumObj.keepRunning = true;
-
-        defaultInitialChumObj.getStopFunction = closeFn => {
-            stopChum = closeFn;
-        };
 
         if (typeof stopChum !== 'function') {
             throw new Error('stopChum not a function');
@@ -444,7 +407,16 @@ describe('ChumSync Alice tests', () => {
         // const syncResult/*: VersionedObjectCreation<ChumObj>*/ =
         await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
-            defaultInitialChumObj,
+            Object.assign(
+                {},
+                defaultInitialChumObj,
+                {
+                    keepRunning: true,
+                    getStopFunction: closeFn => {
+                        stopChum = closeFn;
+                    }
+                }
+            ),
             Conf.alice.instance.name,
             // Dummy: We want a new object being written each time because a Chum object has an
             // implicit dependency on the time when it is run.a

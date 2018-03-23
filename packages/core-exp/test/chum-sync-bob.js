@@ -13,7 +13,6 @@ import type {
 import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test.js';
  */
 
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-bob');
 const Storage = require('../lib/storage.js');
@@ -24,48 +23,7 @@ const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
 
 require('../lib/logger.js').start({includeInstanceName: true});
 
-const Conf = {
-    testConnection: {
-        host: '127.0.0.1',
-        port: 8000
-    },
-    alice: {
-        person: {
-            type: 'Person',
-            email: 'alice@mail.com',
-            name: 'Alice',
-            secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
-        },
-        instance: {
-            type: 'Instance',
-            name: 'MainAlice'
-        },
-        initialDataObj: {
-            email: 'alice@mail.com',
-            instanceName: 'MainAlice',
-            directory: 'Alice',
-            createIfMissing: true
-        }
-    },
-    bob: {
-        person: {
-            type: 'Person',
-            email: 'bob@mail.com',
-            name: 'Bob',
-            secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
-        },
-        instance: {
-            type: 'Instance',
-            name: 'MainBob'
-        },
-        initialDataObj: {
-            email: 'bob@mail.com',
-            instanceName: 'MainBob',
-            directory: 'Bob',
-            createIfMissing: true
-        }
-    }
-};
+const Conf = require('./_chum-sync-common.js').Configuration;
 
 const send = (obj/*: ProcessComResponse*/)/*: void*/ => {
     // Make Flow happy
@@ -86,19 +44,12 @@ const init = async ()/*: Promise<void>*/ => {
     );
 
     // need to store both users for the authentication to work
-    await Storage.createSingleObjectThroughPlan(
+    await Storage.createManyObjectsThroughPlan(
         {
             module: 'lib/identity',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
         },
-        Conf.alice.person
-    );
-
-    await Storage.createSingleObjectThroughPlan(
-        {
-            module: 'lib/identity',
-            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
-        },
+        Conf.alice.person,
         Conf.bob.person
     );
 };
@@ -121,7 +72,7 @@ const emptyChum = async ()/*: Promise<void>*/ => {
         remoteInstanceName: Conf.alice.instance.name,
         personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
         secretForAuthAtRemote: Conf.bob.person.secret,
-        getStopFunction: wsClose => wsClose,
+        getStopFunction: ignore => undefined,
         keepRunning: false
     };
 
@@ -145,7 +96,7 @@ const emptyChum = async ()/*: Promise<void>*/ => {
 const onGoingChum = async ()/*: Promise<void>*/ => {
     MessageBus.send('log', 'Running "onGoingChum"');
 
-    await Storage.createSingleObjectThroughPlan(
+    return Storage.createSingleObjectThroughPlan(
         {module: 'lib/chum-sync'},
         {
             commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
@@ -155,7 +106,7 @@ const onGoingChum = async ()/*: Promise<void>*/ => {
             remoteInstanceName: Conf.alice.instance.name,
             personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
             secretForAuthAtRemote: Conf.bob.person.secret,
-            getStopFunction: wsClose => wsClose,
+            getStopFunction: ignore => undefined,
             keepRunning: true
         },
         Conf.bob.instance.name,
