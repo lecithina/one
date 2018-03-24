@@ -107,7 +107,9 @@ const onGoingChum = async ()/*: Promise<void>*/ => {
             personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
             secretForAuthAtRemote: Conf.bob.person.secret,
             getStopFunction: ignore => undefined,
-            keepRunning: true
+            keepRunning: true,
+            idObjectsLatestOnly: false,
+            maxNotificationDelay: 20
         },
         Conf.bob.instance.name,
         // Dummy: We want a new object being written each time because a Chum object has an

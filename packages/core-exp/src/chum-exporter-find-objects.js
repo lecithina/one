@@ -210,6 +210,8 @@ const createOnVersionMapUpdatesFn = (
 ) => (
     newObjectData: VersionedObjectCreation<*>
 ): void => {
+    MessageBus.send('log', 'onVersionMapUpdatesFn: ' + JSON.stringify(newObjectData));
+
     const links: LinkedObjectsList = ObjectHelpers.findLinks(newObjectData.obj);
 
     addIdLinkHashes(
@@ -281,6 +283,8 @@ const createOnNewGroupObjectFn = (
 ) => async (
     newObjectData: VersionedObjectCreation<GroupObj>
 ): Promise<void> => {
+    MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newObjectData));
+
     if (newObjectData.obj.personId !== personIdUsedByRemote) {
         return;
     }
@@ -310,6 +314,8 @@ const createOnNewAccessObjectFn = (
 ) => async (
     newObjectData: VersionedObjectCreation<AccessObj>
 ): Promise<void> => {
+    MessageBus.send('log', 'onNewAccessObjectFn: ' + JSON.stringify(newObjectData));
+
     let isForPerson: boolean;
 
     try {

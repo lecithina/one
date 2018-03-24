@@ -94,7 +94,7 @@ describe('ChumSync Alice tests', () => {
     const requests: Map<number, [Function, Function]> = new Map();
     let requestId: number = 0;
 
-    const sendToBob = (type/*: number*/, data/*: **/)/*: Promise<*>*/ => {
+    const sendToBob = (type/*: string*/, data/*: **/)/*: Promise<*>*/ => {
         return new Promise((resolve, reject) => {
             MessageBus.send(
                 'log', 'sendToBob ' + type + (data === undefined ? '' : ', ' + JSON.stringify(data))
@@ -174,7 +174,9 @@ describe('ChumSync Alice tests', () => {
             personIdForAuthAtRemote: alice.idHash,
             secretForAuthAtRemote: Conf.alice.person.secret,
             getStopFunction: wsClose => wsClose,
-            keepRunning: false
+            keepRunning: false,
+            idObjectLatestOnly: false,
+            maxNotificationDelay: 20
         };
 
         bobIdRef = {
@@ -247,7 +249,7 @@ describe('ChumSync Alice tests', () => {
         };
 
         const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
-        const group/*: Array<IdReferenceObj>*/ = [bobIdRef];
+        const group/*: Array<IdReferenceObj>*/ = [];
         const mode/*: SetAccessMode*/ = StorageBaseCommon.SET_ACCESS_MODE.REPLACE;
 
         // save testObj
@@ -304,7 +306,10 @@ describe('ChumSync Alice tests', () => {
 
     it(
         'should run a full sync and then remain connected and send new accessible objects',
-        async () => {
+        async function () {
+            // eslint-disable-next-line no-invalid-this
+            this.timeout(10000);
+
             const ongoingTestPersonObj/*: PersonObj*/ = {
                 type: 'Person',
                 email: 'onGoingChumtestperson@mail.com',
@@ -313,11 +318,10 @@ describe('ChumSync Alice tests', () => {
             };
 
             const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
-            const group/*: Array<IdReferenceObj>*/ = [bobIdRef];
+            const group/*: Array<IdReferenceObj>*/ = [];
             const mode/*: SetAccessMode*/ = SET_ACCESS_MODE.REPLACE;
 
-            // save testObj
-            const ongoingTestPersonObjRes: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
+            const ongoingTestPersonObjRes1: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -340,7 +344,9 @@ describe('ChumSync Alice tests', () => {
                         keepRunning: true,
                         getStopFunction: closeFn => {
                             stopChum = closeFn;
-                        }
+                        },
+                        idObjectsLatestOnly: false,
+                        maxNotificationDelay: 20
                     }
                 ),
                 Conf.alice.instance.name,
@@ -353,27 +359,45 @@ describe('ChumSync Alice tests', () => {
             await grantAccess(
                 {
                     type: 'Reference',
-                    hash: ongoingTestPersonObjRes.objHash,
-                    id: ongoingTestPersonObjRes.idHash
+                    hash: ongoingTestPersonObjRes1.objHash,
+                    id: ongoingTestPersonObjRes1.idHash
                 },
                 person,
                 group,
                 mode
             );
 
+            // give the chum sync some time to find and transfer the ongoingTestPersonObj
             await PromiseHelpers.wait(1000);
 
-            // give the chum sync 500ms to find and transfer the ongoingTestPersonObj
-            const result = await sendToBob(
+            const result1 = await sendToBob(
                 FUNCTION.checkExistence,
-                ongoingTestPersonObjRes.objHash
+                ongoingTestPersonObjRes1.objHash
             );
-            expect(result).to.equal(true);
+            expect(result1).to.equal(true);
+
+            const ongoingTestPersonObjRes2: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: 'lib/identity',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+                },
+                Object.assign({}, ongoingTestPersonObj, {name: 'Alternative Name'})
+            );
+
+            // give the chum sync some time to find and transfer the ongoingTestPersonObj
+            await PromiseHelpers.wait(1000);
+
+            const result2 = await sendToBob(
+                FUNCTION.checkExistence,
+                ongoingTestPersonObjRes2.objHash
+            );
+            expect(result2).to.equal(true);
 
             if (stopChum === undefined) {
                 throw new Error('No stopChum function');
             }
 
+            // noinspection JSUnusedAssignment
             stopChum();
 
             try {
@@ -386,50 +410,6 @@ describe('ChumSync Alice tests', () => {
             }
         }
     );
-
-    it('should stop a chum', async function () {
-        // eslint-disable-next-line no-invalid-this
-        this.timeout(7000);
-
-        // Start on going chum sync from bobs side
-        const bobPromise = sendToBob(FUNCTION.onGoingChum);
-
-        let stopChum;
-
-        if (typeof stopChum !== 'function') {
-            throw new Error('stopChum not a function');
-        }
-
-        // noinspection JSUnusedAssignment
-        setTimeout(stopChum, 5000);
-
-        // Start on going chum sync from alice side
-        // const syncResult/*: VersionedObjectCreation<ChumObj>*/ =
-        await Storage.createSingleObjectThroughPlan(
-            {module: 'lib/chum-sync'},
-            Object.assign(
-                {},
-                defaultInitialChumObj,
-                {
-                    keepRunning: true,
-                    getStopFunction: closeFn => {
-                        stopChum = closeFn;
-                    }
-                }
-            ),
-            Conf.alice.instance.name,
-            // Dummy: We want a new object being written each time because a Chum object has an
-            // implicit dependency on the time when it is run.a
-            Date.now()
-        );
-
-        try {
-            await bobPromise;
-        } catch (err) {
-            MessageBus.send('error', err);
-            expect(false).to.be.true;
-        }
-    });
 
     after(async () => {
         MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');

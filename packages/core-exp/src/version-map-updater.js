@@ -57,7 +57,7 @@ export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = (VersionedObjectC
 /**
  * @typedef {undefined | Set.<SHA256Hash>}
  */
-type SubscriptionsIdHashes = Void<Set<SHA256Hash>>;
+type SubscriptionsIdHashes = Set<SHA256Hash>;
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -103,7 +103,7 @@ const subscriptions: Map<NewVersionMapEntryCb<any>, SubscriptionsIdHashes> = new
  */
 module.exports.subscribeToNewEntryEvents = function <T: OneVersionedObjectTypes> (
     onVersionMapUpdate: NewVersionMapEntryCb<T>,
-    idHashes?: Set<SHA256Hash>
+    idHashes?: SubscriptionsIdHashes = new Set()
 ): void {
     // Guard against accidental overrides of an existing subscription, if you really want to you
     // have to be explicit
@@ -139,7 +139,7 @@ const informSubscribers = function (o: VersionedObjectCreation<*>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
     for (const [fn, hashes]: [NewVersionMapEntryCb<*>, SubscriptionsIdHashes] of subscriptions.entries()) {
-        if (!(hashes instanceof Set) || hashes.has(o.idHash)) {
+        if (hashes.size === 0 || hashes.has(o.idHash)) {
             fn(o);
         }
     }

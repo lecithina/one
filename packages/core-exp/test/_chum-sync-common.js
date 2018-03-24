@@ -3,13 +3,14 @@
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 
+// string values because the debug output is much easier to read
 const FUNCTION = {
-    init: 100,
-    deleteTestDB: 101,
-    emptyChum: 102,
-    checkExistence: 103,
-    createObj: 104,
-    onGoingChum: 105
+    init: 'init',
+    deleteTestDB: 'delete TestDb',
+    emptyChum: 'run empty Chum',
+    checkExistence: 'check existence',
+    createObj: 'create object',
+    onGoingChum: 'forever Chum'
 };
 
 module.exports.FUNCTION = FUNCTION;

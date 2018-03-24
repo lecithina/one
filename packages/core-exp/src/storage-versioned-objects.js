@@ -34,7 +34,7 @@ export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = (VersionedObjectC
 /**
  * @typedef {undefined | Set.<OneVersionedObjectTypeNames>}
  */
-type SubscriptionsTypes = Void<Set<OneVersionedObjectTypeNames>>;
+type SubscriptionsTypes = Set<OneVersionedObjectTypeNames>;
 
 const MessageBus = require('./message-bus.js').create('storage-versioned-objects');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -86,7 +86,7 @@ const subscriptions: Map<NewVersionedObjectCb<any>, SubscriptionsTypes> = new Ma
  */
 module.exports.subscribeToNewObjectEvents = function <T: OneVersionedObjectTypes> (
     onNewObject: NewVersionedObjectCb<T>,
-    types?: Set<OneVersionedObjectTypeNames>
+    types?: SubscriptionsTypes = new Set()
 ): void {
     // Guard against accidental overrides of an existing subscription, if you really want to you
     // have to be explicit
@@ -122,7 +122,7 @@ const informSubscribers = function (o: VersionedObjectCreation<*>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
     for (const [fn, types]: [NewVersionedObjectCb<*>, SubscriptionsTypes] of subscriptions.entries()) {
-        if (!(types instanceof Set) || types.has(o.obj.type)) {
+        if (types.size === 0 || types.has(o.obj.type)) {
             fn(o);
         }
     }
