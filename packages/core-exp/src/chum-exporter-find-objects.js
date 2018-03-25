@@ -348,6 +348,88 @@ const createOnNewAccessObjectFn = (
 };
 
 /**
+ * @private
+ * @param {boolean} keepRunning
+ * @param {function(Error)} onError
+ * @param {SHA256Hash} personIdUsedByRemote
+ * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache The cache is used
+ * for access control for incoming requests
+ * @param {AddHashToCollection} hashesCollectionAddHash
+ * @param {Set<SHA256Hash>} idLinkHashes
+ * @param {function(Array<SHA256Hash>)} addIdLinkHashes
+ * @param {ProcessAccessObjsDataFn} processAccessObjData
+ * @returns {function()} Returns a function that stops the storage monitoring
+ */
+const setupStorageMonitoring = (
+    keepRunning: boolean,
+    onError: (Error) => void,
+    personIdUsedByRemote: SHA256Hash,
+    addAccessibleHashToCache: (hash: SHA256Hash, idHash?: SHA256Hash) => boolean,
+    hashesCollectionAddHash: AddHashToCollection,
+    idLinkHashes: Set<SHA256Hash>,
+    addIdLinkHashes: (Array<SHA256Hash>) => void,
+    processAccessObjData: ProcessAccessObjsDataFn
+): () => void => {
+    if (!keepRunning) {
+        // Nothing to do => nothing to undo
+        return () => undefined;
+    }
+
+    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onError);
+
+    // While we are connected any new objects created by this instance that are accessible to
+    // the remote instance trigger a notification sent to the other instance, which can then
+    // decide to download the new object(s).
+    // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
+    // objects are still running we may already receive updates. They will just be added to the
+    // hashes collection mixed with those coming from the iterator(s).
+    // These functions must not throw an error or reject their promise since that would end up
+    // in the wrong context and not in this one right here, hence the wrapper.
+    const onVersionMapUpdate: NewVersionMapEntryCb<*> = errorWrapper(
+        createOnVersionMapUpdatesFn(
+            addAccessibleHashToCache,
+            addIdLinkHashes,
+            hashesCollectionAddHash
+        )
+    );
+    const onNewGroupObject: NewVersionedObjectCb<GroupObj> = errorWrapper(
+        createOnNewGroupObjectFn(
+            personIdUsedByRemote,
+            processAccessObjData
+        )
+    );
+    const onNewAccessObject: NewVersionedObjectCb<AccessObj> = errorWrapper(
+        createOnNewAccessObjectFn(
+            personIdUsedByRemote,
+            processAccessObjData
+        )
+    );
+
+    // Version map updates of ID hashes of ID object links in any accessible object, each
+    // new entry is a new "accessible object" which needs to be sent to the remote instance
+    VersionMapUpdater.subscribeToNewEntryEvents(onVersionMapUpdate, idLinkHashes);
+
+    // Creation of new Group objects that include the Person ID used by the remote instance
+    StorageVersionedObjects.subscribeToNewObjectEvents(
+        onNewGroupObject,
+        new Set(['Group'])
+    );
+
+    // Creation of new Access[Mutable] objects that include the Person ID used by the
+    // remote instance, or a Group ID that includes that Person ID
+    StorageVersionedObjects.subscribeToNewObjectEvents(
+        onNewAccessObject,
+        new Set(['Access', 'AccessMutable'])
+    );
+
+    return (): void => {
+        VersionMapUpdater.unsubscribeFromNewEntryEvents(onVersionMapUpdate);
+        VersionMapUpdater.unsubscribeFromNewEntryEvents(onNewGroupObject);
+        VersionMapUpdater.unsubscribeFromNewEntryEvents(onNewAccessObject);
+    };
+};
+
+/**
  * Decoupled function run through `setTimeout`  by the event handler for
  * ACCESSIBLE_OBJECTS_EVENTS_REQUEST requests from the remote instance.
  *
@@ -399,7 +481,6 @@ module.exports.createFindAccessibleObjects = (
     // by the parent module when it declares its own tracking promise fulfilled, we still need
     // a synchronously(!) testable flag variable. This flag is checked by the hash collector,
     // which stops the object graph iterator by throwing a special error if this is true.
-    // TODO unsubscribe keepRunning:true functions
     let stopIterator: boolean = false;
 
     // The end of the parent or other components managed by the parent should stop all of this
@@ -408,6 +489,7 @@ module.exports.createFindAccessibleObjects = (
     .catch(ignore => undefined)
     .then(() => {
         stopIterator = true;
+        unsubscribeMonitorFunctions();
     });
 
     // STEP #1
@@ -421,6 +503,7 @@ module.exports.createFindAccessibleObjects = (
 
     const onError = (err: Error): void => {
         stopIterator = true;
+        unsubscribeMonitorFunctions();
         // This also rejects the exporterTracker promise (in the parent module)
         findObjectsTracker.reject(err);
     };
@@ -449,81 +532,27 @@ module.exports.createFindAccessibleObjects = (
         hashesCollection.addHashAndWaitForRemote
     );
 
-    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onError);
-
     const processAccessObjData: ProcessAccessObjsDataFn = createProcessAccessObjDataFn(
         onIteratorObject,
         createdAfter,
         idObjectsLatestOnly
     );
 
-    // While we are connected any new objects created by this instance that are accessible to
-    // the remote instance trigger a notification sent to the other instance, which can then
-    // decide to download the new object(s).
-    // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
-    // objects are still running we may already receive updates. They will just be added to the
-    // hashes collection mixed with those coming from the iterator(s).
-    // These functions must not throw an error or reject their promise since that would end up
-    // in the wrong context and not in this one right here, hence the wrapper.
-    const onVersionMapUpdate: NewVersionMapEntryCb<*> = errorWrapper(
-        createOnVersionMapUpdatesFn(
-            addAccessibleHashToCache,
-            addIdLinkHashes,
-            hashesCollection.addHash
-        )
+    const unsubscribeMonitorFunctions: () => void = setupStorageMonitoring(
+        keepRunning,
+        onError,
+        personIdUsedByRemote,
+        addAccessibleHashToCache,
+        hashesCollection.addHash,
+        idLinkHashes,
+        addIdLinkHashes,
+        processAccessObjData
     );
-    const onNewGroupObject: NewVersionedObjectCb<GroupObj> = errorWrapper(
-        createOnNewGroupObjectFn(
-            personIdUsedByRemote,
-            processAccessObjData
-        )
-    );
-    const onNewAccessObject: NewVersionedObjectCb<AccessObj> = errorWrapper(
-        createOnNewAccessObjectFn(
-            personIdUsedByRemote,
-            processAccessObjData
-        )
-    );
-
-    if (keepRunning) {
-        // Version map updates of ID hashes of ID object links in any accessible object, each
-        // new entry is a new "accessible object" which needs to be sent to the remote instance
-        VersionMapUpdater.subscribeToNewEntryEvents(onVersionMapUpdate, idLinkHashes);
-
-        // Creation of new Group objects that include the Person ID used by the remote instance
-        StorageVersionedObjects.subscribeToNewObjectEvents(
-            onNewGroupObject,
-            new Set(['Group'])
-        );
-
-        // Creation of new Access[Mutable] objects that include the Person ID used by the
-        // remote instance, or a Group ID that includes that Person ID
-        StorageVersionedObjects.subscribeToNewObjectEvents(
-            onNewAccessObject,
-            new Set(['Access', 'AccessMutable'])
-        );
-    }
-
-    let initialSyncFinished: boolean = false;
 
     // STEP #2
     try {
-        initialSyncFinished = await processAccessObjData(accessObjectData);
-    } catch (err) {
-        err.stack += (new Error()).stack;
+        const initialSyncFinished: boolean = await processAccessObjData(accessObjectData);
 
-        // Note that normal stop via "stopIterator" won't cause an iterator promise rejection,
-        // so here we always have an actual unexpected error
-        findObjectsTracker.reject(err);
-
-        // The Promise.all rejects when any one of the iterators delivers a rejected promise,
-        // but the other one(s) may still be running. This ensures that the next call of any
-        // iterator to the collectAccessibleHashes callback stops the iterators. It also stops
-        // the decoupled sending of "accessible hashes" events.
-        stopIterator = true;
-    }
-
-    try {
         // Send everything that is left unsent, and if the iterator(s) managed to visit all objects
         // in the graph(s) so that we had a full synchronization send the timestamp of when we
         // started, to be used as cutoff timestamp for the next synchronization.
@@ -531,6 +560,7 @@ module.exports.createFindAccessibleObjects = (
 
         if (keepRunning) {
             try {
+                // The end condition for this function now extends beyond the initial sync
                 await Promise.race([
                     exporterTracker.promise,
                     WebsocketObj.promise
@@ -539,10 +569,6 @@ module.exports.createFindAccessibleObjects = (
                 // We use those promises for synchronization and timing, the errors are
                 // already handled by the parent
             }
-
-            VersionMapUpdater.unsubscribeFromNewEntryEvents(onVersionMapUpdate);
-            VersionMapUpdater.unsubscribeFromNewEntryEvents(onNewGroupObject);
-            VersionMapUpdater.unsubscribeFromNewEntryEvents(onNewAccessObject);
         }
 
         MessageBus.send('debug', 'END of exporter-iterator, cleaning up');
@@ -553,6 +579,9 @@ module.exports.createFindAccessibleObjects = (
 
         findObjectsTracker.resolve();
     } catch (err) {
+        stopIterator = true;
         findObjectsTracker.reject(err);
+    } finally {
+        unsubscribeMonitorFunctions();
     }
 };

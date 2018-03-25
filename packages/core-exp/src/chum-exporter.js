@@ -143,7 +143,6 @@ const createOnAuthenticatedFn = ({
         exporterStats.sentWaitingForImporterAck.add(hash);
     };
 
-    // TODO needs to track a "full sync" event, not this tracker promise
     let iteratorDone = false;
     findObjectsTracker.promise
     .catch(ignore => undefined)

@@ -13,7 +13,6 @@ import type {OneObjectTypeNamesAndBinary} from './object-recipes';
 import type {Void} from './type-checks';
 import type {HashAndType} from './chum-base';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {TrackingPromiseObj} from './promise-helpers';
 
 type AccessibleObjectsEventFn = (Array<HashAndType>, Void<number>) => Promise<void>;
