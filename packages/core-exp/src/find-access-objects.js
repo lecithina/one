@@ -78,11 +78,17 @@ const findForGroup = module.exports.findForGroup;
  * limit the returned hashes to Access objects created after the given time (by timestamp entry
  * in the Access object's version map).
  * @param {SHA256Hash} personIdHash The ID hash of a Person object
+ * @param {number} [createdAfter] Optional numeric timestamp to only list Access objects created
+ * later than this if they are of type `Access`, i.e. they point to an immutable graph without
+ * ID object links. The timestamp is not used for access objects of type 'AccessMutable', since
+ * we don't know if a new version was created later than `timestamp` for any ID object link in
+ * the graph.
  * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timestamp}`
  * objects
  */
 module.exports.findForPerson = async function (
-    personIdHash: SHA256Hash
+    personIdHash: SHA256Hash,
+    createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
     if (!isHash(personIdHash)) {
         throw new TypeError('Invalid "personIdHash" parameter: ' + String(personIdHash));
@@ -117,7 +123,9 @@ module.exports.findForPerson = async function (
         const accessHashesForPerson: Array<HashAndIdHashAndTimestamp> = await Promise.all([
             ...(await ReverseMapQuery.getAllValuesLinkingMostCurrent(
                 // Reverse map naming is explained in reverse-map-updater.js
-                personIdHash + '.I.to.Access'
+                // "Access" points to an immutable graph (without ID hash links) so we can use
+                // the Access object's timestamp as upper limit creation date of the whole graph
+                personIdHash + '.I.to.Access', createdAfter
             )),
             ...(await ReverseMapQuery.getAllValuesLinkingMostCurrent(
                 // Reverse map naming is explained in reverse-map-updater.js

@@ -494,9 +494,11 @@ module.exports.createFindAccessibleObjects = (
 
     // STEP #1
     // Access objects are root objects pointing to graphs of linked ONE objects accessible to
-    // the given Person ID. Nodes may be shared between the graphs.
+    // the given Person ID. Nodes may be shared between the graphs. The "createdAfter" timestamp
+    // is used to filter "Access" graph roots, but not "AccessMutable" roots (they may contain
+    // ID hash links which may link to objects newer than the root).
     const accessObjectData: Array<HashAndIdHashAndTimestamp> = await FindAccessObjects.findForPerson(
-        personIdUsedByRemote
+        personIdUsedByRemote, createdAfter
     );
 
     MessageBus.send('log', 'Found Access[Mutable] object hashes: ' + JSON.stringify(accessObjectData));
