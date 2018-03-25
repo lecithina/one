@@ -249,10 +249,6 @@ module.exports.create = function (
         activeSendPromises
     );
 
-    // ONLY IN keepRunning:true MODE and only for new objects caught by storage monitoring:
-    // When sending less than AUTO_SEND_THRESHOLD wait to try to minimize nr. of messages
-    // FunctionHelpers.throttleWithFixedDelay(fn, maxNotificationDelay);
-
     const waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn = createWaitForRemoteToCatchUpFn(
         subscribeToOnAcknowledgeMsg
     );
@@ -278,11 +274,8 @@ module.exports.create = function (
     // - New Access[Mutable] object triggers object hash iterator
     // - New Group membership triggers finding of Access[Mutable] objects and then the object hash
     //   iterator
-    // As long as the initially requested full synchronization is still running "accessible
-    // objects" events are only sent to the remote instance's importer when AUTO_SEND_THRESHOLD
-    // is reached. After the full sync. is done "accessible objects" are sent
-    // - when AUTO_SEND_THRESHOLD is reached (not using the throttled function!)
-    // - through a throttled function after a maximum delay of maxNotificationDelay
+    // Messages for "accessible objects" are sent through a throttled function after a maximum
+    // delay of maxNotificationDelay.
     const addHash: AddHashToCollection = (
         hash: SHA256Hash,
         idHash: Void<SHA256Hash>,
