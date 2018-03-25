@@ -11,6 +11,14 @@
 
 import type {Void} from './type-checks';
 
+/*
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * Source: https://flow.org/en/docs/types/utilities/
+ * Takes a function type, and returns its return type. This is useful if you want to get the
+ * return type of some function without actually calling it at runtime.
+ */
+type ExtractReturnType = <V>(() => V) => V;
+
 /**
  * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
  * function and reports them through a callback function. Optionally it rethrows the intercepted
@@ -118,13 +126,14 @@ import type {Void} from './type-checks';
 module.exports.createAsyncErrorWrapper = (
     onError: (Error) => void,
     rethrow: boolean = false
-) => (
-    fn: (...args: Array<*>) => Promise<*>
+) => <T: Function> (
+    fn: T
 ) => async (
     ...args: Array<*>
-): Promise<Void<*>> => {
+): Promise<Void<$Call<ExtractReturnType, T>>> => {
     try {
         // The silly-looking "await" enables the try/catch for the promise
+        // Returns the function's result or "undefined" if rethrow is false
         return await fn(...args);
     } catch (err) {
         err.stack += (new Error()).stack;
