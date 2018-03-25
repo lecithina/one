@@ -463,7 +463,8 @@ module.exports.createFindAccessibleObjects = (
     // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
     // objects are still running we may already receive updates. They will just be added to the
     // hashes collection mixed with those coming from the iterator(s).
-    // These functions must not throw an error or reject their promise, hence the wrapper.
+    // These functions must not throw an error or reject their promise since that would end up
+    // in the wrong context and not in this one right here, hence the wrapper.
     const onVersionMapUpdate: NewVersionMapEntryCb<*> = errorWrapper(
         createOnVersionMapUpdatesFn(
             addAccessibleHashToCache,
