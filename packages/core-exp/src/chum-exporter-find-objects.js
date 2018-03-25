@@ -36,6 +36,11 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
  */
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
+/**
+ * @typedef {function(Array.<HashAndIdHashAndTimestamp>):Promise.<boolean>} ProcessAccessObjsDataFn
+ */
+type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boolean>;
+
 const ChumExporterCollector = require('./chum-exporter-collector.js');
 const FindAccessObjects = require('./find-access-objects.js');
 const FunctionHelpers = require('./function-helpers.js');
@@ -44,11 +49,7 @@ const ObjectGraphIterator = require('./object-graph-iterator.js');
 const ObjectHelpers = require('./object-helpers.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects');
 const StorageVersionedObjects = require('./storage-versioned-objects');
-const TypeChecks = require('./type-checks.js');
 const VersionMapUpdater = require('./version-map-updater.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isFunction = TypeChecks.isFunction;
 
 /**
  * Each Access[Mutable] object is the root of a graph of objects accessible to the remote
@@ -231,19 +232,17 @@ const createOnVersionMapUpdatesFn = (
  * @param {HashesCollectorFn} onIteratorObject
  * @param {number} createdAfter
  * @param {boolean} idObjectsLatestOnly
- * @returns {function(HashAndIdHashAndTimestamp[],?function(boolean)):Promise.<undefined>} Returns a
- * function that processes Access objects using the object graph iterator and returns a boolean
- * indicating whether the iteration completed or not, i.e. if all objects in the accessible
- * graphs where visited
+ * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
+ * object graph iterator and returns a boolean indicating whether the iteration completed or
+ * not, i.e. if all objects in the accessible graphs where visited
  */
 const createProcessAccessObjDataFn = (
     onIteratorObject: HashesCollectorFn,
     createdAfter: number,
     idObjectsLatestOnly: boolean
-) => async (
-    accessObjectData: Array<HashAndIdHashAndTimestamp>,
-    onFinished?: (boolean) => void
-): Promise<void> => {
+): ProcessAccessObjsDataFn => async (
+    accessObjectData: Array<HashAndIdHashAndTimestamp>
+): Promise<boolean> => {
     // If an iterator does not complete we want to stop altogether, because it means a
     // StopIterator error was deliberately thrown
     let iteratorsCompleted: boolean = true;
@@ -265,21 +264,19 @@ const createProcessAccessObjDataFn = (
         iteratorsCompleted = values.every((value: boolean) => value);
     }
 
-    if (isFunction(onFinished)) {
-        onFinished(iteratorsCompleted);
-    }
+    return iteratorsCompleted;
 };
 
 /**
  * @private
  * @param {SHA256Hash} personIdUsedByRemote
- * @param {function(HashAndIdHashAndTimestamp[]):Promise.<undefined>} processAccessObjData
+ * @param {ProcessAccessObjsDataFn} processAccessObjData
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
 const createOnNewGroupObjectFn = (
     personIdUsedByRemote: SHA256Hash,
-    processAccessObjData: (Array<HashAndIdHashAndTimestamp>) => Promise<void>
+    processAccessObjData: ProcessAccessObjsDataFn
 ) => async (
     newObjectData: VersionedObjectCreation<GroupObj>
 ): Promise<void> => {
@@ -304,13 +301,13 @@ const createOnNewGroupObjectFn = (
 /**
  * @private
  * @param {SHA256Hash} personIdUsedByRemote
- * @param {function(HashAndIdHashAndTimestamp[]):Promise.<undefined>} processAccessObjData
+ * @param {ProcessAccessObjsDataFn} processAccessObjData
  * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
  * updates
  */
 const createOnNewAccessObjectFn = (
     personIdUsedByRemote: SHA256Hash,
-    processAccessObjData: (Array<HashAndIdHashAndTimestamp>) => Promise<void>
+    processAccessObjData: ProcessAccessObjsDataFn
 ) => async (
     newObjectData: VersionedObjectCreation<AccessObj>
 ): Promise<void> => {
@@ -452,13 +449,12 @@ module.exports.createFindAccessibleObjects = (
         hashesCollection.addHashAndWaitForRemote
     );
 
-    const errorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(onError);
-    const processAccessObjData = errorWrapper(
-        createProcessAccessObjDataFn(
-            onIteratorObject,
-            createdAfter,
-            idObjectsLatestOnly
-        )
+    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onError);
+
+    const processAccessObjData: ProcessAccessObjsDataFn = createProcessAccessObjDataFn(
+        onIteratorObject,
+        createdAfter,
+        idObjectsLatestOnly
     );
 
     // While we are connected any new objects created by this instance that are accessible to
@@ -467,45 +463,51 @@ module.exports.createFindAccessibleObjects = (
     // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
     // objects are still running we may already receive updates. They will just be added to the
     // hashes collection mixed with those coming from the iterator(s).
-    const onVersionMapUpdate: NewVersionMapEntryCb<*> = createOnVersionMapUpdatesFn(
-        addAccessibleHashToCache,
-        addIdLinkHashes,
-        hashesCollection.addHash
+    // These functions must not throw an error or reject their promise, hence the wrapper.
+    const onVersionMapUpdate: NewVersionMapEntryCb<*> = errorWrapper(
+        createOnVersionMapUpdatesFn(
+            addAccessibleHashToCache,
+            addIdLinkHashes,
+            hashesCollection.addHash
+        )
     );
-    const onNewGroupObject: NewVersionedObjectCb<GroupObj> = createOnNewGroupObjectFn(
-        personIdUsedByRemote,
-        processAccessObjData
+    const onNewGroupObject: NewVersionedObjectCb<GroupObj> = errorWrapper(
+        createOnNewGroupObjectFn(
+            personIdUsedByRemote,
+            processAccessObjData
+        )
     );
-    const onNewAccessObject: NewVersionedObjectCb<AccessObj> = createOnNewAccessObjectFn(
-        personIdUsedByRemote,
-        processAccessObjData
+    const onNewAccessObject: NewVersionedObjectCb<AccessObj> = errorWrapper(
+        createOnNewAccessObjectFn(
+            personIdUsedByRemote,
+            processAccessObjData
+        )
     );
 
     if (keepRunning) {
-        // Subscribe to
-        // - Version map updates of ID hashes of ID object links in any accessible object, each
-        //   new entry is a new "accessible object" which needs to be sent to the remote instance
+        // Version map updates of ID hashes of ID object links in any accessible object, each
+        // new entry is a new "accessible object" which needs to be sent to the remote instance
         VersionMapUpdater.subscribeToNewEntryEvents(onVersionMapUpdate, idLinkHashes);
 
-        // - Creation of new Group objects that include the Person ID used by the remote instance
-        // - Creation of new Access[Mutable] objects that include the Person ID used by the
-        //   remote instance, or a Group ID that includes that Person ID
+        // Creation of new Group objects that include the Person ID used by the remote instance
         StorageVersionedObjects.subscribeToNewObjectEvents(
             onNewGroupObject,
             new Set(['Group'])
         );
+
+        // Creation of new Access[Mutable] objects that include the Person ID used by the
+        // remote instance, or a Group ID that includes that Person ID
         StorageVersionedObjects.subscribeToNewObjectEvents(
             onNewAccessObject,
             new Set(['Access', 'AccessMutable'])
         );
     }
 
+    let initialSyncFinished: boolean = false;
+
     // STEP #2
     try {
-        await processAccessObjData(
-            accessObjectData
-            // TODO onCompleted function to signal "full sync. done" to send timestamp
-        );
+        initialSyncFinished = await processAccessObjData(accessObjectData);
     } catch (err) {
         err.stack += (new Error()).stack;
 
@@ -521,9 +523,10 @@ module.exports.createFindAccessibleObjects = (
     }
 
     try {
-        // Full synchronization has been achieved (one way - from us to the remote instance),
-        // send everything that is left unsent
-        await hashesCollection.sendNow(timestamp);
+        // Send everything that is left unsent, and if the iterator(s) managed to visit all objects
+        // in the graph(s) so that we had a full synchronization send the timestamp of when we
+        // started, to be used as cutoff timestamp for the next synchronization.
+        await hashesCollection.sendNow(initialSyncFinished ? timestamp : undefined);
 
         if (keepRunning) {
             try {
