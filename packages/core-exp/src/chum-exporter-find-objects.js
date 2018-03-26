@@ -311,24 +311,25 @@ const createOnNewAccessObjectFn = (
 ) => async (
     newObjectData: VersionedObjectCreation<AccessObj>
 ): Promise<void> => {
-    MessageBus.send('log', 'onNewAccessObjectFn: ' + JSON.stringify(newObjectData));
-
-    let isForPerson: boolean;
-
     try {
-        isForPerson = await FindAccessObjects.isAccessObjectForPerson(
+        const isForPerson: boolean = await FindAccessObjects.isAccessObjectForPerson(
             personIdUsedByRemote,
             newObjectData.obj
         );
+
+        if (!isForPerson) {
+            return;
+        }
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    if (!isForPerson) {
-        return;
-    }
+    MessageBus.send(
+        'log', 'onNewAccessObjectFn (for logged-in person ID): ' + JSON.stringify(newObjectData)
+    );
 
+    // For Flow, and just in case
     if (newObjectData.timestamp === undefined) {
         throw new Error('timestamp is undefined');
     }
