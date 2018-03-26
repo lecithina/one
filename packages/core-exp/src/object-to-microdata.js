@@ -111,8 +111,8 @@ const maybeSort = function (array: string[], sequenceMatters?: boolean = false):
 };
 
 /**
- * Convert an array of ONE object(s) of the type(s) specified in rule.includedType (for directly
- * included objects) or in rule.includedType (for imploded reference objects) to microdata. Test
+ * Convert an array of ONE object(s) of the type(s) specified in rule.referenceTo (for directly
+ * included objects) or in rule.referenceTo (for imploded reference objects) to microdata. Test
  * each value if it violates the types specified in the rule.
  * @private
  * @param {RecipeRuleObj} rule
@@ -129,29 +129,19 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
         // different order each time it is called - on the same email. Since we can't rely on
         // the order within arrays given to us we just sort here.
         objects.map((obj: OneObjectTypes): string => {
-            if (rule.includedType instanceof Set && rule.includedType.has('Reference')) {
+            if (
+                rule.referenceTo instanceof Set &&
                 // Test the type of imploded-representation objects replacing a "Reference"
                 // object: Either it is the "Reference" object itself, or one of the types it
                 // can point to.
-                if (
-                    obj.type !== 'Reference' &&
-                    !rule.includedType.has('*') &&
-                    !rule.includedType.has(obj.type)
-                ) {
-                    throw new Error(
-                        'Reference type: expected ' + String(Array.from(rule.includedType)) +
-                        ', got ' + obj.type + ' while converting included objects: ' +
-                        JSON.stringify(objects)
-                    );
-                }
-            } else if (
-                rule.includedType instanceof Set &&
-                !rule.includedType.has('*') &&
-                !rule.includedType.has(obj.type)
+                obj.type !== 'Reference' &&
+                !rule.referenceTo.has('*') &&
+                !rule.referenceTo.has(obj.type)
             ) {
-                // Test direct (non-reference) includes
                 throw new Error(
-                    `type: expected [${String(Array.from(rule.includedType))}], got ${obj.type}`
+                    'Reference type: expected "Reference" or ' + String(Array.from(rule.referenceTo)) +
+                    ', got ' + obj.type + ' while converting included objects: ' +
+                    JSON.stringify(objects)
                 );
             }
 
@@ -315,13 +305,15 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
         throw new Error(`property "${rule.itemprop}" should be a single value`);
     }
 
-    // If rule.includedType is not a Set object just let it crash and burn - such an error of
+    // If rule.referenceTo is not a Set object just let it crash and burn - such an error of
     // broken recipe rule-sets should only happen during development.
-    if (rule.includedType instanceof Set && rule.includedType.size > 0) {
+    if (rule.referenceTo instanceof Set) {
         // Include another ONE object. We expect the value to be an array of objects of the
         // types given in the rule.
         return convertIncludedObject(rule, newVal);
     } else if (Array.isArray(rule.rule)) {
+        // Similar to "referenceTo", but instead of the rules of another ONE object the rules
+        // are included in our own recipe, and the included object has no "type"
         return convertNestedObjects(newVal, rule.itemprop, rule.rule, rule.sequenceMatters);
     } else {
         // A single value of type string, number, boolean or object. The first three have a
@@ -350,13 +342,14 @@ const convertNestedObjects = function (
     return maybeSort(
         objects.map((obj: OneObjectTypes): string => {
             return `<span itemprop="${itemprop}">${
-                // The string between the enclosing <span ....>...</span> tags with the actual data.
-                // NOTE #1: Instead of iterating over the data we iterate (map) over the rules! This
-                // means any properties present in the "data" object for which there is no rule is simply
-                // ignored.
-                // NOTE #2: Each Rule-set is sorted alphabetically by "itemprop", see object-recipes.js,
-                // to ensure we get the exact same sequence of rules, leading to the exact same sequence
-                // of microdata strings, leading to the same SHA256 hash for the same data.
+                // The string between the enclosing <span ....>...</span> tags with the actual
+                // data.
+                // NOTE #1: Instead of iterating over the data we iterate (map) over the rules!
+                // This means any properties present in the "data" object for which there is no
+                // rule is simply ignored. NOTE #2: Each Rule-set is sorted alphabetically by
+                // "itemprop", see object-recipes.js, to ensure we get the exact same sequence
+                // of rules, leading to the exact same sequence of microdata strings, leading to
+                // the same SHA256 hash for the same data.
                 rules
                 .map((rule: RecipeRuleObj): string => convertValue(rule, obj[rule.itemprop]))
                 .join('')

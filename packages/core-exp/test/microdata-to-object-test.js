@@ -602,7 +602,7 @@ describe('Microdata to Object conversion tests', () => {
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop5</span>',
-                    '<span itemprop="includedType">["Email","Mailbox"]</span>',
+                    '<span itemprop="referenceTo">["Email","Mailbox"]</span>',
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop6</span>',
@@ -623,7 +623,7 @@ describe('Microdata to Object conversion tests', () => {
             rule: [
                 // itemprop: string,
                 // makeHref: boolean,
-                // includedType: Set<OneObjectTypeNames | '*'>,
+                // referenceTo: Set<OneObjectTypeNames | '*'>,
                 // isId: boolean,
                 // multiple: boolean,
                 // idLink: true,
@@ -660,7 +660,7 @@ describe('Microdata to Object conversion tests', () => {
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop5',
-                    includedType: new Set(['Email', 'Mailbox']),
+                    referenceTo: new Set(['Email', 'Mailbox']),
                     rule: []
                 },
                 {

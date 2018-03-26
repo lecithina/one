@@ -726,7 +726,7 @@ export type PlanEndObj = {|
  *         {
  *             type: 'RecipeRule',
  *             itemprop: property4-name
- *             includedType: new Set(['Reference','*'])
+ *             referenceTo: new Set(['*'])
  *         }
  *     ]
  * };
@@ -751,7 +751,7 @@ export type PlanEndObj = {|
  *   </span>
  *   <span itemscope itemtype="http://gecko.io/RecipeRule">
  *     <span itemprop="itemprop">${property4-name}</span>
- *     <span itemprop="includedType">['Reference','*']</span>
+ *     <span itemprop="referenceTo">['*']</span>
  *   </span>
  * </span>
  * ```
@@ -786,18 +786,17 @@ export type RecipeIdObj = {|
  * @property {'RecipeRule'} type
  * @property {string} itemprop Create a microdata span tag with attribute "itemprop". Equivalent
  * to the "key" in a Javascript object literal. The equivalent of the "value" is, again similar
- * to a JS object, either another object (recursion: see "includedType" below) or an actual
+ * to a JS object, either another object (recursion: see "referenceTo" below) or an actual
  * value (string).
  * @property {boolean} [makeHref] If this is true, which it should be only for Reference links,
  * the microdata will show this property as HTML A link tag instead of as a span, pointing to
  * the value.
- * @property {Set.<string>} [includedType] Include another recipe as a sub-item. Create microdata
+ * @property {Set.<string>} [referenceTo] Include another recipe as a sub-item. Create microdata
  * span tag for complex data with attributes itemscope and itemtype="http://gecko.io/{THIS TYPE}".
  * The actual values are placed in inner span tags with an itemprop attribute. This is a list of
- * acceptable types to include. If the list contains the type "Reference" then all other
- * type-strings are the kind of objects the reference may point to, or in imploded microdata,
- * those objects themselves can be there. If the list includes the type string '*' the meaning
- * is "any type".
+ * acceptable types to include. The "itemprop" either is a "Reference" object, or in imploded
+ * microdata those objects themselves are included. If the list includes the type string '*' the
+ * meaning is "any type".
  * @property {boolean} [isId=false] Whether this is an ID field for this type. If not
  * present "false" is assumed.
  * @property {boolean} [multiple=false] If true the value is an <b>unordered</b> collection, if
@@ -873,7 +872,7 @@ export type RecipeRuleObj = {|
     type: 'RecipeRule',
     itemprop: string,
     makeHref?: boolean,
-    includedType?: Set<OneObjectTypeNames | '*'>,
+    referenceTo?: Set<OneObjectTypeNames | '*'>,
     isId?: boolean,
     multiple?: boolean,
     hashLink?: boolean,  // ONE object link (plain hash)
@@ -1142,7 +1141,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 //   <span itemprop="id">${hash}</span>
                 // </span>
                 itemprop: 'object',
-                includedType: new Set(['Reference', '*']),
+                referenceTo: new Set(['*']),
                 isId: true
             },
             {
@@ -1153,7 +1152,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'person',
                 // ID reference
-                includedType: new Set(['Reference', 'Person']),
+                referenceTo: new Set(['Person']),
                 multiple: true
             },
             {
@@ -1164,7 +1163,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'group',
                 // ID reference
-                includedType: new Set(['Reference', 'Group']),
+                referenceTo: new Set(['Group']),
                 multiple: true
             }
         ]
@@ -1183,7 +1182,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 //   <span itemprop="id">${hash}</span>
                 // </span>
                 itemprop: 'object',
-                includedType: new Set(['Reference', '*']),
+                referenceTo: new Set(['*']),
                 isId: true
             },
             {
@@ -1194,7 +1193,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'person',
                 // ID reference
-                includedType: new Set(['Reference', 'Person']),
+                referenceTo: new Set(['Person']),
                 multiple: true
             },
             {
@@ -1205,7 +1204,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'group',
                 // ID reference
-                includedType: new Set(['Reference', 'Group']),
+                referenceTo: new Set(['Group']),
                 multiple: true
             }
         ]
@@ -1259,7 +1258,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 //     .... (id, versioned, unversioned reference)
                 // </span>
                 itemprop: 'AtoBObjects',
-                includedType: new Set(['Reference', '*']),
+                referenceTo: new Set(['*']),
                 multiple: true
             },
             {
@@ -1269,7 +1268,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 //     .... (id, versioned, unversioned reference)
                 // </span>
                 itemprop: 'BtoAObjects',
-                includedType: new Set(['Reference', '*']),
+                referenceTo: new Set(['*']),
                 multiple: true
             },
             // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
@@ -1332,7 +1331,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'personId',
                 // ID reference
-                includedType: new Set(['Reference', 'Person']),
+                referenceTo: new Set(['Person']),
                 multiple: true
             }
         ]
@@ -1357,7 +1356,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'ownerId',
                 // ID reference
-                includedType: new Set(['Reference', 'Person']),
+                referenceTo: new Set(['Person']),
                 isId: true
             },
             {
@@ -1367,7 +1366,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 //   <a itemprop="hash" href="${hash}">${hash}</a>
                 // </span>
                 itemprop: 'recipe',
-                includedType: new Set(['Reference', 'Recipe']),
+                referenceTo: new Set(['Recipe']),
                 multiple: true
             },
             {
@@ -1378,7 +1377,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 //   <span itemprop="id">${hash}</a>
                 // </span>
                 itemprop: 'module',
-                includedType: new Set(['Reference', 'Module']),
+                referenceTo: new Set(['Module']),
                 multiple: true
             }
         ]
@@ -1392,7 +1391,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // MANDATORY
                 itemprop: 'object',
-                includedType: new Set(['Reference', '*'])
+                referenceTo: new Set(['*'])
             },
             {
                 type: 'RecipeRule',
@@ -1403,7 +1402,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 //     ...
                 // </span>
                 itemprop: 'referenceLink',
-                includedType: new Set(['Link']),
+                referenceTo: new Set(['Link']),
                 multiple: true
             },
             {
@@ -1509,14 +1508,14 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             {
                 type: 'RecipeRule',
                 itemprop: 'moduleHash',
-                includedType: new Set(['Reference', 'Module'])
+                referenceTo: new Set(['Module'])
             },
             {
                 type: 'RecipeRule',
                 // Modules for which we have a Module object to point to. These are versioned code
                 // modules stored in ONE storage itself.
                 itemprop: 'moduleDependency',
-                includedType: new Set(['Reference', 'Module']),
+                referenceTo: new Set(['Module']),
                 multiple: true
             },
             {
@@ -1571,7 +1570,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // The hash of Plan objects created by plan (above).
                 itemprop: 'child',
-                includedType: new Set(['Reference', 'Plan']),
+                referenceTo: new Set(['Plan']),
                 multiple: true
             },
             {
@@ -1590,7 +1589,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                         //   <span itemprop="id">${hash}</span>
                         // </span>
                         itemprop: 'object',
-                        includedType: new Set(['Reference', '*'])
+                        referenceTo: new Set(['*'])
                     },
                     {
                         type: 'RecipeRule',
@@ -1633,7 +1632,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                         //   <span itemprop="id">${hash}</span>
                         // </span>
                         itemprop: 'object',
-                        includedType: new Set(['Reference', '*'])
+                        referenceTo: new Set(['*'])
                     },
                     {
                         type: 'RecipeRule',
@@ -1741,7 +1740,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // MANDATORY
                 itemprop: 'rule',
-                includedType: new Set(['RecipeRule']),
+                referenceTo: new Set(['RecipeRule']),
                 multiple: true,
                 sequenceMatters: true
             }
@@ -1766,8 +1765,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             {
                 type: 'RecipeRule',
                 // type?: Set<OneObjectTypeNames | '*'>,
-                // <span itemprop="includedType">${}</span>
-                itemprop: 'includedType',
+                // <span itemprop="referenceTo">${...}</span>
+                itemprop: 'referenceTo',
                 jsType: 'object',
                 parser: json => new Set(JSON.parse(json))
             },
@@ -1831,7 +1830,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // For nested objects
                 itemprop: 'rule',
-                includedType: new Set(['RecipeRule']),
+                referenceTo: new Set(['RecipeRule']),
                 multiple: true,
                 sequenceMatters: true
             }
@@ -2003,7 +2002,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * Optional:
  *
  * - makeHref: boolean
- * - includedType: Set<OneObjectTypeNames | '*'>  // '*' means any known ONE object type
+ * - referenceTo: Set<OneObjectTypeNames | '*'>  // '*' means any known ONE object type
  * - isId: boolean
  * - multiple: boolean
  * - hashLink: boolean -- object link (plain hash)
@@ -2029,7 +2028,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  *             // Both the account and the name are the ID attributes of this VERSIONED object,
  *             // meaning any Mailbox object with the same account and name will be a version of
  *             // the same object, varying only in the data properties not marked as "isID:true".
- *             { itemprop: 'account', isId: true, includedType: new Set(['Reference','Account']) },
+ *             { itemprop: 'account', isId: true, referenceTo: new Set(['Reference','Account']) },
  *             { itemprop: 'name', isId: true },
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.

@@ -95,7 +95,7 @@
  *    {
  *        type: 'RecipeRule',
  *        itemprop: 'item',
- *        includedType: new Set(['KeyValueMapItem']),
+ *        referenceTo: new Set(['KeyValueMapItem']),
  *        sequenceMatters: true,
  *        multiple: true
  *    }
@@ -288,11 +288,11 @@ module.exports.parseValue = function (
         endStr: string,
         startStrLen: number;
 
-    if (rule.includedType instanceof Set) {
+    if (rule.referenceTo instanceof Set) {
         // An included object.
         const {value, position: newPosition}: ValueAndPosition = parseObject(
             html,
-            rule.includedType,
+            new Set(['Reference', ...rule.referenceTo]),
             position,
             rule.itemprop
         );
@@ -625,7 +625,7 @@ module.exports.parseType = function (
     }
 
     // Type check:
-    // 1) For included sub-objects always using the Set from rule.includedType
+    // 1) For included sub-objects always using the Set from rule.referenceTo
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
     if (

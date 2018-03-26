@@ -319,7 +319,7 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
             '   {\n' +
             '       type: "RecipeRule",\n' +
             '       itemprop: "' + (thing.itemprop: any) + '"\n' +
-            '       includedType: new Set(["Reference", "*"])\n' +
+            '       referenceTo: new Set(["Reference", "*"])\n' +
             '   }\n\n'
         );
     }
@@ -330,11 +330,11 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
     }
 
     if (
-        thing.includedType !== undefined &&
-        !(thing.includedType instanceof Set)
+        thing.referenceTo !== undefined &&
+        !(thing.referenceTo instanceof Set)
     ) {
         throw new TypeError(
-            `Rule #${index}: optional "includedType" must be a Set of type strings or "*"`
+            `Rule #${index}: optional "referenceTo" must be a Set of type strings or "*"`
         );
     }
 

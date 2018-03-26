@@ -30,7 +30,7 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'item',
-                    includedType: new Set(['KeyValueMapItem']),
+                    referenceTo: new Set(['KeyValueMapItem']),
                     sequenceMatters: true,
                     multiple: true
                 }
@@ -152,20 +152,20 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'from',
-                    includedType: new Set(['Reference', 'Person']),
+                    referenceTo: new Set(['Reference', 'Person']),
                     // It is indeed possible for an email to have more than one From address.
                     multiple: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'to',
-                    includedType: new Set(['Reference', 'Person']),
+                    referenceTo: new Set(['Reference', 'Person']),
                     multiple: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'cc',
-                    includedType: new Set(['Reference', 'Person']),
+                    referenceTo: new Set(['Reference', 'Person']),
                     multiple: true
                 },
                 {
@@ -284,7 +284,7 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'mailbox',
-                    includedType: new Set(['Reference', 'Mailbox']),
+                    referenceTo: new Set(['Reference', 'Mailbox']),
                     multiple: true
                 }
             ]
@@ -314,12 +314,12 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'uidEmailBlobMap',
-                    includedType: new Set(['Reference', 'KeyValueMap'])
+                    referenceTo: new Set(['Reference', 'KeyValueMap'])
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'email',
-                    includedType: new Set(['Reference', 'Email']),
+                    referenceTo: new Set(['Reference', 'Email']),
                     multiple: true
                 }
             ]
@@ -334,19 +334,19 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'versionedRef',
-                    includedType: new Set(['Reference', '*']),
+                    referenceTo: new Set(['Reference', '*']),
                     multiple: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'unversionedRef',
-                    includedType: new Set(['Reference', '*']),
+                    referenceTo: new Set(['Reference', '*']),
                     multiple: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'idRef',
-                    includedType: new Set(['Reference', '*']),
+                    referenceTo: new Set(['Reference', '*']),
                     multiple: true
                 },
                 {
@@ -378,19 +378,19 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'versionedRef',
-                    includedType: new Set(['Reference', '*']),
+                    referenceTo: new Set(['Reference', '*']),
                     multiple: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'unversionedRef',
-                    includedType: new Set(['Reference', '*']),
+                    referenceTo: new Set(['Reference', '*']),
                     multiple: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'idRef',
-                    includedType: new Set(['Reference', '*']),
+                    referenceTo: new Set(['Reference', '*']),
                     multiple: true
                 },
                 {
@@ -421,7 +421,7 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'child',
-                    includedType: new Set(['Reference', 'Matryoschka']),
+                    referenceTo: new Set(['Reference', 'Matryoschka']),
                     multiple: true
                 }
             ]

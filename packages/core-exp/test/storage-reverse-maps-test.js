@@ -6,6 +6,7 @@ const expect = require('chai').expect;
 // Load the logger module - it will listen on the MessageBus and log certain events
 // require('../lib/logger.js').start();
 
+const MicrodataToObject = require('../lib/microdata-to-object.js');
 const StorageBase = require('../lib/system/storage-base.js');
 const Storage = require('../lib/storage.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
@@ -332,7 +333,9 @@ module.exports.createObjects = async function (WriteStorage) {
 
             const expectedReverseMap2ObjHash = expectedKeyValueMapObjHash + '.H.to.ReferenceTest';
 
-            expect(actualReverseMaps.get(expectedReverseMap2ObjHash)).to.equal(expectedReverseMap2Obj);
+            expect(
+                actualReverseMaps.get(expectedReverseMap2ObjHash)
+            ).to.equal(expectedReverseMap2Obj);
 
             actualReverseMaps.delete(expectedReverseMap2ObjHash);
 
@@ -359,7 +362,7 @@ module.exports.createObjects = async function (WriteStorage) {
                     '<span itemprop="plan">' + expectedPlanObjHash + '</span>' +
                     '<span itemprop="startTime">' + actualPlanEndObj.startTime + '</span>' +
                     '<span itemprop="endTime">' + actualPlanEndObj.endTime + '</span>' +
-                    '<span itemprop="objectVersioned" itemscope itemtype="http://gecko.io/VersionedCreationResult">' +
+                    '<span itemprop="objectVersioned">' +
                         '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
                             '<a itemprop="hash" href="' + expectedPersonObjHash + '">' +
                                 expectedPersonObjHash +
@@ -368,9 +371,11 @@ module.exports.createObjects = async function (WriteStorage) {
                         '</span>' +
                         '<span itemprop="objType">Person</span>' +
                         '<span itemprop="status">new</span>' +
-                        '<span itemprop="timestamp">TODO</span>' +
+                        '<span itemprop="timestamp">' +
+                            actualPlanEndObj.objectVersioned[0].timestamp +
+                        '</span>' +
                     '</span>' +
-                    '<span itemprop="objectUnversioned" itemscope itemtype="http://gecko.io/UnversionedCreationResult">' +
+                    '<span itemprop="objectUnversioned">' +
                         '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
                             '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
                                 expectedKeyValueMapObjHash +
@@ -379,7 +384,7 @@ module.exports.createObjects = async function (WriteStorage) {
                         '<span itemprop="objType">KeyValueMap</span>' +
                         '<span itemprop="status">new</span>' +
                     '</span>' +
-                    '<span itemprop="objectUnversioned" itemscope itemtype="http://gecko.io/UnversionedCreationResult">' +
+                    '<span itemprop="objectUnversioned">' +
                         '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
                             '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
                                 expectedReferenceTestObjHash +

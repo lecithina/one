@@ -20,6 +20,7 @@ import type {
     FileCreation,
     HashAndIdHash,
     ObjectCreation,
+    ObjectCreationStatus,
     PlanOptions,
     UnversionedCreationResult,
     UnversionedObjectCreation,
@@ -855,7 +856,9 @@ const createPlanResult = async function (
         // succeeded or not, which we get for free because in case of failure an error is thrown.
         // The PlanEnd object is stored under a fixed hash that only depends on the Plan hash but
         // not the contents.
-        await StorageBase.writeUTF8TextFile(planEndObjMicrodata, planEndHash);
+        const status: ObjectCreationStatus = await StorageBase.writeUTF8TextFile(
+            planEndObjMicrodata, planEndHash
+        );
 
         // Since the PlanEnd object contains Reference objects we need to call the handler that
         // writes or updates the reverse maps for the target objects to point to the PlanEnd object,
@@ -865,7 +868,7 @@ const createPlanResult = async function (
             planEndObj,
             {
                 objHash: planEndHash,
-                status: StorageBaseCommon.CREATION_STATUS.NEW
+                status
             }
         );
     } catch (err) {

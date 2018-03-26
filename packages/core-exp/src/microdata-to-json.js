@@ -75,7 +75,7 @@ module.exports.parseValue = function (
         endStr: string,
         startStrLen: number;
 
-    if (rule.includedType instanceof Set) {
+    if (rule.referenceTo instanceof Set) {
         // An included object.
         const {value, position: newPosition}: ValueAndPosition = parseObject(
             html,
