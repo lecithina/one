@@ -719,5 +719,19 @@ describe('Microdata to Object conversion tests', () => {
                 }
             ]
         });
+
+        const obj2 = MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/NestedKeyValueMap">',
+                '<span itemprop="name">Test Map</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(obj2).to.deep.equal({
+            type: 'NestedKeyValueMap',
+            name: 'Test Map',
+            item: []
+        });
     });
 });

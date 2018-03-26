@@ -635,5 +635,18 @@ describe('Object to Microdata conversion tests', () => {
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
+
+        const microdata2 = ObjectToMicrodata.convert({
+            type: 'NestedKeyValueMap',
+            name: 'Test Map'
+        });
+
+        expect(microdata2).to.equal([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/NestedKeyValueMap">',
+                '<span itemprop="name">Test Map</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
     });
 });
