@@ -31,7 +31,7 @@ module.exports.isAccessObjectForPerson = async function (
     personIdHash: SHA256Hash,
     accessObj: AccessObj
 ): Promise<boolean> {
-    if (accessObj.person.some((idRef: IdReferenceObj) => idRef.id === personIdHash)) {
+    if (accessObj.person.some((idRef: IdReferenceObj): boolean => idRef.id === personIdHash)) {
         return true;
     }
 
@@ -40,7 +40,7 @@ module.exports.isAccessObjectForPerson = async function (
     );
 
     for (const {idHash}: HashAndIdHashAndTimestamp of groupHashes) {
-        if (accessObj.group.includes(idHash)) {
+        if (accessObj.group.some((idRef: IdReferenceObj): boolean => idRef.id === idHash)) {
             return true;
         }
     }
