@@ -321,11 +321,49 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
         // Include another ONE object. We expect the value to be an array of objects of the
         // types given in the rule.
         return convertIncludedObject(rule, newVal);
+    } else if (Array.isArray(rule.rule)) {
+        return convertNestedObjects(newVal, rule.itemprop, rule.rule, rule.sequenceMatters);
     } else {
         // A single value of type string, number, boolean or object. The first three have a
         // toString() method, objects have to be stringified.
         return convertBasicType(rule, newVal);
     }
+};
+
+/**
+ * @private
+ * @param {OneObjectTypes} objects
+ * @param {string} itemprop This property is set for included objects assigned to a property
+ * of a higher-level object.
+ * @param {RecipeRuleObj[]} rules
+ * @param {boolean} [sequenceMatters] Treat the array as an array and not as an unsorted "bag"
+ * of stuff
+ * @returns {string}
+ * @throws {(Error|TypeError)}
+ */
+const convertNestedObjects = function (
+    objects: Object[],
+    itemprop: string,
+    rules: RecipeRuleObj[],
+    sequenceMatters?: boolean
+): string {
+    return maybeSort(
+        objects.map((obj: OneObjectTypes): string => {
+            return `<span itemprop="${itemprop}">${
+                // The string between the enclosing <span ....>...</span> tags with the actual data.
+                // NOTE #1: Instead of iterating over the data we iterate (map) over the rules! This
+                // means any properties present in the "data" object for which there is no rule is simply
+                // ignored.
+                // NOTE #2: Each Rule-set is sorted alphabetically by "itemprop", see object-recipes.js,
+                // to ensure we get the exact same sequence of rules, leading to the exact same sequence
+                // of microdata strings, leading to the same SHA256 hash for the same data.
+                rules
+                .map((rule: RecipeRuleObj): string => convertValue(rule, obj[rule.itemprop]))
+                .join('')
+                }</span>`;
+        }),
+        sequenceMatters
+    ).join('');
 };
 
 /**

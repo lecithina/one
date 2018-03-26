@@ -303,6 +303,21 @@ module.exports.parseValue = function (
         };
     }
 
+    if (Array.isArray(rule.rule)) {
+        // An included object.
+        const {value, position: newPosition}: ValueAndPosition = parseNestedData(
+            html,
+            rule.rule,
+            position,
+            rule.itemprop
+        );
+
+        return {
+            value,
+            position: newPosition
+        };
+    }
+
     // A simple value. An exception is, for example, the value of property "hash" in an included
     // "Reference" sub-object, which uses a link tag with an href attribute. Examples:
     // a) simple value <span itemprop="name">${value}</span>
@@ -403,6 +418,79 @@ module.exports.parseArrayOfValues = function (
 };
 
 const parseArrayOfValues = module.exports.parseArrayOfValues;
+
+/**
+ * @private
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * object type from ONE object recipes
+ * @param {string} itemprop
+ * @returns {ValueAndPosition}
+ * @throws {Error}
+ */
+const parseNestedData = function (
+    html: string,
+    rules: RecipeRuleObj[],
+    position: number,
+    itemprop: string
+): ValueAndPosition {
+    // The type is the last word in the URL value of attribute "itemtype":
+    // <span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
+    const startStr: string = `<span itemprop="${itemprop}">`;
+
+    if (!html.startsWith(startStr, position)) {
+        // We expect an included nested object. Not finding an object is okay, since all
+        // properties are optional (we don't check the mandatory ID-properties because a) we
+        // assume such an object can't be written, and b) we return what we find and leave
+        // judgment to the caller; be strict when writing data but be lenient when reading).
+        return {
+            value: undefined,
+            position
+        };
+    }
+
+    // The nested object to add the parsed data to
+    const obj = {};
+
+    let newPosition: number = position + startStr.length;
+    let value: any;
+
+    // An old-fashioned loop to reduce overhead.
+    for (const rule: RecipeRuleObj of rules) {
+        // If there is no data for a rule "undefined" is returned and the position pointer
+        // remains unchanged. We ignore missing values.
+        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        ({value, position: newPosition} = rule.multiple === true ?
+            // Returns array of (string|number|boolean|Object)
+            parseArrayOfValues(html, newPosition, rule) :
+            // Returns one value (string|number|boolean|Object)
+            parseValue(html, newPosition, rule));
+
+        // Note: Right here we could check if mandatory properties like ID-properties are
+        // missing. At the moment we simply return what is in the microdata string, as long as
+        // it is well-formed.
+        if (value !== undefined) {
+            obj[rule.itemprop] = value;
+        }
+    }
+
+    // When the data parsing is done we should find the end-tag next and nothing else.
+    const endStr: string = '</span>';
+
+    if (!html.startsWith(endStr, newPosition)) {
+        throw new Error(
+            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
+        );
+    }
+
+    newPosition += endStr.length;
+
+    return {
+        value: obj,
+        position: newPosition
+    };
+};
 
 /**
  * Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening span

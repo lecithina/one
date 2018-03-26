@@ -331,7 +331,6 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
 
     if (
         thing.includedType !== undefined &&
-        thing.includedType !== '*' &&
         !(thing.includedType instanceof Set)
     ) {
         throw new TypeError(
@@ -351,6 +350,18 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
             `Rule #${index}: when "jsType" is "object" (i.e. JSON) also setting multiple=true ` +
             'is useless: You get the entire array stored anyway, just as a single value (JSON); ' +
             JSON.stringify(thing)
+        );
+    }
+
+    if (
+        thing.rule !== undefined &&
+        !(
+            Array.isArray(thing.rule) &&
+            thing.rule.every(((rule: mixed) => isObject(ensureRecipeRuleObj(rule))))
+        )
+    ) {
+        throw new TypeError(
+            `Rule #${index}: optional "rule" must be array of RecipeRule objects`
         );
     }
 

@@ -19,13 +19,15 @@ declare opaque type SHA256Hash: string;
 // import type {JsTypeStrings, ReferenceObjUnion, SHA256Hash} from One/lib/object-recipes';
 
 declare type AppUnversionedObjectTypeNames =
-    'KeyValueMap'
+    'NestedKeyValueMap'
+    | 'KeyValueMap'
     | 'KeyValueMapItem'
     | 'ReferenceTest'
     | 'Matryoschka';
 
 declare type AppUnversionedObjectTypes =
     OneTest$KeyValueMapObj
+    | OneTest$NestedKeyValueMapObj
     | OneTest$ReferenceTestObj
     | OneTest$MatryoschkaObj;
 
@@ -52,6 +54,10 @@ declare type AppVersionedIdObjectTypes = AppVersionedObjectTypes;
 
 type OneTest$KeyValueMapObj = {
     type: 'KeyValueMap'
+};
+
+type OneTest$NestedKeyValueMapObj = {
+    type: 'NestedKeyValueMap'
 };
 
 type OneTest$ImapAccountObj = {

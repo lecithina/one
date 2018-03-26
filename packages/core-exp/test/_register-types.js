@@ -56,6 +56,36 @@ module.exports.addTestTypes = function () {
         });
     }
 
+    if (!ObjectRecipes.hasType('NestedKeyValueMap')) {
+        ObjectRecipes.addRecipe({
+            type: 'Recipe',
+            name: 'NestedKeyValueMap',
+            rule: [
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'name'
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'item',
+                    sequenceMatters: true,
+                    multiple: true,
+                    rule: [
+                        {
+                            type: 'RecipeRule',
+                            itemprop: 'key'
+                        },
+                        {
+                            type: 'RecipeRule',
+                            itemprop: 'value',
+                            multiple: true
+                        }
+                    ]
+                }
+            ]
+        });
+    }
+
     // See JsTypeStringsType for allowed types
     // JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object';
     if (!ObjectRecipes.hasType('TypeTest')) {

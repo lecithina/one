@@ -427,7 +427,6 @@ describe('Object to Microdata conversion tests', () => {
         });
 
     it('should convert (a recursive) key-value map object to key-value map microdata', () => {
-        // $ FlowExpectedError
         const microdata = ObjectToMicrodata.convert({
             type: 'KeyValueMap',
             name: 'Person => Email',
@@ -584,6 +583,54 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop6</span>',
                     '<span itemprop="blobLink">true</span>',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+    });
+
+    it('should convert nested key-value map object to key-value map microdata', () => {
+        const microdata = ObjectToMicrodata.convert({
+            type: 'NestedKeyValueMap',
+            name: 'Test Map',
+            item: [
+                {
+                    key: 'key1',
+                    value: ['v1-1', 'v1-2', 'v1-3', 'v1-4', 'v1-5']
+                },
+                {
+                    key: 'key2',
+                    value: ['v2-1', 'v2-2', 'v2-3']
+                },
+                {
+                    key: 'key3',
+                    value: ['v3-1', 'v3-2']
+                }
+            ]
+        });
+
+        expect(microdata).to.equal([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/NestedKeyValueMap">',
+                '<span itemprop="name">Test Map</span>',
+                '<span itemprop="item">',
+                    '<span itemprop="key">key1</span>',
+                    '<span itemprop="value">v1-1</span>',
+                    '<span itemprop="value">v1-2</span>',
+                    '<span itemprop="value">v1-3</span>',
+                    '<span itemprop="value">v1-4</span>',
+                    '<span itemprop="value">v1-5</span>',
+                '</span>',
+                '<span itemprop="item">',
+                    '<span itemprop="key">key2</span>',
+                    '<span itemprop="value">v2-1</span>',
+                    '<span itemprop="value">v2-2</span>',
+                    '<span itemprop="value">v2-3</span>',
+                '</span>',
+                '<span itemprop="item">',
+                    '<span itemprop="key">key3</span>',
+                    '<span itemprop="value">v3-1</span>',
+                    '<span itemprop="value">v3-2</span>',
                 '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on

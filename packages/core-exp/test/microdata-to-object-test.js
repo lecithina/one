@@ -633,35 +633,89 @@ describe('Microdata to Object conversion tests', () => {
                 // jsType: JsTypeStringsType
                 {
                     type: 'RecipeRule',
-                    itemprop: 'prop1'
+                    itemprop: 'prop1',
+                    rule: []
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop2',
                     isId: true,
-                    makeHref: true
+                    makeHref: true,
+                    rule: []
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop3',
                     multiple: true,
-                    sequenceMatters: true
+                    sequenceMatters: true,
+                    rule: []
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop4',
                     jsType: 'object',
-                    parser: 'json => new Set(JSON.parse(json))'  // SEE HACK COMMENT ABOVE
+                    parser: 'json => new Set(JSON.parse(json))',  // SEE HACK COMMENT ABOVE
+                    rule: []
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop5',
-                    includedType: new Set(['Email', 'Mailbox'])
+                    includedType: new Set(['Email', 'Mailbox']),
+                    rule: []
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop6',
-                    blobLink: true
+                    blobLink: true,
+                    rule: []
+                }
+            ]
+        });
+    });
+
+    it('should convert nested key-value map microdata to key-value map object', () => {
+        const obj = MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/NestedKeyValueMap">',
+                '<span itemprop="name">Test Map</span>',
+                '<span itemprop="item">',
+                    '<span itemprop="key">key1</span>',
+                    '<span itemprop="value">v1-1</span>',
+                    '<span itemprop="value">v1-2</span>',
+                    '<span itemprop="value">v1-3</span>',
+                    '<span itemprop="value">v1-4</span>',
+                    '<span itemprop="value">v1-5</span>',
+                '</span>',
+                '<span itemprop="item">',
+                    '<span itemprop="key">key2</span>',
+                    '<span itemprop="value">v2-1</span>',
+                    '<span itemprop="value">v2-2</span>',
+                    '<span itemprop="value">v2-3</span>',
+                '</span>',
+                '<span itemprop="item">',
+                    '<span itemprop="key">key3</span>',
+                    '<span itemprop="value">v3-1</span>',
+                    '<span itemprop="value">v3-2</span>',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(obj).to.deep.equal({
+            type: 'NestedKeyValueMap',
+            name: 'Test Map',
+            item: [
+                {
+                    key: 'key1',
+                    value: ['v1-1', 'v1-2', 'v1-3', 'v1-4', 'v1-5']
+                },
+                {
+                    key: 'key2',
+                    value: ['v2-1', 'v2-2', 'v2-3']
+                },
+                {
+                    key: 'key3',
+                    value: ['v3-1', 'v3-2']
                 }
             ]
         });

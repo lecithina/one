@@ -976,7 +976,8 @@ export type RecipeRuleObj = {|
     blobLink?: boolean,  // BLOB file link (plain hash)
     sequenceMatters?: boolean,
     jsType?: JsTypeStringsType,
-    parser?: (json: string) => any
+    parser?: (json: string) => any,
+    rule?: Array<RecipeRuleObj>  // Nested objects
 |};
 
 /**
@@ -1986,6 +1987,14 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="parser">...Javascript parser function body code...</span>
                 itemprop: 'parser',
                 jsType: 'function'
+            },
+            {
+                type: 'RecipeRule',
+                // For nested objects
+                itemprop: 'rule',
+                includedType: new Set(['RecipeRule']),
+                multiple: true,
+                sequenceMatters: true
             }
         ]
     },
