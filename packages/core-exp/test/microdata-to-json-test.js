@@ -63,6 +63,7 @@ describe('Microdata to JSON conversion tests', () => {
                     hash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
                 }
             ],
+            cc: [],
             date: 1438418318011,
             subject: 'Zwei Anhänge',
             html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
@@ -105,8 +106,14 @@ describe('Microdata to JSON conversion tests', () => {
                 object: {
                     type: 'Email',
                     messageID: '3Mai1',
-                    subject: 'Betreff'
-                }
+                    from: [],
+                    to: [],
+                    cc: [],
+                    subject: 'Betreff',
+                    attachment: []
+                },
+                person: [],
+                group: []
             }));
         });
 
@@ -126,7 +133,9 @@ describe('Microdata to JSON conversion tests', () => {
             object: {
                 type: 'Person',
                 email: 'michael@onehq.net'
-            }
+            },
+            person: [],
+            group: []
         }));
     });
 
@@ -379,6 +388,68 @@ describe('Microdata to JSON conversion tests', () => {
                     ]
                 }
             ]
+        }));
+    });
+
+    it('should convert nested key-value map microdata to key-value map object', () => {
+        const json = MicrodataToJSON.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/NestedKeyValueMap">',
+                '<span itemprop="name">Test Map</span>',
+                '<span itemprop="item">',
+                    '<span itemprop="key">key1</span>',
+                    '<span itemprop="value">v1-1</span>',
+                    '<span itemprop="value">v1-2</span>',
+                    '<span itemprop="value">v1-3</span>',
+                    '<span itemprop="value">v1-4</span>',
+                    '<span itemprop="value">v1-5</span>',
+                '</span>',
+                '<span itemprop="item">',
+                    '<span itemprop="key">key2</span>',
+                    '<span itemprop="value">v2-1</span>',
+                    '<span itemprop="value">v2-2</span>',
+                    '<span itemprop="value">v2-3</span>',
+                '</span>',
+                '<span itemprop="item">',
+                    '<span itemprop="key">key3</span>',
+                    '<span itemprop="value">v3-1</span>',
+                    '<span itemprop="value">v3-2</span>',
+                '</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(json).to.deep.equal(JSON.stringify({
+            type: 'NestedKeyValueMap',
+            name: 'Test Map',
+            item: [
+                {
+                    key: 'key1',
+                    value: ['v1-1', 'v1-2', 'v1-3', 'v1-4', 'v1-5']
+                },
+                {
+                    key: 'key2',
+                    value: ['v2-1', 'v2-2', 'v2-3']
+                },
+                {
+                    key: 'key3',
+                    value: ['v3-1', 'v3-2']
+                }
+            ]
+        }));
+
+        const json2 = MicrodataToJSON.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/NestedKeyValueMap">',
+                '<span itemprop="name">Test Map</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(json2).to.deep.equal(JSON.stringify({
+            type: 'NestedKeyValueMap',
+            name: 'Test Map',
+            item: []
         }));
     });
 });
