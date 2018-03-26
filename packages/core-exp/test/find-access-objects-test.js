@@ -1,6 +1,8 @@
 // @flow
 'use strict';
 
+/* eslint-disable no-await-in-loop, no-console */
+
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -29,6 +31,14 @@ const person2 = {
 };
 const person2Hash = ObjectHelpers.calculateHashOfObj(person2);
 const person2IdHash = ObjectHelpers.calculateIdHashOfObj(person2);
+
+const person3 = {
+    type: 'Person',
+    email: 'demo@foox.com',
+    name: 'Demo Foo'
+};
+const person3Hash = ObjectHelpers.calculateHashOfObj(person3);
+const person3IdHash = ObjectHelpers.calculateIdHashOfObj(person3);
 
 const email1 = {
     type: 'Email',
@@ -145,6 +155,7 @@ describe('Storage access test', () => {
                 },
                 person1,
                 person2,
+                person3,
                 email1,
                 email2,
                 email3,
@@ -161,6 +172,7 @@ describe('Storage access test', () => {
                     versionedRef: [
                         [person1Hash, person1IdHash],
                         [person2Hash, person2IdHash],
+                        [person3Hash, person3IdHash],
                         [email1Hash, email1IdHash],
                         [email2Hash, email2IdHash],
                         [email3Hash, email3IdHash]
@@ -377,7 +389,7 @@ describe('Storage access test', () => {
         });
     });
 
-    it('should find all accessible object hashes (no group)', async () => {
+    it('should find all accessible Access object hashes (no group)', async () => {
         const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
         const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
 
@@ -503,7 +515,7 @@ describe('Storage access test', () => {
         ).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
     });
 
-    it('should create a Access for a group', async () => {
+    it('should create Access object for a group', async () => {
         const group = {
             type: 'Group',
             name: 'TestGroup1',
@@ -669,6 +681,35 @@ describe('Storage access test', () => {
                 ({hash, idHash, timestamp}) => [isHash(hash), isHash(idHash), typeof timestamp]
             )
         ).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
+    });
+
+    it('should find if a given Access object is for a given Person ID', async () => {
+        const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
+        const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
+        const accessibleHashes3 = await FindAccessObjects.findForPerson(person3IdHash);
+
+        // INCOMPLETE TEST, only the most obvious cases
+
+        for (const {hash} of accessibleHashes1) {
+            const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
+            expect(
+                await FindAccessObjects.isAccessObjectForPerson(person1IdHash, accessObj)
+            ).to.be.true;
+        }
+
+        for (const {hash} of accessibleHashes2) {
+            const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
+            expect(
+                await FindAccessObjects.isAccessObjectForPerson(person2IdHash, accessObj)
+            ).to.be.true;
+        }
+
+        for (const {hash} of [...accessibleHashes1, ...accessibleHashes2, ...accessibleHashes3]) {
+            const accessObj = await Storage.getObjectWithType(hash, ['Access', 'AccessMutable']);
+            expect(
+                await FindAccessObjects.isAccessObjectForPerson(person3IdHash, accessObj)
+            ).to.be.false;
+        }
     });
 
     after(() => {
