@@ -10,7 +10,7 @@
  */
 
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import type {AccessObj} from './object-recipes';
+import type {AccessObj, IdReferenceObj} from './object-recipes';
 
 const ReverseMapQuery = require('./reverse-map-query.js');
 
@@ -31,7 +31,7 @@ module.exports.isAccessObjectForPerson = async function (
     personIdHash: SHA256Hash,
     accessObj: AccessObj
 ): Promise<boolean> {
-    if (accessObj.person.includes(personIdHash)) {
+    if (accessObj.person.some((idRef: IdReferenceObj) => idRef.id === personIdHash)) {
         return true;
     }
 
