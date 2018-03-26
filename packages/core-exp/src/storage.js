@@ -18,10 +18,13 @@
 
 import type {
     IdReferenceObj,
+    OneObjectTypeNames,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    ReferenceObjUnion
+    ReferenceObjUnion,
+    UnversionedReferenceObj,
+    VersionedReferenceObj
 } from './object-recipes';
 import type {SimpleWriteStream} from './storage-base-common';
 import type {Void} from './type-checks';
@@ -125,6 +128,20 @@ export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
     status: ObjectCreationStatus
 |};
 
+/*
+ * @typedef {Object} UnversionedCreationResult
+ * @property {'UnversionedCreationResult'} type
+ * @property {UnversionedReferenceObj} object Instead of the actual object as in
+ * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
+ * @property {OneObjectTypeNames} objType The ONE type name of the created object
+ * @property {ObjectCreationStatus} status The object is new or it already existed
+ */
+export type UnversionedCreationResult = {|
+    object: UnversionedReferenceObj,
+    objType: OneObjectTypeNames,
+    status: ObjectCreationStatus
+|};
+
 
 // ===========================================================================================
 // Versioned objects
@@ -162,6 +179,26 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
     +obj: T,
     objHash: SHA256Hash,
     idHash: SHA256Hash,
+    status: ObjectCreationStatus,
+    timestamp: Void<number>
+|};
+
+/*
+ * @typedef {Object} VersionedCreationResult
+ * @property {'VersionedCreationResult'} type
+ * @property {VersionedReferenceObj} object Instead of the actual object as in
+ * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
+ * and the ID hash
+ * @property {OneVersionedObjectTypeNames} objType Since we don't have the actual object as in
+ * {@link VersionedObjectCreation} where the type is available on the `type` property the ONE
+ * object type name of the created object is stored in this property
+ * @property {ObjectCreationStatus} status The object is completely new (no previous
+ * version either), a new version was created, or the exact same version already existed
+ * @property {number} timestamp Timestamp of the version map entry
+ */
+export type VersionedCreationResult = {|
+    object: VersionedReferenceObj,
+    objType: OneVersionedObjectTypeNames,
     status: ObjectCreationStatus,
     timestamp: Void<number>
 |};

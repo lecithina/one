@@ -135,7 +135,6 @@ describe('Storage base test', () => {
             endTime: planEndObj.endTime,
             objectVersioned: [
                 {
-                    type: 'VersionedCreationResult',
                     object: {
                         type: 'Reference',
                         hash: instanceObjVersionMap[0].objHash,
@@ -146,7 +145,6 @@ describe('Storage base test', () => {
                     timestamp: planEndObj.objectVersioned[0].timestamp
                 },
                 {
-                    type: 'VersionedCreationResult',
                     object: {
                         type: 'Reference',
                         hash: ownerObjVersionMap[0].objHash,
@@ -272,7 +270,6 @@ describe('Storage base test', () => {
         // child: [],
         objectVersioned: [
             {
-                type: 'VersionedCreationResult',
                 objType: 'Person',
                 object: {
                     type: 'Reference',

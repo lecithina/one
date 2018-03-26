@@ -19,7 +19,7 @@
  * @version 0.0.1
  */
 
-import type {FileCreationStatus, ObjectCreationStatus} from './storage';
+import type {FileCreation, UnversionedCreationResult, VersionedCreationResult} from './storage';
 import type {WebsocketStatistics} from './websocket-promisifier';
 import type {Void} from './type-checks';
 
@@ -37,28 +37,24 @@ import type {Void} from './type-checks';
  * The "type" property strings, not the Flow types.
  * @global
  * @typedef {
- *   "BlobCreationResult" | "ClobCreationResult" | "Link" | "Plan" | "PlanEnd" |
+ *   "Link" | "Plan" | "PlanEnd" |
  *   "UnversionedObjectCreation" | "VersionedObjectCreation" | "RecipeRule" | "Reference"
  * } OneUnversionedObjectTypeNames
  */
-export type OneUnversionedObjectTypeNames = 'BlobCreationResult' | 'ClobCreationResult' |
-    'Link' | 'Plan' | 'PlanEnd' | 'UnversionedCreationResult' |
-    'VersionedCreationResult' | 'RecipeRule' | 'Reference' |
-    AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
+export type OneUnversionedObjectTypeNames = 'Link' | 'Plan' | 'PlanEnd' | 'RecipeRule' |
+    'Reference' | AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
- * @typedef {BlobCreationResultObj | ClobCreationResultObj | PlanObj | PlanEndObj |
- *   RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj |
- *   UnversionedCreationResultObj | VersionedCreationResultObj | VersionMapObj
+ * @typedef {
+ *   PlanObj | PlanEndObj | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj |
+ *   IdReferenceObj | VersionMapObj
  * } OneUnversionedObjectTypes
  */
-export type OneUnversionedObjectTypes = BlobCreationResultObj | ClobCreationResultObj
-    | PlanObj | PlanEndObj | UnversionedCreationResultObj | VersionedCreationResultObj
-    | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj
-    | AppUnversionedObjectTypes;
+export type OneUnversionedObjectTypes = PlanObj | PlanEndObj | RecipeRuleObj |
+    UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj | AppUnversionedObjectTypes;
 
 /**
  * A list of all string constants for all <i>versioned</i> ONE object types.
@@ -224,51 +220,6 @@ export type AccessIdObj = {|
 |};
 
 /**
- * Mimic the {@link FileCreation} object returned by low-level file creation functions.
- *
- * Included in PlanEnd objects to store the FileCreation(s) of objects of all simple files
- * created by the Plan, such as CLOBs and BLOBs.
- *
- * There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
- * they have the same properties. The reason is that in the respective recipe the hash is marked
- * as linking to a CLOB, a BLOB or an unversioned object respectively. This matters because
- * different file types have to be treated differently, for example BLOBs require binary
- * transfers while all other file types are UTF-8 text.
- *
- * This object is included in PlanEnd objects.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'BlobCreationStatus',
- *     objHash: BLOB-hash,
- *     status: 'new'
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * <span itemprop="..." itemscope itemtype="http://gecko.io/BlobCreationResult">
- *   <span itemprop="objHash">${BLOB-hash}</span>
- *   <span itemprop="status">new</span>
- * </span>
- * ```
- * @global
- * @typedef {Object} BlobCreationResultObj
- * @property {SHA256Hash} objHash The SHA-256 of the contents of the BLOB
- * @property {FileCreationStatus} status The file is new or it already existed
- */
-export type BlobCreationResultObj = {|
-    type: 'BlobCreationResult',
-    objHash: SHA256Hash,
-    status: FileCreationStatus
-|};
-
-/**
  * An Chum object defines a filter for exchanging data with other instances.
  * Initially it only filters by persons.
  *
@@ -343,51 +294,6 @@ export type ChumIdObj = {|
     name: string,
     instance: [string, string],
     person: [SHA256Hash, Void<SHA256Hash>]
-|};
-
-/**
- * Mimic the {@link FileCreation} object returned by low-level file creation functions.
- *
- * Included in PlanEnd objects to store the FileCreation(s) of objects of all simple files
- * created by the Plan, such as CLOBs and BLOBs.
- *
- * There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
- * they have the same properties. The reason is that in the respective recipe the hash is marked
- * as linking to a CLOB, a BLOB or an unversioned object respectively. This matters because
- * different file types have to be treated differently, for example BLOBs require binary
- * transfers while all other file types are UTF-8 text.
- *
- * This object is included in PlanEnd objects.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'ClobCreationResult',
- *     objHash: CLOB-hash,
- *     status: 'new'
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * <span itemprop="..." itemscope itemtype="http://gecko.io/ClobCreationResult">
- *   <span itemprop="objHash">${CLOB-hash}</span>
- *   <span itemprop="status">new</span>
- * </span>
- * ```
- * @global
- * @typedef {Object} ClobCreationResultObj
- * @property {SHA256Hash} objHash The SHA-256 of the contents of the CLOB
- * @property {FileCreationStatus} status The file is new or it already existed
- */
-export type ClobCreationResultObj = {|
-    type: 'ClobCreationResult',
-    objHash: SHA256Hash,
-    status: FileCreationStatus
 |};
 
 /**
@@ -707,7 +613,7 @@ export type PlanObj = {|
  *   <span itemprop="plan">${hash}</span>
  *   <span itemprop="startTime">1498556726286</span>
  *   <span itemprop="endTime">1498556726932</span>
- *   <span itemprop="objectVersioned" itemscope itemtype="http://gecko.io/VersionedCreationResult">
+ *   <span itemprop="objectVersioned">
  *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *       <a itemprop="hash" href="${hash}">${hash}</a>
  *       <span itemprop="id">${idHash}</span>
@@ -716,7 +622,7 @@ export type PlanObj = {|
  *     <span itemprop="status">new</span>
  *     <span itemprop="timestamp">1521709477991</span>
  *   </span>
- *   <span itemprop="objectVersioned" itemscope itemtype="http://gecko.io/VersionedCreationResult">
+ *   <span itemprop="objectVersioned">
  *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *       <a itemprop="hash" href="${hash}">${hash}</a>
  *       <span itemprop="id">${idHash}</span>
@@ -725,7 +631,7 @@ export type PlanObj = {|
  *     <span itemprop="status">exists</span>
  *     <span itemprop="timestamp">1521709477991</span>
  *   </span>
- *   <span itemprop="objectVersioned" itemscope itemtype="http://gecko.io/VersionedCreationResult">
+ *   <span itemprop="objectVersioned">
  *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *       <a itemprop="hash" href="${hash}">${hash}</a>
  *       <span itemprop="id">${idHash}</span>
@@ -734,11 +640,11 @@ export type PlanObj = {|
  *     <span itemprop="objType">Person</span>
  *     <span itemprop="status">exists</span>
  *   </span>
- *   <span itemprop="clob" itemscope itemtype="http://gecko.io/ClobCreationResult">
+ *   <span itemprop="clob">
  *     <span itemprop="objHash">${hash}</span>
  *     <span itemprop="status">new</span>
  *   </span>
- *   <span itemprop="clob" itemscope itemtype="http://gecko.io/ClobCreationResult">
+ *   <span itemprop="clob">
  *     <span itemprop="objHash">${hash}</span>
  *     <span itemprop="status">new</span>
  *   </span>
@@ -780,10 +686,10 @@ export type PlanEndObj = {|
     startTime: number,
     endTime: number,
     child: Array<UnversionedReferenceObj>,
-    objectVersioned: Array<VersionedCreationResultObj>,
-    objectUnversioned: Array<UnversionedCreationResultObj>,
-    clob: Array<ClobCreationResultObj>,
-    blob: Array<BlobCreationResultObj>,
+    objectVersioned: Array<VersionedCreationResult>,
+    objectUnversioned: Array<UnversionedCreationResult>,
+    clob: Array<FileCreation>,
+    blob: Array<FileCreation>,
     returns: Array<SHA256Hash>
 |};
 
@@ -1195,121 +1101,6 @@ export type IdReferenceObj = {|
     id: SHA256Hash
 |};
 
-/**
- * Mimic the {@link UnversionedObjectCreation} object returned by the unversioned object
- * creation function.
- *
- * Included in PlanEnd objects to store the UnversionedObjectCreation(s) of objects of all
- * unversioned objects created by the Plan.
- *
- * There are different ONE object types for CLOBs, BLOBs and unversioned ONE objects even though
- * they have the same properties. The reason is that in the respective recipe the hash is marked
- * as linking to a CLOB, a BLOB or an unversioned object respectively. This matters because
- * different file types have to be treated differently, for example BLOBs require binary
- * transfers while all other file types are UTF-8 text.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'UnversionedCreationResult',
- *     object: {
- *         type: 'Reference',
- *         hash: hash
- *     },
- *     objType: 'CustomObjectType',
- *     status: 'exists'
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * <span itemprop="..." itemscope itemtype="http://gecko.io/UnversionedCreationResult">
- *   <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *     <a itemprop="hash" href="${hash}">${hash}</a>
- *   </span>
- *   <span itemprop="objType">CustomObjectType</span>
- *   <span itemprop="status">exists</span>
- * </span>
- * ```
- * @global
- * @typedef {Object} UnversionedCreationResultObj
- * @property {'UnversionedCreationResult'} type
- * @property {UnversionedReferenceObj} object Instead of the actual object as in
- * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
- * @property {OneObjectTypeNames} objType The ONE type name of the created object
- * @property {ObjectCreationStatus} status The object is new or it already existed
- */
-export type UnversionedCreationResultObj = {|
-    type: 'UnversionedCreationResult',
-    object: UnversionedReferenceObj,
-    objType: OneObjectTypeNames,
-    status: ObjectCreationStatus
-|};
-
-/**
- * Mimic the {@link VersionedObjectCreation} object returned by the versioned object creation
- * function.
- *
- * Included in PlanEnd objects to store the VersionedObjectCreation(s) actually returned by the
- * Plan function which can be less than the actually created versioned objects, for example, a
- * Plan might return only parent objects after creating a hierarchy of objects.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'VersionedCreationResult',
- *     object: {
- *         type: 'Reference',
- *         hash: objectHash,
- *         idHash: idHash
- *     },
- *     objType: 'Mailbox',
- *     status: 'new'
- *     timestamp: 1521709477991
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * <span itemprop="objectVersioned" itemscope itemtype="http://gecko.io/VersionedCreationResult">
- *   <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
- *     <a itemprop="hash" href="${objectHash}">${hash}</a>
- *     <span itemprop="id">${idHash}</span>
- *   </span>
- *   <span itemprop="objType">Mailbox</span>
- *   <span itemprop="status">'new'</span>
- *   <span itemprop="timestamp">1521709477991</span>
- * </span>
- * ```
- * @global
- * @typedef {Object} VersionedCreationResultObj
- * @property {'VersionedCreationResult'} type
- * @property {VersionedReferenceObj} object Instead of the actual object as in
- * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
- * and the ID hash
- * @property {OneVersionedObjectTypeNames} objType Since we don't have the actual object as in
- * {@link VersionedObjectCreation} where the type is available on the `type` property the ONE
- * object type name of the created object is stored in this property
- * @property {ObjectCreationStatus} status The object is completely new (no previous
- * version either), a new version was created, or the exact same version already existed
- * @property {number} timestamp Timestamp of the version map entry
- */
-export type VersionedCreationResultObj = {|
-    type: 'VersionedCreationResult',
-    object: VersionedReferenceObj,
-    objType: OneVersionedObjectTypeNames,
-    status: ObjectCreationStatus,
-    timestamp: Void<number>
-|};
-
 const MessageBus = require('./message-bus.js').create('object-recipes');
 const TypeChecks = require('./type-checks.js');
 
@@ -1422,31 +1213,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
 
     {
         type: 'Recipe',
-        name: 'BlobCreationResult',
-        rule: [
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // The hash of a concrete versioned ONE object.
-                // <span itemprop="objHash">${hash}</span>
-                itemprop: 'objHash',
-                // Any concrete(!) (i.e. non-ID) *unversioned* object (hash)
-                blobLink: true
-            },
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // This property is used in PlanEnd's "object" array. In order to recreate the
-                // original Plan result completely "status" (new, exists) needs to be stored as
-                // well.
-                // <span itemprop="status">${"new"|"exists"}</span>
-                itemprop: 'status'
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
         name: 'Chum',
         rule: [
             {
@@ -1545,31 +1311,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="errors">["..."]</span>
                 itemprop: 'errors',
                 jsType: 'object'
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'ClobCreationResult',
-        rule: [
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // The hash of a concrete versioned ONE object.
-                // <span itemprop="objHash">${hash}</span>
-                itemprop: 'objHash',
-                // Any concrete(!) (i.e. non-ID) *unversioned* object (hash)
-                clobLink: true
-            },
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // This property is used in PlanEnd's "object" array. In order to recreate the
-                // original Plan result completely "status" (new, exists) needs to be stored as
-                // well.
-                // <span itemprop="status">${"new"|"exists"}</span>
-                itemprop: 'status'
             }
         ]
     },
@@ -1838,32 +1579,130 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // The results of the Plan in the form of the creation results of all versioned
                 // objects created by that Plan.
                 itemprop: 'objectVersioned',
-                includedType: new Set(['VersionedCreationResult']),
-                multiple: true
+                multiple: true,
+                rule: [
+                    {
+                        type: 'RecipeRule',
+                        // MANDATORY
+                        // A Reference to an object
+                        // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+                        //   <a itemprop="hash" href="${hash}">${hash}</a>
+                        //   <span itemprop="id">${hash}</span>
+                        // </span>
+                        itemprop: 'object',
+                        includedType: new Set(['Reference', '*'])
+                    },
+                    {
+                        type: 'RecipeRule',
+                        // MANDATORY
+                        // The ONE type name of the created object
+                        // <span itemprop="objType">${objType}</span>
+                        itemprop: 'objType'
+                    },
+                    {
+                        type: 'RecipeRule',
+                        // MANDATORY
+                        // This property is used in PlanEnd's "object" array. In order to recreate
+                        // the original Plan result completely "status" (exists, new) needs to be
+                        // stored as well. <span itemprop="status">${"new"|"exists"}</span>
+                        itemprop: 'status'
+                    },
+                    {
+                        type: 'RecipeRule',
+                        // MANDATORY
+                        // This property is used in PlanEnd's "object" array.
+                        // <span itemprop="timestamp">${number}</span>
+                        itemprop: 'timestamp',
+                        jsType: 'number'
+                    }
+                ]
             },
             {
                 type: 'RecipeRule',
                 // The results of the Plan in the form of the creation results of all unversioned
                 // objects created by that Plan.
                 itemprop: 'objectUnversioned',
-                includedType: new Set(['UnversionedCreationResult']),
-                multiple: true
+                multiple: true,
+                rule: [
+                    {
+                        type: 'RecipeRule',
+                        // MANDATORY
+                        // A Reference to an object
+                        // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+                        //   <a itemprop="hash" href="${hash}">${hash}</a>
+                        //   <span itemprop="id">${hash}</span>
+                        // </span>
+                        itemprop: 'object',
+                        includedType: new Set(['Reference', '*'])
+                    },
+                    {
+                        type: 'RecipeRule',
+                        // MANDATORY
+                        // The ONE type name of the created object
+                        // <span itemprop="objType">${objType}</span>
+                        itemprop: 'objType'
+                    },
+                    {
+                        type: 'RecipeRule',
+                        // MANDATORY
+                        // This property is used in PlanEnd's "object" array. In order to recreate
+                        // the original Plan result completely "status" (new, exists) needs to be
+                        // stored as well. <span itemprop="status">${"new"|"exists"}</span>
+                        itemprop: 'status'
+                    }
+                ]
             },
             {
                 type: 'RecipeRule',
                 // The results of the Plan in the form of the creation results of all CLOBs created
                 // by that Plan.
                 itemprop: 'clob',
-                includedType: new Set(['ClobCreationResult']),
-                multiple: true
+                multiple: true,
+                rule: [
+                    {
+                        type: 'RecipeRule',
+                        // MANDATORY
+                        // The hash of a concrete versioned ONE object.
+                        // <span itemprop="objHash">${hash}</span>
+                        itemprop: 'objHash',
+                        // Any concrete(!) (i.e. non-ID) *unversioned* object (hash)
+                        clobLink: true
+                    },
+                    {
+                        type: 'RecipeRule',
+                        // MANDATORY
+                        // This property is used in PlanEnd's "object" array. In order to recreate
+                        // the original Plan result completely "status" (new, exists) needs to be
+                        // stored as well. <span itemprop="status">${"new"|"exists"}</span>
+                        itemprop: 'status'
+                    }
+                ]
             },
             {
                 type: 'RecipeRule',
                 // The results of the Plan in the form of the creation results of all BLOBs created
                 // by that Plan.
                 itemprop: 'blob',
-                includedType: new Set(['BlobCreationResult']),
-                multiple: true
+                multiple: true,
+                rule: [
+                    {
+                        type: 'RecipeRule',
+                        // MANDATORY
+                        // The hash of a concrete versioned ONE object.
+                        // <span itemprop="objHash">${hash}</span>
+                        itemprop: 'objHash',
+                        // Any concrete(!) (i.e. non-ID) *unversioned* object (hash)
+                        blobLink: true
+                    },
+                    {
+                        type: 'RecipeRule',
+                        // MANDATORY
+                        // This property is used in PlanEnd's "object" array. In order to recreate
+                        // the original Plan result completely "status" (new, exists) needs to be
+                        // stored as well. <span itemprop="status">${"new"|"exists"}</span>
+                        itemprop: 'status'
+                    }
+                ]
             },
             {
                 type: 'RecipeRule',
@@ -2024,83 +1863,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 idLink: true
             }
         ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'UnversionedCreationResult',
-        rule: [
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // A Reference to an object
-                // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
-                //   <a itemprop="hash" href="${hash}">${hash}</a>
-                //   <span itemprop="id">${hash}</span>
-                // </span>
-                itemprop: 'object',
-                includedType: new Set(['Reference', '*'])
-            },
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // The ONE type name of the created object
-                // <span itemprop="objType">${objType}</span>
-                itemprop: 'objType'
-            },
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // This property is used in PlanEnd's "object" array. In order to recreate the
-                // original Plan result completely "status" (new, exists) needs to be stored as
-                // well.
-                // <span itemprop="status">${"new"|"exists"}</span>
-                itemprop: 'status'
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
-        name: 'VersionedCreationResult',
-        rule: [
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // A Reference to an object
-                // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
-                //   <a itemprop="hash" href="${hash}">${hash}</a>
-                //   <span itemprop="id">${hash}</span>
-                // </span>
-                itemprop: 'object',
-                includedType: new Set(['Reference', '*'])
-            },
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // The ONE type name of the created object
-                // <span itemprop="objType">${objType}</span>
-                itemprop: 'objType'
-            },
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // This property is used in PlanEnd's "object" array. In order to recreate the
-                // original Plan result completely "status" (exists, new) needs to be stored as
-                // well.
-                // <span itemprop="status">${"new"|"exists"}</span>
-                itemprop: 'status'
-            },
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                // This property is used in PlanEnd's "object" array.
-                // <span itemprop="timestamp">${number}</span>
-                itemprop: 'timestamp',
-                jsType: 'number'
-            }
-        ]
     }
+
     // The .map() saves us from having to create the array of [string,recipe] needed to
     // initialize the Map - and we really want a Map not an array to make lookups just a tiny
     // bit easier than a full array search.

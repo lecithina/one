@@ -9,30 +9,24 @@
  * @version 0.0.1
  */
 
-import type {
-    BlobCreationResultObj,
-    ClobCreationResultObj,
-    OneObjectTypeNames,
-    PlanEndObj,
-    UnversionedCreationResultObj,
-    VersionedCreationResultObj
-} from './object-recipes';
+import type {OneObjectTypeNames, PlanEndObj} from './object-recipes';
 import type {ReverseMapEntry} from './reverse-map-updater';
+import type {FileCreation, UnversionedCreationResult, VersionedCreationResult} from './storage';
 
 /**
  * @private
  * @typedef {Object} WritersResults
- * @property {Array.<VersionedCreationResultObj>} versionedObjs
- * @property {Array.<UnversionedCreationResultObj>} unversionedObjs
- * @property {Array.<ClobCreationResultObj>} clobs
- * @property {Array.<BlobCreationResultObj>} blobs
+ * @property {Array.<VersionedCreationResult>} versionedObjs
+ * @property {Array.<UnversionedCreationResult>} unversionedObjs
+ * @property {Array.<FileCreation>} clobs
+ * @property {Array.<FileCreation>} blobs
  * @property {Array.<SHA256Hash>} subPlans
  */
 export type WritersResults = {|
-    versionedObjs: Array<VersionedCreationResultObj>,
-    unversionedObjs: Array<UnversionedCreationResultObj>,
-    clobs: Array<ClobCreationResultObj>,
-    blobs: Array<BlobCreationResultObj>,
+    versionedObjs: Array<VersionedCreationResult>,
+    unversionedObjs: Array<UnversionedCreationResult>,
+    clobs: Array<FileCreation>,
+    blobs: Array<FileCreation>,
     subPlans: Array<SHA256Hash>
 |};
 
@@ -102,7 +96,7 @@ const createAllReverseMapNamesHash = function (hash: string): Array<string> {
  * - Its VersionMap, entirely or one entry
  * - ReverseMap(s) of objects referenced by the object
  * @private
- * @param {VersionedCreationResultObj} writeResult An versioned object creation result object of a
+ * @param {VersionedCreationResult} writeResult An versioned object creation result object of a
  * Plan function
  * @param {Map.<SHA256Hash, Array.<Promise.<undefined>>>} versionedObjectsRollbackJobsMap
  * READ-ONLY: The map is used to lookup if a hash found to reference the object that the
@@ -113,7 +107,7 @@ const createAllReverseMapNamesHash = function (hash: string): Array<string> {
  * @returns {Promise.<undefined>}
  */
 const rollbackObject = async function (
-    writeResult: VersionedCreationResultObj,
+    writeResult: VersionedCreationResult,
     versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>>
 ): Promise<void> {
     // const versionMapEntries: Array<ReverseMapEntry> = await VersionMapQuery.getAllEntries(
@@ -222,7 +216,7 @@ module.exports.rollback = async function (
     // const versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>> = new Map();
     //
     // // We don't use the
-    // writersResults.versionedObjs.forEach((vResult: VersionedCreationResultObj) => {
+    // writersResults.versionedObjs.forEach((vResult: VersionedCreationResult) => {
     //     versionedObjectsRollbackJobsMap.set(
     //         vResult.object.hash,
     //         rollbackObject(vResult, versionedObjectsRollbackJobsMap)
@@ -236,54 +230,22 @@ module.exports.rollback = async function (
     //
     //     // We cannot easily rollback objects for which we have no "reference count", i.e. the
     //     // number of (remaining) objects - versioned or unversioned ONE objects - containing the
-    //     // hash of this object as a pointer. We leave this to a "garbage collection" activity that
-    //     // scans the entire storage to determine unused objects.
-    //
-    //     // Recursion
-    //     await Promise.all(
-    //         writersResults.subPlans.map(
-    //             (hash: SHA256Hash): Promise<void> => rollbackFinishedPlan(hash)
-    //         )
-    //     );
-    // } catch (err) {
-    //     err.stack += (new Error()).stack;
-    //     throw err;
-    // }
-    //
-    // // Leftovers: unversioned objects, CLOBs, BLOBs. Removing them requires a full scan of the
-    // // storage to see if they are being linked to from somewhere else.
-    // MessageBus.send(
-    //     'log',
-    //     'Completed rollback of Plan ' + planHash + '\n' +
-    //
-    //     '- Versioned objects (rolled back):\n' +
-    //     writersResults.versionedObjs.map((result: VersionedCreationResultObj) =>
-    //         '  ' + result.object.hash
-    //     )
-    //     .join('\n') + '\n\n' +
-    //
-    //     '- Unversioned objects (NOT rolled back):\n' +
-    //     writersResults.unversionedObjs.map((result: UnversionedCreationResultObj) =>
-    //         '    ' + result.object.hash + '(' + result.type + ')'
-    //     )
-    //     .join('\n') + '\n\n' +
-    //
-    //     '- CLOBs (NOT rolled back):\n' +
-    //     '  ' +
-    //     writersResults.clobs.map((result: ClobCreationResultObj) => result.objHash).join(', ') +
-    //     '\n\n' +
-    //
-    //     '- BLOBs (NOT rolled back):\n' +
-    //     '  ' +
-    //     writersResults.blobs.map((result: BlobCreationResultObj) => result.objHash).join(', ') +
-    //     '\n\n' +
-    //
-    //     // subPlans: Array<SHA256Hash>
-    //     '- Sub-Plans (rolled back):\n' +
-    //     '  ' +
-    //     writersResults.subPlans.map((planHash: SHA256Hash) => planHash).join(', ') +
-    //     '\n'
-    // );
+    //     // hash of this object as a pointer. We leave this to a "garbage collection" activity
+    // that // scans the entire storage to determine unused objects.  // Recursion await
+    // Promise.all( writersResults.subPlans.map( (hash: SHA256Hash): Promise<void> =>
+    // rollbackFinishedPlan(hash) ) ); } catch (err) { err.stack += (new Error()).stack; throw err;
+    // }  // Leftovers: unversioned objects, CLOBs, BLOBs. Removing them requires a full scan of
+    // the // storage to see if they are being linked to from somewhere else. MessageBus.send(
+    // 'log', 'Completed rollback of Plan ' + planHash + '\n' +  '- Versioned objects (rolled
+    // back):\n' + writersResults.versionedObjs.map((result: VersionedCreationResult) => '  ' +
+    // result.object.hash ) .join('\n') + '\n\n' +  '- Unversioned objects (NOT rolled back):\n' +
+    // writersResults.unversionedObjs.map((result: UnversionedCreationResult) => '    ' +
+    // result.object.hash + '(' + result.type + ')' ) .join('\n') + '\n\n' +  '- CLOBs (NOT rolled
+    // back):\n' + '  ' + writersResults.clobs.map((result: ClobCreationResult) =>
+    // result.objHash).join(', ') + '\n\n' +  '- BLOBs (NOT rolled back):\n' + '  ' +
+    // writersResults.blobs.map((result: BlobCreationResult) => result.objHash).join(', ') +
+    // '\n\n' +  // subPlans: Array<SHA256Hash> '- Sub-Plans (rolled back):\n' + '  ' +
+    // writersResults.subPlans.map((planHash: SHA256Hash) => planHash).join(', ') + '\n' );
 };
 
 // const rollback = module.exports.rollback;

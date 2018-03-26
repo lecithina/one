@@ -15,7 +15,6 @@ import type {
     AccessObj,
     IdReferenceObj,
     ReferenceObjUnion,
-    VersionedCreationResultObj,
     VersionedReferenceObj
 } from '../src/object-recipes';
 import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../src/storage';

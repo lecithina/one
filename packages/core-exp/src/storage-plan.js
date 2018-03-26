@@ -11,21 +11,19 @@
 
 import type {LoadModule} from './module-loader';
 import type {
-    BlobCreationResultObj,
-    ClobCreationResultObj,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     PlanEndObj,
-    PlanObj,
-    UnversionedCreationResultObj,
-    VersionedCreationResultObj
+    PlanObj
 } from './object-recipes';
 import type {
     FileCreation,
     HashAndIdHash,
     ObjectCreation,
     PlanOptions,
+    UnversionedCreationResult,
     UnversionedObjectCreation,
+    VersionedCreationResult,
     VersionedObjectCreation,
     VersionMapUpdatePolicy,
     WriteStorageApi
@@ -138,12 +136,12 @@ const calculatePlanEndHash = module.exports.calculatePlanEndHash;
  * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
  * object creation results.
  * @private
- * @param {UnversionedCreationResultObj} previousResult The previous result with a reference to
+ * @param {UnversionedCreationResult} previousResult The previous result with a reference to
  * the object instead of the object itself
  * @returns {Promise.<UnversionedObjectCreation>}
  */
 const createPreviousUnversionedObjectCreation = async (
-    previousResult: UnversionedCreationResultObj
+    previousResult: UnversionedCreationResult
 ): Promise<UnversionedObjectCreation<*>> => {
     let obj: OneUnversionedObjectTypes;
 
@@ -178,14 +176,14 @@ const createPreviousUnversionedObjectCreation = async (
  * usually to make the respective object the most current version, here we also update the
  * {@link VersionMapObj|VersionMap}.
  * @private
- * @param {VersionedCreationResultObj} previousResult The previous result with a reference to
+ * @param {VersionedCreationResult} previousResult The previous result with a reference to
  * the object instead of the object itself
  * @param {PlanEndObj} planEndObj
  * @param {VersionMapUpdatePolicy} versionMapPolicy
  * @returns {Promise.<VersionedObjectCreation>}
  */
 const createPreviousVersionedObjectCreation = async (
-    previousResult: VersionedCreationResultObj,
+    previousResult: VersionedCreationResult,
     planEndObj: PlanEndObj,
     versionMapPolicy: VersionMapUpdatePolicy
 ): Promise<VersionedObjectCreation<*>> => {
@@ -254,8 +252,8 @@ const getExistingPlanResult = async function (
 ): Promise<PlanResult> {
     let results: Array<ObjectCreation<*, *>>;
 
-    const versionedResults: Array<VersionedCreationResultObj> = planEndObj.objectVersioned;
-    const unversionedResults: Array<UnversionedCreationResultObj> = planEndObj.objectUnversioned;
+    const versionedResults: Array<VersionedCreationResult> = planEndObj.objectVersioned;
+    const unversionedResults: Array<UnversionedCreationResult> = planEndObj.objectUnversioned;
 
     try {
         results = await Promise.all(
@@ -267,8 +265,8 @@ const getExistingPlanResult = async function (
 
                     // POSSIBILITY #1 - versioned object
 
-                    const versionedResult: Void<VersionedCreationResultObj> = versionedResults.find(
-                        (r: VersionedCreationResultObj) => r.object.hash === hash
+                    const versionedResult: Void<VersionedCreationResult> = versionedResults.find(
+                        (r: VersionedCreationResult) => r.object.hash === hash
                     );
 
                     if (versionedResult) {
@@ -280,8 +278,8 @@ const getExistingPlanResult = async function (
 
                     // POSSIBILITY #2 - unversioned object
 
-                    const unversionedResult: Void<UnversionedCreationResultObj> = unversionedResults.find(
-                        (r: UnversionedCreationResultObj) => r.object.hash === hash
+                    const unversionedResult: Void<UnversionedCreationResult> = unversionedResults.find(
+                        (r: UnversionedCreationResult) => r.object.hash === hash
                     );
 
                     if (unversionedResult) {
@@ -479,8 +477,8 @@ const compareTwoPlanEndResults = function (prevObj: PlanEndObj, newObj: PlanEndO
     // needs to be put into a predictable order. HOW we sort does not matter as long as the
     // result is consistent. We simply create one big string from the three properties.
     const refObjArraySortFn = (
-        resA: UnversionedCreationResultObj | VersionedCreationResultObj,
-        resB: UnversionedCreationResultObj | VersionedCreationResultObj
+        resA: UnversionedCreationResult | VersionedCreationResult,
+        resB: UnversionedCreationResult | VersionedCreationResult
     ): number =>
         (
             resA.objType + resA.object.hash + (resA.object.id || '')
@@ -543,7 +541,7 @@ const compareTwoPlanEndResults = function (prevObj: PlanEndObj, newObj: PlanEndO
     // Versioned objects are stored as an array of Reference objects
     ['objectVersioned', 'objectUnversioned', 'child'].forEach((prop: string) => {
         prevPropsOrdered[prop].forEach(
-            (ref: UnversionedCreationResultObj | VersionedCreationResultObj, index: number) => {
+            (ref: UnversionedCreationResult | VersionedCreationResult, index: number) => {
                 if (
                     ref.object.hash !== newPropsOrdered[prop][index].object.hash ||
                     ref.objType !== newPropsOrdered[prop][index].objType ||
@@ -611,9 +609,8 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
             .map(
-                (o: VersionedObjectCreation<*>): VersionedCreationResultObj =>
+                (o: VersionedObjectCreation<*>): VersionedCreationResult =>
                     ({
-                        type: 'VersionedCreationResult',
                         // We want a "Reference" ONE object in here so that reverse maps from the
                         // referenced objects back to the referencing PlanEnd object (where these
                         // values are used) is created. This makes it easy to answer the question
@@ -632,8 +629,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
             .map(
-                (o: UnversionedObjectCreation<*>): UnversionedCreationResultObj => ({
-                    type: 'UnversionedCreationResult',
+                (o: UnversionedObjectCreation<*>): UnversionedCreationResult => ({
                     object: {
                         type: 'Reference',
                         hash: o.objHash
@@ -644,24 +640,10 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             ),
             clobs: (await PromiseHelpers.settleParallel(writers.clobs))
             .map(o => o instanceof Error ? null : o)
-            .filter(Boolean)
-            .map(
-                (o: FileCreation): ClobCreationResultObj => ({
-                    type: 'ClobCreationResult',
-                    objHash: o.objHash,
-                    status: o.status
-                })
-            ),
+            .filter(Boolean),
             blobs: (await PromiseHelpers.settleParallel(writers.blobs))
             .map(o => o instanceof Error ? null : o)
-            .filter(Boolean)
-            .map(
-                (o: FileCreation): BlobCreationResultObj => ({
-                    type: 'BlobCreationResult',
-                    objHash: o.objHash,
-                    status: o.status
-                })
-            ),
+            .filter(Boolean),
             // If their promise didn't reject those Plans are finished and they have a PlanEnd
             // object with the collected results in storage. That's why all we need is the Plan
             // hash, anything else can be obtained from the Plan and PlanEnd object of the
