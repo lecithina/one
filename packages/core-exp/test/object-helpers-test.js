@@ -122,12 +122,14 @@ describe('Object helpers tests', () => {
         TestTypes.addTestTypes();
     });
 
-    it('calculateIdHashOfObj should create ID obj. different from one with only ID properties',
+    it(
+        'calculateIdHashOfObj should create ID obj. different from one with only ID properties',
         () => {
             expect(ObjectHelpers.calculateIdHashOfObj(obj)).to.not.equal(
                 ObjectHelpers.calculateHashOfObj(obj)
             );
-        });
+        }
+    );
 
     it('calculateObjIdHash should create object ID', () => {
         expect(ObjectHelpers.calculateIdHashOfObj(obj)).to.equal(
@@ -186,6 +188,99 @@ describe('Object helpers tests', () => {
                 '4a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803',
                 '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
                 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+            ]
+        });
+    });
+
+    // Test nested object
+    it('should find all links in a PlanEnd object', () => {
+        expect(
+            ObjectHelpers.findLinks({
+                type: 'PlanEnd',
+                // $FlowExpectedError - does not see that this is SHA256Hash type
+                plan: '4e74b2dded6687e3095b9963c6b831952ac177fabddbbb820c3f55e5b9c0aa29',
+                startTime: 1522098919543,
+                endTime: 1522098919575,
+                child: [],
+                objectVersioned: [
+                    {
+                        object: {
+                            type: 'Reference',
+                            hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
+                            id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
+                        },
+                        objType: 'Person',
+                        status: 'new',
+                        timestamp: 1522098919563
+                    }
+                ],
+                objectUnversioned: [
+                    {
+                        object: {
+                            type: 'Reference',
+                            hash: '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
+                        },
+                        objType: 'KeyValueMap',
+                        status: 'new'
+                    },
+                    {
+                        object: {
+                            type: 'Reference',
+                            hash: 'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
+                        },
+                        objType: 'ReferenceTest',
+                        status: 'new'
+                    }
+                ],
+                clob: [
+                    {
+                        objHash: '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b',
+                        status: 'new'
+                    }
+                ],
+                blob: [
+                    {
+                        objHash: '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
+                        status: 'new'
+                    },
+                    {
+                        objHash: '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
+                        status: 'new'
+                    },
+                    {
+                        objHash: '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
+                        status: 'new'
+                    }
+                ],
+                returns: [
+                    '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
+                ]
+            })
+        )
+        .to.deep.equal({
+            versionedReferences: [
+                {
+                    type: 'Reference',
+                    hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
+                    id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
+                }
+            ],
+            unversionedReferences: [
+                {
+                    type: 'Reference',
+                    hash: '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
+                },
+                {
+                    type: 'Reference',
+                    hash: 'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
+                }
+            ],
+            idReferences: [],
+            hashes: [
+                '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b',
+                '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
+                '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
+                '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
             ]
         });
     });

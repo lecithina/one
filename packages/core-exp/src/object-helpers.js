@@ -90,57 +90,69 @@ module.exports.calculateIdHashOfObj = function (
 };
 
 /**
- * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned
- * ONE objects, to ID objects (all versions of a versioned object), or to CLOB/BLOB files.
- * @param {OneObjectTypes} obj A ONE object
- * @returns {LinkedObjectsList} An object pointing to arrays of Reference objects and of SHA-256
- * hashes
+ * @private
+ * @param {OneObjectTypes} subObj
+ * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER)
  */
-module.exports.findLinks = function findLinks (
-    obj: OneObjectTypes
-): LinkedObjectsList {
-    const linkLists: LinkedObjectsList = {
-        unversionedReferences: [],
-        versionedReferences: [],
-        idReferences: [],
-        hashes: []
-    };
-
-    const rules: RecipeRuleObj[] = ObjectRecipes.getRecipe(obj.type).rule;
-
-    const searchSubObj = (subObj: OneObjectTypes): void => {
-        if (subObj.type === 'Reference') {
-            if (subObj.hash !== undefined && subObj.id !== undefined) {
-                // $FlowExpectedError - Flow does not accept the above checks for undefined
-                linkLists.versionedReferences.push(subObj);
-            } else if (subObj.hash === undefined && subObj.id !== undefined) {
-                linkLists.idReferences.push(subObj);
-            } else if (subObj.hash !== undefined && subObj.id === undefined) {
-                linkLists.unversionedReferences.push(subObj);
-            }
-        } else {
-            // An included object that may contain its own links: Recursion.
-            const lists: LinkedObjectsList = findLinks(subObj);
-
-            // The result belongs to the current object since this object is part of it.
-            Object.keys(linkLists).forEach(
-                (prop: string) => linkLists[prop].push(...lists[prop])
-            );
+const searchIncludedOneObj = (
+    subObj: OneObjectTypes,
+    linkLists: LinkedObjectsList
+): void => {
+    if (subObj.type === 'Reference') {
+        if (subObj.hash !== undefined && subObj.id !== undefined) {
+            // $FlowExpectedError - Flow does not accept the above checks for undefined
+            linkLists.versionedReferences.push(subObj);
+        } else if (subObj.hash === undefined && subObj.id !== undefined) {
+            linkLists.idReferences.push(subObj);
+        } else if (subObj.hash !== undefined && subObj.id === undefined) {
+            linkLists.unversionedReferences.push(subObj);
         }
-    };
+    } else {
+        // An included object that may contain its own links: Recursion.
+        const lists: LinkedObjectsList = findLinks(subObj);
 
+        // The result belongs to the current object since this object is part of it.
+        Object.keys(linkLists).forEach(
+            (prop: string) => linkLists[prop].push(...lists[prop])
+        );
+    }
+};
+
+/**
+ * @private
+ * @param {OneObjectTypes} obj
+ * @param {Array.<RecipeRuleObj>} rules
+ * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER)
+ */
+const applyRules = function (
+    obj: OneObjectTypes,
+    rules: Array<RecipeRuleObj>,
+    linkLists: LinkedObjectsList
+) {
     // Only success is reported from within this loop, failure just falls through.
     for (const rule: RecipeRuleObj of rules) {
         // If the expected property actually has a value in the given object:
         if (obj[rule.itemprop] !== undefined) {
             // A ONE object, either directly included or a Reference object pointing to it.
-            if (rule.includedType instanceof Set) {
+            if (rule.referenceTo instanceof Set) {
                 // Flow forces us to be very specific and not rely on "truthy" values for
                 // booleans that could also be undefined for "false"
                 if (rule.multiple === true) {
-                    obj[rule.itemprop].forEach(searchSubObj);
+                    obj[rule.itemprop].forEach(
+                        (obj: OneObjectTypes): void => searchIncludedOneObj(obj, linkLists)
+                    );
                 } else {
-                    searchSubObj(obj[rule.itemprop]);
+                    searchIncludedOneObj(obj[rule.itemprop], linkLists);
+                }
+            } else if (Array.isArray(rule.rule)) {
+                if (rule.multiple === true) {
+                    // For Flow
+                    const rules: Array<RecipeRuleObj> = rule.rule;
+                    obj[rule.itemprop].forEach(
+                        (o: OneObjectTypes): void => applyRules(o, rules, linkLists)
+                    );
+                } else {
+                    applyRules(obj[rule.itemprop], rule.rule, linkLists);
                 }
             } else if (rule.clobLink === true || rule.blobLink === true) {
                 if (rule.multiple === true) {
@@ -151,9 +163,35 @@ module.exports.findLinks = function findLinks (
             }
         }
     }
+};
+
+/**
+ * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned
+ * ONE objects, to ID objects (all versions of a versioned object), or to CLOB/BLOB files.
+ * @param {OneObjectTypes} obj A ONE object
+ * @returns {LinkedObjectsList} An object pointing to arrays of Reference objects and of SHA-256
+ * hashes
+ */
+module.exports.findLinks = function (
+    obj: OneObjectTypes
+): LinkedObjectsList {
+    const linkLists: LinkedObjectsList = {
+        unversionedReferences: [],
+        versionedReferences: [],
+        idReferences: [],
+        hashes: []
+    };
+
+    applyRules(
+        obj,
+        ObjectRecipes.getRecipe(obj.type).rule,
+        linkLists
+    );
 
     return linkLists;
 };
+
+const findLinks = module.exports.findLinks;
 
 /**
  * @param {string} microdata
