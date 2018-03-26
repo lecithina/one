@@ -310,31 +310,26 @@ describe('ChumSync Alice tests', () => {
             // eslint-disable-next-line no-invalid-this
             this.timeout(10000);
 
-            const ongoingTestPersonObj/*: PersonObj*/ = {
+            const testObj/*: PersonObj*/ = {
                 type: 'Person',
                 email: 'onGoingChumtestperson@mail.com',
                 name: 'Tester',
                 secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
             };
 
-            const person/*: Array<IdReferenceObj>*/ = [bobIdRef];
-            const group/*: Array<IdReferenceObj>*/ = [];
-            const mode/*: SetAccessMode*/ = SET_ACCESS_MODE.REPLACE;
-
-            const ongoingTestPersonObjRes1: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
+            const testObjResult: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                 },
-                ongoingTestPersonObj
+                testObj
             );
 
             // Start on going chum sync from bobs side
             const bobPromise = sendToBob(FUNCTION.onGoingChum);
 
-            let stopChum;
-            // Start on going chum sync from alice side
-            // const syncResult/*: VersionedObjectCreation<ChumObj>*/ =
+            let stopChum/*: ?Function*/;
+
             const alicePromise = Storage.createSingleObjectThroughPlan(
                 {module: 'lib/chum-sync'},
                 Object.assign(
@@ -355,44 +350,44 @@ describe('ChumSync Alice tests', () => {
                 Date.now()
             );
 
-            // give the chum sync some time to find and transfer the ongoingTestPersonObj
+            // Give the chum sync some time to finish the initial full sync
             await PromiseHelpers.wait(1000);
 
-            // grant access after the first sync is finished
+            // Create new Access object for the person ID "Bob" is logged in on "Alice"
+            // NOTE: ID hash link so that "new version" updates can be tested
             await grantAccess(
                 {
                     type: 'Reference',
-                    hash: ongoingTestPersonObjRes1.objHash,
-                    id: ongoingTestPersonObjRes1.idHash
+                    id: testObjResult.idHash
                 },
-                person,
-                group,
-                mode
+                [bobIdRef],
+                [],
+                SET_ACCESS_MODE.REPLACE
             );
 
-            // give the chum sync some time to find and transfer the ongoingTestPersonObj
+            // Give the chum sync some time to find and transfer the testObj
             await PromiseHelpers.wait(1000);
 
             const result1 = await sendToBob(
                 FUNCTION.checkExistence,
-                ongoingTestPersonObjRes1.objHash
+                testObjResult.objHash
             );
             expect(result1).to.equal(true);
 
-            const ongoingTestPersonObjRes2: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
+            const altVersionObjRes: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                 },
-                Object.assign({}, ongoingTestPersonObj, {name: 'Alternative Name'})
+                Object.assign({}, testObj, {name: 'Alternative Name'})
             );
 
-            // give the chum sync some time to find and transfer the ongoingTestPersonObj
+            // Give the chum sync some time to find and transfer the altVersionObjRes
             await PromiseHelpers.wait(1000);
 
             const result2 = await sendToBob(
                 FUNCTION.checkExistence,
-                ongoingTestPersonObjRes2.objHash
+                altVersionObjRes.objHash
             );
             expect(result2).to.equal(true);
 
