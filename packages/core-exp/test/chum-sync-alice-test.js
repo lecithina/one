@@ -355,6 +355,9 @@ describe('ChumSync Alice tests', () => {
                 Date.now()
             );
 
+            // give the chum sync some time to find and transfer the ongoingTestPersonObj
+            await PromiseHelpers.wait(1000);
+
             // grant access after the first sync is finished
             await grantAccess(
                 {
