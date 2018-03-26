@@ -368,6 +368,7 @@ module.exports.createObjects = async function (WriteStorage) {
                         '</span>' +
                         '<span itemprop="objType">Person</span>' +
                         '<span itemprop="status">new</span>' +
+                        '<span itemprop="timestamp">TODO</span>' +
                     '</span>' +
                     '<span itemprop="objectUnversioned" itemscope itemtype="http://gecko.io/UnversionedCreationResult">' +
                         '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
