@@ -227,7 +227,7 @@ const KeyValueMapRecipe = {
         {
             type: 'RecipeRule',
             itemprop: 'item',
-            includedType: new Set(['KeyValueMapItem']),
+            referenceTo: new Set(['KeyValueMapItem']),
             sequenceMatters: true,
             multiple: true
         }
