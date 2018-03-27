@@ -125,19 +125,19 @@ const convertIncludedObject = function (rule               , objects            
         // different order each time it is called - on the same email. Since we can't rely on
         // the order within arrays given to us we just sort here.
         objects.map((obj                )         => {
-            if (rule.type instanceof Set && rule.type.has('Reference')) {
+            if (
+                rule.referenceTo instanceof Set &&
                 // Test the type of imploded-representation objects replacing a "Reference"
                 // object: Either it is the "Reference" object itself, or one of the types it
                 // can point to.
-                if (obj.type !== 'Reference' && !rule.type.has('*') && !rule.type.has(obj.type)) {
-                    throw new Error(
-                        `Reference type: expected [${String(Array.from(rule.type))}], got ${obj.type}`
-                    );
-                }
-            } else if (rule.type instanceof Set && !rule.type.has('*') && !rule.type.has(obj.type)) {
-                // Test direct (non-reference) includes
+                obj.type !== 'Reference' &&
+                !rule.referenceTo.has('*') &&
+                !rule.referenceTo.has(obj.type)
+            ) {
                 throw new Error(
-                    `type: expected [${String(Array.from(rule.type))}], got ${obj.type}`
+                    'Reference type: expected "Reference" or ' + String(Array.from(rule.referenceTo)) +
+                    ', got ' + obj.type + ' while converting included objects: ' +
+                    JSON.stringify(objects)
                 );
             }
 
