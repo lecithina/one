@@ -799,6 +799,9 @@ export type RecipeIdObj = {|
  * meaning is "any type".
  * @property {boolean} [isId=false] Whether this is an ID field for this type. If not
  * present "false" is assumed.
+ * @property {('bag'|'array')} [cardinality] If missing one or no value. An unsorted
+ * collection is a "bag" (unlike a set the same element can be put in more than once), a sorted
+ * collection is an "array". A number specifies an exact number of elements.
  * @property {boolean} [multiple=false] If true the value is an <b>unordered</b> collection, if
  * false the value is a simple string or number. To make it an <b>ordered</b> collection set
  * `sequenceMatters: true`. <b>NOTE:</b> Setting this to `true` is useless when `jsType` is set to
@@ -874,12 +877,13 @@ export type RecipeRuleObj = {|
     makeHref?: boolean,
     referenceTo?: Set<OneObjectTypeNames | '*'>,  // Reference or included ("imploded") objects
     isId?: boolean,
-    multiple?: boolean,
+    cardinality?: 'bag' | 'array',
+    multiple?: boolean,  // TODO replaced by "cardinality"
     hashLink?: boolean,  // ONE object link (plain hash)
     idLink?: boolean,    // ID object link (plain hash)
     clobLink?: boolean,  // CLOB file link (plain hash)
     blobLink?: boolean,  // BLOB file link (plain hash)
-    sequenceMatters?: boolean,
+    sequenceMatters?: boolean,  // TODO replaced by "cardinality" (bag or array)
     jsType?: JsTypeStringsType,
     parser?: (json: string) => any,
     rule?: Array<RecipeRuleObj>  // Nested objects
@@ -1886,7 +1890,7 @@ for (const [type, recipe]: [string, RecipeObj] of RECIPES.entries()) {
 // Create an extra variable with a Flow type annotation because if we simply put the Set
 // directly on module.exports.JS_TYPE_STRINGS (below) Flow complains about a "missing annotation".
 const JS_TYPE_STRINGS: Set<JsTypeStringsType> = new Set([
-    'string', 'boolean', 'number', 'object'
+    'string', 'boolean', 'number', 'object', 'function'
 ]);
 
 /**
