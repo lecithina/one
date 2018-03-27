@@ -37,8 +37,8 @@ import type {Void} from './type-checks';
  * The "type" property strings, not the Flow types.
  * @global
  * @typedef {
- *   "Link" | "Plan" | "PlanEnd" |
- *   "UnversionedObjectCreation" | "VersionedObjectCreation" | "RecipeRule" | "Reference"
+ *   "Link" | "Plan" | "PlanEnd" | "UnversionedObjectCreation" | "VersionedObjectCreation"|
+ *   "RecipeRule" | "Reference"
  * } OneUnversionedObjectTypeNames
  */
 export type OneUnversionedObjectTypeNames = 'Link' | 'Plan' | 'PlanEnd' | 'RecipeRule' |
@@ -872,7 +872,7 @@ export type RecipeRuleObj = {|
     type: 'RecipeRule',
     itemprop: string,
     makeHref?: boolean,
-    referenceTo?: Set<OneObjectTypeNames | '*'>,
+    referenceTo?: Set<OneObjectTypeNames | '*'>,  // Reference or included ("imploded") objects
     isId?: boolean,
     multiple?: boolean,
     hashLink?: boolean,  // ONE object link (plain hash)
@@ -2028,7 +2028,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  *             // Both the account and the name are the ID attributes of this VERSIONED object,
  *             // meaning any Mailbox object with the same account and name will be a version of
  *             // the same object, varying only in the data properties not marked as "isID:true".
- *             { itemprop: 'account', isId: true, referenceTo: new Set(['Reference','Account']) },
+ *             { itemprop: 'account', isId: true, referenceTo: new Set(['Account']) },
  *             { itemprop: 'name', isId: true },
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.

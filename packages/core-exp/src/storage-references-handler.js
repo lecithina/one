@@ -75,7 +75,7 @@ const writeReverseIndex = async function (
     // $FlowExpectedError - It is okay that "hash" and/or "id" may not exist
     const refHash: Void<SHA256Hash> = refObj.hash || refObj.id;
 
-    if (!refHash) {
+    if (refHash === undefined) {
         throw new TypeError('No hash in "Reference" object: ' + JSON.stringify(refObj));
     }
 
@@ -148,7 +148,7 @@ module.exports.referenceObjectsHandler = async function (
         // Constant: current object; Do for each "Reference" object: update the reverse index
         // belonging to the referenced object by adding an entry that points back to the
         // current object => Result: Array<undefined>
-        .map((refObj: ReferenceObjUnion) => writeReverseIndex(
+        .map((refObj: ReferenceObjUnion): Promise<void> => writeReverseIndex(
             obj.type,
             writeResult.objHash,
             refObj,

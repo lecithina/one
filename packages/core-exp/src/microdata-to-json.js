@@ -104,8 +104,8 @@ module.exports.parseValue = function (
         };
     }
 
-    // A simple value. The exception is the value of a property "hash" in an
-    // included "Reference" sub-object, which uses a link tag with an href attribute.
+    // A simple value. The exception is the value of a property "hash" in an included
+    // "Reference" sub-object, which uses a link tag with an href attribute.
     // Examples:
     // a) simple value <span itemprop="name">${value}</span>
     // b) reference value <a itemprop="hash" href="${hash}">${hash}</a>

@@ -319,7 +319,7 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
             '   {\n' +
             '       type: "RecipeRule",\n' +
             '       itemprop: "' + (thing.itemprop: any) + '"\n' +
-            '       referenceTo: new Set(["Reference", "*"])\n' +
+            '       referenceTo: new Set(["*"])\n' +
             '   }\n\n'
         );
     }
