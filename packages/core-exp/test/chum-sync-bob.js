@@ -21,7 +21,7 @@ const TypeChecks = require('../lib/type-checks');
 
 const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
 
-require('../lib/logger.js').start({includeInstanceName: true});
+// require('../lib/logger.js').start({includeInstanceName: true});
 
 const Conf = require('./_chum-sync-common.js').Configuration;
 

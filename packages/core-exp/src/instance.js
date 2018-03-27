@@ -166,7 +166,7 @@ module.exports.init = async function ({
  * - clobLink: boolean -- CLOB file link (plain hash)
  * - blobLink: boolean -- BLOB file link (plain hash)
  * - sequenceMatters: boolean
- * - jsType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')
+ * - valueType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')
  *
  * ### Example
  *
@@ -188,9 +188,9 @@ module.exports.init = async function ({
  *             { itemprop: 'name', isId: true },
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.
- *             { itemprop: 'uidValidity', jsType: 'number' },
+ *             { itemprop: 'uidValidity', valueType: 'number' },
  *             // A JSON-stringified UID => Email-BLOB-hash map
- *             { itemprop: 'uidEmailBlobMap', jsType: 'object' },
+ *             { itemprop: 'uidEmailBlobMap', valueType: 'object' },
  *         ]
  *     });
  * }

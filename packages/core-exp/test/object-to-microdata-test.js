@@ -518,7 +518,7 @@ describe('Object to Microdata conversion tests', () => {
                 // clobLink: boolean,  // CLOB file link (plain hash)
                 // blobLink: boolean,  // BLOB file link (plain hash)
                 // sequenceMatters: boolean,
-                // jsType: JsTypeStringsType
+                // valueType: JsTypeStringsType
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop1'
@@ -538,7 +538,7 @@ describe('Object to Microdata conversion tests', () => {
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop4',
-                    jsType: 'object',
+                    valueType: 'object',
                     parser: json => new Map(JSON.parse(json))
                 },
                 {
@@ -573,7 +573,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop4</span>',
-                    '<span itemprop="jsType">object</span>',
+                    '<span itemprop="valueType">object</span>',
                     '<span itemprop="parser">json =&gt; new Map(JSON.parse(json))</span>',
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',

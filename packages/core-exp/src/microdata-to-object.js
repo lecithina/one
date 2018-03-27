@@ -222,7 +222,7 @@ const unescapeHtml = function (html: string): string {
  * @param {JsTypeStringsType} type Default (if undefined): treat as string
  * @param {string} value The value string extracted from the ONE microdata object before
  * conversion to the target type
- * @param {function(string):*} [parser] When `jsType` is set to `object` it is possible to add
+ * @param {function(string):*} [parser] When `valueType` is set to `object` it is possible to add
  * a custom parser function that receives the JSON string for the value as its single argument.
  * If no parser is specified in the recipe we use `json => JSON.parse(json)` by default.
  * @returns {*}
@@ -276,7 +276,7 @@ const convertJsType = module.exports.convertJsType;
  * @param {number} position The position within the HTML where this function should start
  * @param {RecipeRuleObj} rule A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
- * rule.jsType property, which if not present is assumed to be "string".
+ * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
  */
 module.exports.parseValue = function (
@@ -366,7 +366,7 @@ module.exports.parseValue = function (
         }
 
         return {
-            value: convertJsType(rule.jsType || 'string', valueStr, rule.parser),
+            value: convertJsType(rule.valueType || 'string', valueStr, rule.parser),
             position: position + startStrLen + valueStr.length + endStr.length
         };
     } else {
@@ -388,7 +388,7 @@ const parseValue = module.exports.parseValue;
  * @param {number} position The position within the HTML where this function should start
  * @param {RecipeRuleObj} rule A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
- * rule.jsType property, which if not present is assumed to be "string".
+ * rule.valueType property, which if not present is assumed to be "string".
  */
 module.exports.parseArrayOfValues = function (
     html: string,

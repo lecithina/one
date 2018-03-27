@@ -33,6 +33,11 @@ export type TrackingPromiseObj<T> = {|
 |};
 
 const MessageBus = require('./message-bus.js').create('promise-helpers');
+const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isFunction = TypeChecks.isFunction;
+const isObject = TypeChecks.isObject;
 
 /**
  * This function returns a promise that resolves after `delay` milliseconds. It resolves with
@@ -173,7 +178,7 @@ const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>
 
     // If the function did not produce a "thenable", convert its result to a promise. Checking for
     // "object" first solves the problem of the user function returning a falsy value.
-    if (typeof p !== 'object' || typeof p.then !== 'function') {
+    if (!isObject(p) || !isFunction(p.then)) {
         p = Promise.resolve(p);
     }
 
@@ -332,7 +337,7 @@ module.exports.retry = async function <T> (
     // Deliberately outside the promise: This should happen during development only because this
     // is "static", not dependent on user data, and a forgotten catch() could lead to an error
     // raised inside the promise to be silently dropped.
-    if (typeof fn !== 'function') {
+    if (!isFunction(fn)) {
         throw new TypeError(`Parameter must be a function but is ${typeof fn}`);
     }
 

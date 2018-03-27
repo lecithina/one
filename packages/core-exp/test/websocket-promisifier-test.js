@@ -26,7 +26,7 @@ const WSPromisifier = require('../lib/websocket-promisifier.js');
 const StorageTestInit = require('./_storage-helpers.js');
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-require('../lib/logger.js').start();
+// require('../lib/logger.js').start();
 
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
 const UUID = Math.random().toString(36).substring(2) + (new Date()).getTime().toString(36);

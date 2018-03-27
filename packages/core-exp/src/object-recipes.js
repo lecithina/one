@@ -711,7 +711,7 @@ export type PlanEndObj = {|
  *             type: 'RecipeRule',
  *             itemprop: property1-name
  *             isId: true
- *             jsType: 'number'
+ *             valueType: 'number'
  *         },
  *         {
  *             type: 'RecipeRule',
@@ -720,7 +720,7 @@ export type PlanEndObj = {|
  *         {
  *             type: 'RecipeRule',
  *             itemprop: property3-name
- *             jsType: 'object',
+ *             valueType: 'object',
  *             parser: json => new Map(JSON.parse(json))
  *         },
  *         {
@@ -740,14 +740,14 @@ export type PlanEndObj = {|
  *   <span itemscope itemtype="http://gecko.io/RecipeRule">
  *     <span itemprop="itemprop">${property1-name}</span>
  *     <span itemprop="isId">true</span>
- *     <span itemprop="jsType">number</span>
+ *     <span itemprop="valueType">number</span>
  *   </span>
  *   <span itemscope itemtype="http://gecko.io/RecipeRule">
  *     <span itemprop="itemprop">${property2-name}</span>
  *   </span>
  *   <span itemscope itemtype="http://gecko.io/RecipeRule">
  *     <span itemprop="itemprop">${property3-name}</span>
- *     <span itemprop="jsType">Map</span>
+ *     <span itemprop="valueType">Map</span>
  *   </span>
  *   <span itemscope itemtype="http://gecko.io/RecipeRule">
  *     <span itemprop="itemprop">${property4-name}</span>
@@ -804,7 +804,7 @@ export type RecipeIdObj = {|
  * collection is an "array". A number specifies an exact number of elements.
  * @property {boolean} [multiple=false] If true the value is an <b>unordered</b> collection, if
  * false the value is a simple string or number. To make it an <b>ordered</b> collection set
- * `sequenceMatters: true`. <b>NOTE:</b> Setting this to `true` is useless when `jsType` is set to
+ * `sequenceMatters: true`. <b>NOTE:</b> Setting this to `true` is useless when `valueType` is set to
  * `object` (i.e. the incoming value is JSON-stringified - using our own Map/Set/Date aware and
  * deterministic version in module sorted-stringify)
  * @property {boolean} [sequenceMatters=false] By default sort the array of individual strings
@@ -838,12 +838,12 @@ export type RecipeIdObj = {|
  * to have such a property.**
  * @property {boolean} [clobLink] If true this property is a hash that points to a UTF-8 CLOB file
  * @property {boolean} [blobLink] If true this property is a hash that points to a BLOB file
- * @property {JsTypeStringsType} [jsType] The Javascript type of this property:
+ * @property {JsTypeStringsType} [valueType] The Javascript type of this property:
  * After reading microdata everything is a "string", settings this to "boolean", "number",
  * "object" (for JSON), "Map" or "Set" lets the Microdata => (JS) Object converter know that it
  * has to convert the strings to these types. The default is "string", because everything
  * already is a string anyway when stored as HTML microdata.
- * @property {function(string):*} [parser] When `jsType` is set to `object` it is possible to add
+ * @property {function(string):*} [parser] When `valueType` is set to `object` it is possible to add
  * a parser function that gets the JSON string and returns the desired revived result type
  *
  * ### Example
@@ -856,7 +856,7 @@ export type RecipeIdObj = {|
  *     itemprop: propertyValue,
  *     isId: true,
  *     multiple: true,
- *     jsType: 'number'
+ *     valueType: 'number'
  * };
  * ```
  *
@@ -867,7 +867,7 @@ export type RecipeIdObj = {|
  *   <span itemprop="itemprop">${propertyValue}</span>
  *   <span itemprop="isId">true</span>
  *   <span itemprop="multiple">true</span>
- *   <span itemprop="jsType">number</span>
+ *   <span itemprop="valueType">number</span>
  * </span>
  * ```
  */
@@ -884,7 +884,7 @@ export type RecipeRuleObj = {|
     clobLink?: boolean,  // CLOB file link (plain hash)
     blobLink?: boolean,  // BLOB file link (plain hash)
     sequenceMatters?: boolean,  // TODO replaced by "cardinality" (bag or array)
-    jsType?: JsTypeStringsType,
+    valueType?: JsTypeStringsType,
     parser?: (json: string) => any,
     rule?: Array<RecipeRuleObj>  // Nested objects
 |};
@@ -1249,7 +1249,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // Milliseconds-since 1/1/1970 timestamp
                 // <span itemprop="highestRemoteTimestamp">timestamp</span>
                 itemprop: 'highestRemoteTimestamp',
-                jsType: 'number'
+                valueType: 'number'
             },
             // The transfer lists cannot be saved as "array of two" (pairs) because they already
             // are arrays (multiple:true), and saving them as JSON-encoded strings is not
@@ -1298,7 +1298,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // receive an acknowledgement
                 // <span itemprop="unacknowledged">["hash1","hash2"]</span>
                 itemprop: 'unacknowledged',
-                jsType: 'object',
+                valueType: 'object',
                 parser: json => new Set(JSON.parse(json))
             },
             {
@@ -1306,14 +1306,14 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // For logging purposes: statistical data
                 // <span itemprop="statistics">{sent:...,received:...}</span>
                 itemprop: 'statistics',
-                jsType: 'object'
+                valueType: 'object'
             },
             {
                 type: 'RecipeRule',
                 // For logging purposes: List of errors raised by importer or exporter
                 // <span itemprop="errors">["..."]</span>
                 itemprop: 'errors',
-                jsType: 'object'
+                valueType: 'object'
             }
         ]
     },
@@ -1557,7 +1557,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // milliseconds elapsed since 1 January 1970 00:00:00 UTC). It can easily be
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
-                jsType: 'number'
+                valueType: 'number'
             },
             {
                 type: 'RecipeRule',
@@ -1568,7 +1568,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // milliseconds elapsed since 1 January 1970 00:00:00 UTC). It can easily be
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
-                jsType: 'number'
+                valueType: 'number'
             },
             {
                 type: 'RecipeRule',
@@ -1616,7 +1616,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                         // This property is used in PlanEnd's "object" array.
                         // <span itemprop="timestamp">${number}</span>
                         itemprop: 'timestamp',
-                        jsType: 'number'
+                        valueType: 'number'
                     }
                 ]
             },
@@ -1764,71 +1764,71 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // <span itemprop="makeHref">${true}</span>
                 itemprop: 'makeHref',
-                jsType: 'boolean'
+                valueType: 'boolean'
             },
             {
                 type: 'RecipeRule',
                 // type?: Set<OneObjectTypeNames | '*'>,
                 // <span itemprop="referenceTo">${...}</span>
                 itemprop: 'referenceTo',
-                jsType: 'object',
+                valueType: 'object',
                 parser: json => new Set(JSON.parse(json))
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="isId">${true}</span>
                 itemprop: 'isId',
-                jsType: 'boolean'
+                valueType: 'boolean'
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="multiple">${true}</span>
                 itemprop: 'multiple',
-                jsType: 'boolean'
+                valueType: 'boolean'
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="hashLink">${true}</span>
                 itemprop: 'hashLink',
-                jsType: 'boolean'
+                valueType: 'boolean'
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="idLink">${true}</span>
                 itemprop: 'idLink',
-                jsType: 'boolean'
+                valueType: 'boolean'
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="clobLink">${true}</span>
                 itemprop: 'clobLink',
-                jsType: 'boolean'
+                valueType: 'boolean'
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="blobLink">${true}</span>
                 itemprop: 'blobLink',
-                jsType: 'boolean'
+                valueType: 'boolean'
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="sequenceMatters">${true}</span>
                 itemprop: 'sequenceMatters',
-                jsType: 'boolean'
+                valueType: 'boolean'
             },
             {
                 type: 'RecipeRule',
-                // jsType?: JsTypeStringsType
-                // <span itemprop="jsType">${'string'|'boolean'|'number'|'object'}</span>
-                itemprop: 'jsType'
+                // valueType?: JsTypeStringsType
+                // <span itemprop="valueType">${'string'|'boolean'|'number'|'object'}</span>
+                itemprop: 'valueType'
             },
             {
                 type: 'RecipeRule',
-                // If jsType is 'object' one can have a custom "parser" function that gets the
+                // If valueType is 'object' one can have a custom "parser" function that gets the
                 // JSON string as argument
                 // <span itemprop="parser">...Javascript parser function body code...</span>
                 itemprop: 'parser',
-                jsType: 'function'
+                valueType: 'function'
             },
             {
                 type: 'RecipeRule',
@@ -1963,7 +1963,7 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
  *         {
  *             type: 'RecipeRule',
  *             itemprop: 'uidEmailBlobMap',
- *             jsType: 'object'
+ *             valueType: 'object'
  *         }
  *     ]
  * }
@@ -2014,7 +2014,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * - clobLink: boolean -- CLOB file link (plain hash)
  * - blobLink: boolean -- BLOB file link (plain hash)
  * - sequenceMatters: boolean
- * - jsType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')
+ * - valueType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')
  *
  * ### Example
  *
@@ -2036,9 +2036,9 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  *             { itemprop: 'name', isId: true },
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.
- *             { itemprop: 'uidValidity', jsType: 'number' },
+ *             { itemprop: 'uidValidity', valueType: 'number' },
  *             // A JSON-stringified UID => Email-BLOB-hash map
- *             { itemprop: 'uidEmailBlobMap', jsType: 'object' },
+ *             { itemprop: 'uidEmailBlobMap', valueType: 'object' },
  *         ]
  *     });
  * }

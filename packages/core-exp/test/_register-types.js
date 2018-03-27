@@ -17,7 +17,7 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'valuesAreArrays',
-                    jsType: 'boolean'
+                    valueType: 'boolean'
                 },
                 {
                     type: 'RecipeRule',
@@ -96,42 +96,42 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'string',
-                    jsType: 'string',
+                    valueType: 'string',
                     multiple: true,
                     sequenceMatters: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'boolean',
-                    jsType: 'boolean',
+                    valueType: 'boolean',
                     multiple: true,
                     sequenceMatters: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'number',
-                    jsType: 'number',
+                    valueType: 'number',
                     multiple: true,
                     sequenceMatters: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'object',
-                    jsType: 'object'
+                    valueType: 'object'
                     // multiple: true is not possible or useful - think about it, you've got the
                     // array in JSON format as a result anyway...
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'Map',
-                    jsType: 'object',
+                    valueType: 'object',
                     // Array of Map objects
                     parser: json => JSON.parse(json).map(o => new Map(o))
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'Set',
-                    jsType: 'object',
+                    valueType: 'object',
                     // Array of Set objects
                     parser: json => JSON.parse(json).map(o => new Set(o))
                 }
@@ -171,7 +171,7 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'date',
-                    jsType: 'number'
+                    valueType: 'number'
                 },
                 {
                     type: 'RecipeRule',
@@ -228,17 +228,17 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'port',
-                    jsType: 'number'
+                    valueType: 'number'
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'tls',
-                    jsType: 'boolean'
+                    valueType: 'boolean'
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'tlsOptions',
-                    jsType: 'object'  // i.e. JSON
+                    valueType: 'object'  // i.e. JSON
                 },
                 {
                     type: 'RecipeRule',
@@ -255,17 +255,17 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'connTimeout',
-                    jsType: 'number'
+                    valueType: 'number'
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'authTimeout',
-                    jsType: 'number'
+                    valueType: 'number'
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'keepalive',
-                    jsType: 'object'  // i.e. JSON
+                    valueType: 'object'  // i.e. JSON
                 },
                 {
                     type: 'RecipeRule',
@@ -274,12 +274,12 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'fetchChunkSize',
-                    jsType: 'number'
+                    valueType: 'number'
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'fetchChunkDelay',
-                    jsType: 'number'
+                    valueType: 'number'
                 },
                 {
                     type: 'RecipeRule',
@@ -309,7 +309,7 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'uidValidity',
-                    jsType: 'number'
+                    valueType: 'number'
                 },
                 {
                     type: 'RecipeRule',

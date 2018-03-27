@@ -63,7 +63,7 @@ const wrapStringValuesInQuotes = function (
  * @param {number} position The position within the HTML where this function should start
  * @param {RecipeRuleObj} rule A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
- * rule.jsType property, which if not present is assumed to be "string".
+ * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
  */
 module.exports.parseValue = function (
@@ -137,7 +137,7 @@ module.exports.parseValue = function (
         }
 
         return {
-            value: wrapStringValuesInQuotes(rule.jsType, valueStr),
+            value: wrapStringValuesInQuotes(rule.valueType, valueStr),
             position: position + startStrLen + valueStr.length + endStr.length
         };
     } else {
@@ -160,7 +160,7 @@ const parseValue = module.exports.parseValue;
  * @param {number} position The position within the HTML where this function should start
  * @param {RecipeRuleObj} rule A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
- * rule.jsType property, which if not present is assumed to be "string".
+ * rule.valueType property, which if not present is assumed to be "string".
  */
 const parseArrayOfValues = function (
     html: string,

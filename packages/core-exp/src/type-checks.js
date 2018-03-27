@@ -246,6 +246,9 @@ const setupIsRecipeRuleObjCache = function () {
     ]);
 };
 
+// For checking RecipeRule's optional "cardinality" property
+const allowedCardinalityValues: Set<string> = new Set(['bag', 'array']);
+
 /**
  * @private
  * @param {RecipeRuleObj} thing The particular rule to check
@@ -310,6 +313,14 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         }
     }
 
+    // $FlowIssue - invalid complaint about thing.cardinality not being "string" (who cares!)
+    if (thing.cardinality !== undefined && !allowedCardinalityValues.has(thing.cardinality)) {
+        throw new TypeError(
+            '"cardinality" must be one of undefined, "array" or "bag" but is ' +
+            JSON.stringify(thing.cardinality)
+        );
+    }
+
     // Flow forces me to be very specific and not rely on "truthy" values for booleans
     if (thing.hashLink === true || thing.idLink === true) {
         throw new TypeError(
@@ -338,16 +349,16 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         );
     }
 
-    if (thing.jsType !== undefined && !ObjectRecipes.JS_TYPE_STRINGS.has((thing.jsType: any))) {
+    if (thing.valueType !== undefined && !ObjectRecipes.JS_TYPE_STRINGS.has((thing.valueType: any))) {
         throw new TypeError(
-            `Rule #${index}: optional "jsType" must be one of ` +
-            `${[...ObjectRecipes.JS_TYPE_STRINGS].join(',')} but is ${String(thing.jsType)}`
+            `Rule #${index}: optional "valueType" must be one of ` +
+            `${[...ObjectRecipes.JS_TYPE_STRINGS].join(',')} but is ${String(thing.valueType)}`
         );
     }
 
-    if (thing.jsType === 'object' && thing.multiple === true) {
+    if (thing.valueType === 'object' && thing.multiple === true) {
         throw new TypeError(
-            `Rule #${index}: when "jsType" is "object" (i.e. JSON) also setting multiple=true ` +
+            `Rule #${index}: when "valueType" is "object" (i.e. JSON) also setting multiple=true ` +
             'is useless: You get the entire array stored anyway, just as a single value (JSON); ' +
             JSON.stringify(thing)
         );

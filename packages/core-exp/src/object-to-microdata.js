@@ -155,27 +155,27 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
 };
 
 /**
- * Checks that the value of an object property fits the ONE object's recipe's `jsType` property,
- * or `string` if no `jsType` was specified in the recipe.
+ * Checks that the value of an object property fits the ONE object's recipe's `valueType` property,
+ * or `string` if no `valueType` was specified in the recipe.
  * @private
  * @param {*} newVal
- * @param {JsTypeStringsType} [jsType='string']
+ * @param {JsTypeStringsType} [valueType='string']
  * @returns {boolean}
  */
-const isTypeCorrect = (newVal: any, jsType?: JsTypeStringsType = 'string'): boolean => {
+const isTypeCorrect = (newVal: any, valueType?: JsTypeStringsType = 'string'): boolean => {
     // This should work on anything
-    if (jsType === 'object') {
+    if (valueType === 'object') {
         return true;
     }
 
-    if (jsType === 'function' && typeof newVal === 'function') {
+    if (valueType === 'function' && typeof newVal === 'function') {
         return true;
     }
 
     // Generously accept that the automatic conversion inside our back-tick-string to a string
     // works for those types
     if (
-        jsType === 'string' &&
+        valueType === 'string' &&
         (
             ['string', 'number', 'boolean'].includes(typeof newVal) ||
             newVal === null ||
@@ -187,7 +187,7 @@ const isTypeCorrect = (newVal: any, jsType?: JsTypeStringsType = 'string'): bool
 
     // The basic types can be checked with "typeof"
     // noinspection RedundantIfStatementJS
-    if (['string', 'number', 'boolean'].includes(jsType) && typeof newVal === jsType) {
+    if (['string', 'number', 'boolean'].includes(valueType) && typeof newVal === valueType) {
         return true;
     }
 
@@ -209,16 +209,16 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
             // Our policy: Keep the function parameter immutable
             let newVal = val;
 
-            if (!isTypeCorrect(newVal, rule.jsType)) {
+            if (!isTypeCorrect(newVal, rule.valueType)) {
                 throw new TypeError(
                     `Value for itemprop "${rule.itemprop}" should be type "` +
-                    (rule.jsType ? rule.jsType : 'string') + '", Value (sorted-stringify-ed): ' +
+                    (rule.valueType ? rule.valueType : 'string') + '", Value (sorted-stringify-ed): ' +
                     sortedStringify(newVal)
                 );
             }
 
             if (typeof newVal === 'object' && newVal !== null) {
-                if (rule.jsType === 'object') {
+                if (rule.valueType === 'object') {
                     // The rule must say this is an object - but it must also actually BE an
                     // object. If it's just a regular type let its toString() method do the job.
                     // Note: We need a deterministic stringify that produces the exact same
@@ -294,14 +294,14 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
     // If value is a single item, make it an array so that it has a "map" function. This way we
     // don't need to differentiate between individual and array values - the output for both is
     // the same except for being multiplied.
-    if (!Array.isArray(newVal) || rule.jsType === 'object') {
+    if (!Array.isArray(newVal) || rule.valueType === 'object') {
         newVal = [newVal];
     }
 
     // The opposite of "missing value": there are too many. Type coercion: a missing "multiple"
-    // rule property is "falsy". If "jsType" is "object" the array is JSON-sorted-stringified.
+    // rule property is "falsy". If "valueType" is "object" the array is JSON-sorted-stringified.
     // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-    if (rule.multiple !== true && newVal.length > 1 && rule.jsType !== 'object') {
+    if (rule.multiple !== true && newVal.length > 1 && rule.valueType !== 'object') {
         throw new Error(`property "${rule.itemprop}" should be a single value`);
     }
 
