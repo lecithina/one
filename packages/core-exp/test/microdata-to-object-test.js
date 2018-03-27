@@ -6,6 +6,8 @@ const expect = require('chai').expect;
 const MicrodataToObject = require('../lib/microdata-to-object.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 
+const CARDINALITY = require('../lib/object-recipes.js').CARDINALITY;
+
 const TestTypes = require('./_register-types.js');
 
 describe('Microdata to Object conversion tests', () => {
@@ -384,7 +386,7 @@ describe('Microdata to Object conversion tests', () => {
                 new Set(),
                 new Set([1, 2, 3])
             ],
-            // Always stored as single value even if multiple was true (which checks forbid)
+            // Always stored as single value even if cardinality was set (which checks forbid)
             object: [
                 {
                     array: [1, 2, 3],
@@ -592,8 +594,7 @@ describe('Microdata to Object conversion tests', () => {
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop3</span>',
-                    '<span itemprop="multiple">true</span>',
-                    '<span itemprop="sequenceMatters">true</span>',
+                    '<span itemprop="cardinality">array</span>',
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop4</span>',
@@ -625,11 +626,10 @@ describe('Microdata to Object conversion tests', () => {
                 // makeHref: boolean,
                 // referenceTo: Set<OneObjectTypeNames | '*'>,
                 // isId: boolean,
-                // multiple: boolean,
+                // cardinality: 'bag'|'array',
                 // idLink: true,
                 // clobLink: boolean,  // CLOB file link (plain hash)
                 // blobLink: boolean,  // BLOB file link (plain hash)
-                // sequenceMatters: boolean,
                 // valueType: JsTypeStringsType
                 {
                     type: 'RecipeRule',
@@ -646,8 +646,7 @@ describe('Microdata to Object conversion tests', () => {
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop3',
-                    multiple: true,
-                    sequenceMatters: true,
+                    cardinality: CARDINALITY.ARRAY,
                     rule: []
                 },
                 {

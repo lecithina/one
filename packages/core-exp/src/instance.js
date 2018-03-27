@@ -160,12 +160,11 @@ module.exports.init = async function ({
  * - makeHref: boolean
  * - referenceTo: Set<OneObjectTypeNames | '*'>  // '*' means any known ONE object type
  * - isId: boolean
- * - multiple: boolean
+ * - cardinality: 'bag'|'array'
  * - hashLink: boolean -- object link (plain hash)
  * - idLink: boolean -- object ID link (plain hash)
  * - clobLink: boolean -- CLOB file link (plain hash)
  * - blobLink: boolean -- BLOB file link (plain hash)
- * - sequenceMatters: boolean
  * - valueType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')
  *
  * ### Example

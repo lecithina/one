@@ -137,28 +137,28 @@ const applyRules = function (
             if (rule.referenceTo instanceof Set) {
                 // Flow forces us to be very specific and not rely on "truthy" values for
                 // booleans that could also be undefined for "false"
-                if (rule.multiple === true) {
+                if (rule.cardinality === undefined) {
+                    searchIncludedOneObj(obj[rule.itemprop], linkLists);
+                } else {
                     obj[rule.itemprop].forEach(
                         (obj: OneObjectTypes): void => searchIncludedOneObj(obj, linkLists)
                     );
-                } else {
-                    searchIncludedOneObj(obj[rule.itemprop], linkLists);
                 }
             } else if (Array.isArray(rule.rule)) {
-                if (rule.multiple === true) {
+                if (rule.cardinality === undefined) {
+                    applyRules(obj[rule.itemprop], rule.rule, linkLists);
+                } else {
                     // For Flow
                     const rules: Array<RecipeRuleObj> = rule.rule;
                     obj[rule.itemprop].forEach(
                         (o: OneObjectTypes): void => applyRules(o, rules, linkLists)
                     );
-                } else {
-                    applyRules(obj[rule.itemprop], rule.rule, linkLists);
                 }
             } else if (rule.clobLink === true || rule.blobLink === true) {
-                if (rule.multiple === true) {
-                    linkLists.hashes.push(...obj[rule.itemprop]);
-                } else {
+                if (rule.cardinality === undefined) {
                     linkLists.hashes.push(obj[rule.itemprop]);
+                } else {
+                    linkLists.hashes.push(...obj[rule.itemprop]);
                 }
             }
         }

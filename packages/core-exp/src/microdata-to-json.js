@@ -232,11 +232,11 @@ const parseNestedData = function (
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        ({value, position: newPosition} = rule.multiple === true ?
-            // Returns array of (string|number|boolean|Object)
-            parseArrayOfValues(html, newPosition, rule) :
+        ({value, position: newPosition} = rule.cardinality === undefined ?
             // Returns one value (string|number|boolean|Object)
-            parseValue(html, newPosition, rule));
+            parseValue(html, newPosition, rule) :
+            // Returns array of (string|number|boolean|Object)
+            parseArrayOfValues(html, newPosition, rule));
 
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
@@ -293,11 +293,11 @@ module.exports.parseData = function (
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        ({value, position: newPosition} = rule.multiple === true ?
-            // Returns array of (string|number|boolean|Object)
-            parseArrayOfValues(html, newPosition, rule) :
+        ({value, position: newPosition} = rule.cardinality === undefined ?
             // Returns one value (string|number|boolean|Object)
-            parseValue(html, newPosition, rule));
+            parseValue(html, newPosition, rule) :
+            // Returns array of (string|number|boolean|Object)
+            parseArrayOfValues(html, newPosition, rule));
 
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as

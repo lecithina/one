@@ -231,6 +231,7 @@ module.exports.isSimpleReadStream = isSimpleReadStream;
 // depends on exports from there at the top level.
 
 let KNOWN_RULE_PROPERTIES: Set<string>;
+let CARDINALITY_VALUES: Set<string>;
 
 const setupIsRecipeRuleObjCache = function () {
     const recipeRuleObj: Void<RecipeObj> = ObjectRecipes.getRecipe('RecipeRule');
@@ -244,10 +245,12 @@ const setupIsRecipeRuleObjCache = function () {
         'type',
         ...recipeRuleObj.rule.map((o: RecipeRuleObj): string => o.itemprop)
     ]);
-};
 
-// For checking RecipeRule's optional "cardinality" property
-const allowedCardinalityValues: Set<string> = new Set(['bag', 'array']);
+    // For checking RecipeRule's optional "cardinality" property
+    CARDINALITY_VALUES = new Set(
+        Object.keys(ObjectRecipes.CARDINALITY).map(key => ObjectRecipes.CARDINALITY[key])
+    );
+};
 
 /**
  * @private
@@ -298,14 +301,7 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         );
     }
 
-    for (const prop: string of [
-        'makeHref',
-        'isId',
-        'multiple',
-        'clobLink',
-        'blobLink',
-        'sequenceMatters'
-    ]) {
+    for (const prop: string of ['makeHref', 'isId', 'clobLink', 'blobLink']) {
         if (thing[prop] !== undefined && typeof thing[prop] !== 'boolean') {
             throw new TypeError(
                 `Rule #${index}: optional "${prop}" must be boolean but is ${typeof thing[prop]}`
@@ -314,10 +310,10 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
     }
 
     // $FlowIssue - invalid complaint about thing.cardinality not being "string" (who cares!)
-    if (thing.cardinality !== undefined && !allowedCardinalityValues.has(thing.cardinality)) {
+    if (thing.cardinality !== undefined && !CARDINALITY_VALUES.has(thing.cardinality)) {
         throw new TypeError(
-            '"cardinality" must be one of undefined, "array" or "bag" but is ' +
-            JSON.stringify(thing.cardinality)
+            '"cardinality" must be one of undefined, ' + String([...CARDINALITY_VALUES]) +
+            ' but is ' + JSON.stringify(thing.cardinality)
         );
     }
 
@@ -356,9 +352,9 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         );
     }
 
-    if (thing.valueType === 'object' && thing.multiple === true) {
+    if (thing.valueType === 'object' && thing.cardinality !== undefined) {
         throw new TypeError(
-            `Rule #${index}: when "valueType" is "object" (i.e. JSON) also setting multiple=true ` +
+            `Rule #${index}: when "valueType" is "object" (i.e. JSON) also setting "cardinality" ` +
             'is useless: You get the entire array stored anyway, just as a single value (JSON); ' +
             JSON.stringify(thing)
         );

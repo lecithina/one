@@ -96,16 +96,15 @@ const escapeHtml = function (html: string): string {
  * Wrapper around Array.prototype.sort that only sorts when the sequence does not matter, which
  * means arrays [1, 3, 2] and [2, 1, 3] are the same because they represent a "bag of values"
  * rather than an actual sequence. In this case we have to impose an order ourselves so that the
- * same microdata string is created no matter in which (random) order we get the array. If
- * "sequenceMatters" the caller actually wants the exact sequence so we must not mess with it.
+ * same microdata string is created no matter in which (random) order we get the array.
  * @private
  * @param {string[]} array The string array to be sorted (or not)
- * @param {boolean} [sequenceMatters=false] Treat the array as an array and not as an unsorted
+ * @param {boolean} [returnSorted=false] Treat the array as an array and not as an unsorted
  * "bag" of stuff
  * @returns {Array}
  */
-const maybeSort = function (array: string[], sequenceMatters?: boolean = false): string[] {
-    return sequenceMatters ?
+const maybeSort = function (array: string[], returnSorted?: boolean = false): string[] {
+    return returnSorted ?
         array :
         array.sort();
 };
@@ -150,7 +149,7 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
             // tag.
             return convertObject(obj, rule.itemprop);
         }),
-        rule.sequenceMatters
+        rule.cardinality === ObjectRecipes.CARDINALITY.ARRAY
     ).join('');
 };
 
@@ -260,7 +259,7 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
                 `<a itemprop="${rule.itemprop}" href="${newVal}">${newVal}</a>` :
                 `<span itemprop="${rule.itemprop}">${newVal}</span>`;
         }),
-        rule.sequenceMatters
+        rule.cardinality === ObjectRecipes.CARDINALITY.ARRAY
     ).join('');
 };
 
@@ -287,7 +286,7 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
         }
     }
 
-    if (rule.multiple === true && !Array.isArray(newVal)) {
+    if (rule.cardinality !== undefined && !Array.isArray(newVal)) {
         throw new Error(`property "${rule.itemprop}" should be an array`);
     }
 
@@ -298,10 +297,9 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
         newVal = [newVal];
     }
 
-    // The opposite of "missing value": there are too many. Type coercion: a missing "multiple"
-    // rule property is "falsy". If "valueType" is "object" the array is JSON-sorted-stringified.
-    // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-    if (rule.multiple !== true && newVal.length > 1 && rule.valueType !== 'object') {
+    // The opposite of "missing value": there are too many.  If "valueType" is "object" the
+    // "newVal" array is JSON-sorted-stringified.
+    if (rule.cardinality === undefined && newVal.length > 1 && rule.valueType !== 'object') {
         throw new Error(`property "${rule.itemprop}" should be a single value`);
     }
 
@@ -314,7 +312,9 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
     } else if (Array.isArray(rule.rule)) {
         // Similar to "referenceTo", but instead of the rules of another ONE object the rules
         // are included in our own recipe, and the included object has no "type"
-        return convertNestedObjects(newVal, rule.itemprop, rule.rule, rule.sequenceMatters);
+        return convertNestedObjects(
+            newVal, rule.itemprop, rule.rule, rule.cardinality === ObjectRecipes.CARDINALITY.ARRAY
+        );
     } else {
         // A single value of type string, number, boolean or object. The first three have a
         // toString() method, objects have to be stringified.
@@ -328,8 +328,8 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
  * @param {string} itemprop This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {RecipeRuleObj[]} rules
- * @param {boolean} [sequenceMatters] Treat the array as an array and not as an unsorted "bag"
- * of stuff
+ * @param {boolean} [returnSorted] Treat the array as an array and not as an unsorted "bag"
+ * of stuff or as a sorted array?
  * @returns {string}
  * @throws {(Error|TypeError)}
  */
@@ -337,7 +337,7 @@ const convertNestedObjects = function (
     objects: Object[],
     itemprop: string,
     rules: RecipeRuleObj[],
-    sequenceMatters?: boolean
+    returnSorted?: boolean
 ): string {
     return maybeSort(
         objects.map((obj: OneObjectTypes): string => {
@@ -355,7 +355,7 @@ const convertNestedObjects = function (
                 .join('')
                 }</span>`;
         }),
-        sequenceMatters
+        returnSorted
     ).join('');
 };
 

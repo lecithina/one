@@ -3,6 +3,8 @@
 
 const ObjectRecipes = require('../lib/object-recipes.js');
 
+const CARDINALITY = ObjectRecipes.CARDINALITY;
+
 module.exports.addTestTypes = function () {
 
     if (!ObjectRecipes.hasType('KeyValueMap')) {
@@ -31,8 +33,7 @@ module.exports.addTestTypes = function () {
                     type: 'RecipeRule',
                     itemprop: 'item',
                     referenceTo: new Set(['KeyValueMapItem']),
-                    sequenceMatters: true,
-                    multiple: true
+                    cardinality: CARDINALITY.ARRAY
                 }
             ]
         });
@@ -50,7 +51,7 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'value',
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 }
             ]
         });
@@ -68,8 +69,7 @@ module.exports.addTestTypes = function () {
                 {
                     type: 'RecipeRule',
                     itemprop: 'item',
-                    sequenceMatters: true,
-                    multiple: true,
+                    cardinality: CARDINALITY.ARRAY,
                     rule: [
                         {
                             type: 'RecipeRule',
@@ -78,7 +78,7 @@ module.exports.addTestTypes = function () {
                         {
                             type: 'RecipeRule',
                             itemprop: 'value',
-                            multiple: true
+                            cardinality: CARDINALITY.BAG
                         }
                     ]
                 }
@@ -97,29 +97,26 @@ module.exports.addTestTypes = function () {
                     type: 'RecipeRule',
                     itemprop: 'string',
                     valueType: 'string',
-                    multiple: true,
-                    sequenceMatters: true
+                    cardinality: CARDINALITY.ARRAY
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'boolean',
                     valueType: 'boolean',
-                    multiple: true,
-                    sequenceMatters: true
+                    cardinality: CARDINALITY.ARRAY
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'number',
                     valueType: 'number',
-                    multiple: true,
-                    sequenceMatters: true
+                    cardinality: CARDINALITY.ARRAY
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'object',
                     valueType: 'object'
-                    // multiple: true is not possible or useful - think about it, you've got the
-                    // array in JSON format as a result anyway...
+                    // Setting "cardinality" is not possible or useful - think about it, you've
+                    // got the array in JSON format as a result anyway...
                 },
                 {
                     type: 'RecipeRule',
@@ -154,19 +151,19 @@ module.exports.addTestTypes = function () {
                     itemprop: 'from',
                     referenceTo: new Set(['Reference', 'Person']),
                     // It is indeed possible for an email to have more than one From address.
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'to',
                     referenceTo: new Set(['Reference', 'Person']),
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'cc',
                     referenceTo: new Set(['Reference', 'Person']),
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
@@ -191,7 +188,7 @@ module.exports.addTestTypes = function () {
                     type: 'RecipeRule',
                     itemprop: 'attachment',
                     blobLink: true,
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
@@ -285,7 +282,7 @@ module.exports.addTestTypes = function () {
                     type: 'RecipeRule',
                     itemprop: 'mailbox',
                     referenceTo: new Set(['Reference', 'Mailbox']),
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 }
             ]
         });
@@ -320,7 +317,7 @@ module.exports.addTestTypes = function () {
                     type: 'RecipeRule',
                     itemprop: 'email',
                     referenceTo: new Set(['Reference', 'Email']),
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 }
             ]
         });
@@ -335,31 +332,31 @@ module.exports.addTestTypes = function () {
                     type: 'RecipeRule',
                     itemprop: 'versionedRef',
                     referenceTo: new Set(['Reference', '*']),
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'unversionedRef',
                     referenceTo: new Set(['Reference', '*']),
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'idRef',
                     referenceTo: new Set(['Reference', '*']),
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'clob',
                     clobLink: true,
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'blob',
                     blobLink: true,
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 }
             ]
         });
@@ -379,31 +376,31 @@ module.exports.addTestTypes = function () {
                     type: 'RecipeRule',
                     itemprop: 'versionedRef',
                     referenceTo: new Set(['Reference', '*']),
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'unversionedRef',
                     referenceTo: new Set(['Reference', '*']),
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'idRef',
                     referenceTo: new Set(['Reference', '*']),
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'clob',
                     clobLink: true,
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'blob',
                     blobLink: true,
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 }
             ]
         });
@@ -422,7 +419,7 @@ module.exports.addTestTypes = function () {
                     type: 'RecipeRule',
                     itemprop: 'child',
                     referenceTo: new Set(['Reference', 'Matryoschka']),
-                    multiple: true
+                    cardinality: CARDINALITY.BAG
                 }
             ]
         });
