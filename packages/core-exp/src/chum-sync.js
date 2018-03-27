@@ -247,19 +247,11 @@ module.exports.createObjects = async function (
         chumObj.errors.push(err);
     };
 
-    // Result of the authentication service. The reason we want to get this right away instead
-    // of letting the exporter return it at the end is in case of an error in the exporter
-    // between now and then we already have that piece of data.
-    const logRemotePersonIdHash = (idHash: SHA256Hash): void => {
-        chumObj.person[1] = idHash;
-    };
-
     // NO WAITING, just promise creation. This makes the authentication service available.
     // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
     // available already without even the slightest delay.
     const exporterPromise: Promise<ExporterStats> = ChumExporter.create({
         WebsocketObj: websocketObj,
-        logRemotePersonIdHash,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,
@@ -305,6 +297,7 @@ module.exports.createObjects = async function (
         ]);
 
         chumObj.highestRemoteTimestamp = highestRemoteTimestamp;
+        chumObj.person[1] = exporterStats.remotePersonId;
         chumObj.unacknowledged = exporterStats.sentWaitingForImporterAck;
     } catch (err) {
         // POLICY DECISION

@@ -18,7 +18,6 @@ import type {Null, Void} from './type-checks';
  * options object parameter of this type
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj Websocket-promisifier API object
- * @property {function(SHA256Hash)} logRemotePersonIdHash Report ID hash used for authentication
  * @property {function(SHA256Hash,SHA256Hash=)} logSentObject Log ONE object transfers
  * @property {function(SHA256Hash)} logSentBlob Log BLOB transfers
  * @property {function(Error)} logError Log Errors
@@ -26,7 +25,6 @@ import type {Null, Void} from './type-checks';
  */
 export type ChumExporterOptions = {|
     WebsocketObj: WebsocketPromisifierAPI,
-    logRemotePersonIdHash: (SHA256Hash) => void,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     logError: (error: Error) => void,
@@ -35,6 +33,8 @@ export type ChumExporterOptions = {|
 
 /**
  * @typedef {Object} ExporterStats
+ * @property {SHA256Hash=} remotePersonId The Person object ID hash used by the remote instance
+ * for authentication
  * @property {Set.<SHA256Hash>} sentWaitingForImporterAck Collect hashes for files we sent and
  * when we get the importer's acknowledgement that they were successfully stored on the remote
  * instance remove them. This Set only contains hashes of objects actually requested by and sent
@@ -45,6 +45,7 @@ export type ChumExporterOptions = {|
  * the remote instance. This should be the same as `nrOfAccessible` at the end of the exchange.
  */
 export type ExporterStats = {|
+    remotePersonId: Void<SHA256Hash>,
     sentWaitingForImporterAck: Set<SHA256Hash>,
     nrOfAccessible: number,
     nrOfAcknowledged: number
@@ -335,6 +336,7 @@ module.exports.create = async function (
     } = options;
 
     const exporterStats: ExporterStats = {
+        remotePersonId: undefined,
         sentWaitingForImporterAck: new Set(),
         nrOfAccessible: 0,
         nrOfAcknowledged: 0
@@ -394,7 +396,7 @@ module.exports.create = async function (
     // Wait for the remote instance to authenticate a Person ID hash. This triggers the
     // onAuthenticated() callback which enables the services.
     try {
-        await authenticationTracker.promise;
+        exporterStats.remotePersonId = await authenticationTracker.promise;
     } catch (err) {
         err.stack += (new Error()).stack;
         logError(err);
@@ -444,9 +446,11 @@ module.exports.create = async function (
 
     MessageBus.send(
         'debug',
-        'END OF EXPORTER, nrOfAccessible: ' + exporterStats.nrOfAccessible +
-        ', nrOfAcknowledged: ' + exporterStats.nrOfAcknowledged +
-        ', sentWaitingForImporterAck: ' + JSON.stringify([...exporterStats.sentWaitingForImporterAck])
+        'END OF EXPORTER\n' +
+        '  remotePersonId: ' + String(exporterStats.remotePersonId) + '\n' +
+        '  nrOfAccessible: ' + exporterStats.nrOfAccessible + '\n' +
+        '  nrOfAcknowledged: ' + exporterStats.nrOfAcknowledged + '\n' +
+        '  sentWaitingForImporterAck: ' + JSON.stringify([...exporterStats.sentWaitingForImporterAck])
     );
 
     return exporterStats;
