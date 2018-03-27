@@ -18,6 +18,7 @@ import type {Null, Void} from './type-checks';
  * options object parameter of this type
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj Websocket-promisifier API object
+ * @property {function(SHA256Hash)} logRemotePersonIdHash Report ID hash used for authentication
  * @property {function(SHA256Hash,SHA256Hash=)} logSentObject Log ONE object transfers
  * @property {function(SHA256Hash)} logSentBlob Log BLOB transfers
  * @property {function(Error)} logError Log Errors
@@ -25,6 +26,7 @@ import type {Null, Void} from './type-checks';
  */
 export type ChumExporterOptions = {|
     WebsocketObj: WebsocketPromisifierAPI,
+    logRemotePersonIdHash: (SHA256Hash) => void,
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     logError: (error: Error) => void,
@@ -329,6 +331,7 @@ module.exports.create = async function (
 ): Promise<ExporterStats> {
     const {
         WebsocketObj,
+        logRemotePersonIdHash,
         logSentObject,
         logSentBlob,
         logError,
@@ -396,7 +399,13 @@ module.exports.create = async function (
     // Wait for the remote instance to authenticate a Person ID hash. This triggers the
     // onAuthenticated() callback which enables the services.
     try {
-        exporterStats.remotePersonId = await authenticationTracker.promise;
+        const remoteId: SHA256Hash = await authenticationTracker.promise;
+        exporterStats.remotePersonId = remoteId;
+
+        // Reporting it adds it to the Chum object right away - an error of the exporter would
+        // prevent it from ever getting there. Background: Chum objects are written even when
+        // components stop wit an error if files were transferred.
+        logRemotePersonIdHash(remoteId);
     } catch (err) {
         err.stack += (new Error()).stack;
         logError(err);
