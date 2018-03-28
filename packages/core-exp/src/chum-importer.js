@@ -9,11 +9,17 @@
  * @version 0.0.1
  */
 
-import type {WriteStorageApi} from './storage';
+import type {
+    FileCreation,
+    ObjectCreation,
+    VersionedObjectCreation,
+    WriteStorageApi
+} from './storage';
 import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import type {TrackingPromiseObj} from './promise-helpers';
+import type {RecipeObj} from './object-recipes';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
 const FunctionHelpers = require('./function-helpers.js');
@@ -91,14 +97,21 @@ const createProcessHashesFn = (
                 }
 
                 if (type === BINARY) {
-                    return RequestFunctions.getBLOB(hash);
+                    const blobCreation: FileCreation = await RequestFunctions.getBLOB(hash);
+                    onBlobSaved(blobCreation.objHash);
+                    return;
                 }
 
                 if (!ObjectRecipes.hasType(type)) {
-                    await RequestFunctions.getRecipe(type);
+                    const recipeCreation: VersionedObjectCreation<RecipeObj> = await RequestFunctions.getRecipe(
+                        type
+                    );
+                    onObjectSaved(recipeCreation.objHash, recipeCreation.idHash);
                 }
 
-                return RequestFunctions.getObject(hash);
+                const objectCreation: ObjectCreation<*, *> = await RequestFunctions.getObject(hash);
+                // $FlowExpectedError - idHash can be undefined
+                onObjectSaved(objectCreation.objHash, objectCreation.idHash);
             }
         )
     );
