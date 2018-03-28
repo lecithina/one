@@ -69,6 +69,7 @@ import type {ExporterStats} from './chum-exporter';
  * @typedef {Object} ChumSyncOptions
  * @property {string} commServerUrl Websocket URL of the communication server
  * @property {string} commServerGroupName Name of the group for the communication server
+ * @property {number} [connectTimeout=120000] Default:120 seconds
  * @property {string} chumName Name of the Chum
  * @property {string} localInstanceName Name of local instance
  * @property {string} remoteInstanceName Name of remote instance
@@ -90,6 +91,7 @@ import type {ExporterStats} from './chum-exporter';
 export type ChumSyncOptions = {|
     commServerUrl: string,
     commServerGroupName: string,
+    connectTimeout?: number,
     chumName: string,
     localInstanceName: string,
     remoteInstanceName: string,
@@ -176,6 +178,7 @@ module.exports.createObjects = async function (
     {
         commServerUrl,
         commServerGroupName,
+        connectTimeout = 120000,
         chumName,
         localInstanceName,
         remoteInstanceName,
@@ -271,7 +274,7 @@ module.exports.createObjects = async function (
         // talk to one another immediately. As long as we are the only one connected to the
         // communication server because the other party is not there yet the promise remains
         // unresolved.
-        await websocketObj.connect(commServerUrl, commServerGroupName);
+        await websocketObj.connect(commServerUrl, commServerGroupName, connectTimeout);
     } catch (err) {
         err.stack += (new Error()).stack;
         chumObj.errors.push(err);
