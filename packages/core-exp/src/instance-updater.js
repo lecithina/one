@@ -72,23 +72,21 @@ module.exports.createObjects = async function (
 
     // Used as ID-object to find or reference an existing Instance object - or, if none exists,
     // the same object is used to create a minimal Instance object.
-    const instanceIdObj: InstanceObj = {
+    let newInstanceObj: InstanceObj = {
         type: 'Instance',
         name: instanceName,
         ownerId: {
             type: 'Reference',
             id: ownerIdHash
-        }
+        },
+        recipe: [],
+        module: []
     };
 
-    let newInstanceObj: InstanceObj;
-
     try {
-        newInstanceObj = await StorageVersionedObjects.getObjectByIdObj(instanceIdObj);
+        newInstanceObj = await StorageVersionedObjects.getObjectByIdObj(newInstanceObj);
     } catch (err) {
-        if (err.name === 'FileNotFoundError') {
-            newInstanceObj = instanceIdObj;
-        } else {
+        if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
             throw err;
         }
