@@ -86,8 +86,10 @@ const setAccessForOneObject = async function (
         );
     }
 
+    let graphHasIdLinks: boolean;
+
     try {
-        const graphHasIdLinks: boolean = accessRequest.object.hash === undefined ?
+        graphHasIdLinks = accessRequest.object.hash === undefined ?
 
             // No hash means it is an ID Reference right in the Access object and we don't even
             // need to start the iterator.
@@ -108,16 +110,21 @@ const setAccessForOneObject = async function (
                     idObjectsLatestOnly: true
                 }
             ));
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
-        const accessObj: AccessObj = {
-            type: graphHasIdLinks ? 'AccessMutable' : 'Access',
-            // 'object' is the (only) ID property of 'Access' objects
-            object: accessRequest.object,  // unversioned, versioned or ID reference
-            person: personIdRefs,
-            group: groupIdRefs
-        };
+    const accessObj: AccessObj = {
+        type: graphHasIdLinks ? 'AccessMutable' : 'Access',
+        // 'object' is the (only) ID property of 'Access' objects
+        object: accessRequest.object,  // unversioned, versioned or ID reference
+        person: personIdRefs,
+        group: groupIdRefs
+    };
 
-        if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
+    if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
+        try {
             const previousAccessObj: AccessObj = await StorageVersionedObjects.getObjectByIdObj(
                 accessObj
             );
@@ -129,8 +136,15 @@ const setAccessForOneObject = async function (
             // function parameters.
             accessObj.person = [...previousAccessObj.person, ...personIdRefs];
             accessObj.group = [...previousAccessObj.group, ...groupIdRefs];
+        } catch (err) {
+            if (err.name !== 'FileNotFoundError') {
+                err.stack += (new Error()).stack;
+                throw err;
+            }
         }
+    }
 
+    try {
         // The silly-looking "await" enables the try/catch for this promise
         return await WriteStorage.storeVersionedObject(accessObj);
     } catch (err) {
