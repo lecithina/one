@@ -2,25 +2,32 @@
 'use strict';
 
 /*::
-import type {PlanObj} from '../lib/object-recipes.js.flow';
+import type {ObjectCreation} from '../lib/storage.js.flow';
+import type {InstanceObj,PersonObj,PlanObj,RecipeObj} from '../lib/object-recipes.js.flow';
  */
+
+import type {VersionedReferenceObj} from '../src/object-recipes';
 
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
 // require('../lib/logger.js').start();
 
+const CryptoHelpers = require('../lib/system/crypto-helpers.js');
+const Instance = require('../lib/instance.js');
+const ObjectHelpers = require('../lib/object-helpers.js');
+const ObjectRecipes = require('../lib/object-recipes.js');
+const ObjectToMicrodata = require('../lib/object-to-microdata.js');
+const PromiseHelpers = require('../lib/promise-helpers.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const StorageBase = require('../lib/system/storage-base.js');
 const Storage = require('../lib/storage.js');
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const ObjectHelpers = require('../lib/object-helpers.js');
-const ObjectToMicrodata = require('../lib/object-to-microdata.js');
-const PromiseHelpers = require('../lib/promise-helpers.js');
 const VersionMapQuery = require('../lib/version-map-query.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
+
+const TEST_RECIPES = require('./_register-types.js').RECIPES;
 
 describe('Storage base test', () => {
     // eslint-disable-next-line no-console
@@ -322,14 +329,14 @@ describe('Storage base test', () => {
     // ======================================================================================
 
     it('should FAIL to load non-existing versioned object', async () => {
-        expect(
+        try {
             await Storage.getObjectByIdObj({
                 type: 'Email',
                 messageID: 'THIS OBJECT DOES NOT EXIST IN STORAGE'
-            })
-            .catch(err => ({isFileNotFoundError: err.name === 'FileNotFoundError'}))
-        )
-        .to.deep.equal({isFileNotFoundError: true});
+            });
+        } catch (err) {
+            expect(err.name, err.stack).to.equal('FileNotFoundError');
+        }
     });
 
     it('should create 5 versions of a Person object and get objects by ID-object', async () => {
@@ -875,6 +882,54 @@ module.exports.createObjects = async function (WriteStorage) {
             expect(filesAfterPlan.size).to.equal(8);
         }
     );
+
+    it('should load types stored with an instance', async () => {
+        let instanceObj/*: InstanceObj*/;
+
+        instanceObj = await StorageTestInit.init(
+            'test@test.com',  // email (Person, owner)
+            'test',    // instanceName (Instance)
+            'testDb',  // dbKey (directory)
+            true,      // createIfMissing
+            false,     // addTypes
+            true       // deleteDb
+        );
+
+        instanceObj = await Storage.getObjectByIdObj(instanceObj);
+        expect(instanceObj.recipe.length).to.equal(0);
+        expect(instanceObj.module.length).to.equal(0);
+
+        // Array<ObjectCreation<empty,InstanceObj|RecipeObj|PersonObj>>
+        const r1 = await Instance.registerRecipes(TEST_RECIPES);
+        expect(r1.length).to.equal(TEST_RECIPES.length + 1);
+
+        instanceObj = await Storage.getObjectByIdObj(instanceObj);
+        expect(instanceObj.recipe.length).to.equal(TEST_RECIPES.length);
+        expect(instanceObj.module.length).to.equal(0);
+
+        Instance.close();
+
+        instanceObj = await StorageTestInit.init(
+            'test@test.com',
+            'test',
+            'testDb',
+            false,
+            false,
+            false
+        );
+
+        expect(instanceObj.recipe.length).to.equal(TEST_RECIPES.length);
+        expect(instanceObj.module.length).to.equal(0);
+
+        for (const refObj: VersionedReferenceObj of instanceObj.recipe) {
+            // eslint-disable-next-line no-await-in-loop
+            const recipeObj/*: RecipeObj*/ = await Storage.getObjectWithType(refObj.hash, 'Recipe');
+            expect(
+                ObjectRecipes.hasType(recipeObj.name),
+                'Type not installed: ' + recipeObj.name
+            ).to.be.true;
+        }
+    });
 
     after(() => {
         return StorageTestInit.deleteTestDB();

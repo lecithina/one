@@ -1,11 +1,15 @@
 // @flow
 'use strict';
 
+/*::
+import type {InstanceObj} from '../lib/object-recipes.js.flow';
+ */
+
+const Instance = require('../lib/instance.js');
 const StorageBase = require('../lib/system/storage-base.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const Storage = require('../lib/storage.js');
 const PromiseHelpers = require('../lib/promise-helpers.js');
-const Instance = require('../lib/instance.js');
 
 const TestTypes = require('./_register-types.js');
 
@@ -134,18 +138,26 @@ module.exports.init = async function (
     email/*: string*/ = 'test@test.com',
     instanceName/*: string*/ = 'test',
     dbKey/*: string*/ = defaultDbName,
-    createIfMissing/*: boolean*/ = true
-) {
-    await module.exports.deleteTestDB();
+    createIfMissing/*: boolean*/ = true,
+    addTypes/*: boolean*/ = true,
+    deleteDb/*: boolean*/ = true
+)/*: Promise<InstanceObj>*/ {
+    if (deleteDb) {
+        await module.exports.deleteTestDB();
+    }
 
-    await Instance.init({
+    const instanceObj/*: InstanceObj*/ = await Instance.init({
         email,
         instanceName,
         directory: isBrowser ? dbKey : 'test/' + dbKey,
         createIfMissing
     });
 
-    TestTypes.addTestTypes();
+    if (addTypes) {
+        TestTypes.addTestTypes();
+    }
+
+    return instanceObj;
 };
 
 module.exports.getAllFileHashesOfType = async function (
