@@ -133,6 +133,8 @@ module.exports.start = (host         = 'localhost', port         = 8000) => {
                 }
 
                 allMemberWs.forEach((ws           ) => ws.close(4011));
+
+                Groups.delete(groupName);
             }
         };
 

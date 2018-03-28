@@ -133,6 +133,8 @@ module.exports.start = (host: string = 'localhost', port: number = 8000) => {
                 }
 
                 allMemberWs.forEach((ws: WebSocket) => ws.close(4011));
+
+                Groups.delete(groupName);
             }
         };
 
