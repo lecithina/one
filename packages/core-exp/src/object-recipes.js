@@ -410,8 +410,8 @@ export type InstanceObj = {|
     type: 'Instance',
     name: string,
     ownerId: IdReferenceObj,
-    recipe?: Array<VersionedReferenceObj>,
-    module?: Array<VersionedReferenceObj>
+    recipe: Array<VersionedReferenceObj>,
+    module: Array<VersionedReferenceObj>
 |};
 
 /**

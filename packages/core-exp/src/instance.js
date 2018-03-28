@@ -24,6 +24,7 @@ const ObjectRecipes = require('./object-recipes.js');
 const ObjectHelpers = require('./object-helpers');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
+const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StoragePlan = require('./storage-plan.js');
 
@@ -112,19 +113,30 @@ module.exports.init = async function ({
         throw err;
     }
 
-    // If this exact Instance object exists nothing is written.
-    // Destructuring assignment to "Instance"
-    [{obj: Instance}] = (
-        // Flow type cast - createManyObjects() returns "any"
-        (await StoragePlan.createManyObjects(
-            {
-                module: 'lib/instance-updater',
-                versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
-            },
-            instanceName,
-            OwnerId
-        ): any): [VersionedObjectCreation<InstanceObj>, Void<VersionedObjectCreation<PersonObj>>]
-    );
+    try {
+        // Attempt to load the *latest* version, ignore "file not found"
+        Instance = await StorageVersionedObjects.getObjectByIdHash(instanceIdHash, 'Instance');
+    } catch (err) {
+        if (err.name !== 'FileNotFoundError') {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    }
+
+    if (Instance === null) {
+        // Destructuring assignment to "Instance". The Instance object is the first one in the
+        // result array - that's how "instance-updater" behaves.
+        [{obj: Instance}] = (
+            (await StoragePlan.createManyObjects(
+                {
+                    module: 'lib/instance-updater',
+                    versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
+                },
+                instanceName,
+                OwnerId
+            ): any): [VersionedObjectCreation<InstanceObj>, Void<VersionedObjectCreation<PersonObj>>]
+        );
+    }
 
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
