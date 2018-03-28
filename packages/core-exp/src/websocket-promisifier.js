@@ -48,7 +48,7 @@ export type WebsocketStatistics = {|
  * @global
  * @typedef {Object} WebsocketPromisifierAPI
  * @property {Promise.<{code:number,reason:string}>} promise Promise tracking the websocket state
- * @property {function(string,string):Promise.<undefined>} connect Params: URL, group name
+ * @property {function(string,string,number=):Promise.<undefined>} connect Params: URL, group name
  * @property {function(number,...*)} send 1st param: Service ID, rest: params for service function
  * @property {function()} close Initiate connection shutdown, results are in `promise`
  * @property {WebsocketStatistics} stats Read-only access to sent/received bytes statistics
@@ -58,7 +58,11 @@ export type WebsocketPromisifierAPI = {|
     addService: (id: number, fn: Function) => void,
     removeService: (id: number) => void,
     clearServices: () => void,
-    connect: (commServerUrl: string, commServerGroupName: string) => Promise<void>,
+    connect: (
+        commServerUrl: string,
+        commServerGroupName: string,
+        timeout?: number
+    ) => Promise<void>,
     send: (type: number, ...args: Array<mixed>) => Promise<mixed>,
     close: () => void,
     stats: $ReadOnly<WebsocketStatistics>
@@ -163,6 +167,7 @@ const isObject = TypeChecks.isObject;
  *   COMM_SERVER_REGISTRATION_FAILED: 4001,
  *   ERROR: 4010,
  *   PARTNER_DISCONNECT: 4011
+ *   CONNECT_TIMEOUT: 4012
  * }}
  */
 const CLOSE_EVENT = {
@@ -176,7 +181,8 @@ const CLOSE_EVENT = {
 
     // Codes used by ONE instances
     ERROR: 4010,
-    PARTNER_DISCONNECT: 4011
+    PARTNER_DISCONNECT: 4011,
+    CONNECT_TIMEOUT: 4012
 };
 
 module.exports.CLOSE_EVENT = CLOSE_EVENT;
@@ -280,6 +286,9 @@ module.exports.create = function (
     // passive "tracking promises" is explained at PromiseHelpers.createTrackingPromise
     const wsTracker: TrackingPromiseObj<WebsocketStatistics> = PromiseHelpers.createTrackingPromise();
 
+    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
+    wsTracker.promise.catch(ignore => undefined);
+
     let ws: WebSocket;
 
     // The key, a number, is a numeric request ID. The value is a pair of functions: the send
@@ -340,15 +349,44 @@ module.exports.create = function (
      * @param {string} commServerUrl The URL of the WebSocket communication server that allows two
      * WebSocket clients to talk to each other.
      * @param {string} commServerGroupName The group name for the communication server intermediary
+     * @param {number} [timeout=120000] If the promise is not resolved within this amount of
+     * time it is rejected. Default is 2 minutes (2 * 60 seconds * 1,000)
      * @returns {Promise<any>}
      */
-    const connectFn = (commServerUrl: string, commServerGroupName: string): Promise<void> => {
+    const connectFn = (
+        commServerUrl: string,
+        commServerGroupName: string,
+        timeout?: number = 120000
+    ): Promise<void> => {
         return new Promise((resolve, reject): void => {
             MessageBus.send('log', 'Connect to ' + commServerUrl + ', group: ' + commServerGroupName);
 
             ws = new WSFactory.create(commServerUrl);
 
             const sendOrig = ws.send.bind(ws);
+
+            const connectRequestId: number = requestId;
+            requestId += 1;
+
+            const timeoutId: TimeoutID = setTimeout(
+                () => {
+                    ws.close(CLOSE_EVENT.CONNECT_TIMEOUT, 'Connection timeout');
+                    reject(
+                        new WebsocketError('Connection timeout', CLOSE_EVENT.CONNECT_TIMEOUT)
+                    );
+                },
+                timeout
+            );
+
+            const wrappedResolve = (): void => {
+                clearTimeout(timeoutId);
+                resolve();
+            };
+
+            const wrappedReject = (err: Error): void => {
+                clearTimeout(timeoutId);
+                reject(err);
+            };
 
             // $FlowExpectedError - Assignment to what is declared as read-only property in Flow lib
             ws.send = (data: string | ArrayBuffer) => {
@@ -380,21 +418,19 @@ module.exports.create = function (
                 // FIXED requestId of 0 for this first message
                 ws.send(
                     JSON.stringify({
-                        requestId: requestId,
+                        requestId: connectRequestId,
                         type: 'REGISTER',
                         groupName: commServerGroupName
                     })
                 );
 
-                requests.set(requestId, [() => resolve(), reject]);
-
-                requestId += 1;
+                requests.set(connectRequestId, [wrappedResolve, wrappedReject]);
             };
 
             // The error leads to the closing of the connection, so the wsTracker promise will be
             // rejected
             ws.onerror = (ev: Event): void => {
-                reject(new WebsocketError('Unspecified Error'));
+                wrappedReject(new WebsocketError('Unspecified Error'));
                 // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
                 // pointless NOOP after the "onopen" event, of course. This is meaningful only for
                 // errors occurring before the "onopen" event fires.
@@ -435,16 +471,15 @@ module.exports.create = function (
                 );
 
                 // Special case: Our registration request is answered with rejection and closing
-                // of the connection by the communication server
-                if (ev.code === CLOSE_EVENT.COMM_SERVER_REGISTRATION_FAILED) {
-                    // The initial request won't be fulfilled because the comm.server closed the
-                    // connection and didn't sent a response. Lets not be that request the cause
-                    // of a "Request pending upon close" error message (added below).
-                    requests.delete(0);
-                    // The wsTracker's promise in the API object is going to remain hidden from the
-                    // caller and it would be rejected below, leading to a Javascript runtime error
-                    // reporting an uncaught promise. Let's resolve it to prevent that.
-                    wsTracker.resolve(statistics);
+                // of the connection by the communication server; or there is a timeout because
+                // the other party never shows up
+                if (
+                    ev.code === CLOSE_EVENT.COMM_SERVER_REGISTRATION_FAILED ||
+                    ev.code === CLOSE_EVENT.CONNECT_TIMEOUT
+                ) {
+                    // The initial connect request should not be the cause of a "Request pending
+                    // upon close" error message (added below).
+                    requests.delete(connectRequestId);
                 }
 
                 // This is a purely internal cleanup canceling any open write-streams and is

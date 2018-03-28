@@ -260,7 +260,7 @@ describe('WebSocket promisifier tests', () => {
         expect(result).to.equal(undefined);
     });
 
-    it('should pass a load test with lots of parallel requests and streams', async function () {
+    it.skip('should pass a load test with lots of parallel requests and streams', async function () {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -321,6 +321,36 @@ describe('WebSocket promisifier tests', () => {
         expect(typeof result1.received).to.equal('number');
         expect(typeof result2.sent).to.equal('number');
         expect(typeof result2.received).to.equal('number');
+    });
+
+    it('should apply a connection timeout', async () => {
+        WS1.close();
+        WS2.close();
+
+        const WS = WSPromisifier.create(fakeWritestorageApiObj);
+
+        const commServerUrl = 'ws://127.0.0.1:8000/';
+        const commServerGroupName = 'more-tests-' + UUID;
+
+        try {
+            await WS.connect(
+                commServerUrl,
+                commServerGroupName,
+                10
+            );
+        } catch (err) {
+            console.log(err.code, '"' + err.message + '"');
+            // expect(err.code).to.equal(4012);
+        }
+
+        try {
+            await WS.promise;
+        } catch (err) {
+            console.log(err.code, '"' + err.message + '"');
+            // expect(err.code).to.equal(4012);
+        }
+
+        WS.close();
     });
 
     after(() => {
