@@ -128,15 +128,17 @@ module.exports.start = (host: string = 'localhost', port: number = 8000) => {
             if (typeof groupName === 'string') {
                 console.log(`Client in group "${groupName}" disconnected.`);
 
-                const allMemberWs: Void<Set<WebSocket>> = Groups.get(groupName);
+                const currentMembers: Void<Set<WebSocket>> = Groups.get(groupName);
 
-                if (!allMemberWs) {
+                if (!currentMembers) {
                     throw new Error(`No member Set object for group ${groupName}`);
                 }
 
-                allMemberWs.forEach((ws: WebSocket) => ws.close(4011));
+                currentMembers.delete(ws);
 
-                if (allMemberWs.size === 0) {
+                currentMembers.forEach((ws: WebSocket) => ws.close(4011));
+
+                if (currentMembers.size === 0) {
                     Groups.delete(groupName);
                 }
             }
