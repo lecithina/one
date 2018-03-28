@@ -52,32 +52,34 @@ const registerNewClient = function (ws           , msg       )               {
 
     const currentMembers                       = Groups.get(groupName);
 
-    if (currentMembers) {
-        if (currentMembers.size === 2) {
-            // TODO long term security fixes
-            // - Authenticate new clients through the group owner (the 1st client)
-            // - Group opening client can set size restriction in its group-creating message
-            return ws.close(4001, 'Group is already full');
-        } else {
-            currentMembers.add(ws);
-
-            // For ONE WebsocketPromisifierAPI that wraps websocket request/response type of
-            // websocket traffic in promises:
-            // Send a message back - to the group! - when the second client connects. Setting the
-            // responseId to the requestId causes the promise opened by the request to resolve.
-            broadcastMessageToGroup(
-                groupName,
-                JSON.stringify({
-                    responseId: msgObj.requestId,
-                    data: {
-                        groupSize: currentMembers.size
-                    }
-                })
-            );
-        }
-    } else {
+    if (currentMembers === undefined) {
         Groups.set(groupName, new Set([ws]));
+        // Still waiting for the 2nd group member
+        return groupName;
     }
+
+    if (currentMembers.size === 2) {
+        // TODO long term security fixes
+        // - Authenticate new clients through the group owner (the 1st client)
+        // - Group opening client can set size restriction in its group-creating message
+        return ws.close(4001, 'Group is already full');
+    }
+
+    currentMembers.add(ws);
+
+    // For ONE WebsocketPromisifierAPI that wraps websocket request/response type of
+    // websocket traffic in promises:
+    // Send a message back - to the group! - when the second client connects. Setting the
+    // responseId to the requestId causes the promise opened by the request to resolve.
+    broadcastMessageToGroup(
+        groupName,
+        JSON.stringify({
+            responseId: msgObj.requestId,
+            data: {
+                groupSize: currentMembers.size
+            }
+        })
+    );
 
     return groupName;
 };
@@ -134,7 +136,9 @@ module.exports.start = (host         = 'localhost', port         = 8000) => {
 
                 allMemberWs.forEach((ws           ) => ws.close(4011));
 
-                Groups.delete(groupName);
+                if (allMemberWs.size === 0) {
+                    Groups.delete(groupName);
+                }
             }
         };
 
