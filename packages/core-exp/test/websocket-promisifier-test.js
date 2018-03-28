@@ -260,7 +260,7 @@ describe('WebSocket promisifier tests', () => {
         expect(result).to.equal(undefined);
     });
 
-    it.skip('should pass a load test with lots of parallel requests and streams', async function () {
+    it('should pass a load test with lots of parallel requests and streams', async function () {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -339,15 +339,13 @@ describe('WebSocket promisifier tests', () => {
                 10
             );
         } catch (err) {
-            console.log(err.code, '"' + err.message + '"');
-            // expect(err.code).to.equal(4012);
+            expect(err.code).to.equal(4012);
         }
 
         try {
             await WS.promise;
         } catch (err) {
-            console.log(err.code, '"' + err.message + '"');
-            // expect(err.code).to.equal(4012);
+            expect(err.code).to.equal(4012);
         }
 
         WS.close();
