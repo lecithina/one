@@ -51,7 +51,7 @@ const StorageHelpers = require('./_storage-helpers');
 
 const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE;
 
-require('../lib/logger.js').start({includeInstanceName: true});
+// require('../lib/logger.js').start({includeInstanceName: true});
 
 const Conf = require('./_chum-sync-common.js').Configuration;
 
@@ -184,7 +184,10 @@ describe('ChumSync Alice tests', () => {
         };
     });
 
-    it('should run a full sync of no accessible objects', async () => {
+    it('should run a full sync of no accessible objects', async function () {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
+
         const bobPromise = sendToBob(FUNCTION.emptyChum);
 
         try {
@@ -211,7 +214,10 @@ describe('ChumSync Alice tests', () => {
 
     it(
         'should run a full sync of no accessible objects with delayed start of Bob',
-        async () => {
+        async function () {
+            // eslint-disable-next-line no-invalid-this
+            this.timeout(10000);
+
             const bobPromise = PromiseHelpers.wait(1742)
             .then(() => sendToBob(FUNCTION.emptyChum))
             .catch(err => MessageBus.send('error', err));
@@ -239,7 +245,10 @@ describe('ChumSync Alice tests', () => {
         }
     );
 
-    it('should run a full sync', async () => {
+    it('should run a full sync', async function () {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
+
         const testPersonObj/*: PersonObj*/ = {
             type: 'Person',
             email: 'testperson@mail.com',
