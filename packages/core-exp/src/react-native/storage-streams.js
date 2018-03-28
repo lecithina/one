@@ -53,7 +53,10 @@ module.exports.createFileReadStream = function (
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamPromise: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+
+    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
+    streamTracker.promise.catch(ignore => undefined);
 
     // If the file is not found RNFB returns a rejected promise with code "ENOENT". Here we
     // translate this to our stream's tracking promise to reject with our custom FileNotFoundError.
@@ -61,23 +64,23 @@ module.exports.createFileReadStream = function (
     .catch((err: ErrnoError) => {
         if (err.code === 'ENOENT') {
             const fnfError = new StorageBaseCommon.FileNotFoundError(hash, 'blobs');
-            streamPromise.reject(fnfError);
+            streamTracker.reject(fnfError);
             throw fnfError;
         }
 
         err.stack += (new Error()).stack;
-        streamPromise.reject(err);
+        streamTracker.reject(err);
         throw err;
     });
 
     rnfbStreamCreationPromise.then(stream => {
         stream.onError((err: Error) => {
             err.stack += (new Error()).stack;
-            streamPromise.reject(err);
+            streamTracker.reject(err);
         });
 
         stream.onEnd(() => {
-            streamPromise.resolve();
+            streamTracker.resolve();
         });
     });
 
@@ -165,7 +168,7 @@ module.exports.createFileReadStream = function (
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise.promise
+                value: streamTracker.promise
             }
         }: Object)
     );

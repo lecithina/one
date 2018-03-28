@@ -174,7 +174,10 @@ module.exports.createFileReadStream = function (
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamPromise: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+
+    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
+    streamTracker.promise.catch(ignore => undefined);
 
     const API: SimpleReadStream = Object.create(
         null,
@@ -253,7 +256,7 @@ module.exports.createFileReadStream = function (
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise.promise
+                value: streamTracker.promise
             }
         }: Object)
     );
@@ -261,15 +264,15 @@ module.exports.createFileReadStream = function (
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', (err: ErrnoError) => {
         if (err.code === 'ENOENT') {
-            streamPromise.reject(new StorageBaseCommon.FileNotFoundError(hash, 'blobs'));
+            streamTracker.reject(new StorageBaseCommon.FileNotFoundError(hash, 'blobs'));
         } else {
             err.stack += (new Error()).stack;
-            streamPromise.reject(err);
+            streamTracker.reject(err);
         }
     });
 
     stream.on('close', () => {
-        streamPromise.resolve();
+        streamTracker.resolve();
     });
 
     return API;
@@ -303,7 +306,10 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamPromise: TrackingPromiseObj<FileCreation> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<FileCreation> = PromiseHelpers.createTrackingPromise();
+
+    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
+    streamTracker.promise.catch(ignore => undefined);
 
     const writeFn = (data: string | ArrayBuffer): void => {
         let buf: Buffer;
@@ -322,7 +328,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     const cancelFn = (): Promise<void> => {
         // Different points of view: For 3rd party listeners on the stream promise follow-up
         // errors don't matter, for them the cancellation of the stream itself is the error.
-        streamPromise.reject(new Error('Write stream was canceled'));
+        streamTracker.reject(new Error('Write stream was canceled'));
 
         return new Promise((resolve, reject) => {
             // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
@@ -366,14 +372,14 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                     };
 
                     // Tell 3rd party listeners of the stream promise
-                    streamPromise.resolve(result);
+                    streamTracker.resolve(result);
 
                     // Tell caller of end()
                     resolve(result);
                 })
                 .catch((err: Error) => {
                     err.stack += (new Error()).stack;
-                    streamPromise.reject(err);
+                    streamTracker.reject(err);
                     reject(err);
                 });
             });
@@ -407,7 +413,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise.promise
+                value: streamTracker.promise
             }
         }: Object)
     );
@@ -431,7 +437,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         .catch(ignore => undefined)
         .then((): void => {
             err.stack += (new Error()).stack;
-            streamPromise.reject(err);
+            streamTracker.reject(err);
         });
     });
 
