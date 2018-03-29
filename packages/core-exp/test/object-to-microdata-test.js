@@ -5,7 +5,7 @@ const expect = require('chai').expect;
 
 const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 
-const CARDINALITY = require('../lib/object-recipes.js').CARDINALITY;
+const LIST_OPTIONS = require('../lib/object-recipes.js').LIST_OPTIONS;
 
 const TestTypes = require('./_register-types.js');
 
@@ -121,7 +121,7 @@ describe('Object to Microdata conversion tests', () => {
                 new Set(),
                 new Set([1, 2, 3])
             ],
-            // Always stored as single value even if "cardinality" was set (which checks forbid)
+            // Always stored as single value even if "list" was set (which checks forbid)
             object: [
                 {
                     array: [],
@@ -515,7 +515,7 @@ describe('Object to Microdata conversion tests', () => {
                 // makeHref: boolean,
                 // referenceTo: Set<OneObjectTypeNames | '*'>,
                 // isId: boolean,
-                // cardinality: 'bag'|'array',
+                // list: 'sortedByONE'|'sortedByAPP',
                 // idLink: true,
                 // clobLink: boolean,  // CLOB file link (plain hash)
                 // blobLink: boolean,  // BLOB file link (plain hash)
@@ -533,7 +533,7 @@ describe('Object to Microdata conversion tests', () => {
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop3',
-                    cardinality: CARDINALITY.ARRAY
+                    list: LIST_OPTIONS.ORDERED_BY_APP
                 },
                 {
                     type: 'RecipeRule',
@@ -568,7 +568,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop3</span>',
-                    '<span itemprop="cardinality">array</span>',
+                    '<span itemprop="list">' + LIST_OPTIONS.ORDERED_BY_APP + '</span>',
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop4</span>',

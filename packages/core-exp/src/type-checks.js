@@ -231,7 +231,7 @@ module.exports.isSimpleReadStream = isSimpleReadStream;
 // depends on exports from there at the top level.
 
 let KNOWN_RULE_PROPERTIES: Set<string>;
-let CARDINALITY_VALUES: Set<string>;
+let LIST_OPTIONS: Set<string>;
 
 const setupIsRecipeRuleObjCache = function () {
     const recipeRuleObj: Void<RecipeObj> = ObjectRecipes.getRecipe('RecipeRule');
@@ -246,9 +246,9 @@ const setupIsRecipeRuleObjCache = function () {
         ...recipeRuleObj.rule.map((o: RecipeRuleObj): string => o.itemprop)
     ]);
 
-    // For checking RecipeRule's optional "cardinality" property
-    CARDINALITY_VALUES = new Set(
-        Object.keys(ObjectRecipes.CARDINALITY).map(key => ObjectRecipes.CARDINALITY[key])
+    // For checking RecipeRule's optional "list" property
+    LIST_OPTIONS = new Set(
+        ((Object.values(ObjectRecipes.LIST_OPTIONS): any): Array<string>)
     );
 };
 
@@ -309,11 +309,11 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         }
     }
 
-    // $FlowIssue - invalid complaint about thing.cardinality not being "string" (who cares!)
-    if (thing.cardinality !== undefined && !CARDINALITY_VALUES.has(thing.cardinality)) {
+    // $FlowIssue - invalid complaint about thing.list not being "string" (who cares!)
+    if (thing.list !== undefined && !LIST_OPTIONS.has(thing.list)) {
         throw new TypeError(
-            '"cardinality" must be one of undefined, ' + String([...CARDINALITY_VALUES]) +
-            ' but is ' + JSON.stringify(thing.cardinality)
+            '"list" must be one of undefined, ' + String([...LIST_OPTIONS]) +
+            ' but is ' + JSON.stringify(thing.list)
         );
     }
 
@@ -352,9 +352,9 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         );
     }
 
-    if (thing.valueType === 'object' && thing.cardinality !== undefined) {
+    if (thing.valueType === 'object' && thing.list !== undefined) {
         throw new TypeError(
-            `Rule #${index}: when "valueType" is "object" (i.e. JSON) also setting "cardinality" ` +
+            `Rule #${index}: when "valueType" is "object" (i.e. JSON) also setting "list" ` +
             'is useless: You get the entire array stored anyway, just as a single value (JSON); ' +
             JSON.stringify(thing)
         );

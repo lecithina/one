@@ -68,6 +68,12 @@ const ObjectRecipes = require('./object-recipes.js');
 // CIRCULAR DEPENDENCY
 const StorageBaseCommon = require('./storage-base-common.js');
 
+const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = TypeChecks.isHash;
+const isObject = TypeChecks.isObject;
+
 const sortedStringify = require('./sorted-stringify.js').stringify;
 
 /**
@@ -100,7 +106,9 @@ const escapeHtml = function (html: string): string {
  * @private
  * @param {string[]} array The string array to be sorted (or not)
  * @param {boolean} [returnSorted=false] Treat the array as an array and not as an unsorted
- * "bag" of stuff
+ * "bag" of stuff, if the app guarantees that the same data will always be in the exact same
+ * order in the array so that the SHA-256 hash of the microdata string representation always
+ * is the same
  * @returns {Array}
  */
 const maybeSort = function (array: string[], returnSorted?: boolean = false): string[] {
@@ -149,9 +157,11 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
             // tag.
             return convertObject(obj, rule.itemprop);
         }),
-        rule.cardinality === ObjectRecipes.CARDINALITY.ARRAY
+        rule.list === ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
     ).join('');
 };
+
+const BASE_TYPES = new Set(['string', 'number', 'boolean']);
 
 /**
  * Checks that the value of an object property fits the ONE object's recipe's `valueType` property,
@@ -176,7 +186,7 @@ const isTypeCorrect = (newVal: any, valueType?: JsTypeStringsType = 'string'): b
     if (
         valueType === 'string' &&
         (
-            ['string', 'number', 'boolean'].includes(typeof newVal) ||
+            BASE_TYPES.has(typeof newVal) ||
             newVal === null ||
             newVal === undefined
         )
@@ -186,7 +196,7 @@ const isTypeCorrect = (newVal: any, valueType?: JsTypeStringsType = 'string'): b
 
     // The basic types can be checked with "typeof"
     // noinspection RedundantIfStatementJS
-    if (['string', 'number', 'boolean'].includes(valueType) && typeof newVal === valueType) {
+    if (BASE_TYPES.has(valueType) && typeof newVal === valueType) {
         return true;
     }
 
@@ -194,8 +204,8 @@ const isTypeCorrect = (newVal: any, valueType?: JsTypeStringsType = 'string'): b
 };
 
 /**
- * Convert basic types - i.e. everything other than included ONE objects - to microdata. If a
- * value is an object make sure the rule expects one.
+ * Convert basic types - i.e. everything other than included ONE objects or nested objects - to
+ * microdata. If a value is an object make sure the rule expects one.
  * @private
  * @param {RecipeRuleObj} rule
  * @param {Array.<(string|number|object)>} values
@@ -211,8 +221,8 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
             if (!isTypeCorrect(newVal, rule.valueType)) {
                 throw new TypeError(
                     `Value for itemprop "${rule.itemprop}" should be type "` +
-                    (rule.valueType ? rule.valueType : 'string') + '", Value (sorted-stringify-ed): ' +
-                    sortedStringify(newVal)
+                    (rule.valueType ? rule.valueType : 'string') +
+                    '", Value (sorted-stringify-ed): ' + sortedStringify(newVal)
                 );
             }
 
@@ -259,7 +269,7 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
                 `<a itemprop="${rule.itemprop}" href="${newVal}">${newVal}</a>` :
                 `<span itemprop="${rule.itemprop}">${newVal}</span>`;
         }),
-        rule.cardinality === ObjectRecipes.CARDINALITY.ARRAY
+        rule.list === ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
     ).join('');
 };
 
@@ -286,7 +296,7 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
         }
     }
 
-    if (rule.cardinality !== undefined && !Array.isArray(newVal)) {
+    if (rule.list !== undefined && !Array.isArray(newVal)) {
         throw new Error(`property "${rule.itemprop}" should be an array`);
     }
 
@@ -299,7 +309,7 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
 
     // The opposite of "missing value": there are too many.  If "valueType" is "object" the
     // "newVal" array is JSON-sorted-stringified.
-    if (rule.cardinality === undefined && newVal.length > 1 && rule.valueType !== 'object') {
+    if (rule.list === undefined && newVal.length > 1 && rule.valueType !== 'object') {
         throw new Error(`property "${rule.itemprop}" should be a single value`);
     }
 
@@ -313,7 +323,10 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
         // Similar to "referenceTo", but instead of the rules of another ONE object the rules
         // are included in our own recipe, and the included object has no "type"
         return convertNestedObjects(
-            newVal, rule.itemprop, rule.rule, rule.cardinality === ObjectRecipes.CARDINALITY.ARRAY
+            newVal,
+            rule.itemprop,
+            rule.rule,
+            rule.list === ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
         );
     } else {
         // A single value of type string, number, boolean or object. The first three have a
@@ -328,8 +341,9 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
  * @param {string} itemprop This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {RecipeRuleObj[]} rules
- * @param {boolean} [returnSorted] Treat the array as an array and not as an unsorted "bag"
- * of stuff or as a sorted array?
+ * @param {boolean} [returnSorted] Treat the array as an array and not as an unsorted "bag" of
+ * stuff, if the app guarantees that the same data will always be in the exact same order in the
+ * array so that the SHA-256 hash of the microdata string representation always is the same
  * @returns {string}
  * @throws {(Error|TypeError)}
  */
@@ -370,9 +384,9 @@ const convertNestedObjects = function (
  * object. Its span-tag frame has no "itemprop".
  *
  * - n-th call(s) (2-step recursive): When inside an object and a property with an included
- * object is discovered as its value. In this case "itemprop" is set to the name of the property the
- * included object is assigned to. The outer <span> frame created for the (sub-) object now gets
- * an attribute <code>itemprop="${itemprop}"</code>.
+ * object is discovered as its value. In this case "itemprop" is set to the name of the property
+ * the included object is assigned to. The outer <span> frame created for the (sub-) object now
+ * gets an attribute <code>itemprop="${itemprop}"</code>.
  *
  *   A) The included object is of any type but "Reference".
  *   B) The included object is of type "Reference", in which case it points to another object and

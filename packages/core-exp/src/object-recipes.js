@@ -799,9 +799,11 @@ export type RecipeIdObj = {|
  * meaning is "any type".
  * @property {boolean} [isId=false] Whether this is an ID field for this type. If not
  * present "false" is assumed.
- * @property {('bag'|'array')} [cardinality] If missing the rule describes a single value. An
- * unsorted collection of values is a "bag" (unlike a set the same element can be put in more than
- * once), a sorted collection is an "array".
+ * @property {('orderedByONE'|'orderedByApp')} [list] If missing the rule describes a single
+ * value. If set the rule describes a list of items represented by an Array object in Javascript.
+ * See {@link module:object-recipes.LIST_OPTIONS|LIST_OPTIONS} for details.
+ * **NOTE:** Use the exported `LIST_OPTIONS` object from the `object-recipes` module and not
+ * static strings, because the actual values could change!
  * @property {boolean} [hashLink] If true the value or values are SHA-256 hashes pointing to
  * a concrete ONE object in storage. <b>Only the built-in "Reference" object type is allowed to
  * have such a property.</b>
@@ -827,7 +829,7 @@ export type RecipeIdObj = {|
  *     type: 'RecipeRule',
  *     itemprop: propertyValue,
  *     isId: true,
- *     cardinality: 'array',
+ *     list: 'array',
  *     valueType: 'number'
  * };
  * ```
@@ -838,7 +840,7 @@ export type RecipeIdObj = {|
  * <span itemscope itemtype="http://gecko.io/RecipeRule">
  *   <span itemprop="itemprop">${propertyValue}</span>
  *   <span itemprop="isId">true</span>
- *   <span itemprop="cardinality">bag</span>
+ *   <span itemprop="list">orderedByONE</span>
  *   <span itemprop="valueType">number</span>
  * </span>
  * ```
@@ -849,7 +851,7 @@ export type RecipeRuleObj = {|
     makeHref?: boolean,
     referenceTo?: Set<OneObjectTypeNames | '*'>,  // Reference or included ("imploded") objects
     isId?: boolean,
-    cardinality?: 'bag' | 'array',
+    list?: 'orderedByONE' | 'orderedByApp',
     hashLink?: boolean,  // ONE object link (plain hash)
     idLink?: boolean,    // ID object link (plain hash)
     clobLink?: boolean,  // CLOB file link (plain hash)
@@ -1088,25 +1090,41 @@ const TypeChecks = require('./type-checks.js');
 module.exports.BINARY = 'BINARY';
 
 /**
- * The allowed values for {@link RecipeRuleObj|RecipeRule's} property `cardinality` for collection
- * properties as string constants. Leave the property undefined if the value is not a
- * collection but a single value.
- * - A **"bag"** is an unsorted collection (the same item can appear more than once, unlike in a
- * set). When converting to microdata the result will be alphabetically ordered to impose a
- * reproducible order, in order to guarantee that the same unordered "bag" of data produces the
- * exact same microdata and the exact same SHA-256 hash.
- * - An **"array"** is a sorted collection. ONE expects the application to guarantee the order.
- * If this is set data with the same elements but a different order will produce a different
- * SHA-256 hash of the content!
- * @global
- * @type {{BAG:'bag', ARRAY:'array'}}
+ * The allowed values for {@link RecipeRuleObj|RecipeRule's} property `list` for list properties
+ * (i.e. more than one value for the given `itemprop`). Leave the property undefined if the
+ * value is not a list but a single value.
+ *
+ * Background/reason: The same elements but a different order will produce a different SHA-256
+ * hash of the content! Here is when you tell one that this is what is intended or not.
+ *
+ * - `ORDERED_BY_ONE`: When converting an array of values to microdata the result will be
+ * alphabetically ordered to impose a reproducible order, in order to guarantee that the same
+ * unordered "bag" of data produces the exact same microdata and the exact same SHA-256 hash.
+ * This means that an array of the exact same elements in different order is going to lead to a
+ * microdata representation that is always the same. IT also means that when reading the ONE
+ * object back from storage the order will be whatever the alphabetical sorting of the microdata
+ * elements produced, which may be different from the original order when the data was saved.
+ *
+ * - `ORDERED_BY_APP`: When converting the array of values the order is left as-is. This means
+ * that an array of the exact same elements in different order is going to lead to a microdata
+ * representation that is different, which leads to a different SHA-256 hash.
+ *
+ * @type {Object} LIST_OPTIONS
+ * @property {'orderedByONE'} ORDERED_BY_ONE A string constant for arrays of values without a
+ * guaranteed order which will be sorted by ONE when converting to the microdata representation.
+ * Use this when the list is a **bag of values** and its order does not matter, so that the
+ * exact same data in a different order still is the same data.
+ * @property {'orderedByApp'} ORDERED_BY_APP A string constant for arrays of values with an
+ * order controlled and guaranteed by the application. Use this when the list has is ordered in
+ * a way that matters to the application, so that the exact same data but in a different order
+ * is different data.
  */
-module.exports.CARDINALITY = {
-    BAG: 'bag',
-    ARRAY: 'array'
+module.exports.LIST_OPTIONS = {
+    ORDERED_BY_ONE: 'orderedByONE',
+    ORDERED_BY_APP: 'orderedByApp'
 };
 
-const CARDINALITY = module.exports.CARDINALITY;
+const LIST_OPTIONS = module.exports.LIST_OPTIONS;
 
 /**
  * Declare the private ONE storage for RECIPES. They describe how objects are built and are used
@@ -1148,7 +1166,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 itemprop: 'person',
                 // ID reference
                 referenceTo: new Set(['Person']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -1159,7 +1177,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 itemprop: 'group',
                 // ID reference
                 referenceTo: new Set(['Group']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     },
@@ -1189,7 +1207,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 itemprop: 'person',
                 // ID reference
                 referenceTo: new Set(['Person']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -1200,7 +1218,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 itemprop: 'group',
                 // ID reference
                 referenceTo: new Set(['Group']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     },
@@ -1222,7 +1240,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="instance">instance name</span>
                 itemprop: 'instance',
                 isId: true,
-                cardinality: CARDINALITY.ARRAY  // always 2
+                list: LIST_OPTIONS.ORDERED_BY_APP  // always 2
             },
             {
                 type: 'RecipeRule',
@@ -1231,7 +1249,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="person">personHash</span>
                 itemprop: 'person',
                 isId: true,
-                cardinality: CARDINALITY.ARRAY  // always 2
+                list: LIST_OPTIONS.ORDERED_BY_APP  // always 2
             },
             {
                 type: 'RecipeRule',
@@ -1241,7 +1259,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 valueType: 'number'
             },
             // The transfer lists cannot be saved as "array of two" (pairs) because they already
-            // are arrays (cardinality:'bag'), and saving them as JSON-encoded strings is not
+            // are arrays (list:'orderedByONE'), and saving them as JSON-encoded strings is not
             // possible since that would prevent the reverse-map updates for the reference links
             // as well as any other hash-link based functionality.
             {
@@ -1252,7 +1270,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'AtoBObjects',
                 referenceTo: new Set(['*']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -1262,7 +1280,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'BtoAObjects',
                 referenceTo: new Set(['*']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
             {
@@ -1271,7 +1289,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="AtoBOther">hash</span>
                 itemprop: 'AtoBOther',
                 hashLink: true,
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -1279,7 +1297,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="BtoAOther">hash</span>
                 itemprop: 'BtoAOther',
                 hashLink: true,
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -1325,7 +1343,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 itemprop: 'personId',
                 // ID reference
                 referenceTo: new Set(['Person']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     },
@@ -1360,7 +1378,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'recipe',
                 referenceTo: new Set(['Recipe']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -1371,7 +1389,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'module',
                 referenceTo: new Set(['Module']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     },
@@ -1396,7 +1414,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'referenceLink',
                 referenceTo: new Set(['Link']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -1405,7 +1423,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <a itemprop="clobLink" href="${hash}">${hash}</a>
                 itemprop: 'clobLink',
                 clobLink: true,
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -1414,7 +1432,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <a itemprop="blobLink" href="${hash}">${hash}</a>
                 itemprop: 'blobLink',
                 blobLink: true,
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     },
@@ -1441,14 +1459,14 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="provides">types provided by the Module</span>
                 // list of type recipes (from this file or future alternatives)
                 itemprop: 'provides',
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="requires">types required by the Module</span>
                 // list of type recipes (from this file or future alternatives)
                 itemprop: 'requires',
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -1509,7 +1527,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // modules stored in ONE storage itself.
                 itemprop: 'moduleDependency',
                 referenceTo: new Set(['Module']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -1517,7 +1535,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // modules e.g. npm packages but also core ONE library modules.
                 // <span itemprop="namedDependency">${string}</span>
                 itemprop: 'namedDependency',
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     },
@@ -1564,14 +1582,14 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // The hash of Plan objects created by plan (above).
                 itemprop: 'child',
                 referenceTo: new Set(['Plan']),
-                cardinality: CARDINALITY.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 // The results of the Plan in the form of the creation results of all versioned
                 // objects created by that Plan.
                 itemprop: 'objectVersioned',
-                cardinality: CARDINALITY.BAG,
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
                 rule: [
                     {
                         type: 'RecipeRule',
@@ -1614,7 +1632,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // The results of the Plan in the form of the creation results of all unversioned
                 // objects created by that Plan.
                 itemprop: 'objectUnversioned',
-                cardinality: CARDINALITY.BAG,
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
                 rule: [
                     {
                         type: 'RecipeRule',
@@ -1649,7 +1667,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // The results of the Plan in the form of the creation results of all CLOBs created
                 // by that Plan.
                 itemprop: 'clob',
-                cardinality: CARDINALITY.BAG,
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
                 rule: [
                     {
                         type: 'RecipeRule',
@@ -1675,7 +1693,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // The results of the Plan in the form of the creation results of all BLOBs created
                 // by that Plan.
                 itemprop: 'blob',
-                cardinality: CARDINALITY.BAG,
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
                 rule: [
                     {
                         type: 'RecipeRule',
@@ -1712,7 +1730,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // We assume that the order matters and preserve the original order of the returns.
                 // <span itemprop="returns">${hash}</span>
                 itemprop: 'returns',
-                cardinality: CARDINALITY.ARRAY
+                list: LIST_OPTIONS.ORDERED_BY_APP
             }
         ]
     },
@@ -1733,7 +1751,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // MANDATORY
                 itemprop: 'rule',
                 referenceTo: new Set(['RecipeRule']),
-                cardinality: CARDINALITY.ARRAY
+                list: LIST_OPTIONS.ORDERED_BY_APP
             }
         ]
     },
@@ -1769,8 +1787,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // <span itemprop="cardinality">${'bag'|'array'}</span>
-                itemprop: 'cardinality'
+                // <span itemprop="list">${'orderedByONE'|'orderedByApp'}</span>
+                itemprop: 'list'
             },
             {
                 type: 'RecipeRule',
@@ -1815,7 +1833,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // For nested objects
                 itemprop: 'rule',
                 referenceTo: new Set(['RecipeRule']),
-                cardinality: CARDINALITY.ARRAY
+                list: LIST_OPTIONS.ORDERED_BY_APP
             }
         ]
     },
@@ -1987,7 +2005,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * - makeHref: boolean
  * - referenceTo: Set<OneObjectTypeNames | '*'>  // '*' means any known ONE object type
  * - isId: boolean
- * - cardinality: undefined|'bag'|'array'
+ * - list: undefined|'orderedByONE'|'orderedByApp'
  * - hashLink: boolean -- object link (plain hash)
  * - idLink: boolean -- object ID link (plain hash)
  * - clobLink: boolean -- CLOB file link (plain hash)

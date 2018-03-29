@@ -172,7 +172,7 @@ module.exports.init = async function ({
  * - makeHref: boolean
  * - referenceTo: Set<OneObjectTypeNames | '*'>  // '*' means any known ONE object type
  * - isId: boolean
- * - cardinality: 'bag'|'array'
+ * - list: 'orderedByONE'|'orderedByApp'
  * - hashLink: boolean -- object link (plain hash)
  * - idLink: boolean -- object ID link (plain hash)
  * - clobLink: boolean -- CLOB file link (plain hash)

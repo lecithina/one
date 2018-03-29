@@ -9,7 +9,7 @@ import type {RecipeObj} from '../lib/object-recipes.js.flow';
 
 const ObjectRecipes = require('../lib/object-recipes.js');
 
-const COLLECTION = ObjectRecipes.COLLECTION;
+const LIST_OPTIONS = ObjectRecipes.LIST_OPTIONS;
 
 const RECIPES/*: Array<RecipeObj>*/ = [
     {
@@ -37,7 +37,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'item',
                 referenceTo: new Set(['KeyValueMapItem']),
-                collection: COLLECTION.ARRAY
+                list: LIST_OPTIONS.ORDERED_BY_APP
             }
         ]
     },
@@ -52,7 +52,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'value',
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     },
@@ -67,7 +67,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'item',
-                collection: COLLECTION.ARRAY,
+                list: LIST_OPTIONS.ORDERED_BY_APP,
                 rule: [
                     {
                         type: 'RecipeRule',
@@ -76,7 +76,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                     {
                         type: 'RecipeRule',
                         itemprop: 'value',
-                        collection: COLLECTION.BAG
+                        list: LIST_OPTIONS.ORDERED_BY_ONE
                     }
                 ]
             }
@@ -90,25 +90,25 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'string',
                 valueType: 'string',
-                collection: COLLECTION.ARRAY
+                list: LIST_OPTIONS.ORDERED_BY_APP
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'boolean',
                 valueType: 'boolean',
-                collection: COLLECTION.ARRAY
+                list: LIST_OPTIONS.ORDERED_BY_APP
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'number',
                 valueType: 'number',
-                collection: COLLECTION.ARRAY
+                list: LIST_OPTIONS.ORDERED_BY_APP
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'object',
                 valueType: 'object'
-                // Setting "collection" is not possible or useful - think about it, you've
+                // Setting "list" is not possible or useful - think about it, you've
                 // got the array in JSON format as a result anyway...
             },
             {
@@ -141,19 +141,19 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 itemprop: 'from',
                 referenceTo: new Set(['Person']),
                 // It is indeed possible for an email to have more than one From address.
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'to',
                 referenceTo: new Set(['Person']),
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'cc',
                 referenceTo: new Set(['Person']),
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -178,7 +178,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'attachment',
                 blobLink: true,
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
@@ -269,7 +269,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'mailbox',
                 referenceTo: new Set(['Mailbox']),
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     },
@@ -301,7 +301,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'email',
                 referenceTo: new Set(['Email']),
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     },
@@ -313,31 +313,31 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'versionedRef',
                 referenceTo: new Set(['*']),
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'unversionedRef',
                 referenceTo: new Set(['*']),
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'idRef',
                 referenceTo: new Set(['*']),
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'clob',
                 clobLink: true,
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'blob',
                 blobLink: true,
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     },
@@ -354,31 +354,31 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'versionedRef',
                 referenceTo: new Set(['*']),
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'unversionedRef',
                 referenceTo: new Set(['*']),
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'idRef',
                 referenceTo: new Set(['*']),
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'clob',
                 clobLink: true,
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'blob',
                 blobLink: true,
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     },
@@ -394,7 +394,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'child',
                 referenceTo: new Set(['Matryoschka']),
-                collection: COLLECTION.BAG
+                list: LIST_OPTIONS.ORDERED_BY_ONE
             }
         ]
     }

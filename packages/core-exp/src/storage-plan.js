@@ -826,7 +826,7 @@ const createPlanResult = async function (
         // hash represents them (not to mention the huge waste of space of including them too).
         // NOTE: We assume that unlike the collected results above the order of the results
         // actually returned by the object-creating function matters. This property has
-        // "cardinality:'array'" set in the PlanEnd recipe (i.e. it is ordered).
+        // "list:'orderedByApp'" set in the PlanEnd recipe (i.e. it is ordered).
         returns: returnedObjResults.map(
             (o: ObjectCreation<*, *>): SHA256Hash => o.objHash
         )
@@ -947,7 +947,7 @@ const createObjectsWithPlan = async function (
         // replay the Plan using the exact same code, since code modules could have been
         // updated. When this is turned into microdata "dependency" entries are
         // automatically sorted after having been turned into microdata sub-strings, since
-        // this property is declared with "cardinality:'bag'". This ensures that a random change
+        // this property is declared with "list:'orderedByONE'". This ensures that a random change
         // in sequence still leads to the same crypto-hash of the Plan object. So there is no
         // need to sort here.
         // A) Versioned code modules in ONE storage: these are hashes pointing to "Module"

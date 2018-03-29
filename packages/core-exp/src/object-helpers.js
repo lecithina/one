@@ -137,7 +137,7 @@ const applyRules = function (
             if (rule.referenceTo instanceof Set) {
                 // Flow forces us to be very specific and not rely on "truthy" values for
                 // booleans that could also be undefined for "false"
-                if (rule.cardinality === undefined) {
+                if (rule.list === undefined) {
                     searchIncludedOneObj(obj[rule.itemprop], linkLists);
                 } else {
                     obj[rule.itemprop].forEach(
@@ -145,7 +145,7 @@ const applyRules = function (
                     );
                 }
             } else if (Array.isArray(rule.rule)) {
-                if (rule.cardinality === undefined) {
+                if (rule.list === undefined) {
                     applyRules(obj[rule.itemprop], rule.rule, linkLists);
                 } else {
                     // For Flow
@@ -155,7 +155,7 @@ const applyRules = function (
                     );
                 }
             } else if (rule.clobLink === true || rule.blobLink === true) {
-                if (rule.cardinality === undefined) {
+                if (rule.list === undefined) {
                     linkLists.hashes.push(obj[rule.itemprop]);
                 } else {
                     linkLists.hashes.push(...obj[rule.itemprop]);
