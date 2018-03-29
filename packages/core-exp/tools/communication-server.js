@@ -112,21 +112,39 @@ const broadcastMessageToGroup = function (
     }
 };
 
-let wss;
+let wss = undefined;
+let suppressLogs          = false;
 
-module.exports.start = (host         = 'localhost', port         = 8000) => {
-    console.log(`Starting WebSocket server at ${host}:${port}`);
+module.exports.start = ({
+    host = 'localhost',
+    port = 8000,
+    silent = false
+}   
+                 
+                 
+                   
+  = {}) => {
+    suppressLogs = silent;
+
+    if (!suppressLogs) {
+        console.log(`Starting WebSocket server at ${host}:${port}`);
+    }
+
     wss = new WebSocketServer({host, port});
 
     wss.on('connection', (ws           )       => {
-        console.log('A client connected.');
+        if (!suppressLogs) {
+            console.log('A client connected.');
+        }
 
         // This variable is also used as "isConnected?" flag
         let groupName              ;
 
         ws.onclose = () => {
             if (typeof groupName === 'string') {
-                console.log(`Client in group "${groupName}" disconnected.`);
+                if (!suppressLogs) {
+                    console.log(`Client in group "${groupName}" disconnected.`);
+                }
 
                 const currentMembers                       = Groups.get(groupName);
 
@@ -146,7 +164,10 @@ module.exports.start = (host         = 'localhost', port         = 8000) => {
 
         ws.onmessage = (ev              ) => {
             const message        = ev.data;
-            // console.log(message);
+
+            if (!suppressLogs) {
+                console.log(message);
+            }
 
             if (typeof groupName === 'string') {
                 broadcastMessageToGroup(groupName, message, ws);
@@ -166,19 +187,11 @@ module.exports.start = (host         = 'localhost', port         = 8000) => {
 };
 
 module.exports.stop = () => {
-    console.log('Closed WebSocket server');
-    wss.close();
+    if (!suppressLogs) {
+        console.log('Closed WebSocket server');
+    }
+
+    if (wss !== undefined) {
+        wss.close();
+    }
 };
-
-module.exports.resetGroups = () => {
-    console.log('Groups where reset');
-    Groups.clear();
-};
-
-// TODO create a CLI interface to prevent problems with when to start stop the server depending on
-// the usage import or from shell.
-
-// Starts the sever on require but makes it possible to use it as a standalone script.
-// If the users wants another port he will have to require and stop the server.
-// Then he can start the server on a desired host/port.
-module.exports.start();

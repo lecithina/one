@@ -120,7 +120,7 @@ describe('WebSocket promisifier tests', () => {
         // Stopping and starting the Server is on purpose to allow running all tests and just the
         // websocket-promisifier test. Fixing this is a to do in the comm server
         CommunicationServer.stop();
-        CommunicationServer.start();
+        CommunicationServer.start({silent: true});
 
         WS1 = WSPromisifier.create(fakeWritestorageApiObj);
         WS2 = WSPromisifier.create(fakeWritestorageApiObj);

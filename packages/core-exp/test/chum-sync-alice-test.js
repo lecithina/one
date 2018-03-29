@@ -113,10 +113,13 @@ describe('ChumSync Alice tests', () => {
     beforeEach(async () => {
         MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
         CommunicationServer.stop();
-        CommunicationServer.resetGroups();
-        CommunicationServer.start();
-        await sendToBob(FUNCTION.init)
-        .catch(err => MessageBus.send('error', err));
+        CommunicationServer.start({silent: true});
+
+        try {
+            await sendToBob(FUNCTION.init);
+        } catch (err) {
+            MessageBus.send('error', err);
+        }
     });
 
     before(async () => {
