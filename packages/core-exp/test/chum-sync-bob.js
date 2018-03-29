@@ -20,6 +20,7 @@ const StorageHelpers = require('./_storage-helpers');
 const TypeChecks = require('../lib/type-checks');
 
 const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
+const grantAccess = require('./_chum-sync-common.js').grantAccess;
 
 // require('../lib/logger.js').start({includeInstanceName: true});
 
@@ -189,6 +190,16 @@ process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
 
             case FUNCTION.checkExistence: {
                 checkExistence(TypeChecks.ensureHash(msg.data))
+                .then(result => send({id: msg.id, data: result}))
+                .catch(err => {
+                    MessageBus.send('error', err);
+                    send({id: msg.id, error: err});
+                });
+                break;
+            }
+
+            case FUNCTION.grantAccess: {
+                grantAccess(msg.data)
                 .then(result => send({id: msg.id, data: result}))
                 .catch(err => {
                     MessageBus.send('error', err);
