@@ -6,7 +6,6 @@ const expect = require('chai').expect;
 // Load the logger module - it will listen on the MessageBus and log certain events
 // require('../lib/logger.js').start();
 
-const MicrodataToObject = require('../lib/microdata-to-object.js');
 const StorageBase = require('../lib/system/storage-base.js');
 const Storage = require('../lib/storage.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
@@ -79,7 +78,8 @@ module.exports.createObjects = async function (WriteStorage) {
 };
 `;
 
-    it('should create cross-referencing versioned and unversioned objects and reverse maps"',
+    it(
+        'should create cross-referencing versioned and unversioned objects and reverse maps"',
         async () => {
             const codeCreationResult = await StorageTestInit.createCodeModule(
                 'ReferenceTestPlan', moduleCodeForReferenceTestPlan
@@ -321,7 +321,9 @@ module.exports.createObjects = async function (WriteStorage) {
 
             const expectedReverseMap1ObjHash = expectedPersonIdHash + '.I.to.ReferenceTest';
 
-            expect(actualReverseMaps.get(expectedReverseMap1ObjHash)).to.equal(expectedReverseMap1Obj);
+            expect(
+                actualReverseMaps.get(expectedReverseMap1ObjHash)
+            ).to.equal(expectedReverseMap1Obj);
 
             actualReverseMaps.delete(expectedReverseMap1ObjHash);
 
@@ -409,7 +411,9 @@ module.exports.createObjects = async function (WriteStorage) {
 
             const expectedReverseMap3ObjHash = expectedReferenceTestObjHash + '.H.to.PlanEnd';
 
-            expect(actualReverseMaps.get(expectedReverseMap3ObjHash)).to.equal(expectedReverseMap3Obj);
+            expect(
+                actualReverseMaps.get(expectedReverseMap3ObjHash)
+            ).to.equal(expectedReverseMap3Obj);
 
             actualReverseMaps.delete(expectedReverseMap3ObjHash);
 
@@ -435,7 +439,9 @@ module.exports.createObjects = async function (WriteStorage) {
 
             const expectedReverseMap5ObjHash = expectedPersonIdHash + '.I.to.PlanEnd';
 
-            expect(actualReverseMaps.get(expectedReverseMap5ObjHash)).to.equal(expectedReverseMap5Obj);
+            expect(
+                actualReverseMaps.get(expectedReverseMap5ObjHash)
+            ).to.equal(expectedReverseMap5Obj);
 
             actualReverseMaps.delete(expectedReverseMap5ObjHash);
 
@@ -447,7 +453,9 @@ module.exports.createObjects = async function (WriteStorage) {
 
             const expectedReverseMap6ObjHash = codeCreationResult.idHash + '.I.to.Plan';
 
-            expect(actualReverseMaps.get(expectedReverseMap6ObjHash)).to.equal(expectedReverseMap6Obj);
+            expect(
+                actualReverseMaps.get(expectedReverseMap6ObjHash)
+            ).to.equal(expectedReverseMap6Obj);
 
             actualReverseMaps.delete(expectedReverseMap6ObjHash);
 
