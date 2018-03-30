@@ -2,9 +2,10 @@
 <project version="4">
   <component name="JavaScriptLibraryMappings">
     <file url="file://$PROJECT_DIR$/src/browser" libraries="{HTML, HTTP Response Handler, IndexedDB, One}" />
-    <file url="file://$PROJECT_DIR$/src/nodejs" libraries="{@types/node, Node.js Core, One}" />
-    <file url="file://$PROJECT_DIR$/src/tools" libraries="{@types/node, HTML, Node.js Core, One}" />
-    <file url="file://$PROJECT_DIR$/test" libraries="{@types/node, IndexedDB, Node.js Core, One, mocha-DefinitelyTyped}" />
+    <file url="file://$PROJECT_DIR$/src/nodejs" libraries="{@types/node, One}" />
+    <file url="file://$PROJECT_DIR$/src/tools" libraries="{@types/node, HTML, One}" />
+    <file url="file://$PROJECT_DIR$/test" libraries="{@types/node, IndexedDB, One, mocha-DefinitelyTyped}" />
     <file url="PROJECT" libraries="{HTML, One}" />
+    <includedPredefinedLibrary name="Node.js Core" />
   </component>
 </project>
