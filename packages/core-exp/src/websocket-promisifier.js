@@ -16,14 +16,21 @@ import type {TrackingPromiseObj} from './promise-helpers';
 import type {Null, Void} from './type-checks';
 
 /**
+ * The numbers are without network overhead. The number of sent requests always includes the
+ * connect request, so after communication finished both parties will have sent one more request
+ * than they themselves received, since the connect request is to the communication server!
  * @global
  * @typedef {Object} WebsocketStatistics
  * @property {number} sent Total number of application bytes sent thus far
  * @property {number} received Total number of application bytes received thus far
+ * @property {number} requestsSentTotal Total number of requests made thus far
+ * @property {number} requestsReceivedTotal Total number of requests received thus far
  */
 export type WebsocketStatistics = {|
     sent: number,
-    received: number
+    received: number,
+    requestsSentTotal: number,
+    requestsReceivedTotal: number
 |};
 
 /**
@@ -197,11 +204,13 @@ module.exports.CLOSE_EVENT = CLOSE_EVENT;
  * @private
  * @param {ObjectMessageHandler} requestHandler
  * @param {ObjectMessageHandler} responseHandler
+ * @param {WebsocketStatistics} statistics
  * @returns {ObjectMessageHandler} Returns a {@link JsonMessageHandlerFn} function
  */
 const createJsonMessageHandler = (
     requestHandler: ObjectMessageHandler,
-    responseHandler: ObjectMessageHandler
+    responseHandler: ObjectMessageHandler,
+    statistics: WebsocketStatistics
 ) => (
     data: string
 ): void => {
@@ -227,6 +236,7 @@ const createJsonMessageHandler = (
     // it apart from the communication partner that sent the request
     if (typeof msg.requestId === 'number') {
         // Requests to us
+        statistics.requestsReceivedTotal += 1;
         requestHandler(msg);
     } else if (typeof msg.responseId === 'number') {
         // Responses to requests we sent (incl. to the communication server)
@@ -274,7 +284,14 @@ module.exports.create = function (
     // handler below.
     const statistics: WebsocketStatistics = {
         sent: 0,
-        received: 0
+        received: 0,
+        // Increased by 1 for each new message (= request) being sent (not for responses!). The
+        // response should (i.e. will, unless improperly implemented) include this ID. This is
+        // enough for 9,007,199,254,740,991 requests: If we assume 1000 requests per second
+        // there will be duplicate and non-integer request IDs after about 285,616 years:
+        // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
+        requestsSentTotal: 0,
+        requestsReceivedTotal: 0
     };
 
     const pubStats: $ReadOnly<WebsocketStatistics> = ObjectHelpers.createReadonlyTrackingObj(
@@ -299,13 +316,6 @@ module.exports.create = function (
     // an error or because it is shut down, so that we don't leave promises hanging.
     const requests: Map<number, [Function, Function]> = new Map();
 
-    // Increased by 1 for each new message (= request) being sent (not for responses!). The
-    // response should (i.e. will, unless improperly implemented) include this ID. This is
-    // enough for 9,007,199,254,740,991 requests: If we assume 1000 requests per second
-    // there will be duplicate and non-integer request IDs after about 285,616 years:
-    // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
-    let requestId: number = 0;
-
     const sendFn = (type: number, ...args: Array<mixed>): Promise<mixed> => {
         return new Promise((resolve, reject): void => {
             if (ws === undefined) {
@@ -315,6 +325,10 @@ module.exports.create = function (
             if (ws.readyState !== ws.OPEN) {
                 return reject(new WebsocketError('Connection is not open'));
             }
+
+            const requestId: number = statistics.requestsSentTotal;
+
+            statistics.requestsSentTotal += 1;
 
             // These messages will be passed on to the actual communication partner even
             // though we send it to the communication server
@@ -331,9 +345,6 @@ module.exports.create = function (
             // which would prevent the promise from ever being resolved.
             // NOTE: In response messages this request ID will be in property "responseId"
             requests.set(requestId, [resolve, reject]);
-
-            // Regarding possible overflow see comment at variable creation above
-            requestId += 1;
         });
     };
 
@@ -365,8 +376,9 @@ module.exports.create = function (
 
             const sendOrig = ws.send.bind(ws);
 
-            const connectRequestId: number = requestId;
-            requestId += 1;
+            const connectRequestId: number = statistics.requestsSentTotal;
+
+            statistics.requestsSentTotal += 1;
 
             const timeoutId: TimeoutID = setTimeout(
                 () => {
@@ -504,7 +516,8 @@ module.exports.create = function (
             // event occurs.
             const handleJsonMsg = createJsonMessageHandler(
                 WSRequestHandler.createHandler(getService, ws),
-                jsonResponseMsgHandler
+                jsonResponseMsgHandler,
+                statistics
             );
 
             ws.onmessage = (ev: MessageEvent): void => {
