@@ -193,5 +193,6 @@ module.exports.stop = () => {
 
     if (wss !== undefined) {
         wss.close();
+        wss = undefined;
     }
 };
