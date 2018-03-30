@@ -193,7 +193,7 @@ module.exports.rollback = async function (
     //
     //     // ...and the corresponding PlanEnd file if it exists (aborted Plans don't have one).
     //     await StorageBaseDeleteFile.deleteFile(
-    //         StoragePlan.calculatePlanEndHash(planHash)
+    //         await StoragePlan.calculatePlanEndHash(planHash)
     //     );
     // } catch (err) {
     //     err.stack += (new Error()).stack;
@@ -269,7 +269,7 @@ module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Pro
     //
     // try {
     //     planEndObj = await StorageUnversionedObjects.getObjectWithType(
-    //         StoragePlan.calculatePlanEndHash(planHash), 'PlanEnd'
+    //         await StoragePlan.calculatePlanEndHash(planHash), 'PlanEnd'
     //     );
     //
     //     // This call can now use exactly the same API as the one for aborted Plans from the

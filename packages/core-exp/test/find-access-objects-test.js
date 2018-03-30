@@ -22,97 +22,27 @@ const person1 = {
     type: 'Person',
     email: 'winfried@mail.com'
 };
-const person1Hash = ObjectHelpers.calculateHashOfObj(person1);
-const person1IdHash = ObjectHelpers.calculateIdHashOfObj(person1);
 
 const person2 = {
     type: 'Person',
     email: 'foo@test.com'
 };
-const person2Hash = ObjectHelpers.calculateHashOfObj(person2);
-const person2IdHash = ObjectHelpers.calculateIdHashOfObj(person2);
 
 const person3 = {
     type: 'Person',
     email: 'demo@foox.com',
     name: 'Demo Foo'
 };
-const person3Hash = ObjectHelpers.calculateHashOfObj(person3);
-const person3IdHash = ObjectHelpers.calculateIdHashOfObj(person3);
 
-const email1 = {
-    type: 'Email',
-    messageID: 'dummy-1@dummy.com',
-    from: [
-        {
-            type: 'Reference',
-            hash: ObjectHelpers.calculateHashOfObj(person1),
-            id: ObjectHelpers.calculateIdHashOfObj(person1)
-        }
-    ],
-    to: [
-        {
-            type: 'Reference',
-            hash: ObjectHelpers.calculateHashOfObj(person2),
-            id: ObjectHelpers.calculateIdHashOfObj(person2)
-        }
-    ],
-    subject: 'Holladiyo Didudeldei #1',
-    date: 1438418318011,
-    rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
-    html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
-    text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-    attachment: [
-        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
-        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-    ]
-};
+let email1;
 let email1Hash;
 let email1IdHash;
 
-const email2 = {
-    type: 'Email',
-    messageID: 'dummy-2@dummy.com',
-    from: [
-        {
-            type: 'Reference',
-            hash: ObjectHelpers.calculateHashOfObj(person1),
-            id: ObjectHelpers.calculateIdHashOfObj(person1)
-        }
-    ],
-    subject: 'Holladiyo Didudeldei #2',
-    date: 1438418318022,
-    rawEmail: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
-    html: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
-    text: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-    attachment: [
-        '12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
-        '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-    ]
-};
+let email2;
 let email2Hash;
 let email2IdHash;
 
-const email3 = {
-    type: 'Email',
-    messageID: 'dummy-3@dummy.com',
-    from: [
-        {
-            type: 'Reference',
-            hash: ObjectHelpers.calculateHashOfObj(person2),
-            id: ObjectHelpers.calculateIdHashOfObj(person2)
-        }
-    ],
-    subject: 'Holladiyo Didudeldei #3',
-    date: 1438418318033,
-    rawEmail: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
-    html: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
-    text: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-    attachment: [
-        '00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
-        '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-    ]
-};
+let email3;
 let email3Hash;
 let email3IdHash;
 
@@ -133,20 +63,103 @@ const clobHash2 = CryptoHelpers.createRandomHexString(64);
 const blobHash1 = CryptoHelpers.createRandomHexString(64);
 const blobHash2 = CryptoHelpers.createRandomHexString(64);
 
-let refObjHash;
+let refObjHash/*: SHA256Hash*/;
+let person1Hash/*: SHA256Hash*/;
+let person1IdHash/*: SHA256Hash*/;
+let person2Hash/*: SHA256Hash*/;
+let person2IdHash/*: SHA256Hash*/;
+let person3Hash/*: SHA256Hash*/;
+let person3IdHash/*: SHA256Hash*/;
 
-describe('Storage access test', () => {
+describe('Find accessible objects test', () => {
     before(async () => {
         try {
             await StorageTestInit.init();
 
-            email1Hash = ObjectHelpers.calculateHashOfObj(email1);
-            email1IdHash = ObjectHelpers.calculateIdHashOfObj(email1);
-            email2Hash = ObjectHelpers.calculateHashOfObj(email2);
-            email2IdHash = ObjectHelpers.calculateIdHashOfObj(email2);
-            email3Hash = ObjectHelpers.calculateHashOfObj(email3);
-            email3IdHash = ObjectHelpers.calculateIdHashOfObj(email3);
-            unversionedObjHash = ObjectHelpers.calculateHashOfObj(unversionedObj);
+            email1 = {
+                type: 'Email',
+                messageID: 'dummy-1@dummy.com',
+                from: [
+                    {
+                        type: 'Reference',
+                        hash: await ObjectHelpers.calculateHashOfObj(person1),
+                        id: await ObjectHelpers.calculateIdHashOfObj(person1)
+                    }
+                ],
+                to: [
+                    {
+                        type: 'Reference',
+                        hash: await ObjectHelpers.calculateHashOfObj(person2),
+                        id: await ObjectHelpers.calculateIdHashOfObj(person2)
+                    }
+                ],
+                subject: 'Holladiyo Didudeldei #1',
+                date: 1438418318011,
+                rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
+                html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
+                text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                attachment: [
+                    '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
+                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                ]
+            };
+
+            email2 = {
+                type: 'Email',
+                messageID: 'dummy-2@dummy.com',
+                from: [
+                    {
+                        type: 'Reference',
+                        hash: await ObjectHelpers.calculateHashOfObj(person1),
+                        id: await ObjectHelpers.calculateIdHashOfObj(person1)
+                    }
+                ],
+                subject: 'Holladiyo Didudeldei #2',
+                date: 1438418318022,
+                rawEmail: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
+                html: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
+                text: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                attachment: [
+                    '12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
+                    '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                ]
+            };
+
+            email3 = {
+                type: 'Email',
+                messageID: 'dummy-3@dummy.com',
+                from: [
+                    {
+                        type: 'Reference',
+                        hash: await ObjectHelpers.calculateHashOfObj(person2),
+                        id: await ObjectHelpers.calculateIdHashOfObj(person2)
+                    }
+                ],
+                subject: 'Holladiyo Didudeldei #3',
+                date: 1438418318033,
+                rawEmail: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
+                html: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
+                text: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                attachment: [
+                    '00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
+                    '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+                ]
+            };
+
+            person1Hash = await ObjectHelpers.calculateHashOfObj(person1);
+            person1IdHash = await ObjectHelpers.calculateIdHashOfObj(person1);
+            person2Hash = await ObjectHelpers.calculateHashOfObj(person2);
+            person2IdHash = await ObjectHelpers.calculateIdHashOfObj(person2);
+            person3Hash = await ObjectHelpers.calculateHashOfObj(person3);
+            person3IdHash = await ObjectHelpers.calculateIdHashOfObj(person3);
+
+            email1Hash = await ObjectHelpers.calculateHashOfObj(email1);
+            email1IdHash = await ObjectHelpers.calculateIdHashOfObj(email1);
+            email2Hash = await ObjectHelpers.calculateHashOfObj(email2);
+            email2IdHash = await ObjectHelpers.calculateIdHashOfObj(email2);
+            email3Hash = await ObjectHelpers.calculateHashOfObj(email3);
+            email3IdHash = await ObjectHelpers.calculateIdHashOfObj(email3);
+            unversionedObjHash = await ObjectHelpers.calculateHashOfObj(unversionedObj);
 
             await Storage.createManyObjectsThroughPlan(
                 {
@@ -480,12 +493,12 @@ describe('Storage access test', () => {
         )
         .to.deep.equal(
             [
-                ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
-                ObjectHelpers.calculateIdHashOfObj(email1Access),
-                ObjectHelpers.calculateHashOfObj(email2Access) + ',' +
-                ObjectHelpers.calculateIdHashOfObj(email2Access),
-                ObjectHelpers.calculateHashOfObj(refObjAccess) + ',' +
-                ObjectHelpers.calculateIdHashOfObj(refObjAccess)
+                await ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
+                await ObjectHelpers.calculateIdHashOfObj(email1Access),
+                await ObjectHelpers.calculateHashOfObj(email2Access) + ',' +
+                await ObjectHelpers.calculateIdHashOfObj(email2Access),
+                await ObjectHelpers.calculateHashOfObj(refObjAccess) + ',' +
+                await ObjectHelpers.calculateIdHashOfObj(refObjAccess)
             ].sort()
         );
 
@@ -499,12 +512,12 @@ describe('Storage access test', () => {
             accessibleHashes2.map(({hash, idHash}) => hash + ',' + idHash).sort()
         ).to.deep.equal(
             [
-                ObjectHelpers.calculateHashOfObj(email3Access) + ',' +
-                ObjectHelpers.calculateIdHashOfObj(email3Access),
-                ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
-                ObjectHelpers.calculateIdHashOfObj(email1Access),
-                ObjectHelpers.calculateHashOfObj(unversionedObjAccess) + ',' +
-                ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess)
+                await ObjectHelpers.calculateHashOfObj(email3Access) + ',' +
+                await ObjectHelpers.calculateIdHashOfObj(email3Access),
+                await ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
+                await ObjectHelpers.calculateIdHashOfObj(email1Access),
+                await ObjectHelpers.calculateHashOfObj(unversionedObjAccess) + ',' +
+                await ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess)
             ].sort()
         );
 
@@ -534,8 +547,8 @@ describe('Storage access test', () => {
 
         expect(typeof groupResult.timestamp).to.equal('number');
         expect(groupResult).to.deep.equal({
-            objHash: ObjectHelpers.calculateHashOfObj(group),
-            idHash: ObjectHelpers.calculateIdHashOfObj(group),
+            objHash: await ObjectHelpers.calculateHashOfObj(group),
+            idHash: await ObjectHelpers.calculateIdHashOfObj(group),
             obj: group,
             status: 'new',
             timestamp: groupResult.timestamp
@@ -595,8 +608,8 @@ describe('Storage access test', () => {
         expect(typeof accessResult.timestamp).to.equal('number');
         expect(accessResult).to.deep.equal({
             obj: expectedAccessObj,
-            objHash: ObjectHelpers.calculateHashOfObj(expectedAccessObj),
-            idHash: ObjectHelpers.calculateIdHashOfObj(expectedAccessObj),
+            objHash: await ObjectHelpers.calculateHashOfObj(expectedAccessObj),
+            idHash: await ObjectHelpers.calculateIdHashOfObj(expectedAccessObj),
             status: 'new',
             timestamp: accessResult.timestamp
         });
@@ -621,7 +634,7 @@ describe('Storage access test', () => {
             group: [
                 {
                     type: 'Reference',
-                    id: ObjectHelpers.calculateIdHashOfObj({
+                    id: await ObjectHelpers.calculateIdHashOfObj({
                         type: 'Group',
                         name: 'TestGroup1',
                         personId: [
@@ -667,12 +680,12 @@ describe('Storage access test', () => {
             accessibleHashes.map(({hash, idHash}) => hash + ',' + idHash).sort()
         ).to.deep.equal(
             [
-                ObjectHelpers.calculateHashOfObj(email3Access) + ',' +
-                ObjectHelpers.calculateIdHashOfObj(email3Access),
-                ObjectHelpers.calculateHashOfObj(unversionedObjAccess) + ',' +
-                ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess),
-                ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
-                ObjectHelpers.calculateIdHashOfObj(email1Access)
+                await ObjectHelpers.calculateHashOfObj(email3Access) + ',' +
+                await ObjectHelpers.calculateIdHashOfObj(email3Access),
+                await ObjectHelpers.calculateHashOfObj(unversionedObjAccess) + ',' +
+                await ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess),
+                await ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
+                await ObjectHelpers.calculateIdHashOfObj(email1Access)
             ].sort()
         );
 

@@ -60,9 +60,7 @@ const testMicrodata = [
         /*eslint-enabled indent*/ // @formatter:on
 ].join('');
 
-const testMicrodataHash/*: SHA256Hash*/ = CryptoHelpers.createCryptoHash(testMicrodata);
-
-files[(testMicrodataHash/*: string*/)] = testMicrodata;
+let testMicrodataHash/*: SHA256Hash*/;
 
 const refTestObj = {
     type: 'ReferenceTest',
@@ -112,7 +110,7 @@ describe('Object helpers tests', () => {
     // Make sure the test file about to be created does not exist yet. We can just
     // blindly delete it because the name is the crypto hash of content that won't
     // occur anywhere else and is therefore unique to this test.
-    before(() => {
+    before(async () => {
         sinon
         .stub(StorageUnversionedObjects, 'getObject')
         .callsFake(
@@ -120,21 +118,25 @@ describe('Object helpers tests', () => {
         );
 
         TestTypes.addTestTypes();
+
+        testMicrodataHash = await CryptoHelpers.createCryptoHash(testMicrodata);
+
+        files[(testMicrodataHash/*: string*/)] = testMicrodata;
     });
 
     it(
         'calculateIdHashOfObj should create ID obj. different from one with only ID properties',
-        () => {
-            expect(ObjectHelpers.calculateIdHashOfObj(obj)).to.not.equal(
-                ObjectHelpers.calculateHashOfObj(obj)
+        async () => {
+            expect(await ObjectHelpers.calculateIdHashOfObj(obj)).to.not.equal(
+                await ObjectHelpers.calculateHashOfObj(obj)
             );
         }
     );
 
-    it('calculateObjIdHash should create object ID', () => {
-        expect(ObjectHelpers.calculateIdHashOfObj(obj)).to.equal(
+    it('calculateObjIdHash should create object ID', async () => {
+        expect(await ObjectHelpers.calculateIdHashOfObj(obj)).to.equal(
             // ID hash
-            CryptoHelpers.createCryptoHash(
+            await CryptoHelpers.createCryptoHash(
                 ObjectToMicrodata.convert(obj, true)
             )
         );

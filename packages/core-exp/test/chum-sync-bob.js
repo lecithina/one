@@ -24,7 +24,9 @@ const grantAccess = require('./_chum-sync-common.js').grantAccess;
 
 // require('../lib/logger.js').start({includeInstanceName: true});
 
-const Conf = require('./_chum-sync-common.js').Configuration;
+const ChumSyncCommon = require('./_chum-sync-common.js');
+
+let Conf;
 
 const send = (obj/*: ProcessComResponse*/)/*: void*/ => {
     // Make Flow happy
@@ -37,6 +39,8 @@ const send = (obj/*: ProcessComResponse*/)/*: void*/ => {
 
 const init = async ()/*: Promise<void>*/ => {
     MessageBus.send('log', 'init');
+
+    Conf = await ChumSyncCommon.getConfiguration();
 
     await StorageHelpers.init(
         Conf.bob.initialDataObj.email,

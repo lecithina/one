@@ -814,7 +814,7 @@ module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
 module.exports.listVersionsByIdObj = async function (
     obj: OneVersionedObjectTypes
 ): Promise<Array<VersionMapEntry>> {
-    const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+    const idHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
 
     try {
         // The silly-looking "await" enables the try/catch for this promise

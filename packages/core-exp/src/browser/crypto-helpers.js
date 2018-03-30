@@ -11,16 +11,25 @@
 
 // TODO: Use https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest
 
-const sha256 = require('js-sha256').sha256;
+// const sha256 = require('js-sha256').sha256;
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
- * implementation depends on the platform.
+ * implementation depends on the platform. This function is asynchronous because the hash
+ * function of the crypto API implemented in browsers is asynchronous.
  * @param {string} s The input string
- * @returns {SHA256Hash} Crypto-hash over the input string
+ * @returns {Promise.<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
+ * input string
  */
-module.exports.createCryptoHash = function (s: string): SHA256Hash {
-    return sha256(s);
+module.exports.createCryptoHash = async function (s: string): Promise<SHA256Hash> {
+    const encoder = new TextEncoder();
+
+    // $FlowIssue - does not know "crypto" - https://github.com/facebook/flow/issues/5019
+    const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(s));
+
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+
+    return hashArray.map(b => ('00' + b.toString(16)).slice(-2)).join('');
 };
 
 /**

@@ -113,7 +113,7 @@ const broadcastMessageToGroup = function (
 };
 
 let wss = undefined;
-let suppressLogs          = false;
+let suppressLogs          = true;
 
 module.exports.start = ({
     host = 'localhost',

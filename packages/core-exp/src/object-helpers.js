@@ -57,12 +57,12 @@ module.exports.MICRODATA_START = MICRODATA_START;
  * @param {OneObjectTypes} obj
  * @param {boolean} [makeIdObject] If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash.
- * @returns {SHA256Hash}
+ * @returns {Promise.<SHA256Hash>}
  */
 module.exports.calculateHashOfObj = function (
     obj: OneObjectTypes,
     makeIdObject: boolean = false
-): SHA256Hash {
+): Promise<SHA256Hash> {
     // This function will do the TypeError throwing for us if the object is not a valid ONE object
     const microdata: string = ObjectToMicrodata.convert(obj, makeIdObject);
 
@@ -81,11 +81,11 @@ const calculateHashOfObj = module.exports.calculateHashOfObj;
  * type of ONE object), converts that into a microdata string, and then calculates the
  * crypto-hash of that string.
  * @param {OneVersionedObjectTypes} obj A versioned ONE object
- * @returns {SHA256Hash} ID hash of the given versioned ONE object
+ * @returns {Promise.<SHA256Hash>} ID hash of the given versioned ONE object
  */
 module.exports.calculateIdHashOfObj = function (
     obj: OneVersionedObjectTypes | OneVersionedIdObjectTypes
-): SHA256Hash {
+): Promise<SHA256Hash> {
     return calculateHashOfObj(obj, true);
 };
 

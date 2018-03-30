@@ -191,7 +191,7 @@ module.exports.createRequestFunctions = function (
         // We check that we were told the correct hash. We don't use the hash that we could get back
         // from the save-to-storage function because if the hash doesn't match we don't want to
         // write the object in the first place!
-        const calculatedHash: SHA256Hash = CryptoHelpers.createCryptoHash(microdata);
+        const calculatedHash: SHA256Hash = await CryptoHelpers.createCryptoHash(microdata);
 
         if (calculatedHash !== hash) {
             throw new Error(

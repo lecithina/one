@@ -117,9 +117,9 @@ const runningPlans: Map<string, Promise<PlanResult>> = new Map();
  * work the Plan object must be written before the transaction starts, and PlanEnd after
  * the transaction is over.
  * @param {SHA256Hash} planHash Hash of the Plan that the PlanEnd object belongs to.
- * @returns {SHA256Hash} Hash under which a PlanEnd object is stored
+ * @returns {Promise.<SHA256Hash>} Hash under which a PlanEnd object is stored
  */
-module.exports.calculatePlanEndHash = function (planHash: SHA256Hash): SHA256Hash {
+module.exports.calculatePlanEndHash = function (planHash: SHA256Hash): Promise<SHA256Hash> {
     return CryptoHelpers.createCryptoHash(
         /*eslint-disable indent*/ // @formatter:off
         '<span itemscope itemtype="http://gecko.io/PlanEnd">' +
@@ -845,7 +845,7 @@ const createPlanResult = async function (
     }
 
     // PlanEnd objects are stored under a fixed hash depending only on the Plan hash
-    const planEndHash: SHA256Hash = calculatePlanEndHash(planHash);
+    const planEndHash: SHA256Hash = await calculatePlanEndHash(planHash);
 
     // Keep this synchronous call out of the try/catch for the asynchronous function calls
     const planEndObjMicrodata: string = ObjectToMicrodata.convert(planEndObj);
@@ -982,7 +982,7 @@ const createObjectsWithPlan = async function (
         //  - Already ran but didn't finish successfully.
         // We find out if it finished by trying to load the Plan's matching PlanEnd object.
 
-        const planEndHash: SHA256Hash = calculatePlanEndHash(storePlan.objHash);
+        const planEndHash: SHA256Hash = await calculatePlanEndHash(storePlan.objHash);
 
         let planEndObj: PlanEndObj;
 

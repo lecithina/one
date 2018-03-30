@@ -13,12 +13,14 @@ const sha256 = require('js-sha256').sha256;
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
- * implementation depends on the platform.
+ * implementation depends on the platform. This function is asynchronous because the hash
+ * function of the crypto API implemented in browsers is asynchronous.
  * @param {string} s The input string
- * @returns {SHA256Hash} Crypto-hash over the input string
+ * @returns {Promise.<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
+ * input string
  */
-module.exports.createCryptoHash = function (s: string): SHA256Hash {
-    return sha256(s);
+module.exports.createCryptoHash = function (s: string): Promise<SHA256Hash> {
+    return Promise.resolve(sha256(s));
 };
 
 /**

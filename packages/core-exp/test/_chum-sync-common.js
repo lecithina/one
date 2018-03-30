@@ -44,7 +44,7 @@ module.exports.grantAccess = async ({
     }
 };
 
-module.exports.Configuration = {
+module.exports.getConfiguration = async () => ({
     testConnection: {
         host: '127.0.0.1',
         port: 8000
@@ -54,7 +54,7 @@ module.exports.Configuration = {
             type: 'Person',
             email: 'alice@mail.com',
             name: 'Alice',
-            secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+            secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
         },
         instance: {
             type: 'Instance',
@@ -72,7 +72,7 @@ module.exports.Configuration = {
             type: 'Person',
             email: 'bob@mail.com',
             name: 'Bob',
-            secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+            secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
         },
         instance: {
             type: 'Instance',
@@ -85,4 +85,4 @@ module.exports.Configuration = {
             createIfMissing: true
         }
     }
-};
+});

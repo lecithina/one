@@ -283,23 +283,23 @@ describe('Microdata to Object conversion tests', () => {
         expect(objFn).to.throw(Error);
     });
 
-    it('should convert microdata with similar property names into JS object', () => {
+    it('should convert microdata with similar property names into JS object', async () => {
         const host = 'imap.gmail.com';
         const user = 'foo.bar@gmail.com';
 
-        const imapAcctIdHash = ObjectHelpers.calculateIdHashOfObj({
+        const imapAcctIdHash = await ObjectHelpers.calculateIdHashOfObj({
             type: 'ImapAccount',
             host,
             user
         });
 
-        const inboxIdHash = ObjectHelpers.calculateIdHashOfObj({
+        const inboxIdHash = await ObjectHelpers.calculateIdHashOfObj({
             type: 'Mailbox',
             account: imapAcctIdHash,
             name: 'INBOX'
         });
 
-        const sentIdHash = ObjectHelpers.calculateIdHashOfObj({
+        const sentIdHash = await ObjectHelpers.calculateIdHashOfObj({
             type: 'Mailbox',
             account: imapAcctIdHash,
             name: 'Sent'

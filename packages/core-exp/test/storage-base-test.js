@@ -40,8 +40,8 @@ describe('Storage base test', () => {
         };
 
         // 4 objects for Person (includes Plan, PlanEnd, and version map)
-        const ownerIdHash = ObjectHelpers.calculateIdHashOfObj(owner);
-        const ownerHash = ObjectHelpers.calculateHashOfObj(owner);
+        const ownerIdHash = await ObjectHelpers.calculateIdHashOfObj(owner);
+        const ownerHash = await ObjectHelpers.calculateHashOfObj(owner);
 
         const instance = {
             type: 'Instance',
@@ -53,10 +53,10 @@ describe('Storage base test', () => {
         };
 
         // 4 objects for Instance (includes Plan, PlanEnd, and version map)
-        const instanceIdHash = ObjectHelpers.calculateIdHashOfObj(instance);
-        const instanceHash = ObjectHelpers.calculateHashOfObj(instance);
+        const instanceIdHash = await ObjectHelpers.calculateIdHashOfObj(instance);
+        const instanceHash = await ObjectHelpers.calculateHashOfObj(instance);
 
-        const planHash = CryptoHelpers.createCryptoHash(
+        const planHash = await CryptoHelpers.createCryptoHash(
             '<span itemscope itemtype="http://gecko.io/Plan">' +
             '<span itemprop="parameters">' +
             '["test",{"email":"test@test.com","type":"Person"}]' +
@@ -65,7 +65,7 @@ describe('Storage base test', () => {
             '</span>'
         );
 
-        const planEndHash = CryptoHelpers.createCryptoHash(
+        const planEndHash = await CryptoHelpers.createCryptoHash(
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/PlanEnd">' +
                 '<span itemprop="plan">' + planHash + '</span>' +
@@ -227,11 +227,11 @@ describe('Storage base test', () => {
         namedDependency: []
     };
 
-    const unversionedTestObjectHash = CryptoHelpers.createCryptoHash(
-        ObjectToMicrodata.convert(unversionedTestObject)
-    );
-
     it('should store an unversioned object (INTERNAL API)', async () => {
+        const unversionedTestObjectHash = await CryptoHelpers.createCryptoHash(
+            ObjectToMicrodata.convert(unversionedTestObject)
+        );
+
         expect(
             await StorageUnversionedObjects.storeUnversionedObject(unversionedTestObject)
             .then(o => o.objHash)
@@ -239,6 +239,10 @@ describe('Storage base test', () => {
     });
 
     it('should read the microdata from the unversioned object it just stored', async () => {
+        const unversionedTestObjectHash = await CryptoHelpers.createCryptoHash(
+            ObjectToMicrodata.convert(unversionedTestObject)
+        );
+
         expect(
             await Storage.getObjectAsMicrodata(unversionedTestObjectHash)
         ).to.equal(
@@ -620,7 +624,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             expect(result.obj.name).to.equal('@module/CreateRandomPerson');
             expect(result.obj.requires).to.deep.equal(['lib/system/crypto-helpers.js']);
             expect(result.obj.code).to.equal(
-                CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)
+                await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)
             );
         }
     );
@@ -711,7 +715,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             expect(result.obj.name).to.equal('@module/CreateRandomPerson');
             expect(result.obj.requires).to.deep.equal(['lib/system/crypto-helpers.js']);
             expect(result.obj.code).to.equal(
-                CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)
+                await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj)
             );
 
             // TEST 5 (FAILURE)
@@ -829,7 +833,7 @@ module.exports.createObjects = async function (WriteStorage) {
             expect(result.obj.name).to.equal('@module/CrashingPlan');
             expect(result.obj.requires.length).to.equal(0);
             expect(result.obj.code).to.equal(
-                CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)
+                await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan)
             );
 
             // Let one of the Person objects in the test already exist, so that the rollback

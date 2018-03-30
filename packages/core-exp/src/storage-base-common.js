@@ -275,7 +275,7 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
     }
 
     // The name for the microdata object is the crypto-hash over its text representation
-    const objHash: SHA256Hash = CryptoHelpers.createCryptoHash(str);
+    const objHash: SHA256Hash = await CryptoHelpers.createCryptoHash(str);
 
     let status: ObjectCreationStatus;
 

@@ -184,7 +184,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // hash is available on the object if it was pre-computed.
     // The version map that stores the hashes of all versions of this object is stored under this
     // hash.
-    const objId: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+    const objId: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
 
     // We have an extra variable to keep this outside the try/catch below because this
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
@@ -347,21 +347,20 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-module.exports.getObjectByIdObj =
-    async function <T: OneVersionedObjectTypes | OneVersionedIdObjectTypes> (
-        obj: T,
-        index?: number = -1
-    ): Promise<T> {
-        const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes | OneVersionedIdObjectTypes> (
+    obj: T,
+    index?: number = -1
+): Promise<T> {
+    const idHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
 
-        try {
-            // The silly-looking "await" enables the try/catch for the promise
-            return await getObjectByIdHash(idHash, obj.type, index);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    };
+    try {
+        // The silly-looking "await" enables the try/catch for the promise
+        return await getObjectByIdHash(idHash, obj.type, index);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
 
 /**
  * This function does what
@@ -385,7 +384,7 @@ module.exports.getHashAndIdHashByIdObj = async function (
     obj: OneVersionedObjectTypes | OneVersionedIdObjectTypes,
     index?: number = -1
 ): Promise<HashAndIdHash> {
-    const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+    const idHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
 
     try {
         const objHash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);

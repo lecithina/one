@@ -99,12 +99,12 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
     // NO try/catch BECAUSE settleParallel() NEVER REJECTS
     const planEndObjects: Array<PlanEndObj | Error> = await PromiseHelpers.settleParallel(
         planHashes.map(
-            (planHash: SHA256Hash) =>
+            async (planHash: SHA256Hash) =>
                 // Not using StorageBase.exists(planHash) to additionally check the validity of
                 // the PlanEnd objects by reading and sending them through the parser and also
                 // checking the type string
                 StorageUnversionedObjects.getObjectWithType(
-                    StoragePlan.calculatePlanEndHash(planHash),
+                    await StoragePlan.calculatePlanEndHash(planHash),
                     'PlanEnd'
                 )
         )

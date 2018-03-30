@@ -95,12 +95,12 @@ module.exports.init = async function ({
     // especially given that instance-updater doesn't do the calculation itself but it happens
     // implicitly further down the call stack when it tries to load already existing owner and
     // instance objects.
-    const instanceIdHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj({
+    const instanceIdHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj({
         type: 'Instance',
         name: instanceName,
         ownerId: {
             type: 'Reference',
-            id: ObjectHelpers.calculateIdHashOfObj(OwnerId)
+            id: await ObjectHelpers.calculateIdHashOfObj(OwnerId)
         }
     });
 

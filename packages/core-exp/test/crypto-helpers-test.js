@@ -34,11 +34,17 @@ const s1 = [
 ].join('');
 
 describe('Crypto-helpers tests', () => {
-    it('should create a correct SHA-256 hash', () => {
-        expect(CryptoHelpers.createCryptoHash(s1)).to.equal('4db97d824210fcd264312032365695ce5760b0af3093dca6406cb12d98b587e4');
+    let testHash;
+
+    before(async () => {
+        testHash = await CryptoHelpers.createCryptoHash('foobar');
     });
 
-    const testHash = CryptoHelpers.createCryptoHash('foobar');
+    it('should create a correct SHA-256 hash', async () => {
+        expect(
+            await CryptoHelpers.createCryptoHash(s1)
+        ).to.equal('4db97d824210fcd264312032365695ce5760b0af3093dca6406cb12d98b587e4');
+    });
 
     it('should regex-check that string is a valid hash', () => {
         expect(TypeChecks.isHash(testHash)).to.equal(true);

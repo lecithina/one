@@ -46,7 +46,7 @@ module.exports.createObjects = async function (
     recipes: Array<RecipeObj> = [],
     modules: Array<ModuleObj> = []
 ): Promise<Array<ObjectCreation<empty, InstanceObj | ModuleObj | RecipeObj | PersonObj>>> {
-    const ownerIdHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(ownerId);
+    const ownerIdHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(ownerId);
 
     // This is an array for convenience at the end, there will be zero or one elements and it
     // will be much easier to have an empty array than no value

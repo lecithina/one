@@ -53,7 +53,10 @@ const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE
 
 // require('../lib/logger.js').start({includeInstanceName: true});
 
-const Conf = require('./_chum-sync-common.js').Configuration;
+const ChumSyncCommon = require('./_chum-sync-common.js');
+
+let Conf;
+
 const grantAccess = require('./_chum-sync-common.js').grantAccess;
 
 describe('ChumSync Alice tests', () => {
@@ -95,6 +98,8 @@ describe('ChumSync Alice tests', () => {
 
     before(async () => {
         MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
+
+        Conf = await ChumSyncCommon.getConfiguration();
 
         BobsProcess = fork('./test/chum-sync-bob', {stdio: ['pipe', 'pipe', 'pipe', 'ipc']});
         // BobsProcess = fork('./test/chum-sync-bob', {stdio: ['pipe','inherit','inherit','ipc']});
@@ -227,7 +232,7 @@ describe('ChumSync Alice tests', () => {
             type: 'Person',
             email: 'testperson@mail.com',
             name: 'Tester',
-            secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+            secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
         };
 
         // save testObj
@@ -294,7 +299,7 @@ describe('ChumSync Alice tests', () => {
                     type: 'Person',
                     email: 'onGoingChumtestperson@mail.com',
                     name: 'Tester',
-                    secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+                    secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
                 }
             );
 
@@ -380,7 +385,7 @@ describe('ChumSync Alice tests', () => {
                     type: 'Person',
                     email: 'onGoingChumtestperson@mail.com',
                     name: 'Alternative Name',
-                    secret: CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+                    secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
                 }
             );
 

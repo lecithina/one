@@ -89,7 +89,7 @@ module.exports.createObjects = async function (WriteStorage) {
             expect(codeCreationResult.obj.name).to.equal('@module/ReferenceTestPlan');
             expect(codeCreationResult.obj.requires.length).to.equal(0);
             expect(codeCreationResult.obj.code).to.equal(
-                CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan)
+                await CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan)
             );
 
             const filesBeforePlan = new Set(
@@ -202,7 +202,7 @@ module.exports.createObjects = async function (WriteStorage) {
                 '</span>';
                 /*eslint-enabled indent*/ // @formatter:on
 
-            const expectedPlanObjHash = CryptoHelpers.createCryptoHash(expectedPlanObj);
+            const expectedPlanObjHash = await CryptoHelpers.createCryptoHash(expectedPlanObj);
 
             expect(actualObjects.get(expectedPlanObjHash)).to.equal(expectedPlanObj);
 
@@ -232,7 +232,9 @@ module.exports.createObjects = async function (WriteStorage) {
                 '</span>';
                 /*eslint-enabled indent*/ // @formatter:on
 
-            const expectedKeyValueMapObjHash = CryptoHelpers.createCryptoHash(expectedKeyValueMapObj);
+            const expectedKeyValueMapObjHash = await CryptoHelpers.createCryptoHash(
+                expectedKeyValueMapObj
+            );
 
             expect(actualObjects.get(expectedKeyValueMapObjHash)).to.equal(expectedKeyValueMapObj);
 
@@ -250,7 +252,7 @@ module.exports.createObjects = async function (WriteStorage) {
                 '</span>';
                 /*eslint-enabled indent*/ // @formatter:on
 
-            const expectedPersonObjHash = CryptoHelpers.createCryptoHash(expectedPersonObj);
+            const expectedPersonObjHash = await CryptoHelpers.createCryptoHash(expectedPersonObj);
 
             expect(actualObjects.get(expectedPersonObjHash)).to.equal(expectedPersonObj);
 
@@ -260,7 +262,7 @@ module.exports.createObjects = async function (WriteStorage) {
             // 4 VersionMap (Person)
             // =============================================================================
 
-            const expectedPersonIdHash = CryptoHelpers.createCryptoHash(
+            const expectedPersonIdHash = await CryptoHelpers.createCryptoHash(
                 /*eslint-disable indent*/ // @formatter:off
                 '<span data-id-object="true" itemscope itemtype="http://gecko.io/Person">' +
                     '<span itemprop="email">reference-test@plan.com</span>' +
@@ -302,7 +304,7 @@ module.exports.createObjects = async function (WriteStorage) {
                 '</span>';
                 /*eslint-enabled indent*/ // @formatter:on
 
-            const expectedReferenceTestObjHash = CryptoHelpers.createCryptoHash(
+            const expectedReferenceTestObjHash = await CryptoHelpers.createCryptoHash(
                 expectedReferenceTestObj
             );
 
@@ -345,7 +347,7 @@ module.exports.createObjects = async function (WriteStorage) {
             // 8 PlanEnd
             // =============================================================================
 
-            const expectedPlanEndObjHash = CryptoHelpers.createCryptoHash(
+            const expectedPlanEndObjHash = await CryptoHelpers.createCryptoHash(
                 /*eslint-disable indent*/ // @formatter:off
                 '<span itemscope itemtype="http://gecko.io/PlanEnd">' +
                     '<span itemprop="plan">' + expectedPlanObjHash + '</span>' +
