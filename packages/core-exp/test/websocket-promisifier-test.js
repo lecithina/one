@@ -117,11 +117,24 @@ describe('WebSocket promisifier tests', () => {
     };
 
     before(async () => {
-        // Stopping and starting the Server is on purpose to allow running all tests and just the
-        // websocket-promisifier test. Fixing this is a to do in the comm server
         CommunicationServer.stop();
         CommunicationServer.start({silent: true});
 
+        await StorageTestInit.init();
+
+        await StorageTestInit.createCodeModule(
+            'TestFileCreation', moduleCodeForTestFileCreation
+        );
+
+        fileCreationResult = await Storage.createSingleObjectThroughPlan(
+            {
+                module: '@module/TestFileCreation',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            }
+        );
+    });
+
+    beforeEach(async () => {
         WS1 = WSPromisifier.create(fakeWritestorageApiObj);
         WS2 = WSPromisifier.create(fakeWritestorageApiObj);
 
@@ -154,20 +167,30 @@ describe('WebSocket promisifier tests', () => {
                 err.code, '"' + err.message + '"'
             );
         });
-
-        await StorageTestInit.init();
-
-        await StorageTestInit.createCodeModule(
-            'TestFileCreation', moduleCodeForTestFileCreation
-        );
-
-        fileCreationResult = await Storage.createSingleObjectThroughPlan(
-            {
-                module: '@module/TestFileCreation',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-            }
-        );
     });
+
+    afterEach(async () => {
+        WS1.close();
+        WS2.close();
+
+        try {
+            // const [WS1stats, WS2stats] =
+            await Promise.all([WS1.promise, WS2.promise]);
+            // console.log(
+            //     JSON.stringify(WS1stats, null, 4),
+            //     JSON.stringify(WS2stats, null, 4),
+            //     '\n'
+            // );
+        } catch (err) {
+            console.log(err);
+        }
+    });
+
+    after(() => {
+            CommunicationServer.stop();
+            return StorageTestInit.deleteTestDB();
+        }
+    );
 
     it('should fail to register 3rd client', async () => {
         let error = {
@@ -324,9 +347,6 @@ describe('WebSocket promisifier tests', () => {
     });
 
     it('should apply a connection timeout', async () => {
-        WS1.close();
-        WS2.close();
-
         const WS = WSPromisifier.create(fakeWritestorageApiObj);
 
         const commServerUrl = 'ws://127.0.0.1:8000/';
@@ -350,10 +370,4 @@ describe('WebSocket promisifier tests', () => {
 
         WS.close();
     });
-
-    after(() => {
-            CommunicationServer.stop();
-            return StorageTestInit.deleteTestDB();
-        }
-    );
 });
