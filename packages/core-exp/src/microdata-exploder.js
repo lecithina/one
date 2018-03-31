@@ -227,7 +227,7 @@ const explodeMicrodata = async function (microdata: string): Promise<string> {
  * from the one identified by the hash received at the start. Same as the input has if no ONE
  * objects are included in that object.
  */
-exports.explode = async function (hash: SHA256Hash): Promise<OneObjectTypes> {
+module.exports.explode = async function (hash: SHA256Hash): Promise<OneObjectTypes> {
     let microdata: string;
     let exploded: string;
 
