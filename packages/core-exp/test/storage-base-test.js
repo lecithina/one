@@ -935,7 +935,5 @@ module.exports.createObjects = async function (WriteStorage) {
         }
     });
 
-    after(() => {
-        return StorageTestInit.deleteTestDB();
-    });
+    after(() => StorageTestInit.deleteTestDB());
 });

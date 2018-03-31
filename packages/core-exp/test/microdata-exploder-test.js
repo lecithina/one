@@ -103,15 +103,6 @@ const OBJECTS = {};
 
 const HASHES = Object.keys(OBJECTS);
 
-// Sanity check to see if anyone edited the strings without adjusting the crypto hash
-Object.keys(OBJECTS).forEach(key => {
-    const hash = CryptoHelpers.createCryptoHash(OBJECTS[key]);
-
-    if (key !== hash) {
-        throw new Error(`Crypto key ${key} expected but actual hash is ${hash}`);
-    }
-});
-
 describe('Microdata Exploder tests', () => {
     // For this test replace these storage functions so that we don't actually go
     // to storage. Replace the replacement with the original in after().

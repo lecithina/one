@@ -8,13 +8,11 @@ const sinon = require('sinon');
 // overwrite the storage method(s) used by the imploder, so that it does not touch the actual
 // storage but simulates it from data stored in RAM.
 const StorageBase = require('../lib/system/storage-base.js');
-const StorageBaseCommon = require('../lib/storage-base-common.js');
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const MicrodataToObject = require('../lib/microdata-to-object.js');
+// const MicrodataToObject = require('../lib/microdata-to-object.js');
 const MicrodataImploder = require('../lib/microdata-imploder.js');
-
-require('./_register-types.js');
+const StorageTestInit = require('./_storage-helpers.js');
 
 const OBJECTS = {
     /*eslint-disable indent*/ // @formatter:off
@@ -138,32 +136,12 @@ const OBJECTS = {
     /*eslint-enabled indent*/ // @formatter:on
 };
 
-// Sanity check to see if anyone edited the strings without adjusting the crypto hash
-Object.keys(OBJECTS).forEach(key => {
-    // Run the conversion to check the microdata is valid, it will throw an Error if it isn't
-    MicrodataToObject.convert(OBJECTS[key]);
-
-    const hash = CryptoHelpers.createCryptoHash(OBJECTS[key]);
-
-    if (key !== hash) {
-        throw new Error(`Crypto key ${key} expected but actual hash is ${hash}`);
-    }
-});
-
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Microdata Imploder tests', () => {
     // For this test replace these storage functions so that we don't actually go
     // to storage. Replace the replacement with the original in after().
-    before(() => {
-        // The imploder only uses this one storage method:
-        sinon.stub(StorageBase, 'readUTF8TextFile').callsFake((hash, caller) => {
-            if (typeof OBJECTS[hash] === 'string') {
-                return Promise.resolve(OBJECTS[hash]);
-            } else {
-                return Promise.reject(new StorageBaseCommon.FileNotFoundError(hash));
-            }
-        });
-    });
+    // eslint-disable-next-line no-console
+    before(() => StorageTestInit.init().catch(console.error));
 
     it('should implode an Email microdata ONE object', async () => {
         const imploded = await MicrodataImploder.implode(
@@ -171,7 +149,7 @@ describe('Microdata Imploder tests', () => {
         );
 
         expect(
-            CryptoHelpers.createCryptoHash(imploded)
+            await CryptoHelpers.createCryptoHash(imploded)
         )
         .to.equal('9d29aa6d4a2233cbf23d919079525be5e68ee345cc79c329207d373403bca129');
     });
@@ -182,7 +160,7 @@ describe('Microdata Imploder tests', () => {
         );
 
         expect(
-            CryptoHelpers.createCryptoHash(imploded)
+            await CryptoHelpers.createCryptoHash(imploded)
         )
         .to.equal('9d29aa6d4a2233cbf23d919079525be5e68ee345cc79c329207d373403bca129');
     });
@@ -195,7 +173,7 @@ describe('Microdata Imploder tests', () => {
             );
 
             expect(
-                CryptoHelpers.createCryptoHash(imploded)
+                await CryptoHelpers.createCryptoHash(imploded)
             )
             .to.equal('32da60b80be0f6ffa9a3ad2622a3381a1ee92bed324ba363318a2eb3fc896378');
         });
@@ -214,8 +192,5 @@ describe('Microdata Imploder tests', () => {
         );
     });
 
-    after(() => {
-        // $FlowExpectedError - Flow does not know about restore() - that's okay
-        StorageBase.readUTF8TextFile.restore();
-    });
+    after(() => StorageTestInit.deleteTestDB());
 });
