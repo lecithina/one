@@ -28,6 +28,6 @@
     "jsdoc": "*",
     "jsdoc-babel": "*",
     "jsdoc-strip-async-await": "*",
-    "sinon": "^4.4.10"
+    "sinon": "^4.5.0"
   }
 }
