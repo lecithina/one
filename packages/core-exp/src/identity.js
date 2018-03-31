@@ -18,6 +18,11 @@ import type {
 import type {ObjectCreation, WriteStorageApi} from './storage';
 
 const ObjectRecipes = require('./object-recipes.js');
+const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+// const isHash = TypeChecks.isHash;
+const isObject = TypeChecks.isObject;
 
 /**
  * This function merely saves its argument object(s) (which should be one or more ONE objects).
@@ -56,15 +61,32 @@ module.exports.createObjects = async function (
     WriteStorage: WriteStorageApi,
     ...objects: Array<OneVersionedObjectTypes>
 ): Promise<Array<ObjectCreation<*,*>>> {
+    if (objects.length === 1 && Array.isArray(objects[0])) {
+        // This happens when this is called with an array argument without spreading it. Instead
+        // of silently working around the issue we throw an error - we don't know the intent. WE
+        // ALSO DON'T WANT TO MAKE IT TOO EASY TO USE THIS MODULE TO CREATE OBJECTS, allowing an
+        // array probably is psychologically like an invitation to create lots of objects using
+        // this module.
+        throw new TypeError(
+            'Argument is an array but creation of multiple objects requires spreading; ' +
+            'argument: ' + JSON.stringify(objects[0])
+        );
+    }
+
     try {
         // The silly-looking "await" enables the try/catch for this promise
         return await Promise.all(
             objects.map(
-                (o: OneObjectTypes): Promise<ObjectCreation<*,*>> =>
-                    ObjectRecipes.isVersionedObjectType(o.type) ?
+                (o: OneObjectTypes): Promise<ObjectCreation<*,*>> => {
+                    if (!isObject(o) || !TypeChecks.isString(o.type)) {
+                        throw new Error('Not a ONE object: ' + JSON.stringify(o));
+                    }
+
+                    return ObjectRecipes.isVersionedObjectType(o.type) ?
                         // Flow does not recognize the type refinement - so we use a type cast
                         WriteStorage.storeVersionedObject(((o: any): OneVersionedObjectTypes)) :
-                        WriteStorage.storeUnversionedObject(((o: any): OneUnversionedObjectTypes))
+                        WriteStorage.storeUnversionedObject(((o: any): OneUnversionedObjectTypes));
+                }
             )
         );
     } catch (err) {
