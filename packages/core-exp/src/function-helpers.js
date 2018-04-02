@@ -20,13 +20,19 @@ import type {Void} from './type-checks';
 export type ExtractReturnType = <V>(() => V) => V;
 
 /**
- * An API object interface to a Map object whose values are arrays of entries. Provides a
- * function to add individual entries.
+ * An API object interface created  by
+ * {@link module:function-helpers.createArrayValueMap|function-helpers.createArrayValueMap}
+ * to a Map object whose values are arrays of entries. Provides a function to add individual
+ * entries.
+ * @global
  * @typedef {Object} ArrayValueMap
  * @property {Map<*,Array.<*>>} mapObj The Map object
  * @property {function(*,*)} add Add a new entry for a key
  * @property {function(function(*,*)):Map} map Create a new Map with the same keys by applying the
  * given callback function to each value in the map
+ * @property {function(function(*,*):Promise.<*>):Promise.<Map>} asyncMap Same as the `map`
+ * function but for callback functions that return a promise, and the new Map object is
+ * available through a promise too
  */
 export type ArrayValueMap<K, V> = {|
     mapObj: Map<K, Array<V>>,
@@ -42,40 +48,40 @@ export type ArrayValueMap<K, V> = {|
  * supplied to be used instead of the one on the `Map` object itself. It also provides a "`map`"
  * function that creates a new `Map` object by applying a given callback function to each array
  * value. This can be used to condense the array to a single value, for example.
+ * @param {Map.<*,Array.<*>>} [mapObj] An existing Map object can be provided, if not a new one
+ * is created
  * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API object
  */
-module.exports.createArrayValueMap = function <K, V> (): ArrayValueMap<K, V> {
-    const m: Map<K, Array<V>> = new Map;
-
+module.exports.createArrayValueMap = function <K, V> (
+    mapObj?: Map<K, Array<V>> = new Map()
+): ArrayValueMap<K, V> {
     return {
-        mapObj: m,
+        mapObj: mapObj,
         add: (itemprop: K, newEntry: V): void => {
-            const entry: Void<Array<V>> = m.get(itemprop);
+            const entry: Void<Array<V>> = mapObj.get(itemprop);
 
             if (entry === undefined) {
-                m.set(itemprop, [newEntry]);
+                mapObj.set(itemprop, [newEntry]);
             } else {
                 entry.push(newEntry);
             }
         },
-        map: <U> (fn: (K, Array<V>) => U): Map<K, U> => {
-            return new Map(
-                [...m.entries()].map(
+        map: <U> (fn: (K, Array<V>) => U): Map<K, U> =>
+            new Map(
+                [...mapObj.entries()].map(
                     ([key, values]: [K, Array<V>]): [K, U] =>
                         [key, fn(key, values)]
                 )
-            );
-        },
-        asyncMap: async <U> (fn: (K, Array<V>) => Promise<U>): Promise<Map<K, U>> => {
-            return new Map(
+            ),
+        asyncMap: async <U> (fn: (K, Array<V>) => Promise<U>): Promise<Map<K, U>> =>
+            new Map(
                 await Promise.all(
-                    [...m.entries()].map(
+                    [...mapObj.entries()].map(
                         async ([key, values]: [K, Array<V>]): Promise<[K, U]> =>
                             [key, await fn(key, values)]
                     )
                 )
-            );
-        }
+            )
     };
 };
 
