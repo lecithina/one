@@ -84,6 +84,57 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
+        name: 'NestedReferenceTest',
+        rule: [
+            // Test having the same itemprop "name" in different nesting levels
+            {
+                type: 'RecipeRule',
+                itemprop: 'name'
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'reference',
+                referenceTo: new Set(['*']),
+                list: LIST_OPTIONS.ORDERED_BY_ONE
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'preorderedReferenceItem',
+                list: LIST_OPTIONS.ORDERED_BY_APP,
+                rule: [
+                    {
+                        type: 'RecipeRule',
+                        itemprop: 'preorderedRefName'
+                    },
+                    {
+                        type: 'RecipeRule',
+                        itemprop: 'nestedReference1',
+                        referenceTo: new Set(['*']),
+                        list: LIST_OPTIONS.ORDERED_BY_ONE
+                    }
+                ]
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'unorderedReferenceItem',
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                rule: [
+                    {
+                        type: 'RecipeRule',
+                        itemprop: 'unorderedRefName'
+                    },
+                    {
+                        type: 'RecipeRule',
+                        itemprop: 'nestedReference2',
+                        referenceTo: new Set(['*']),
+                        list: LIST_OPTIONS.ORDERED_BY_ONE
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        type: 'Recipe',
         name: 'TypeTest',
         rule: [
             {
