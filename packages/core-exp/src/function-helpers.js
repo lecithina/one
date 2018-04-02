@@ -17,7 +17,67 @@ import type {Void} from './type-checks';
  * Takes a function type, and returns its return type. This is useful if you want to get the
  * return type of some function without actually calling it at runtime.
  */
-type ExtractReturnType = <V>(() => V) => V;
+export type ExtractReturnType = <V>(() => V) => V;
+
+/**
+ * An API object interface to a Map object whose values are arrays of entries. Provides a
+ * function to add individual entries.
+ * @typedef {Object} ArrayValueMap
+ * @property {Map<*,Array.<*>>} mapObj The Map object
+ * @property {function(*,*)} add Add a new entry for a key
+ * @property {function(function(*,*)):Map} map Create a new Map with the same keys by applying the
+ * given callback function to each value in the map
+ */
+export type ArrayValueMap<K, V> = {|
+    mapObj: Map<K, Array<V>>,
+    add: (K, V) => void,
+    map: <U> ((K, Array<V>) => U) => Map<K, U>,
+    asyncMap: <U> ((K, Array<V>) => Promise<U>) => Promise<Map<K, U>>
+|};
+
+/**
+ * Convenience wrapper for "accumulator Map objects" where new entries are added per each key
+ * into an array to accumulate the entries for that key. Since this is only for conveniently
+ * adding entries the underlying Map object is fully exposed and only an "add" method is
+ * supplied to be used instead of the one on the `Map` object itself. It also provides a "`map`"
+ * function that creates a new `Map` object by applying a given callback function to each array
+ * value. This can be used to condense the array to a single value, for example.
+ * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API object
+ */
+module.exports.createArrayValueMap = function <K, V> (): ArrayValueMap<K, V> {
+    const m: Map<K, Array<V>> = new Map;
+
+    return {
+        mapObj: m,
+        add: (itemprop: K, newEntry: V): void => {
+            const entry: Void<Array<V>> = m.get(itemprop);
+
+            if (entry === undefined) {
+                m.set(itemprop, [newEntry]);
+            } else {
+                entry.push(newEntry);
+            }
+        },
+        map: <U> (fn: (K, Array<V>) => U): Map<K, U> => {
+            return new Map(
+                [...m.entries()].map(
+                    ([key, values]: [K, Array<V>]): [K, U] =>
+                        [key, fn(key, values)]
+                )
+            );
+        },
+        asyncMap: async <U> (fn: (K, Array<V>) => Promise<U>): Promise<Map<K, U>> => {
+            return new Map(
+                await Promise.all(
+                    [...m.entries()].map(
+                        async ([key, values]: [K, Array<V>]): Promise<[K, U]> =>
+                            [key, await fn(key, values)]
+                    )
+                )
+            );
+        }
+    };
+};
 
 /**
  * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
@@ -224,6 +284,8 @@ module.exports.throttleWithFixedDelay = function (
                     if (typeof onError === 'function') {
                         onError(err);
                     } else {
+                        err.stack += (new Error()).stack;
+                        // Leads to "Unhandled promise rejection" error, no other option
                         throw err;
                     }
                 }
