@@ -57,7 +57,7 @@ module.exports.createArrayValueMap = function <K, V> (
 ): ArrayValueMap<K, V> {
     return {
         mapObj: mapObj,
-        add: (itemprop: K, newEntry: V): void => {
+        add: function (itemprop: K, newEntry: V): void {
             const entry: Void<Array<V>> = mapObj.get(itemprop);
 
             if (entry === undefined) {
@@ -66,22 +66,24 @@ module.exports.createArrayValueMap = function <K, V> (
                 entry.push(newEntry);
             }
         },
-        map: <U> (fn: (K, Array<V>) => U): Map<K, U> =>
-            new Map(
+        map: function <U> (fn: (K, Array<V>) => U): Map<K, U> {
+            return new Map(
                 [...mapObj.entries()].map(
                     ([key, values]: [K, Array<V>]): [K, U] =>
                         [key, fn(key, values)]
                 )
-            ),
-        asyncMap: async <U> (fn: (K, Array<V>) => Promise<U>): Promise<Map<K, U>> =>
-            new Map(
+            );
+        },
+        asyncMap: async function <U> (fn: (K, Array<V>) => Promise<U>): Promise<Map<K, U>> {
+            return new Map(
                 await Promise.all(
                     [...mapObj.entries()].map(
                         async ([key, values]: [K, Array<V>]): Promise<[K, U]> =>
                             [key, await fn(key, values)]
                     )
                 )
-            )
+            );
+        }
     };
 };
 
@@ -267,7 +269,7 @@ module.exports.memoize = function <T> (
 module.exports.throttleWithFixedDelay = function (
     fn: (any) => void | Promise<void>,
     delay: number,
-    onError?: (Error) => void,
+    onError?: (Error) => void
 ): () => void {
     let timeout: Void<TimeoutID>;
 
