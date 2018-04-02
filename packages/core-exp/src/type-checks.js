@@ -376,6 +376,38 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
 }
 
 /**
+ * @private
+ * @param {string} name
+ * @param {Array.<RecipeRuleObj>} rules
+ * @param {Set.<string>} seen
+ * @returns {undefined}
+ */
+const checkItempropsForDuplicates = function checkItemprops (
+    name: string,
+    rules: Array<RecipeRuleObj>,
+    seen: Set<string> = new Set()
+): void {
+    rules.reduce(
+        (seenNames: Set<string>, rule: RecipeRuleObj): Set<string> => {
+            if (seenNames.has(rule.itemprop)) {
+                throw new TypeError(
+                    `itemprop name "${rule.itemprop}" found more than once in rules for "${name}"`
+                );
+            }
+
+            seenNames.add(rule.itemprop);
+
+            if (Array.isArray(rule.rule)) {
+                checkItempropsForDuplicates(name, rule.rule, seen);
+            }
+
+            return seenNames;
+        },
+        seen
+    );
+};
+
+/**
  * @param {*} thing
  * @returns {RecipeObj} Returns the Recipe ONE object
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
@@ -390,19 +422,24 @@ module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
         throw new TypeError(`Not a "Recipe" object but "${String(thing.type)}"`);
     }
 
-    if (!isString(thing.name) || thing.name === '' || /[<>\s]+/.test(thing.name)) {
+    // For Flow
+    const name: mixed = thing.name;
+
+    if (!isString(name) || name === '' || /[<>\s]+/.test(name)) {
         // Very basic check: We only guard against HTML-breaking characters "<", ">" and whitespace
         throw new TypeError(
-            `Type "${String(thing.name)}" must not be empty or contain <, > or whitespace`
+            `Type "${String(name)}" must not be empty or contain <, > or whitespace`
         );
     }
 
     if (!Array.isArray(thing.rule)) {
-        throw new TypeError(`Recipe for "${thing.name}" must be array of RecipeRuleObj`);
+        throw new TypeError(`Recipe for "${name}" must be array of RecipeRuleObj`);
     }
 
-    // This throws an error if a check fails or does nothing if all seems well.
-    thing.rule.forEach(ensureRecipeRuleObj);
+    // For Flow which assumes calling a function could mutate "thing"
+    const rules: Array<RecipeRuleObj> = thing.rule.map(ensureRecipeRuleObj);
+
+    checkItempropsForDuplicates(name, rules);
 
     return ((thing: any): RecipeObj);
 };
