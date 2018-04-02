@@ -1109,7 +1109,7 @@ module.exports.BINARY = 'BINARY';
  * that an array of the exact same elements in different order is going to lead to a microdata
  * representation that is different, which leads to a different SHA-256 hash.
  *
- * @type {Object} LIST_OPTIONS
+ * @type {Object}
  * @property {'orderedByONE'} ORDERED_BY_ONE A string constant for arrays of values without a
  * guaranteed order which will be sorted by ONE when converting to the microdata representation.
  * Use this when the list is a **bag of values** and its order does not matter, so that the
@@ -1894,7 +1894,7 @@ const JS_TYPE_STRINGS: Set<JsTypeStringsType> = new Set([
  * The Javascript types supported in ONE object values. These type strings are used in ONE object
  * recipes to describe values. ONE automatically converts from and to these values when writing
  * or reading a ONE object microdata representation.
- * Set object containing the values "string" | "boolean" | "number" | "object" | "Map" | "Set"
+ * Set object containing the values "string" | "boolean" | "number" | "object" | "function"
  * @global
  * @type {Set.<JsTypeStringsType>}
  */
