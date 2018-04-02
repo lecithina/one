@@ -1,25 +1,40 @@
 // @flow
 'use strict';
 
+/* eslint-disable no-console, arrow-parens */
+
+/*::
+import type {ObjectCreation} from '../lib/storage.js.flow';
+import type {InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObjUnion} from '../lib/object-recipes.js.flow';
+ */
+
 const expect = require('chai').expect;
 
 // Load the logger module - it will listen on the MessageBus and log certain events
 // require('../lib/logger.js').start();
 
-const StorageBase = require('../lib/system/storage-base.js');
-const Storage = require('../lib/storage.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
+const ObjectRecipes = require('../lib/object-recipes.js');
+const ReverseMapQuery = require('../lib/reverse-map-query.js');
+const Storage = require('../lib/storage.js');
+const StorageBase = require('../lib/system/storage-base.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
-describe('Storage reverse map test', () => {
-    // eslint-disable-next-line no-console
-    before(() => StorageTestInit.init().catch(console.error));
+const createRefObj = (o/*: ObjectCreation<*,*>*/)/*: ReferenceObjUnion*/ => ({
+    type: 'Reference',
+    hash: o.objHash,
+    // $FlowExpectedError - idHash can be undefined
+    id: o.idHash
+});
 
-    const moduleCodeForReferenceTestPlan = `
-'use strict;'
+// Shortcut to call the identity Plan module
+const identity = {
+    module: 'lib/identity',
+    versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
+};
 
-module.exports.createObjects = async function (WriteStorage) {
+const fn = async function (WriteStorage) {
     const unversioned = await WriteStorage.storeUnversionedObject({
         type: 'KeyValueMap',
         name: 'Demo Map',
@@ -28,7 +43,7 @@ module.exports.createObjects = async function (WriteStorage) {
             {
                 type: 'KeyValueMapItem',
                 key: 'key 1',
-                value: ['value 1'] 
+                value: ['value 1']
             },
             {
                 type: 'KeyValueMapItem',
@@ -38,11 +53,11 @@ module.exports.createObjects = async function (WriteStorage) {
             {
                 type: 'KeyValueMapItem',
                 key: 'key 3',
-                value: ['value 3'] 
+                value: ['value 3']
             }
         ]
     });
-    
+
     const versionedObj = {
         type: 'Person',
         email: 'reference-test@plan.com',
@@ -76,12 +91,25 @@ module.exports.createObjects = async function (WriteStorage) {
 
     return versioned;
 };
-`;
+
+describe('Storage reverse map test', () => {
+    // eslint-disable-next-line no-console
+    before(async () => {
+        try {
+            await StorageTestInit.init();
+        } catch (err) {
+            console.error(err);
+        }
+    });
 
     it(
         'should create cross-referencing versioned and unversioned objects and reverse maps"',
         async () => {
-            const codeCreationResult = await StorageTestInit.createCodeModule(
+            const moduleCodeForReferenceTestPlan/*: string*/ = `'use strict;'
+            module.exports.createObjects = ${fn.toString()}`;
+
+            const codeCreationResult = await
+             StorageTestInit.createCodeModule(
                 'ReferenceTestPlan', moduleCodeForReferenceTestPlan
             );
 
@@ -482,7 +510,80 @@ module.exports.createObjects = async function (WriteStorage) {
         }
     );
 
-    after(() => {
-        return StorageTestInit.deleteTestDB();
-    });
+    it(
+        'should read all values of reverse maps"',
+        async () => {
+            const reverseMapFiles = new Set(
+                await StorageBase.listAllReverseMapNames()
+            );
+
+            for (const name of reverseMapFiles.keys()) {
+                // eslint-disable-next-line no-await-in-loop
+                const allValues = await ReverseMapQuery.getAllValues(name);
+                // TODO well, no error is a good start
+                // console.log('allValues', allValues);
+                expect(Array.isArray(allValues)).to.be.true;
+            }
+        }
+    );
+
+    it(
+        'should read all entries of reverse maps"',
+        async () => {
+            const reverseMapFiles = new Set(
+                await StorageBase.listAllReverseMapNames()
+            );
+
+            for (const name of reverseMapFiles.keys()) {
+                // eslint-disable-next-line no-await-in-loop
+                const allEntries = await ReverseMapQuery.getAllEntries(name);
+                // TODO well, no error is a good start
+                // console.log('allEntries', allEntries);
+                expect(allEntries instanceof Map).to.be.true;
+            }
+        }
+    );
+
+    it(
+        'should read entries of reverse maps linking most current version"',
+        async () => {
+            const versionedTypes = new Set(
+                ObjectRecipes.getKnownTypes().filter(t => ObjectRecipes.isVersionedObjectType(t))
+            );
+
+            const [person1, person2, person3] = await Storage.createManyObjectsThroughPlan(
+                identity,
+                {type: 'Person', email: 'Asomeone@somewhere.org'},
+                {type: 'Person', email: 'Bsomeother@someother.com'},
+                {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
+            );
+
+            await Storage.createManyObjectsThroughPlan(
+                identity,
+                {
+                    type: 'VersionedReferenceTest',
+                    name: 'Test',
+                    versionedRef: [
+                        createRefObj(person1),createRefObj(person2),createRefObj(person3)
+                    ]
+                }
+            );
+
+            const reverseMapFiles = new Set(
+                await StorageBase.listAllReverseMapNames()
+            );
+
+            for (const name of reverseMapFiles.keys()) {
+                if (versionedTypes.has(name.split('.').pop())) {
+                    // eslint-disable-next-line no-await-in-loop
+                    const onlyToLatest = await ReverseMapQuery.getAllValuesLinkingMostCurrent(name);
+                    // TODO well, no error is a good start
+                    // console.log(onlyToLatest);
+                    expect(onlyToLatest.length).to.equal(1);
+                }
+            }
+        }
+    );
+
+    after(() => StorageTestInit.deleteTestDB());
 });

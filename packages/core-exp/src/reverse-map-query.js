@@ -62,6 +62,7 @@
 import type {ReverseMapEntry} from './reverse-map-updater';
 import type {VersionMapEntry} from './storage';
 import type {Void} from './type-checks';
+import type {ArrayValueMap} from './function-helpers';
 
 /**
  * A concrete version hash of a versioned object identified by an ID hash, and the timestamp of
@@ -77,6 +78,7 @@ export type HashAndIdHashAndTimestamp = {|
     timestamp: number
 |};
 
+const FunctionHelpers = require('./function-helpers.js');
 const StorageBase = require('./system/storage-base.js');
 const VersionMapQuery = require('./version-map-query.js');
 
@@ -310,7 +312,7 @@ module.exports.getAllEntries = async function (
         throw err;
     }
 
-    const from1HashToNTargets: Map<SHA256Hash, Array<ReverseMapEntry>> = new Map();
+    const from1HashToNTargets: ArrayValueMap<SHA256Hash, ReverseMapEntry> = FunctionHelpers.createArrayValueMap();
 
     mapData
     .slice(0, -1)  // Remove the final newline character
@@ -319,25 +321,18 @@ module.exports.getAllEntries = async function (
         // Exactly three hashes, 1st is the map key, 2nd + 3rd are the map value
         // The 2nd hash (ID hash) can be '' for undefined
         const [part1, part2, part3] = line.split(',');
+
         const fromHash = ensureHash(part1);
-        const toIdHash = ensureHash(part2);
-        const toHash = ensureHash(part3);
 
-        const targetsArray: Void<Array<ReverseMapEntry>> = from1HashToNTargets.get(fromHash);
-
-        const mapValue: ReverseMapEntry = {
-            fromHash: fromHash,
-            toHash: toHash,
-            toIdHash: toIdHash === '' ? undefined : toIdHash
-        };
-
-        if (targetsArray) {
-            targetsArray.push(mapValue);
-        } else {
-            // Value: Array of arrays (pair of values in an array)
-            from1HashToNTargets.set(fromHash, [mapValue]);
-        }
+        from1HashToNTargets.add(
+            fromHash,
+            {
+                fromHash: fromHash,
+                toHash: ensureHash(part3),
+                toIdHash: part2 === '' ? undefined : ensureHash(part2)
+            }
+        );
     });
 
-    return from1HashToNTargets;
+    return from1HashToNTargets.mapObj;
 };
