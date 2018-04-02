@@ -68,12 +68,6 @@ const ObjectRecipes = require('./object-recipes.js');
 // CIRCULAR DEPENDENCY
 const StorageBaseCommon = require('./storage-base-common.js');
 
-const TypeChecks = require('./type-checks.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
-const isObject = TypeChecks.isObject;
-
 const sortedStringify = require('./sorted-stringify.js').stringify;
 
 /**
@@ -105,17 +99,20 @@ const escapeHtml = function (html: string): string {
  * same microdata string is created no matter in which (random) order we get the array.
  * @private
  * @param {string[]} array The string array to be sorted (or not)
- * @param {boolean} [returnSorted=false] Treat the array as an array and not as an unsorted
- * "bag" of stuff, if the app guarantees that the same data will always be in the exact same
- * order in the array so that the SHA-256 hash of the microdata string representation always
- * is the same
- * @returns {Array}
+ * @param {boolean} [sort=false] Treat the array as an array and not as an unsorted "bag" of
+ * stuff, if the app guarantees that the same data will always be in the exact same order in the
+ * array so that the SHA-256 hash of the microdata string representation always is the same
+ * @returns {string} Returns a string created from the sorted (or not) array of strings
  */
-const maybeSort = function (array: string[], returnSorted?: boolean = false): string[] {
-    return returnSorted ?
-        array :
-        array.sort();
+const maybeSortAndCreateString = function (array: string[], sort?: boolean = false): string {
+    // console.log(returnSorted, array.join(' | '));
+
+    return sort ?
+        array.sort().join('') :
+        array.join('');
 };
+
+module.exports.maybeSortAndCreateString = maybeSortAndCreateString;
 
 /**
  * Convert an array of ONE object(s) of the type(s) specified in rule.referenceTo (for directly
@@ -128,7 +125,7 @@ const maybeSort = function (array: string[], returnSorted?: boolean = false): st
  * @throws {Error}
  */
 const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectTypes[]): string {
-    return maybeSort(
+    return maybeSortAndCreateString(
         // Just how we sort does not matter at all, as long as it is consistent. Sorting the
         // strings created from the value instead of the value is _far_ easier! Without sorting
         // the same set of value can lead to different ONE objects and different crypto-hashes.
@@ -157,8 +154,8 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
             // tag.
             return convertObject(obj, rule.itemprop);
         }),
-        rule.list === ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
-    ).join('');
+        rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
+    );
 };
 
 const BASE_TYPES = new Set(['string', 'number', 'boolean']);
@@ -213,7 +210,7 @@ const isTypeCorrect = (newVal: any, valueType?: JsTypeStringsType = 'string'): b
  * @throws {Error}
  */
 const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): string {
-    return maybeSort(
+    return maybeSortAndCreateString(
         values.map((val: any): string => {
             // Our policy: Keep the function parameter immutable
             let newVal = val;
@@ -269,8 +266,8 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
                 `<a itemprop="${rule.itemprop}" href="${newVal}">${newVal}</a>` :
                 `<span itemprop="${rule.itemprop}">${newVal}</span>`;
         }),
-        rule.list === ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
-    ).join('');
+        rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
+    );
 };
 
 /**
@@ -326,7 +323,7 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
             newVal,
             rule.itemprop,
             rule.rule,
-            rule.list === ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
+            rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
         );
     } else {
         // A single value of type string, number, boolean or object. The first three have a
@@ -341,7 +338,7 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
  * @param {string} itemprop This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {RecipeRuleObj[]} rules
- * @param {boolean} [returnSorted] Treat the array as an array and not as an unsorted "bag" of
+ * @param {boolean} [sort] Treat the array as an array and not as an unsorted "bag" of
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
  * array so that the SHA-256 hash of the microdata string representation always is the same
  * @returns {string}
@@ -351,9 +348,9 @@ const convertNestedObjects = function (
     objects: Object[],
     itemprop: string,
     rules: RecipeRuleObj[],
-    returnSorted?: boolean
+    sort?: boolean
 ): string {
-    return maybeSort(
+    return maybeSortAndCreateString(
         objects.map((obj: OneObjectTypes): string => {
             return `<span itemprop="${itemprop}">${
                 // The string between the enclosing <span ....>...</span> tags with the actual
@@ -369,8 +366,8 @@ const convertNestedObjects = function (
                 .join('')
                 }</span>`;
         }),
-        returnSorted
-    ).join('');
+        sort
+    );
 };
 
 /**
