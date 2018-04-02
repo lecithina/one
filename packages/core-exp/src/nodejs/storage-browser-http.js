@@ -1,6 +1,7 @@
-/* eslint-disable no-console */
 // @flow
 'use strict';
+
+/* eslint-disable no-console */
 
 /**
  * @module

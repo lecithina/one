@@ -56,6 +56,10 @@ type OneTest$KeyValueMapObj = {
     type: 'KeyValueMap'
 };
 
+type OneTest$NestedReferenceTest = {
+    type: 'NestedReferenceTest'
+};
+
 type OneTest$NestedKeyValueMapObj = {
     type: 'NestedKeyValueMap'
 };

@@ -23,7 +23,11 @@ const createRefObj = (o/*: ObjectCreation<*,*>*/)/*: ReferenceObjUnion*/ => ({
     id: o.idHash
 });
 
-const versionMapPolicy = {'Person': Storage.VERSION_UPDATES.NONE};
+// Shortcut to call the identity Plan module
+const identity = {
+    module: 'lib/identity',
+    versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
+};
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Microdata Imploder tests', () => {
@@ -37,7 +41,8 @@ describe('Microdata Imploder tests', () => {
         mascha,
         wascha,
         sascha,
-        tascha;
+        tascha,
+        nestedTestObj;
 
     // For this test replace these storage functions so that we don't actually go
     // to storage. Replace the replacement with the original in after().
@@ -47,14 +52,16 @@ describe('Microdata Imploder tests', () => {
             await StorageTestInit.init();
 
             [person1, person2, person3] = await Storage.createManyObjectsThroughPlan(
-                {module: 'lib/identity', versionMapPolicy},
-                {type: 'Person', email: 'someone@somewhere.org'},
-                {type: 'Person', email: 'someother@someother.com'},
-                {type: 'Person', email: 'yetanother@somewhereelse.com'}
+                identity,
+                // "A", "B", "C" as first letter is to set the alphabetic order when used in list
+                // properties ordered by ONE after conversion to microdata
+                {type: 'Person', email: 'Asomeone@somewhere.org'},
+                {type: 'Person', email: 'Bsomeother@someother.com'},
+                {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
             );
 
             [email, emailImploded] = await Storage.createManyObjectsThroughPlan(
-                {module: 'lib/identity', versionMapPolicy},
+                identity,
                 {
                     type: 'Email',
                     messageID: 'dummy-123.123@dummy.com',
@@ -87,37 +94,30 @@ describe('Microdata Imploder tests', () => {
                 }
             );
 
+            const maschaObj = {type: 'Matryoschka', name: 'Mascha'};
+            const waschaObj = {type: 'Matryoschka', name: 'Wascha'};
             [mascha, wascha] = await Storage.createManyObjectsThroughPlan(
-                {module: 'lib/identity', versionMapPolicy},
-                {type: 'Matryoschka', name: 'Mascha'},
-                {type: 'Matryoschka', name: 'Wascha'}
+                identity,
+                maschaObj, waschaObj
             );
 
-            [sascha] = await Storage.createManyObjectsThroughPlan(
-                {module: 'lib/identity', versionMapPolicy},
-                {
-                    type: 'Matryoschka',
-                    name: 'Sascha',
-                    child: [createRefObj(mascha), createRefObj(wascha)]
-                }
-            );
+            const saschaObj = {
+                type: 'Matryoschka',
+                name: 'Sascha',
+                child: [createRefObj(mascha), createRefObj(wascha)]
+            };
+            [sascha] = await Storage.createManyObjectsThroughPlan(identity, saschaObj);
 
-            [tascha] = await Storage.createManyObjectsThroughPlan(
-                {module: 'lib/identity', versionMapPolicy},
-                {
-                    type: 'Matryoschka',
-                    name: 'Tascha',
-                    child: [createRefObj(sascha)]
-                }
-            );
+            const taschaObj = {
+                type: 'Matryoschka',
+                name: 'Tascha',
+                child: [createRefObj(sascha)]
+            };
+            [tascha] = await Storage.createManyObjectsThroughPlan(identity, taschaObj);
 
             [nascha, naschaImploded] = await Storage.createManyObjectsThroughPlan(
-                {module: 'lib/identity', versionMapPolicy},
-                {
-                    type: 'Matryoschka',
-                    name: 'Nascha',
-                    child: [createRefObj(tascha)]
-                },
+                identity,
+                {type: 'Matryoschka', name: 'Nascha', child: [createRefObj(tascha)]},
                 {
                     type: 'Matryoschka',
                     name: 'Nascha',
@@ -129,36 +129,115 @@ describe('Microdata Imploder tests', () => {
                                 {
                                     type: 'Matryoschka',
                                     name: 'Sascha',
-                                    child: [
-                                        {type: 'Matryoschka', name: 'Mascha'},
-                                        {type: 'Matryoschka', name: 'Wascha'}
-                                    ]
+                                    child: [maschaObj, waschaObj]
                                 }
                             ]
                         }
                     ]
                 }
             );
+
+            [nestedTestObj] = await Storage.createManyObjectsThroughPlan(
+                identity,
+                {
+                    type: 'NestedReferenceTest',
+                    name: 'Top Level',
+                    reference: [
+                        createRefObj(person1), createRefObj(person2), createRefObj(person3)
+                    ],
+                    preorderedReferenceItem: [
+                        {
+                            preorderedRefName: 'Preordered nested Reference 1',
+                            nestedReference1: [
+                                createRefObj(person1), createRefObj(person2), createRefObj(person3)
+                            ]
+                        },
+                        {
+                            preorderedRefName: 'Preordered nested Reference 2',
+                            nestedReference1: [
+                                createRefObj(person3), createRefObj(person2), createRefObj(person1)
+                            ]
+                        }
+                    ],
+                    unorderedReferenceItem: [
+                        {
+                            unorderedRefName: 'Unordered nested Reference 1',
+                            nestedReference2: [
+                                createRefObj(person1), createRefObj(person2), createRefObj(person3)
+                            ]
+                        },
+                        {
+                            unorderedRefName: 'Unordered nested Reference 2',
+                            nestedReference2: [
+                                createRefObj(person3), createRefObj(person2), createRefObj(person1)
+                            ]
+                        }
+                    ]
+                }
+            );
+
         } catch (err) {
             console.log('Error during test initialization\n', err);
         }
     });
 
     it('should find all Reference objects in a nested ONE object', async () => {
-        const microdata1 = await Storage.getObjectAsMicrodata(email.objHash);
+        const ref1 = MicrodataImploder.findAllReferenceHashes(
+            await Storage.getObjectAsMicrodata(email.objHash)
+        );
 
-        const references1 = [];
+        // expect(typeof o.start).to.equal('number');
+        // expect(typeof o.end).to.equal('number');
+        expect([...ref1.mapObj]).to.deep.equal([
+            [
+                'from',
+                [
+                    {start: 106, end: 432, reference: createRefObj(person1)}
+                ]
+            ],
+            [
+                'to',
+                [
+                    {start: 432, end: 756, reference: createRefObj(person2)},
+                    {start: 756, end: 1080, reference: createRefObj(person3)}
+                ]
+            ]
+        ]);
 
-        for (const o of MicrodataImploder.findAllReferenceHashes(microdata1)) {
-            expect(typeof o.start).to.equal('number');
-            expect(typeof o.end).to.equal('number');
-            references1.push(o.reference);
-        }
-
-        expect(references1).to.deep.equal([
-            createRefObj(person1),
-            createRefObj(person2),
-            createRefObj(person3)
+        const ref2 = MicrodataImploder.findAllReferenceHashes(
+            await Storage.getObjectAsMicrodata(nestedTestObj.objHash)
+        );
+        expect([...ref2.mapObj]).to.deep.equal([
+            [
+                'reference',
+                [
+                    {end: 432, reference: createRefObj(person1), start: 101},
+                    {end: 763, reference: createRefObj(person2), start: 432},
+                    {end: 1094, reference: createRefObj(person3), start: 763}
+                ]
+            ],
+            [
+                'nestedReference1',
+                [
+                    {end: 1544, reference: createRefObj(person1), start: 1206},
+                    {end: 1882, reference: createRefObj(person2), start: 1544},
+                    {end: 2220, reference: createRefObj(person3), start: 1882},
+                    {end: 2677, reference: createRefObj(person1), start: 2339},
+                    {end: 3015, reference: createRefObj(person2), start: 2677},
+                    {end: 3353, reference: createRefObj(person3), start: 3015}
+                ]
+            ],
+            [
+                'nestedReference2',
+                [
+                    {end: 3807, reference: createRefObj(person1), start: 3469},
+                    {end: 4145, reference: createRefObj(person2), start: 3807},
+                    {end: 4483, reference: createRefObj(person3), start: 4145},
+                    {end: 4937, reference: createRefObj(person1), start: 4599},
+                    {end: 5275, reference: createRefObj(person2), start: 4937},
+                    {end: 5613, reference: createRefObj(person3), start: 5275}
+                ]
+            ]
         ]);
     });
 
@@ -166,35 +245,28 @@ describe('Microdata Imploder tests', () => {
         expect(
             await MicrodataImploder.implode(emailImploded.objHash)
         )
-        .to.deep.equal(
+        .to.equal(
             ObjectToMicrodata.convert(emailImploded.obj)
         );
 
         expect(
             await MicrodataImploder.implode(naschaImploded.objHash)
         )
-        .to.deep.equal(
+        .to.equal(
             ObjectToMicrodata.convert(naschaImploded.obj)
         );
     });
 
     it('should implode an Email microdata ONE object', async () => {
-        expect(
-            await MicrodataImploder.implode(email.objHash)
-        ).to.deep.equal(
-            ObjectToMicrodata.convert(emailImploded.obj)
-        );
+        expect(await MicrodataImploder.implode(email.objHash))
+        .to.equal(ObjectToMicrodata.convert(emailImploded.obj));
     });
 
     it(
         'should implode an object AND recurse to include an object referenced by an included object',
         async () => {
-            expect(
-                await MicrodataImploder.implode(nascha.objHash)
-            )
-            .to.deep.equal(
-                ObjectToMicrodata.convert(naschaImploded.obj)
-            );
+            expect(await MicrodataImploder.implode(nascha.objHash))
+            .to.equal(ObjectToMicrodata.convert(naschaImploded.obj));
         }
     );
 
