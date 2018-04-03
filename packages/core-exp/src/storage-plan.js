@@ -11,6 +11,7 @@
 
 import type {LoadModule} from './module-loader';
 import type {
+    OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     PlanEndObj,
@@ -325,10 +326,63 @@ const createPlanStorageApiObj = function (
     writers: WritersPromises,
     planHash: SHA256Hash
 ): WriteStorageApi {
+    const storeUnversionedObject = async function <T: OneUnversionedObjectTypes> (
+        obj: T
+    ): Promise<UnversionedObjectCreation<T>> {
+        // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
+        // outside-facing API method does NOT allow the specification of a filename! This
+        // is a feature reserved for writing certain internal ONE objects like system maps
+        // or PlanEnd objects that are stored under a fixed hash different from the one of
+        // their actual content.
+        const writerPromise: Promise<UnversionedObjectCreation<T>> =
+            StorageUnversionedObjects.storeUnversionedObject(obj);
+
+        writers.unversionedObjs.push(writerPromise);
+
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            return await writerPromise;
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    };
+
+    const storeVersionedObject = async function <T: OneVersionedObjectTypes> (
+        obj: T
+    ): Promise<VersionedObjectCreation<T>> {
+        // Note on SERIALIZATION: There is exactly one storage module for the app for
+        // versioned objects, therefore using a static string for the serialization ID works
+        // fine. We want ALL requests of the app to this function to be serialized. The
+        // serialization for the Plan-creating function is not sufficient since it is "per
+        // Plan", but for the actual store-function it should be global. The string is the
+        // same for the write and for read functions so that they don't interrupt one
+        // another either. This is necessary because reading and writing versioned objects
+        // is a process consisting of multiple asynchronous steps.
+        const writerPromise: Promise<VersionedObjectCreation<T>> = PromiseHelpers.serializeWithType(
+            'Storage.versioned-objects',
+            (): Promise<VersionedObjectCreation<T>> =>
+                StorageVersionedObjects.storeVersionedObject(
+                    obj,
+                    planHash,
+                    // If undefined defaults to always updating the version map
+                    versionMapPolicy[obj.type] || versionMapPolicy['*']
+                )
+        );
+
+        writers.versionedObjs.push(writerPromise);
+
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            return await writerPromise;
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    };
+
     return {
-        storeUTF8Clob: async function (
-            str: string
-        ): Promise<FileCreation> {
+        storeUTF8Clob: async function (str: string): Promise<FileCreation> {
             const writerPromise: Promise<FileCreation> = StorageBaseCommon.storeUTF8Clob(str);
 
             writers.clobs.push(writerPromise);
@@ -360,58 +414,12 @@ const createPlanStorageApiObj = function (
                 return stream;
             } :
             undefined,
-        storeUnversionedObject: async function <T: OneUnversionedObjectTypes> (
-            obj: T
-        ): Promise<UnversionedObjectCreation<T>> {
-            // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
-            // outside-facing API method does NOT allow the specification of a filename! This
-            // is a feature reserved for writing certain internal ONE objects like system maps
-            // or PlanEnd objects that are stored under a fixed hash different from the one of
-            // their actual content.
-            const writerPromise: Promise<UnversionedObjectCreation<T>> =
-                StorageUnversionedObjects.storeUnversionedObject(obj);
-
-            writers.unversionedObjs.push(writerPromise);
-
-            try {
-                // The silly-looking "await" enables the try/catch for this promise
-                return await writerPromise;
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        },
-        storeVersionedObject: async function <T: OneVersionedObjectTypes> (
-            obj: T
-        ): Promise<VersionedObjectCreation<T>> {
-            // Note on SERIALIZATION: There is exactly one storage module for the app for
-            // versioned objects, therefore using a static string for the serialization ID works
-            // fine. We want ALL requests of the app to this function to be serialized. The
-            // serialization for the Plan-creating function is not sufficient since it is "per
-            // Plan", but for the actual store-function it should be global. The string is the
-            // same for the write and for read functions so that they don't interrupt one
-            // another either. This is necessary because reading and writing versioned objects
-            // is a process consisting of multiple asynchronous steps.
-            const writerPromise: Promise<VersionedObjectCreation<T>> = PromiseHelpers.serializeWithType(
-                'Storage.versioned-objects',
-                (): Promise<VersionedObjectCreation<T>> =>
-                    StorageVersionedObjects.storeVersionedObject(
-                        obj,
-                        planHash,
-                        // If undefined defaults to always updating the version map
-                        versionMapPolicy[obj.type] || versionMapPolicy['*']
-                    )
-            );
-
-            writers.versionedObjs.push(writerPromise);
-
-            try {
-                // The silly-looking "await" enables the try/catch for this promise
-                return await writerPromise;
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
+        storeUnversionedObject,
+        storeVersionedObject,
+        storeObject: function <T: OneObjectTypes> (obj: T): Promise<ObjectCreation<*, *>> {
+            return ObjectRecipes.isVersionedObjectType(obj.type) ?
+                storeVersionedObject((obj: any)) :
+                storeUnversionedObject((obj: any));
         },
         createSingleObjectThroughSubPlan: async function (
             planOptions: PlanOptions,

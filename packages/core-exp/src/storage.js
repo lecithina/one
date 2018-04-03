@@ -19,6 +19,7 @@
 import type {
     IdReferenceObj,
     OneObjectTypeNames,
+    OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
@@ -561,13 +562,14 @@ export type SetAccessParam = {|
  * @property {Function} storeUTF8Clob `(str:string) => Promise<FileCreation>`
  * @property {Function} createFileWriteStream `(encoding?:'base64') => SimpleWriteStream`
  * @property {Function} storeNodeJSReadStream `(NodeJsReadStream) => Promise<FileCreation>`
- * **AVAILABLE ONLY ON NODE.JS**
+ *   **AVAILABLE ONLY ON NODE.JS**
  * @property {Function} storeUnversionedObject
- * `(obj:OneObjectTypes) => Promise<UnversionedObjectCreation>`
+ *   `(obj:OneObjectTypes) => Promise<UnversionedObjectCreation>`
  * @property {Function} storeVersionedObject
- * `(
- *   obj:OneVersionedObjectTypes,options?:StoreVersionedObjectOptions
- * ) => Promise<VersionedObjectCreation>`
+ *   `(obj:OneVersionedObjectTypes) => Promise<VersionedObjectCreation>`
+ * @property {Function} storeObject `(obj:OneObjectTypes) => Promise<ObjectCreation>` This
+ * function automatically detects whether the object is versioned or unversioned and selects
+ * either `storeUnversionedObject` or `storeVersionedObject`
  * @property {Function} createSingleObjectThroughSubPlan
  * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectCreation>`
  * @property {Function} createManyObjectsThroughSubPlan
@@ -577,13 +579,9 @@ export type WriteStorageApi = {
     storeUTF8Clob: (str: string) => Promise<FileCreation>,
     createFileWriteStream: (encoding?: 'base64') => SimpleWriteStream,
     storeNodeJSReadStream?: (readStream: Object) => Promise<FileCreation>,
-    storeUnversionedObject: <T: OneUnversionedObjectTypes> (
-        obj: T
-    ) => Promise<UnversionedObjectCreation<T>>,
-    storeVersionedObject: <T: OneVersionedObjectTypes> (
-        obj: T,
-        options?: VersionUpdatePolicyValues
-    ) => Promise<VersionedObjectCreation<T>>,
+    storeUnversionedObject: <T: OneUnversionedObjectTypes> (obj: T) => Promise<UnversionedObjectCreation<T>>,
+    storeVersionedObject: <T: OneVersionedObjectTypes> (obj: T) => Promise<VersionedObjectCreation<T>>,
+    storeObject: <T: OneObjectTypes> (obj: T) => Promise<ObjectCreation<*, *>>,
     createSingleObjectThroughSubPlan: (
         planOptions: PlanOptions,
         ...args: Array<any>
