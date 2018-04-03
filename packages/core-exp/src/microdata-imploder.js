@@ -40,12 +40,12 @@ export type ImploderOptions = {|
 /**
  * Type of the value yielded by the generator function `findAllReferenceHashes` in module
  * {@link module:microdata-imploder|microdata-imploder}.
- * @typedef {Object} StartEndReference
+ * @typedef {Object} ImploderSection
  * @property {number} start
  * @property {number} end
  * @property {(UnversionedReferenceObj|VersionedReferenceObj)} reference
  */
-export type StartEndReference = {|
+export type ImploderSection = {|
     start: number,
     end: number,
     reference: UnversionedReferenceObj | VersionedReferenceObj
@@ -66,6 +66,11 @@ const isFunction = TypeChecks.isFunction;
 // parseObject() function to expect a "Reference"
 const REFERENCE = new Set(['Reference']);
 
+// Begins with <span itemprop="propertyName" -- we don't know the property name but we try
+// to match beginning with the very first character we can be sure of, which is a '"' just
+// after the property name.
+const START_STR = '" itemscope itemtype="http://gecko.io/Reference">';
+
 /**
  * Helper function: In a given string of microdata it finds all hashes that are of type "Reference".
  * It parses a ONE object microdata string and for each {@link ReferenceObjUnion|"Reference"
@@ -74,20 +79,15 @@ const REFERENCE = new Set(['Reference']);
  * object.
  * @param {string} microdata
  * @param {Set.<string>} [properties]
- * @returns {Map<string, Array.<StartEndReference>>} Returns a Map with "itemprop" strings as
- * key and arrays of {@link StartEndReference} objects as values - one for each Reference object
+ * @returns {Map<string, Array.<ImploderSection>>} Returns a Map with "itemprop" strings as
+ * key and arrays of {@link ImploderSection} objects as values - one for each Reference object
  * it finds after applying the optional "properties" (inclusive) filter
  */
 const findAllReferenceHashes = function (
     microdata: string,
     properties: Set<string> = new Set()
-): ArrayValueMap<string, StartEndReference> {
-    const returns: ArrayValueMap<string, StartEndReference> = FunctionHelpers.createArrayValueMap();
-
-    // Begins with <span itemprop="propertyName" -- we don't know the property name but we try
-    // to match beginning with the very first character we can be sure of, which is a '"' just
-    // after the property name.
-    const startStr = '" itemscope itemtype="http://gecko.io/Reference">';
+): ArrayValueMap<string, ImploderSection> {
+    const returns: ArrayValueMap<string, ImploderSection> = FunctionHelpers.createArrayValueMap();
 
     // Character search position within "microdata".
     let position: number = 0;
@@ -96,7 +96,7 @@ const findAllReferenceHashes = function (
     // search string, which is our indication that there are no more included ONE microdata
     // objects ahead.
     // noinspection AssignmentResultUsedJS
-    while ((position = microdata.indexOf(startStr, position)) > -1) {
+    while ((position = microdata.indexOf(START_STR, position)) > -1) {
         const itempropBegin = microdata.lastIndexOf('"', position - 1);
         const itemprop: string = microdata.substring(itempropBegin + 1, position);
 
@@ -202,7 +202,7 @@ const implodeMicrodata = async function (
         return '';
     };
 
-    const refs: ArrayValueMap<string, StartEndReference> = findAllReferenceHashes(
+    const refs: ArrayValueMap<string, ImploderSection> = findAllReferenceHashes(
         microdata,
         new Set(properties)
     );
@@ -210,7 +210,7 @@ const implodeMicrodata = async function (
     const loadedRefs: Map<string, {start: number, end: number, microdata: string}> = await refs.asyncMap(
         async (
             itemprop: string,
-            values: Array<StartEndReference>
+            values: Array<ImploderSection>
         ): Promise<{start: number, end: number, microdata: string}> => {
             const rule = ObjectRecipes.getRecipe(objType).rule.find(
                 rule => rule.itemprop === itemprop
@@ -225,7 +225,7 @@ const implodeMicrodata = async function (
                 end: values[values.length - 1].end,
                 microdata: ObjectToMicrodata.maybeSortAndCreateString(
                     await Promise.all(
-                        values.map((v: StartEndReference) => getFile(itemprop, v.reference))
+                        values.map((v: ImploderSection) => getFile(itemprop, v.reference))
                     ),
                     rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
                 )
