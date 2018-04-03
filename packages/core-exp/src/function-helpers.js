@@ -218,15 +218,15 @@ module.exports.createAsyncErrorWrapper = (
  * @param {Function} fn The function whose results are to be cached
  * @param {Function} [keyFunc] An optional function that receives the arguments as an array
  * parameter to create a key for the cache. By default the first argument to the `fn` function
- * is used, or number 0 as default value if the function did not receive any arguments. Since the
- * cache is a `Map` object types other than strings can be used, but if the type is an object
- * remember that it must be the exact same object (memory reference) to get the cached result.
+ * is used. Since the cache is a `Map` object types other than strings can be used, but if the
+ * type is an object remember that it must be the exact same object (memory reference) to get
+ * the cached result.
  * @returns {Function} Returns a function that returns the cached result if it is available,
  * otherwise it runs the supplied function
  */
 module.exports.memoize = function <T> (
     fn: (*) => T,
-    keyFunc: (Array<*>) => mixed = args => Array.isArray(args) ? args[0] : 0
+    keyFunc: (Array<*>) => mixed = (args: Array<mixed>) => args[0]
 ): () => T {
     const cache: Map<mixed, T> = new Map();
 
