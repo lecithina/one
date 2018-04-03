@@ -256,7 +256,7 @@ const setupIsRecipeRuleObjCache = function () {
 // nested object (not "included object" - that's a whole ONE object). When a property contains a
 // nested object instead of a value only those other rule properties make sense:
 const ALLOWED_WITH_NESTED_RULES: Set<string> = new Set([
-    'itemprop', 'list'
+    'type', 'itemprop', 'list', 'rule'
 ]);
 
 /**
@@ -384,7 +384,9 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         !Object.keys(thing).every((prop: string): boolean => ALLOWED_WITH_NESTED_RULES.has(prop))
     ) {
         throw new TypeError(
-            `Rule #${index}: "rule" can only be combined with ${String([...ALLOWED_WITH_NESTED_RULES])}`
+            `Rule #${index}: "rule" can only be combined with ${
+                String([...ALLOWED_WITH_NESTED_RULES])
+            }; All keys: ${String(Object.keys(thing))}`
         );
     }
 
