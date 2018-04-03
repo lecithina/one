@@ -224,24 +224,27 @@ module.exports.createAsyncErrorWrapper = (
  * @returns {Function} Returns a function that returns the cached result if it is available,
  * otherwise it runs the supplied function
  */
-module.exports.memoize = function <T> (
-    fn: (*) => T,
+module.exports.memoize = function <T: Function> (
+    fn: T,
     keyFunc: (Array<*>) => mixed = (args: Array<mixed>) => args[0]
-): () => T {
+): T {
     const cache: Map<mixed, T> = new Map();
 
-    return (...args): T => {
-        const hashKey: mixed = keyFunc(args);
-        const cachedResult: Void<T> = cache.get(hashKey);
+    // Flow type cast to the exact type of the memoized function
+    return (
+        ((...args) => {
+            const hashKey = keyFunc(args);
+            const cachedResult = cache.get(hashKey);
 
-        if (cachedResult === undefined) {
-            const result: T = fn(...args);
-            cache.set(hashKey, result);
-            return result;
-        } else {
-            return cachedResult;
-        }
-    };
+            if (cachedResult === undefined) {
+                const result = fn(...args);
+                cache.set(hashKey, result);
+                return result;
+            } else {
+                return cachedResult;
+            }
+        }: any): T
+    );
 };
 
 /**
