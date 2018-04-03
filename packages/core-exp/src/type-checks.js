@@ -252,6 +252,13 @@ const setupIsRecipeRuleObjCache = function () {
     );
 };
 
+// When using nested objects the rule with have a "rule" array property with sub-rules for the
+// nested object (not "included object" - that's a whole ONE object). When a property contains a
+// nested object instead of a value only those other rule properties make sense:
+const ALLOWED_WITH_NESTED_RULES: Set<string> = new Set([
+    'itemprop', 'list'
+]);
+
 /**
  * @private
  * @param {RecipeRuleObj} thing The particular rule to check
@@ -369,6 +376,15 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
     ) {
         throw new TypeError(
             `Rule #${index}: optional "rule" must be array of RecipeRule objects`
+        );
+    }
+
+    if (
+        Array.isArray(thing.rule) &&
+        !Object.keys(thing).every((prop: string): boolean => ALLOWED_WITH_NESTED_RULES.has(prop))
+    ) {
+        throw new TypeError(
+            `Rule #${index}: "rule" can only be combined with ${String([...ALLOWED_WITH_NESTED_RULES])}`
         );
     }
 
