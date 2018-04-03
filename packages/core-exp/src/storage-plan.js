@@ -1128,6 +1128,7 @@ const callPlan = async function (
     let planResult: PlanResult;
 
     try {
+        // NOTE: NO "return" FROM THE try/catch because of the "finally"
         planResult = await planPromise;
     } catch (err) {
         err.stack += (new Error()).stack;
