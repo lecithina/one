@@ -20,7 +20,6 @@
  */
 
 import type {OneObjectTypeNames, OneObjectTypes, RecipeObj, RecipeRuleObj} from './object-recipes';
-import type {Void} from './type-checks';
 import type {ArrayValueMap} from './function-helpers';
 import type {ObjectCreation, WriteStorageApi} from './storage';
 import type {ValueAndPosition} from './microdata-to-object';
@@ -31,8 +30,6 @@ import type {ValueAndPosition} from './microdata-to-object';
  * @typedef {Object} ImploderSection
  * @property {number} start Where in the unexploded parent object this extracted object starts
  * @property {number} end Where in the unexploded parent object this extracted object ends
- * @property {SHA256Hash} hash
- * @property {SHA256Hash} idHash
  * @property {string} microdata
  * @property {OneObjectTypes} object
  * @property {ArrayValueMap.<string, ExploderSection>} subObjects
@@ -40,8 +37,6 @@ import type {ValueAndPosition} from './microdata-to-object';
 export type ExploderSection = {|
     start: number,
     end: number,
-    hash: SHA256Hash,
-    idHash: Void<SHA256Hash>,
     microdata: string,
     object: OneObjectTypes,
     subObjects: ArrayValueMap<string, ExploderSection>
@@ -254,10 +249,6 @@ const findAllIncludedObjects = async function (
                 start: position,
                 end: end,
                 microdata: includedMicrodata,
-                hash: await CryptoHelpers.createCryptoHash(includedMicrodata),
-                idHash: ObjectRecipes.isVersionedObjectType(object.type) ?
-                    await ObjectHelpers.calculateIdHashOfObj((object: any)) :
-                    undefined,
                 object,
                 subObjects: await explodeMicrodata(includedMicrodata, properties, types)
             }
@@ -278,10 +269,14 @@ module.exports.findAllIncludedObjects = findAllIncludedObjects;
  * microdata string's crypto-hash, and then replaces the included objects each with a reference,
  * using the hash. It returns an object with the crypto-hashes as the key to the ONE microdata
  * object the hash is for.
+ *
+ * This function is asynchronous only because crypto hash calculation is asynchronous on at
+ * least one platform (browser crypto API).
+ *
  * @param {string} microdata A ONE microdata object that includes other ONE objects
  * @param {Array.<string>} [properties]
  * @param {Array.<OneObjectTypeNames>} [types]
- * @returns {Promise.<ArrayValueMapA} Returns a wrapped Map object with the "exploded" ONE
+ * @returns {Promise<ArrayValueMap>} Returns a wrapped Map object with the "exploded" ONE
  * microdata parent object and its components derived from the input microdata
  */
 const explodeMicrodata = async function (

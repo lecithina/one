@@ -92,7 +92,6 @@ describe('Microdata Exploder tests', () => {
                     rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
                 }
             );
-            console.log(emailImploded);
 
             const maschaObj = {type: 'Matryoschka', name: 'Mascha'};
             const waschaObj = {type: 'Matryoschka', name: 'Wascha'};
@@ -197,8 +196,6 @@ describe('Microdata Exploder tests', () => {
                         end: 231,
                         microdata: ObjectToMicrodata.convert(person1.obj),
                         object: person1.obj,
-                        hash: person1.objHash,
-                        idHash: person1.idHash,
                         subObjects: undefined
                     }
                 ]
@@ -211,8 +208,6 @@ describe('Microdata Exploder tests', () => {
                         end: 356,
                         microdata: ObjectToMicrodata.convert(person2.obj),
                         object: person2.obj,
-                        hash: person2.objHash,
-                        idHash: person2.idHash,
                         subObjects: undefined
                     },
                     {
@@ -220,8 +215,6 @@ describe('Microdata Exploder tests', () => {
                         end: 486,
                         microdata: ObjectToMicrodata.convert(person3.obj),
                         object: person3.obj,
-                        hash: person3.objHash,
-                        idHash: person3.idHash,
                         subObjects: undefined
                     }
                 ]
@@ -238,8 +231,6 @@ describe('Microdata Exploder tests', () => {
                     {
                         start: 90,
                         end: 546,
-                        hash: nascha.objHash,
-                        idHash: undefined,
                         microdata: ObjectToMicrodata.convert(nascha.obj),
                         object: {
                             child: [
@@ -263,17 +254,22 @@ describe('Microdata Exploder tests', () => {
     });
 
     it('should explode an Email microdata ONE object', async () => {
-        expect(await MicrodataExploder.explode(emailImploded.objHash))
+        expect(
+            await MicrodataExploder.explode(
+                await Storage.getObjectAsMicrodata(emailImploded.objHash)
+            )
+        )
         .to.equal(ObjectToMicrodata.convert(email.obj));
     });
 
-    it(
-        'should explode an object AND recurse to to save included objects',
-        async () => {
-            expect(await MicrodataExploder.explode(naschaImploded.objHash))
-            .to.equal(ObjectToMicrodata.convert(nascha.obj));
-        }
-    );
+    it('should explode an object AND recurse to to save included objects', async () => {
+        expect(
+            await MicrodataExploder.explode(
+                await Storage.getObjectAsMicrodata(naschaImploded.objHash)
+            )
+        )
+        .to.equal(ObjectToMicrodata.convert(nascha.obj));
+    });
 
     after(() => StorageTestInit.deleteTestDB());
 });
