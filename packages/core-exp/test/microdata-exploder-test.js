@@ -92,6 +92,7 @@ describe('Microdata Exploder tests', () => {
                     rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
                 }
             );
+            console.log(emailImploded);
 
             const maschaObj = {type: 'Matryoschka', name: 'Mascha'};
             const waschaObj = {type: 'Matryoschka', name: 'Wascha'};
@@ -194,7 +195,7 @@ describe('Microdata Exploder tests', () => {
                     {
                         start: 106,
                         end: 231,
-                        microdata: '<span itemscope itemtype="http://gecko.io/Person"><span itemprop="email">Asomeone@somewhere.org</span></span>',
+                        microdata: ObjectToMicrodata.convert(person1.obj),
                         object: person1.obj,
                         hash: person1.objHash,
                         idHash: person1.idHash,
@@ -208,7 +209,7 @@ describe('Microdata Exploder tests', () => {
                     {
                         start: 231,
                         end: 356,
-                        microdata: '<span itemscope itemtype="http://gecko.io/Person"><span itemprop="email">Bsomeother@someother.com</span></span>',
+                        microdata: ObjectToMicrodata.convert(person2.obj),
                         object: person2.obj,
                         hash: person2.objHash,
                         idHash: person2.idHash,
@@ -217,7 +218,7 @@ describe('Microdata Exploder tests', () => {
                     {
                         start: 356,
                         end: 486,
-                        microdata: '<span itemscope itemtype="http://gecko.io/Person"><span itemprop="email">Cyetanother@somewhereelse.com</span></span>',
+                        microdata: ObjectToMicrodata.convert(person3.obj),
                         object: person3.obj,
                         hash: person3.objHash,
                         idHash: person3.idHash,
@@ -228,21 +229,35 @@ describe('Microdata Exploder tests', () => {
         ]);
 
         const exploded2 = await MicrodataExploder.findAllIncludedObjects(
-            await Storage.getObjectAsMicrodata(nestedTestObj.objHash)
+            await Storage.getObjectAsMicrodata(naschaImploded.objHash)
         );
         expect([...exploded2.mapObj]).to.deep.equal([
             [
-                'reference',
+                'child',
                 [
+                    {
+                        start: 90,
+                        end: 546,
+                        hash: nascha.objHash,
+                        idHash: undefined,
+                        microdata: ObjectToMicrodata.convert(nascha.obj),
+                        object: {
+                            child: [
+                                {
+                                    type: 'Matryoschka',
+                                    name: 'Sascha',
+                                    child: [
+                                        {type: 'Matryoschka', name: 'Mascha', child: []},
+                                        {type: 'Matryoschka', name: 'Wascha', child: []}
+                                    ]
+                                }
+                            ],
+                            name: 'Tascha',
+                            type: 'Matryoschka'
+                        },
+                        subObjects: undefined
+                    }
                 ]
-            ],
-            [
-                'nestedReference1',
-                []
-            ],
-            [
-                'nestedReference2',
-                []
             ]
         ]);
     });

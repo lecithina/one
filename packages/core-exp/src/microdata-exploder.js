@@ -19,10 +19,11 @@
  * @property {number} end End position of the section
  */
 
-import type {OneObjectTypeNames, OneObjectTypes} from './object-recipes';
-import type {Null, Void} from './type-checks';
+import type {OneObjectTypeNames, OneObjectTypes, RecipeObj, RecipeRuleObj} from './object-recipes';
+import type {Void} from './type-checks';
 import type {ArrayValueMap} from './function-helpers';
 import type {ObjectCreation, WriteStorageApi} from './storage';
+import type {ValueAndPosition} from './microdata-to-object';
 
 /**
  * Type of the value yielded by the generator function `findAllReferenceHashes` in module
@@ -102,6 +103,48 @@ const findEndTag = function (html: string, position: number): number {
 const START_STR = ' itemscope itemtype="http://gecko.io/';  // ...[TYPE]">
 
 /**
+ * @private
+ * @param {Array.<RecipeRuleObj>} rules
+ * @returns {Set.<string>}
+ */
+const getReferencePropsFromRules = (rules: Array<RecipeRuleObj>): Set<string> => {
+    const refProps: Set<string> = new Set();
+
+    rules.forEach((rule: RecipeRuleObj) => {
+        if (Array.isArray(rule.rule)) {
+            // Recipe rule requirement established in module type-checks' function
+            // "ensureRecipeObj" is that duplicate "itemprop" names are not allowed within the
+            // same ONE object, even when nested (where it would work). Therefore merging all in
+            // one Set is okay.
+            getReferencePropsFromRules(rule.rule).forEach(
+                (itemprop: string) => refProps.add(itemprop)
+            );
+        }
+
+        if (rule.referenceTo instanceof Set) {
+            refProps.add(rule.itemprop);
+        }
+    });
+
+    return refProps;
+};
+
+/**
+ * Given a ONE object type name returns a Set of all "itemprop" ONE object properties that can
+ * be a Reference object. Those are the properties that can include either a full ONE object or
+ * a "Reference" object pointing to one in storage.
+ * @private
+ * @param {OneObjectTypeNames} type
+ * @returns {Set.<string>}
+ */
+const getReferenceProps = FunctionHelpers.memoize(
+    (type: OneObjectTypeNames): Set<string> => {
+        const recipe: RecipeObj = ObjectRecipes.getRecipe(type);
+        return getReferencePropsFromRules(recipe.rule);
+    }
+);
+
+/**
  * Helper function: In a given string of microdata it finds all hashes that are of type "Reference".
  * It parses a ONE object microdata string and for each {@link ReferenceObjUnion|"Reference"
  * object} yields the positions of the first and last character of the Reference object's
@@ -127,6 +170,7 @@ const findAllIncludedObjects = async function (
 ): Promise<ArrayValueMap<string, ExploderSection>> {
     // 1.  Search for tags of the form
     //     <span itemprop="[NAME]" itemscope itemtype="http://gecko.io/TYPE">
+    //     Condition: NAME must be a property from the Set found by getReferenceProps(TYPE)
     // 2.  Remember the starting position
     // 3.  Look for the matching end tag </span> and remember that ending position as well
     // 4.  Extract the entire string in between, including start and end tag
@@ -145,6 +189,11 @@ const findAllIncludedObjects = async function (
     //     element.
 
     const returns: ArrayValueMap<string, ExploderSection> = FunctionHelpers.createArrayValueMap();
+
+    // Find all properties that can have Reference objects and use that information to limit our
+    // search to only those properties
+    const {value: type}: ValueAndPosition = MicrodataToObject.parseType(microdata, null, 0);
+    const referenceProperties: Set<string> = getReferenceProps(type);
 
     // Skip the opening enclosing tag
     // Character search position within "microdata".
@@ -178,7 +227,10 @@ const findAllIncludedObjects = async function (
         const itempropBegin = microdata.lastIndexOf('"', position - 2);
         const itemprop: string = microdata.substring(itempropBegin + 1, position - 1);
 
-        if (properties.size !== 0 && !properties.has(itemprop)) {
+        if (
+            !referenceProperties.has(itemprop) ||
+            (properties.size !== 0 && !properties.has(itemprop))
+        ) {
             position = end;
             continue;
         }
