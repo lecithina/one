@@ -262,32 +262,18 @@ describe('Microdata Exploder tests', () => {
         ]);
     });
 
-    it.skip('should explode an Email microdata ONE object', async () => {
+    it('should explode an Email microdata ONE object', async () => {
         expect(await MicrodataExploder.explode(emailImploded.objHash))
         .to.equal(ObjectToMicrodata.convert(email.obj));
     });
 
-    it.skip(
+    it(
         'should explode an object AND recurse to to save included objects',
         async () => {
             expect(await MicrodataExploder.explode(naschaImploded.objHash))
             .to.equal(ObjectToMicrodata.convert(nascha.obj));
         }
     );
-
-    it.skip('should return an error for a non-existent object (hash)', async () => {
-        try {
-            await MicrodataExploder.explode(
-                ('000000000000000000000000000000000fffffffffffffffffffffffffffffff': any)
-            );
-            expect(false).to.equal(true);
-        } catch (err) {
-            expect(err.name).to.equal('FileNotFoundError');
-            expect(err.file).to.equal(
-                '000000000000000000000000000000000fffffffffffffffffffffffffffffff'
-            );
-        }
-    });
 
     after(() => StorageTestInit.deleteTestDB());
 });
