@@ -64,32 +64,30 @@ const fn = async function (WriteStorage) {
         name: 'Mr. Reference Test'
     };
 
-    const versioned = await WriteStorage.storeVersionedObject(versionedObj);
+    // const referencing = await WriteStorage.storeUnversionedObject({
+    //     type: 'ReferenceTest',
+    //     versionedRef: [
+    //         {
+    //             type: 'Reference',
+    //             hash: versioned.objHash,
+    //             id: versioned.idHash
+    //         }
+    //     ],
+    //     unversionedRef: [
+    //         {
+    //             type: 'Reference',
+    //             hash: unversioned.objHash
+    //         }
+    //     ],
+    //     idRef: [
+    //         {
+    //             type: 'Reference',
+    //             id: versioned.idHash
+    //         }
+    //     ]
+    // });
 
-    const referencing = await WriteStorage.storeUnversionedObject({
-        type: 'ReferenceTest',
-        versionedRef: [
-            {
-                type: 'Reference',
-                hash: versioned.objHash,
-                id: versioned.idHash
-            }
-        ],
-        unversionedRef: [
-            {
-                type: 'Reference',
-                hash: unversioned.objHash
-            }
-        ],
-        idRef: [
-            {
-                type: 'Reference',
-                id: versioned.idHash
-            }
-        ]
-    });
-
-    return versioned;
+    return WriteStorage.storeVersionedObject(versionedObj);
 };
 
 describe('Storage reverse map test', () => {
