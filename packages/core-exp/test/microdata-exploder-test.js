@@ -30,18 +30,10 @@ const identity = {
 };
 
 describe('Microdata Exploder tests', () => {
-    let person1,
-        person2,
-        person3,
-        email,
-        emailImploded,
-        nascha,
-        naschaImploded,
-        mascha,
-        wascha,
-        sascha,
-        tascha,
-        nestedTestObj;
+    let person1, person2, person3,
+        email, emailImploded,
+        nascha, naschaImploded,
+        mascha, wascha, sascha, tascha;
 
     // For this test replace these storage functions so that we don't actually go
     // to storage. Replace the replacement with the original in after().
@@ -93,26 +85,23 @@ describe('Microdata Exploder tests', () => {
                 }
             );
 
-            const maschaObj = {type: 'Matryoschka', name: 'Mascha'};
-            const waschaObj = {type: 'Matryoschka', name: 'Wascha'};
             [mascha, wascha] = await Storage.createManyObjectsThroughPlan(
                 identity,
-                maschaObj, waschaObj
+                {type: 'Matryoschka', name: 'Mascha', child: []},
+                {type: 'Matryoschka', name: 'Wascha', child: []}
             );
 
-            const saschaObj = {
+            [sascha] = await Storage.createManyObjectsThroughPlan(identity, {
                 type: 'Matryoschka',
                 name: 'Sascha',
                 child: [createRefObj(mascha), createRefObj(wascha)]
-            };
-            [sascha] = await Storage.createManyObjectsThroughPlan(identity, saschaObj);
+            });
 
-            const taschaObj = {
+            [tascha] = await Storage.createManyObjectsThroughPlan(identity, {
                 type: 'Matryoschka',
                 name: 'Tascha',
                 child: [createRefObj(sascha)]
-            };
-            [tascha] = await Storage.createManyObjectsThroughPlan(identity, taschaObj);
+            });
 
             [nascha, naschaImploded] = await Storage.createManyObjectsThroughPlan(
                 identity,
@@ -128,53 +117,13 @@ describe('Microdata Exploder tests', () => {
                                 {
                                     type: 'Matryoschka',
                                     name: 'Sascha',
-                                    child: [maschaObj, waschaObj]
+                                    child: [mascha.obj, wascha.obj]
                                 }
                             ]
                         }
                     ]
                 }
             );
-
-            [nestedTestObj] = await Storage.createManyObjectsThroughPlan(
-                identity,
-                {
-                    type: 'NestedReferenceTest',
-                    name: 'Top Level',
-                    reference: [
-                        createRefObj(person1), createRefObj(person2), createRefObj(person3)
-                    ],
-                    preorderedReferenceItem: [
-                        {
-                            preorderedRefName: 'Preordered nested Reference 1',
-                            nestedReference1: [
-                                createRefObj(person1), createRefObj(person2), createRefObj(person3)
-                            ]
-                        },
-                        {
-                            preorderedRefName: 'Preordered nested Reference 2',
-                            nestedReference1: [
-                                createRefObj(person3), createRefObj(person2), createRefObj(person1)
-                            ]
-                        }
-                    ],
-                    unorderedReferenceItem: [
-                        {
-                            unorderedRefName: 'Unordered nested Reference 1',
-                            nestedReference2: [
-                                createRefObj(person1), createRefObj(person2), createRefObj(person3)
-                            ]
-                        },
-                        {
-                            unorderedRefName: 'Unordered nested Reference 2',
-                            nestedReference2: [
-                                createRefObj(person3), createRefObj(person2), createRefObj(person1)
-                            ]
-                        }
-                    ]
-                }
-            );
-
         } catch (err) {
             console.log('Error during test initialization\n', err);
         }
@@ -195,8 +144,7 @@ describe('Microdata Exploder tests', () => {
                         start: 106,
                         end: 231,
                         microdata: ObjectToMicrodata.convert(person1.obj),
-                        object: person1.obj,
-                        subObjects: undefined
+                        object: person1.obj
                     }
                 ]
             ],
@@ -207,15 +155,13 @@ describe('Microdata Exploder tests', () => {
                         start: 231,
                         end: 356,
                         microdata: ObjectToMicrodata.convert(person2.obj),
-                        object: person2.obj,
-                        subObjects: undefined
+                        object: person2.obj
                     },
                     {
                         start: 356,
                         end: 486,
                         microdata: ObjectToMicrodata.convert(person3.obj),
-                        object: person3.obj,
-                        subObjects: undefined
+                        object: person3.obj
                     }
                 ]
             ]
@@ -226,27 +172,57 @@ describe('Microdata Exploder tests', () => {
         );
         expect([...exploded2.mapObj]).to.deep.equal([
             [
+                // itemprop
                 'child',
+                // Array<ExploderSection>
                 [
                     {
                         start: 90,
                         end: 546,
-                        microdata: ObjectToMicrodata.convert(nascha.obj),
+                        microdata: ObjectToMicrodata.convert(tascha.obj),
                         object: {
+                            type: 'Matryoschka',
+                            name: 'Tascha',
                             child: [
                                 {
                                     type: 'Matryoschka',
                                     name: 'Sascha',
-                                    child: [
-                                        {type: 'Matryoschka', name: 'Mascha', child: []},
-                                        {type: 'Matryoschka', name: 'Wascha', child: []}
-                                    ]
+                                    child: [mascha.obj, wascha.obj]
                                 }
-                            ],
-                            name: 'Tascha',
-                            type: 'Matryoschka'
-                        },
-                        subObjects: undefined
+                            ]
+                        }
+                    }
+                ]
+            ],
+            [
+                'child.child',
+                [
+                    {
+                        start: 197,
+                        end: 539,
+                        microdata: ObjectToMicrodata.convert(sascha.obj),
+                        object: {
+                            type: 'Matryoschka',
+                            name: 'Sascha',
+                            child: [mascha.obj, wascha.obj]
+                        }
+                    }
+                ]
+            ],
+            [
+                'child.child.child',
+                [
+                    {
+                        start: 304,
+                        end: 418,
+                        microdata: ObjectToMicrodata.convert(mascha.obj),
+                        object: mascha.obj
+                    },
+                    {
+                        start: 418,
+                        end: 532,
+                        microdata: ObjectToMicrodata.convert(wascha.obj),
+                        object: wascha.obj
                     }
                 ]
             ]

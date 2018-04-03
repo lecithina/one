@@ -32,14 +32,12 @@ import type {ValueAndPosition} from './microdata-to-object';
  * @property {number} end Where in the unexploded parent object this extracted object ends
  * @property {string} microdata
  * @property {OneObjectTypes} object
- * @property {ArrayValueMap.<string, ExploderSection>} subObjects
  */
 export type ExploderSection = {|
     start: number,
     end: number,
     microdata: string,
-    object: OneObjectTypes,
-    subObjects: ArrayValueMap<string, ExploderSection>
+    object: OneObjectTypes
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
@@ -161,7 +159,7 @@ const getReferenceProps = FunctionHelpers.memoize(
 const findAllIncludedObjects = async function (
     microdata: string,
     properties: Set<string> = new Set(),
-    types: Set<OneObjectTypeNames> = new Set()
+    types: Set<OneObjectTypeNames> = new Set(),
 ): Promise<ArrayValueMap<string, ExploderSection>> {
     // 1.  Search for tags of the form
     //     <span itemprop="[NAME]" itemscope itemtype="http://gecko.io/TYPE">
@@ -238,8 +236,6 @@ const findAllIncludedObjects = async function (
             end
         );
 
-        const object: OneObjectTypes = MicrodataToObject.convert(includedMicrodata);
-
         // Collect the promises for all included objects extracted from the microdata.
         // This is recursive - it waits for objects included on lower levels. Include
         // the start and end position of the section in the original microdata string.
@@ -249,9 +245,27 @@ const findAllIncludedObjects = async function (
                 start: position,
                 end: end,
                 microdata: includedMicrodata,
-                object,
-                subObjects: await explodeMicrodata(includedMicrodata, properties, types)
+                object: MicrodataToObject.convert(includedMicrodata)
             }
+        );
+
+        // Recursion: Inner included objects can also have included objects
+        const subObjects: ArrayValueMap<string, ExploderSection> = await explodeMicrodata(
+            includedMicrodata, properties, types
+        );
+
+        subObjects.mapObj.forEach((sections: Array<ExploderSection>, subItemprop: string): void =>
+            sections.forEach((section: ExploderSection): void =>
+                returns.add(
+                    itemprop + '.' + subItemprop,
+                    {
+                        start: position + 17 + section.start,
+                        end: position + 17 + section.end,
+                        microdata: section.microdata,
+                        object: section.object
+                    }
+                )
+            )
         );
 
         position = end;
@@ -273,9 +287,11 @@ module.exports.findAllIncludedObjects = findAllIncludedObjects;
  * This function is asynchronous only because crypto hash calculation is asynchronous on at
  * least one platform (browser crypto API).
  *
- * @param {string} microdata A ONE microdata object that includes other ONE objects
- * @param {Array.<string>} [properties]
- * @param {Array.<OneObjectTypeNames>} [types]
+ * @param {string} microdata NOTE: When called from the public API function the outer span tag
+ * has no "itemprop", but when called through from `findAllIncludedObjects` to recursively parse
+ * included objects there will be an "itemprop"!
+ * @param {Set.<string>} [properties]
+ * @param {Set.<OneObjectTypeNames>} [types]
  * @returns {Promise<ArrayValueMap>} Returns a wrapped Map object with the "exploded" ONE
  * microdata parent object and its components derived from the input microdata
  */
@@ -307,6 +323,8 @@ const explodeMicrodata = async function (
     //         '</span>' +
     //         microdata.substring(o.end);
     // });
+
+    return includedObjects;
 };
 
 /**
@@ -314,8 +332,10 @@ const explodeMicrodata = async function (
  * Reads a ONE microdata file identified by its crypto-hash and then calls explode().
  * It writes the resulting ONE microdata object to storage and return just its crypto-hash.
  * @param {string} microdata A ONE microdata object that includes other ONE objects
- * @param {Array.<string>} [properties]
- * @param {Array.<OneObjectTypeNames>} [types]
+ * @param {Array.<string>} [properties] If set only properties included in this Set are exploded.
+ * If undefined all properties with included objects are exploded.
+ * @param {Array.<OneObjectTypeNames>} [types] If set only included objects of the given type(s)
+ * are exploded. If undefined all included objects are exploded.
  * @returns {Promise.<Map.<string, Array.<ExploderSection>>>} Resolves with a Map object where
  * the keys are the "itemprop" property name strings and the values are recursive
  * {@link ExploderSection} objects.
@@ -343,8 +363,10 @@ module.exports.explode = async function (
  * It writes the resulting ONE microdata object to storage and return just its crypto-hash.
  * @param {WriteStorageApi} WriteStorage
  * @param {string} microdata A ONE microdata object that includes other ONE objects
- * @param {Array.<string>} [properties]
- * @param {Array.<OneObjectTypeNames>} [types]
+ * @param {Array.<string>} [properties] If set only properties included in this Set are exploded.
+ * If undefined all properties with included objects are exploded.
+ * @param {Array.<OneObjectTypeNames>} [types] If set only included objects of the given type(s)
+ * are exploded. If undefined all included objects are exploded.
  * @returns {Promise.<OneObjectType>} Resolves with a hash of the ONE microdata object created
  * from the one identified by the hash received at the start. Same as the input has if no ONE
  * objects are included in that object.
