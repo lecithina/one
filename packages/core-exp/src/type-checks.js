@@ -380,7 +380,7 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
     }
 
     if (
-        Array.isArray(thing.rule) && thing.rule.length > 1 &&
+        Array.isArray(thing.rule) && thing.rule.length > 0 &&
         !Object.keys(thing).every((prop: string): boolean => ALLOWED_WITH_NESTED_RULES.has(prop))
     ) {
         throw new TypeError(
