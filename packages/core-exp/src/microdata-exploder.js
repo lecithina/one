@@ -11,14 +11,6 @@
  * @version 0.0.1
  */
 
-/**
- * @private
- * @typedef {Object} MicrodataExploderSection
- * @property {Promise.<string>} exploded Promise that resolves with an exploded microdata string
- * @property {number} start Start position of a section within the microdata string
- * @property {number} end End position of the section
- */
-
 import type {OneObjectTypeNames, OneObjectTypes, RecipeObj, RecipeRuleObj} from './object-recipes';
 import type {ArrayValueMap} from './function-helpers';
 import type {ObjectCreation, WriteStorageApi} from './storage';
@@ -87,8 +79,6 @@ const findEndTag = function (html: string, position: number): number {
         }
     }
 
-    // Return the position just at the START of the closing tag, NOT at the end. Reason: We want
-    // to cut the string between the opening and closing tag - without those enclosing tags.
     return newPos + 6;  // '</span>'.length
 };
 
@@ -259,8 +249,8 @@ const findAllIncludedObjects = async function (
                 returns.add(
                     itemprop + '.' + subItemprop,
                     {
-                        start: position + 17 + section.start,
-                        end: position + 17 + section.end,
+                        start: position + 12 + itemprop.length + section.start,
+                        end: position + 12 + itemprop.length + section.end,
                         microdata: section.microdata,
                         object: section.object
                     }
