@@ -4,8 +4,8 @@
     <file url="file://$PROJECT_DIR$/src/browser" libraries="{HTML, HTTP Response Handler, IndexedDB, One}" />
     <file url="file://$PROJECT_DIR$/src/nodejs" libraries="{@types/node, One}" />
     <file url="file://$PROJECT_DIR$/src/tools" libraries="{@types/node, HTML, One}" />
-    <file url="file://$PROJECT_DIR$/test" libraries="{@types/node, IndexedDB, One, mocha-DefinitelyTyped}" />
-    <file url="PROJECT" libraries="{HTML, One}" />
+    <file url="file://$PROJECT_DIR$/test" libraries="{@types/mocha, @types/node, IndexedDB, One}" />
+    <file url="PROJECT" libraries="{@types/mocha, HTML, One}" />
     <includedPredefinedLibrary name="Node.js Core" />
   </component>
 </project>
