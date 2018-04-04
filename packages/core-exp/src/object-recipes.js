@@ -134,9 +134,9 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * information. By default everything remains a string.
  *
  * @global
- * @typedef {("string"|"boolean"|"number"|"object"|"function")} JsTypeStringsType
+ * @typedef {("string"|"boolean"|"number"|"object"|"function")} ValueTypeStrings
  */
-export type JsTypeStringsType = 'string' | 'boolean' | 'number' | 'object' | 'function';
+export type ValueTypeStrings = 'string' | 'boolean' | 'number' | 'object' | 'function';
 
 /**
  * There are two Access objects that are identical in structure and purpose except for in name:
@@ -812,13 +812,18 @@ export type RecipeIdObj = {|
  * to have such a property.**
  * @property {boolean} [clobLink] If true this property is a hash that points to a UTF-8 CLOB file
  * @property {boolean} [blobLink] If true this property is a hash that points to a BLOB file
- * @property {JsTypeStringsType} [valueType] The Javascript type of this property:
+ * @property {ValueTypeStrings} [valueType] The Javascript type of this property:
  * After reading microdata everything is a "string", settings this to "boolean", "number",
  * "object" (for JSON), "Map" or "Set" lets the Microdata => (JS) Object converter know that it
  * has to convert the strings to these types. The default is "string", because everything
  * already is a string anyway when stored as HTML microdata.
  * @property {function(string):*} [parser] When `valueType` is set to `object` it is possible to add
  * a parser function that gets the JSON string and returns the desired revived result type
+ * @property {boolean} [optional] If undefined `false` is assumed, if set to `true` the property
+ * may be left out.
+ * @property {Array.<RecipeRuleObj>} [rule] An array of {@link RecipeRuleObj|RecipeRule} rules
+ * for a nested data property. It works just like including a full ONE object on a `referenceTo`
+ * enabled property but without using an actual ONE object, only the data.
  *
  * ### Example
  *
@@ -856,8 +861,9 @@ export type RecipeRuleObj = {|
     idLink?: boolean,    // ID object link (plain hash)
     clobLink?: boolean,  // CLOB file link (plain hash)
     blobLink?: boolean,  // BLOB file link (plain hash)
-    valueType?: JsTypeStringsType,
+    valueType?: ValueTypeStrings,
     parser?: (json: string) => any,
+    optional?: boolean,
     rule?: Array<RecipeRuleObj>  // Nested objects
 |};
 
@@ -1396,49 +1402,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
 
     {
         type: 'Recipe',
-        name: 'Link',
-        rule: [
-            {
-                type: 'RecipeRule',
-                // MANDATORY
-                itemprop: 'object',
-                referenceTo: new Set(['*'])
-            },
-            {
-                type: 'RecipeRule',
-                // OPTIONAL
-                // Link object for ONE objects included in the main object (that themselves can
-                // have links - recursion).
-                // <span itemprop="referenceLink" itemscope itemtype="http://gecko.io/Link">
-                //     ...
-                // </span>
-                itemprop: 'referenceLink',
-                referenceTo: new Set(['Link']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
-            },
-            {
-                type: 'RecipeRule',
-                // OPTIONAL
-                // See "referenceLink" property above, but this is for CLOB files
-                // <a itemprop="clobLink" href="${hash}">${hash}</a>
-                itemprop: 'clobLink',
-                clobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE
-            },
-            {
-                type: 'RecipeRule',
-                // OPTIONAL
-                // See "referenceLink" property above, but this is for BLOB files
-                // <a itemprop="blobLink" href="${hash}">${hash}</a>
-                itemprop: 'blobLink',
-                blobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE
-            }
-        ]
-    },
-
-    {
-        type: 'Recipe',
         name: 'Module',
         rule: [
             {
@@ -1452,21 +1415,24 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             {
                 type: 'RecipeRule',
                 // <span itemprop="version">0.1</span>
-                itemprop: 'version'
+                itemprop: 'version',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="provides">types provided by the Module</span>
                 // list of type recipes (from this file or future alternatives)
                 itemprop: 'provides',
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="requires">types required by the Module</span>
                 // list of type recipes (from this file or future alternatives)
                 itemprop: 'requires',
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
@@ -1491,13 +1457,15 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             {
                 type: 'RecipeRule',
                 // <span itemprop="name">${name}</span>
-                itemprop: 'name'
+                itemprop: 'name',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 // SHA-256 hash of a password
                 // <span itemprop="secret">secret to authenticate</span>
-                itemprop: 'secret'
+                itemprop: 'secret',
+                optional: true
             }
         ]
     },
@@ -1519,7 +1487,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             {
                 type: 'RecipeRule',
                 itemprop: 'moduleHash',
-                referenceTo: new Set(['Module'])
+                referenceTo: new Set(['Module']),
+                optional: true
             },
             {
                 type: 'RecipeRule',
@@ -1527,7 +1496,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // modules stored in ONE storage itself.
                 itemprop: 'moduleDependency',
                 referenceTo: new Set(['Module']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
@@ -1535,7 +1505,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // modules e.g. npm packages but also core ONE library modules.
                 // <span itemprop="namedDependency">${string}</span>
                 itemprop: 'namedDependency',
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             }
         ]
     },
@@ -1623,7 +1594,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                         // This property is used in PlanEnd's "object" array.
                         // <span itemprop="timestamp">${number}</span>
                         itemprop: 'timestamp',
-                        valueType: 'number'
+                        valueType: 'number',
+                        optional: true
                     }
                 ]
             },
@@ -1730,7 +1702,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // We assume that the order matters and preserve the original order of the returns.
                 // <span itemprop="returns">${hash}</span>
                 itemprop: 'returns',
-                list: LIST_OPTIONS.ORDERED_BY_APP
+                list: LIST_OPTIONS.ORDERED_BY_APP,
+                optional: true
             }
         ]
     },
@@ -1769,7 +1742,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // <span itemprop="makeHref">${true}</span>
                 itemprop: 'makeHref',
-                valueType: 'boolean'
+                valueType: 'boolean',
+                optional: true
             },
             {
                 type: 'RecipeRule',
@@ -1777,48 +1751,56 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="referenceTo">${...}</span>
                 itemprop: 'referenceTo',
                 valueType: 'object',
-                parser: json => new Set(JSON.parse(json))
+                parser: json => new Set(JSON.parse(json)),
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="isId">${true}</span>
                 itemprop: 'isId',
-                valueType: 'boolean'
+                valueType: 'boolean',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="list">${'orderedByONE'|'orderedByApp'}</span>
-                itemprop: 'list'
+                itemprop: 'list',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="hashLink">${true}</span>
                 itemprop: 'hashLink',
-                valueType: 'boolean'
+                valueType: 'boolean',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="idLink">${true}</span>
                 itemprop: 'idLink',
-                valueType: 'boolean'
+                valueType: 'boolean',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="clobLink">${true}</span>
                 itemprop: 'clobLink',
-                valueType: 'boolean'
+                valueType: 'boolean',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 // <span itemprop="blobLink">${true}</span>
                 itemprop: 'blobLink',
-                valueType: 'boolean'
+                valueType: 'boolean',
+                optional: true
             },
             {
                 type: 'RecipeRule',
-                // valueType?: JsTypeStringsType
+                // valueType?: ValueTypeStrings
                 // <span itemprop="valueType">${'string'|'boolean'|'number'|'object'}</span>
-                itemprop: 'valueType'
+                itemprop: 'valueType',
+                optional: true
             },
             {
                 type: 'RecipeRule',
@@ -1826,14 +1808,22 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // JSON string as argument
                 // <span itemprop="parser">...Javascript parser function body code...</span>
                 itemprop: 'parser',
-                valueType: 'function'
+                valueType: 'function',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 // For nested objects
                 itemprop: 'rule',
                 referenceTo: new Set(['RecipeRule']),
-                list: LIST_OPTIONS.ORDERED_BY_APP
+                list: LIST_OPTIONS.ORDERED_BY_APP,
+                optional: true
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'optional',
+                valueType: 'boolean',
+                optional: true
             }
         ]
     },
@@ -1850,7 +1840,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <a itemprop="hash" href="${hash}">${hash}</a>
                 itemprop: 'hash',
                 hashLink: true,
-                makeHref: true
+                makeHref: true,
+                optional: true
             },
             {
                 type: 'RecipeRule',
@@ -1860,7 +1851,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // The ID hash of the object the reference points to (which is the concrete hash).
                 // <span itemprop="id">${hash}</span>
                 itemprop: 'id',
-                idLink: true
+                idLink: true,
+                optional: true
             }
         ]
     }
@@ -1878,6 +1870,7 @@ const CORE_TYPES: Set<string> = new Set(RECIPES.keys());
 // object.
 const VERSIONED_OBJECTS: Set<string> = new Set();
 
+// Note: "isId:true" is only allowed in top level rules, so we can ignore nested rules
 for (const [type, recipe]: [string, RecipeObj] of RECIPES.entries()) {
     if (recipe.rule.some((rule: RecipeRuleObj): boolean | void => rule.isId)) {
         VERSIONED_OBJECTS.add(type);
@@ -1886,7 +1879,7 @@ for (const [type, recipe]: [string, RecipeObj] of RECIPES.entries()) {
 
 // Create an extra variable with a Flow type annotation because if we simply put the Set
 // directly on module.exports.JS_TYPE_STRINGS (below) Flow complains about a "missing annotation".
-const JS_TYPE_STRINGS: Set<JsTypeStringsType> = new Set([
+const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
     'string', 'boolean', 'number', 'object', 'function'
 ]);
 
@@ -1896,7 +1889,7 @@ const JS_TYPE_STRINGS: Set<JsTypeStringsType> = new Set([
  * or reading a ONE object microdata representation.
  * Set object containing the values "string" | "boolean" | "number" | "object" | "function"
  * @global
- * @type {Set.<JsTypeStringsType>}
+ * @type {Set.<ValueTypeStrings>}
  */
 module.exports.JS_TYPE_STRINGS = JS_TYPE_STRINGS;
 
@@ -2010,7 +2003,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * - idLink: boolean -- object ID link (plain hash)
  * - clobLink: boolean -- CLOB file link (plain hash)
  * - blobLink: boolean -- BLOB file link (plain hash)
- * - valueType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')
+ * - valueType: ValueTypeStrings ('string' | 'boolean' | 'number' | 'object')
  *
  * ### Example
  *

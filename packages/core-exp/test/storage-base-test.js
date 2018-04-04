@@ -49,7 +49,9 @@ describe('Storage base test', () => {
                 type: 'Reference',
                 id: ownerIdHash
             },
-            name: 'test'
+            name: 'test',
+            recipe: [],
+            module: []
         };
 
         // 4 objects for Instance (includes Plan, PlanEnd, and version map)
@@ -126,9 +128,7 @@ describe('Storage base test', () => {
         expect(planObj).to.deep.equal({
             type: 'Plan',
             parameters: '["test",{"email":"test@test.com","type":"Person"}]',
-            moduleName: 'lib/instance-updater',
-            moduleDependency: [],
-            namedDependency: []
+            moduleName: 'lib/instance-updater'
         });
         // We don't know the exact timestamp, checking for "number" should be enough
         expect(typeof planEndObj.startTime).to.equal('number');
@@ -287,7 +287,8 @@ describe('Storage base test', () => {
                     hash: '2222222222222222222222222222222222222222222222222222222222222222',
                     id: '3332222222222222222222222222222222222222222222222222222222222222'
                 },
-                status: 'new'
+                status: 'new',
+                timestamp: 0
             }
         ],
         blob: [],

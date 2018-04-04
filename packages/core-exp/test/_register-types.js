@@ -95,12 +95,14 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'reference',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'preorderedReferenceItem',
                 list: LIST_OPTIONS.ORDERED_BY_APP,
+                optional: true,
                 rule: [
                     {
                         type: 'RecipeRule',
@@ -118,6 +120,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'unorderedReferenceItem',
                 list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true,
                 rule: [
                     {
                         type: 'RecipeRule',
@@ -141,24 +144,28 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'string',
                 valueType: 'string',
-                list: LIST_OPTIONS.ORDERED_BY_APP
+                list: LIST_OPTIONS.ORDERED_BY_APP,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'boolean',
                 valueType: 'boolean',
-                list: LIST_OPTIONS.ORDERED_BY_APP
+                list: LIST_OPTIONS.ORDERED_BY_APP,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'number',
                 valueType: 'number',
-                list: LIST_OPTIONS.ORDERED_BY_APP
+                list: LIST_OPTIONS.ORDERED_BY_APP,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'object',
-                valueType: 'object'
+                valueType: 'object',
+                optional: true
                 // Setting "list" is not possible or useful - think about it, you've
                 // got the array in JSON format as a result anyway...
             },
@@ -167,14 +174,16 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 itemprop: 'Map',
                 valueType: 'object',
                 // Array of Map objects
-                parser: (json/*: string*/) => JSON.parse(json).map(o => new Map(o))
+                parser: (json/*: string*/) => JSON.parse(json).map(o => new Map(o)),
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'Set',
                 valueType: 'object',
                 // Array of Set objects
-                parser: (json/*: string*/) => JSON.parse(json).map(o => new Set(o))
+                parser: (json/*: string*/) => JSON.parse(json).map(o => new Set(o)),
+                optional: true
             }
         ]
     },
@@ -192,49 +201,58 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 itemprop: 'from',
                 referenceTo: new Set(['Person']),
                 // It is indeed possible for an email to have more than one From address.
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'to',
                 referenceTo: new Set(['Person']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'cc',
                 referenceTo: new Set(['Person']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'date',
-                valueType: 'number'
+                valueType: 'number',
+                optional: true
             },
             {
                 type: 'RecipeRule',
-                itemprop: 'subject'
+                itemprop: 'subject',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'html',
-                clobLink: true
+                clobLink: true,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'text',
-                clobLink: true
+                clobLink: true,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'attachment',
                 blobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'rawEmail',
-                blobLink: true
+                blobLink: true,
+                optional: true
             }
         ]
     },
@@ -268,59 +286,71 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'tls',
-                valueType: 'boolean'
+                valueType: 'boolean',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'tlsOptions',
-                valueType: 'object'  // i.e. JSON
+                valueType: 'object',
+                optional: true
             },
             {
                 type: 'RecipeRule',
-                itemprop: 'autotls'
+                itemprop: 'autotls',
+                optional: true
             },
             {
                 type: 'RecipeRule',
-                itemprop: 'xoauth'
+                itemprop: 'xoauth',
+                optional: true
             },
             {
                 type: 'RecipeRule',
-                itemprop: 'xoauth2'
+                itemprop: 'xoauth2',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'connTimeout',
-                valueType: 'number'
+                valueType: 'number',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'authTimeout',
-                valueType: 'number'
+                valueType: 'number',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'keepalive',
-                valueType: 'object'  // i.e. JSON
+                valueType: 'object',
+                optional: true
             },
             {
                 type: 'RecipeRule',
-                itemprop: 'delimiter'
+                itemprop: 'delimiter',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'fetchChunkSize',
-                valueType: 'number'
+                valueType: 'number',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'fetchChunkDelay',
-                valueType: 'number'
+                valueType: 'number',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'mailbox',
                 referenceTo: new Set(['Mailbox']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             }
         ]
     },
@@ -346,13 +376,15 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'uidEmailBlobMap',
-                referenceTo: new Set(['KeyValueMap'])
+                referenceTo: new Set(['KeyValueMap']),
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'email',
                 referenceTo: new Set(['Email']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             }
         ]
     },
@@ -364,31 +396,36 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'versionedRef',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'unversionedRef',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'idRef',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'clob',
                 clobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'blob',
                 blobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             }
         ]
     },
@@ -405,31 +442,36 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'versionedRef',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'unversionedRef',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'idRef',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'clob',
                 clobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'blob',
                 blobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             }
         ]
     },
@@ -439,13 +481,15 @@ const RECIPES/*: Array<RecipeObj>*/ = [
         rule: [
             {
                 type: 'RecipeRule',
-                itemprop: 'name'
+                itemprop: 'name',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'child',
                 referenceTo: new Set(['Matryoschka']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                optional: true
             }
         ]
     }

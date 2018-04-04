@@ -21,10 +21,12 @@ const files = {};
 
 const obj = {
     type: 'ImapAccount',
-    'DUMMY': 42,
-    'email': 'hasenstein@yahoo.com',
-    'host': 'demo.somewhere.com',
-    'user': 'testuser'
+    DUMMY: 42,
+    email: 'hasenstein@yahoo.com',
+    host: 'demo.somewhere.com',
+    user: 'testuser',
+    password: 'secret',
+    port: 42
 };
 
 const testMicrodata = [

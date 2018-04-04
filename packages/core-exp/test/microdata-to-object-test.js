@@ -65,7 +65,6 @@ describe('Microdata to Object conversion tests', () => {
                     hash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
                 }
             ],
-            cc: [],
             subject: 'Zwei Anhänge',
             date: 1438418318011,
             rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
@@ -112,11 +111,7 @@ describe('Microdata to Object conversion tests', () => {
                 object: {
                     type: 'Email',
                     messageID: '3Mai1',
-                    from: [],
-                    to: [],
-                    cc: [],
-                    subject: 'Betreff',
-                    attachment: []
+                    subject: 'Betreff'
                 },
                 person: [],
                 group: []
@@ -218,6 +213,8 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="email">winfried@mail.com</span>',
                 '<span itemprop="host">www.mail.com</span>',
                 '<span itemprop="user">mail</span>',
+                '<span itemprop="password">password</span>',
+                '<span itemprop="port">42</span>',
                 '<span itemprop="tlsOptions">{not a valid json string}</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -308,6 +305,7 @@ describe('Microdata to Object conversion tests', () => {
         const obj = MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/ImapAccount">',
+                `<span itemprop="email">tester@demo.org</span>`,
                 `<span itemprop="host">${host}</span>`,
                 `<span itemprop="user">${user}</span>`,
                 '<span itemprop="password">topsekret</span>',
@@ -327,6 +325,7 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(obj).to.deep.equal({
             type: 'ImapAccount',
+            email: 'tester@demo.org',
             host: 'imap.gmail.com',
             user: 'foo.bar@gmail.com',
             password: 'topsekret',
@@ -514,6 +513,7 @@ describe('Microdata to Object conversion tests', () => {
         const objFn = () => MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/ImapAccount">',
+                '<span itemprop="email">foo@bar.com</span>',
                 '<span itemprop="host">foo.bar.com</span>',
                 '<span itemprop="user">foobar</span>',
                 '<span itemprop="password">topsekret</span>',
@@ -573,9 +573,7 @@ describe('Microdata to Object conversion tests', () => {
                     hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
                     id: '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
                 }
-            ],
-            blob: [],
-            clob: []
+            ]
         });
     });
 
@@ -630,43 +628,37 @@ describe('Microdata to Object conversion tests', () => {
                 // idLink: true,
                 // clobLink: boolean,  // CLOB file link (plain hash)
                 // blobLink: boolean,  // BLOB file link (plain hash)
-                // valueType: JsTypeStringsType
+                // valueType: ValueTypeStrings
                 {
                     type: 'RecipeRule',
-                    itemprop: 'prop1',
-                    rule: []
+                    itemprop: 'prop1'
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop2',
                     isId: true,
-                    makeHref: true,
-                    rule: []
+                    makeHref: true
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop3',
-                    list: LIST_OPTIONS.ORDERED_BY_APP,
-                    rule: []
+                    list: LIST_OPTIONS.ORDERED_BY_APP
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop4',
                     valueType: 'object',
-                    parser: 'json => new Set(JSON.parse(json))',  // SEE HACK COMMENT ABOVE
-                    rule: []
+                    parser: 'json => new Set(JSON.parse(json))'  // SEE HACK COMMENT ABOVE
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop5',
-                    referenceTo: new Set(['Email', 'Mailbox']),
-                    rule: []
+                    referenceTo: new Set(['Email', 'Mailbox'])
                 },
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop6',
-                    blobLink: true,
-                    rule: []
+                    blobLink: true
                 }
             ]
         });

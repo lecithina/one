@@ -166,7 +166,7 @@
  */
 
 import type {
-    JsTypeStringsType,
+    ValueTypeStrings,
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeRuleObj
@@ -218,7 +218,7 @@ const unescapeHtml = function (html: string): string {
  * The function is exported to be used by other modules. For example, the map-helper module uses
  * it to convert dynamic types. Those are not set in the rule-sets but stored with the actual
  * individual object (see map object definitions in the recipes).
- * @param {JsTypeStringsType} type Default (if undefined): treat as string
+ * @param {ValueTypeStrings} type Default (if undefined): treat as string
  * @param {string} value The value string extracted from the ONE microdata object before
  * conversion to the target type
  * @param {function(string):*} [parser] When `valueType` is set to `object` it is possible to add
@@ -227,7 +227,7 @@ const unescapeHtml = function (html: string): string {
  * @returns {*}
  */
 module.exports.convertJsType = function (
-    type: JsTypeStringsType,
+    type: ValueTypeStrings,
     value: string,
     parser?: (json: string) => any = (json: string) => JSON.parse(json)
 ): any {
@@ -409,7 +409,7 @@ module.exports.parseArrayOfValues = function (
     } while (value !== undefined);
 
     return {
-        value: values,
+        value: values.length === 0 && rule.optional === true ? undefined : values,
         position: newPosition
     };
 };
@@ -467,7 +467,13 @@ const parseNestedData = function (
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
         // it is well-formed.
-        if (value !== undefined) {
+        if (value === undefined) {
+            if (rule.optional !== true) {
+                throw new Error(
+                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                );
+            }
+        } else {
             obj[rule.itemprop] = value;
         }
     }
@@ -533,7 +539,13 @@ module.exports.parseData = function (
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
         // it is well-formed.
-        if (value !== undefined) {
+        if (value === undefined) {
+            if (rule.optional !== true) {
+                throw new Error(
+                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                );
+            }
+        } else {
             obj[rule.itemprop] = value;
         }
     }

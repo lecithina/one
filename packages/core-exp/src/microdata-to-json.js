@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {JsTypeStringsType, RecipeRuleObj} from './object-recipes';
+import type {ValueTypeStrings, RecipeRuleObj} from './object-recipes';
 
 import type {ValueAndPosition} from './microdata-to-object';
 
@@ -40,7 +40,7 @@ const unescapeHtml = function (html: string): string {
  * @returns {string}
  */
 const wrapStringValuesInQuotes = function (
-    type: JsTypeStringsType = 'string',
+    type: ValueTypeStrings = 'string',
     value: string
 ): string {
     // See object-recipes: string, boolean, number, object, and the latter is a string too since
@@ -182,7 +182,7 @@ const parseArray = function (
     } while (value !== undefined);
 
     return {
-        value: values.length > 0 ?
+        value: values.length === 0 && rule.optional === true ? undefined : values.length > 0 ?
             '[' + values + ']' :
             '[]',
         position: newPosition
@@ -241,7 +241,13 @@ const parseNestedData = function (
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
         // it is well-formed.
-        if (value !== undefined) {
+        if (value === undefined) {
+            if (rule.optional !== true) {
+                throw new Error(
+                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                );
+            }
+        } else {
             dataJSON += (dataJSON === '' ? '' : ',') + '"' + rule.itemprop + '":' + value;
         }
     }
@@ -302,7 +308,13 @@ module.exports.parseData = function (
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
         // it is well-formed.
-        if (value !== undefined) {
+        if (value === undefined) {
+            if (rule.optional !== true) {
+                throw new Error(
+                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                );
+            }
+        } else {
             dataJSON += (dataJSON === '' ? '' : ',') + '"' + rule.itemprop + '":' + value;
         }
     }

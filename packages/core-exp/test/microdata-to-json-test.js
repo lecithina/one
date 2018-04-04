@@ -63,7 +63,6 @@ describe('Microdata to JSON conversion tests', () => {
                     hash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
                 }
             ],
-            cc: [],
             date: 1438418318011,
             subject: 'Zwei Anhänge',
             html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
@@ -106,11 +105,7 @@ describe('Microdata to JSON conversion tests', () => {
                 object: {
                     type: 'Email',
                     messageID: '3Mai1',
-                    from: [],
-                    to: [],
-                    cc: [],
-                    subject: 'Betreff',
-                    attachment: []
+                    subject: 'Betreff'
                 },
                 person: [],
                 group: []
@@ -274,6 +269,7 @@ describe('Microdata to JSON conversion tests', () => {
         const json = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/ImapAccount">',
+                `<span itemprop="email">tester@foo.com</span>`,
                 `<span itemprop="host">${host}</span>`,
                 `<span itemprop="user">${user}</span>`,
                 '<span itemprop="password">topsekret</span>',
@@ -293,6 +289,7 @@ describe('Microdata to JSON conversion tests', () => {
 
         expect(json).to.equal(JSON.stringify({
             type: 'ImapAccount',
+            email: 'tester@foo.com',
             host: 'imap.gmail.com',
             user: 'foo.bar@gmail.com',
             password: 'topsekret',

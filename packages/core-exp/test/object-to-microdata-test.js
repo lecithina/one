@@ -321,7 +321,8 @@ describe('Object to Microdata conversion tests', () => {
                     hash: '222222222222222221111111111111111111111cccccccccccccccdddddddddd',
                     id: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
                 }
-            ]
+            ],
+            group: []
         });
 
         expect(microdata).to.equal([
@@ -350,7 +351,9 @@ describe('Object to Microdata conversion tests', () => {
             object: {
                 type: 'Person',
                 email: 'michael@onehq.net'
-            }
+            },
+            person: [],
+            group: []
         });
 
         expect(microdata).to.equal([
@@ -519,7 +522,7 @@ describe('Object to Microdata conversion tests', () => {
                 // idLink: true,
                 // clobLink: boolean,  // CLOB file link (plain hash)
                 // blobLink: boolean,  // BLOB file link (plain hash)
-                // valueType: JsTypeStringsType
+                // valueType: ValueTypeStrings
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop1'
@@ -637,7 +640,8 @@ describe('Object to Microdata conversion tests', () => {
 
         const microdata2 = ObjectToMicrodata.convert({
             type: 'NestedKeyValueMap',
-            name: 'Test Map'
+            name: 'Test Map',
+            item: []
         });
 
         expect(microdata2).to.equal([

@@ -38,6 +38,8 @@ const fn = async function (WriteStorage) {
     const unversioned = await WriteStorage.storeUnversionedObject({
         type: 'KeyValueMap',
         name: 'Demo Map',
+        keyJsType: 'string',
+        valueJsType: 'string',
         valuesAreArrays: false,
         item: [
             {
@@ -243,6 +245,8 @@ describe('Storage reverse map test', () => {
                 '<span itemscope itemtype="http://gecko.io/KeyValueMap">' +
                     '<span itemprop="name">Demo Map</span>' +
                     '<span itemprop="valuesAreArrays">false</span>' +
+                    '<span itemprop="keyJsType">string</span>' +
+                    '<span itemprop="valueJsType">string</span>' +
                     '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
                         '<span itemprop="key">key 1</span>' +
                         '<span itemprop="value">value 1</span>' +

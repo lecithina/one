@@ -12,7 +12,7 @@
  * @version 0.0.1
  */
 
-import type {JsTypeStringsType, OneObjectTypes, RecipeRuleObj} from './object-recipes';
+import type {ValueTypeStrings, OneObjectTypes, RecipeRuleObj} from './object-recipes';
 
 /*
  * ABOUT ONE MICRODATA
@@ -165,10 +165,10 @@ const BASE_TYPES = new Set(['string', 'number', 'boolean']);
  * or `string` if no `valueType` was specified in the recipe.
  * @private
  * @param {*} newVal
- * @param {JsTypeStringsType} [valueType='string']
+ * @param {ValueTypeStrings} [valueType='string']
  * @returns {boolean}
  */
-const isTypeCorrect = (newVal: any, valueType?: JsTypeStringsType = 'string'): boolean => {
+const isTypeCorrect = (newVal: any, valueType?: ValueTypeStrings = 'string'): boolean => {
     // This should work on anything
     if (valueType === 'object') {
         return true;
@@ -286,8 +286,10 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
     // missing value is an error.
     if (newVal === undefined || newVal === null) {
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        if (rule.isId === true) {
-            throw new Error(`mandatory property "${rule.itemprop}" missing`);
+        if (rule.isId === true || rule.optional !== true) {
+            throw new Error(
+                `mandatory property "${rule.itemprop}" missing, rule: ` + JSON.stringify(rule)
+            );
         } else {
             return '';
         }

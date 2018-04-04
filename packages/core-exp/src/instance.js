@@ -177,7 +177,7 @@ module.exports.init = async function ({
  * - idLink: boolean -- object ID link (plain hash)
  * - clobLink: boolean -- CLOB file link (plain hash)
  * - blobLink: boolean -- BLOB file link (plain hash)
- * - valueType: JsTypeStringsType ('string' | 'boolean' | 'number' | 'object')
+ * - valueType: ValueTypeStrings ('string' | 'boolean' | 'number' | 'object')
  *
  * ### Example
  *
