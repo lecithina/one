@@ -256,7 +256,7 @@ const setupIsRecipeRuleObjCache = function () {
 // nested object (not "included object" - that's a whole ONE object). When a property contains a
 // nested object instead of a value only those other rule properties make sense:
 const ALLOWED_WITH_NESTED_RULES: Set<string> = new Set([
-    'type', 'itemprop', 'list', 'rule'
+    'type', 'itemprop', 'list', 'rule', 'optional'
 ]);
 
 /**
@@ -264,11 +264,16 @@ const ALLOWED_WITH_NESTED_RULES: Set<string> = new Set([
  * @param {RecipeRuleObj} thing The particular rule to check
  * @param {number} [index=0] The position in the array of rules that is the entire recipe, used
  * to produce more useful error messages
+ * @param {boolean} [isNested]
  * @returns {RecipeRuleObj} Returns the RecipeRule ONE object
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
+function ensureRecipeRuleObj (
+    thing: mixed,
+    index: number,
+    isNested?: boolean = false
+): RecipeRuleObj {
     // Workaround, see CIRCULAR MODULE IMPORTS comment above
     if (!KNOWN_RULE_PROPERTIES) {
         setupIsRecipeRuleObjCache();
@@ -280,6 +285,10 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
 
     if (thing.type !== 'RecipeRule') {
         throw new TypeError(`Not a "Recipe" object but "${String(thing.type)}"`);
+    }
+
+    if (isNested && thing.isId !== undefined) {
+        throw new TypeError(`Rule #${index} "isId" is set but not allowed in a nested rule`);
     }
 
     // Make sure there are no additional properties that we don't know (and therefore would not
@@ -308,7 +317,7 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         );
     }
 
-    for (const prop: string of ['makeHref', 'isId', 'clobLink', 'blobLink']) {
+    for (const prop: string of ['makeHref', 'isId', 'clobLink', 'blobLink', 'optional']) {
         if (thing[prop] !== undefined && typeof thing[prop] !== 'boolean') {
             throw new TypeError(
                 `Rule #${index}: optional "${prop}" must be boolean but is ${typeof thing[prop]}`
@@ -371,11 +380,13 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         thing.rule !== undefined &&
         !(
             Array.isArray(thing.rule) &&
-            thing.rule.every(((rule: mixed) => isObject(ensureRecipeRuleObj(rule))))
+            thing.rule.length > 0 &&
+            thing.rule.every(((rule: mixed) => isObject(ensureRecipeRuleObj(rule, index, true))))
         )
     ) {
         throw new TypeError(
-            `Rule #${index}: optional "rule" must be array of RecipeRule objects`
+            `Rule #${index}: optional "rule" must be non-empty array of RecipeRule objects;\n` +
+            '  Property "rule": ' + JSON.stringify(thing.rule)
         );
     }
 
@@ -386,7 +397,7 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         throw new TypeError(
             `Rule #${index}: "rule" can only be combined with [${
                 [...ALLOWED_WITH_NESTED_RULES].join(', ')
-            }]; All keys: [${Object.keys(thing).join(', ')}]`
+                }]; All keys: [${Object.keys(thing).join(', ')}]`
         );
     }
 
@@ -456,10 +467,12 @@ module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
 
     try {
         // For Flow which assumes calling a function could mutate "thing"
-        const rules: Array<RecipeRuleObj> = thing.rule.map(ensureRecipeRuleObj);
+        const rules: Array<RecipeRuleObj> = thing.rule.map(
+            (rule: mixed, index: number) => ensureRecipeRuleObj(rule, index)
+        );
         checkItempropsForDuplicates(name, rules);
     } catch (err) {
-        err.message += '; Recipe: ' + JSON.stringify(thing);
+        err.message += ';\n  Recipe: ' + JSON.stringify(thing);
         throw err;
     }
 
