@@ -380,13 +380,13 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
     }
 
     if (
-        Array.isArray(thing.rule) &&
+        Array.isArray(thing.rule) && thing.rule.length > 1 &&
         !Object.keys(thing).every((prop: string): boolean => ALLOWED_WITH_NESTED_RULES.has(prop))
     ) {
         throw new TypeError(
-            `Rule #${index}: "rule" can only be combined with ${
-                String([...ALLOWED_WITH_NESTED_RULES])
-            }; All keys: ${String(Object.keys(thing))}`
+            `Rule #${index}: "rule" can only be combined with [${
+                [...ALLOWED_WITH_NESTED_RULES].join(', ')
+            }]; All keys: [${Object.keys(thing).join(', ')}]`
         );
     }
 
@@ -454,10 +454,14 @@ module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
         throw new TypeError(`Recipe for "${name}" must be array of RecipeRuleObj`);
     }
 
-    // For Flow which assumes calling a function could mutate "thing"
-    const rules: Array<RecipeRuleObj> = thing.rule.map(ensureRecipeRuleObj);
-
-    checkItempropsForDuplicates(name, rules);
+    try {
+        // For Flow which assumes calling a function could mutate "thing"
+        const rules: Array<RecipeRuleObj> = thing.rule.map(ensureRecipeRuleObj);
+        checkItempropsForDuplicates(name, rules);
+    } catch (err) {
+        err.message += '; Recipe: ' + JSON.stringify(thing);
+        throw err;
+    }
 
     return ((thing: any): RecipeObj);
 };
