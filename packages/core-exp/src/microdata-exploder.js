@@ -11,7 +11,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, OneObjectTypes, RecipeObj, RecipeRuleObj} from './object-recipes';
+import type {OneObjectTypeNames, RecipeObj, RecipeRuleObj} from './object-recipes';
 import type {ArrayValueMap} from './function-helpers';
 import type {ObjectCreation, WriteStorageApi} from './storage';
 import type {ValueAndPosition} from './microdata-to-object';
@@ -23,31 +23,34 @@ import type {ValueAndPosition} from './microdata-to-object';
  * @property {number} start Where in the unexploded parent object this extracted object starts
  * @property {number} end Where in the unexploded parent object this extracted object ends
  * @property {string} microdata
- * @property {OneObjectTypes} object
  */
 export type ExploderSection = {|
     start: number,
     end: number,
-    microdata: string,
-    object: OneObjectTypes
+    microdata: string
 |};
 
-const CryptoHelpers = require('./system/crypto-helpers.js');
+// const CryptoHelpers = require('./system/crypto-helpers.js');
 const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectHelpers = require('./object-helpers.js');
+// const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes');
 
 /**
- * Helper function for expectSubtype to find the end tag for an embedded ONE object. ONE
- * objects are flat - unless we include one inside the other. If so we recurse into the included
- * object. This function helps determine which part of the HTML string belongs to the included
- * object, and which parts is "the rest" to continue parsing in the current loop and with the
- * current type rule-set.
+ * Helper function for expectSubtype to find the end tag for an embedded ONE object. The
+ * position should point to the "<" character of the opening tag to which we should find the
+ * corresponding end tag.
+ *
+ * ## Assumptions
+ *
+ * - This function does not check the names of the tags, it only blindly counts "<" (in
+ *   combination with a "/" for a closing tag) and ">" characters.
+ * - This function relies on the starting position already being advanced past the initial "<"
+ *   character of the opening tag
  * @private
  * @param {string} html The HTML string to search
  * @param {number} position Start searching at this position
- * @returns {number} The start position of the endStr or -1 if not found
+ * @returns {number} The position of the ">" character of the closing tag or -1 if not found
  */
 const findEndTag = function (html: string, position: number): number {
     // Our policy: Keep the function parameters immutable
@@ -79,13 +82,15 @@ const findEndTag = function (html: string, position: number): number {
         }
     }
 
-    return newPos + 6;  // '</span>'.length
+    return newPos + 6;  // '/span>'.length (the loop already advanced past the "<")
 };
 
 // <span itemprop="[NAME]"...
 const START_STR = ' itemscope itemtype="http://gecko.io/';  // ...[TYPE]">
 
 /**
+ * Given an array of {@link RecipeRuleObj|RecipeRule objects} create a Set object with
+ * "itemprop" ONE object property name strings of rules that also have a `referenceTo` property.
  * @private
  * @param {Array.<RecipeRuleObj>} rules
  * @returns {Set.<string>}
@@ -149,27 +154,18 @@ const getReferenceProps = FunctionHelpers.memoize(
 const findAllIncludedObjects = async function (
     microdata: string,
     properties: Set<string> = new Set(),
-    types: Set<OneObjectTypeNames> = new Set(),
+    types: Set<OneObjectTypeNames> = new Set()
 ): Promise<ArrayValueMap<string, ExploderSection>> {
     // 1.  Search for tags of the form
     //     <span itemprop="[NAME]" itemscope itemtype="http://gecko.io/TYPE">
     //     Condition: NAME must be a property from the Set found by getReferenceProps(TYPE)
     // 2.  Remember the starting position
     // 3.  Look for the matching end tag </span> and remember that ending position as well
-    // 4.  Extract the entire string in between, including start and end tag
+    // 4.  Extract the entire string in between, including start and end span tags
     // 5.  Call MicroDataToObject.convert() which also verifies that the string is a valid ONE
     //     microdata object
-    // 6.  Call CryptoHelpers.createCryptoHash() on the extracted microdata
-    // 7.  Call ObjectHelpers.calculateIdHashOfObj() on the converted object from step 6 if it
-    //     is a versioned object
-    // 8.  Call explodeMicrodata() on the object (microdata) FOR RECURSION, so that any even lower
+    // 6.  Call explodeMicrodata() on the object (microdata) FOR RECURSION, so that any even lower
     //     level included objects are extracted as well
-    // 9.  In place of the string in the original microdata, insert a Reference object using the
-    //     hash and the ID hash (if it is a versioned object) from steps 7 and 8
-    //     NOTE: Arrays of included objects may need to be REORDERED if the "list" property of
-    //     the recipe rule for that "itemprop" property is "orderedByONE". That is why
-    //     replacement is done with the entire array of a property, not individually for each
-    //     element.
 
     const returns: ArrayValueMap<string, ExploderSection> = FunctionHelpers.createArrayValueMap();
 
@@ -234,8 +230,7 @@ const findAllIncludedObjects = async function (
             {
                 start: position,
                 end: end,
-                microdata: includedMicrodata,
-                object: MicrodataToObject.convert(includedMicrodata)
+                microdata: includedMicrodata
             }
         );
 
@@ -251,8 +246,7 @@ const findAllIncludedObjects = async function (
                     {
                         start: position + 12 + itemprop.length + section.start,
                         end: position + 12 + itemprop.length + section.end,
-                        microdata: section.microdata,
-                        object: section.object
+                        microdata: section.microdata
                     }
                 )
             )
@@ -290,6 +284,16 @@ const explodeMicrodata = async function (
     properties: Set<string>,
     types: Set<OneObjectTypeNames>
 ): Promise<ArrayValueMap<string, ExploderSection>> {
+    // 6.  Call CryptoHelpers.createCryptoHash() on the extracted microdata
+    // 7.  Call ObjectHelpers.calculateIdHashOfObj() on the converted object from step 6 if it
+    //     is a versioned object
+    // 9.  In place of the string in the original microdata, insert a Reference object using the
+    //     hash and the ID hash (if it is a versioned object) from steps 7 and 8
+    //     NOTE: Arrays of included objects may need to be REORDERED if the "list" property of
+    //     the recipe rule for that "itemprop" property is "orderedByONE". That is why
+    //     replacement is done with the entire array of a property, not individually for each
+    //     element.
+
     if (microdata === undefined) {
         throw new TypeError('No microdata found to run explode()');
     }
@@ -348,6 +352,25 @@ module.exports.explode = async function (
 };
 
 /**
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @returns {function(string,Array<ExploderSection>):Promise<Array<ObjectCreation>>}
+ */
+const createSaveFn = (
+    WriteStorage: WriteStorageApi
+) => (
+    itemprop: string,
+    sections: Array<ExploderSection>
+): Promise<Array<ObjectCreation<*, *>>> => Promise.all(
+    sections.map(
+        (section: ExploderSection): Promise<ObjectCreation<*, *>> =>
+            WriteStorage.storeObject(
+                MicrodataToObject.convert(section.microdata)
+            )
+    )
+);
+
+/**
  * Takes a hash and returns an array of hashes:
  * Reads a ONE microdata file identified by its crypto-hash and then calls explode().
  * It writes the resulting ONE microdata object to storage and return just its crypto-hash.
@@ -367,23 +390,15 @@ module.exports.explodeAndSave = async function (
     properties?: Array<string> = [],
     types?: Array<OneObjectTypeNames> = []
 ): Promise<Map<string, Array<ObjectCreation<*, *>>>> {
-    const save = (
-        itemprop: string,
-        sections: Array<ExploderSection>
-    ): Promise<Array<ObjectCreation<*, *>>> => Promise.all(
-        sections.map(
-            (section: ExploderSection): Promise<ObjectCreation<*, *>> =>
-                WriteStorage.storeObject(section.object)
-        )
-    );
-
     try {
         const exploded: ArrayValueMap<string, ExploderSection> = await explodeMicrodata(
             microdata, new Set(properties), new Set(types)
         );
 
         // The silly-looking "await" enables the try/catch for the promise
-        return await exploded.asyncMap(save);
+        return await exploded.asyncMap(
+            createSaveFn(WriteStorage)
+        );
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
