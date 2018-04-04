@@ -17,16 +17,18 @@ import type {ObjectCreation, WriteStorageApi} from './storage';
 import type {ValueAndPosition} from './microdata-to-object';
 
 /**
- * Type of the value yielded by the generator function `findAllReferenceHashes` in module
- * {@link module:microdata-imploder|microdata-imploder}.
- * @typedef {Object} ImploderSection
+ * Type of the values returns by module {@link module:microdata-exploder|microdata-exploder's}
+ * `explodeMicrodata` function.
+ * @typedef {Object} ExploderSection
  * @property {number} start Where in the unexploded parent object this extracted object starts
  * @property {number} end Where in the unexploded parent object this extracted object ends
+ * @property {OneObjectTypeNames} type
  * @property {string} microdata
  */
 export type ExploderSection = {|
     start: number,
     end: number,
+    type: OneObjectTypeNames,
     microdata: string
 |};
 
@@ -156,16 +158,14 @@ const findAllIncludedObjects = async function (
     properties: Set<string> = new Set(),
     types: Set<OneObjectTypeNames> = new Set()
 ): Promise<ArrayValueMap<string, ExploderSection>> {
-    // 1.  Search for tags of the form
-    //     <span itemprop="[NAME]" itemscope itemtype="http://gecko.io/TYPE">
-    //     Condition: NAME must be a property from the Set found by getReferenceProps(TYPE)
-    // 2.  Remember the starting position
-    // 3.  Look for the matching end tag </span> and remember that ending position as well
-    // 4.  Extract the entire string in between, including start and end span tags
-    // 5.  Call MicroDataToObject.convert() which also verifies that the string is a valid ONE
-    //     microdata object
-    // 6.  Call explodeMicrodata() on the object (microdata) FOR RECURSION, so that any even lower
-    //     level included objects are extracted as well
+    // 1. Search for tags of the form
+    //    <span itemprop="[NAME]" itemscope itemtype="http://gecko.io/TYPE">
+    //    Condition: NAME must be a property from the Set found by getReferenceProps(TYPE)
+    // 2. Remember the starting position
+    // 3. Look for the matching end tag </span> and remember that ending position as well
+    // 4. Extract the entire string in between, including start and end span tags
+    // 5. Call explodeMicrodata() on the object (microdata) FOR RECURSION, so that any even lower
+    //    level included objects are extracted as well
 
     const returns: ArrayValueMap<string, ExploderSection> = FunctionHelpers.createArrayValueMap();
 
@@ -230,6 +230,7 @@ const findAllIncludedObjects = async function (
             {
                 start: position,
                 end: end,
+                type,
                 microdata: includedMicrodata
             }
         );
@@ -246,6 +247,7 @@ const findAllIncludedObjects = async function (
                     {
                         start: position + 12 + itemprop.length + section.start,
                         end: position + 12 + itemprop.length + section.end,
+                        type: section.type,
                         microdata: section.microdata
                     }
                 )
@@ -284,10 +286,13 @@ const explodeMicrodata = async function (
     properties: Set<string>,
     types: Set<OneObjectTypeNames>
 ): Promise<ArrayValueMap<string, ExploderSection>> {
-    // 6.  Call CryptoHelpers.createCryptoHash() on the extracted microdata
-    // 7.  Call ObjectHelpers.calculateIdHashOfObj() on the converted object from step 6 if it
-    //     is a versioned object
-    // 9.  In place of the string in the original microdata, insert a Reference object using the
+    // 1. Find all included sections that can be exploded, i.e. extracted and replaced by a
+    //    "Reference" object by calling findAllIncludedObjects()
+    // 2. For each section create a Reference object (microdata)
+    //    - Call CryptoHelpers.createCryptoHash() on the extracted microdata
+    //    - If it is a versioned object call MicrodataToObject.convert() and then
+    //      ObjectHelpers.calculateIdHashOfObj() on that object to get an ID hash
+    // 3.  In place of the string in the original microdata, insert a Reference object using the
     //     hash and the ID hash (if it is a versioned object) from steps 7 and 8
     //     NOTE: Arrays of included objects may need to be REORDERED if the "list" property of
     //     the recipe rule for that "itemprop" property is "orderedByONE". That is why

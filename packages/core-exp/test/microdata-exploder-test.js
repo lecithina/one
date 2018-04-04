@@ -144,7 +144,7 @@ describe('Microdata Exploder tests', () => {
                         start: 106,
                         end: 231,
                         microdata: ObjectToMicrodata.convert(person1.obj),
-                        object: person1.obj
+                        type: 'Person'
                     }
                 ]
             ],
@@ -155,13 +155,13 @@ describe('Microdata Exploder tests', () => {
                         start: 231,
                         end: 356,
                         microdata: ObjectToMicrodata.convert(person2.obj),
-                        object: person2.obj
+                        type: 'Person'
                     },
                     {
                         start: 356,
                         end: 486,
                         microdata: ObjectToMicrodata.convert(person3.obj),
-                        object: person3.obj
+                        type: 'Person'
                     }
                 ]
             ]
@@ -180,17 +180,7 @@ describe('Microdata Exploder tests', () => {
                         start: 90,
                         end: 546,
                         microdata: ObjectToMicrodata.convert(tascha.obj),
-                        object: {
-                            type: 'Matryoschka',
-                            name: 'Tascha',
-                            child: [
-                                {
-                                    type: 'Matryoschka',
-                                    name: 'Sascha',
-                                    child: [mascha.obj, wascha.obj]
-                                }
-                            ]
-                        }
+                        type: 'Matryoschka'
                     }
                 ]
             ],
@@ -201,11 +191,7 @@ describe('Microdata Exploder tests', () => {
                         start: 197,
                         end: 539,
                         microdata: ObjectToMicrodata.convert(sascha.obj),
-                        object: {
-                            type: 'Matryoschka',
-                            name: 'Sascha',
-                            child: [mascha.obj, wascha.obj]
-                        }
+                        type: 'Matryoschka'
                     }
                 ]
             ],
@@ -216,13 +202,13 @@ describe('Microdata Exploder tests', () => {
                         start: 304,
                         end: 418,
                         microdata: ObjectToMicrodata.convert(mascha.obj),
-                        object: mascha.obj
+                        type: 'Matryoschka'
                     },
                     {
                         start: 418,
                         end: 532,
                         microdata: ObjectToMicrodata.convert(wascha.obj),
-                        object: wascha.obj
+                        type: 'Matryoschka'
                     }
                 ]
             ]

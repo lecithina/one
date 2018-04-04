@@ -38,8 +38,8 @@ export type ImploderOptions = {|
 |};
 
 /**
- * Type of the value yielded by the generator function `findAllReferenceHashes` in module
- * {@link module:microdata-imploder|microdata-imploder}.
+ * Type of the values returns by module {@link module:microdata-imploder|microdata-imploder's}
+ * `implodeMicrodata` function.
  * @typedef {Object} ImploderSection
  * @property {number} start
  * @property {number} end
