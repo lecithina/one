@@ -64,34 +64,35 @@ const fn = async function (WriteStorage) {
         name: 'Mr. Reference Test'
     };
 
-    // const referencing = await WriteStorage.storeUnversionedObject({
-    //     type: 'ReferenceTest',
-    //     versionedRef: [
-    //         {
-    //             type: 'Reference',
-    //             hash: versioned.objHash,
-    //             id: versioned.idHash
-    //         }
-    //     ],
-    //     unversionedRef: [
-    //         {
-    //             type: 'Reference',
-    //             hash: unversioned.objHash
-    //         }
-    //     ],
-    //     idRef: [
-    //         {
-    //             type: 'Reference',
-    //             id: versioned.idHash
-    //         }
-    //     ]
-    // });
+    const versioned = await WriteStorage.storeVersionedObject(versionedObj);
 
-    return WriteStorage.storeVersionedObject(versionedObj);
+    await WriteStorage.storeUnversionedObject({
+        type: 'ReferenceTest',
+        versionedRef: [
+            {
+                type: 'Reference',
+                hash: versioned.objHash,
+                id: versioned.idHash
+            }
+        ],
+        unversionedRef: [
+            {
+                type: 'Reference',
+                hash: unversioned.objHash
+            }
+        ],
+        idRef: [
+            {
+                type: 'Reference',
+                id: versioned.idHash
+            }
+        ]
+    });
+
+    return versioned;
 };
 
 describe('Storage reverse map test', () => {
-    // eslint-disable-next-line no-console
     before(async () => {
         try {
             await StorageTestInit.init();
@@ -207,7 +208,6 @@ describe('Storage reverse map test', () => {
             // Checking the results
             // =============================================================================
 
-            // eslint-disable-next-line no-console
             // console.log(actualObjects);
 
             // =============================================================================
@@ -337,7 +337,9 @@ describe('Storage reverse map test', () => {
             expect(actualObjects.get(expectedReferenceTestObjHash)).to
             .equal(expectedReferenceTestObj);
 
-            actualObjects.delete(expectedReferenceTestObjHash);
+            if (!actualObjects.delete(expectedReferenceTestObjHash)) {
+                console.log('Could not delete expectedReferenceTestObjHash');
+            }
 
             // =============================================================================
             // 6 Reverse map (Person (ID) => ReferenceTest) TWO ENTRIES
@@ -488,17 +490,14 @@ describe('Storage reverse map test', () => {
             actualReverseMaps.delete(expectedReverseMap6ObjHash);
 
             if (actualObjects.size > 0) {
-                // eslint-disable-next-line no-console
                 console.log('Unaccounted objects:\n', actualObjects);
             }
 
             if (actualVersionMaps.size > 0) {
-                // eslint-disable-next-line no-console
                 console.log('Unaccounted version maps:\n', actualVersionMaps);
             }
 
             if (actualReverseMaps.size > 0) {
-                // eslint-disable-next-line no-console
                 console.log('Unaccounted reverse maps:\n', actualReverseMaps);
             }
 
