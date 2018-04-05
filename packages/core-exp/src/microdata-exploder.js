@@ -20,12 +20,14 @@ import type {ValueAndPosition} from './microdata-to-object';
  * Type of the values returns by module {@link module:microdata-exploder|microdata-exploder's}
  * `explodeMicrodata` function.
  * @typedef {Object} ExploderSection
+ * @property {string} itemprop
  * @property {number} start Where in the unexploded parent object this extracted object starts
  * @property {number} end Where in the unexploded parent object this extracted object ends
  * @property {OneObjectTypeNames} type
  * @property {string} microdata
  */
 export type ExploderSection = {|
+    itemprop: string,
     start: number,
     end: number,
     type: OneObjectTypeNames,
@@ -149,15 +151,15 @@ const getReferenceProps = FunctionHelpers.memoize(
  * If undefined all properties with included objects are exploded.
  * @param {Set.<OneObjectTypeNames>} [types] If set only included objects of the given type(s)
  * are exploded. If undefined all included objects are exploded.
- * @returns {Promise.<ArrayValueMap.<string, ExploderSection>>} Returns a Map with "itemprop"
- * strings as key and arrays of {@link ExploderSection} objects as values - one for each
- * included object it finds after applying the optional "properties" (inclusive) filter
+ * @returns {Promise.<Array.<ExploderSection>>} Returns an Array of {@link ExploderSection}
+ * objects as values - one for each included object it finds after applying the optional
+ * "properties" (inclusive) filter
  */
 const findAllIncludedObjects = async function (
     microdata: string,
     properties: Set<string> = new Set(),
     types: Set<OneObjectTypeNames> = new Set()
-): Promise<ArrayValueMap<string, ExploderSection>> {
+): Promise<Array<ExploderSection>> {
     // 1. Search for tags of the form
     //    <span itemprop="[NAME]" itemscope itemtype="http://gecko.io/TYPE">
     //    Condition: NAME must be a property from the Set found by getReferenceProps(TYPE)
@@ -167,7 +169,7 @@ const findAllIncludedObjects = async function (
     // 5. Call explodeMicrodata() on the object (microdata) FOR RECURSION, so that any even lower
     //    level included objects are extracted as well
 
-    const returns: ArrayValueMap<string, ExploderSection> = FunctionHelpers.createArrayValueMap();
+    const returns: Array<ExploderSection> = [];
 
     // Find all properties that can have Reference objects and use that information to limit our
     // search to only those properties
@@ -223,9 +225,9 @@ const findAllIncludedObjects = async function (
         // Collect the promises for all included objects extracted from the microdata.
         // This is recursive - it waits for objects included on lower levels. Include
         // the start and end position of the section in the original microdata string.
-        returns.add(
-            itemprop,
+        returns.push(
             {
+                itemprop,
                 start: position,
                 end,
                 type,
@@ -234,21 +236,19 @@ const findAllIncludedObjects = async function (
         );
 
         // Recursion: Inner included objects can also have included objects
-        const subObjects: ArrayValueMap<string, ExploderSection> = await explodeMicrodata(
+        const subObjects: Array<ExploderSection> = await explodeMicrodata(
             includedMicrodata, properties, types
         );
 
-        subObjects.mapObj.forEach((sections: Array<ExploderSection>, subItemprop: string): void =>
-            sections.forEach((section: ExploderSection): void =>
-                returns.add(
-                    itemprop + '.' + subItemprop,
-                    {
-                        start: position + 12 + itemprop.length + section.start,
-                        end: position + 12 + itemprop.length + section.end,
-                        type: section.type,
-                        microdata: section.microdata
-                    }
-                )
+        subObjects.forEach((section: ExploderSection) =>
+            returns.push(
+                {
+                    itemprop: itemprop + '.' + section.itemprop,
+                    start: position + 12 + itemprop.length + section.start,
+                    end: position + 12 + itemprop.length + section.end,
+                    type: section.type,
+                    microdata: section.microdata
+                }
             )
         );
 
@@ -276,14 +276,14 @@ module.exports.findAllIncludedObjects = findAllIncludedObjects;
  * included objects there will be an "itemprop"!
  * @param {Set.<string>} [properties]
  * @param {Set.<OneObjectTypeNames>} [types]
- * @returns {Promise<ArrayValueMap>} Returns a wrapped Map object with the "exploded" ONE
- * microdata parent object and its components derived from the input microdata
+ * @returns {Promise.<Array.<ExploderSection>>} Returns a wrapped Map object with the "exploded"
+ * ONE microdata parent object and its components derived from the input microdata
  */
 const explodeMicrodata = async function (
     microdata: string,
     properties: Set<string>,
     types: Set<OneObjectTypeNames>
-): Promise<ArrayValueMap<string, ExploderSection>> {
+): Promise<Array<ExploderSection>> {
     // 1. Find all included sections that can be exploded, i.e. extracted and replaced by a
     //    "Reference" object by calling findAllIncludedObjects()
     // 2. For each section create a Reference object (microdata)
@@ -301,7 +301,7 @@ const explodeMicrodata = async function (
         throw new TypeError('No microdata found to run explode()');
     }
 
-    const includedObjects: ArrayValueMap<string, ExploderSection> = await findAllIncludedObjects(
+    const includedObjects: Array<ExploderSection> = await findAllIncludedObjects(
         microdata, properties, types
     );
 
@@ -333,7 +333,7 @@ const explodeMicrodata = async function (
  * If undefined all properties with included objects are exploded.
  * @param {Array.<OneObjectTypeNames>} [types] If set only included objects of the given type(s)
  * are exploded. If undefined all included objects are exploded.
- * @returns {Promise.<Map.<string, Array.<ExploderSection>>>} Resolves with a Map object where
+ * @returns {Promise.<Array.<ExploderSection>>} Resolves with a Map object where
  * the keys are the "itemprop" property name strings and the values are recursive
  * {@link ExploderSection} objects.
  */
@@ -341,37 +341,18 @@ module.exports.explode = async function (
     microdata: string,
     properties?: Array<string> = [],
     types?: Array<OneObjectTypeNames> = []
-): Promise<Map<string, Array<ExploderSection>>> {
+): Promise<Array<ExploderSection>> {
     try {
-        const exploded: ArrayValueMap<string, ExploderSection> = await explodeMicrodata(
+        const exploded: Array<ExploderSection> = await explodeMicrodata(
             microdata, new Set(properties), new Set(types)
         );
 
-        return exploded.mapObj;
+        return exploded;
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 };
-
-/**
- * @private
- * @param {WriteStorageApi} WriteStorage
- * @returns {function(string,Array<ExploderSection>):Promise<Array<ObjectCreation>>}
- */
-const createSaveFn = (
-    WriteStorage: WriteStorageApi
-) => (
-    itemprop: string,
-    sections: Array<ExploderSection>
-): Promise<Array<ObjectCreation<*, *>>> => Promise.all(
-    sections.map(
-        (section: ExploderSection): Promise<ObjectCreation<*, *>> =>
-            WriteStorage.storeObject(
-                MicrodataToObject.convert(section.microdata)
-            )
-    )
-);
 
 /**
  * Takes a hash and returns an array of hashes:
@@ -392,16 +373,22 @@ module.exports.explodeAndSave = async function (
     microdata: string,
     properties?: Array<string> = [],
     types?: Array<OneObjectTypeNames> = []
-): Promise<Map<string, Array<ObjectCreation<*, *>>>> {
+): Promise<Array<ObjectCreation<*, *>>> {
     try {
-        const exploded: ArrayValueMap<string, ExploderSection> = await explodeMicrodata(
+        const exploded: Array<ExploderSection> = await explodeMicrodata(
             microdata, new Set(properties), new Set(types)
         );
 
         // The silly-looking "await" enables the try/catch for the promise
-        return await exploded.asyncMap(
-            createSaveFn(WriteStorage)
+        return await Promise.all(
+            exploded.map(
+                (section: ExploderSection): Promise<ObjectCreation<*, *>> =>
+                    WriteStorage.storeObject(
+                        MicrodataToObject.convert(section.microdata)
+                    )
+            )
         );
+
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
