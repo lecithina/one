@@ -182,9 +182,7 @@ const findAllIncludedObjects = async function (
     // one we do find, extract the object and process it.
     // noinspection AssignmentResultUsedJS
     while ((position = microdata.indexOf(START_STR, position)) > -1) {
-        // This function returns the position of the _start_ of the end tag, because it
-        // only looks for "</" and does not care what the actual tag is. So we simply
-        // add the length of "span>" at the end.
+        // This function returns the position of the ">" character of the end tag
         const end = findEndTag(microdata, position);
 
         // First, find the type information, starting at the very end of startStr and ending
@@ -229,7 +227,7 @@ const findAllIncludedObjects = async function (
             itemprop,
             {
                 start: position,
-                end: end,
+                end,
                 type,
                 microdata: includedMicrodata
             }
