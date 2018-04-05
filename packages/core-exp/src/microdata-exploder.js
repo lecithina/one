@@ -12,7 +12,6 @@
  */
 
 import type {OneObjectTypeNames, RecipeObj, RecipeRuleObj} from './object-recipes';
-import type {ArrayValueMap} from './function-helpers';
 import type {ObjectCreation, WriteStorageApi} from './storage';
 import type {ValueAndPosition} from './microdata-to-object';
 
@@ -20,11 +19,19 @@ import type {ValueAndPosition} from './microdata-to-object';
  * Type of the values returns by module {@link module:microdata-exploder|microdata-exploder's}
  * `explodeMicrodata` function.
  * @typedef {Object} ExploderSection
- * @property {string} itemprop
- * @property {number} start Where in the unexploded parent object this extracted object starts
- * @property {number} end Where in the unexploded parent object this extracted object ends
- * @property {OneObjectTypeNames} type
- * @property {string} microdata
+ * @property {string} itemprop The parent object property that contains the included object, and
+ * which is going to contain the "Reference" object pointing to the object after it has been
+ * extracted. If there is nesting the property names on each level are appended to one another
+ * with a "." between them.
+ * @property {number} start Where in the unexploded parent object microdata string this extracted
+ * object starts
+ * @property {number} end Where in the unexploded parent object microdata string this extracted
+ * object ends
+ * @property {OneObjectTypeNames} type The type of the included object extracted from the
+ * microdata
+ * @property {string} microdata The microdata string of the included object. The
+ * `itemprop="..."` attribute of the object-surrounding outer <span> tag which belongs to the
+ * parent object has been removed.
  */
 export type ExploderSection = {|
     itemprop: string,
