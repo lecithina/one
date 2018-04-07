@@ -98,9 +98,6 @@ module.exports.db = {
 // The values are the same as for the local variables dbGlobal and dbNameGlobal.
 const db: DBObject = module.exports.db;
 
-// TODO: Storage updates for separate spaces for objects, version maps, reverse maps
-// objects tmp ReverseMap VersionMap
-
 /**
  * @param {SHA256Hash} instanceIdHash
  * @param {boolean} [createIfMissing= false]
@@ -129,7 +126,7 @@ module.exports.init = function (
             new Error(`Upgrade of database "${db.name}" blocked by open connections`)
         );
 
-        // Create the ObjectStore. If the event handler exits successfully, the success-handler
+        // Create the ObjectStores. If the event handler exits successfully, the success-handler
         // of the "open database" request will then be triggered.
         // See https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB
         // Section "Creating or updating the version of the database"
@@ -140,14 +137,15 @@ module.exports.init = function (
             // Unused because the onsuccess handler is automatically called.
             // request.transaction.oncomplete = event => {};
 
-            // TODO
-            if (!db.objectStoreNames.contains(db.name)) {
-                // We don't have keys (or structured data), nor indexes, so we do not need the
-                // IDBObjectStore object returned by the function. See
-                // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/createObjectStore#Example
-                // const objectStore: IDBObjectStore =
-                db.createObjectStore(db.name);
-            }
+            ['objects' , 'tmp' , 'version-maps' , 'reverse-maps'].forEach((name: string): void => {
+                if (!db.objectStoreNames.contains(db.name)) {
+                    // We don't have keys (or structured data), nor indexes, so we do not need the
+                    // IDBObjectStore object returned by the function. See
+                    // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/createObjectStore#Example
+                    // const objectStore: IDBObjectStore =
+                    db.createObjectStore(db.name);
+                }
+            });
         };
 
         request.onsuccess = (): void => {
@@ -187,7 +185,7 @@ module.exports.readUTF8TextFile = function (
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
         const request: IDBRequest = objectStore.get(filename);
 
         request.onerror = (): void => reject(request.error);
@@ -256,7 +254,7 @@ module.exports.writeUTF8TextFile = function (
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
 
         // From (green box just ABOVE) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
         //   "If put() is used, any existing record with the key will be replaced. If add() is
@@ -354,7 +352,7 @@ module.exports.appendUTF8SystemMapFile = function (
         // but there is no guarantee it actually happened.
         transaction.oncomplete = (): void => resolve(SBC.CREATION_STATUS.NEW);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
@@ -436,7 +434,7 @@ module.exports.exists = function (
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
         const request: IDBRequest = objectStore.count(filename);
 
         request.onerror = (): void => reject(request.error);
@@ -461,7 +459,7 @@ module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
+        const objectStore: IDBObjectStore = transaction.objectStore('objects');
         const request: IDBRequest = objectStore.getAllKeys();
 
         request.onerror = (): void => reject(request.error);
@@ -486,7 +484,7 @@ module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
+        const objectStore: IDBObjectStore = transaction.objectStore('version-maps');
         const request: IDBRequest = objectStore.getAllKeys();
 
         request.onerror = (): void => reject(request.error);
@@ -511,7 +509,7 @@ module.exports.listAllReverseMapNames = function (): Promise<string[]> {
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
+        const objectStore: IDBObjectStore = transaction.objectStore('reverse-maps');
         const request: IDBRequest = objectStore.getAllKeys();
 
         request.onerror = (): void => reject(request.error);
