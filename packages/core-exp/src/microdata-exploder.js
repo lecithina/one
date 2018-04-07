@@ -34,18 +34,23 @@ import type {ValueAndPosition} from './microdata-to-object';
  * parent object has been removed.
  */
 export type ExploderSection = {|
-    itemprop: string,
+    itemprop: Array<string>,
     start: number,
     end: number,
     type: OneObjectTypeNames,
-    microdata: string
+    microdata?: string
 |};
 
-// const CryptoHelpers = require('./system/crypto-helpers.js');
+const CryptoHelpers = require('./system/crypto-helpers.js');
 const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
-// const ObjectHelpers = require('./object-helpers.js');
+const ObjectToMicrodata = require('./object-to-microdata.js');
+const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes');
+const TypeChecks = require('./type-checks.js');
+
+// <span itemprop="[NAME]"...
+const SEARCH_STR: string = ' itemscope itemtype="http://gecko.io/';  // ...[TYPE]">
 
 /**
  * Helper function for expectSubtype to find the end tag for an embedded ONE object. The
@@ -96,8 +101,25 @@ const findEndTag = function (html: string, position: number): number {
     return newPos + 6;  // '/span>'.length (the loop already advanced past the "<")
 };
 
-// <span itemprop="[NAME]"...
-const START_STR = ' itemscope itemtype="http://gecko.io/';  // ...[TYPE]">
+/**
+ * Shortcut/convenience function for the complex-value returning imported
+ * MicrodataToObject.parseType
+ * @private
+ * @param {string} microdata
+ * @param {number} [position] Default: 0
+ * @param {string} [itemprop] Default: undefined
+ * @returns {*}
+ */
+const getType = (
+    microdata: string,
+    position?: number = 0,
+    itemprop?: string
+): OneObjectTypeNames => {
+    const {value}: ValueAndPosition = MicrodataToObject.parseType(
+        microdata, null, position, itemprop
+    );
+    return value;
+};
 
 /**
  * Given an array of {@link RecipeRuleObj|RecipeRule objects} create a Set object with
@@ -153,7 +175,9 @@ const getReferenceProps = FunctionHelpers.memoize(
  * This function is asynchronous only because crypto hash calculation is asynchronous on at
  * least one platform (browser crypto API).
  *
- * @param {string} microdata
+ * @param {string} microdata The whole parent[-parent] object microdata
+ * @param {number} from Starting offset within the microdata
+ * @param {number} to End position within the microdata where the object ends
  * @param {Set.<string>} [properties] If set only properties included in this Set are exploded.
  * If undefined all properties with included objects are exploded.
  * @param {Set.<OneObjectTypeNames>} [types] If set only included objects of the given type(s)
@@ -162,11 +186,13 @@ const getReferenceProps = FunctionHelpers.memoize(
  * objects as values - one for each included object it finds after applying the optional
  * "properties" (inclusive) filter
  */
-const findAllIncludedObjects = async function (
+const findAllIncludedObjects = function (
     microdata: string,
+    from: number,
+    to: number,
     properties: Set<string> = new Set(),
     types: Set<OneObjectTypeNames> = new Set()
-): Promise<Array<ExploderSection>> {
+): Array<ExploderSection> {
     // 1. Search for tags of the form
     //    <span itemprop="[NAME]" itemscope itemtype="http://gecko.io/TYPE">
     //    Condition: NAME must be a property from the Set found by getReferenceProps(TYPE)
@@ -180,8 +206,7 @@ const findAllIncludedObjects = async function (
 
     // Find all properties that can have Reference objects and use that information to limit our
     // search to only those properties
-    const {value: type}: ValueAndPosition = MicrodataToObject.parseType(microdata, null, 0);
-    const referenceProperties: Set<string> = getReferenceProps(type);
+    const referenceProperties: Set<string> = getReferenceProps(getType(microdata));
 
     // Skip the opening enclosing tag
     // Character search position within "microdata".
@@ -190,26 +215,12 @@ const findAllIncludedObjects = async function (
     // 2 - Iterate over the string until no more included objects can be found. For every
     // one we do find, extract the object and process it.
     // noinspection AssignmentResultUsedJS
-    while ((position = microdata.indexOf(START_STR, position)) > -1) {
+    while ((position = microdata.indexOf(SEARCH_STR, position)) > -1) {
         // This function returns the position of the ">" character of the end tag
-        const end = findEndTag(microdata, position);
+        const endTagPosition: number = findEndTag(microdata, position);
 
-        // First, find the type information, starting at the very end of startStr and ending
-        // when the two closing characters of the tag are reached.
-        const type: OneObjectTypeNames = (microdata.substring(
-            position + START_STR.length,
-            // Search for "> _after_ the starting position just above
-            microdata.indexOf('">', position + START_STR.length)
-        ): any);
-
-        if (
-            type === 'Reference' ||
-            (types.size !== 0 && !types.has(type))
-        ) {
-            position = end;
-            continue;
-        }
-
+        // We searched past the (unknown) "itemprop" name - now we have to go backwards to the
+        // where the name string begins in order to extract that name
         const itempropBegin = microdata.lastIndexOf('"', position - 2);
         const itemprop: string = microdata.substring(itempropBegin + 1, position - 1);
 
@@ -217,49 +228,33 @@ const findAllIncludedObjects = async function (
             !referenceProperties.has(itemprop) ||
             (properties.size !== 0 && !properties.has(itemprop))
         ) {
-            position = end;
+            position = endTagPosition;
             continue;
         }
 
+        // Go further back to the beginning of the <span... tag
         position = itempropBegin - 15;  // '<span itemprop='.length
 
-        // Remove the "itemprop" from what now is the outer span tag
-        const includedMicrodata: string = '<span' + microdata.substring(
-            position + itemprop.length + 17,  // '<span itemprop="${itemprop}"'.length
-            end
-        );
+        // First, find the type information, starting at the very end of startStr and ending
+        // when the two closing characters of the tag are reached.
+        const includedType: OneObjectTypeNames = getType(microdata, position, itemprop);
 
-        // Collect the promises for all included objects extracted from the microdata.
-        // This is recursive - it waits for objects included on lower levels. Include
-        // the start and end position of the section in the original microdata string.
-        returns.push(
-            {
-                itemprop,
-                start: position,
-                end,
-                type,
-                microdata: includedMicrodata
-            }
-        );
+        if (
+            includedType === 'Reference' ||
+            (types.size !== 0 && !types.has(includedType))
+        ) {
+            position = endTagPosition;
+            continue;
+        }
 
-        // Recursion: Inner included objects can also have included objects
-        const subObjects: Array<ExploderSection> = await explodeMicrodata(
-            includedMicrodata, properties, types
-        );
+        returns.push({
+            itemprop: [itemprop],
+            start: position + 12 + itemprop.length,
+            end: position + 12 + itemprop.length,
+            type: getType(microdata, position, itemprop)
+        });
 
-        subObjects.forEach((section: ExploderSection) =>
-            returns.push(
-                {
-                    itemprop: itemprop + '.' + section.itemprop,
-                    start: position + 12 + itemprop.length + section.start,
-                    end: position + 12 + itemprop.length + section.end,
-                    type: section.type,
-                    microdata: section.microdata
-                }
-            )
-        );
-
-        position = end;
+        position = endTagPosition;
     }
 
     return returns;
@@ -281,13 +276,17 @@ module.exports.findAllIncludedObjects = findAllIncludedObjects;
  * @param {string} microdata NOTE: When called from the public API function the outer span tag
  * has no "itemprop", but when called through from `findAllIncludedObjects` to recursively parse
  * included objects there will be an "itemprop"!
+ * @param {number} from Starting offset within the microdata
+ * @param {number} to End position within the microdata where the object ends
  * @param {Set.<string>} [properties]
  * @param {Set.<OneObjectTypeNames>} [types]
  * @returns {Promise.<Array.<ExploderSection>>} Returns a wrapped Map object with the "exploded"
  * ONE microdata parent object and its components derived from the input microdata
  */
-const explodeMicrodata = async function (
+const explodeObject = async function (
     microdata: string,
+    from: number,
+    to: number,
     properties: Set<string>,
     types: Set<OneObjectTypeNames>
 ): Promise<Array<ExploderSection>> {
@@ -304,31 +303,88 @@ const explodeMicrodata = async function (
     //     replacement is done with the entire array of a property, not individually for each
     //     element.
 
-    if (microdata === undefined) {
-        throw new TypeError('No microdata found to run explode()');
+    // This checks the only mandatory parameter of the (public) calling functions, and is
+    // located here instead of there to have it only once
+    if (!TypeChecks.isString(microdata)) {
+        throw new TypeError('Parameter "microdata" is not a string but ' + typeof microdata);
     }
 
-    const includedObjects: Array<ExploderSection> = await findAllIncludedObjects(
-        microdata, properties, types
+    const returns = [];
+
+    // NOTE: No parameter for "itemprop" used here, the microdata's surrounding object
+    // identifying tag won't have one even when the function is called by findAllIncludedObjects
+    const type: OneObjectTypeNames = getType(microdata, 0);
+
+    // This only finds the objects included by the current top-level object, i.e. the one whose
+    // outer type-defining span tag lies at the given "from" and "to" positions for the opening and
+    // closing tags respectively. Deeper objects will be found through mutual recursion.
+    const subObjects: Array<ExploderSection> = await findAllIncludedObjects(
+        microdata, from, to, properties, types
     );
 
-    // sections.forEach((o: ExploderSection, index: number): void => {
-    //     // OVERRIDE the microdata string - it's okay, it's the same string, only "exploded" from
-    //     // the end, step by step.
-    //     // THIS CHANGES THE (OUTER) FUNCTION PARAMETER, which some programmers may find
-    //     // offensive. However, since it's a primitive type there is no side-effect
-    //     // visible outside this function so I decided it's okay. My choice: Do I add an
-    //     // additional (string) variable, or do I add this explanation (I don't accept
-    //     // doing neither)? Well, I chose.
-    //     newMicrodata = newMicrodata.substring(0, o.start) +
-    //         // NOTE: The match string starts _after_ <span itemprop="..."
-    //         ' itemscope itemtype="http://gecko.io/Reference">' +
-    //         `<a itemprop="hash" href="${'TODO'}">${'TODO'}</a>` +
-    //         '</span>' +
-    //         microdata.substring(o.end);
-    // });
+    await Promise.all(
+        subObjects.map(async (section: ExploderSection) => {
+            const a = [];
 
-    return includedObjects;
+            a.push({
+                itemprop: section.itemprop,
+                start: from + section.start,
+                end: to + section.end,
+                type: section.type
+            });
+
+            const r = await explodeObject(
+                microdata, from + section.start, to + section.end, properties, types
+            );
+
+            return a;
+        })
+    );
+
+    const references: Array<string> = await Promise.all(
+        returns.map(async (section: ExploderSection): Promise<string> => {
+            if (section.itemprop === undefined) {
+                return '';
+            }
+
+            // For Flow
+            const itemprop: Array<string> = section.itemprop;
+
+            const refObjMicrodata: string = ObjectToMicrodata.convert({
+                type: 'Reference',
+                hash: await CryptoHelpers.createCryptoHash(section.microdata),
+                id: ObjectRecipes.isVersionedObjectType(section.type) ?
+                    await ObjectHelpers.calculateIdHashOfObj(MicrodataToObject.convert(section.microdata)) :
+                    // $FlowExpectedError - can be undefined
+                    undefined
+            });
+
+            return refObjMicrodata.substring(0, 5) +
+                ' itemprop="' + itemprop[itemprop.length - 1] + '"' +
+                refObjMicrodata.substring(5);
+        })
+    );
+
+    const microdataWithReferences: string = returns.reduce(
+        (accMicrodata: string, section: ExploderSection, index: number): string =>
+            accMicrodata + microdata.substring(
+            index === 0 ? 0 : returns[index - 1].end,
+            section.start - 12 - section.itemprop.length
+            ) +
+            references[index],
+        ''
+        ) +
+        microdata.substring(returns.length > 0 ? returns[returns.length - 1].end : 0);
+
+    returns.unshift({
+        itemprop: [],
+        type,
+        start: from,
+        end: to,
+        microdata: microdataWithReferences
+    });
+
+    return returns;
 };
 
 /**
@@ -350,11 +406,14 @@ module.exports.explode = async function (
     types?: Array<OneObjectTypeNames> = []
 ): Promise<Array<ExploderSection>> {
     try {
-        const exploded: Array<ExploderSection> = await explodeMicrodata(
-            microdata, new Set(properties), new Set(types)
+        // The silly-looking "await" enables the try/catch for this promise
+        return await explodeObject(
+            microdata,
+            0,
+            microdata.length,
+            new Set(properties),
+            new Set(types)
         );
-
-        return exploded;
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -382,8 +441,12 @@ module.exports.explodeAndSave = async function (
     types?: Array<OneObjectTypeNames> = []
 ): Promise<Array<ObjectCreation<*, *>>> {
     try {
-        const exploded: Array<ExploderSection> = await explodeMicrodata(
-            microdata, new Set(properties), new Set(types)
+        const exploded: Array<ExploderSection> = await explodeObject(
+            microdata,
+            0,
+            microdata.length,
+            new Set(properties),
+            new Set(types)
         );
 
         // The silly-looking "await" enables the try/catch for the promise
