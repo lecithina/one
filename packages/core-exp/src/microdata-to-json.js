@@ -182,9 +182,11 @@ const parseArray = function (
     } while (value !== undefined);
 
     return {
-        value: values.length === 0 && rule.optional === true ? undefined : values.length > 0 ?
-            '[' + values + ']' :
-            '[]',
+        // Intentional: Only when "optional===true" may a missing array value be returned as
+        // "undefined", otherwise we always return an empty array.
+        value: values.length === 0 && rule.optional === true ?
+            undefined :
+            values.length > 0 ? '[' + values + ']' : '[]',
         position: newPosition
     };
 };
