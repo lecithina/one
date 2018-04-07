@@ -326,3 +326,15 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         }: Object)
     );
 };
+
+/**
+ * **This method is available on node.js**
+ *
+ * This method stores streams in binary format. While this is a very low-level function it still
+ * belongs here and not into low-level storage module. Direct access to (potentially large)
+ * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
+ * should not be imported by apps.
+ * @param {stream$Readable} readStream
+ * @returns {Promise.<FileCreation>} A promise with the result of the object creation
+ */
+module.exports.storeNodeJSReadStream = undefined;
