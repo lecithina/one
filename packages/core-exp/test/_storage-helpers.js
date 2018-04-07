@@ -34,6 +34,8 @@ module.exports.deleteTestDB = isBrowser ?
             // Browser: Remove test object store from IndexedDB
             const request = window.indexedDB.deleteDatabase(dbKey);
 
+            Instance.close();
+
             request.onerror = event => {
                 reject(event);
             };

@@ -613,7 +613,7 @@ describe('Object graph iterator test', () => {
 
     it('Should stop iteration with rejection when the callback function throws', async () => {
         class CustomError extends Error {
-            constructor (msg: string) {
+            constructor (msg/*: string*/) {
                 super(msg);
                 this.name = 'CustomError';
             }

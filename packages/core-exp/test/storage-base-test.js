@@ -4,9 +4,8 @@
 /*::
 import type {ObjectCreation} from '../lib/storage.js.flow';
 import type {InstanceObj,PersonObj,PlanObj,RecipeObj} from '../lib/object-recipes.js.flow';
+import type {VersionedReferenceObj} from '../lib/object-recipes.js.flow';
  */
-
-import type {VersionedReferenceObj} from '../src/object-recipes';
 
 const expect = require('chai').expect;
 
@@ -823,7 +822,7 @@ module.exports.createObjects = async function (WriteStorage) {
 };
 `;
 
-    false && it(
+    it.skip(
         'should rollback a Plan that crashes after creating versioned objects"',
         async () => {
             const result = await StorageTestInit.createCodeModule(
@@ -889,6 +888,8 @@ module.exports.createObjects = async function (WriteStorage) {
     );
 
     it('should load types stored with an instance', async () => {
+        Instance.close();
+
         let instanceObj/*: InstanceObj*/;
 
         instanceObj = await StorageTestInit.init(
@@ -926,7 +927,7 @@ module.exports.createObjects = async function (WriteStorage) {
         expect(instanceObj.recipe.length).to.equal(TEST_RECIPES.length);
         expect(instanceObj.module.length).to.equal(0);
 
-        for (const refObj: VersionedReferenceObj of instanceObj.recipe) {
+        for (const refObj/*: VersionedReferenceObj*/ of instanceObj.recipe) {
             // eslint-disable-next-line no-await-in-loop
             const recipeObj/*: RecipeObj*/ = await Storage.getObjectWithType(refObj.hash, 'Recipe');
             expect(

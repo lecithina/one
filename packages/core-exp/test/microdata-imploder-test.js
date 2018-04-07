@@ -273,7 +273,7 @@ describe('Microdata Imploder tests', () => {
     it('should return FileNotFound error if the given hash does not exist', async () => {
         try {
             await MicrodataImploder.implode(
-                ('000000000000000000000000000000000fffffffffffffffffffffffffffffff': any)
+                ('000000000000000000000000000000000fffffffffffffffffffffffffffffff'/*: any*/)
             );
             expect(false).to.equal(true);
         } catch (err) {

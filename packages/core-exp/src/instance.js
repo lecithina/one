@@ -21,7 +21,7 @@ import type {Null, Void} from './type-checks';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const ObjectRecipes = require('./object-recipes.js');
-const ObjectHelpers = require('./object-helpers');
+const ObjectHelpers = require('./object-helpers.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
