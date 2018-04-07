@@ -63,7 +63,7 @@
 
 import type {ObjectCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
-import type {Null, Void} from '../type-checks';
+import type {Null} from '../type-checks';
 
 /*
  * NOTE ABOUT ERRORS
@@ -85,42 +85,33 @@ const isHash = TypeChecks.isHash;
 
 type DBObject = {|
     database: Null<IDBDatabase>,
-    name: Void<string>,
-    objects: string,
-    blobs: string,
-    tmp: string,
-    'reverse-maps': string,
-    'version-maps': string
+    name: string
 |};
+
+module.exports.db = {
+    database: null,
+    name: 'ONE'
+};
 
 // For the delete() function in ./storage-base-delete.js and for the browser test runner
 // (an open IndexedDB database needs to be closed before it can be deleted after running a test).
 // The values are the same as for the local variables dbGlobal and dbNameGlobal.
-const db: DBObject = {
-    database: null,
-    name: undefined,
-    objects: 'objects',
-    blobs: 'blobs',
-    tmp: 'tmp',
-    'reverse-maps': 'reverse-maps',
-    'version-maps': 'version-maps'
-};
-
-module.exports.db = db;
+const db: DBObject = module.exports.db;
 
 // TODO: Storage updates for separate spaces for objects, version maps, reverse maps
-
 // objects tmp ReverseMap VersionMap
 
 /**
  * @param {SHA256Hash} instanceIdHash
+ * @param {boolean} [createIfMissing= false]
  * @param {string} [name='OneDB')]
  * @returns {Promise.<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
 module.exports.init = function (
     instanceIdHash: SHA256Hash,
-    name: string = 'OneDB'
+    createIfMissing?: boolean = false,
+    name?: string = 'OneDB'
 ): Promise<void> {
     return new Promise((resolve, reject): void => {
         if (!isHash(instanceIdHash)) {
@@ -188,6 +179,10 @@ module.exports.readUTF8TextFile = function (
             throw new TypeError('No filename given');
         }
 
+        if (db.database === null) {
+            throw new Error('DB not initialized - call storage-base\'s init() first');
+        }
+
         const transaction: IDBTransaction = db.database.transaction(db.name);
 
         transaction.onerror = (): void => reject(transaction.error);
@@ -246,6 +241,10 @@ module.exports.writeUTF8TextFile = function (
         // reject() is used for ASYNCHRONOUS errors.
         if (filename === undefined) {
             throw new TypeError('No filename given');
+        }
+
+        if (db.database === null) {
+            throw new Error('DB not initialized - call storage-base\'s init() first');
         }
 
         const transaction: IDBTransaction = db.database.transaction(db.name, 'readwrite');
@@ -341,6 +340,10 @@ module.exports.appendUTF8SystemMapFile = function (
             );
         }
 
+        if (db.database === null) {
+            throw new Error('DB not initialized - call storage-base\'s init() first');
+        }
+
         // Transaction for a read followed by a write operation
         const transaction: IDBTransaction = db.database.transaction(db.name, 'readwrite');
 
@@ -425,6 +428,10 @@ module.exports.exists = function (
             throw new TypeError('No filename given');
         }
 
+        if (db.database === null) {
+            throw new Error('DB not initialized - call storage-base\'s init() first');
+        }
+
         const transaction: IDBTransaction = db.database.transaction(db.name);
 
         transaction.onerror = (): void => reject(transaction.error);
@@ -446,6 +453,10 @@ module.exports.exists = function (
  */
 module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
+        if (db.database === null) {
+            throw new Error('DB not initialized - call storage-base\'s init() first');
+        }
+
         const transaction: IDBTransaction = db.database.transaction(db.name);
 
         transaction.onerror = (): void => reject(transaction.error);
@@ -467,6 +478,10 @@ module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
  */
 module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
+        if (db.database === null) {
+            throw new Error('DB not initialized - call storage-base\'s init() first');
+        }
+
         const transaction: IDBTransaction = db.database.transaction(db.name);
 
         transaction.onerror = (): void => reject(transaction.error);
@@ -488,6 +503,10 @@ module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
  */
 module.exports.listAllReverseMapNames = function (): Promise<string[]> {
     return new Promise((resolve, reject): void => {
+        if (db.database === null) {
+            throw new Error('DB not initialized - call storage-base\'s init() first');
+        }
+
         const transaction: IDBTransaction = db.database.transaction(db.name);
 
         transaction.onerror = (): void => reject(transaction.error);
