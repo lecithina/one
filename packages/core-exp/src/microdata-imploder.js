@@ -69,7 +69,7 @@ const REFERENCE = new Set(['Reference']);
 // Begins with <span itemprop="propertyName" -- we don't know the property name but we try
 // to match beginning with the very first character we can be sure of, which is a '"' just
 // after the property name.
-const START_STR = '" itemscope itemtype="http://gecko.io/Reference">';
+const SEARCH_STR = '" itemscope itemtype="http://gecko.io/Reference">';
 
 /**
  * Helper function: In a given string of microdata it finds all hashes that are of type "Reference".
@@ -96,7 +96,7 @@ const findAllReferenceHashes = function (
     // search string, which is our indication that there are no more included ONE microdata
     // objects ahead.
     // noinspection AssignmentResultUsedJS
-    while ((position = microdata.indexOf(START_STR, position)) > -1) {
+    while ((position = microdata.indexOf(SEARCH_STR, position)) > -1) {
         const itempropBegin = microdata.lastIndexOf('"', position - 1);
         const itemprop: string = microdata.substring(itempropBegin + 1, position);
 
