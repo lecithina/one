@@ -56,13 +56,14 @@
  *
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
+ * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
 import type {ObjectCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
+import type {Null, Void} from '../type-checks';
 
 /*
  * NOTE ABOUT ERRORS
@@ -82,16 +83,30 @@ const TypeChecks = require('../type-checks.js');
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = TypeChecks.isHash;
 
+type DBObject = {|
+    database: Null<IDBDatabase>,
+    name: Void<string>,
+    objects: string,
+    blobs: string,
+    tmp: string,
+    'reverse-maps': string,
+    'version-maps': string
+|};
+
 // For the delete() function in ./storage-base-delete.js and for the browser test runner
 // (an open IndexedDB database needs to be closed before it can be deleted after running a test).
 // The values are the same as for the local variables dbGlobal and dbNameGlobal.
-module.exports.db = {
+const db: DBObject = {
     database: null,
-    name: undefined
+    name: undefined,
+    objects: 'objects',
+    blobs: 'blobs',
+    tmp: 'tmp',
+    'reverse-maps': 'reverse-maps',
+    'version-maps': 'version-maps'
 };
 
-let dbGlobal: IDBDatabase;
-let dbNameGlobal: string;
+module.exports.db = db;
 
 // TODO: Storage updates for separate spaces for objects, version maps, reverse maps
 
@@ -113,16 +128,14 @@ module.exports.init = function (
         }
 
         // Remember throughout the lifetime of this module instance.
-        dbNameGlobal = name;
+        db.name = name;
 
-        module.exports.db.name = name;
-
-        const request: IDBOpenDBRequest = window.indexedDB.open(dbNameGlobal, 1);
+        const request: IDBOpenDBRequest = window.indexedDB.open(db.name, 1);
 
         request.onerror = (): void => reject(request.error);
 
         request.onblocked = (): void => reject(
-            new Error(`Upgrade of database "${dbNameGlobal}" blocked by open connections`)
+            new Error(`Upgrade of database "${db.name}" blocked by open connections`)
         );
 
         // Create the ObjectStore. If the event handler exits successfully, the success-handler
@@ -136,21 +149,20 @@ module.exports.init = function (
             // Unused because the onsuccess handler is automatically called.
             // request.transaction.oncomplete = event => {};
 
-            if (!db.objectStoreNames.contains(dbNameGlobal)) {
+            // TODO
+            if (!db.objectStoreNames.contains(db.name)) {
                 // We don't have keys (or structured data), nor indexes, so we do not need the
                 // IDBObjectStore object returned by the function. See
                 // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/createObjectStore#Example
                 // const objectStore: IDBObjectStore =
-                db.createObjectStore(dbNameGlobal);
+                db.createObjectStore(db.name);
             }
         };
 
         request.onsuccess = (): void => {
-            dbGlobal = request.result;
+            db.database = request.result;
 
-            module.exports.db.database = request.result;
-
-            dbGlobal.onerror = () => reject(new Error(`Error in database "${dbNameGlobal}"`));
+            db.database.onerror = () => reject(new Error(`Error in database "${db.name}"`));
 
             resolve();
         };
@@ -176,11 +188,11 @@ module.exports.readUTF8TextFile = function (
             throw new TypeError('No filename given');
         }
 
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+        const transaction: IDBTransaction = db.database.transaction(db.name);
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
         const request: IDBRequest = objectStore.get(filename);
 
         request.onerror = (): void => reject(request.error);
@@ -236,7 +248,7 @@ module.exports.writeUTF8TextFile = function (
             throw new TypeError('No filename given');
         }
 
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal, 'readwrite');
+        const transaction: IDBTransaction = db.database.transaction(db.name, 'readwrite');
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
@@ -245,7 +257,7 @@ module.exports.writeUTF8TextFile = function (
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
 
         // From (green box just ABOVE) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
         //   "If put() is used, any existing record with the key will be replaced. If add() is
@@ -330,7 +342,7 @@ module.exports.appendUTF8SystemMapFile = function (
         }
 
         // Transaction for a read followed by a write operation
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal, 'readwrite');
+        const transaction: IDBTransaction = db.database.transaction(db.name, 'readwrite');
 
         transaction.onerror = (): void => reject(transaction.error);
 
@@ -339,7 +351,7 @@ module.exports.appendUTF8SystemMapFile = function (
         // but there is no guarantee it actually happened.
         transaction.oncomplete = (): void => resolve(SBC.CREATION_STATUS.NEW);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
@@ -413,11 +425,11 @@ module.exports.exists = function (
             throw new TypeError('No filename given');
         }
 
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+        const transaction: IDBTransaction = db.database.transaction(db.name);
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
         const request: IDBRequest = objectStore.count(filename);
 
         request.onerror = (): void => reject(request.error);
@@ -434,11 +446,11 @@ module.exports.exists = function (
  */
 module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+        const transaction: IDBTransaction = db.database.transaction(db.name);
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
         const request: IDBRequest = objectStore.getAllKeys();
 
         request.onerror = (): void => reject(request.error);
@@ -455,11 +467,11 @@ module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
  */
 module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+        const transaction: IDBTransaction = db.database.transaction(db.name);
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
         const request: IDBRequest = objectStore.getAllKeys();
 
         request.onerror = (): void => reject(request.error);
@@ -476,11 +488,11 @@ module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
  */
 module.exports.listAllReverseMapNames = function (): Promise<string[]> {
     return new Promise((resolve, reject): void => {
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+        const transaction: IDBTransaction = db.database.transaction(db.name);
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore(db.name);
         const request: IDBRequest = objectStore.getAllKeys();
 
         request.onerror = (): void => reject(request.error);
