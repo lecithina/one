@@ -68,7 +68,7 @@ declare function isSimpleReadStream(x: mixed): boolean %checks (
  * @param {*} thing
  * @returns {boolean}
  */
-function isObject (thing: mixed): boolean {
+function isObject (thing: mixed): boolean %checks {
     return typeof thing === 'object' && thing !== null;
 }
 
@@ -78,7 +78,7 @@ module.exports.isObject = isObject;
  * @param {*} thing
  * @returns {boolean}
  */
-function isString (thing: mixed): boolean {
+function isString (thing: mixed): boolean %checks {
     return typeof thing === 'string';
 }
 
@@ -88,7 +88,7 @@ module.exports.isString = isString;
  * @param {*} thing
  * @returns {boolean}
  */
-function isNumber (thing: mixed): boolean {
+function isNumber (thing: mixed): boolean %checks {
     return typeof thing === 'number';
 }
 
@@ -98,7 +98,7 @@ module.exports.isNumber = isNumber;
  * @param {*} thing
  * @returns {boolean}
  */
-function isFunction (thing: mixed): boolean {
+function isFunction (thing: mixed): boolean %checks {
     return typeof thing === 'function';
 }
 
@@ -137,7 +137,7 @@ module.exports.isFunction = isFunction;
  * @param {*} thing An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
-function isHash (thing: mixed): boolean {
+function isHash (thing: mixed): boolean %checks {
     return isString(thing) && StorageBaseCommon.CRYPTO_HASH_RE.test(thing);
 }
 
@@ -167,7 +167,7 @@ module.exports.ensureHash = function (value: mixed): SHA256Hash {
  * @param {*} thing Any value
  * @returns {boolean} True if the given value is a ONE Reference object
  */
-function isReferenceObject (thing: mixed): boolean {
+function isReferenceObject (thing: mixed): boolean %checks {
     return isObject(thing) &&
         thing.type === 'Reference' &&
         // At least one of "hash" or "id" must exist (no XOR: both are okay too). If "hash" or
@@ -186,7 +186,7 @@ module.exports.isReferenceObject = isReferenceObject;
  * @param {*} thing Any value
  * @returns {boolean} True if the given value is a ONE ID Reference object
  */
-function isIdReferenceObject (thing: mixed): boolean {
+function isIdReferenceObject (thing: mixed): boolean %checks {
     // $FlowIssue I did an isObject(thing) check, why is Flow complaining???
     return isReferenceObject(thing) && isHash(thing.id) && thing.hash === undefined;
 }
@@ -212,7 +212,7 @@ module.exports.ensureReferenceObject = function (value: mixed): ReferenceObjUnio
  * @param {*} thing
  * @returns {boolean}
  */
-function isSimpleReadStream (thing: mixed): boolean {
+function isSimpleReadStream (thing: mixed): boolean %checks {
     return isObject(thing) &&
         isFunction(thing.pause) &&
         isFunction(thing.resume) &&
