@@ -218,9 +218,13 @@ describe('Sorted-stringify tests', () => {
             errorObj = err;
             json = sortedStringify(err);
 
-            expect(json).to.have.string('{"message":"FOO","stack":"TypeError: FOO');
+            expect(json).to.have.string('"name":"TypeError"');
+            expect(json).to.have.string('"message":"FOO"');
+            expect(json).to.have.string('"stack":');
 
             const oParsed = JSON.parse(json);
+
+            expect(oParsed.name).to.equal(errorObj.name);
             expect(oParsed.message).to.equal(errorObj.message);
             expect(oParsed.stack).to.equal(errorObj.stack);
 

@@ -88,7 +88,23 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
         }
 
         case '[object Error]': {
-            jsonStr = buildObjString(obj, Reflect.ownKeys(obj), seenObjects);
+            // About the "keys" (2nd parameter):
+            // Make sure "name", "message" and "stack" are in the array because during testing
+            // Firefox did not have "stack" and the name (e.g. "TypeError" was missing too; also
+            // make sure they are in the array of properties only once, that's why we go through
+            // a Set object conversion and back to an array
+            jsonStr = buildObjString(
+                obj,
+                [
+                    ...new Set([
+                        // Guaranteed to be included on any platform:
+                        'name', 'message', 'stack',
+                        // Any additional Error object properties
+                        ...Reflect.ownKeys(obj)
+                    ])
+                ],
+                seenObjects
+            );
             break;
         }
 
