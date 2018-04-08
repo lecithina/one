@@ -143,7 +143,7 @@ const MessageBus = require('./message-bus.js').create('websocket-promisifier');
 const PromiseHelpers = require('./promise-helpers.js');
 const ObjectHelpers = require('./object-helpers.js');
 const TypeChecks = require('./type-checks.js');
-const WSFactory = require('./system/websocket');
+const WSFactory = require('./system/websocket.js');
 const WSRequestHandler = require('./websocket-request-handler.js');
 const WSResponseHandler = require('./websocket-response-handler.js');
 
