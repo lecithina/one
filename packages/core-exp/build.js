@@ -41,6 +41,7 @@ Options:
     process.exit(0);
 };
 
+const chmod = promisify(fs.chmod);
 const unlink = promisify(fs.unlink);
 const lstat = promisify(fs.lstat);
 const mkDir = promisify(fs.mkdir);
@@ -123,7 +124,13 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
             code = code.replace(/require\('\.\./g, 'require(\'../lib');
         }
 
-        await writeFile(path.join(__dirname, destination), flowRemoveTypes(code), {flag: 'w'});
+        const dest = path.join(__dirname, destination);
+
+        await writeFile(dest, flowRemoveTypes(code), {flag: 'w'});
+
+        if (folder === 'tools') {
+            await chmod(dest, '755');
+        }
 
         if (folder !== 'tools') {
             await writeFile(path.join(__dirname, destination) + '.flow', code, {flag: 'w'});
