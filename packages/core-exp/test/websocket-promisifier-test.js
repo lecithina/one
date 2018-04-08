@@ -15,7 +15,12 @@ const expect = chai.expect;
 
 // Just requiring the module starts the server at it's default values so that it can run as a
 // standalone script as well.
-const CommunicationServer = require('../tools/communication-server');
+const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
+// THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
+// those modules when it looks for imported modules with static parsing. The comm.server has to
+// be started manually on localhost:8000 when running this test on the browser.
+const commServerModule = '../tools/communication-server.js';
+const CommunicationServer = isBrowser ? undefined : require(commServerModule);
 
 // const MessageBus = require('../lib/message-bus.js');
 const PromiseHelpers = require('../lib/promise-helpers.js');
@@ -117,8 +122,10 @@ describe('WebSocket promisifier tests', () => {
     };
 
     before(async () => {
-        CommunicationServer.stop();
-        CommunicationServer.start({silent: true});
+        if (CommunicationServer !== undefined) {
+            CommunicationServer.stop();
+            CommunicationServer.start({silent: true});
+        }
 
         await StorageTestInit.init();
 
@@ -187,7 +194,10 @@ describe('WebSocket promisifier tests', () => {
     });
 
     after(() => {
-            CommunicationServer.stop();
+            if (CommunicationServer !== undefined) {
+                CommunicationServer.stop();
+            }
+
             return StorageTestInit.deleteTestDB();
         }
     );
