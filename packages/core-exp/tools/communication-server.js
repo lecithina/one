@@ -1,4 +1,4 @@
-#!/usr/bin/env flow-node
+#!/usr/bin/env node
 //      
 'use strict';
 
@@ -196,3 +196,7 @@ module.exports.stop = () => {
         wss = undefined;
     }
 };
+
+if (require.main === module) {
+    module.exports.start();
+}
