@@ -25,7 +25,8 @@
 
     mocha.setup({
         ui: 'bdd',
-        ignoreLeaks: false
+        ignoreLeaks: false,
+        timeout: 6000
     });
 
     SystemJS.config({
