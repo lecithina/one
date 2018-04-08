@@ -358,7 +358,7 @@ module.exports.exists = async function (
 /**
  * @returns {Promise.<string[]>}
  */
-module.exports.listAllObjectHashes = async function (): Promise<string[]> {
+module.exports.listAllObjectHashes = async function (): Promise<SHA256Hash[]> {
     try {
         // The silly-looking "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR.objects);
@@ -371,7 +371,7 @@ module.exports.listAllObjectHashes = async function (): Promise<string[]> {
 /**
  * @returns {Promise.<string[]>}
  */
-module.exports.listAllIdHashes = async function (): Promise<string[]> {
+module.exports.listAllIdHashes = async function (): Promise<SHA256Hash[]> {
     try {
         // The silly-looking "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR['version-maps']);
