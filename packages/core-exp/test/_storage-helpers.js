@@ -1,6 +1,8 @@
 // @flow
 'use strict';
 
+/* eslint-disable no-console */
+
 /*::
 import type {InstanceObj} from '../lib/object-recipes.js.flow';
  */
@@ -27,14 +29,15 @@ module.exports.deleteTestDB = isBrowser ?
 
     (dbKey/*: string*/ = defaultDbName)/*: Promise<*>*/ => {
         return new Promise((resolve, reject) => {
+            Instance.close();
+
             // After tests the database still is open and must be closed. Before tests the value
             // is "null".
-            StorageBaseBrowser.db.database && StorageBaseBrowser.db.database.close();
+            if (StorageBaseBrowser.db.database !== null) {
+                StorageBaseBrowser.db.database.close();
+            }
 
-            // Browser: Remove test object store from IndexedDB
-            const request = window.indexedDB.deleteDatabase(dbKey);
-
-            Instance.close();
+            const request = window.indexedDB.deleteDatabase(StorageBaseBrowser.db.name || dbKey);
 
             request.onerror = event => {
                 reject(event);
@@ -145,7 +148,7 @@ module.exports.init = async function (
     deleteDb/*: boolean*/ = true
 )/*: Promise<InstanceObj>*/ {
     if (deleteDb) {
-        await module.exports.deleteTestDB();
+        await module.exports.deleteTestDB(dbKey);
     }
 
     const instanceObj/*: InstanceObj*/ = await Instance.init({
