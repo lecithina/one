@@ -112,6 +112,11 @@ module.exports.init = function (
             throw new TypeError('The first parameter is not an Instance ID hash');
         }
 
+        // Re-initialization of the instance: First close the old database
+        if (db.database !== null) {
+            db.database.close();
+        }
+
         // Remember throughout the lifetime of this module instance.
         db.name = name;
 
@@ -128,25 +133,37 @@ module.exports.init = function (
         // See https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB
         // Section "Creating or updating the version of the database"
         request.onupgradeneeded = (event: IDBVersionChangeEvent): void => {
-            const db: IDBDatabase = request.result;
+            const database: IDBDatabase = request.result;
+
+            // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
+            database.onerror = () => reject(new Error(`Error opening database "${database.name}"`));
+            database.onabort = () => reject(new Error(`Opening of database "${database.name}" aborted`));
+
+            // $FlowIssue - no entry for "onclose" in interface IDBDatabase
+            database.onclose = event => {};
+
+            database.onversionchange = (event: IDBVersionChangeEvent) => {
+                if (event.newVersion === null) {
+                    db.database = null;
+                }
+            };
 
             // Now store is available to be populated
             // Unused because the onsuccess handler is automatically called.
             // request.transaction.oncomplete = event => {};
             for (const type: string of ['objects', 'tmp', 'version-maps', 'reverse-maps']) {
-                if (!db.objectStoreNames.contains(type)) {
+                if (!database.objectStoreNames.contains(type)) {
                     // We don't have keys (or structured data), nor indexes, so we do not need the
                     // IDBObjectStore object returned by the function. See
                     // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/createObjectStore#Example
                     // const objectStore: IDBObjectStore =
-                    db.createObjectStore(type);
+                    database.createObjectStore(type);
                 }
             }
         };
 
         request.onsuccess = (): void => {
             db.database = request.result;
-            db.database.onerror = () => reject(new Error(`Error in database "${db.name}"`));
             resolve();
         };
     });
