@@ -269,7 +269,7 @@ describe('Microdata to JSON conversion tests', () => {
         const json = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/ImapAccount">',
-                `<span itemprop="email">tester@foo.com</span>`,
+                '<span itemprop="email">tester@foo.com</span>',
                 `<span itemprop="host">${host}</span>`,
                 `<span itemprop="user">${user}</span>`,
                 '<span itemprop="password">topsekret</span>',
