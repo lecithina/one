@@ -60,8 +60,7 @@ module.exports.createFileReadStream = function (
 
     // If the file is not found RNFB returns a rejected promise with code "ENOENT". Here we
     // translate this to our stream's tracking promise to reject with our custom FileNotFoundError.
-    rnfbStreamCreationPromise
-    .catch((err: ErrnoError) => {
+    rnfbStreamCreationPromise.catch((err: ErrnoError) => {
         if (err.code === 'ENOENT') {
             const fnfError = new StorageBaseCommon.FileNotFoundError(hash, 'blobs');
             streamTracker.reject(fnfError);
