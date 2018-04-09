@@ -95,13 +95,7 @@ const fn = async function (WriteStorage) {
 };
 
 describe('Storage reverse map test', () => {
-    before(async () => {
-        try {
-            await StorageTestInit.init();
-        } catch (err) {
-            console.error(err);
-        }
-    });
+    before(() => StorageTestInit.init());
 
     it(
         'should create cross-referencing versioned and unversioned objects and reverse maps"',
@@ -449,7 +443,9 @@ describe('Storage reverse map test', () => {
                 actualReverseMaps.get(expectedReverseMap3ObjHash)
             ).to.equal(expectedReverseMap3Obj);
 
-            actualReverseMaps.delete(expectedReverseMap3ObjHash);
+            if (!actualReverseMaps.delete(expectedReverseMap3ObjHash)) {
+                console.log('Could not delete expectedReferenceTestObjHash');
+            }
 
             // =============================================================================
             // 10 Reverse map (KeyValueMap => PlanEnd)

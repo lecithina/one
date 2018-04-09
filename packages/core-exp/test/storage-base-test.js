@@ -1,6 +1,8 @@
 // @flow
 'use strict';
 
+/* eslint-disable no-console, arrow-parens, no-await-in-loop */
+
 /*::
 import type {ObjectCreation} from '../lib/storage.js.flow';
 import type {InstanceObj,PersonObj,PlanObj,RecipeObj} from '../lib/object-recipes.js.flow';
@@ -29,8 +31,7 @@ const StorageTestInit = require('./_storage-helpers.js');
 const TEST_RECIPES = require('./_register-types.js').RECIPES;
 
 describe('Storage base test', () => {
-    // eslint-disable-next-line no-console
-    before(() => StorageTestInit.init().catch(console.error));
+    before(() => StorageTestInit.init());
 
     it('should create 2x4 FIRST-RUN bootstrap files', async () => {
         const owner = {
@@ -888,11 +889,7 @@ module.exports.createObjects = async function (WriteStorage) {
     );
 
     it('should load types stored with an instance', async () => {
-        Instance.close();
-
-        let instanceObj/*: InstanceObj*/;
-
-        instanceObj = await StorageTestInit.init(
+        const instanceObjInitial/*: InstanceObj*/ = await StorageTestInit.init(
             'test@test.com',  // email (Person, owner)
             'test',    // instanceName (Instance)
             'testDb',  // dbKey (directory)
@@ -901,34 +898,33 @@ module.exports.createObjects = async function (WriteStorage) {
             true       // deleteDb
         );
 
-        instanceObj = await Storage.getObjectByIdObj(instanceObj);
-        expect(instanceObj.recipe.length).to.equal(0);
-        expect(instanceObj.module.length).to.equal(0);
+        const instanceObj1/*: InstanceObj*/ = await Storage.getObjectByIdObj(instanceObjInitial);
+        expect(instanceObj1.recipe.length).to.equal(0);
+        expect(instanceObj1.module.length).to.equal(0);
 
         // Array<ObjectCreation<empty,InstanceObj|RecipeObj|PersonObj>>
         const r1 = await Instance.registerRecipes(TEST_RECIPES);
         expect(r1.length).to.equal(TEST_RECIPES.length + 1);
 
-        instanceObj = await Storage.getObjectByIdObj(instanceObj);
-        expect(instanceObj.recipe.length).to.equal(TEST_RECIPES.length);
-        expect(instanceObj.module.length).to.equal(0);
+        const instanceObj2/*: InstanceObj*/ = await Storage.getObjectByIdObj(instanceObjInitial);
+        expect(instanceObj2.recipe.length).to.equal(TEST_RECIPES.length);
+        expect(instanceObj2.module.length).to.equal(0);
 
         Instance.close();
 
-        instanceObj = await StorageTestInit.init(
+        const instanceObjReloaded/*: InstanceObj*/ = await StorageTestInit.init(
             'test@test.com',
             'test',
             'testDb',
-            false,
-            false,
-            false
+            false,  // NO "CREATE IF MISSING"
+            false,  // NO ADDING OF TEST TYPES (must come from the instance)
+            false   // NO DATABASE DELETION
         );
 
-        expect(instanceObj.recipe.length).to.equal(TEST_RECIPES.length);
-        expect(instanceObj.module.length).to.equal(0);
+        expect(instanceObjReloaded.recipe.length).to.equal(TEST_RECIPES.length);
+        expect(instanceObjReloaded.module.length).to.equal(0);
 
-        for (const refObj/*: VersionedReferenceObj*/ of instanceObj.recipe) {
-            // eslint-disable-next-line no-await-in-loop
+        for (const refObj/*: VersionedReferenceObj*/ of instanceObjReloaded.recipe) {
             const recipeObj/*: RecipeObj*/ = await Storage.getObjectWithType(refObj.hash, 'Recipe');
             expect(
                 ObjectRecipes.hasType(recipeObj.name),

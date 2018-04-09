@@ -725,7 +725,5 @@ describe('Find accessible objects test', () => {
         }
     });
 
-    after(() => {
-        return StorageTestInit.deleteTestDB();
-    });
+    after(() => StorageTestInit.deleteTestDB());
 });

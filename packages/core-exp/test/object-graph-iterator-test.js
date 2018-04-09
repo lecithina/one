@@ -317,7 +317,7 @@ const createTestObjects = async function (WriteStorage) {
 
 describe('Object graph iterator test', () => {
     // eslint-disable-next-line no-console
-    before(() => StorageTestInit.init().catch(console.error));
+    before(() => StorageTestInit.init());
 
     it('Should create test object graph', async () => {
         const moduleCode = '"use strict;"\n' +
@@ -721,7 +721,5 @@ describe('Object graph iterator test', () => {
         }
     );
 
-    after(() => {
-        return StorageTestInit.deleteTestDB();
-    });
+    after(() => StorageTestInit.deleteTestDB());
 });
