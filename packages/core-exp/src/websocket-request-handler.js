@@ -28,8 +28,8 @@ const isSimpleReadStream = TypeChecks.isSimpleReadStream;
  * Create a function that handles requests that result in a SimpleReadStream. The handler
  * function receives the Websocket and a reference to the per-Websocket Map of streams in its
  * outer lexical scope. The returned handler function is called for each response on this
- * websocket that requires sending a read stream response to the other party, either as base64
- * encoded string chunks or as binary chunks.
+ * websocket that requires sending a read stream response to the other party, either as utf8
+ * or base64 encoded string chunks or as binary chunks.
  * @param {WebSocket} ws MUTATED! (i.e. used)
  * @param {Map.<number,SimpleReadStream>} streams MUTATED! Entries are added and removed.
  * @returns {function(Object,SimpleReadStream)} Returns a handler for SimpleReadStream results.
@@ -58,7 +58,6 @@ const createReadStreamHandler = (
         }
 
         if (typeof chunk === 'string') {
-            // ASSUMPTION: our string-based streams should be base64 encoded
             ws.send(
                 JSON.stringify({
                     responseId: msg.requestId,

@@ -26,14 +26,15 @@ const StorageBase = require('./storage-base.js');
  * chunk of the given buffer size is read every given number of milliseconds. It only stops if
  * there is an error or when the file is completely read.
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
+ * encoded string streams, `undefined` for binary streams
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,
-    encoding?: 'base64'
+    encoding?: 'base64' | 'utf8' = 'base64'  // Set a default: this platform has no binary streams
 ): SimpleReadStream {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
@@ -45,7 +46,7 @@ module.exports.createFileReadStream = function (
     // RNFetchBlobReadStream
     const rnfbStreamCreationPromise: Promise<*> = RNFetchBlob.fs.readStream(
         StorageBase.STORAGE_DIR.objects + '/' + hash,
-        'base64',
+        encoding,
         // Fixed reading rate formula: BufferSize * (1000 / milliseconds)
         // 256 kB * (1000/200) = 1,280 kB/s = 1,25 MB/s
         262144,  // 256 kByte chunks
@@ -181,14 +182,16 @@ module.exports.createFileReadStream = function (
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
  *
- * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based). If undefined
- * on this particular platform "ascii" is used, which is an extremely inefficient type
- * Array<number> that has to be constructed byte by byte. This is due to React Native not
- * supporting the transport of real buffers (areas of memory as-is) across the
- * Javascript-Android/iOS native bridge.
+ * @param {('base64'|'utf8)} [encoding] 'base64' or undefined for binary (buffer based), 'utf8'
+ * for UTF-8 string streams. If undefined on this particular platform "ascii" is used, which is
+ * an extremely inefficient type Array<number> that has to be constructed byte by byte. This is
+ * due to React Native not supporting the transport of real buffers (areas of memory as-is)
+ * across the Javascript-Android/iOS native bridge.
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWriteStream {
+module.exports.createFileWriteStream = function (
+    encoding?: 'base64' | 'utf8' = 'base64' // Set a default: this platform has no binary streams
+): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
@@ -199,7 +202,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     // RNFetchBlobReadStream
     const streamCreationPromise: Promise<*> = RNFetchBlob.fs.writeStream(
         StorageBase.STORAGE_DIR.tmp + '/' + tmpFile,
-        encoding ? encoding : 'ascii'
+        encoding
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)

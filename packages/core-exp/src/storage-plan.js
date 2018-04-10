@@ -395,7 +395,7 @@ const createPlanStorageApiObj = function (
                 throw err;
             }
         },
-        createFileWriteStream: function (encoding?: 'base64'): SimpleWriteStream {
+        createFileWriteStream: function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
             const stream: SimpleWriteStream = StorageStreams.createFileWriteStream(encoding);
 
             writers.blobs.push(stream.promise);

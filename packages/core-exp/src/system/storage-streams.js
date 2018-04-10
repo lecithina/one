@@ -15,14 +15,15 @@ import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
  * The stream starts automatically as soon as the "ondata" event handler function has been added.
  * You can get the positive or negative (error) result from the stream promise at any later time.
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
+ * encoded string streams, `undefined` for binary streams
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,
-    encoding?: 'base64'
+    encoding?: 'base64' | 'utf8'
 ): SimpleReadStream {
     throw new Error('dummy');
 };
@@ -34,10 +35,11 @@ module.exports.createFileReadStream = function (
  *
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method.
  *
- * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
+ * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWriteStream {
+module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
     throw new Error('dummy');
 };
 

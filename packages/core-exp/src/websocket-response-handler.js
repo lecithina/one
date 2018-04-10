@@ -73,13 +73,13 @@ module.exports.createHandlers = function (
     /**
      * Creates a write stream and saves it in the Map of active write streams.
      * @param {number} responseId The responseId (and therefore the requestId) the stream belongs to
-     * @param {'base64'} [encoding] 'base64' for base64 encoded string streams, leave out for real
-     * binary streams
+     * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
+     * encoded string streams, `undefined` for binary streams
      * @returns {SimpleWriteStream}
      */
     const createAndRegisterWriteStream = (
         responseId: number,
-        encoding?: 'base64'
+        encoding?: 'base64' | 'utf8'
     ): SimpleWriteStream => {
         const stream: SimpleWriteStream = WriteStorage.createFileWriteStream(encoding);
 

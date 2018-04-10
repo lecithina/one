@@ -154,14 +154,15 @@ module.exports.storeNodeJSReadStream = function (
 
 /**
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
+ * encoded string streams, `undefined` for binary streams
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,
-    encoding?: 'base64'
+    encoding?: 'base64' | 'utf8'
 ): SimpleReadStream {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
@@ -194,26 +195,25 @@ module.exports.createFileReadStream = function (
                 // data to. That is why a setting of "null" also pauses the stream.
                 set: (fn: Null<(data: string | ArrayBuffer) => void>) => {
                     if (typeof fn === 'function') {
+                        // Without the "const" declaration Flow fears "fn" might be null
+                        // when invoked from the callback.
+                        const FN = fn;
+
                         // Remove any existing listeners: The higher-level context of how we
                         // advertise "ondata" requires that there can only be one function, or null.
                         stream.removeAllListeners('data');
 
-                        // Instead of an "if" inside the event handler we make the time-saving
-                        // assumption that the "encoding" parameter allows us to make that
-                        // decision only once by selecting one of two event handlers, instead of
-                        // each time the data event fires within the handler.
+                        // SPECIAL TREATMENT for the last chunk of binary buffer chunks is the
+                        // reason for this if(), otherwise this would be a one-line statement
                         if (encoding) {
-                            stream.on('data', fn);
+                            stream.on('data', FN);
                         } else {
-                            // Without the "const" declaration Flow fears "fn" might be null
-                            // when invoked from the callback.
-                            const FN = fn;
                             // Our normalized simple stream API promises an ArrayBuffer object
                             // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
                             stream.on('data', (data: Buffer) => {
+                                // The last chunk does not use the full buffer size. slice()
+                                // creates a copy, that's why we only do this when necessary.
                                 if (data.length < data.buffer.byteLength) {
-                                    // The last chunk does not use the full buffer size. slice()
-                                    // creates a copy, that's why we only do this when necessary.
                                     FN(data.buffer.slice(0, data.length));
                                 } else {
                                     FN(data.buffer);
@@ -286,10 +286,11 @@ module.exports.createFileReadStream = function (
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
  *
- * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
+ * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWriteStream {
+module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
