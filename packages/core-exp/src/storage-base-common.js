@@ -17,13 +17,20 @@ import type {FileCreation, ObjectCreationStatus} from './storage';
 import type {Null} from './type-checks';
 
 /**
- * One of these fixed strings: `'objects' | 'blobs' | 'tmp' | 'reverse-maps' | 'version-maps'`
+ * One of these fixed strings:
+ * `'objects' | 'blobs' | 'clobs' | 'tmp' | 'reverse-maps' | 'version-maps'`
  *
  * The storage space for "blobs" is shared across instances, all others belong to a specific
  * Instance ID.
- * @typedef {'objects' | 'blobs' | 'tmp' | 'version-maps' | 'reverse-maps'} StorageDirTypes
+ * @typedef {'objects'|'blobs'|'clobs'|'tmp'|'version-maps'|'reverse-maps'} StorageDirTypes
  */
-export type StorageDirTypes = 'objects' | 'blobs' | 'tmp' | 'version-maps' | 'reverse-maps';
+export type StorageDirTypes =
+    'objects'
+    | 'blobs'
+    | 'clobs'
+    | 'tmp'
+    | 'version-maps'
+    | 'reverse-maps';
 
 /**
  * `SystemReadStream` objects are created by factory function
@@ -118,6 +125,12 @@ const ObjectHelpers = require('./object-helpers.js');
 const StorageBase = require('./system/storage-base.js');
 
 const BINARY = require('./object-recipes.js').BINARY;
+
+/**
+ * ONE storage has different sections for different kinds of data.
+ * @type {Array.<StorageDirTypes>}
+ */
+module.exports.STORAGE_TYPES = ['objects', 'blobs', 'clobs', 'tmp', 'version-maps', 'reverse-maps'];
 
 /**
  * A regular expression that can be used to verify that a given string looks like a

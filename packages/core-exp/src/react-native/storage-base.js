@@ -38,6 +38,7 @@ const TypeChecks = require('../type-checks.js');
 module.exports.STORAGE_DIR = {
     objects: '',
     blobs: '',
+    clobs: '',
     tmp: '',
     'reverse-maps': '',
     'version-maps': ''
@@ -120,7 +121,9 @@ module.exports.init = async function (
     // new object deliberately to avoid problems with other modules' imports of that
     // object reference.
     for (const key: StorageDirTypes of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key] = directory + '/' + (key === 'blobs' ? '' : instanceIdHash + '/') + key;
+        STORAGE_DIR[key] = directory + '/' +
+            (key === 'blobs' || key === 'clobs' ? '' : instanceIdHash + '/') +
+            key;
     }
 
     try {

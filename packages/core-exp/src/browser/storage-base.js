@@ -151,7 +151,7 @@ module.exports.init = function (
             // Now store is available to be populated
             // Unused because the onsuccess handler is automatically called.
             // request.transaction.oncomplete = event => {};
-            for (const type: string of ['objects', 'tmp', 'version-maps', 'reverse-maps']) {
+            for (const type: string of SBC.STORAGE_TYPES) {
                 if (!database.objectStoreNames.contains(type)) {
                     // We don't have keys (or structured data), nor indexes, so we do not need the
                     // IDBObjectStore object returned by the function. See
