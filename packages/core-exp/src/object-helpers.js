@@ -34,13 +34,15 @@ import type {
  * @property {Array.<UnversionedReferenceObj>} unversionedReferences Array of Reference objects
  * @property {Array.<VersionedReferenceObj>} versionedReferences Array of Reference objects
  * @property {Array.<IdReferenceObj>} idReferences Array of Reference objects
- * @property {Array.<SHA256Hash>} hashes Array of SHA-256 hashes
+ * @property {Array.<SHA256Hash>} blobs Array of SHA-256 hashes of binary files
+ * @property {Array.<SHA256Hash>} clobs Array of SHA-256 hashes of UTF-8 text files
  */
 export type LinkedObjectsList = {|
     unversionedReferences: Array<UnversionedReferenceObj>,
     versionedReferences: Array<VersionedReferenceObj>,
     idReferences: Array<IdReferenceObj>,
-    hashes: Array<SHA256Hash>
+    blobs: Array<SHA256Hash>,
+    clobs: Array<SHA256Hash>
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
@@ -154,11 +156,17 @@ const applyRules = function (
                         (o: OneObjectTypes): void => applyRules(o, rules, linkLists)
                     );
                 }
-            } else if (rule.clobLink === true || rule.blobLink === true) {
+            } else if (rule.blobLink === true) {
                 if (rule.list === undefined) {
-                    linkLists.hashes.push(obj[rule.itemprop]);
+                    linkLists.blobs.push(obj[rule.itemprop]);
                 } else {
-                    linkLists.hashes.push(...obj[rule.itemprop]);
+                    linkLists.blobs.push(...obj[rule.itemprop]);
+                }
+            } else if (rule.clobLink === true) {
+                if (rule.list === undefined) {
+                    linkLists.clobs.push(obj[rule.itemprop]);
+                } else {
+                    linkLists.clobs.push(...obj[rule.itemprop]);
                 }
             }
         }
@@ -179,7 +187,8 @@ module.exports.findLinks = function (
         unversionedReferences: [],
         versionedReferences: [],
         idReferences: [],
-        hashes: []
+        blobs: [],
+        clobs: []
     };
 
     applyRules(

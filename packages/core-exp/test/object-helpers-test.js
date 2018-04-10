@@ -186,12 +186,14 @@ describe('Object helpers tests', () => {
                     'type': 'Reference'
                 }
             ],
-            hashes: [
-                'f146357922940cac14f7d7854d7644785d4b30d570e4b1e74bfe08b09b0f80f6',
-                '8a00bb61caa1a995d45fa82f8061af9e1c6daf384e46e43166b6876fd6d25219',
+            blobs: [
                 '4a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803',
                 '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
                 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+            ],
+            clobs: [
+                'f146357922940cac14f7d7854d7644785d4b30d570e4b1e74bfe08b09b0f80f6',
+                '8a00bb61caa1a995d45fa82f8061af9e1c6daf384e46e43166b6876fd6d25219'
             ]
         });
     });
@@ -280,11 +282,13 @@ describe('Object helpers tests', () => {
                 }
             ],
             idReferences: [],
-            hashes: [
-                '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b',
+            blobs: [
                 '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
                 '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
                 '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
+            ],
+            clobs: [
+                '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b'
             ]
         });
     });
