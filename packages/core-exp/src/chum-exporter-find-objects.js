@@ -137,7 +137,8 @@ const createIteratorObjectFn = (
         objectData.hash,
         objectData.idHash,
         objectData.obj.type,
-        objectData.links.hashes  // BLOBs
+        objectData.links.blobs,
+        objectData.links.clobs
     );
 };
 
@@ -223,7 +224,8 @@ const createOnVersionMapUpdatesFn = (
         newObjectData.objHash,
         newObjectData.idHash,
         newObjectData.obj.type,
-        links.hashes  // BLOBs
+        links.blobs,
+        links.clobs
     );
 };
 

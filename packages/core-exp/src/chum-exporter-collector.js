@@ -26,6 +26,7 @@ export type AddHashToCollection = (
     Void<SHA256Hash>,
     OneObjectTypeNamesAndBinary,
     Array<SHA256Hash>,
+    Array<SHA256Hash>,
     Void<number>
 ) => void;
 
@@ -37,6 +38,7 @@ export type AddHashToCollectionAndWait = (
     SHA256Hash,
     Void<SHA256Hash>,
     OneObjectTypeNamesAndBinary,
+    Array<SHA256Hash>,
     Array<SHA256Hash>,
     Void<number>
 ) => Promise<void>;
@@ -62,6 +64,7 @@ const FunctionHelpers = require('./function-helpers.js');
 const PromiseHelpers = require('./promise-helpers.js');
 
 const BINARY = require('./object-recipes.js').BINARY;
+const UTF8 = require('./object-recipes.js').UTF8;
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 /**
@@ -281,6 +284,7 @@ module.exports.create = function (
         idHash: Void<SHA256Hash>,
         type: OneObjectTypeNamesAndBinary,
         blobs: Array<SHA256Hash>,
+        clobs: Array<SHA256Hash>,
         timestamp?: number
     ): void => {
         const wasAdded: boolean = addAccessibleHashToCache(hash, idHash);
@@ -295,14 +299,23 @@ module.exports.create = function (
             type
         });
 
-        // The iterator does not (cannot) descend into BLOB links and the version map updates
+        // The iterator does not (cannot) descend into BLOB/CLOB links and the version map updates
         // also only yield the object itself. That means BLOB links (i.e. everything that is not
         // a Reference object link to another ONE object) have to be added here too.
+
         blobs.forEach((blobHash: SHA256Hash): void => {
             addAccessibleHashToCache(blobHash);
             collectedHashes.push({
                 hash: blobHash,
                 type: BINARY
+            });
+        });
+
+        clobs.forEach((blobHash: SHA256Hash): void => {
+            addAccessibleHashToCache(blobHash);
+            collectedHashes.push({
+                hash: blobHash,
+                type: UTF8
             });
         });
 
@@ -314,9 +327,10 @@ module.exports.create = function (
         idHash: Void<SHA256Hash>,
         type: OneObjectTypeNamesAndBinary,
         blobs: Array<SHA256Hash>,
+        clobs: Array<SHA256Hash>,
         timestamp?: number
     ): Promise<void> => {
-        addHash(hash, idHash, type, blobs, timestamp);
+        addHash(hash, idHash, type, blobs, clobs, timestamp);
         await waitForRemoteToCatchUp();
     };
 

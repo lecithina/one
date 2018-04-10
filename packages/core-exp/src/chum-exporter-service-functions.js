@@ -200,8 +200,8 @@ module.exports.createSendRecipeFn = (
  * @param {function(SHA256Hash):undefined} logSentBlob
  * @param {function(SHA256Hash):boolean} isAccessible
  * @param {function(SHA256Hash)} addToUnacknowledgedList
- * @returns {function(SHA256Hash,?'base64'):Promise.<SimpleReadStream>} Returns an asynchronous
- * function that handles a Chum importer's request to send a BLOB as a stream
+ * @returns {function(SHA256Hash,?('base64'|'utf8')):Promise.<SimpleReadStream>} Returns an
+ * asynchronous function that handles a Chum importer's request to send a BLOB as a stream
  */
 module.exports.createSendBlobFn = (
     logSentBlob: (hash: SHA256Hash) => void,
@@ -216,7 +216,7 @@ module.exports.createSendBlobFn = (
     // RECEIVES NETWORK DATA
     const hash: SHA256Hash = TypeChecks.ensureHash(data);
 
-    if (encoding !== undefined && encoding !== 'base64') {
+    if (encoding !== undefined && encoding !== 'base64' && encoding !== 'utf8') {
         throw new TypeError(
             'Bad request: Invalid "encoding" parameter: ' + JSON.stringify(encoding)
         );

@@ -102,10 +102,12 @@ export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObj
     AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
+ * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" or "`UTF8`" for binary (BLOB)
+ * or UTF-8 (CLOB) files that are not ONE objects (which are UTF-8 too)
  * @global
- * @typedef {OneObjectTypeNames | 'BINARY'} OneObjectTypeNamesAndBinary
+ * @typedef {(OneObjectTypeNames|'BINARY'|'UTF8')} OneObjectTypeNamesAndBinary
  */
-export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BINARY';
+export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BINARY' | 'UTF8';
 
 /**
  * @global
@@ -1087,13 +1089,23 @@ const TypeChecks = require('./type-checks.js');
 
 /**
  * In addition to ONE object type names declared in recipes we have one type with the meaning of
- * "everything not a ONE object". For example, it is used during Chum synchronization to inform a
+ * "everything binary". For example, it is used during Chum synchronization to inform a
  * remote instance about the type behind a hash to select the right method (binary websocket stream
  * transfer) to obtain the file. We define it as a string constant in one place to be sure there
  * is only one such string in the code and only one place to change it.
  * @type {'BINARY'}
  */
 module.exports.BINARY = 'BINARY';
+
+/**
+ * In addition to ONE object type names declared in recipes we have one type with the meaning of
+ * "everything UTF-8 but not a ONE object". For example, it is used during Chum synchronization to
+ * inform a remote instance about the type behind a hash to select the right method (utf-8 based
+ * websocket stream transfer) to obtain the file. We define it as a string constant in one place
+ * to be sure there is only one such string in the code and only one place to change it.
+ * @type {'UTF8'}
+ */
+module.exports.UTF8 = 'UTF8';
 
 /**
  * The allowed values for {@link RecipeRuleObj|RecipeRule's} property `list` for list properties

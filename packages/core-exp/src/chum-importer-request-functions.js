@@ -33,6 +33,7 @@ export type ImporterRequestFunctions = {|
     sendAcknowledgement: (list: Array<SHA256Hash>) => Promise<void>,
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: SHA256Hash) => Promise<void>,
     getBLOB: (hash: SHA256Hash) => Promise<FileCreation>,
+    getCLOB: (hash: SHA256Hash) => Promise<FileCreation>,
     getObject: (hash: SHA256Hash) => Promise<ObjectCreation<*, *>>,
     getRecipe: (type: string) => Promise<VersionedObjectCreation<RecipeObj>>
 |};
@@ -224,12 +225,14 @@ module.exports.createRequestFunctions = function (
     /**
      * Request a BLOB file by hash.
      * @param {SHA256Hash} hash
+     * @param {('base64' |'utf8')} [encoding]
      * @returns {Promise.<FileCreation>}
      */
-    const sendGetBlobRequest = async function (hash: SHA256Hash): Promise<FileCreation> {
+    const sendGetBlobRequest = async function (
+        hash: SHA256Hash,
+        encoding?: 'base64' | 'utf8'
+    ): Promise<FileCreation> {
         let blobResult: mixed;
-
-        const encoding = 'base64';
 
         try {
             blobResult = await wsSend(
@@ -267,6 +270,15 @@ module.exports.createRequestFunctions = function (
     };
 
     /**
+     * Request a CLOB (UTF-8) file by hash.
+     * @param {SHA256Hash} hash
+     * @returns {Promise.<FileCreation>}
+     */
+    const sendGetClobRequest = function (hash: SHA256Hash): Promise<FileCreation> {
+        return sendGetBlobRequest(hash, 'utf8');
+    };
+
+    /**
      * After they have been fully written to disk by the Chum importer use this function to
      * acknowledge receipt of ONE objects and BLOBs to the Chum exporter.
      * @param {Array.<SHA256Hash>} list
@@ -298,6 +310,7 @@ module.exports.createRequestFunctions = function (
         sendAcknowledgement,
         sendAuthenticationRequest,
         getBLOB: FunctionHelpers.memoize(sendGetBlobRequest),
+        getCLOB: FunctionHelpers.memoize(sendGetClobRequest),
         getObject: FunctionHelpers.memoize(sendGetObjectRequest),
         getRecipe: FunctionHelpers.memoize(sendGetRecipeRequest)
     };

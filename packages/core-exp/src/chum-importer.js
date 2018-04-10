@@ -30,6 +30,7 @@ const isHash = TypeChecks.isHash;
 const isObject = TypeChecks.isObject;
 
 const BINARY = ObjectRecipes.BINARY;
+const UTF8 = ObjectRecipes.UTF8;
 
 /**
  * @private
@@ -92,6 +93,10 @@ const createProcessHashesFn = (
 
                 if (type === BINARY) {
                     const {objHash} = await RequestFunctions.getBLOB(hash);
+                    onBlobSaved(objHash);
+                    return;
+                } else if (type === UTF8) {
+                    const {objHash} = await RequestFunctions.getCLOB(hash);
                     onBlobSaved(objHash);
                     return;
                 }
