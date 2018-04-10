@@ -188,7 +188,7 @@ module.exports.init = async function (
     for (const key: StorageDirTypes of Object.keys(STORAGE_DIR)) {
         STORAGE_DIR[key] = path.join(
             normalizedBaseDir,
-            (key === 'blobs' ? '' : instanceIdHash + '/'),
+            (key === 'blobs' ? '' : instanceIdHash),
             key
         );
     }
