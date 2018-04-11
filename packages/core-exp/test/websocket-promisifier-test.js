@@ -40,8 +40,9 @@ const UUID = Math.random().toString(36).substring(2) + (new Date()).getTime().to
 const moduleCodeForTestFileCreation = `
 'use strict;'
 
-module.exports.createObjects = async function (WriteStorage/*: WriteStorageApiObj*/) {
-    const clobResult/*: FileCreation*/ = await WriteStorage.storeUTF8Clob(\`
+module.exports.createObjects = ` + (
+    async function (WriteStorage/*: WriteStorageApi*/) {
+        const clobResult/*: FileCreation*/ = await WriteStorage.storeUTF8Clob(`
 5.3 Somatosensory Neurons have Receptive Fields
 
 Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
@@ -61,31 +62,31 @@ accuracy in locating the point of stimulus contact or movement, smaller cutaneou
 are required. For fine motor control, as in playing the piano or speaking, small proprioceptive
 receptive fields are required.
 
-\`.repeat(100));
+`.repeat(100));
 
-    const blobStream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+        const blobStream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
 
-    blobStream.onerror = err => console.log(err);
+        blobStream.promise.catch(err => console.log(err));
 
-    for (let i = 0; i < 16; i++) {
-        const uint8Array = new Uint8Array(32 * 1002);  // ca. 1 MB - but not exactly
+        for (let i = 0; i < 16; i++) {
+            const uint8Array = new Uint8Array(32 * 1002);  // ca. 1 MB - but not exactly
 
-        for (let i = 0; i < uint8Array.byteLength; i++) {
-            uint8Array[i] = Math.floor(Math.random() * 255) + 1;
+            for (let i = 0; i < uint8Array.byteLength; i++) {
+                uint8Array[i] = Math.floor(Math.random() * 255) + 1;
+            }
+
+            blobStream.write(uint8Array.buffer);
         }
 
-        blobStream.write(uint8Array.buffer);
+        const blobResult/*: FileCreation*/ = await blobStream.end();
+
+        return WriteStorage.storeUnversionedObject({
+            type: 'ReferenceTest',
+            clob: [clobResult.objHash],
+            blob: [blobResult.objHash]
+        });
     }
-
-    const blobResult/*: FileCreation*/ = await blobStream.end();
-
-    return WriteStorage.storeUnversionedObject({
-        type: 'ReferenceTest',
-        clob: [clobResult.objHash],
-        blob: [blobResult.objHash]
-    });
-};
-`;
+).toString();
 
 const MESSAGE_TYPES = {
     GET_OBJECT: 2,
