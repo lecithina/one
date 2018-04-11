@@ -25,14 +25,14 @@ import type {AccessibleObjectsRequestOptions} from './chum-base';
  * @property {function(Array.<SHA256Hash>):Promise.<undefined>} sendAcknowledgement
  * @property {function(SHA256Hash,SHA256Hash):Promise.<undefined>} sendAuthenticationRequest
  * @property {function(string):Promise.<VersionedObjectCreation>} getRecipe
- * @property {function(SHA256Hash):Promise.<FileCreation>} getBLOB
+ * @property {function(SHA256Hash,?'base64'):Promise.<FileCreation>} getBLOB
  * @property {function(SHA256Hash):Promise.<ObjectCreation>} getObject
  */
 export type ImporterRequestFunctions = {|
     sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<void>,
     sendAcknowledgement: (list: Array<SHA256Hash>) => Promise<void>,
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: SHA256Hash) => Promise<void>,
-    getBLOB: (hash: SHA256Hash) => Promise<FileCreation>,
+    getBLOB: (hash: SHA256Hash, clob?: boolean) => Promise<FileCreation>,
     getCLOB: (hash: SHA256Hash) => Promise<FileCreation>,
     getObject: (hash: SHA256Hash) => Promise<ObjectCreation<*, *>>,
     getRecipe: (type: string) => Promise<VersionedObjectCreation<RecipeObj>>
@@ -43,6 +43,7 @@ const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBaseCommon = require('./storage-base-common.js');
+const StorageStreams = require('./system/storage-streams.js');
 const TypeChecks = require('./type-checks.js');
 
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
@@ -225,14 +226,24 @@ module.exports.createRequestFunctions = function (
     /**
      * Request a BLOB file by hash.
      * @param {SHA256Hash} hash
-     * @param {('base64' |'utf8')} [encoding]
+     * @param {boolean} [clob=false]
      * @returns {Promise.<FileCreation>}
      */
     const sendGetBlobRequest = async function (
         hash: SHA256Hash,
-        encoding?: 'base64' | 'utf8'
+        clob?: boolean = false
     ): Promise<FileCreation> {
         let blobResult: mixed;
+
+        let encoding;
+
+        if (!clob && StorageStreams.USE_BASE64) {
+            encoding = 'base64';
+        }
+
+        if (clob) {
+            encoding = 'utf8';
+        }
 
         try {
             blobResult = await wsSend(
@@ -275,7 +286,7 @@ module.exports.createRequestFunctions = function (
      * @returns {Promise.<FileCreation>}
      */
     const sendGetClobRequest = function (hash: SHA256Hash): Promise<FileCreation> {
-        return sendGetBlobRequest(hash, 'utf8');
+        return sendGetBlobRequest(hash, true);
     };
 
     /**

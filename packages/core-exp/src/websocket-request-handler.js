@@ -51,6 +51,10 @@ const createReadStreamHandler = (
 
     streams.set(msg.requestId, stream);
 
+    // For string streams: The encoding needs to be sent only in the very first stream response
+    // message, because that is when the recipient creates the corresponding write stream
+    let encodingSent: boolean = false;
+
     stream.ondata = (chunk: string | ArrayBuffer) => {
         if (ws.bufferedAmount > 262144) {  // 256 kBytes
             stream.pause();
@@ -61,6 +65,10 @@ const createReadStreamHandler = (
             ws.send(
                 JSON.stringify({
                     responseId: msg.requestId,
+                    encoding: encodingSent ?
+                        undefined :
+                        // "Overly clever code" - use comma expression to set the flag only once
+                        (encodingSent = true, stream.encoding),
                     chunk
                 })
             );
@@ -172,6 +180,11 @@ module.exports.createHandler = (
                 readStreamHandler(msg, ((data: any): SimpleReadStream));
             } else if (data instanceof ArrayBuffer) {
                 // Is this necessary? Try to catch what could be(come) a common developer error
+                MessageBus.send(
+                    'error',
+                    'Found "ArrayBuffer": Binary data must be sent from a SimpleReadStream;' +
+                    ' Request: ' + JSON.stringify(msg)
+                );
                 ws.send(
                     JSON.stringify({
                         responseId: msg.requestId,

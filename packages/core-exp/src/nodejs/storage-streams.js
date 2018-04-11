@@ -88,71 +88,6 @@ const moveFromTempToObjectSpace = function (
 };
 
 /**
- * This method stores streams in binary format. While this is a very low-level function it still
- * belongs here and not into low-level storage module. Direct access to (potentially large)
- * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
- * should not be imported by apps.
- * @param {stream$Readable} readStream
- * @returns {Promise.<FileCreation>} A promise with the result of the object creation
- */
-module.exports.storeNodeJSReadStream = function (
-    readStream: stream$Readable
-): Promise<FileCreation> {
-    return new Promise((resolve, reject) => {
-        // Generate a random name for the temporary file by creating a random number sequence of
-        // bytes and converting it to a hex string (string length will be twice the number of
-        // bytes).
-        const tmpFile: string = StorageBaseCommon.createTempFileName();
-
-        // Since we will only know the name for the blob to be stored after we have fully
-        // received it and have its crypto hash we store the stream under a temporary name, to
-        // be moved and renamed afterwards.
-        const writeStream: fs.WriteStream = fs.createWriteStream(
-            path.join(StorageBase.STORAGE_DIR.tmp, tmpFile)
-        );
-
-        // By definition ONE saves everything using the crypto-hash over the entire buffer (or
-        // string) as identifier. Which crypto hash function is used does not matter as long as
-        // it is consistent.
-        const cryptoHashObj: crypto$Hash = crypto.createHash('sha256');
-
-        // Each I/O operation can result in an error: the incoming stream, the write stream, and
-        // at the end the renaming of the file we have just written.
-        writeStream.once('error', (err: ErrnoError) => reject(err));
-        // Second error possibility: the stream we read from.
-        readStream.once('error', (err: ErrnoError) => reject(err));
-
-        // Now we can determine the crypto-hash name for the blob (file):
-        writeStream.once('finish', () => {
-            const hash: SHA256Hash = ((cryptoHashObj.digest('hex'): any): SHA256Hash);
-
-            // I saw EPERM errors on MS Windows when the storage area was a directory that is being
-            // synced by a background process. Wrapping the operation in PromiseHelpers.retry()
-            // helped.
-            moveFromTempToObjectSpace(tmpFile, hash)
-            .then((status: ObjectCreationStatus) => resolve({
-                objHash: hash,
-                status
-            }))
-            .catch(reject);
-        });
-
-        // Create two consumers for the ReadableStream, either one switches the stream to
-        // "flowing mode":
-
-        // 1 - Calculate a crypto hash over the stream's data. I could also pipe the stream to
-        // the Hash object, but then I need to listen to the 'end' event and use read() and set
-        // another outer-scope variable because reading the Hash object anywhere but in the
-        // 'end' event handler didn't return anything in my experiments - so overall this more
-        // old-fashioned method here is simpler and safer.
-        readStream.on('data', (data: Buffer) => cryptoHashObj.update(data));
-
-        // 2 - Pipe it to be written to disk
-        readStream.pipe(writeStream);
-    });
-};
-
-/**
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
  * encoded string streams, `undefined` for binary streams
@@ -183,6 +118,12 @@ module.exports.createFileReadStream = function (
     const API: SimpleReadStream = Object.create(
         null,
         ({
+            encoding: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: encoding
+            },
             // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
             ondata: ({
                 enumerable: true,
@@ -264,7 +205,7 @@ module.exports.createFileReadStream = function (
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', (err: ErrnoError) => {
         if (err.code === 'ENOENT') {
-            streamTracker.reject(new StorageBaseCommon.FileNotFoundError(hash, 'blobs'));
+            streamTracker.reject(new StorageBaseCommon.FileNotFoundError(hash, 'objects'));
         } else {
             err.stack += (new Error()).stack;
             streamTracker.reject(err);
@@ -443,4 +384,69 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
     });
 
     return API;
+};
+
+/**
+ * This method stores streams in binary format. While this is a very low-level function it still
+ * belongs here and not into low-level storage module. Direct access to (potentially large)
+ * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
+ * should not be imported by apps.
+ * @param {stream$Readable} readStream
+ * @returns {Promise.<FileCreation>} A promise with the result of the object creation
+ */
+module.exports.storeNodeJSReadStream = function (
+    readStream: stream$Readable
+): Promise<FileCreation> {
+    return new Promise((resolve, reject) => {
+        // Generate a random name for the temporary file by creating a random number sequence of
+        // bytes and converting it to a hex string (string length will be twice the number of
+        // bytes).
+        const tmpFile: string = StorageBaseCommon.createTempFileName();
+
+        // Since we will only know the name for the blob to be stored after we have fully
+        // received it and have its crypto hash we store the stream under a temporary name, to
+        // be moved and renamed afterwards.
+        const writeStream: fs.WriteStream = fs.createWriteStream(
+            path.join(StorageBase.STORAGE_DIR.tmp, tmpFile)
+        );
+
+        // By definition ONE saves everything using the crypto-hash over the entire buffer (or
+        // string) as identifier. Which crypto hash function is used does not matter as long as
+        // it is consistent.
+        const cryptoHashObj: crypto$Hash = crypto.createHash('sha256');
+
+        // Each I/O operation can result in an error: the incoming stream, the write stream, and
+        // at the end the renaming of the file we have just written.
+        writeStream.once('error', (err: ErrnoError) => reject(err));
+        // Second error possibility: the stream we read from.
+        readStream.once('error', (err: ErrnoError) => reject(err));
+
+        // Now we can determine the crypto-hash name for the blob (file):
+        writeStream.once('finish', () => {
+            const hash: SHA256Hash = ((cryptoHashObj.digest('hex'): any): SHA256Hash);
+
+            // I saw EPERM errors on MS Windows when the storage area was a directory that is being
+            // synced by a background process. Wrapping the operation in PromiseHelpers.retry()
+            // helped.
+            moveFromTempToObjectSpace(tmpFile, hash)
+            .then((status: ObjectCreationStatus) => resolve({
+                objHash: hash,
+                status
+            }))
+            .catch(reject);
+        });
+
+        // Create two consumers for the ReadableStream, either one switches the stream to
+        // "flowing mode":
+
+        // 1 - Calculate a crypto hash over the stream's data. I could also pipe the stream to
+        // the Hash object, but then I need to listen to the 'end' event and use read() and set
+        // another outer-scope variable because reading the Hash object anywhere but in the
+        // 'end' event handler didn't return anything in my experiments - so overall this more
+        // old-fashioned method here is simpler and safer.
+        readStream.on('data', (data: Buffer) => cryptoHashObj.update(data));
+
+        // 2 - Pipe it to be written to disk
+        readStream.pipe(writeStream);
+    });
 };

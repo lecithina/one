@@ -22,6 +22,14 @@ const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
 
 /**
+ * Platform feature detection: This flag can be queried by client code and when it exists
+ * requests can be made for base64 streams. This is used by chum-importer to request base64
+ * encoded binary streams from the other instance.
+ * @type {boolean}
+ */
+module.exports.USE_BASE64 = true;
+
+/**
  * <b>Note:</b> react-native-fetch-blob streams don't have any flow control: Once started, a new
  * chunk of the given buffer size is read every given number of milliseconds. It only stops if
  * there is an error or when the file is completely read.
@@ -63,7 +71,7 @@ module.exports.createFileReadStream = function (
     // translate this to our stream's tracking promise to reject with our custom FileNotFoundError.
     rnfbStreamCreationPromise.catch((err: ErrnoError) => {
         if (err.code === 'ENOENT') {
-            const fnfError = new StorageBaseCommon.FileNotFoundError(hash, 'blobs');
+            const fnfError = new StorageBaseCommon.FileNotFoundError(hash, 'objects');
             streamTracker.reject(fnfError);
             throw fnfError;
         }
@@ -93,6 +101,12 @@ module.exports.createFileReadStream = function (
     return Object.create(
         null,
         ({
+            encoding: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: encoding
+            },
             // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
             ondata: ({
                 enumerable: true,
@@ -190,7 +204,7 @@ module.exports.createFileReadStream = function (
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
 module.exports.createFileWriteStream = function (
-    encoding?: 'base64' | 'utf8' = 'base64' // Set a default: this platform has no binary streams
+    encoding?: 'base64' | 'utf8' = 'base64'  // Set a default: this platform has no binary streams
 ): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of

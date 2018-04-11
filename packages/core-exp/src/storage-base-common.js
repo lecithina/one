@@ -14,23 +14,17 @@
 
 import type {OneObjectTypeNamesAndBinary} from './object-recipes';
 import type {FileCreation, ObjectCreationStatus} from './storage';
-import type {Null} from './type-checks';
+import type {Null, Void} from './type-checks';
 
 /**
  * One of these fixed strings:
- * `'objects' | 'blobs' | 'clobs' | 'tmp' | 'reverse-maps' | 'version-maps'`
+ * `'objects' | 'tmp' | 'reverse-maps' | 'version-maps'`
  *
  * The storage space for "blobs" is shared across instances, all others belong to a specific
  * Instance ID.
- * @typedef {'objects'|'blobs'|'clobs'|'tmp'|'version-maps'|'reverse-maps'} StorageDirTypes
+ * @typedef {'objects'|'tmp'|'version-maps'|'reverse-maps'} StorageDirTypes
  */
-export type StorageDirTypes =
-    'objects'
-    | 'blobs'
-    | 'clobs'
-    | 'tmp'
-    | 'version-maps'
-    | 'reverse-maps';
+export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps';
 
 /**
  * `SystemReadStream` objects are created by factory function
@@ -43,18 +37,21 @@ export type StorageDirTypes =
  * `SimpleReadStream` object.
  * @global
  * @typedef {Object} SimpleReadStream
+ * @property {('base64'|'utf8')} [encoding] `undefined` for ArrayBuffer based binary streams,
+ * "`base64"` for string based binary streams, "`utf8"` for UTF-8 string based text streams
  * @property {function((string|ArrayBuffer)):undefined} ondata <b>Assign your event handler</b>
  * @property {function():undefined} pause Pause the read stream
  * @property {function():undefined} resume Resume the read stream
  * @property {function():undefined} close Cancel the read stream
- * @property {Promise.<void>} promise A promise for 3rd parties to get the result
+ * @property {Promise.<void>} promise A tracking promise for 3rd parties to get the result when
+ * the stream ends (stream completed or error)
  */
 export type SimpleReadStream = {|
+    encoding: Void<'base64' | 'utf8'>,
     ondata: Null<(data: string | ArrayBuffer) => void>,
     pause: () => void,
     resume: () => void,
     close: () => void,
-    // For other code interested in the result
     promise: Promise<void>
 |};
 
@@ -130,7 +127,7 @@ const BINARY = require('./object-recipes.js').BINARY;
  * ONE storage has different sections for different kinds of data.
  * @type {Array.<StorageDirTypes>}
  */
-module.exports.STORAGE_TYPES = ['objects', 'blobs', 'clobs', 'tmp', 'version-maps', 'reverse-maps'];
+module.exports.STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps'];
 
 /**
  * A regular expression that can be used to verify that a given string looks like a

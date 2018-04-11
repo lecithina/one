@@ -218,6 +218,7 @@ function isSimpleReadStream (thing: mixed): boolean %checks {
         isFunction(thing.resume) &&
         isFunction(thing.close) &&
         thing.promise instanceof Promise &&
+        (thing.encoding === undefined || thing.encoding === 'base64' || thing.encoding === 'utf8') &&
         (thing.ondata === null || isFunction(thing.ondata));
 }
 
