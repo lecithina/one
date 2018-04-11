@@ -293,9 +293,8 @@ module.exports.writeUTF8TextFile = function (
 };
 
 /**
- * TODO
  * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
- * of Plan rollback
+ * of Plan rollback.
  *
  * <b>Note that existing files will be overwritten!</b> That is because this function is made
  * for our special context, where all files are stored under their SHA-256 hash as name, so
@@ -317,7 +316,53 @@ module.exports.writeUTF8SystemMapFile = function (
     filename: string,
     type: 'version-maps' | 'reverse-maps'
 ): Promise<ObjectCreationStatus> {
-    return Promise.reject(new Error('dummy'));
+    return new Promise((resolve, reject): void => {
+        // Errors created inside the promise because this could legitimately happen in production.
+        if (contents === undefined) {
+            throw new TypeError('No contents given');
+        }
+
+        if (filename === undefined) {
+            throw new TypeError('No filename given');
+        }
+
+        if (type !== 'reverse-maps' && type !== 'version-maps') {
+            throw new TypeError(
+                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
+            );
+        }
+
+        if (db.database === null) {
+            throw new Error('DB not initialized - call storage-base\'s init() first');
+        }
+
+        const transaction: IDBTransaction = db.database.transaction(type, 'readwrite');
+
+        // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
+        // may not be on the disk yet. At this point the browser told the OS to write the data
+        // but there is no guarantee it actually happened.
+        transaction.oncomplete = (): void => resolve(SBC.CREATION_STATUS.NEW);
+
+        transaction.onerror = (): void => reject(transaction.error);
+
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
+
+        // From (green box just ABOVE) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
+        //   "If put() is used, any existing record with the key will be replaced. If add() is
+        //    used, and if a record with the key already exists the request will fail, with
+        //    request’s error set to a "ConstraintError" DOMException.
+        //    If successful, request’s result will be the record's key."
+        const request: IDBRequest = objectStore.put(contents, filename);
+
+        // We report success from "oncomplete" of the transaction, but we can report failure
+        // from the request event.
+        request.onerror = (event: Event): void => {
+            reject(request.error);
+        };
+
+        // Unused, because the write is not final yet, only when the transaction is complete.
+        // request.onsuccess = () => undefined;
+    });
 };
 
 /**

@@ -69,6 +69,9 @@ module.exports.writeUTF8TextFile = function (
 };
 
 /**
+ * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
+ * of Plan rollback.
+ *
  * <b>Note that existing files will be overwritten!</b> That is because this function is made
  * for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
