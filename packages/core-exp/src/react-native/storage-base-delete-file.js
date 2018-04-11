@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
- /**
+/**
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
@@ -10,18 +10,18 @@
  * @version 0.0.1
  */
 
+import type {StorageDirTypes} from '../storage-base-common';
+
 // Yes that module is not available, it's okay...
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
 // WARNING: NO DIRECT IMPORT!!! We need to import the "exports" object in its entirety.
 // We want STORAGE_DIR which is only set during runtime. During module import it is not yet set!
-const SB = require('./storage-base');
+const SB = require('./storage-base.js');
 
 /**
  * Interface to react-native-fetch-blob's method unlink()
- * {@link https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API#unlinkpathstringpromise}
- * This method removes an entry from storage. If the key does not exist nothing happens, no
- * error is thrown.
+ * {@link https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API#unlinkpathstringpromise} This method removes an entry from storage. If the key does not exist nothing happens, no error is thrown.
  *
  * <b>Note:</b> There will be no error if the file to be deleted does not exist to begin with.
  * In package react-native-fetch-blob (last checked: version 0.10.9) the Android code uses the Java
@@ -35,7 +35,7 @@ const SB = require('./storage-base');
  */
 module.exports.deleteFile = async function (
     filename: string,
-    type: 'objects' | 'blobs' | 'tmp' | 'reverse-maps' | 'version-maps' = 'objects'
+    type: StorageDirTypes = 'objects'
 ): Promise<void> {
     if (filename === undefined) {
         throw new TypeError('No filename given');

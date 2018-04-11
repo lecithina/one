@@ -16,6 +16,8 @@
  * @version 0.0.1
  */
 
+import type {StorageDirTypes} from '../storage-base-common';
+
 /**
  * This method removes an entry from storage. If the key does not exist nothing happens, no
  * error is thrown.
@@ -29,7 +31,7 @@
  */
 module.exports.deleteFile = function (
     filename: string,
-    type: 'objects' | 'blobs' | 'tmp' | 'reverse-maps' | 'version-maps' = 'objects'
+    type: StorageDirTypes = 'objects'
 ): Promise<void> {
     return Promise.reject(new Error('dummy'));
 };

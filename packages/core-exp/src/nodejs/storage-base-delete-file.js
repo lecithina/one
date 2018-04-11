@@ -26,12 +26,14 @@
  * still is better than none at all.
  */
 
+import type {StorageDirTypes} from '../storage-base-common';
+
 const fs = require('fs');
 const path = require('path');
 
 // WARNING: NO DIRECT IMPORT!!!
 // We want STORAGE_DIR which is only set during runtime. During module import it is not yet set!
-const SB = require('./storage-base');
+const SB = require('./storage-base.js');
 
 /**
  * This method removes a file from storage. If the file does not exist nothing happens, no error
@@ -43,7 +45,7 @@ const SB = require('./storage-base');
  */
 module.exports.deleteFile = function (
     filename: string,
-    type: 'objects' | 'blobs' | 'tmp' | 'reverse-maps' | 'version-maps' = 'objects'
+    type: StorageDirTypes = 'objects'
 ): Promise<void> {
     return new Promise((resolve, reject) => {
         // Thrown inside the promise because this could legitimately happen outside of development.

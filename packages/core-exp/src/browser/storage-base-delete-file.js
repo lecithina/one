@@ -9,6 +9,8 @@
  * @version 0.0.1
  */
 
+import type {StorageDirTypes} from '../storage-base-common';
+
 /**
  * WARNING: NO DIRECT IMPORT!!!
  * During module import the values we want are not yet set. That's why we import an object -
@@ -31,7 +33,7 @@ const DB = require('./storage-base.js').db;
  */
 module.exports.deleteFile = function (
     filename: string,
-    type: 'objects' | 'blobs' | 'tmp' | 'reverse-maps' | 'version-maps' = 'objects'
+    type: StorageDirTypes = 'objects'
 ): Promise<void> {
     return new Promise((resolve, reject): void => {
         // Errors created inside the promise because this could legitimately happen in production.
@@ -41,11 +43,11 @@ module.exports.deleteFile = function (
             throw new TypeError('No filename given');
         }
 
-        if (!DB.database || !DB.name) {
+        if (DB.database === null) {
             throw new Error('IndexedDB database has not been initialized');
         }
 
-        const transaction: IDBTransaction = DB.database.transaction(DB.name, 'readwrite');
+        const transaction: IDBTransaction = DB.database.transaction(type, 'readwrite');
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
@@ -54,7 +56,7 @@ module.exports.deleteFile = function (
             resolve();
         };
 
-        const objectStore: IDBObjectStore = transaction.objectStore(DB.name);
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
 
         // According to https://stackoverflow.com/a/14636293/544779 there will be no error if
         // the key does not exist - which is what we want.
