@@ -47,8 +47,8 @@ const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const ObjectHelpers = require('./object-helpers.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects');
-const StorageVersionedObjects = require('./storage-versioned-objects');
+const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
+const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const VersionMapUpdater = require('./version-map-updater.js');
 
 /**
