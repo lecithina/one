@@ -42,6 +42,18 @@ module.exports.load = function (name: string): Object | Function {
             return require('../instance-updater.js');
         }
 
+        case './clone-object.js': {
+            return require('../clone-object.js');
+        }
+
+        case './object-helpers.js': {
+            return require('../object-helpers.js');
+        }
+
+        case './system/crypto-helpers.js': {
+            return require('../system/crypto-helpers.js');
+        }
+
         default: {
             throw new Error(`Core module with name ${name} not in switch case statment.`);
         }
