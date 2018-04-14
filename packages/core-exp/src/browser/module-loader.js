@@ -16,34 +16,18 @@
  * all its dependencies.
  */
 module.exports.load = function (name: string): Object | Function {
-    // This is copied from ../react-native/module-loader.js to unblock react based
-    // projects. React uses webpack for bundling which refuses to load SystemJS.
-    // This is a temporary workaround until we decide on a module loading solution
-    // that works on all supported platforms.
-    switch (name) {
-        /* eslint-disable global-require */
-        case './access.js': {
-            return require('../access.js');
-        }
+    const file = name.replace(/^\.\//, '');
 
-        case './identity.js': {
-            return require('../identity.js');
-        }
-
-        case './module-importer.js': {
-            return require('../module-importer.js');
-        }
-
-        case './chum-sync.js': {
-            return require('../chum-sync.js');
-        }
-
-        case './instance-updater.js': {
-            return require('../instance-updater.js');
-        }
-
-        default: {
-            throw new Error(`Core module with name ${name} not in switch case statment.`);
-        }
+    // We assume that we *either* run in an environment with SystemJS loaded globally
+    // *or* that we run from within a webpack bundle.
+    if (window.SystemJS) {
+        // If we have SystemJS we use the virtual location "OneModules" for the modules.
+        // The global SystemJS configuration is then responsible for mapping this virtual
+        // location to the real location (the "lib" subdirectory of this package).
+        return window.SystemJS.import('OneModules/' + file);
+    } else {
+        // If we run from within a webpack bundle webpack will add all files that
+        // match the fixed part of the following "require" statement to the bundle.
+        return require('One/lib/' + file); // eslint-disable-line global-require
     }
 };
