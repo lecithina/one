@@ -20,19 +20,43 @@ const PromiseHelpers = require('../promise-helpers.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
 const StorageBaseDeleteFile = require('./storage-base-delete-file.js');
+const TypeChecks = require('../type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isFunction = TypeChecks.isFunction;
+
+/**
+ * The browser is different from the other platforms because IndexedDB as storage is different
+ * from a file system. Unlike on React-Native and on node.js we can use the exact same method
+ * that we use to read text files because there is no encoding applied.
+ * @param {string} filename
+ * @returns {*}
+ */
+const createBlobStream = (filename: string): Object => {
+    const blobPromise: Promise<Blob> = (StorageBase.readUTF8TextFile(filename): any);
+
+    blobPromise
+    .then((blob: Blob) => {
+
+    });
+
+    return {
+
+    };
+};
 
 /**
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
+ * encoded string streams, `undefined` for binary streams
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,
-    encoding?: 'base64'
+    encoding?: 'base64' | 'utf8'
 ): SimpleReadStream {
-    throw new Error('');
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
         throw new TypeError('No filename given');
@@ -40,7 +64,7 @@ module.exports.createFileReadStream = function (
 
     // On the browser and the IndexedDB storage this returns whatever was saved for that hash
     // and is not limited to UTF-8
-    const data = StorageBase.readUTF8TextFile(hash, 'objects');
+    const stream = createBlobStream(hash);
 
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
@@ -51,6 +75,12 @@ module.exports.createFileReadStream = function (
     const API: SimpleReadStream = Object.create(
         null,
         ({
+            encoding: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: encoding
+            },
             // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
             ondata: ({
                 enumerable: true,
@@ -102,7 +132,7 @@ module.exports.createFileReadStream = function (
                 configurable: false,
                 writable: false,
                 value: () => {
-                    stream.pause();
+                    // stream.pause();
                 }
             },
             resume: {
@@ -110,7 +140,7 @@ module.exports.createFileReadStream = function (
                 configurable: false,
                 writable: false,
                 value: () => {
-                    stream.resume();
+                    // stream.resume();
                 }
             },
             close: {
@@ -118,7 +148,7 @@ module.exports.createFileReadStream = function (
                 configurable: false,
                 writable: false,
                 value: () => {
-                    stream.close();
+                    // stream.close();
                 }
             },
             promise: {
@@ -130,19 +160,20 @@ module.exports.createFileReadStream = function (
         }: Object)
     );
 
-    // No need to close the underlying platform stream since "autoClose" is true by default
-    stream.on('error', (err: ErrnoError) => {
-        if (err.code === 'ENOENT') {
-            streamTracker.reject(new StorageBaseCommon.FileNotFoundError(hash, 'blobs'));
-        } else {
-            err.stack += (new Error()).stack;
-            streamTracker.reject(err);
-        }
-    });
-
-    stream.on('close', () => {
-        streamTracker.resolve();
-    });
+    // // No need to close the underlying platform stream since "autoClose" is true by default
+    // stream.on('error', (err: ErrnoError) => {
+    //     err.stack += (new Error()).stack;
+    //
+    //     const error = err.code === 'ENOENT' ?
+    //         new StorageBaseCommon.FileNotFoundError(hash, 'objects') :
+    //         err;
+    //
+    //     streamTracker.reject(error);
+    // });
+    //
+    // stream.on('close', () => {
+    //     streamTracker.resolve();
+    // });
 
     return API;
 };
@@ -155,11 +186,11 @@ module.exports.createFileReadStream = function (
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
  *
- * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
+ * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWriteStream {
-    throw new Error('');
+module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
@@ -185,7 +216,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
             buf = Buffer.from(data);
         }
 
-        stream.write(buf);
+        // stream.write(buf);
     };
 
     const cancelFn = (): Promise<void> => {
@@ -194,55 +225,55 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         streamTracker.reject(new Error('Write stream was canceled'));
 
         return new Promise((resolve, reject) => {
-            // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
-            // already is called in the outer 'error' handler which remains active.
-            stream.once('error', (err: Error) => {
-                err.stack += (new Error()).stack;
-                reject(err);
-            });
-
-            // Orderly end: Just finish with whatever we got thus far and then remove the
-            // temporary stream file
-            stream.end((): void => {
-                // Remove from memory
-            });
+            // // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
+            // // already is called in the outer 'error' handler which remains active.
+            // stream.once('error', (err: Error) => {
+            //     err.stack += (new Error()).stack;
+            //     reject(err);
+            // });
+            //
+            // // Orderly end: Just finish with whatever we got thus far and then remove the
+            // // temporary stream file
+            // stream.end((): void => {
+            //     // Remove from memory
+            // });
         });
     };
 
     const endFn = (): Promise<FileCreation> => {
         return new Promise((resolve, reject) => {
-            // This 'error' handler only is for the stream.end() command.
-            // streamPromiseHooks.reject() already is called in the global 'error' handler which
-            // remains active.
-            stream.once('error', (err: Error): void => {
-                err.stack += (new Error()).stack;
-                reject(err);
-            });
-
-            stream.once('finish', (): void => {
-                const hash: SHA256Hash = ((cryptoHashObj.digest('hex'): any): SHA256Hash);
-
-                moveFromTempToObjectSpace(tmpFile, hash)
-                .then((status: ObjectCreationStatus) => {
-                    const result: FileCreation = {
-                        objHash: hash,
-                        status
-                    };
-
-                    // Tell 3rd party listeners of the stream promise
-                    streamTracker.resolve(result);
-
-                    // Tell caller of end()
-                    resolve(result);
-                })
-                .catch((err: Error) => {
-                    err.stack += (new Error()).stack;
-                    streamTracker.reject(err);
-                    reject(err);
-                });
-            });
-
-            stream.end();
+            // // This 'error' handler only is for the stream.end() command.
+            // // streamPromiseHooks.reject() already is called in the global 'error' handler which
+            // // remains active.
+            // stream.once('error', (err: Error): void => {
+            //     err.stack += (new Error()).stack;
+            //     reject(err);
+            // });
+            //
+            // stream.once('finish', (): void => {
+            //     const hash: SHA256Hash = ((cryptoHashObj.digest('hex'): any): SHA256Hash);
+            //
+            //     moveFromTempToObjectSpace(tmpFile, hash)
+            //     .then((status: ObjectCreationStatus) => {
+            //         const result: FileCreation = {
+            //             objHash: hash,
+            //             status
+            //         };
+            //
+            //         // Tell 3rd party listeners of the stream promise
+            //         streamTracker.resolve(result);
+            //
+            //         // Tell caller of end()
+            //         resolve(result);
+            //     })
+            //     .catch((err: Error) => {
+            //         err.stack += (new Error()).stack;
+            //         streamTracker.reject(err);
+            //         reject(err);
+            //     });
+            // });
+            //
+            // stream.end();
         });
     };
 
@@ -276,28 +307,28 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
         }: Object)
     );
 
-    stream.once('error', (err: Error): void => {
-        // According to node.js 8.x API docs at
-        // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
-        // > "The stream is not closed when the 'error' event is emitted."
-
-        // destroy() is new since v8, and close() has been removed from the documentation. At
-        // least right now (v8) destroy() calls close(), but we use the newer function.
-        // Also see comment at https://github.com/nodejs/node/issues/2006#issuecomment-314070986
-
-        // $FlowIssue - It does not know destroy() (are you kidding me?)
-        stream.destroy();
-
-        // Remove the temporary file and ignore errors occurring during that step - that error
-        // would be secondary to the one we are already dealing with
-        StorageBaseDeleteFile
-        .deleteFile(tmpFile, 'tmp')
-        .catch(ignore => undefined)
-        .then((): void => {
-            err.stack += (new Error()).stack;
-            streamTracker.reject(err);
-        });
-    });
+    // stream.once('error', (err: Error): void => {
+    //     // According to node.js 8.x API docs at
+    //     // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
+    //     // > "The stream is not closed when the 'error' event is emitted."
+    //
+    //     // destroy() is new since v8, and close() has been removed from the documentation. At
+    //     // least right now (v8) destroy() calls close(), but we use the newer function.
+    //     // Also see comment at https://github.com/nodejs/node/issues/2006#issuecomment-314070986
+    //
+    //     // $FlowIssue - It does not know destroy() (are you kidding me?)
+    //     stream.destroy();
+    //
+    //     // Remove the temporary file and ignore errors occurring during that step - that error
+    //     // would be secondary to the one we are already dealing with
+    //     StorageBaseDeleteFile
+    //     .deleteFile(tmpFile, 'tmp')
+    //     .catch(ignore => undefined)
+    //     .then((): void => {
+    //         err.stack += (new Error()).stack;
+    //         streamTracker.reject(err);
+    //     });
+    // });
 
     return API;
 };
