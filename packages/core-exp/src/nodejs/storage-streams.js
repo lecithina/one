@@ -212,7 +212,7 @@ module.exports.createFileReadStream = function (
         }
     });
 
-    stream.on('close', () => {
+    stream.on('close', (): void => {
         streamTracker.resolve();
     });
 

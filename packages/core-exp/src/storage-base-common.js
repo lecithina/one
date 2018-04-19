@@ -48,7 +48,7 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  */
 export type SimpleReadStream = {|
     encoding: Void<'base64' | 'utf8'>,
-    ondata: Null<(data: string | ArrayBuffer) => void>,
+    ondata: Null<(string | ArrayBuffer) => void>,
     pause: () => void,
     resume: () => void,
     close: () => void,

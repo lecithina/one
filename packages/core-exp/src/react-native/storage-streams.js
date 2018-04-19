@@ -70,15 +70,13 @@ module.exports.createFileReadStream = function (
     // If the file is not found RNFB returns a rejected promise with code "ENOENT". Here we
     // translate this to our stream's tracking promise to reject with our custom FileNotFoundError.
     rnfbStreamCreationPromise.catch((err: ErrnoError) => {
-        if (err.code === 'ENOENT') {
-            const fnfError = new StorageBaseCommon.FileNotFoundError(hash, 'objects');
-            streamTracker.reject(fnfError);
-            throw fnfError;
-        }
-
         err.stack += (new Error()).stack;
-        streamTracker.reject(err);
-        throw err;
+
+        const error: Error = err.code === 'ENOENT' ?
+            new StorageBaseCommon.FileNotFoundError(hash, 'objects') :
+            err;
+
+        streamTracker.reject(error);
     });
 
     rnfbStreamCreationPromise.then(stream => {
@@ -135,7 +133,11 @@ module.exports.createFileReadStream = function (
                             stream.onData(fn);
                             // Now that there is a data callback it is safe to start the stream
                             stream.open();
-                        });
+                        })
+                        // The then() created a new promise that is not handled anywhere but
+                        // which rejects if its parent promise rejects, which would lead to an
+                        // "unhandled promise rejection" error in the runtime
+                        .catch(ignore => undefined);
                     } else {
                         onData = null;
 
