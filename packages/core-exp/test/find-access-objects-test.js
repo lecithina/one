@@ -219,6 +219,14 @@ describe('Find accessible objects test', () => {
         }
     });
 
+    it('should find nothing when no rights exist', async () => {
+        const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
+        const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
+
+        expect(accessibleHashes1).to.deep.equal([]);
+        expect(accessibleHashes2).to.deep.equal([]);
+    });
+
     it('should create access rights', async () => {
         const accessResult = await Storage.createManyObjectsThroughPlan(
             {
