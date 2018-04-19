@@ -182,16 +182,17 @@ const setAccessForOneObject = async function (
  *                 type: 'Reference',
  *                 hash: objectHash
  *             },
- *             personOrGroup: [
+ *             person: [
  *                 {
  *                     type: 'Reference',
- *                     id: personObjectIdHash
+ *                     id: personIdHash
  *                 },
  *                 {
  *                     type: 'Reference',
- *                     id: anotherPersonObjectIdHash
+ *                     id: anotherPersonIdHash
  *                 }
  *             ],
+ *             group: [],
  *             mode: Storage.SET_ACCESS_MODE.ADD
  *         },
  *         {
@@ -201,12 +202,13 @@ const setAccessForOneObject = async function (
  *                 hash: objectHash,
  *                 id: objectIdHash
  *             },
- *             personOrGroup: [
+ *             person: [
  *                 {
  *                     type: 'Reference',
- *                     id: personObjectIdHash
+ *                     id: personIdHash
  *                 }
  *             ],
+ *             group: [],
  *             mode: Storage.SET_ACCESS_MODE.REPLACE
  *         }
  *     ]
