@@ -131,7 +131,7 @@ const createOnAuthenticatedFn = ({
         // Duplicates are possible because the object graph iterator only prevents duplicates
         // within each graph, but a new iterator is created for each Access[Mutable] object, and
         // the object graphs they point to may overlap
-        if (accessibleHashes.has(hash) || accessibleHashes.size === 0) {
+        if (accessibleHashes.has(hash)) {
             return false;  // Hash was not added
         } else {
             accessibleHashes.set(hash, idHash);
