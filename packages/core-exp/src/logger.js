@@ -153,7 +153,9 @@ const log = function (level: LogLevels, src: string, messages: Array<mixed>): vo
                 // Use "duck typing" because "msg instanceof Error" would fail across execution
                 // contexts (frames, windows, node's vm.runInNewContext, etc.)
                 if (typeof msg.message === 'string' && typeof msg.stack === 'string') {
-                    return Reflect.ownKeys(msg)
+                    // Make sure to include all guaranteed-to-be-there Error properties on all
+                    // platforms, and go through a set to ensure we include them only once
+                    return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(msg)])]
                     .map((key: string): mixed => msg[key])
                     .join(' ');
                 } else {
