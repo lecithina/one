@@ -1331,7 +1331,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // For logging purposes: statistical data
                 // <span itemprop="statistics">{sent:...,received:...}</span>
                 itemprop: 'statistics',
-                valueType: 'object'
+                valueType: 'object',
+                optional: true
             },
             {
                 type: 'RecipeRule',
