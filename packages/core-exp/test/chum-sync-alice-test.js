@@ -305,6 +305,7 @@ describe('ChumSync Alice tests', () => {
 
             // Start on going chum sync from bobs side
             const bobPromise = sendToBob(FUNCTION.onGoingChum);
+            bobPromise.catch(ignore => undefined);
 
             let stopChum/*: ?Function*/;
 
@@ -348,7 +349,7 @@ describe('ChumSync Alice tests', () => {
                 // implicit dependency on the time when it is run.a
                 Date.now()
             );
-
+            alicePromise.catch(ignore => undefined);
 
             // ##################################################################################
             // Give the chum sync some time to finish the initial full sync
@@ -452,6 +453,7 @@ describe('ChumSync Alice tests', () => {
 
             // Start on going chum sync from bobs side
             const bobPromise = sendToBob(FUNCTION.onGoingChum);
+            bobPromise.catch(ignore => undefined);
 
             let stopChum/*: ?Function*/;
 
@@ -474,6 +476,7 @@ describe('ChumSync Alice tests', () => {
                 // implicit dependency on the time when it is run.a
                 Date.now()
             );
+            alicePromise.catch(ignore => undefined);
 
 
             // ##################################################################################
