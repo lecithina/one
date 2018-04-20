@@ -75,9 +75,9 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
  * MUTABLE, the caller can change their contents at any time.
- * @type {Map.<function(VersionedObjectCreation), Set.<SHA256Hash>>}
+ * @type {Map.<function(VersionedObjectCreation), undefined | Set.<SHA256Hash>>}
  */
-const subscriptions: Map<NewVersionMapEntryCb<any>, SubscriptionsIdHashes> = new Map();
+const subscriptions: Map<NewVersionMapEntryCb<any>, Void<SubscriptionsIdHashes>> = new Map();
 
 /**
  * Note that version map updates may add an entry for an already existing object (hash), in this
@@ -94,16 +94,18 @@ const subscriptions: Map<NewVersionMapEntryCb<any>, SubscriptionsIdHashes> = new
  * `status` can be anything. Property `timestamp` will always be a number.
  * @param {function(VersionedObjectCreation)} onVersionMapUpdate A callback function to invoke
  * whenever one of the given version maps changes
- * @param {Set.<SHA256Hash>} [idHashes] MUTABLE Optional set of hashes of version maps for which
- * updates should trigger the calling of the callback function. If this parameter is left out the
+ * @param {Set.<SHA256Hash>} [idHashes] Optional set of hashes of version maps for which updates
+ * should trigger the calling of the callback function. If this parameter is left out the
  * callback will be called for every update. The subscriber can update the Set at any time,
  * which is why we don't clone the contents but keep a reference to the Set object.
+ * If no `Set` is provided (parameter is left undefined) update events are triggered by new
+ * versions of any ID object.
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
  */
 module.exports.subscribeToNewEntryEvents = function <T: OneVersionedObjectTypes> (
     onVersionMapUpdate: NewVersionMapEntryCb<T>,
-    idHashes?: SubscriptionsIdHashes = new Set()
+    idHashes?: SubscriptionsIdHashes
 ): void {
     // Guard against accidental overrides of an existing subscription, if you really want to you
     // have to be explicit
@@ -138,8 +140,8 @@ module.exports.unsubscribeFromNewEntryEvents = function <T: OneVersionedObjectTy
 const informSubscribers = function (o: VersionedObjectCreation<*>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
-    for (const [fn, hashes]: [NewVersionMapEntryCb<*>, SubscriptionsIdHashes] of subscriptions.entries()) {
-        if (hashes.size === 0 || hashes.has(o.idHash)) {
+    for (const [fn, hashes]: [NewVersionMapEntryCb<*>, Void<SubscriptionsIdHashes>] of subscriptions.entries()) {
+        if (hashes === undefined || hashes.has(o.idHash)) {
             fn(o);
         }
     }
