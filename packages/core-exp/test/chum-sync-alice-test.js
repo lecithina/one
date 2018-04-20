@@ -444,6 +444,87 @@ describe('ChumSync Alice tests', () => {
         }
     );
 
+    it(
+        'should not transfere data without access',
+        async function () {
+            // eslint-disable-next-line no-invalid-this
+            this.timeout(10000);
+
+            // Start on going chum sync from bobs side
+            const bobPromise = sendToBob(FUNCTION.onGoingChum);
+
+            let stopChum/*: ?Function*/;
+
+            const alicePromise = Storage.createSingleObjectThroughPlan(
+                {module: 'lib/chum-sync'},
+                Object.assign(
+                    {},
+                    defaultInitialChumObj,
+                    {
+                        keepRunning: true,
+                        getStopFunction: closeFn => {
+                            stopChum = closeFn;
+                        },
+                        idObjectsLatestOnly: false,
+                        maxNotificationDelay: 20
+                    }
+                ),
+                Conf.alice.instance.name,
+                // Dummy: We want a new object being written each time because a Chum object has an
+                // implicit dependency on the time when it is run.a
+                Date.now()
+            );
+
+
+            // ##################################################################################
+            // Give the chum sync some time to finish the initial full sync
+            // ##################################################################################
+            await PromiseHelpers.wait(1000);
+
+            // Write any object to Storage
+            const testObjResult: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: 'lib/identity',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+                },
+                {
+                    type: 'Person',
+                    email: 'onGoingChumtestperson@mail.com',
+                    name: 'Tester',
+                    secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+                }
+            );
+
+            // ##################################################################################
+            // Give the chum sync some time to find and transfer the testObj which it shouldn't.
+            // ##################################################################################
+            await PromiseHelpers.wait(1000);
+
+            const result1 = await sendToBob(FUNCTION.checkExistence, testObjResult.objHash);
+            expect(result1).to.equal(false);
+
+            // ##################################################################################
+            // THE END - Stop the synchronization
+            // ##################################################################################
+
+            if (stopChum === undefined) {
+                throw new Error('No stopChum function');
+            }
+
+            // noinspection JSUnusedAssignment
+            stopChum();
+
+            try {
+                const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
+                console.log(JSON.stringify(bob, null, 4));
+                console.log(JSON.stringify(alice, null, 4));
+            } catch (err) {
+                MessageBus.send('error', err);
+                expect(false).to.be.true;
+            }
+        }
+    );
+
     after(async () => {
         MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
         await sendToBob(FUNCTION.deleteTestDB);
