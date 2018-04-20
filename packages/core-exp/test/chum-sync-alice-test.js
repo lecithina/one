@@ -445,7 +445,7 @@ describe('ChumSync Alice tests', () => {
     );
 
     it(
-        'should not transfere data without access',
+        'should not transfer data without access',
         async function () {
             // eslint-disable-next-line no-invalid-this
             this.timeout(10000);
