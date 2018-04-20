@@ -44,7 +44,7 @@ type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boo
 const ChumExporterCollector = require('./chum-exporter-collector.js');
 const FindAccessObjects = require('./find-access-objects.js');
 const FunctionHelpers = require('./function-helpers.js');
-const MessageBus = require('./message-bus.js').create('chum-exporter-iterator');
+const MessageBus = require('./message-bus.js').create('chum-exporter-find-objects');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const ObjectHelpers = require('./object-helpers.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
