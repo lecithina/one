@@ -24,6 +24,14 @@ const StorageBaseDeleteFile = require('./storage-base-delete-file.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 
 /**
+ * Platform feature detection (React-Native binary stream limitation): This flag can be queried by
+ * client code and when it exists requests can be made for base64 streams. This is used by
+ * chum-importer to request base64 encoded binary streams from the other instance.
+ * @type {boolean=}
+ */
+module.exports.USE_BASE64 = undefined;
+
+/**
  * Promisified version of node.js file rename method. This "rename" refuses to replace an
  * already existing file - which is to support higher level code in recognizing that an object
  * already exists. That prevents "new object" events, which usually lead to actions like adding

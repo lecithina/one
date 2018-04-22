@@ -46,6 +46,14 @@ const createBlobStream = (filename: string): Object => {
 };
 
 /**
+ * Platform feature detection (React-Native binary stream limitation): This flag can be queried by
+ * client code and when it exists requests can be made for base64 streams. This is used by
+ * chum-importer to request base64 encoded binary streams from the other instance.
+ * @type {boolean=}
+ */
+module.exports.USE_BASE64 = undefined;
+
+/**
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
  * encoded string streams, `undefined` for binary streams
