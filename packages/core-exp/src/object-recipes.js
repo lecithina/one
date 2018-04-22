@@ -278,7 +278,7 @@ export type ChumObj = {|
     BtoAOther: Array<SHA256Hash>,
     unacknowledged?: Set<SHA256Hash>,
     statistics?: WebsocketStatistics,
-    errors: Array<Error>
+    errors?: Array<Error>
 |};
 
 /**
@@ -1324,7 +1324,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="unacknowledged">["hash1","hash2"]</span>
                 itemprop: 'unacknowledged',
                 valueType: 'object',
-                parser: json => new Set(JSON.parse(json))
+                parser: json => new Set(JSON.parse(json)),
+                optional: true
             },
             {
                 type: 'RecipeRule',
@@ -1339,7 +1340,8 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // For logging purposes: List of errors raised by importer or exporter
                 // <span itemprop="errors">["..."]</span>
                 itemprop: 'errors',
-                valueType: 'object'
+                valueType: 'object',
+                optional: true
             }
         ]
     },
