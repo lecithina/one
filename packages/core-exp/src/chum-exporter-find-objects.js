@@ -427,8 +427,8 @@ const setupStorageMonitoring = (
 
     return (): void => {
         VersionMapUpdater.unsubscribeFromNewEntryEvents(onVersionMapUpdate);
-        VersionMapUpdater.unsubscribeFromNewEntryEvents(onNewGroupObject);
-        VersionMapUpdater.unsubscribeFromNewEntryEvents(onNewAccessObject);
+        StorageVersionedObjects.unsubscribeFromNewObjectEvents(onNewGroupObject);
+        StorageVersionedObjects.unsubscribeFromNewObjectEvents(onNewAccessObject);
     };
 };
 
