@@ -212,6 +212,14 @@ describe('Sorted-stringify tests', () => {
         expect(oParsed).to.deep.equal(oParsed);
     });
 
+    it('Should stringify function values', () => {
+        const dummy = (arg1, arg2) => arg1 + arg2;
+
+        expect(sortedStringify(dummy)).to.equal('(arg1, arg2) => arg1 + arg2');
+        expect(sortedStringify([1,dummy])).to.equal('[1,(arg1, arg2) => arg1 + arg2]');
+        expect(sortedStringify({v: dummy})).to.equal('{"v":(arg1, arg2) => arg1 + arg2}');
+    });
+
     it('Should stringify Error objects', () => {
         const makeError = () => {
             throw new TypeError('FOO');
@@ -257,7 +265,12 @@ describe('Sorted-stringify tests', () => {
 
         // Part of an object
         const o = {
-            v1: Infinity, v2: NaN, v3: undefined, v4: null, v5: Symbol.for('demo')
+            v1: Infinity,
+            v2: -Infinity,
+            v3: NaN,
+            v4: undefined,
+            v5: null,
+            v6: Symbol.for('demo')
         };
         const jsonO = sortedStringify(o);
         expect(jsonO).to.equal(JSON.stringify(o));
