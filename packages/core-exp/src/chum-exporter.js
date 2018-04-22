@@ -161,7 +161,9 @@ const createOnAuthenticatedFn = ({
         onAckSubscribers.add(fn);
     };
     const onAcknowledgeMsg = (hashesAcknowledgedByRemote: Array<SHA256Hash>): void => {
-        MessageBus.send('log', 'onAcknowledgeMsg: ' + hashesAcknowledgedByRemote.join(','));
+        MessageBus.send(
+            'log', 'onAcknowledgeMsg: [' + hashesAcknowledgedByRemote.join(',') + ']'
+        );
 
         hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
             exporterStats.sentWaitingForImporterAck.delete(hash);
@@ -455,7 +457,7 @@ module.exports.create = async function (
 
     MessageBus.send(
         'debug',
-        'END OF EXPORTER\n' +
+        'END OF EXPORTER, statistics:\n' +
         '  remotePersonId: ' + String(exporterStats.remotePersonId) + '\n' +
         '  nrOfAccessible: ' + exporterStats.nrOfAccessible + '\n' +
         '  nrOfAcknowledged: ' + exporterStats.nrOfAcknowledged + '\n' +
