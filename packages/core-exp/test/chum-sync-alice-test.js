@@ -35,18 +35,19 @@ export type ProcessComResponse = {|
 const chai = require('chai');
 const expect = chai.expect;
 const fork = require('child_process').fork;
+
 const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
 
 // Just requiring the module starts the server at it's default values so that it can run as a
 // standalone script as well.
-const CommunicationServer = require('../tools/communication-server');
+const CommunicationServer = require('../tools/communication-server.js');
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-alice');
 const PromiseHelpers = require('../lib/promise-helpers.js');
 const Storage = require('../lib/storage.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
-const StorageHelpers = require('./_storage-helpers');
+const StorageHelpers = require('./_storage-helpers.js');
 // const ObjectHelpers = require('../lib/object-helpers.js');
 
 const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE;
@@ -63,6 +64,7 @@ describe('ChumSync Alice tests', () => {
     let defaultInitialChumObj;
     let BobsProcess;
     let bobIdRef/*: IdReferenceObj*/;
+    let aliceIdRef/*: IdReferenceObj*/;
 
     const requests: Map<number, [Function, Function]> = new Map();
     let requestId: number = 0;
@@ -86,6 +88,7 @@ describe('ChumSync Alice tests', () => {
 
     beforeEach(async () => {
         MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
+
         CommunicationServer.stop();
         CommunicationServer.start({silent: true});
 
@@ -94,40 +97,6 @@ describe('ChumSync Alice tests', () => {
         } catch (err) {
             MessageBus.send('error', err);
         }
-    });
-
-    before(async () => {
-        MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
-
-        Conf = await ChumSyncCommon.getConfiguration();
-
-        BobsProcess = fork('./test/chum-sync-bob', {stdio: ['pipe', 'pipe', 'pipe', 'ipc']});
-        // BobsProcess = fork('./test/chum-sync-bob', {stdio: ['pipe','inherit','inherit','ipc']});
-
-        // get Bobs logs
-        BobsProcess.stdout.on('data', data => {
-            const buff = Buffer.from(data);
-            // It already is console.log() output when we receive it, so just dump it to stdout
-            process.stdout.write(buff.toString('utf8'));
-            // If we used yet another console.log we'd have to remove the trailing newline.
-            // console.log(buff.toString('utf8').replace(/\n$/, ''));
-        });
-
-        BobsProcess.on('message', (json/*: string*/) => {
-            const msg/*: ProcessComResponse*/ = JSON.parse(json);
-
-            MessageBus.send('log', 'onMessage Bob ' + JSON.stringify(msg));
-
-            const [resolve, reject] = requests.get(msg.id) || [];
-
-            if (typeof msg.error === 'object') {
-                reject(msg.error);
-            } else {
-                resolve(msg.data);
-            }
-
-            requests.delete(msg.id);
-        });
 
         await StorageHelpers.init(
             Conf.alice.initialDataObj.email,
@@ -163,6 +132,45 @@ describe('ChumSync Alice tests', () => {
             type: 'Reference',
             id: bob.idHash
         };
+
+        aliceIdRef = {
+            type: 'Reference',
+            id: alice.idHash
+        };
+    });
+
+    before(async () => {
+        MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
+
+        Conf = await ChumSyncCommon.getConfiguration();
+
+        BobsProcess = fork('./test/chum-sync-bob', {stdio: ['pipe', 'pipe', 'pipe', 'ipc']});
+        // BobsProcess = fork('./test/chum-sync-bob', {stdio: ['pipe','inherit','inherit','ipc']});
+
+        // get Bobs logs
+        BobsProcess.stdout.on('data', data => {
+            const buff = Buffer.from(data);
+            // It already is console.log() output when we receive it, so just dump it to stdout
+            process.stdout.write(buff.toString('utf8'));
+            // If we used yet another console.log we'd have to remove the trailing newline.
+            // console.log(buff.toString('utf8').replace(/\n$/, ''));
+        });
+
+        BobsProcess.on('message', (json/*: string*/) => {
+            const msg/*: ProcessComResponse*/ = JSON.parse(json);
+
+            MessageBus.send('log', 'onMessage Bob ' + JSON.stringify(msg));
+
+            const [resolve, reject] = requests.get(msg.id) || [];
+
+            if (typeof msg.error === 'object') {
+                reject(msg.error);
+            } else {
+                resolve(msg.data);
+            }
+
+            requests.delete(msg.id);
+        });
     });
 
     it('should run a full sync of no accessible objects', async function () {
@@ -182,7 +190,7 @@ describe('ChumSync Alice tests', () => {
             );
         } catch (err) {
             MessageBus.send('error', err);
-            expect(false).to.be.true;
+            expect(false, err).to.be.true;
         }
 
         try {
@@ -190,7 +198,7 @@ describe('ChumSync Alice tests', () => {
             console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
             MessageBus.send('error', err);
-            expect(false).to.be.true;
+            expect(false, err).to.be.true;
         }
     });
 
@@ -215,7 +223,7 @@ describe('ChumSync Alice tests', () => {
                 );
             } catch (err) {
                 MessageBus.send('error', err);
-                expect(false).to.be.true;
+                expect(false, err).to.be.true;
             }
 
             try {
@@ -223,7 +231,7 @@ describe('ChumSync Alice tests', () => {
                 console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
             } catch (err) {
                 MessageBus.send('error', err);
-                expect(false).to.be.true;
+                expect(false, err).to.be.true;
             }
         }
     );
@@ -282,11 +290,13 @@ describe('ChumSync Alice tests', () => {
 
         try {
             const [bob, alice] = await Promise.all([bobEmptyChumPromise, alicePromise]);
+            expect(alice.obj.errors.length).to.equal(0);
+            expect(bob.obj.errors.length).to.equal(0);
             console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
             console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
             MessageBus.send('error', err);
-            expect(false).to.be.true;
+            expect(false, err).to.be.true;
         }
     });
 
@@ -295,6 +305,12 @@ describe('ChumSync Alice tests', () => {
         async function () {
             // eslint-disable-next-line no-invalid-this
             this.timeout(10000);
+
+            let stopChum/*: ?Function*/;
+
+            // ##################################################################################
+            // Create initial objects on Alice (for the full sync. part)
+            // ##################################################################################
 
             const testObjResult: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
                 {
@@ -309,35 +325,72 @@ describe('ChumSync Alice tests', () => {
                 }
             );
 
-            // Start on going chum sync from bobs side
-            const bobPromise = sendToBob(FUNCTION.onGoingChum);
+            // Create new Access object for the person ID "Bob" is logged in on "Alice"
+            // NOTE: ID hash link so that "new version" updates can be tested
+            await grantAccess({
+                object: {
+                    type: 'Reference',
+                    id: testObjResult.idHash
+                },
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            });
 
-            // In case there is a process-stopping error between bob-promise creation and the
-            // "await" of that promise further down below
-            bobPromise.catch(console.log);
+            // ##################################################################################
+            // Create initial objects on Bob (for the full sync. part)
+            // ##################################################################################
 
-            let stopChum/*: ?Function*/;
-
-            // "Email" is versioned (makes no sense but it's just for the tests) - create two
-            // versions
             const person1Result/*: VersionedObjectCreation<PersonObj>*/ = await sendToBob(
                 FUNCTION.createObj, {type: 'Person', email: 'demo1@demo.org'}
             );
+            expect(person1Result.status).to.equal('new');
+            expect(person1Result.obj.type).to.equal('Person');
+
             const person2Result/*: VersionedObjectCreation<PersonObj>*/ = await sendToBob(
                 FUNCTION.createObj, {type: 'Person', email: 'other@gigi.org'}
             );
+            expect(person2Result.status).to.equal('new');
+            expect(person2Result.obj.type).to.equal('Person');
+
+            // "Email" is versioned (makes no sense but it's just for the tests) - create one
+            // version now, one version later
             const email1Result/*: VersionedObjectCreation<OneTest$EmailObj>*/ = await sendToBob(
                 FUNCTION.createObj,
                 {
                     type: 'Email',
                     messageID: 'dummy-123.123@dummy.com',
-                    from: [{type: 'Reference', hash: person1Result.objHash}],
-                    to: [{type: 'Reference', hash: person2Result.objHash}],
+                    from: [
+                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash}
+                    ],
+                    to: [
+                        {type: 'Reference', hash: person2Result.objHash, id: person2Result.idHash}
+                    ],
                     cc: [],
                     date: 1438418318010,
                     subject: 'Nothing'
                 }
             );
+            expect(email1Result.status).to.equal('new');
+            expect(email1Result.obj.type).to.equal('Email');
+
+            // Create new Access object for the person ID "Alice" is logged in on "Bob"
+            // NOTE: ID hash link so that "new version" updates can be tested
+            // GRANTS ACCESS TO THREE OBJECTS: Email (direct), Person, Person (through Email)
+            await sendToBob(FUNCTION.grantAccess, {
+                object: {
+                    type: 'Reference',
+                    id: email1Result.idHash
+                },
+                person: [aliceIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            });
+
+
+            // ##################################################################################
+            // START CHUMS on both Alice and Bob
+            // ##################################################################################
 
             const alicePromise = Storage.createSingleObjectThroughPlan(
                 {module: 'lib/chum-sync'},
@@ -363,22 +416,12 @@ describe('ChumSync Alice tests', () => {
             // "await" of that promise further down below
             alicePromise.catch(console.log);
 
-            // ##################################################################################
-            // Give the chum sync some time to finish the initial full sync
-            // ##################################################################################
-            await PromiseHelpers.wait(1000);
+            // Start on going chum sync from bobs side
+            const bobPromise = sendToBob(FUNCTION.onGoingChum);
 
-            // Create new Access object for the person ID "Bob" is logged in on "Alice"
-            // NOTE: ID hash link so that "new version" updates can be tested
-            await grantAccess({
-                object: {
-                    type: 'Reference',
-                    id: testObjResult.idHash
-                },
-                person: [bobIdRef],
-                group: [],
-                mode: SET_ACCESS_MODE.REPLACE
-            });
+            // In case there is a process-stopping error between bob-promise creation and the
+            // "await" of that promise further down below
+            bobPromise.catch(console.log);
 
 
             // ##################################################################################
@@ -387,41 +430,45 @@ describe('ChumSync Alice tests', () => {
             await PromiseHelpers.wait(1000);
 
             const result1 = await sendToBob(FUNCTION.checkExistence, testObjResult.objHash);
-            expect(result1).to.equal(true);
 
-            const altVersionObjRes: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
-                {
-                    module: 'lib/identity',
-                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
-                },
-                {
-                    type: 'Person',
-                    email: 'onGoingChumtestperson@mail.com',
-                    name: 'Alternative Name',
-                    secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
-                }
-            );
+
+            // ##################################################################################
+            // CREATE NEW VERSION ON ALICE
+            // ##################################################################################
+
+            const altVersionObjRes/*: VersionedObjectCreation<PersonObj>*/ = await
+                Storage.createSingleObjectThroughPlan(
+                    {
+                        module: 'lib/identity',
+                        versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+                    },
+                    {
+                        type: 'Person',
+                        email: 'onGoingChumtestperson@mail.com',
+                        name: 'Alternative Name',
+                        secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+                    }
+                );
+
+            // ##################################################################################
+            // CREATE NEW VERSION ON BOB
+            // ##################################################################################
 
             const email2Result/*: VersionedObjectCreation<OneTest$EmailObj>*/ = await sendToBob(
                 FUNCTION.createObj,
                 {
                     type: 'Email',
                     messageID: 'dummy-123.123@dummy.com',
-                    from: [{type: 'Reference', hash: person1Result.objHash}],
+                    from: [
+                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash}
+                    ],
                     to: [
-                        {type: 'Reference', hash: person1Result.objHash},
-                        {type: 'Reference', hash: person2Result.objHash}
+                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash},
+                        {type: 'Reference', hash: person2Result.objHash, id: person2Result.idHash}
                     ],
                     cc: [],
                     date: 1438418318011,
-                    subject: 'Zwei Anhänge',
-                    html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
-                    text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-                    attachment: [
-                        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
-                        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-                    ],
-                    rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+                    subject: 'Zwei Anhänge'
                 }
             );
 
@@ -432,7 +479,7 @@ describe('ChumSync Alice tests', () => {
             await PromiseHelpers.wait(1000);
 
             const result2 = await sendToBob(FUNCTION.checkExistence, altVersionObjRes.objHash);
-            expect(result2).to.equal(true);
+            const result3 = await sendToBob(FUNCTION.checkExistence, email2Result.objHash);
 
 
             // ##################################################################################
@@ -448,12 +495,18 @@ describe('ChumSync Alice tests', () => {
 
             try {
                 const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
+                expect(alice.obj.errors.length).to.equal(0);
+                expect(bob.obj.errors.length).to.equal(0);
                 console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
                 console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
             } catch (err) {
                 MessageBus.send('error', err);
-                expect(false).to.be.true;
+                expect(false, err).to.be.true;
             }
+
+            expect(result1).to.equal(true);
+            expect(result2).to.equal(true);
+            expect(result3).to.equal(true);
         }
     );
 
@@ -502,18 +555,19 @@ describe('ChumSync Alice tests', () => {
             await PromiseHelpers.wait(1000);
 
             // Write any object to Storage
-            const testObjResult: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
-                {
-                    module: 'lib/identity',
-                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
-                },
-                {
-                    type: 'Person',
-                    email: 'onGoingChumtestperson@mail.com',
-                    name: 'Tester',
-                    secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
-                }
-            );
+            const testObjResult/*: VersionedObjectCreation<PersonObj>*/ = await
+                Storage.createSingleObjectThroughPlan(
+                    {
+                        module: 'lib/identity',
+                        versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+                    },
+                    {
+                        type: 'Person',
+                        email: 'onGoingChumtestperson@mail.com',
+                        name: 'Tester',
+                        secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+                    }
+                );
 
             // ##################################################################################
             // Give the chum sync some time to find and transfer the testObj which it shouldn't.
@@ -521,7 +575,6 @@ describe('ChumSync Alice tests', () => {
             await PromiseHelpers.wait(1000);
 
             const result1 = await sendToBob(FUNCTION.checkExistence, testObjResult.objHash);
-            expect(result1).to.equal(false);
 
             // ##################################################################################
             // THE END - Stop the synchronization
@@ -536,12 +589,16 @@ describe('ChumSync Alice tests', () => {
 
             try {
                 const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
-                console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-                console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+                expect(alice.obj.errors.length).to.equal(0);
+                expect(bob.obj.errors.length).to.equal(0);
+                // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+                // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
             } catch (err) {
                 MessageBus.send('error', err);
-                expect(false).to.be.true;
+                expect(false, err).to.be.true;
             }
+
+            expect(result1).to.equal(false);
         }
     );
 

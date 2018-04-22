@@ -16,8 +16,8 @@ import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test
 const ObjectHelpers = require('../lib/object-helpers.js');
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-bob');
 const Storage = require('../lib/storage.js');
-const StorageHelpers = require('./_storage-helpers');
-const TypeChecks = require('../lib/type-checks');
+const StorageHelpers = require('./_storage-helpers.js');
+const TypeChecks = require('../lib/type-checks.js');
 
 const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
 const grantAccess = require('./_chum-sync-common.js').grantAccess;
