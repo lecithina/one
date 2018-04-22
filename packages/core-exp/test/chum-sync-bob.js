@@ -82,7 +82,7 @@ const emptyChum = async ()/*: Promise<void>*/ => {
     };
 
     try {
-        const result = await Storage.createSingleObjectThroughPlan(
+        return Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
             initialChumObj,
             Conf.bob.instance.name,
@@ -90,8 +90,6 @@ const emptyChum = async ()/*: Promise<void>*/ => {
             // implicit dependency on the time when it is run.
             Date.now()
         );
-
-        MessageBus.send('log', 'emptyChum SUCCESS: ' + JSON.stringify(result));
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

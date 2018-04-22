@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-/* eslint-disable no-console, arrow-parens */
+/* eslint-disable no-console, arrow-parens, require-jsdoc */
 
 /*
  * If you want to adjust the directory you will have to do it here and in chumSyncTestBob
@@ -52,6 +52,19 @@ const StorageHelpers = require('./_storage-helpers');
 const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE;
 
 // require('../lib/logger.js').start({includeInstanceName: true});
+
+// To be used as replacer function for JSON.stringify
+function errLogger (key, value) {
+    if (value instanceof Error) {
+        return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value)])]
+        .reduce((obj, key) => {
+            obj[key] = value[key];
+            return obj;
+        }, {});
+    }
+
+    return value;
+}
 
 const ChumSyncCommon = require('./_chum-sync-common.js');
 
@@ -262,7 +275,7 @@ describe('ChumSync Alice tests', () => {
 
         // Start chum sync from our side
         // const syncResult/*: VersionedObjectCreation<ChumObj>*/ =
-        await Storage.createSingleObjectThroughPlan(
+        const alicePromise = await Storage.createSingleObjectThroughPlan(
             {module: 'lib/chum-sync'},
             defaultInitialChumObj,
             Conf.alice.instance.name,
@@ -277,7 +290,9 @@ describe('ChumSync Alice tests', () => {
         expect(result).to.equal(true);
 
         try {
-            await bobEmptyChumPromise;
+            const [bob, alice] = await Promise.all([bobEmptyChumPromise, alicePromise]);
+            console.log(JSON.stringify(bob, errLogger, 4));
+            console.log(JSON.stringify(alice, errLogger, 4));
         } catch (err) {
             MessageBus.send('error', err);
             expect(false).to.be.true;
@@ -305,7 +320,10 @@ describe('ChumSync Alice tests', () => {
 
             // Start on going chum sync from bobs side
             const bobPromise = sendToBob(FUNCTION.onGoingChum);
-            bobPromise.catch(ignore => undefined);
+
+            // In case there is a process-stopping error between bob-promise creation and the
+            // "await" of that promise further down below
+            bobPromise.catch(console.log);
 
             let stopChum/*: ?Function*/;
 
@@ -349,7 +367,10 @@ describe('ChumSync Alice tests', () => {
                 // implicit dependency on the time when it is run.a
                 Date.now()
             );
-            alicePromise.catch(ignore => undefined);
+
+            // In case there is a process-stopping error between promise creation and the
+            // "await" of that promise further down below
+            alicePromise.catch(console.log);
 
             // ##################################################################################
             // Give the chum sync some time to finish the initial full sync
@@ -436,8 +457,8 @@ describe('ChumSync Alice tests', () => {
 
             try {
                 const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
-                console.log(JSON.stringify(bob, null, 4));
-                console.log(JSON.stringify(alice, null, 4));
+                console.log(JSON.stringify(bob, errLogger, 4));
+                console.log(JSON.stringify(alice, errLogger, 4));
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false).to.be.true;
@@ -453,7 +474,10 @@ describe('ChumSync Alice tests', () => {
 
             // Start on going chum sync from bobs side
             const bobPromise = sendToBob(FUNCTION.onGoingChum);
-            bobPromise.catch(ignore => undefined);
+
+            // In case there is a process-stopping error between bob-promise creation and the
+            // "await" of that promise further down below
+            bobPromise.catch(console.log);
 
             let stopChum/*: ?Function*/;
 
@@ -476,8 +500,10 @@ describe('ChumSync Alice tests', () => {
                 // implicit dependency on the time when it is run.a
                 Date.now()
             );
-            alicePromise.catch(ignore => undefined);
 
+            // In case there is a process-stopping error between promise creation and the
+            // "await" of that promise further down below
+            alicePromise.catch(console.log);
 
             // ##################################################################################
             // Give the chum sync some time to finish the initial full sync
@@ -519,8 +545,8 @@ describe('ChumSync Alice tests', () => {
 
             try {
                 const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
-                console.log(JSON.stringify(bob, null, 4));
-                console.log(JSON.stringify(alice, null, 4));
+                console.log(JSON.stringify(bob, errLogger, 4));
+                console.log(JSON.stringify(alice, errLogger, 4));
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false).to.be.true;
