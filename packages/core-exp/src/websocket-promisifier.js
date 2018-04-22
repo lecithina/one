@@ -198,6 +198,11 @@ const CLOSE_EVENT = {
 
 module.exports.CLOSE_EVENT = CLOSE_EVENT;
 
+// When sending requests to the remote client undefined values in JSON-stringified arguments
+// that are undefined are represented by this string constant. JSON.stringify would turn
+// undefined into null.
+const UNDEFINED_STR = '$$ONE$$UNDEFINED$$';
+
 /**
  * Two types of messages: binary or JSON. The former always are chunks of files streamed to us
  * in response to a request, which is why we can relay such response types to the
@@ -226,7 +231,10 @@ const createJsonMessageHandler = (
     let msg: mixed;
 
     try {
-        msg = JSON.parse(data);
+        msg = JSON.parse(
+            data,
+            (key: string, value: mixed) => value === UNDEFINED_STR ? undefined : value
+        );
     } catch (err) {
         // POLICY DECISION: Ignore such messages
         return MessageBus.send('alert', 'Received unparsable message: ' + data);
@@ -252,6 +260,34 @@ const createJsonMessageHandler = (
 };
 
 // TODO Reuse of connection for different purposes: add channels, create only one connection
+
+/**
+ * @param {string} key Ignored/unused
+ * @param {*} value
+ * @returns {undefined} Returns nothing
+ * @throws {TypeError} Throws a `TypeError` if any parameter does not survive being
+ * JSON.stringified and then JSON.parsed
+ */
+const handleUnstringifiableValues = function (key: string, value: mixed): mixed {
+    // Support "undefined" so that optional parameters using variables with a possible value of
+    // "undefined" can be used as arguments when sending requests
+    if (typeof value === 'undefined') {
+        return UNDEFINED_STR;
+    }
+
+    // Unsupported argument values - it's better to warn than to silently convert to null
+    if (
+        // $FlowIssue - https://github.com/facebook/flow/issues/1015 ("symbol")
+        typeof value === 'symbol' || typeof value === 'function' ||
+        value === Infinity || value === -Infinity || Number.isNaN(value)
+    ) {
+        throw new TypeError(
+            `Key "${key}" type "${typeof value}" won't survive JSON.stringify/JSON.parse`
+        );
+    }
+
+    return value;
+};
 
 /**
  * The function requires a {@link WriteStorageApi} object provided to object-creating functions
@@ -337,11 +373,14 @@ module.exports.create = function (
             // These messages will be passed on to the actual communication partner even
             // though we send it to the communication server
             ws.send(
-                JSON.stringify({
-                    requestId,
-                    type,
-                    args
-                })
+                JSON.stringify(
+                    {
+                        requestId,
+                        type,
+                        args
+                    },
+                    handleUnstringifiableValues
+                )
             );
 
             // The promise is resolved when the onmessage handler receives a message (a
