@@ -203,7 +203,12 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
 
     try {
         objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
+    try {
         // The reverse and version map update promises can be run in parallel.
         [, timestamp] = await Promise.all([
             StorageReferencesHandler.referenceObjectsHandler(
