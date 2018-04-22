@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-/* eslint-disable require-jsdoc */
+/* eslint-disable require-jsdoc, no-sparse-arrays */
 
 const expect = require('chai').expect;
 
@@ -48,22 +48,30 @@ describe('Sorted-stringify tests', () => {
     it('Should stringify simple arrays', () => {
         let json;
 
-        json = sortedStringify([]);
+        const a1 = [];
+        json = sortedStringify(a1);
         expect(json).to.equal('[]');
+        expect(json).to.equal(JSON.stringify(a1));
         expect(JSON.parse(json)).to.deep.equal([]);
 
-        json = sortedStringify([null, null]);
+        const a2 = [null, null];
+        json = sortedStringify(a2);
         expect(json).to.equal('[null,null]');
+        expect(json).to.equal(JSON.stringify(a2));
         expect(JSON.parse(json)).to.deep.equal([null, null]);
 
-        json = sortedStringify(['foo', 11, 2, {}, 42]);
+        const a3 = ['foo', 11, 2, {}, 42];
+        json = sortedStringify(a3);
         expect(json).to.equal('["foo",11,2,{},42]');
+        expect(json).to.equal(JSON.stringify(a3));
         expect(JSON.parse(json)).to.deep.equal(['foo', 11, 2, {}, 42]);
 
         // JSON.stringify(undefined) is undefined, and JSON.stringify([undefined]) is "[null]"
-        json = sortedStringify([undefined, undefined]);
-        expect(json).to.equal('[null,null]');
-        expect(JSON.parse(json)).to.deep.equal([null, null]);
+        // noinspection JSConsecutiveCommasInArrayLiteral
+        const a4 = [undefined, undefined,, null];
+        json = sortedStringify(a4);
+        expect(json).to.equal(JSON.stringify(a4));
+        expect(JSON.parse(json)).to.deep.equal([null, null, null, null]);
     });
 
     it('Should stringify strings with newlines correctly', () => {
@@ -232,6 +240,27 @@ describe('Sorted-stringify tests', () => {
         }
 
         expect(true).to.equal(false);
+    });
+
+    it('Should not stringify special values', () => {
+        // Individually
+        expect(sortedStringify(undefined)).to.equal(JSON.stringify(undefined));
+        expect(sortedStringify(null)).to.equal(JSON.stringify(null));
+        expect(sortedStringify(NaN)).to.equal(JSON.stringify(null));
+        expect(sortedStringify(Symbol.for('demo'))).to.equal(JSON.stringify(null));
+        expect(sortedStringify(Infinity)).to.equal(JSON.stringify(null));
+
+        // Part of an array
+        const m = [Infinity, NaN, undefined, null, Symbol.for('demo')];
+        const jsonA = sortedStringify(m);
+        expect(jsonA).to.equal(JSON.stringify(m));
+
+        // Part of an object
+        const o = {
+            v1: Infinity, v2: NaN, v3: undefined, v4: null, v5: Symbol.for('demo')
+        };
+        const jsonO = sortedStringify(o);
+        expect(jsonO).to.equal(JSON.stringify(o));
     });
 
     it('Should stringify Map objects', () => {

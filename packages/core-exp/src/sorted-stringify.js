@@ -24,16 +24,20 @@ const buildObjString = (obj: Object, keys: Array<string>, seenObjects: Set<Objec
     let jsonStr = '{';
 
     for (let i = 0; i < keys.length; i++) {
-        if (obj[keys[i]] !== undefined) {
+        if (
+            obj[keys[i]] !== undefined &&
+            // $FlowIssue - https://github.com/facebook/flow/issues/1015 ("symbol")
+            typeof obj[keys[i]] !== 'symbol'
+        ) {
+            if (i > 0) {
+                jsonStr += ',';
+            }
+
             jsonStr += '"' + keys[i] + '":' + stringify(
                 obj[keys[i]],
                 // Each call needs an independent copy of "seenObjects"
                 new Set([...seenObjects])
             );
-
-            if (i < keys.length - 1) {
-                jsonStr += ',';
-            }
         }
     }
 
@@ -69,10 +73,8 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
 
             // NOTE: Before converting to a more "fancy" loop make a performance comparison
             for (let i = 0; i < obj.length; i++) {
-                jsonStr += obj[i] === undefined ?
-                    'null' :
-                    // Each call needs an independent copy of "seenObjects"
-                    stringify(obj[i], new Set([...seenObjects]));
+                // Each call needs an independent copy of "seenObjects"
+                jsonStr += stringify(obj[i], new Set([...seenObjects]));
 
                 if (i < obj.length - 1) {
                     jsonStr += ',';
@@ -112,18 +114,6 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             jsonStr = obj.toString();
             break;
 
-        case '[object Null]':
-            jsonStr = 'null';
-            break;
-
-        case '[object Number]':
-            jsonStr = obj.toString();
-            break;
-
-        case '[object Boolean]':
-            jsonStr = obj ? 'true' : 'false';
-            break;
-
         case '[object Date]':
             jsonStr = '"' + obj.toJSON() + '"';
             break;
@@ -137,7 +127,13 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             break;
 
         case '[object Undefined]':
-            // jsonStr remains undefined, but no .toString() error from the default below
+            // Same as JSON.stringify
+            jsonStr = 'null';
+            break;
+
+        case '[object Symbol]':
+            // Same as JSON.stringify
+            jsonStr = 'null';
             break;
 
         default:
@@ -182,6 +178,11 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
  * @returns {string} Returns a JSON string
  */
 module.exports.stringify = function (obj: any): string {
+    // Same behavior as JSON.stringify
+    if (obj === undefined) {
+        return obj;
+    }
+
     // Use an inner function to hide the internal circle detection array parameter
     return stringify(obj, new Set());
 };
