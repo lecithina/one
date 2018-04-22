@@ -53,19 +53,6 @@ const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE
 
 // require('../lib/logger.js').start({includeInstanceName: true});
 
-// To be used as replacer function for JSON.stringify
-function errLogger (key, value) {
-    if (value instanceof Error) {
-        return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value)])]
-        .reduce((obj, key) => {
-            obj[key] = value[key];
-            return obj;
-        }, {});
-    }
-
-    return value;
-}
-
 const ChumSyncCommon = require('./_chum-sync-common.js');
 
 let Conf;
@@ -126,7 +113,9 @@ describe('ChumSync Alice tests', () => {
             // console.log(buff.toString('utf8').replace(/\n$/, ''));
         });
 
-        BobsProcess.on('message', (msg/*: ProcessComResponse*/) => {
+        BobsProcess.on('message', (json/*: string*/) => {
+            const msg/*: ProcessComResponse*/ = JSON.parse(json);
+
             MessageBus.send('log', 'onMessage Bob ' + JSON.stringify(msg));
 
             const [resolve, reject] = requests.get(msg.id) || [];
@@ -197,7 +186,8 @@ describe('ChumSync Alice tests', () => {
         }
 
         try {
-            await bobPromise;
+            const bob = await bobPromise;
+            console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
             MessageBus.send('error', err);
             expect(false).to.be.true;
@@ -229,7 +219,8 @@ describe('ChumSync Alice tests', () => {
             }
 
             try {
-                await bobPromise;
+                const bob = await bobPromise;
+                console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false).to.be.true;
@@ -291,8 +282,8 @@ describe('ChumSync Alice tests', () => {
 
         try {
             const [bob, alice] = await Promise.all([bobEmptyChumPromise, alicePromise]);
-            console.log(JSON.stringify(bob, errLogger, 4));
-            console.log(JSON.stringify(alice, errLogger, 4));
+            console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+            console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
             MessageBus.send('error', err);
             expect(false).to.be.true;
@@ -457,8 +448,8 @@ describe('ChumSync Alice tests', () => {
 
             try {
                 const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
-                console.log(JSON.stringify(bob, errLogger, 4));
-                console.log(JSON.stringify(alice, errLogger, 4));
+                console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+                console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false).to.be.true;
@@ -545,8 +536,8 @@ describe('ChumSync Alice tests', () => {
 
             try {
                 const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
-                console.log(JSON.stringify(bob, errLogger, 4));
-                console.log(JSON.stringify(alice, errLogger, 4));
+                console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+                console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false).to.be.true;

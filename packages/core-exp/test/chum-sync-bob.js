@@ -29,12 +29,14 @@ const ChumSyncCommon = require('./_chum-sync-common.js');
 let Conf;
 
 const send = (obj/*: ProcessComResponse*/)/*: void*/ => {
+    const json = JSON.stringify(obj, ChumSyncCommon.errObjConverter);
+
     // Make Flow happy
     if (typeof process.send !== 'function') {
         throw Error('process.send is not a function');
     }
 
-    return process.send(obj);
+    return process.send(json);
 };
 
 const init = async ()/*: Promise<void>*/ => {

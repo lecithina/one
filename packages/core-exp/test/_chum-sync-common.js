@@ -27,6 +27,20 @@ const FUNCTION = {
 
 module.exports.FUNCTION = FUNCTION;
 
+// To be used as replacer function for JSON.stringify: Create a new object from the Error object
+// with normal properties
+module.exports.errObjConverter = function (key/*: string*/, value/*: mixed*/) {
+    if (value instanceof Error) {
+        return [...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value)])]
+        .reduce((obj, key) => {
+            obj[key] = value[key];
+            return obj;
+        }, {});
+    }
+
+    return value;
+};
+
 module.exports.grantAccess = async ({
     object, person, group, mode
 }/*: {
