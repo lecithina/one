@@ -155,6 +155,8 @@ const createIteratorObjectFn = (
  * @param {HashAndIdHashAndTimestamp} data
  * @param {HashesCollectorFn} collector
  * @param {number} createdAfter
+ * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
+ * update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {Promise.<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
@@ -165,6 +167,7 @@ const iterateOverAccessibleGraph = async (
     {hash, idHash, timestamp}: HashAndIdHashAndTimestamp,
     collector: HashesCollectorFn,
     createdAfter: number,
+    addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): Promise<boolean> => {
     // Reason for not including the Access object: 1) It is not meant for the remote instance,
@@ -176,6 +179,10 @@ const iterateOverAccessibleGraph = async (
     const accessObj: AccessObj = await StorageUnversionedObjects.getObjectWithType(
         hash, ['Access', 'AccessMutable']
     );
+
+    if (accessObj.object.hash === undefined && accessObj.object.id !== undefined) {
+        addIdLinkHashes([accessObj.object.id]);
+    }
 
     return ObjectGraphIterator.iterate(
         {
@@ -233,6 +240,8 @@ const createOnVersionMapUpdatesFn = (
  * @private
  * @param {HashesCollectorFn} onIteratorObject
  * @param {number} createdAfter
+ * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
+ * update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
  * object graph iterator and returns a boolean indicating whether the iteration completed or
@@ -241,6 +250,7 @@ const createOnVersionMapUpdatesFn = (
 const createProcessAccessObjDataFn = (
     onIteratorObject: HashesCollectorFn,
     createdAfter: number,
+    addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): ProcessAccessObjsDataFn => async (
     accessObjectData: Array<HashAndIdHashAndTimestamp>
@@ -259,6 +269,7 @@ const createProcessAccessObjDataFn = (
                 data,
                 onIteratorObject,
                 createdAfter,
+                addIdLinkHashes,
                 idObjectsLatestOnly
             ))
         );
@@ -540,6 +551,7 @@ module.exports.createFindAccessibleObjects = (
     const processAccessObjData: ProcessAccessObjsDataFn = createProcessAccessObjDataFn(
         onIteratorObject,
         createdAfter,
+        addIdLinkHashes,
         idObjectsLatestOnly
     );
 
