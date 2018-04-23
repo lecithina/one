@@ -259,12 +259,12 @@ export type AccessIdObj = {|
  * @property {Array.<UnversionedReferenceObj|VersionedReferenceObj>} BtoAObjects Record
  * of all transfers from B to A
  * @property {Array.<SHA256Hash>} BtoAOther Record of all transfers from B to A
+ * @property {Array.<Error>} errors Record of exceptions encountered while running
  * @property {Set.<SHA256Hash>} [unacknowledged] List of hashes of files sent for which we did not
  * receive an acknowledgement that it was successfully stored by the importer. <b>NOTE:</b>
  * These hashes don't cause any reverse map entries to be created - this field is somewhat
  * optional and "FYI". The main fields are the other transfers-recording fields.
  * @property {WebsocketStatistics} [statistics] Data about the exchange such as bytes sent/received
- * @property {Array.<Error>} errors Record of exceptions encountered while running
  */
 export type ChumObj = {|
     type: 'Chum',
@@ -276,9 +276,9 @@ export type ChumObj = {|
     BtoAObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
     AtoBOther: Array<SHA256Hash>,
     BtoAOther: Array<SHA256Hash>,
+    errors: Array<Error>,
     unacknowledged?: Set<SHA256Hash>,
-    statistics?: WebsocketStatistics,
-    errors?: Array<Error>
+    statistics?: WebsocketStatistics
 |};
 
 /**
