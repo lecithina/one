@@ -248,8 +248,8 @@ describe('ChumSync Alice tests', () => {
         };
 
         // save testObj
-        const testRes/*: VersionedObjectCreation<PersonObj>*/ = await
-            Storage.createSingleObjectThroughPlan(
+        const testRes/*: VersionedObjectCreation<PersonObj>*/ =
+            await Storage.createSingleObjectThroughPlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -270,23 +270,22 @@ describe('ChumSync Alice tests', () => {
         });
 
         // Start chum sync from bobs side
-        const bobEmptyChumPromise = sendToBob(FUNCTION.emptyChum);
-
-        // Start chum sync from our side
-        // const syncResult/*: VersionedObjectCreation<ChumObj>*/ =
-        const alicePromise = await Storage.createSingleObjectThroughPlan(
-            {module: 'lib/chum-sync'},
-            defaultInitialChumObj,
-            Conf.alice.instance.name,
-            // Dummy: We want a new testPersonObj being written each time because a Chum
-            // testPersonObj has an implicit dependency on the time when it is run.a
-            Date.now()
+        const bobEmptyChumPromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ = sendToBob(
+            FUNCTION.emptyChum
         );
+
+        const alicePromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ =
+            await Storage.createSingleObjectThroughPlan(
+                {module: 'lib/chum-sync'},
+                defaultInitialChumObj,
+                Conf.alice.instance.name,
+                // Dummy: We want a new testPersonObj being written each time because a Chum
+                // testPersonObj has an implicit dependency on the time when it is run.a
+                Date.now()
+            );
 
         // tell bob to check fore the testPersonObj it should have arrived after the chum sync
         const result = await sendToBob(FUNCTION.checkExistence, testRes.objHash);
-
-        expect(result).to.equal(true);
 
         try {
             const [bob, alice] = await Promise.all([bobEmptyChumPromise, alicePromise]);
@@ -298,6 +297,8 @@ describe('ChumSync Alice tests', () => {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
         }
+
+        expect(result).to.equal(true);
     });
 
     it(
@@ -312,25 +313,26 @@ describe('ChumSync Alice tests', () => {
             // Create initial objects on Alice (for the full sync. part)
             // ##################################################################################
 
-            const testObjResult: VersionedObjectCreation<PersonObj> = await Storage.createSingleObjectThroughPlan(
-                {
-                    module: 'lib/identity',
-                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
-                },
-                {
-                    type: 'Person',
-                    email: 'onGoingChumtestperson@mail.com',
-                    name: 'Tester',
-                    secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
-                }
-            );
+            const testPersonObjResult/*: VersionedObjectCreation<PersonObj>*/ = await
+                Storage.createSingleObjectThroughPlan(
+                    {
+                        module: 'lib/identity',
+                        versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+                    },
+                    {
+                        type: 'Person',
+                        email: 'onGoingChumtestperson@mail.com',
+                        name: 'Tester',
+                        secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+                    }
+                );
 
             // Create new Access object for the person ID "Bob" is logged in on "Alice"
             // NOTE: ID hash link so that "new version" updates can be tested
             await grantAccess({
                 object: {
                     type: 'Reference',
-                    id: testObjResult.idHash
+                    id: testPersonObjResult.idHash
                 },
                 person: [bobIdRef],
                 group: [],
@@ -347,12 +349,6 @@ describe('ChumSync Alice tests', () => {
             expect(person1Result.status).to.equal('new');
             expect(person1Result.obj.type).to.equal('Person');
 
-            const person2Result/*: VersionedObjectCreation<PersonObj>*/ = await sendToBob(
-                FUNCTION.createObj, {type: 'Person', email: 'other@gigi.org'}
-            );
-            expect(person2Result.status).to.equal('new');
-            expect(person2Result.obj.type).to.equal('Person');
-
             // "Email" is versioned (makes no sense but it's just for the tests) - create one
             // version now, one version later
             const email1Result/*: VersionedObjectCreation<OneTest$EmailObj>*/ = await sendToBob(
@@ -364,7 +360,7 @@ describe('ChumSync Alice tests', () => {
                         {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash}
                     ],
                     to: [
-                        {type: 'Reference', hash: person2Result.objHash, id: person2Result.idHash}
+                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash}
                     ],
                     cc: [],
                     date: 1438418318010,
@@ -377,6 +373,7 @@ describe('ChumSync Alice tests', () => {
             // Create new Access object for the person ID "Alice" is logged in on "Bob"
             // NOTE: ID hash link so that "new version" updates can be tested
             // GRANTS ACCESS TO THREE OBJECTS: Email (direct), Person, Person (through Email)
+            // Type: Array<VersionedObjectCreation<AccessObj>>
             await sendToBob(FUNCTION.grantAccess, {
                 object: {
                     type: 'Reference',
@@ -392,32 +389,34 @@ describe('ChumSync Alice tests', () => {
             // START CHUMS on both Alice and Bob
             // ##################################################################################
 
-            const alicePromise = Storage.createSingleObjectThroughPlan(
-                {module: 'lib/chum-sync'},
-                Object.assign(
-                    {},
-                    defaultInitialChumObj,
-                    {
-                        keepRunning: true,
-                        getStopFunction: closeFn => {
-                            stopChum = closeFn;
-                        },
-                        idObjectsLatestOnly: false,
-                        maxNotificationDelay: 20
-                    }
-                ),
-                Conf.alice.instance.name,
-                // Dummy: We want a new object being written each time because a Chum object has an
-                // implicit dependency on the time when it is run.a
-                Date.now()
-            );
+            const alicePromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ =
+                Storage.createSingleObjectThroughPlan(
+                    {module: 'lib/chum-sync'},
+                    Object.assign(
+                        {},
+                        defaultInitialChumObj,
+                        {
+                            keepRunning: true,
+                            getStopFunction: closeFn => {
+                                stopChum = closeFn;
+                            },
+                            idObjectsLatestOnly: false,
+                            maxNotificationDelay: 20
+                        }
+                    ),
+                    Conf.alice.instance.name,
+                    // Dummy: We want a new object being written each time because a Chum object
+                    // has an implicit dependency on the time when it is run.a
+                    Date.now()
+                );
 
             // In case there is a process-stopping error between promise creation and the
             // "await" of that promise further down below
             alicePromise.catch(console.log);
 
-            // Start on going chum sync from bobs side
-            const bobPromise = sendToBob(FUNCTION.onGoingChum);
+            const bobPromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ = sendToBob(
+                FUNCTION.onGoingChum
+            );
 
             // In case there is a process-stopping error between bob-promise creation and the
             // "await" of that promise further down below
@@ -429,7 +428,9 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
             await PromiseHelpers.wait(1000);
 
-            const result1 = await sendToBob(FUNCTION.checkExistence, testObjResult.objHash);
+            const result1/*: boolean*/ = await sendToBob(
+                FUNCTION.checkExistence, testPersonObjResult.objHash
+            );
 
 
             // ##################################################################################
@@ -453,6 +454,13 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
             // CREATE NEW VERSION ON BOB
             // ##################################################################################
+
+            // New Person object for new Email object version
+            const person2Result/*: VersionedObjectCreation<PersonObj>*/ = await sendToBob(
+                FUNCTION.createObj, {type: 'Person', email: 'other@gigi.org'}
+            );
+            expect(person2Result.status).to.equal('new');
+            expect(person2Result.obj.type).to.equal('Person');
 
             const email2Result/*: VersionedObjectCreation<OneTest$EmailObj>*/ = await sendToBob(
                 FUNCTION.createObj,
@@ -478,8 +486,12 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
             await PromiseHelpers.wait(1000);
 
-            const result2 = await sendToBob(FUNCTION.checkExistence, altVersionObjRes.objHash);
-            const result3 = await sendToBob(FUNCTION.checkExistence, email2Result.objHash);
+            const result2/*: boolean*/ = await sendToBob(
+                FUNCTION.checkExistence, altVersionObjRes.objHash
+            );
+            const result3/*: boolean*/ = await sendToBob(
+                FUNCTION.checkExistence, email2Result.objHash
+            );
 
 
             // ##################################################################################

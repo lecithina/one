@@ -63,7 +63,7 @@ const init = async ()/*: Promise<void>*/ => {
 
 let waitedForInit = false;
 
-const emptyChum = async ()/*: Promise<void>*/ => {
+const emptyChum = async ()/*: Promise<VersionedObjectCreation<ChumObj>>*/ => {
     MessageBus.send('log', 'Running "emptyChum"');
 
     if (!waitedForInit) {
@@ -98,7 +98,7 @@ const emptyChum = async ()/*: Promise<void>*/ => {
     }
 };
 
-const onGoingChum = async ()/*: Promise<void>*/ => {
+const onGoingChum = async ()/*: Promise<VersionedObjectCreation<ChumObj>>*/ => {
     MessageBus.send('log', 'Running "onGoingChum"');
 
     return Storage.createSingleObjectThroughPlan(
