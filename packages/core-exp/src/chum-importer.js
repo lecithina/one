@@ -9,6 +9,7 @@
  * @version 0.0.1
  */
 
+import type {RecipeObj} from './object-recipes.js';
 import type {WriteStorageApi} from './storage';
 import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -16,10 +17,12 @@ import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import type {TrackingPromiseObj} from './promise-helpers';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
+const Instance = require('./instance.js');
 const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-importer');
 const PromiseHelpers = require('./promise-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
+const StorageBaseCommon = require('./storage-base-common.js');
 const StorageBase = require('./system/storage-base.js');
 const TypeChecks = require('./type-checks.js');
 
@@ -67,6 +70,7 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
  * @param {function(number)} onTimestampReceived
  * @param {function(SHA256Hash,SHA256Hash=):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
+ * @param {function(RecipeObj):undefined} onNewRecipe
  * @returns {function(AccessibleObjectsEventData):Promise.<undefined>} Returns a function that
  * returns a promise that never rejects
  */
@@ -75,7 +79,8 @@ const createProcessHashesFn = (
     onError: (err: Error) => void,
     onTimestampReceived: (number) => void,
     onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
-    onBlobSaved: (hash: SHA256Hash) => void
+    onBlobSaved: (hash: SHA256Hash) => void,
+    onNewRecipe: (recipe: RecipeObj) => void
 ) => async (
     data: mixed
 ): Promise<void> => {
@@ -102,8 +107,9 @@ const createProcessHashesFn = (
                 }
 
                 if (!ObjectRecipes.hasType(type)) {
-                    const {objHash, idHash} = await RequestFunctions.getRecipe(type);
+                    const {obj, objHash, idHash} = await RequestFunctions.getRecipe(type);
                     onObjectSaved(objHash, idHash);
+                    onNewRecipe(obj);
                 }
 
                 // $FlowExpectedError - idHash can be undefined
@@ -231,6 +237,14 @@ module.exports.create = async function ({
 
     MessageBus.send('log', 'DONE: Authenticate as ' + personIdForAuthAtRemote);
 
+    // When we need to retrieve a recipe from the remote it is only registered with the running
+    // instance in memory. We collect all recipes and only at the end register them with the
+    // Instance object in storage.
+    const newRecipes: Array<RecipeObj> = [];
+    const logNewRecipe = (recipe: RecipeObj): void => {
+        newRecipes.push(recipe);
+    };
+
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
@@ -249,7 +263,8 @@ module.exports.create = async function ({
             onDecoupledProcessingError,
             onTimestampReceived,
             logSavedObject,
-            logSavedBlob
+            logSavedBlob,
+            logNewRecipe
         )
     );
 
@@ -297,6 +312,18 @@ module.exports.create = async function ({
         // log only one error if both fail
         logError(err);
 
+        // ERROR PATH for registering Recipe objects with Instance object
+        // Make sure the recipes are registered whether there is an error or not - cannot use
+        // the finally clause to do it because then an error here would overwrite the original
+        // error, if there is one. Here we only log it without re-throw, the outer error is more
+        // important.
+        try {
+            await Instance.registerRecipes(newRecipes, WriteStorage);
+        } catch (registerRecipesError) {
+            registerRecipesError.stack += (new Error()).stack;
+            logError(registerRecipesError);
+        }
+
         // We still make this a rejected promise because the parent decides whether or not to
         // write a Chum object based on what it knows from **both** importer and exporter
         throw err;
@@ -307,6 +334,21 @@ module.exports.create = async function ({
         // while the behavior if we leave the event handler attached is undefined (it would do
         // its normal job but we don't want that).
         WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
+    }
+
+    // HAPPY PATH for registering Recipe objects with Instance object
+    try {
+        await Instance.registerRecipes(newRecipes, WriteStorage);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+
+        // Logging is done here because the caller waits for both importer and exporter and could
+        // log only one error if both fail
+        logError(err);
+
+        // In this "happy path" we can throw errors happening here because there is no other
+        // chum-importer error that takes priority
+        throw err;
     }
 
     MessageBus.send(
