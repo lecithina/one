@@ -236,7 +236,9 @@ module.exports.registerRecipes = async function (
 
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
     // This will throw an error if there is a problem with a Recipe object.
-    recipes.forEach(ObjectRecipes.addRecipe);
+    recipes
+    .filter((recipe: RecipeObj) => !ObjectRecipes.hasType(recipe.name))
+    .forEach(ObjectRecipes.addRecipe);
 
     // If we are given a storage write API object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance

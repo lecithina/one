@@ -156,6 +156,8 @@ module.exports.createRequestFunctions = function (
         // need to add any additional "if"-checks.
         const recipeObj: RecipeObj = MicrodataToObject.convert(microdata, 'Recipe');
 
+        ObjectRecipes.addRecipe(recipeObj);
+
         try {
             return await WriteStorage.storeVersionedObject(recipeObj);
         } catch (err) {
