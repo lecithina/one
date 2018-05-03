@@ -130,7 +130,7 @@ module.exports.init = async function ({
             (await StoragePlan.createManyObjects(
                 {
                     module: 'lib/instance-updater',
-                    versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
+                    versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 instanceName,
                 OwnerId
