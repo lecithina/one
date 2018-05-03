@@ -109,6 +109,15 @@ module.exports.createObjects = async function (
     const recipeConstRef: Array<VersionedReferenceObj> = newInstanceObj.recipe;
     const moduleConstRef: Array<VersionedReferenceObj> = newInstanceObj.module;
 
+    // Create caches used to remove duplicates, when newly added modules or recipes have already
+    // been registered previously
+    const existingRecipeObjHashes: Set<SHA256Hash> = new Set(
+        recipeConstRef.map((ref: VersionedReferenceObj): SHA256Hash => ref.hash)
+    );
+    const existingModuleObjHashes: Set<SHA256Hash> = new Set(
+        moduleConstRef.map((ref: VersionedReferenceObj): SHA256Hash => ref.hash)
+    );
+
     let recipeCreation: Array<VersionedObjectCreation<RecipeObj>>;
     let moduleCreation: Array<VersionedObjectCreation<ModuleObj>>;
 
@@ -138,7 +147,11 @@ module.exports.createObjects = async function (
     }
 
     recipeConstRef.push(
-        ...recipeCreation.map((result: VersionedObjectCreation<RecipeObj>) => ({
+        ...recipeCreation
+        .filter((result: VersionedObjectCreation<RecipeObj>) =>
+            !existingRecipeObjHashes.has(result.objHash)
+        )
+        .map((result: VersionedObjectCreation<RecipeObj>) => ({
             type: 'Reference',
             hash: result.objHash,
             id: result.idHash
@@ -146,7 +159,11 @@ module.exports.createObjects = async function (
     );
 
     moduleConstRef.push(
-        ...moduleCreation.map((result: VersionedObjectCreation<ModuleObj>) => ({
+        ...moduleCreation
+        .filter((result: VersionedObjectCreation<ModuleObj>) =>
+            !existingModuleObjHashes.has(result.objHash)
+        )
+        .map((result: VersionedObjectCreation<ModuleObj>) => ({
             type: 'Reference',
             hash: result.objHash,
             id: result.idHash
