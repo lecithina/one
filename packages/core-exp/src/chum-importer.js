@@ -106,7 +106,7 @@ const createProcessHashesFn = (
                     return;
                 }
 
-                if (!ObjectRecipes.hasType(type)) {
+                if (!ObjectRecipes.hasRecipe(type)) {
                     const {obj, objHash, idHash} = await RequestFunctions.getRecipe(type);
                     onObjectSaved(objHash, idHash);
                     onNewRecipe(obj);

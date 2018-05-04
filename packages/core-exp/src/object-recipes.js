@@ -1909,13 +1909,14 @@ const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
 module.exports.JS_TYPE_STRINGS = JS_TYPE_STRINGS;
 
 /**
- * A simple function to check if a string corresponds to a ONE object type name for which we
- * have a recipe.
+ * Check if we have a recipe *in memory* for the given type string. The recipe must have been
+ * registered with the instance and loaded into memory, the function does not check for
+ * {@link RecipeObj|Recipe objects} in storage.
  * @param {string} type Any string
  * @returns {boolean} Returns true if the given string is the name of a type that we have a
  * recipe consisting of an array of rules for.
  */
-module.exports.hasType = function (type: string): boolean {
+module.exports.hasRecipe = function (type: string): boolean {
     return RECIPES.has(type);
 };
 
@@ -2027,7 +2028,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * ```
  * const ObjectRecipes = require('One/lib/object-recipes.js');
  *
- * if (!ObjectRecipes.hasType('Mailbox')) {
+ * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.addRecipe({
  *         type: 'Recipe',
  *         name: 'Mailbox',

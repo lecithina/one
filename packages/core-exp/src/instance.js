@@ -186,7 +186,7 @@ module.exports.init = async function ({
  * ```
  * const ObjectRecipes = require('One/lib/object-recipes.js');
  *
- * if (!ObjectRecipes.hasType('Mailbox')) {
+ * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.addRecipe({
  *         type: 'Recipe',
  *         name: 'Mailbox',
@@ -237,7 +237,7 @@ module.exports.registerRecipes = async function (
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
     // This will throw an error if there is a problem with a Recipe object.
     recipes
-    .filter((recipe: RecipeObj) => !ObjectRecipes.hasType(recipe.name))
+    .filter((recipe: RecipeObj) => !ObjectRecipes.hasRecipe(recipe.name))
     .forEach(ObjectRecipes.addRecipe);
 
     // If we are given a storage write API object from a running Plan we will use its Plan
@@ -256,7 +256,7 @@ module.exports.registerRecipes = async function (
             (await planFn(
                 {
                     module: 'lib/instance-updater',
-                    versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE}
+                    versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 Instance.name,
                 OwnerId,

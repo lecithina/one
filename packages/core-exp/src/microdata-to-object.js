@@ -629,7 +629,7 @@ module.exports.parseType = function (
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
     // a more complete test: The type string can be anything at this point given how we still
     // have to look for the two characters ">
-    if (!ObjectRecipes.hasType(type)) {
+    if (!ObjectRecipes.hasRecipe(type)) {
         throw new Error(`Detected type "${type}" not found in recipes`);
     }
 

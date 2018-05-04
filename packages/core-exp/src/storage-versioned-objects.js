@@ -169,7 +169,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         throw new TypeError('Parameter must be a (ONE) object, but is a ' + typeof obj);
     }
 
-    if (!ObjectRecipes.hasType(obj.type)) {
+    if (!ObjectRecipes.hasRecipe(obj.type)) {
         throw new TypeError(
             'Parameter is not a known ONE object type: ' + JSON.stringify(obj)
         );

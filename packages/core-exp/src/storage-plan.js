@@ -1084,7 +1084,7 @@ const callPlan = async function (
         (
             !isObject(planOptions.versionMapPolicy) ||
             Object.keys(planOptions.versionMapPolicy).some(
-                (key: string) => key !== '*' && !ObjectRecipes.hasType(key)
+                (key: string) => key !== '*' && !ObjectRecipes.hasRecipe(key)
             )
         )
     ) {

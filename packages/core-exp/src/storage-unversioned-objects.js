@@ -30,7 +30,7 @@ const ObjectRecipes = require('./object-recipes.js');
 module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectTypes> (
     obj: T
 ): Promise<UnversionedObjectCreation<T>> {
-    if (!ObjectRecipes.hasType(obj.type)) {
+    if (!ObjectRecipes.hasRecipe(obj.type)) {
         throw new TypeError(`Non-existing object type "${obj.type}"`);
     }
 
