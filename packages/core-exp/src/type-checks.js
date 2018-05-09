@@ -285,7 +285,7 @@ function ensureRecipeRuleObj (
     }
 
     if (thing.type !== 'RecipeRule') {
-        throw new TypeError(`Not a "Recipe" object but "${String(thing.type)}"`);
+        throw new TypeError(`Not a "RecipeRule" object but "${String(thing.type)}"`);
     }
 
     if (isNested && thing.isId !== undefined) {
