@@ -300,10 +300,6 @@ function ensureRecipeRuleObj (
         }
     }
 
-    if (thing.type !== 'RecipeRule') {
-        throw new TypeError(`Rule #${index}: "type" must be set to "RecipeRule"`);
-    }
-
     // The only must-have property
     if (!isString(thing.itemprop)) {
         throw new TypeError(
