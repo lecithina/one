@@ -804,7 +804,7 @@ module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
  * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
- * @returns {Promise.<ListVersions[]>} A list of objects with the hashes of the Plans that
+ * @returns {Promise.<VersionMapEntry[]>} A list of objects with the hashes of the Plans that
  * created them and the hash of the specific version of the object represented by the ID hash.
  * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
  * exist.
