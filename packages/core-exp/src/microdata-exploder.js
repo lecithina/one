@@ -354,7 +354,9 @@ const explodeObject = async function (
                 type: 'Reference',
                 hash: await CryptoHelpers.createCryptoHash(section.microdata),
                 id: ObjectRecipes.isVersionedObjectType(section.type) ?
-                    await ObjectHelpers.calculateIdHashOfObj(MicrodataToObject.convert(section.microdata)) :
+                    await ObjectHelpers.calculateIdHashOfObj(
+                        MicrodataToObject.convert(section.microdata)
+                    ) :
                     // $FlowExpectedError - can be undefined
                     undefined
             });

@@ -511,7 +511,7 @@ module.exports.VERSIONED_OBJECTS = RECIPES.reduce(
 module.exports.addTestTypes = function () {
     RECIPES.forEach((recipe/*: RecipeObj*/) => {
         if (!ObjectRecipes.hasRecipe(recipe.name)) {
-            ObjectRecipes.addRecipe(recipe);
+            ObjectRecipes.temporarilyAddRecipeToRuntime(recipe);
         }
     });
 };

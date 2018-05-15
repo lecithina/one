@@ -1942,7 +1942,7 @@ module.exports.ensureValidType = function (type: string): OneObjectTypeNames {
  *
  * ### Example
  *
- * See {@link module:object-recipes.addRecipe|addRecipe} for an example of a definition of a
+ * See {@link module:object-recipes.temporarilyAddRecipeToRuntime|temporarilyAddRecipeToRuntime} for an example of a definition of a
  * versioned ONE object. Using that example of a `Mailbox` object the following code
  * ```
  * console.log(
@@ -2029,7 +2029,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * const ObjectRecipes = require('One/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
- *     ObjectRecipes.addRecipe({
+ *     ObjectRecipes.temporarilyAddRecipeToRuntime({
  *         type: 'Recipe',
  *         name: 'Mailbox',
  *         rule: [
@@ -2066,7 +2066,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-module.exports.addRecipe = function (uncheckedRecipe: RecipeObj): void {
+module.exports.temporarilyAddRecipeToRuntime = function (uncheckedRecipe: RecipeObj): void {
     // Throws a TypeError if it is not a valid Recipe object
     const recipe = TypeChecks.ensureRecipeObj(uncheckedRecipe);
 
@@ -2089,7 +2089,7 @@ module.exports.addRecipe = function (uncheckedRecipe: RecipeObj): void {
  * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
  * recipe does not exist or if it is a core type that must not be removed.
  */
-module.exports.removeRecipe = function (type: string): boolean {
+module.exports.removeRecipeFromWorkingMemory = function (type: string): boolean {
     if (CORE_TYPES.has(type)) {
         return false;
     }
@@ -2104,7 +2104,7 @@ module.exports.removeRecipe = function (type: string): boolean {
  *
  * ### Example
  *
- * See {@link module:object-recipes.addRecipe|addRecipe} for an example of a definition of a
+ * See {@link module:object-recipes.temporarilyAddRecipeToRuntime|temporarilyAddRecipeToRuntime} for an example of a definition of a
  * versioned ONE object. Using that example of a `Mailbox` object the following call would
  * return `true` and the output would be `"Mailbox" is a versioned type`:
  * ```

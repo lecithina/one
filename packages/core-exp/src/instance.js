@@ -142,7 +142,7 @@ module.exports.init = async function ({
     // those types
     await Promise.all(
         (Instance.recipe || []).map(async (ref: VersionedReferenceObj): Promise<void> =>
-            ObjectRecipes.addRecipe(
+            ObjectRecipes.temporarilyAddRecipeToRuntime(
                 await StorageUnversionedObjects.getObjectWithType(ref.hash, 'Recipe')
             )
         )
@@ -187,7 +187,7 @@ module.exports.init = async function ({
  * const ObjectRecipes = require('One/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
- *     ObjectRecipes.addRecipe({
+ *     ObjectRecipes.temporarilyAddRecipeToRuntime({
  *         type: 'Recipe',
  *         name: 'Mailbox',
  *         rule: [
@@ -238,7 +238,7 @@ module.exports.registerRecipes = async function (
     // This will throw an error if there is a problem with a Recipe object.
     recipes
     .filter((recipe: RecipeObj) => !ObjectRecipes.hasRecipe(recipe.name))
-    .forEach(ObjectRecipes.addRecipe);
+    .forEach(ObjectRecipes.temporarilyAddRecipeToRuntime);
 
     // If we are given a storage write API object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
@@ -276,11 +276,11 @@ module.exports.registerRecipes = async function (
  * @returns {undefined}
  */
 module.exports.close = function (): void {
-    // Core recipes that must not be deleted are skipped (removeRecipe() returns false), return
+    // Core recipes that must not be deleted are skipped (removeRecipeFromWorkingMemory() returns false), return
     // values (boolean, indicating recipe removal/failure) are ignored
     ObjectRecipes.getKnownTypes()
     .forEach(
-        (type: OneObjectTypeNames): boolean => ObjectRecipes.removeRecipe(type)
+        (type: OneObjectTypeNames): boolean => ObjectRecipes.removeRecipeFromWorkingMemory(type)
     );
 
     Instance = null;
