@@ -43,6 +43,10 @@ module.exports.load = function (name: string): Object | Function {
             return require('../instance-updater.js');
         }
 
+        case './storage.js': {
+            return require('../storage.js');
+        }
+
         default: {
             throw new Error(`Core module with name ${name} not in switch case statment.`);
         }
