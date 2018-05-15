@@ -4,7 +4,7 @@
 /* eslint-disable arrow-parens */
 
 /*::
-import type {RecipeObj} from '../lib/object-recipes.js.flow';
+import type {RecipeObj, RecipeRuleObj} from '../lib/object-recipes.js.flow';
  */
 
 const ObjectRecipes = require('../lib/object-recipes.js');
@@ -497,9 +497,20 @@ const RECIPES/*: Array<RecipeObj>*/ = [
 
 module.exports.RECIPES = RECIPES;
 
+module.exports.VERSIONED_OBJECTS = RECIPES.reduce(
+    (arr/*: string[]*/, recipe/*: RecipeObj*/)/*: string[]*/ => {
+        if (recipe.rule.some((rule/*: RecipeRuleObj*/)/*: boolean*/ => rule.isId === true)) {
+            arr.push(recipe.name);
+        }
+
+        return arr;
+    },
+    []
+);
+
 module.exports.addTestTypes = function () {
     RECIPES.forEach((recipe/*: RecipeObj*/) => {
-        if (!ObjectRecipes.hasType(recipe.name)) {
+        if (!ObjectRecipes.hasRecipe(recipe.name)) {
             ObjectRecipes.addRecipe(recipe);
         }
     });

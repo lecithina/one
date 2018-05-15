@@ -27,7 +27,7 @@ const StorageBaseBrowser/*: Object*/ = isBrowser ? require('../lib/system/storag
 
 module.exports.deleteTestDB = isBrowser ?
 
-    (dbKey/*: string*/ = defaultDbName)/*: Promise<*>*/ => {
+    (dbKey/*: string*/ = defaultDbName)/*: Promise<mixed>*/ => {
         return new Promise((resolve, reject) => {
             Instance.close();
 

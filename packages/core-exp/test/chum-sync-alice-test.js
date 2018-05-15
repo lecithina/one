@@ -22,12 +22,12 @@ import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../sr
 export type ProcessComRequest = {|
     type: number,
     id: number,
-    data?: *
+    data?: mixed
 |};
 
 export type ProcessComResponse = {|
     id: number,
-    data?: *,
+    data?: mixed,
     error?: Error
 |};
 */
@@ -69,7 +69,7 @@ describe('ChumSync Alice tests', () => {
     const requests: Map<number, [Function, Function]> = new Map();
     let requestId: number = 0;
 
-    const sendToBob = (type/*: string*/, data/*: **/)/*: Promise<*>*/ => {
+    const sendToBob = (type/*: string*/, data/*: mixed*/) => {
         return new Promise((resolve, reject) => {
             MessageBus.send(
                 'log', 'sendToBob ' + type + (data === undefined ? '' : ', ' + JSON.stringify(data))

@@ -18,9 +18,9 @@ import type {
     PlanObj
 } from './object-recipes';
 import type {
+    AnyObjectCreation,
     FileCreation,
     HashAndIdHash,
-    ObjectCreation,
     ObjectCreationStatus,
     PlanOptions,
     UnversionedCreationResult,
@@ -44,7 +44,7 @@ import type {Void} from './type-checks';
  */
 type PlanResult = {|
     planEnd: PlanEndObj,
-    results: Array<ObjectCreation<*, *>>
+    results: Array<AnyObjectCreation>
 |};
 
 /**
@@ -144,7 +144,7 @@ const calculatePlanEndHash = module.exports.calculatePlanEndHash;
  */
 const createPreviousUnversionedObjectCreation = async (
     previousResult: UnversionedCreationResult
-): Promise<UnversionedObjectCreation<*>> => {
+): Promise<UnversionedObjectCreation<OneUnversionedObjectTypes>> => {
     let obj: OneUnversionedObjectTypes;
 
     try {
@@ -188,7 +188,7 @@ const createPreviousVersionedObjectCreation = async (
     previousResult: VersionedCreationResult,
     planEndObj: PlanEndObj,
     versionMapPolicy: VersionMapUpdatePolicy
-): Promise<VersionedObjectCreation<*>> => {
+): Promise<VersionedObjectCreation<OneVersionedObjectTypes>> => {
     let obj: OneVersionedObjectTypes;
 
     let timestamp: Void<number> = previousResult.timestamp;
@@ -252,7 +252,7 @@ const getExistingPlanResult = async function (
     }: PlanOptions,
     planEndObj: PlanEndObj
 ): Promise<PlanResult> {
-    let results: Array<ObjectCreation<*, *>>;
+    let results: Array<AnyObjectCreation>;
 
     const versionedResults: Array<VersionedCreationResult> = planEndObj.objectVersioned;
     const unversionedResults: Array<UnversionedCreationResult> = planEndObj.objectUnversioned;
@@ -260,7 +260,7 @@ const getExistingPlanResult = async function (
     try {
         results = await Promise.all(
             planEndObj.returns.map(
-                (hash: SHA256Hash): Promise<ObjectCreation<*, *>> => {
+                (hash: SHA256Hash): Promise<AnyObjectCreation> => {
                     // MULTIPLE RETURN POINTS
                     // The hashes in "returns" can be of versioned or of unversioned objects. Since
                     // we kept separate records for those types we may have to look in two places.
@@ -416,7 +416,7 @@ const createPlanStorageApiObj = function (
             undefined,
         storeUnversionedObject,
         storeVersionedObject,
-        storeObject: function <T: OneObjectTypes> (obj: T): Promise<ObjectCreation<*, *>> {
+        storeObject: function <T: OneObjectTypes> (obj: T): Promise<AnyObjectCreation> {
             return ObjectRecipes.isVersionedObjectType(obj.type) ?
                 storeVersionedObject((obj: any)) :
                 storeUnversionedObject((obj: any));
@@ -618,7 +618,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
             .map(
-                (o: VersionedObjectCreation<*>): VersionedCreationResult =>
+                (o: VersionedObjectCreation<OneVersionedObjectTypes>): VersionedCreationResult =>
                     ({
                         // We want a "Reference" ONE object in here so that reverse maps from the
                         // referenced objects back to the referencing PlanEnd object (where these
@@ -638,7 +638,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
             .map(
-                (o: UnversionedObjectCreation<*>): UnversionedCreationResult => ({
+                (o: UnversionedObjectCreation<OneUnversionedObjectTypes>): UnversionedCreationResult => ({
                     object: {
                         type: 'Reference',
                         hash: o.objHash
@@ -735,11 +735,11 @@ const createPlanResult = async function (
     // the Email objects matter to the function that called the Email-objects creating Plan and
     // it would have to filter the results in an extra step.
     // Note: Duplicates are allowed, we only check that all returns are versioned ONE objects.
-    const objectCreatingPromise: Promise<*> = moduleExports.createObjects(
+    const objectCreatingPromise: Promise<Array<AnyObjectCreation>> = moduleExports.createObjects(
         writeStorageApi, ...args
     );
 
-    let returnedObjResults: Array<ObjectCreation<*, *>>;
+    let returnedObjResults: Array<AnyObjectCreation>;
 
     // This returns the promise if there is no timeout
     // NOTE: A timeout does not cancel the object creating function! It merely returns the
@@ -789,7 +789,7 @@ const createPlanResult = async function (
     // all we check is if it is there, if this looks like a(n) (Un)VersionedObjectCreation
     // return type.
     const everyResultIsOkay: boolean = returnedObjResults.every(
-        (result: ObjectCreation<*, *>): boolean =>
+        (result: AnyObjectCreation): boolean =>
             typeof result === 'object' && result !== null &&
             typeof result.obj === 'object' && result.obj !== null &&
             typeof result.objHash === 'string' &&
@@ -836,7 +836,7 @@ const createPlanResult = async function (
         // actually returned by the object-creating function matters. This property has
         // "list:'orderedByApp'" set in the PlanEnd recipe (i.e. it is ordered).
         returns: returnedObjResults.map(
-            (o: ObjectCreation<*, *>): SHA256Hash => o.objHash
+            (o: AnyObjectCreation): SHA256Hash => o.objHash
         )
     };
 

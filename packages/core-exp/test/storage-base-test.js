@@ -927,7 +927,7 @@ module.exports.createObjects = async function (WriteStorage) {
         for (const refObj/*: VersionedReferenceObj*/ of instanceObjReloaded.recipe) {
             const recipeObj/*: RecipeObj*/ = await Storage.getObjectWithType(refObj.hash, 'Recipe');
             expect(
-                ObjectRecipes.hasType(recipeObj.name),
+                ObjectRecipes.hasRecipe(recipeObj.name),
                 'Type not installed: ' + recipeObj.name
             ).to.be.true;
         }

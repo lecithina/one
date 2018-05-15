@@ -137,10 +137,10 @@ module.exports.unsubscribeFromNewEntryEvents = function <T: OneVersionedObjectTy
  * @param {VersionedObjectCreation} o
  * @returns {undefined} Returns nothing
  */
-const informSubscribers = function (o: VersionedObjectCreation<*>): void {
+const informSubscribers = function (o: VersionedObjectCreation<OneVersionedObjectTypes>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
-    for (const [fn, hashes]: [NewVersionMapEntryCb<*>, Void<SubscriptionsIdHashes>] of subscriptions.entries()) {
+    for (const [fn, hashes]: [NewVersionMapEntryCb<OneVersionedObjectTypes>, Void<SubscriptionsIdHashes>] of subscriptions.entries()) {
         if (hashes === undefined || hashes.has(o.idHash)) {
             fn(o);
         }

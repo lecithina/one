@@ -8,6 +8,7 @@ import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow
 import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
 import type {FileCreation, UnversionedObjectCreation, WriteStorageApi} from
  '../lib/storage.js.flow';
+ import type {Null, Void} from '../lib/type-checks.js.flow';
  */
 
 const chai = require('chai');
@@ -98,11 +99,11 @@ describe('WebSocket promisifier tests', () => {
     let WS1/*: WebsocketPromisifierAPI */;
     let WS2/*: WebsocketPromisifierAPI */;
 
-    let fileCreationResult/*: UnversionedObjectCreation<*>*/;
+    let fileCreationResult;
 
     const getObjectThroughStream = function (
         hash/*: SHA256Hash*/,
-        encoding/*: typeof undefined | 'base64'*/
+        encoding/*: Void<'base64'>*/
     )/*: SimpleReadStream*/ {
         return Storage.createFileReadStream(hash, encoding);
     };

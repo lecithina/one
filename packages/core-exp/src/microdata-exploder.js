@@ -12,7 +12,7 @@
  */
 
 import type {OneObjectTypeNames, RecipeObj, RecipeRuleObj} from './object-recipes';
-import type {ObjectCreation, WriteStorageApi} from './storage';
+import type {AnyObjectCreation, WriteStorageApi} from './storage';
 import type {ValueAndPosition} from './microdata-to-object';
 
 /**
@@ -439,7 +439,7 @@ module.exports.explodeAndSave = async function (
     microdata: string,
     properties?: Array<string> = [],
     types?: Array<OneObjectTypeNames> = []
-): Promise<Array<ObjectCreation<*, *>>> {
+): Promise<Array<AnyObjectCreation>> {
     try {
         const exploded: Array<ExploderSection> = await explodeObject(
             microdata,
@@ -452,7 +452,7 @@ module.exports.explodeAndSave = async function (
         // The silly-looking "await" enables the try/catch for the promise
         return await Promise.all(
             exploded.map(
-                (section: ExploderSection): Promise<ObjectCreation<*, *>> =>
+                (section: ExploderSection): Promise<AnyObjectCreation> =>
                     WriteStorage.storeObject(
                         MicrodataToObject.convert(section.microdata)
                     )

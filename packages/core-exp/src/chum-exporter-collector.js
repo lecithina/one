@@ -46,7 +46,9 @@ export type AddHashToCollectionAndWait = (
 /**
  * @typedef {Object} HashesCollectionApi
  * @property {Set.<Promise.<*>>} activeSendPromises Promises for all "accessible objects" websocket
- * event messages we sent and which have not yet been fulfilled
+ * event messages we sent and which have not yet been fulfilled. The promises' return types do
+ * not matter because only the promises themselves are used for synchronization, their
+ * fulfillment values are not used.
  * @property {AddHashToCollection} addHash Add a hash, its ID hash (if applicable), its type,
  * and an array of BLOBs that it links to to the collection.
  * @property {AddHashToCollectionAndWait} addHashAndWaitForRemote Add a hash, its ID hash (if

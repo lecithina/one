@@ -197,7 +197,7 @@ module.exports.createAsyncErrorWrapper = (
 ) => <T: Function> (
     fn: T
 ) => async (
-    ...args: Array<*>
+    ...args: Array<mixed>
 ): Promise<Void<$Call<ExtractReturnType, T>>> => {
     try {
         // The silly-looking "await" enables the try/catch for the promise
@@ -226,7 +226,7 @@ module.exports.createAsyncErrorWrapper = (
  */
 module.exports.memoize = function <T: Function> (
     fn: T,
-    keyFunc: (Array<*>) => mixed = (args: Array<mixed>) => args[0]
+    keyFunc: (Array<mixed>) => mixed = (args: Array<mixed>) => args[0]
 ): T {
     const cache: Map<mixed, T> = new Map();
 

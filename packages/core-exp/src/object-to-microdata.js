@@ -12,7 +12,7 @@
  * @version 0.0.1
  */
 
-import type {ValueTypeStrings, OneObjectTypes, RecipeRuleObj} from './object-recipes';
+import type {ValueTypeStrings, OneObjectTypes, RecipeRuleObj} from './object-recipes.js';
 
 /*
  * ABOUT ONE MICRODATA

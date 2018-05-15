@@ -11,8 +11,8 @@
 
 import type {OneObjectTypes, RecipeObj} from './object-recipes';
 import type {
+    AnyObjectCreation,
     FileCreation,
-    ObjectCreation,
     VersionedObjectCreation,
     WriteStorageApi
 } from './storage';
@@ -34,14 +34,13 @@ export type ImporterRequestFunctions = {|
     sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: SHA256Hash) => Promise<void>,
     getBLOB: (hash: SHA256Hash, clob?: boolean) => Promise<FileCreation>,
     getCLOB: (hash: SHA256Hash) => Promise<FileCreation>,
-    getObject: (hash: SHA256Hash) => Promise<ObjectCreation<*, *>>,
+    getObject: (hash: SHA256Hash) => Promise<AnyObjectCreation>,
     getRecipe: (type: string) => Promise<VersionedObjectCreation<RecipeObj>>
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectRecipes = require('./object-recipes.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageStreams = require('./system/storage-streams.js');
 const TypeChecks = require('./type-checks.js');
@@ -156,8 +155,6 @@ module.exports.createRequestFunctions = function (
         // need to add any additional "if"-checks.
         const recipeObj: RecipeObj = MicrodataToObject.convert(microdata, 'Recipe');
 
-        ObjectRecipes.addRecipe(recipeObj);
-
         try {
             return await WriteStorage.storeVersionedObject(recipeObj);
         } catch (err) {
@@ -173,7 +170,7 @@ module.exports.createRequestFunctions = function (
      */
     const sendGetObjectRequest = async function (
         hash: SHA256Hash
-    ): Promise<ObjectCreation<*, *>> {
+    ): Promise<AnyObjectCreation> {
         let microdata: mixed;
 
         try {
@@ -214,11 +211,7 @@ module.exports.createRequestFunctions = function (
         try {
             // Once all referenced/linked sub-objects have been stored it is finally okay to store
             // the object. The silly-looking "await" enables the try/catch for this promise.
-            return await (
-                ObjectRecipes.isVersionedObjectType(obj.type) ?
-                    WriteStorage.storeVersionedObject((obj: any)) :
-                    WriteStorage.storeUnversionedObject((obj: any))
-            );
+            return await WriteStorage.storeObject(obj);
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;

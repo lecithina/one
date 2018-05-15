@@ -5,10 +5,11 @@
 
 /*::
 import type {
-    ChumObj, PersonObj, AccessObj, IdReferenceObj, ReferenceObjUnion
+    ChumObj, PersonObj, AccessObj, IdReferenceObj, ReferenceObjUnion,
+    OneUnversionedObjectTypes, OneVersionedObjectTypes
 } from '../lib/object-recipes.js.flow';
 import type {
-    ObjectCreation, SetAccessMode, SetAccessParam, VersionedObjectCreation
+    AnyObjectCreation, SetAccessMode, SetAccessParam, VersionedObjectCreation
 } from '../lib/storage.js.flow';
 import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test.js';
  */
@@ -140,7 +141,7 @@ const checkExistence = async (hash/*: SHA256Hash*/)/*: Promise<boolean>*/ => {
     }
 };
 
-const createObj = async (object)/*: Promise<ObjectCreation<*,*>>*/ => {
+const createObj = async (object)/*: Promise<AnyObjectCreation>*/ => {
     MessageBus.send('log', 'Running "createObj" for ' + JSON.stringify(object));
 
     try {

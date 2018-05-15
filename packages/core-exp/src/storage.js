@@ -248,6 +248,14 @@ export type ObjectCreation<+U: OneUnversionedObjectTypes, +V: OneVersionedObject
     UnversionedObjectCreation<U> |
     VersionedObjectCreation<V>;
 
+/**
+ * SHORTCUT: When we want to allow any valid object creation Flow would have us type this whole
+ * parent type plus the subtypes. This alias lets us save horizontal line width.
+ * @global
+ * @typedef {(UnversionedObjectCreation|VersionedObjectCreation)} AnyObjectCreation
+ */
+export type AnyObjectCreation = ObjectCreation<OneUnversionedObjectTypes, OneVersionedObjectTypes>;
+
 
 // ===========================================================================================
 // Plans
@@ -581,7 +589,7 @@ export type WriteStorageApi = {
     storeNodeJSReadStream?: (readStream: Object) => Promise<FileCreation>,
     storeUnversionedObject: <T: OneUnversionedObjectTypes> (obj: T) => Promise<UnversionedObjectCreation<T>>,
     storeVersionedObject: <T: OneVersionedObjectTypes> (obj: T) => Promise<VersionedObjectCreation<T>>,
-    storeObject: <T: OneObjectTypes> (obj: T) => Promise<ObjectCreation<*, *>>,
+    storeObject: <T: OneObjectTypes> (obj: T) => Promise<AnyObjectCreation>,
     createSingleObjectThroughSubPlan: (
         planOptions: PlanOptions,
         ...args: Array<any>

@@ -4,7 +4,7 @@
 /* eslint-disable no-console, arrow-parens */
 
 /*::
-import type {ObjectCreation} from '../lib/storage.js.flow';
+import type {AnyObjectCreation} from '../lib/storage.js.flow';
 import type {PersonObj,ReferenceObjUnion} from '../lib/object-recipes.js.flow';
  */
 
@@ -16,7 +16,7 @@ const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
 const StorageTestInit = require('./_storage-helpers.js');
 
-const createRefObj = (o/*: ObjectCreation<*,*>*/)/*: ReferenceObjUnion*/ => ({
+const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObjUnion*/ => ({
     type: 'Reference',
     hash: o.objHash,
     // $FlowExpectedError - idHash can be undefined

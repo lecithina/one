@@ -93,7 +93,7 @@ describe('Promise helpers tests', () => {
         ]);
     });
 
-    it.only('should settle an array of promises', async () => {
+    it('should settle an array of promises', async () => {
         const err1 = new Error('foo3');
         const err2 = new Error('bar');
         const err3 = new TypeError('foo x');

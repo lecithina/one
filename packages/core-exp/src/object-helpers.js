@@ -15,10 +15,11 @@ import type {
     OneObjectTypes,
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypes,
+    RecipeObj,
     RecipeRuleObj,
     UnversionedReferenceObj,
     VersionedReferenceObj
-} from './object-recipes';
+} from './object-recipes.js';
 
 /**
  * This type is for an object that lists the collected links of one or more ONE objects,
@@ -95,6 +96,7 @@ module.exports.calculateIdHashOfObj = function (
  * @private
  * @param {OneObjectTypes} subObj
  * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER)
+ * @returns {Promise.<undefined>}
  */
 const searchIncludedOneObj = (
     subObj: OneObjectTypes,
@@ -125,12 +127,13 @@ const searchIncludedOneObj = (
  * @param {OneObjectTypes} obj
  * @param {Array.<RecipeRuleObj>} rules
  * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER)
+ * @returns {undefined}
  */
 const applyRules = function (
     obj: OneObjectTypes,
     rules: Array<RecipeRuleObj>,
     linkLists: LinkedObjectsList
-) {
+): void {
     // Only success is reported from within this loop, failure just falls through.
     for (const rule: RecipeRuleObj of rules) {
         // If the expected property actually has a value in the given object:
@@ -191,11 +194,9 @@ module.exports.findLinks = function (
         clobs: []
     };
 
-    applyRules(
-        obj,
-        ObjectRecipes.getRecipe(obj.type).rule,
-        linkLists
-    );
+    const recipe: RecipeObj = ObjectRecipes.getRecipe(obj.type);
+
+    applyRules(obj, recipe.rule, linkLists);
 
     return linkLists;
 };

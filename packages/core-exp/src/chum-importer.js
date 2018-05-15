@@ -10,11 +10,11 @@
  */
 
 import type {RecipeObj} from './object-recipes.js';
-import type {WriteStorageApi} from './storage';
-import type {AccessibleObjectsEventData, HashAndType} from './chum-base';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {ImporterRequestFunctions} from './chum-importer-request-functions';
-import type {TrackingPromiseObj} from './promise-helpers';
+import type {WriteStorageApi} from './storage.js';
+import type {AccessibleObjectsEventData, HashAndType} from './chum-base.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
+import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
+import type {TrackingPromiseObj} from './promise-helpers.js';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
 const Instance = require('./instance.js');
@@ -22,7 +22,6 @@ const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-importer');
 const PromiseHelpers = require('./promise-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
-const StorageBaseCommon = require('./storage-base-common.js');
 const StorageBase = require('./system/storage-base.js');
 const TypeChecks = require('./type-checks.js');
 
@@ -91,7 +90,7 @@ const createProcessHashesFn = (
     // Results not needed because they are logged a) into the Chum object, b) by the Plan
     await Promise.all(
         list.map(
-            async ({hash, type}: HashAndType): Promise<*> => {
+            async ({hash, type}: HashAndType): Promise<mixed> => {
                 if (await StorageBase.exists(hash)) {
                     return;
                 }

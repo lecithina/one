@@ -4,8 +4,11 @@
 /* eslint-disable no-console, arrow-parens */
 
 /*::
-import type {ObjectCreation} from '../lib/storage.js.flow';
-import type {InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObjUnion} from '../lib/object-recipes.js.flow';
+import type {AnyObjectCreation} from '../lib/storage.js.flow';
+import type {
+    InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObjUnion,OneUnversionedObjectTypes,
+    OneVersionedObjectTypes
+} from '../lib/object-recipes.js.flow';
  */
 
 const expect = require('chai').expect;
@@ -21,7 +24,9 @@ const StorageBase = require('../lib/system/storage-base.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
-const createRefObj = (o/*: ObjectCreation<*,*>*/)/*: ReferenceObjUnion*/ => ({
+const TestTypes = require('./_register-types.js');
+
+const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObjUnion*/ => ({
     type: 'Reference',
     hash: o.objHash,
     // $FlowExpectedError - idHash can be undefined

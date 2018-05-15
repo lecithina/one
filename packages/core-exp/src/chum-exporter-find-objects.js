@@ -9,17 +9,26 @@
  * @version 0.0.1
  */
 
-import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import type {TrackingPromiseObj} from './promise-helpers';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {AccessObj, GroupObj, IdReferenceObj} from './object-recipes';
-import type {Void} from './type-checks';
-import type {IteratorCbParam} from './object-graph-iterator';
-import type {LinkedObjectsList} from './object-helpers';
-import type {AddHashToCollection, AddHashToCollectionAndWait} from './chum-exporter-collector';
-import type {VersionedObjectCreation} from './storage';
-import type {NewVersionedObjectCb} from './storage-versioned-objects';
-import type {NewVersionMapEntryCb} from './version-map-updater';
+import type {
+    AddHashToCollection,
+    AddHashToCollectionAndWait,
+    HashesCollectionApi
+} from './chum-exporter-collector.js';
+import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
+import type {TrackingPromiseObj} from './promise-helpers.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
+import type {
+    AccessObj,
+    GroupObj,
+    IdReferenceObj,
+    OneVersionedObjectTypes
+} from './object-recipes.js';
+import type {Void} from './type-checks.js';
+import type {IteratorCbParam} from './object-graph-iterator.js';
+import type {LinkedObjectsList} from './object-helpers.js';
+import type {VersionedObjectCreation} from './storage.js';
+import type {NewVersionedObjectCb} from './storage-versioned-objects.js';
+import type {NewVersionMapEntryCb} from './version-map-updater.js';
 
 /**
  * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
@@ -217,7 +226,7 @@ const createOnVersionMapUpdatesFn = (
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     addHashToCollection: AddHashToCollection
 ) => (
-    newObjectData: VersionedObjectCreation<*>
+    newObjectData: VersionedObjectCreation<OneVersionedObjectTypes>
 ): void => {
     MessageBus.send('log', 'onVersionMapUpdatesFn: ' + JSON.stringify(newObjectData));
 
@@ -399,7 +408,7 @@ const setupStorageMonitoring = (
     // hashes collection mixed with those coming from the iterator(s).
     // These functions must not throw an error or reject their promise since that would end up
     // in the wrong context and not in this one right here, hence the wrapper.
-    const onVersionMapUpdate: NewVersionMapEntryCb<*> = errorWrapper(
+    const onVersionMapUpdate: NewVersionMapEntryCb<OneVersionedObjectTypes> = errorWrapper(
         createOnVersionMapUpdatesFn(
             addAccessibleHashToCache,
             addIdLinkHashes,
@@ -524,7 +533,7 @@ module.exports.createFindAccessibleObjects = (
         findObjectsTracker.reject(err);
     };
 
-    const hashesCollection = ChumExporterCollector.create(
+    const hashesCollection: HashesCollectionApi = ChumExporterCollector.create(
         WebsocketObj.send,
         onError,
         addAccessibleHashToCache,

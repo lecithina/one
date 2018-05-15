@@ -167,7 +167,7 @@ module.exports.createHandler = (
         }
 
         // Wrap in a promise to ensure that it always is a promise (NOOP if it already is one)
-        const result: Promise<*> = Promise.resolve(fn(...msg.args));
+        const result: Promise<mixed> = Promise.resolve(fn(...msg.args));
 
         // This is an event handler: Errors must be handled right here, completely.
         result

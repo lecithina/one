@@ -52,7 +52,7 @@ module.exports.createFileReadStream = function (
     // In react-native-fetch-blob write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
-    const rnfbStreamCreationPromise: Promise<*> = RNFetchBlob.fs.readStream(
+    const rnfbStreamCreationPromise: Promise<Object> = RNFetchBlob.fs.readStream(
         StorageBase.STORAGE_DIR.objects + '/' + hash,
         encoding,
         // Fixed reading rate formula: BufferSize * (1000 / milliseconds)
@@ -216,7 +216,7 @@ module.exports.createFileWriteStream = function (
     // In react-native-fetch-blob write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
-    const streamCreationPromise: Promise<*> = RNFetchBlob.fs.writeStream(
+    const streamCreationPromise: Promise<Object> = RNFetchBlob.fs.writeStream(
         StorageBase.STORAGE_DIR.tmp + '/' + tmpFile,
         encoding
     );

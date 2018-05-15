@@ -12,12 +12,10 @@
 
 import type {
     OneObjectTypes,
-    OneUnversionedObjectTypes,
     OneVersionedObjectTypes
 } from './object-recipes';
-import type {ObjectCreation, WriteStorageApi} from './storage';
+import type {AnyObjectCreation, WriteStorageApi} from './storage';
 
-const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
@@ -60,7 +58,7 @@ const isObject = TypeChecks.isObject;
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApi,
     ...objects: Array<OneVersionedObjectTypes>
-): Promise<Array<ObjectCreation<*,*>>> {
+): Promise<Array<AnyObjectCreation>> {
     if (objects.length === 1 && Array.isArray(objects[0])) {
         // This happens when this is called with an array argument without spreading it. Instead
         // of silently working around the issue we throw an error - we don't know the intent. WE
@@ -77,15 +75,12 @@ module.exports.createObjects = async function (
         // The silly-looking "await" enables the try/catch for this promise
         return await Promise.all(
             objects.map(
-                (o: OneObjectTypes): Promise<ObjectCreation<*,*>> => {
+                (o: OneObjectTypes): Promise<AnyObjectCreation> => {
                     if (!isObject(o) || !TypeChecks.isString(o.type)) {
                         throw new Error('Not a ONE object: ' + JSON.stringify(o));
                     }
 
-                    return ObjectRecipes.isVersionedObjectType(o.type) ?
-                        // Flow does not recognize the type refinement - so we use a type cast
-                        WriteStorage.storeVersionedObject(((o: any): OneVersionedObjectTypes)) :
-                        WriteStorage.storeUnversionedObject(((o: any): OneUnversionedObjectTypes));
+                    return WriteStorage.storeObject(o);
                 }
             )
         );

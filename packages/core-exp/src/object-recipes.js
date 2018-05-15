@@ -19,9 +19,9 @@
  * @version 0.0.1
  */
 
-import type {FileCreation, UnversionedCreationResult, VersionedCreationResult} from './storage';
-import type {WebsocketStatistics} from './websocket-promisifier';
-import type {Void} from './type-checks';
+import type {FileCreation, UnversionedCreationResult, VersionedCreationResult} from './storage.js';
+import type {WebsocketStatistics} from './websocket-promisifier.js';
+import type {Void} from './type-checks.js';
 
 /**
  * Create an alias for "string" that nevertheless to human readers of the code better shows the
