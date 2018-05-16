@@ -405,32 +405,28 @@ function ensureRecipeRuleObj (
  * @private
  * @param {string} name
  * @param {Array.<RecipeRuleObj>} rules
- * @param {Set.<string>} seen
  * @returns {undefined}
  */
 const checkItempropsForDuplicates = function checkItemprops (
     name: string,
     rules: Array<RecipeRuleObj>,
-    seen: Set<string> = new Set()
 ): void {
-    rules.reduce(
-        (seenNames: Set<string>, rule: RecipeRuleObj): Set<string> => {
-            if (seenNames.has(rule.itemprop)) {
-                throw new TypeError(
-                    `itemprop name "${rule.itemprop}" found more than once in rules for "${name}"`
-                );
-            }
+    const seen: Set<string> = new Set();
 
-            seenNames.add(rule.itemprop);
+    for (const rule: RecipeRuleObj of rules) {
+        if (seen.has(rule.itemprop)) {
+            throw new TypeError(
+                `itemprop name "${rule.itemprop}" found more than once in rules for "${name}"`
+            );
+        }
 
-            if (Array.isArray(rule.rule)) {
-                checkItempropsForDuplicates(name, rule.rule, seen);
-            }
+        seen.add(rule.itemprop);
 
-            return seenNames;
-        },
-        seen
-    );
+        if (Array.isArray(rule.rule)) {
+            // Nested objects form independent namespaces
+            checkItempropsForDuplicates(name, rule.rule);
+        }
+    }
 };
 
 /**
