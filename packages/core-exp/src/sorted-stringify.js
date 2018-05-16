@@ -9,6 +9,8 @@
  * @version 0.0.1
  */
 
+const TypeChecks = require('./type-checks.js');
+
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
  * except for the way to find the object keys, Object.keys() vs. Reflect.ownKeys())
@@ -24,6 +26,8 @@ const buildObjString = (obj: Object, keys: Array<string>, seenObjects: Set<Objec
     let jsonStr = '{';
 
     for (let i = 0; i < keys.length; i++) {
+        // Compatibility with JSON.stringify: object properties that are undefined or point to a
+        // symbol are excluded
         if (
             obj[keys[i]] !== undefined &&
             // $FlowIssue - https://github.com/facebook/flow/issues/1015 ("symbol")
@@ -85,7 +89,9 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             break;
 
         case '[object Object]': {
-            jsonStr = buildObjString(obj, Object.keys(obj), seenObjects);
+            jsonStr = TypeChecks.isFunction(obj.toJSON) ?
+                stringify(obj.toJSON(), seenObjects) :
+                buildObjString(obj, Object.keys(obj), seenObjects);
             break;
         }
 
@@ -169,6 +175,8 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
  * - Package {@link https://github.com/substack/json-stable-stringify} took more than twice as
  *   long.
  *
+ * See {@link https://abdulapopoola.com/2017/02/27/what-you-didnt-know-about-json-stringify/}
+ * for information about some of the idiosyncrasies of JSON conversion in JavaScript.
  * @param {*} obj A value or an object.
  * @returns {string} Returns a JSON string
  */

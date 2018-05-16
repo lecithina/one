@@ -296,4 +296,36 @@ describe('Sorted-stringify tests', () => {
 
         expect(new Set(JSON.parse(json))).to.deep.equal(s);
     });
+
+    it('Should use toJSON method of objects', () => {
+        // 1) Object literal
+        const obj = {
+            'foo': 'bar',
+            toJSON: () => 'Foo Bar Object'
+        };
+        expect(
+            sortedStringify(obj)
+        ).to.equal(
+            JSON.stringify(obj)
+        );
+
+        // 2) Inherited toJSON method
+        const Person = function (first, last) {
+            this.first = first;
+            this.last = last;
+        };
+
+        Person.prototype.toJSON = function () {
+            return {
+                fullName: `${this.first} ${this.last}`
+            };
+        };
+
+        const person = new Person('MyFirst', 'LastName');
+        expect(
+            sortedStringify(person)
+        ).to.equal(
+            JSON.stringify(person)
+        );
+    });
 });
