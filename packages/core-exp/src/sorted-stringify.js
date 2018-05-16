@@ -149,20 +149,15 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
  * same data. It also handles Map and Set objects for which the native method returns an empty
  * object "{}" by converting them to arrays.
  *
- * Circle detection is not implemented, you simply get a "`RangeError: Maximum call stack size
- * exceeded`" exception. Reasons for not adding extra code for circle detection:
+ * ## Features:
  *
- * - This is an error that should be caught during development (testing!) Why add code that will
- *   *always* be run for something that should never happen, and if it does there is no graceful
- *    exit possible anyway?
- * - An error is an error. You get an exception in this function either way, and everybody will
- *   know immediately that the "stack size exceeded" is mostly likely to be caused by a circular
- *   object structure. Additional code would not add much useful information but its costs would be
- *   there always. The only "advantage" would be that you get an error a few microseconds
- *   sooner, before the stack is used up, only to crash anyway.
- *
- * Determinism is achieved by sorting object keys instead of using the natural Javascript
- * iteration sequence determined by property insertion order.
+ * - Circle detection
+ * - Determinism is achieved by sorting object keys instead of using the natural Javascript
+ *   iteration sequence determined by property insertion order.
+ * - Supports everything native `JSON.stringify` does
+ * - In addition stringifies functions, `Map` and `Set` objects, `Error` objects. To recreate the
+ *   original objects a _reviver_ function fill be needed for `JSON.parse` for these non-standard
+ *   objects.
  *
  * ## Performance
  *
