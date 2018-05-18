@@ -819,8 +819,8 @@ export type RecipeIdObj = {|
  * "object" (for JSON), "Map" or "Set" lets the Microdata => (JS) Object converter know that it
  * has to convert the strings to these types. The default is "string", because everything
  * already is a string anyway when stored as HTML microdata.
- * @property {function(string):*} [parser] When `valueType` is set to `object` it is possible to add
- * a parser function that gets the JSON string and returns the desired revived result type
+ * @property {function(string):*} [parser] When `valueType` is set to `object` it is possible to
+ * add a parser function that gets the JSON string and returns the desired revived result type
  * @property {boolean} [optional] If undefined `false` is assumed, if set to `true` the property
  * may be left out.
  * @property {Array.<RecipeRuleObj>} [rule] An array of {@link RecipeRuleObj|RecipeRule} rules
@@ -2104,14 +2104,16 @@ module.exports.removeRecipeFromWorkingMemory = function (type: string): boolean 
  *
  * ### Example
  *
- * See {@link module:object-recipes.temporarilyAddRecipeToRuntime|temporarilyAddRecipeToRuntime} for an example of a definition of a
- * versioned ONE object. Using that example of a `Mailbox` object the following call would
- * return `true` and the output would be `"Mailbox" is a versioned type`:
+ * See {@link module:object-recipes.temporarilyAddRecipeToRuntime|temporarilyAddRecipeToRuntime}
+ * for an example of a definition of a versioned ONE object. Using that example of a `Mailbox`
+ * object the following call would return `true` and the output would be `"Mailbox" is a
+ * versioned type`:
  * ```
  * if (ObjectRecipes.isVersionedObjectType('Mailbox')) {
  *     console.log('"Mailbox" is a versioned type');
  * }
  * ```
+ *
  * @param {string} type A ONE object type string (or any string really)
  * @returns {boolean} True if the given type is the type name of a versioned ONE object, false
  * otherwise.
