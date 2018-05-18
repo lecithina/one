@@ -147,13 +147,13 @@ describe('Microdata Imploder tests', () => {
                     ],
                     preorderedReferenceItem: [
                         {
-                            preorderedRefName: 'Preordered nested Reference 1',
+                            name: 'Preordered nested Reference 1',
                             nestedReference1: [
                                 createRefObj(person1), createRefObj(person2), createRefObj(person3)
                             ]
                         },
                         {
-                            preorderedRefName: 'Preordered nested Reference 2',
+                            name: 'Preordered nested Reference 2',
                             nestedReference1: [
                                 createRefObj(person3), createRefObj(person2), createRefObj(person1)
                             ]
@@ -161,13 +161,13 @@ describe('Microdata Imploder tests', () => {
                     ],
                     unorderedReferenceItem: [
                         {
-                            unorderedRefName: 'Unordered nested Reference 1',
+                            name: 'Unordered nested Reference 1',
                             nestedReference2: [
                                 createRefObj(person1), createRefObj(person2), createRefObj(person3)
                             ]
                         },
                         {
-                            unorderedRefName: 'Unordered nested Reference 2',
+                            name: 'Unordered nested Reference 2',
                             nestedReference2: [
                                 createRefObj(person3), createRefObj(person2), createRefObj(person1)
                             ]
@@ -219,23 +219,23 @@ describe('Microdata Imploder tests', () => {
             [
                 'nestedReference1',
                 [
-                    {end: 1544, reference: createRefObj(person1), start: 1206},
-                    {end: 1882, reference: createRefObj(person2), start: 1544},
-                    {end: 2220, reference: createRefObj(person3), start: 1882},
-                    {end: 2677, reference: createRefObj(person1), start: 2339},
-                    {end: 3015, reference: createRefObj(person2), start: 2677},
-                    {end: 3353, reference: createRefObj(person3), start: 3015}
+                    {end: 1531, reference: createRefObj(person1), start: 1193},
+                    {end: 1869, reference: createRefObj(person2), start: 1531},
+                    {end: 2207, reference: createRefObj(person3), start: 1869},
+                    {end: 2651, reference: createRefObj(person1), start: 2313},
+                    {end: 2989, reference: createRefObj(person2), start: 2651},
+                    {end: 3327, reference: createRefObj(person3), start: 2989}
                 ]
             ],
             [
                 'nestedReference2',
                 [
-                    {end: 3807, reference: createRefObj(person1), start: 3469},
-                    {end: 4145, reference: createRefObj(person2), start: 3807},
-                    {end: 4483, reference: createRefObj(person3), start: 4145},
-                    {end: 4937, reference: createRefObj(person1), start: 4599},
-                    {end: 5275, reference: createRefObj(person2), start: 4937},
-                    {end: 5613, reference: createRefObj(person3), start: 5275}
+                    {end: 3769, reference: createRefObj(person1), start: 3431},
+                    {end: 4107, reference: createRefObj(person2), start: 3769},
+                    {end: 4445, reference: createRefObj(person3), start: 4107},
+                    {end: 4887, reference: createRefObj(person1), start: 4549},
+                    {end: 5225, reference: createRefObj(person2), start: 4887},
+                    {end: 5563, reference: createRefObj(person3), start: 5225}
                 ]
             ]
         ]);

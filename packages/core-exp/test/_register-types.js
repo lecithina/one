@@ -104,9 +104,11 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 list: LIST_OPTIONS.ORDERED_BY_APP,
                 optional: true,
                 rule: [
+                    // Tests having the same itemprop name more than once in a nested object,
+                    // which is allowed if it is on different levels of the object
                     {
                         type: 'RecipeRule',
-                        itemprop: 'preorderedRefName'
+                        itemprop: 'name'
                     },
                     {
                         type: 'RecipeRule',
@@ -124,7 +126,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 rule: [
                     {
                         type: 'RecipeRule',
-                        itemprop: 'unorderedRefName'
+                        itemprop: 'name'
                     },
                     {
                         type: 'RecipeRule',
