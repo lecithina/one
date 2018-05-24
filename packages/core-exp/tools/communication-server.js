@@ -4,7 +4,8 @@
 
 /* eslint-disable no-console */
 
-                                         
+                                            
+                                                                  
 
 const WebSocketServer = require('ws').Server;
 
@@ -31,7 +32,7 @@ const registerNewClient = function (ws           , msg       )               {
         return ws.close(4001, 'Invalid message');
     }
 
-    let msgObj        ;
+    let msgObj                  ;
 
     try {
         msgObj = JSON.parse(msg);
@@ -44,7 +45,7 @@ const registerNewClient = function (ws           , msg       )               {
     }
 
     // Saved in a const for Flow's type analysis to accept that it is immutable
-    const groupName         = msgObj.groupName;
+    const groupName         = msgObj.args;
 
     if (typeof groupName !== 'string') {
         return ws.close(4001, 'Missing group name');

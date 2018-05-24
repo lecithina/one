@@ -1,9 +1,10 @@
 // @flow
 'use strict';
 
-import type {FileCreation, WriteStorageApi} from './storage';
-import type {SimpleWriteStream} from './storage-base-common';
-import type {Void} from './type-checks';
+import type {FileCreation, WriteStorageApi} from './storage.js';
+import type {SimpleWriteStream} from './storage-base-common.js';
+import type {Void} from './type-checks.js';
+import type {MsgResponseObject} from './websocket-promisifier.js';
 
 /**
  * Handles incoming WebSocket messages received in response to requests sent by us.
@@ -37,7 +38,7 @@ export type BinaryMessageHandler = (chunk: ArrayBuffer) => void;
  * (data or error), which is used to resolve (or reject) the promise for the given responseId
  * (a.k.a request ID when we sent it).
  */
-export type ObjectMessageHandler = (msg: Object) => void;
+export type MessageResponseHandler = (msg: MsgResponseObject) => void;
 
 const MessageBus = require('./message-bus.js').create('websocket-request-handler');
 
@@ -56,7 +57,7 @@ module.exports.createHandlers = function (
     ws: WebSocket
 ): {
     binaryResponseMsgHandler: BinaryMessageHandler,
-    jsonResponseMsgHandler: ObjectMessageHandler,
+    jsonResponseMsgHandler: MessageResponseHandler,
     cancelWriteStreams: () => void
 } {
     // Binary messages always are (are should be) responses to requests we sent (instead of
@@ -133,7 +134,7 @@ module.exports.createHandlers = function (
      * WebSocket
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
-    const jsonResponseMsgHandler = (msg: Object): void => {
+    const jsonResponseMsgHandler = (msg: MsgResponseObject): void => {
         const responseId: number = msg.responseId;
 
         const [resolve, reject] = requests.get(responseId) || [];
@@ -146,6 +147,9 @@ module.exports.createHandlers = function (
 
         // A chunk of a string-based base64 stream (binary chunks are handled by the binary handler)
         if (typeof msg.chunk === 'string') {
+            // For Flow, to solidify the type refinement
+            const chunk = msg.chunk;
+
             let stream: Void<SimpleWriteStream> = streams.get(responseId);
 
             if (!stream) {
@@ -153,7 +157,7 @@ module.exports.createHandlers = function (
             }
 
             // Write the data to the stream
-            stream.write(msg.chunk);
+            stream.write(chunk);
 
             // Prevent removal of the responseId from the list of open requests - this stream is
             // not yet finished!

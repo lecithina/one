@@ -4,7 +4,8 @@
 
 /* eslint-disable no-console */
 
-import type {Void} from '../type-checks';
+import type {Void} from '../type-checks.js';
+import type {MsgRequestObject} from '../websocket-promisifier.js';
 
 const WebSocketServer = require('ws').Server;
 
@@ -31,7 +32,7 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): Void<string> {
         return ws.close(4001, 'Invalid message');
     }
 
-    let msgObj: Object;
+    let msgObj: MsgRequestObject;
 
     try {
         msgObj = JSON.parse(msg);
@@ -44,7 +45,7 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): Void<string> {
     }
 
     // Saved in a const for Flow's type analysis to accept that it is immutable
-    const groupName: string = msgObj.groupName;
+    const groupName: string = msgObj.args;
 
     if (typeof groupName !== 'string') {
         return ws.close(4001, 'Missing group name');
