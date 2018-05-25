@@ -38,6 +38,27 @@ const TypeChecks = require('./type-checks.js');
 const isSimpleReadStream = TypeChecks.isSimpleReadStream;
 
 /**
+ * Paused read streams are told to resume when the websocket's bufferedAmount number of bytes
+ * falls below this number. Default: 8192 = 8 kBytes
+ * @type {number}
+ */
+const STREAM_LOW_WATER_MARK = 8192;
+
+/**
+ * If a read-stream is paused this number of milliseconds is the interval in milliseconds between
+ * checks if the stream should be resumed. Default: 100 ms
+ * @type {number}
+ */
+const PAUSED_STREAM_CHECK_INTERVAL = 100;
+
+/**
+ * When the websocket's bufferedAmount number of bytes rises above this number the read stream
+ * is told to pause. Default: 262144 = 256 kBytes
+ * @type {number}
+ */
+const STREAM_HIGH_WATER_MARK = 262144;
+
+/**
  * Create a function that handles requests that result in a SimpleReadStream. The handler
  * function receives the Websocket and a reference to the per-Websocket Map of streams in its
  * outer lexical scope. The returned handler function is called for each response on this
@@ -55,10 +76,10 @@ const createReadStreamHandler = (
     stream: SimpleReadStream
 ): void => {
     const resumeWhenBufferDrained = (): void => {
-        if (ws.bufferedAmount < 8192) {
+        if (ws.bufferedAmount < STREAM_LOW_WATER_MARK) {
             stream.resume();
         } else {
-            setTimeout(resumeWhenBufferDrained, 100);
+            setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
         }
     };
 
@@ -69,9 +90,9 @@ const createReadStreamHandler = (
     let encodingSent: boolean = false;
 
     stream.ondata = (chunk: string | ArrayBuffer) => {
-        if (ws.bufferedAmount > 262144) {  // 256 kBytes
+        if (ws.bufferedAmount > STREAM_HIGH_WATER_MARK) {
             stream.pause();
-            setTimeout(resumeWhenBufferDrained, 100);
+            setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
         }
 
         if (typeof chunk === 'string') {
