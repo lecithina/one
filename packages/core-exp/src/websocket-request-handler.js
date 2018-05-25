@@ -180,7 +180,7 @@ module.exports.createHandler = (
             const stream: Void<SimpleReadStream> = streams.get(msg.requestId);
 
             if (stream) {
-                stream.close();
+                stream.cancel();
                 stream.ondata = null;
                 streams.delete(msg.requestId);
             }

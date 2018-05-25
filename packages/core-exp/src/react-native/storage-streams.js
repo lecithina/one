@@ -169,7 +169,7 @@ module.exports.createFileReadStream = function (
                     );
                 }
             },
-            close: {
+            cancel: {
                 enumerable: true,
                 configurable: false,
                 writable: false,

@@ -55,7 +55,7 @@ declare function isSimpleReadStream(x: mixed): boolean %checks (
     typeof x === 'object' && x !== null &&
     typeof x.pause === 'function' &&
     typeof x.resume === 'function' &&
-    typeof x.close === 'function' &&
+    typeof x.cancel === 'function' &&
     x.promise instanceof Promise &&
     x.ondata === null
 );
@@ -216,7 +216,7 @@ function isSimpleReadStream (thing: mixed): boolean %checks {
     return isObject(thing) &&
         isFunction(thing.pause) &&
         isFunction(thing.resume) &&
-        isFunction(thing.close) &&
+        isFunction(thing.cancel) &&
         thing.promise instanceof Promise &&
         (thing.encoding === undefined || thing.encoding === 'base64' || thing.encoding === 'utf8') &&
         (thing.ondata === null || isFunction(thing.ondata));

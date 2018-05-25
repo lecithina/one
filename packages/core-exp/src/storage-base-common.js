@@ -42,7 +42,7 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * @property {function((string|ArrayBuffer)):undefined} ondata <b>Assign your event handler</b>
  * @property {function():undefined} pause Pause the read stream
  * @property {function():undefined} resume Resume the read stream
- * @property {function():undefined} close Cancel the read stream
+ * @property {function():undefined} cancel Cancel the read stream
  * @property {Promise.<void>} promise A tracking promise for 3rd parties to get the result when
  * the stream ends (stream completed or error)
  */
@@ -51,7 +51,7 @@ export type SimpleReadStream = {|
     ondata: Null<(string | ArrayBuffer) => void>,
     pause: () => void,
     resume: () => void,
-    close: () => void,
+    cancel: () => void,
     promise: Promise<void>
 |};
 

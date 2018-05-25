@@ -193,7 +193,7 @@ module.exports.createFileReadStream = function (
                     stream.resume();
                 }
             },
-            close: {
+            cancel: {
                 enumerable: true,
                 configurable: false,
                 writable: false,
