@@ -209,10 +209,12 @@ module.exports.readUTF8TextFile = function (
         request.onsuccess = (): void => {
             if (request.result === undefined) {
                 reject(new SBC.FileNotFoundError(filename, type));
-            } else {
+            } else if (typeof request.result === 'string') {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
                 resolve(request.result);
+            } else {
+                reject(new Error('Requested file is not a string, filename: ' + filename));
             }
         };
     });

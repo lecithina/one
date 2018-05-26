@@ -12,6 +12,7 @@
 import type {FileCreation, ObjectCreationStatus} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import type {TrackingPromiseObj} from '../promise-helpers';
+import type {StorageDirTypes} from '../storage-base-common.js';
 import type {Null} from '../type-checks';
 
 const CryptoHelpers = require('./crypto-helpers.js');
@@ -25,6 +26,47 @@ const TypeChecks = require('../type-checks.js');
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isFunction = TypeChecks.isFunction;
 
+const BLOB_STORAGE_TYPE = 'objects';
+
+/**
+ * Same as browser/storage-base-js method readUTF8TextFile() but for objects saved as ArrayBuffer
+ * @param {string} filename
+ * @returns {Promise.<ArrayBuffer>}
+ */
+const readBinary = function (filename: string): Promise<ArrayBuffer> {
+    return new Promise((resolve, reject): void => {
+        if (StorageBase.db.database === null) {
+            throw new Error('DB not initialized - call storage-base\'s init() first');
+        }
+
+        const transaction: IDBTransaction = StorageBase.db.database.transaction(BLOB_STORAGE_TYPE);
+
+        transaction.onerror = (): void => reject(transaction.error);
+
+        const objectStore: IDBObjectStore = transaction.objectStore(BLOB_STORAGE_TYPE);
+        const request: IDBRequest = objectStore.get(filename);
+
+        request.onerror = (): void => reject(request.error);
+
+        // If "filename" does not exist:
+        // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
+        //   "This method produces the same result if a record with the given key doesn't exist
+        //    as when a record exists, but has undefined as value."
+        // We should not have any "undefined" values for any key in the database.
+        request.onsuccess = (): void => {
+            if (request.result === undefined) {
+                reject(new StorageBaseCommon.FileNotFoundError(filename, BLOB_STORAGE_TYPE));
+            } else if (request.result instanceof ArrayBuffer) {
+                // For a read task we can resolve from the request's success handler, no need to
+                // wait for the transaction's "oncomplete" handler.
+                resolve(request.result);
+            } else {
+                reject(new Error('Requested file is not a BLOB, filename: ' + filename));
+            }
+        };
+    });
+};
+
 /**
  * The browser is different from the other platforms because IndexedDB as storage is different
  * from a file system. Unlike on React-Native and on node.js we can use the exact same method
@@ -32,16 +74,19 @@ const isFunction = TypeChecks.isFunction;
  * @param {string} filename
  * @returns {*}
  */
-const createBlobStream = (filename: string): Object => {
-    const blobPromise: Promise<Blob> = (StorageBase.readUTF8TextFile(filename): any);
+const createBinaryStream = (filename: string): Object => {
+    const bufferPromise: Promise<ArrayBuffer> = readBinary(filename);
 
-    blobPromise
-    .then((blob: Blob) => {
+    bufferPromise
+    .then((buffer: ArrayBuffer) => {
 
     });
 
     return {
-
+        ondata: () => false,
+        onerror: () => false,
+        pause: () => false,
+        resume: () => false
     };
 };
 
@@ -72,7 +117,7 @@ module.exports.createFileReadStream = function (
 
     // On the browser and the IndexedDB storage this returns whatever was saved for that hash
     // and is not limited to UTF-8
-    const stream = createBlobStream(hash);
+    const stream: Object = createBinaryStream(hash);
 
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
