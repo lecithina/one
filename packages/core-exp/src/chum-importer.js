@@ -282,7 +282,7 @@ module.exports.create = async function ({
                 // network load. For per-connection parallelism we need to add a
                 // per-connection string.
                 'ACCESSIBLE_OBJECTS_EVENT',
-                () => processHashesDETACHED(data)
+                (): Promise<void> => processHashesDETACHED(data)
             );
         }
     );
