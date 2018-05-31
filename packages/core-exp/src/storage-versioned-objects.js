@@ -45,7 +45,6 @@ const VersionMapUpdater = require('./version-map-updater.js');
 const ObjectHelpers = require('./object-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const ObjectRecipes = require('./object-recipes.js');
-const PromiseHelpers = require('./promise-helpers.js');
 const TypeChecks = require('./type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
@@ -256,51 +255,9 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
 };
 
 /**
- * 1 The object's id hash is the name of the fixed version map hash (=> objMapHash)
- * 2 Load the version map for the object using the ID-object hash (objMap)
- *
- * IF objMap:
- *
- * 3 Use ?planHash (optional) or simply get the last object hash (objId,?planHash => objHash)
- * 4 Get the object the hash points to and return it (objHash => obj)
- *
- * ELSE:
- *
- * 5 Reject the promise with StorageBase.FileNotFoundError
- *
- * @private
- * @param {SHA256Hash} idHash Hash of a ONE ID object (and name of the version map file)
- * @param {OneVersionedObjectTypeNames} type Any one of the type string constant from ONE object
- * recipes for a versioned object
- * @param {number} index A zero-based integer index (0, 1,...) in the version map from which the
- * object should be returned. If the index is <i>negative</i> the count starts at the end of the
- * list of versions. For example, to get the latest entry you can use an index of -1, -2 for the
- * last but one, etc. If no index is provided the latest version will be returned, equivalent to
- * an index of -1.
- * @returns {Promise.<OneVersionedObjectTypes>} The promise is rejected with
- * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
- * is of the wrong type.
- */
-const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObjectTypes> (
-    idHash: SHA256Hash,
-    type: OneVersionedObjectTypeNames,
-    index: number
-): Promise<T> {
-    try {
-        const objHash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);
-
-        // The silly-looking "await" enables the try/catch for the promise
-        return await StorageUnversionedObjects.getObjectWithType(objHash, type);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-};
-
-/**
  * Returns the latest version of the object specified by the ID hash or the version specified by
  * the optional planHash parameter, or a rejected promise if there is no such object.
- * @param {SHA256Hash} objId Hash of a ONE ID object
+ * @param {SHA256Hash} idHash Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames} type Any one of the type string constant from ONE object
  * recipes for a versioned object
  * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
@@ -313,19 +270,15 @@ const serializedFindVersionedObjByIdHash = async function <T: OneVersionedObject
  * is of the wrong type.
  */
 module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
-    objId: SHA256Hash,
+    idHash: SHA256Hash,
     type: $ElementType<T, 'type'>,
     index?: number = -1
 ): Promise<T> {
-    // There is exactly one storage module for the app so using a static string for the
-    // serialization ID works fine - we want ALL requests of the app to this function to be
-    // serialized.
     try {
-        // The silly-looking "await" enables the try/catch for this promise
-        return await PromiseHelpers.serializeWithType(
-            'Storage.versioned-objects',
-            (): Promise<T> => serializedFindVersionedObjByIdHash(objId, type, index)
-        );
+        const objHash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);
+
+        // The silly-looking "await" enables the try/catch for the promise
+        return await StorageUnversionedObjects.getObjectWithType(objHash, type);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

@@ -351,23 +351,11 @@ const createPlanStorageApiObj = function (
     const storeVersionedObject = async function <T: OneVersionedObjectTypes> (
         obj: T
     ): Promise<VersionedObjectCreation<T>> {
-        // Note on SERIALIZATION: There is exactly one storage module for the app for
-        // versioned objects, therefore using a static string for the serialization ID works
-        // fine. We want ALL requests of the app to this function to be serialized. The
-        // serialization for the Plan-creating function is not sufficient since it is "per
-        // Plan", but for the actual store-function it should be global. The string is the
-        // same for the write and for read functions so that they don't interrupt one
-        // another either. This is necessary because reading and writing versioned objects
-        // is a process consisting of multiple asynchronous steps.
-        const writerPromise: Promise<VersionedObjectCreation<T>> = PromiseHelpers.serializeWithType(
-            'Storage.versioned-objects',
-            (): Promise<VersionedObjectCreation<T>> =>
-                StorageVersionedObjects.storeVersionedObject(
-                    obj,
-                    planHash,
-                    // If undefined defaults to always updating the version map
-                    versionMapPolicy[obj.type] || versionMapPolicy['*']
-                )
+        const writerPromise: Promise<VersionedObjectCreation<T>> = StorageVersionedObjects.storeVersionedObject(
+            obj,
+            planHash,
+            // If undefined defaults to always updating the version map
+            versionMapPolicy[obj.type] || versionMapPolicy['*']
         );
 
         writers.versionedObjs.push(writerPromise);
