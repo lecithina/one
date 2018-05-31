@@ -494,6 +494,47 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 optional: true
             }
         ]
+    },
+    {
+        type: 'Recipe',
+        name: 'TestVersioned',
+        rule: [
+            {
+                type: 'RecipeRule',
+                itemprop: 'start',
+                valueType: 'number',
+                isId: true
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'date',
+                valueType: 'number'
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'value'
+            }
+        ]
+    },
+    {
+        type: 'Recipe',
+        name: 'TestVersioned',
+        rule: [
+            {
+                type: 'RecipeRule',
+                itemprop: 'start',
+                valueType: 'number'
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'date',
+                valueType: 'number'
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'value'
+            }
+        ]
     }
 ];
 
