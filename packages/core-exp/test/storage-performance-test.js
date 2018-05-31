@@ -68,6 +68,7 @@ describe('Storage and Chum performance test', () => {
 
     const requests: Map<number, [Function, Function]> = new Map();
     let requestId: number = 0;
+    const iterations = 100;
 
     const sendToBob = (type/*: string*/, data/*: mixed*/) => {
         return new Promise((resolve, reject) => {
@@ -173,16 +174,15 @@ describe('Storage and Chum performance test', () => {
         });
     });
 
-    it.only('check obj write times', async () => {
+    it('check objects storage time', async () => {
 
         const promises = [];
         const start2 = Date.now();
-        const iterations = 100;
 
         for (let i = 0; i < iterations; i++) {
             const data = {
                 type: 'TestVersioned',
-                start: Date.now(),
+                start: i,
                 date: Date.now(),
                 value: Math.random(-10,10)
             };
@@ -199,97 +199,73 @@ describe('Storage and Chum performance test', () => {
         await Promise.all(promises);
 
         const stop2 = Date.now();
-        console.log(`write time for ${iterations} objects : ${stop2 - start2}ms`);
+        console.log(`Storag time for ${iterations} objects: ${stop2 - start2}ms`);
 
-        // reluts from 2018/05/31
-        // 100 objects take between 100-140ms
-        // update One which removed serializeation of versioned objects: no change
+        /**
+         * ### reluts from 2018/05/31 ###
+         * # 100 objects take between 100-140ms
+         */
 
     });
 
-    it(
-        'should run a full sync and then remain connected and send new accessible objects',
+    it('check objects storage + access time',
         async function () {
-            // eslint-disable-next-line no-invalid-this
-            this.timeout(10000);
+        this.timeout(10000);
 
-            let stopChum/*: ?Function*/;
+        const promises = [];
+        const start2 = Date.now();
 
-            // ##################################################################################
-            // Create initial objects on Alice (for the full sync. part)
-            // ##################################################################################
-
-            const testPersonObjResult/*: VersionedObjectCreation<PersonObj>*/ = await
+        for (let i = 0; i < iterations; i++) {
+            const data = {
+                type: 'TestVersioned',
+                start: i,
+                date: Date.now(),
+                value: Math.random(-10,10)
+            };
+            promises.push(
                 Storage.createSingleObjectThroughPlan(
                     {
                         module: 'lib/identity',
                         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                     },
-                    {
-                        type: 'Person',
-                        email: 'onGoingChumtestperson@mail.com',
-                        name: 'Tester',
-                        secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
-                    }
-                );
-
-            // Create new Access object for the person ID "Bob" is logged in on "Alice"
-            // NOTE: ID hash link so that "new version" updates can be tested
-            await grantAccess({
-                object: {
-                    type: 'Reference',
-                    id: testPersonObjResult.idHash
-                },
-                person: [bobIdRef],
-                group: [],
-                mode: SET_ACCESS_MODE.REPLACE
-            });
-
-            // ##################################################################################
-            // Create initial objects on Bob (for the full sync. part)
-            // ##################################################################################
-
-            const person1Result/*: VersionedObjectCreation<PersonObj>*/ = await sendToBob(
-                FUNCTION.createObj, {type: 'Person', email: 'demo1@demo.org'}
+                    data
+                ).then(res => {
+                    grantAccess({
+                        object: {
+                            type: 'Reference',
+                            hash: res.objHash,
+                            id: res.idHash
+                        },
+                        person: [bobIdRef],
+                        group: [],
+                        mode: StorageBaseCommon.SET_ACCESS_MODE.REPLACE
+                    });
+                })
             );
-            expect(person1Result.status).to.equal('new');
-            expect(person1Result.obj.type).to.equal('Person');
+        }
+        await Promise.all(promises);
 
-            // "Email" is versioned (makes no sense but it's just for the tests) - create one
-            // version now, one version later
-            const email1Result/*: VersionedObjectCreation<OneTest$EmailObj>*/ = await sendToBob(
-                FUNCTION.createObj,
-                {
-                    type: 'Email',
-                    messageID: 'dummy-123.123@dummy.com',
-                    from: [
-                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash}
-                    ],
-                    to: [
-                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash}
-                    ],
-                    cc: [],
-                    date: 1438418318010,
-                    subject: 'Nothing'
-                }
-            );
-            expect(email1Result.status).to.equal('new');
-            expect(email1Result.obj.type).to.equal('Email');
+        const stop2 = Date.now();
+        console.log(`Store & access time for ${iterations} objects: ${stop2 - start2}ms`);
 
-            // Create new Access object for the person ID "Alice" is logged in on "Bob"
-            // NOTE: ID hash link so that "new version" updates can be tested
-            // GRANTS ACCESS TO THREE OBJECTS: Email (direct), Person, Person (through Email)
-            // Type: Array<VersionedObjectCreation<AccessObj>>
-            await sendToBob(FUNCTION.grantAccess, {
-                object: {
-                    type: 'Reference',
-                    id: email1Result.idHash
-                },
-                person: [aliceIdRef],
-                group: [],
-                mode: SET_ACCESS_MODE.REPLACE
-            });
+        await PromiseHelpers.wait(4000);
 
+        /**
+         * ### reluts from 2018/05/31 ###
+         * # 100 objects take between 170-200ms
+         */
+
+    });
+
+    it(
+        'check objects storage + access + chum time',
+        async function () {
+            // eslint-disable-next-line no-invalid-this
+            this.timeout(100000);
+
+            let stopChum/*: ?Function*/;
+            const promises = [];
+            let lastObj;
 
             // ##################################################################################
             // START CHUMS on both Alice and Bob
@@ -320,6 +296,11 @@ describe('Storage and Chum performance test', () => {
             // "await" of that promise further down below
             alicePromise.catch(console.log);
 
+            sendToBob(
+                FUNCTION.performanceInfo,
+                iterations
+            );
+
             const bobPromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ = sendToBob(
                 FUNCTION.onGoingChum
             );
@@ -328,75 +309,53 @@ describe('Storage and Chum performance test', () => {
             // "await" of that promise further down below
             bobPromise.catch(console.log);
 
-
             // ##################################################################################
-            // Give the chum sync some time to find and transfer the testObj
-            // ##################################################################################
-            await PromiseHelpers.wait(1000);
-
-            const result1/*: boolean*/ = await sendToBob(
-                FUNCTION.checkExistence, testPersonObjResult.objHash
-            );
-
-
-            // ##################################################################################
-            // CREATE NEW VERSION ON ALICE
+            // Create initial objects on Alice
             // ##################################################################################
 
-            const altVersionObjRes/*: VersionedObjectCreation<PersonObj>*/ = await
-                Storage.createSingleObjectThroughPlan(
-                    {
-                        module: 'lib/identity',
-                        versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
-                    },
-                    {
-                        type: 'Person',
-                        email: 'onGoingChumtestperson@mail.com',
-                        name: 'Alternative Name',
-                        secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
-                    }
+
+            for (let i = 0; i < iterations; i++) {
+                const data = {
+                    type: 'TestVersioned',
+                    start: i,
+                    date: Date.now(),
+                    value: Math.random(-10,10)
+                };
+
+
+                promises.push(
+                    Storage.createSingleObjectThroughPlan(
+                        {
+                            module: 'lib/identity',
+                            versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+                        },
+                        data
+                    ).then(res => {
+                        if (i === iterations - 1) {
+                            lastObj = res;
+                        }
+                        grantAccess({
+                            object: {
+                                type: 'Reference',
+                                hash: res.objHash,
+                                id: res.idHash
+                            },
+                            person: [bobIdRef],
+                            group: [],
+                            mode: StorageBaseCommon.SET_ACCESS_MODE.REPLACE
+                        });
+                    })
                 );
-
-            // ##################################################################################
-            // CREATE NEW VERSION ON BOB
-            // ##################################################################################
-
-            // New Person object for new Email object version
-            const person2Result/*: VersionedObjectCreation<PersonObj>*/ = await sendToBob(
-                FUNCTION.createObj, {type: 'Person', email: 'other@gigi.org'}
-            );
-            expect(person2Result.status).to.equal('new');
-            expect(person2Result.obj.type).to.equal('Person');
-
-            const email2Result/*: VersionedObjectCreation<OneTest$EmailObj>*/ = await sendToBob(
-                FUNCTION.createObj,
-                {
-                    type: 'Email',
-                    messageID: 'dummy-123.123@dummy.com',
-                    from: [
-                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash}
-                    ],
-                    to: [
-                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash},
-                        {type: 'Reference', hash: person2Result.objHash, id: person2Result.idHash}
-                    ],
-                    cc: [],
-                    date: 1438418318011,
-                    subject: 'Zwei Anhänge'
-                }
-            );
+            }
 
 
             // ##################################################################################
-            // Give the chum sync some time to find and transfer the altVersionObjRes
+            // Give the chum sync some time to find and transfer them
             // ##################################################################################
-            await PromiseHelpers.wait(1000);
+            await PromiseHelpers.wait(iterations * 5);
 
-            const result2/*: boolean*/ = await sendToBob(
-                FUNCTION.checkExistence, altVersionObjRes.objHash
-            );
-            const result3/*: boolean*/ = await sendToBob(
-                FUNCTION.checkExistence, email2Result.objHash
+             const result/*: boolean*/ = await sendToBob(
+                FUNCTION.checkExistence, lastObj.objHash
             );
 
 
@@ -422,9 +381,7 @@ describe('Storage and Chum performance test', () => {
                 expect(false, err).to.be.true;
             }
 
-            expect(result1).to.equal(true);
-            expect(result2).to.equal(true);
-            expect(result3).to.equal(true);
+            expect(result).to.equal(true);
         }
     );
 
