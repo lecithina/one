@@ -200,6 +200,11 @@ describe('Storage and Chum performance test', () => {
 
         const stop2 = Date.now();
         console.log(`write time for ${iterations} objects : ${stop2 - start2}ms`);
+
+        // reluts from 2018/05/31
+        // 100 objects take between 100-140ms
+        // update One which removed serializeation of versioned objects: no change
+
     });
 
     it(
