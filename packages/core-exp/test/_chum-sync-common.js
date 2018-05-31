@@ -22,7 +22,8 @@ const FUNCTION = {
     grantAccess: 'grant access',
     checkExistence: 'check existence',
     createObj: 'create object',
-    onGoingChum: 'forever Chum'
+    onGoingChum: 'forever Chum',
+    performanceInfo: 'performanceInfo'
 };
 
 module.exports.FUNCTION = FUNCTION;

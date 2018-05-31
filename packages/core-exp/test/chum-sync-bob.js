@@ -93,7 +93,7 @@ const emptyChum = async ()/*: Promise<VersionedObjectCreation<ChumObj>>*/ => {
             // implicit dependency on the time when it is run.
             Date.now()
         );
-    } catch (err) {
+        } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
@@ -158,6 +158,33 @@ const createObj = async (object)/*: Promise<AnyObjectCreation>*/ => {
     }
 };
 
+const installStorageEventHandler = ()/*: void*/ => {
+    MessageBus.on('StoredOneObjects', filterStorageEvents);
+    MessageBus.send('info', 'Started storage listener');
+};
+
+const removeStorageEventHandler = ()/*: void*/ => {
+    MessageBus.remove('StoredOneObjects', filterStorageEvents);
+    MessageBus.send('info', 'Stopped storage listener');
+};
+
+let start;
+let stop;
+let iterations;
+const filterStorageEvents = (_, msg/*: any*/)/*: void*/ => {
+    if (msg.type === 'TestVersioned') {
+        if(msg.start === 0) start = msg.date;
+        if(msg.start === iterations-1) {
+            stop = Date.now();
+            console.log(`Chum time for ${iterations} objects: ${stop - start}ms`);
+        }
+        /* const now = Date.now();
+        console.log(`sendTime: ${msg.date}ms`);
+        console.log(`recievedTime: ${now}ms`);
+        console.log(`time diff: ${now - msg.date}ms`);*/
+    }
+};
+
 process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
     MessageBus.send('log', 'Received message ' + JSON.stringify(msg));
 
@@ -174,6 +201,9 @@ process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
             }
 
             case FUNCTION.deleteTestDB: {
+                // stop storage event listener
+                removeStorageEventHandler();
+
                 StorageHelpers.deleteTestDB(Conf.bob.initialDataObj.directory)
                 .then(result => send({id: msg.id, data: result}))
                 .catch(err => {
@@ -230,6 +260,14 @@ process.on('message', (msg/*: ProcessComRequest*/)/*: void*/ => {
                     MessageBus.send('error', err);
                     send({id: msg.id, error: err});
                 });
+                break;
+            }
+
+            case FUNCTION.performanceInfo: {
+                // set iterations
+                iterations = msg.data;
+                // start storage event listener
+                installStorageEventHandler();
                 break;
             }
 
