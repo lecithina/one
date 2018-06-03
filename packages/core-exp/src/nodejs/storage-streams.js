@@ -112,6 +112,7 @@ module.exports.createFileReadStream = function (
         throw new TypeError('No filename given');
     }
 
+    // node.js default highWaterMark of 64 kb; autoClose default: true
     const stream: fs.ReadStream = fs.createReadStream(
         path.join(StorageBase.STORAGE_DIR.objects, hash),
         {encoding}

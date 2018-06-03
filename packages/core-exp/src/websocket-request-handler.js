@@ -101,7 +101,7 @@ const createReadStreamHandler = (
                     responseId: msg.requestId,
                     encoding: encodingSent ?
                         undefined :
-                        // "Overly clever code" - use comma expression to set the flag only once
+                        // "Overly clever code", comma expression, resolves with 2nd expression
                         (encodingSent = true, stream.encoding),
                     chunk
                 })
