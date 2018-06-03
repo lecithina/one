@@ -16,7 +16,7 @@ import type {Null} from '../type-checks';
 
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
-const MessageBus = require('../message-bus.js').create('react-native/storage-streams');
+// const MessageBus = require('../message-bus.js').create('react-native/storage-streams');
 const PromiseHelpers = require('../promise-helpers.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
@@ -184,7 +184,7 @@ module.exports.createFileWriteStream = function (
     // In react-native-fetch-blob write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
-    const streamCreationPromise: Promise<Object> = RNFetchBlob.fs.writeStream(
+    const stream: Object = RNFetchBlob.fs.writeStream(
         StorageBase.STORAGE_DIR.tmp + '/' + tmpFile,
         encoding
     );
@@ -200,13 +200,11 @@ module.exports.createFileWriteStream = function (
     // stream error handler is this write() operation.
     const writeFn = (data: string | Array<number>): void => {
         // We have to return "undefined". We have to deal with the asynchronous errors in here.
-        streamCreationPromise
-        .then(stream => stream.write(data))
+        stream.write(data)
         .catch((err: Error) => {
             // Several catch() statements because we want the steps to run independent of
             // whether the others succeeded or not, and because we only report the primary error.
-            streamCreationPromise
-            .then(stream => stream.close())
+            stream.close()
             .catch(ignore => undefined)
             .then(() => RNFetchBlob.fs.unlink(StorageBase.STORAGE_DIR.tmp + '/' + tmpFile))
             .catch(ignore => undefined)
@@ -224,9 +222,6 @@ module.exports.createFileWriteStream = function (
         streamPromise.reject(new Error('Write stream was canceled'));
 
         try {
-            // In react-native-fetch-blob write stream object creation is asynchronous
-            const stream = await streamCreationPromise;
-
             // Orderly end: Just finish with whatever we got thus far and then remove the temporary
             // stream file
             await stream.close();
@@ -240,7 +235,6 @@ module.exports.createFileWriteStream = function (
 
     const endFn = async (): Promise<FileCreation> => {
         try {
-            const stream = await streamCreationPromise;
             await stream.close();
 
             const hash: SHA256Hash = await RNFetchBlob.fs.hash(
