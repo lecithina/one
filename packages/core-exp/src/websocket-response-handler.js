@@ -3,7 +3,7 @@
 
 import type {FileCreation, WriteStorageApi} from './storage.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
-import type {Void} from './type-checks.js';
+import type {Null, Void} from './type-checks.js';
 import type {MsgResponseObject} from './websocket-promisifier.js';
 
 /**
@@ -47,7 +47,7 @@ const MessageBus = require('./message-bus.js').create('websocket-request-handler
  * @param {Map.<number,Array.<Function>>} requests Map: Request ID => [resolve,reject]
  * function for the promise for the given request
  * @param {WebSocket} ws WebSocket for the connection the handler functions are to be for
- * @returns {{binaryMsgHandler:Function,jsonMsgHandler:Function,cancelWriteStreams:Function}}
+ * @returns {{binaryMsgHandler:Function,jsonMsgHandler:Function,onWsClose:Function}}
  * Returns an object with two message handler functions and a helper function to cancel all open
  * write streams for this connection
  */
@@ -58,7 +58,7 @@ module.exports.createHandlers = function (
 ): {
     binaryResponseMsgHandler: BinaryMessageHandler,
     jsonResponseMsgHandler: MessageResponseHandler,
-    cancelWriteStreams: () => void
+    onWsClose: () => void
 } {
     // Binary messages always are (are should be) responses to requests we sent (instead of
     // requests we receive). The request ID is expected to be encoded as a 64 bit Javascript
@@ -69,7 +69,8 @@ module.exports.createHandlers = function (
     // (non-binary, JSON-encoded) message arrives for the same request ID telling us that we
     // received all chunks (websocket messages arrive here in-order, regardless of network
     // order) we can end the write stream and remove the entry from the Map.
-    const streams: Map<number, SimpleWriteStream> = new Map();
+    // NULL: The special value null is used to mark streams that caused an error.
+    const streams: Map<number, Null<SimpleWriteStream>> = new Map();
 
     /**
      * Creates a write stream and saves it in the Map of active write streams.
@@ -88,7 +89,9 @@ module.exports.createHandlers = function (
 
         stream.promise.catch((err: Error): void => {
             // The write stream automatically cancels itself when an error occurs
-            streams.delete(responseId);
+            // NO DELETION: There may still be chunks of this stream on their way so we cannot
+            // simply remove the entry
+            streams.set(responseId, null);
 
             // This is special and needs special handling by the other party too: This message is
             // neither a request nor a response to one. We send it so that the other party knows
@@ -114,19 +117,18 @@ module.exports.createHandlers = function (
      */
     const binaryResponseMsgHandler = (chunk: ArrayBuffer): void => {
         // The binary chunk consists of 8 bytes "number" and the rest is the actual data
-
-        // Get the responseId stored in the first 8 bytes of the chunk which is the requestId this
-        // stream belongs to
         const responseId: number = new Float64Array(chunk, 0, 1)[0];
 
-        let stream: Void<SimpleWriteStream> = streams.get(responseId);
+        let stream: Void<Null<SimpleWriteStream>> = streams.get(responseId);
 
-        if (!stream) {
+        if (stream === undefined) {
             stream = createAndRegisterWriteStream(responseId);
         }
 
-        // Write the actual data to the stream
-        stream.write(chunk.slice(8));
+        // Ignore the message if this is a stream that caused an error
+        if (stream !== null) {
+            stream.write(chunk.slice(8));
+        }
     };
 
     /**
@@ -150,7 +152,7 @@ module.exports.createHandlers = function (
             // For Flow, to solidify the type refinement
             const chunk = msg.chunk;
 
-            let stream: Void<SimpleWriteStream> = streams.get(responseId);
+            let stream: Void<Null<SimpleWriteStream>> = streams.get(responseId);
 
             if (!stream) {
                 stream = createAndRegisterWriteStream(responseId, msg.encoding);
@@ -164,11 +166,11 @@ module.exports.createHandlers = function (
             return;
         } else if (msg.chunk === null) {
             // Signals the end of BOTH binary or string-based streams
-            const stream: Void<SimpleWriteStream> = streams.get(responseId);
+            const stream: Void<Null<SimpleWriteStream>> = streams.get(responseId);
 
-            if (stream) {
-                streams.delete(responseId);
+            streams.delete(responseId);
 
+            if (stream !== undefined && stream !== null) {
                 // Handle the promise completely - there is nobody to return it to
                 stream
                 .end()
@@ -202,15 +204,22 @@ module.exports.createHandlers = function (
      * Cancels all open write-streams for the given WebSocket.
      * @returns {undefined}
      */
-    const cancelWriteStreams = function (): void {
-        streams.forEach(
-            (stream: SimpleWriteStream) => stream.cancel()
-        );
+    const onWsClose = function (): void {
+        streams
+        .forEach((stream: Null<SimpleWriteStream>, requestId: number) => {
+            if (stream !== null) {
+                stream.cancel();
+                // Not needed because the socket was closed, but let's do it anyway because it's
+                // the clean thing to do and after some now unforeseen code changes elsewhere later
+                // this may be needed
+                streams.set(requestId, null);
+            }
+        });
     };
 
     return {
         binaryResponseMsgHandler,
         jsonResponseMsgHandler,
-        cancelWriteStreams
+        onWsClose
     };
 };

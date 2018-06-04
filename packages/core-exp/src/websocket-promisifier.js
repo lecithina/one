@@ -504,11 +504,11 @@ module.exports.create = function (
                 // JSON responses (everything that is not a binary message)
                 jsonResponseMsgHandler,
                 // Helper: Cancel all open write file streams for unfinished requests for files
-                cancelWriteStreams
+                onWsClose
             }: {
                 binaryResponseMsgHandler: BinaryMessageHandler,
                 jsonResponseMsgHandler: MessageResponseHandler,
-                cancelWriteStreams: () => void
+                onWsClose: () => void
             } = WSResponseHandler.createHandlers(
                 WriteStorage, requests, ws
             );
@@ -542,7 +542,7 @@ module.exports.create = function (
 
                 // This is a purely internal cleanup canceling any open write-streams and is
                 // independent of rejection of all open requests above
-                cancelWriteStreams();
+                onWsClose();
 
                 if (requests.size > 0) {
                     error.message += '; Requests pending upon close: ' + requests.size.toString();
