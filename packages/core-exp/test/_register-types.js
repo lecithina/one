@@ -518,7 +518,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'TestVersioned',
+        name: 'TestUnversioned',
         rule: [
             {
                 type: 'RecipeRule',
