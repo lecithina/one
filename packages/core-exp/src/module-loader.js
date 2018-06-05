@@ -113,17 +113,18 @@ module.exports.requireModule = function (name: string): Object {
 const requireModule = module.exports.requireModule;
 
 /**
- * Compile and run the Javascript code of a module loaded from ONE storage. Collect its exports
+ * Load the module's code from ONE storage, then compile and run the code. Collect its exports
  * and put them into the "loadedModulesExports" cache map so that they are available
  * synchronously from that point on. The custom require function "requireModule()" is made
  * available to the modules as their (synchronous) "require()" function and provides the exports
  * to those modules from that cache.
- * @private
- * @param {string} script
+ * @param {SHA256Hash} moduleIdHash
  * @param {string} moduleName
- * @returns {undefined} Returns nothing
+ * @returns {Promise.<undefined>}
  */
-const compileModuleCode = (script: string, moduleName: string): void => {
+const loadAndCompile = async (moduleIdHash: SHA256Hash, moduleName: string): Promise<void> => {
+    const code: string = await StorageBase.readUTF8TextFile(moduleIdHash);
+
     const moduleObj = {
         id: moduleName,
         exports: {}
@@ -138,7 +139,7 @@ const compileModuleCode = (script: string, moduleName: string): void => {
         // No newline in front of "script" because that would shift line numbers. An
         // explanation of "sourceURL" can be found here:
         // https://www.html5rocks.com/en/tutorials/developertools/sourcemaps/#toc-sourceurl
-        `(function (exports, require, module) {${script}
+        `(function (exports, require, module) {${code}
             //# sourceURL=${moduleName}
             });`
     );
@@ -150,7 +151,7 @@ const compileModuleCode = (script: string, moduleName: string): void => {
 
     MessageBus.send(
         'log',
-        `Script ${moduleName} loaded, exports: ` + Object.keys(moduleObj.exports).join(', ')
+        `Script ${moduleName} loaded, exports: ${Object.keys(moduleObj.exports).join(', ')}`
     );
 
     // Modules are pre-loaded, so at this point the exports are saved for when they are actually
@@ -194,12 +195,7 @@ const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string)
 
     // This MUST remain one promise - the scriptLoaderCache needs to be set right away, not
     // after an asynchronous "await"!
-    // It remains outside the try/catch because without an "await" this is fully synchronous. Only
-    // the promise is created, we get errors happening in that step with stacktrace already
-    // anyway. Errors happening _inside_ the created promise will be caught by the try/catch below.
-    const loaderPromise: Promise<void> = StorageBase
-    .readUTF8TextFile(moduleIdHash)
-    .then((code: string) => compileModuleCode(code, moduleName));
+    const loaderPromise: Promise<void> = loadAndCompile(moduleIdHash, moduleName);
 
     scriptLoaderCache.set(moduleIdHash, loaderPromise);
 
