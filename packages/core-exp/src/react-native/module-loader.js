@@ -48,6 +48,14 @@ module.exports.load = function (name: string): Object | Function {
             return require('../storage.js');
         }
 
+        case './microdata-imploder.js': {
+            return require('../microdata-imploder.js');
+        }
+
+        case './microdata-to-object.js': {
+            return require('../microdata-to-object.js');
+        }
+
         default: {
             throw new Error(`Core module with name ${name} not in switch case statment.`);
         }
