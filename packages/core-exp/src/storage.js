@@ -624,7 +624,6 @@ const VersionMapQuery = require('./version-map-query.js');
 // Object creation is only allowed through Plans
 const StoragePlan = require('./storage-plan.js');
 
-
 // ===========================================================================================
 // (Recommended) PUBLIC STORAGE API
 // ===========================================================================================
@@ -709,7 +708,7 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> 
         throw err;
     }
 
-    if (contents.startsWith('<span itemscope itemtype="http://gecko.io/')) {
+    if (contents.startsWith(ObjectHelpers.MICRODATA_START)) {
         throw new TypeError(`File ${hash} seems to be ONE object microdata`);
     } else {
         return contents;
@@ -736,7 +735,7 @@ module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise
         throw err;
     }
 
-    if (contents.startsWith('<span itemscope itemtype="http://gecko.io/')) {
+    if (contents.startsWith(ObjectHelpers.MICRODATA_START)) {
         return contents;
     } else {
         throw new TypeError(`File ${hash} is not ONE object microdata`);
