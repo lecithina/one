@@ -26,6 +26,8 @@ const TypeChecks = require('../type-checks.js');
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isFunction = TypeChecks.isFunction;
 
+const getDbInstance = require('./storage-base.js').getDbInstance;
+
 const BLOB_STORAGE_TYPE = 'objects';
 
 /**
@@ -35,11 +37,7 @@ const BLOB_STORAGE_TYPE = 'objects';
  */
 const readBinary = function (filename: string): Promise<ArrayBuffer> {
     return new Promise((resolve, reject): void => {
-        if (StorageBase.db.database === null) {
-            throw new Error('DB not initialized - call storage-base\'s init() first');
-        }
-
-        const transaction: IDBTransaction = StorageBase.db.database.transaction(BLOB_STORAGE_TYPE);
+        const transaction: IDBTransaction = getDbInstance().transaction(BLOB_STORAGE_TYPE);
 
         transaction.onerror = (): void => reject(transaction.error);
 

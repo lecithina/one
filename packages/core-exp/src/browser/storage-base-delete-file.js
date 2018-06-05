@@ -11,13 +11,7 @@
 
 import type {StorageDirTypes} from '../storage-base-common';
 
-/**
- * WARNING: NO DIRECT IMPORT!!!
- * During module import the values we want are not yet set. That's why we import an object -
- * its properties can be changed by the exporting module during runtime.
- * @type {{database:IDBDatabase,name:string}}
- */
-const DB = require('./storage-base.js').db;
+const getDbInstance = require('./storage-base.js').getDbInstance;
 
 /**
  * This method removes an entry from the IndexedDB database. If the key does not exist nothing
@@ -43,11 +37,7 @@ module.exports.deleteFile = function (
             throw new TypeError('No filename given');
         }
 
-        if (DB.database === null) {
-            throw new Error('IndexedDB database has not been initialized');
-        }
-
-        const transaction: IDBTransaction = DB.database.transaction(type, 'readwrite');
+        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data

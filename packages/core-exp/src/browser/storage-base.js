@@ -96,6 +96,20 @@ module.exports.db = {
 const db: DBObject = module.exports.db;
 
 /**
+ * @returns {IDBDatabase} Returns the database instance
+ * @throws {Error} Throws an error if the database has not yet been initialized
+ */
+module.exports.getDbInstance = function (): IDBDatabase {
+    if (db.database === null) {
+        throw new Error('DB not initialized');
+    }
+
+    return db.database;
+};
+
+const getDbInstance = module.exports.getDbInstance;
+
+/**
  * @param {SHA256Hash} instanceIdHash
  * @param {boolean} [createIfMissing= false]
  * @param {string} [name='OneDB')]
@@ -112,7 +126,7 @@ module.exports.init = function (
             throw new TypeError('The first parameter is not an Instance ID hash');
         }
 
-        // Re-initialization of the instance: First close the old database
+        // This init() call is a re-initialization of the instance: First close the old database
         if (db.database !== null) {
             db.database.close();
         }
@@ -188,11 +202,7 @@ module.exports.readUTF8TextFile = function (
             throw new TypeError('No filename given');
         }
 
-        if (db.database === null) {
-            throw new Error('DB not initialized - call storage-base\'s init() first');
-        }
-
-        const transaction: IDBTransaction = db.database.transaction(type);
+        const transaction: IDBTransaction = getDbInstance().transaction(type);
 
         transaction.onerror = (): void => reject(transaction.error);
 
@@ -254,11 +264,7 @@ module.exports.writeUTF8TextFile = function (
             throw new TypeError('No filename given');
         }
 
-        if (db.database === null) {
-            throw new Error('DB not initialized - call storage-base\'s init() first');
-        }
-
-        const transaction: IDBTransaction = db.database.transaction(type, 'readwrite');
+        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
@@ -334,11 +340,7 @@ module.exports.writeUTF8SystemMapFile = function (
             );
         }
 
-        if (db.database === null) {
-            throw new Error('DB not initialized - call storage-base\'s init() first');
-        }
-
-        const transaction: IDBTransaction = db.database.transaction(type, 'readwrite');
+        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
@@ -400,12 +402,8 @@ module.exports.appendUTF8SystemMapFile = function (
             );
         }
 
-        if (db.database === null) {
-            throw new Error('DB not initialized - call storage-base\'s init() first');
-        }
-
         // Transaction for a read followed by a write operation
-        const transaction: IDBTransaction = db.database.transaction(type, 'readwrite');
+        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
 
         transaction.onerror = (): void => reject(transaction.error);
 
@@ -488,11 +486,7 @@ module.exports.exists = function (
             throw new TypeError('No filename given');
         }
 
-        if (db.database === null) {
-            throw new Error('DB not initialized - call storage-base\'s init() first');
-        }
-
-        const transaction: IDBTransaction = db.database.transaction(type);
+        const transaction: IDBTransaction = getDbInstance().transaction(type);
 
         transaction.onerror = (): void => reject(transaction.error);
 
@@ -513,11 +507,7 @@ module.exports.exists = function (
  */
 module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
-        if (db.database === null) {
-            throw new Error('DB not initialized - call storage-base\'s init() first');
-        }
-
-        const transaction: IDBTransaction = db.database.transaction('objects');
+        const transaction: IDBTransaction = getDbInstance().transaction('objects');
 
         transaction.onerror = (): void => reject(transaction.error);
 
@@ -538,11 +528,7 @@ module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
  */
 module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
-        if (db.database === null) {
-            throw new Error('DB not initialized - call storage-base\'s init() first');
-        }
-
-        const transaction: IDBTransaction = db.database.transaction('version-maps');
+        const transaction: IDBTransaction = getDbInstance().transaction('version-maps');
 
         transaction.onerror = (): void => reject(transaction.error);
 
@@ -563,11 +549,7 @@ module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
  */
 module.exports.listAllReverseMapNames = function (): Promise<string[]> {
     return new Promise((resolve, reject): void => {
-        if (db.database === null) {
-            throw new Error('DB not initialized - call storage-base\'s init() first');
-        }
-
-        const transaction: IDBTransaction = db.database.transaction('reverse-maps');
+        const transaction: IDBTransaction = getDbInstance().transaction('reverse-maps');
 
         transaction.onerror = (): void => reject(transaction.error);
 
