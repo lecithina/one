@@ -27,6 +27,12 @@ import type {Null, Void} from './type-checks';
 export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps';
 
 /**
+ * The type for the callback function for {@link SimpleReadStream} for data events
+ * @typedef {function(string|ArrayBuffer)} ReadStreamOnDataFn
+ */
+export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => mixed;
+
+/**
  * `SystemReadStream` objects are created by factory function
  * {@link module:storage-streams:createFileReadStream|storage-streams:createFileReadStream}.
  * It provides a platform independent interface to streams: filesystem streams on node.js,
@@ -48,7 +54,7 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  */
 export type SimpleReadStream = {|
     encoding: Void<'base64' | 'utf8'>,
-    ondata: Null<(string | ArrayBuffer) => void>,
+    ondata: Null<ReadStreamOnDataFn>,
     pause: () => void,
     resume: () => void,
     cancel: () => void,
