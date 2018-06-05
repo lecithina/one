@@ -42,15 +42,15 @@ const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
 // standalone script as well.
 const CommunicationServer = require('../tools/communication-server.js');
 
-const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-alice');
 const PromiseHelpers = require('../lib/promise-helpers.js');
 const Storage = require('../lib/storage.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const StorageHelpers = require('./_storage-helpers.js');
-// const ObjectHelpers = require('../lib/object-helpers.js');
+const TypeChecks = require('../lib/type-checks.js');
 
-const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE;
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isObject = TypeChecks.isObject;
 
 // require('../lib/logger.js').start({includeInstanceName: true});
 
@@ -64,7 +64,7 @@ describe('Storage and Chum performance test', () => {
     let defaultInitialChumObj;
     let BobsProcess;
     let bobIdRef/*: IdReferenceObj*/;
-    let aliceIdRef/*: IdReferenceObj*/;
+    // let aliceIdRef/*: IdReferenceObj*/;
 
     const requests: Map<number, [Function, Function]> = new Map();
     let requestId: number = 0;
@@ -134,10 +134,10 @@ describe('Storage and Chum performance test', () => {
             id: bob.idHash
         };
 
-        aliceIdRef = {
-            type: 'Reference',
-            id: alice.idHash
-        };
+        // aliceIdRef = {
+        //     type: 'Reference',
+        //     id: alice.idHash
+        // };
     });
 
     before(async () => {
@@ -184,7 +184,7 @@ describe('Storage and Chum performance test', () => {
                 type: 'TestVersioned',
                 start: i,
                 date: Date.now(),
-                value: Math.random(-10,10)
+                value: Math.floor(Math.random() * 21) - 10  // [-10, 10]
             };
             promises.push(
                 Storage.createSingleObjectThroughPlan(
@@ -208,8 +208,8 @@ describe('Storage and Chum performance test', () => {
 
     });
 
-    it('check objects storage + access time',
-        async function () {
+    it('check objects storage + access time', async function () {
+        // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
         const promises = [];
@@ -220,7 +220,7 @@ describe('Storage and Chum performance test', () => {
                 type: 'TestVersioned',
                 start: i,
                 date: Date.now(),
-                value: Math.random(-10,10)
+                value: Math.floor(Math.random() * 21) - 10  // [-10, 10]
             };
             promises.push(
                 Storage.createSingleObjectThroughPlan(
@@ -265,7 +265,7 @@ describe('Storage and Chum performance test', () => {
 
             let stopChum/*: ?Function*/;
             const promises = [];
-            let lastObj;
+            let lastObj = null;
 
             // ##################################################################################
             // START CHUMS on both Alice and Bob
@@ -319,7 +319,7 @@ describe('Storage and Chum performance test', () => {
                     type: 'TestVersioned',
                     start: i,
                     date: Date.now(),
-                    value: Math.random(-10,10)
+                    value: Math.floor(Math.random() * 21) - 10  // [-10, 10]
                 };
 
 
@@ -330,11 +330,13 @@ describe('Storage and Chum performance test', () => {
                             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                         },
                         data
-                    ).then(res => {
+                    )
+                    .then(res => {
                         if (i === iterations - 1) {
                             lastObj = res;
                         }
-                        grantAccess({
+
+                        return grantAccess({
                             object: {
                                 type: 'Reference',
                                 hash: res.objHash,
@@ -354,7 +356,11 @@ describe('Storage and Chum performance test', () => {
             // ##################################################################################
             await PromiseHelpers.wait(iterations * 5);
 
-             const result/*: boolean*/ = await sendToBob(
+            if (!isObject(lastObj)) {
+                throw new Error('lastObj is not an object');
+            }
+
+            const result/*: boolean*/ = await sendToBob(
                 FUNCTION.checkExistence, lastObj.objHash
             );
 
