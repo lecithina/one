@@ -9,33 +9,71 @@
  * @version 0.0.1
  */
 
-import type {FileCreation, ObjectCreationStatus} from '../storage';
-import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
-import type {TrackingPromiseObj} from '../promise-helpers';
-import type {StorageDirTypes} from '../storage-base-common.js';
-import type {Null} from '../type-checks';
+import type {FileCreation} from '../storage.js';
+import type {
+    ReadStreamOnDataFn,
+    SimpleReadStream,
+    SimpleWriteStream
+} from '../storage-base-common.js';
+import type {TrackingPromiseObj} from '../promise-helpers.js';
+import type {Null} from '../type-checks.js';
+
+const base64js = require('base64-js');
 
 const CryptoHelpers = require('./crypto-helpers.js');
-const MessageBus = require('../message-bus.js').create('react-native/storage-streams');
+// const MessageBus = require('../message-bus.js').create('browser/storage-streams');
 const PromiseHelpers = require('../promise-helpers.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
-const StorageBaseDeleteFile = require('./storage-base-delete-file.js');
 const TypeChecks = require('../type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isFunction = TypeChecks.isFunction;
+const isString = TypeChecks.isString;
 
 const getDbInstance = require('./storage-base.js').getDbInstance;
 
 const BLOB_STORAGE_TYPE = 'objects';
 
 /**
- * Same as browser/storage-base-js method readUTF8TextFile() but for objects saved as ArrayBuffer
- * @param {string} filename
- * @returns {Promise.<ArrayBuffer>}
+ * @param {ArrayBuffer} buf
+ * @returns {Promise<SHA256Hash>}
  */
-const readBinary = function (filename: string): Promise<ArrayBuffer> {
+const createSHA256ofArrayBuffer = async function (buf: ArrayBuffer): Promise<SHA256Hash> {
+    // See https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest
+    // $FlowIssue - does not know "crypto" - https://github.com/facebook/flow/issues/5019
+    const hashBuffer: ArrayBuffer = await crypto.subtle.digest('SHA-256', buf);
+
+    const hashArray: Uint8Array = new Uint8Array(hashBuffer);
+
+    // Flow type cast: The resulting string is "SHA256Hash" because the length of "hashArray" is 32
+    return (
+        (
+            hashArray.reduce(
+                (prev: string, curr: number): string => prev + ('0' + curr.toString(16)).slice(-2),
+                ''
+            ): any
+        ): SHA256Hash
+    );
+};
+
+/**
+ * Same as browser/storage-base-js method readUTF8TextFile() but for objects saved as ArrayBuffer.
+ * Other platforms use real streams, from IndexedDB we can only get the entire object all at once.
+ *
+ * NOTE: This is the same as the readUTF8TextFile() function in storage-base, except that that
+ * function was given a string type check. This is to avoid surprise when that function suddenly
+ * returns an ArrayBuffer, and to keep the behavior of that function in line with how it behaves
+ * on the other platforms.
+ *
+ * On the other platforms any UTF-8 file can also be streamed, and any file is a "binary file"
+ * including UTF-8 encoded text files. To recreate that behavior we have to work around the fact
+ * that we have two types of stored objects, and that one cannot be read as if it where the
+ * other even by accident.
+ *
+ * @param {string} filename
+ * @returns {Promise.<string|ArrayBuffer>}
+ */
+const readStringOrBuffer = function (filename: string): Promise<string | ArrayBuffer> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction(BLOB_STORAGE_TYPE);
 
@@ -54,38 +92,13 @@ const readBinary = function (filename: string): Promise<ArrayBuffer> {
         request.onsuccess = (): void => {
             if (request.result === undefined) {
                 reject(new StorageBaseCommon.FileNotFoundError(filename, BLOB_STORAGE_TYPE));
-            } else if (request.result instanceof ArrayBuffer) {
+            } else {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
                 resolve(request.result);
-            } else {
-                reject(new Error('Requested file is not a BLOB, filename: ' + filename));
             }
         };
     });
-};
-
-/**
- * The browser is different from the other platforms because IndexedDB as storage is different
- * from a file system. Unlike on React-Native and on node.js we can use the exact same method
- * that we use to read text files because there is no encoding applied.
- * @param {string} filename
- * @returns {*}
- */
-const createBinaryStream = (filename: string): Object => {
-    const bufferPromise: Promise<ArrayBuffer> = readBinary(filename);
-
-    bufferPromise
-    .then((buffer: ArrayBuffer) => {
-
-    });
-
-    return {
-        ondata: () => false,
-        onerror: () => false,
-        pause: () => false,
-        resume: () => false
-    };
 };
 
 /**
@@ -113,17 +126,43 @@ module.exports.createFileReadStream = function (
         throw new TypeError('No filename given');
     }
 
-    // On the browser and the IndexedDB storage this returns whatever was saved for that hash
-    // and is not limited to UTF-8
-    const stream: Object = createBinaryStream(hash);
-
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
 
-    const API: SimpleReadStream = Object.create(
+    let ondataFn: Null<ReadStreamOnDataFn> = null;
+
+    const emitChunk = async function (fn: (data: string | ArrayBuffer) => mixed): Promise<void> {
+        try {
+            const chunk: string | ArrayBuffer = await readStringOrBuffer(hash);
+
+            // Instead of an "if" inside the event handler we make the time-saving
+            // assumption that the "encoding" parameter allows us to make that
+            // decision only once by selecting one of two event handlers, instead of
+            // each time the data event fires within the handler.
+            if (encoding) {
+                // stream.on('data', fn);
+            } else {
+                // Our normalized simple stream API promises an ArrayBuffer object
+                // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
+                if (data.length < data.buffer.byteLength) {
+                    // The last chunk does not use the full buffer size. slice()
+                    // creates a copy, that's why we only do this when necessary.
+                    ondataFn(data.buffer.slice(0, data.length));
+                } else {
+                    ondataFn(data.buffer);
+                }
+            }
+
+            streamTracker.resolve();
+        } catch (err) {
+            streamTracker.reject(err);
+        }
+    };
+
+    return Object.create(
         null,
         ({
             encoding: {
@@ -137,44 +176,18 @@ module.exports.createFileReadStream = function (
                 enumerable: true,
                 configurable: false,
                 // The "listeners" array has 0 or 1 entry, we don't allow more
-                get: () => stream.listeners('data')[0] || null,
+                get: () => ondataFn,
                 // This property needs a setter because having an event listener for the "data"
                 // event triggers "flow mode" in node.js streams, which means the underlying
                 // node.js ReadStream would send data but we don't have a callback to send the
                 // data to. That is why a setting of "null" also pauses the stream.
                 set: (fn: Null<(data: string | ArrayBuffer) => void>) => {
                     if (typeof fn === 'function') {
-                        // Remove any existing listeners: The higher-level context of how we
-                        // advertise "ondata" requires that there can only be one function, or null.
-                        stream.removeAllListeners('data');
-
-                        // Instead of an "if" inside the event handler we make the time-saving
-                        // assumption that the "encoding" parameter allows us to make that
-                        // decision only once by selecting one of two event handlers, instead of
-                        // each time the data event fires within the handler.
-                        if (encoding) {
-                            stream.on('data', fn);
-                        } else {
-                            // Without the "const" declaration Flow fears "fn" might be null
-                            // when invoked from the callback.
-                            const FN = fn;
-                            // Our normalized simple stream API promises an ArrayBuffer object
-                            // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
-                            stream.on('data', (data: Buffer) => {
-                                if (data.length < data.buffer.byteLength) {
-                                    // The last chunk does not use the full buffer size. slice()
-                                    // creates a copy, that's why we only do this when necessary.
-                                    FN(data.buffer.slice(0, data.length));
-                                } else {
-                                    FN(data.buffer);
-                                }
-                            });
-                        }
-
-                        stream.resume();
+                        ondataFn = fn;
+                        // DECOUPLE
+                        setTimeout(emitChunk, 0, fn);
                     } else {
-                        stream.removeAllListeners('data');
-                        stream.pause();
+                        ondataFn = null;
                     }
                 }
             }: Object),
@@ -182,25 +195,19 @@ module.exports.createFileReadStream = function (
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: () => {
-                    // stream.pause();
-                }
+                value: () => undefined
             },
             resume: {
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: () => {
-                    // stream.resume();
-                }
+                value: () => undefined
             },
             cancel: {
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: () => {
-                    // stream.close();
-                }
+                value: () => undefined
             },
             promise: {
                 enumerable: true,
@@ -210,23 +217,6 @@ module.exports.createFileReadStream = function (
             }
         }: Object)
     );
-
-    // // No need to close the underlying platform stream since "autoClose" is true by default
-    // stream.on('error', (err: ErrnoError) => {
-    //     err.stack += (new Error()).stack;
-    //
-    //     const error = err.code === 'ENOENT' ?
-    //         new StorageBaseCommon.FileNotFoundError(hash, 'objects') :
-    //         err;
-    //
-    //     streamTracker.reject(error);
-    // });
-    //
-    // stream.on('close', () => {
-    //     streamTracker.resolve();
-    // });
-
-    return API;
 };
 
 /**
@@ -242,32 +232,24 @@ module.exports.createFileReadStream = function (
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
 module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
-    // Generate a random name for the temporary file by creating a random number sequence of
-    // bytes and converting it to a hex string (string length will be twice the number of
-    // bytes).
-    const tmpFile: string = StorageBaseCommon.createTempFileName();
-
-    // By definition ONE saves everything using the crypto-hash over the entire buffer (or
-    // string) as identifier. Which crypto hash function is used does not matter as long as
-    // it is consistent.
-    const stream = {};
-
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<FileCreation> = PromiseHelpers.createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
 
-    const writeFn = (data: string | ArrayBuffer): void => {
-        let buf: Buffer;
+    let tmpFileContents: Null<string | ArrayBuffer> = null;
 
-        if (typeof data === 'string') {
-            buf = Buffer.from(data, encoding);
-        } else {
-            buf = Buffer.from(data);
+    const writeFn = (data: string | ArrayBuffer): void => {
+        if (encoding) {
+
         }
 
-        // stream.write(buf);
+        if (typeof tmpFileContents !== typeof data) {
+            throw new Error();
+        }
+
+        tmpFileContents += data;
     };
 
     const cancelFn = (): Promise<void> => {
@@ -292,6 +274,24 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
     };
 
     const endFn = (): Promise<FileCreation> => {
+        if (tmpFileContents === null) {
+            throw new Error('No data was received, no file was created');
+        }
+
+        // hash => write => return FileCreation
+        (
+            isString(tmpFileContents) ?
+                CryptoHelpers.createCryptoHash(tmpFileContents) :
+                createSHA256ofArrayBuffer(tmpFileContents)
+        )
+        .then(
+            // TYPE HACK: IndexedDB's add() method does not care about the type so we use the
+            // UTF8 function for storing ArrayBuffer content
+            (hash: SHA256Hash) => StorageBase.writeUTF8TextFile((tmpFileContents: any), hash)
+        );
+
+        // tmpFileContents = null;
+
         return new Promise((resolve, reject) => {
             // // This 'error' handler only is for the stream.end() command.
             // // streamPromiseHooks.reject() already is called in the global 'error' handler which
