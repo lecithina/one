@@ -216,6 +216,8 @@ module.exports.createSendBlobFn = (
     // RECEIVES NETWORK DATA
     const hash: SHA256Hash = TypeChecks.ensureHash(data);
 
+    // Requests for BLOBs: undefined (normal case) or base64 (React Native client)
+    // Requests for CLOBs and ONE objects: utf8
     if (encoding !== undefined && encoding !== 'base64' && encoding !== 'utf8') {
         throw new TypeError(
             'Bad request: Invalid "encoding" parameter: ' + JSON.stringify(encoding)

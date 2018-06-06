@@ -232,10 +232,12 @@ module.exports.createRequestFunctions = function (
 
         let encoding;
 
+        // Requests for BLOBs: undefined (normal case) or base64 (React Native)
         if (!clob && StorageStreams.USE_BASE64) {
             encoding = 'base64';
         }
 
+        // Requests for CLOBs and ONE objects: utf8
         if (clob) {
             encoding = 'utf8';
         }

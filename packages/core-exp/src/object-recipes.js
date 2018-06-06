@@ -670,7 +670,7 @@ export type PlanObj = {|
  * @property {SHA256Hash[]} [objectUnversioned] Array of hashes pointing to all unversioned
  * ONE objects created by this Plan. <b>Note:</b> The order may be randomly determined by the
  * asynchronous object creation.
- * @property {SHA256Hash[]} [clob] Array of hashes pointing to all CLOB (UTF8) text files
+ * @property {SHA256Hash[]} [clob] Array of hashes pointing to all CLOB (UTF-8) text files
  * created by this Plan. <b>Note:</b> The order may be randomly determined by the
  * asynchronous object creation.
  * @property {SHA256Hash[]} [blob] Array of hashes pointing to all BLOB files created by

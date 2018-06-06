@@ -24,9 +24,9 @@ const StorageBaseDeleteFile = require('./storage-base-delete-file.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 
 /**
- * Platform feature detection (React-Native binary stream limitation): This flag can be queried by
- * client code and when it exists requests can be made for base64 streams. This is used by
- * chum-importer to request base64 encoded binary streams from the other instance.
+ * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
+ * function. When it exists and is true requests can are made for base64 streams when BLOBs are
+ * requested. Unlike React Native node.js can handle binary data so this flag is unused here.
  * @type {boolean=}
  */
 module.exports.USE_BASE64 = undefined;
@@ -97,16 +97,20 @@ const moveFromTempToObjectSpace = function (
 
 /**
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @param {('base64'|'utf8)} [encoding] Use 'utf8' for streams of UTF8 text files if you want
- * them streamed as UTF8 (otherwise they are just treated as binary streams). Everything else is
+ * @param {('base64'|'utf8)} [encoding] Use 'utf8' for streams of UTF-8 text files if you want
+ * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
  * treated as "binary" and can be streamed as pure binary stream (ArrayBuffer, leave this
  * parameter undefined), or as base64 encoded binary stream (the React Native platform does not
  * support getting binary data across the native-to-Javascript bridge and requires all binary
  * data to be base64 encoded).
  *
+ * For BLOBSs:
  * - undefined: binary stream (ArrayBuffer)
  * - 'base64': base64 encoded binary stream
- * - 'utf8': UTF8 string stream of UTF8 contents
+ *
+ * For ONE objects and CLOBs:
+ * - 'utf8': UTF-8 string stream of UTF-8 contents
+ * 
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found

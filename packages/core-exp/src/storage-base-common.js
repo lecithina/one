@@ -44,7 +44,10 @@ export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => mixed;
  * @global
  * @typedef {Object} SimpleReadStream
  * @property {('base64'|'utf8')} [encoding] `undefined` for ArrayBuffer based binary streams,
- * "`base64"` for string based binary streams, "`utf8"` for UTF-8 string based text streams
+ * "`base64"` for string based binary streams, "`utf8"` for UTF-8 string based text streams. In
+ * the ONE library context:
+ * Requests for BLOBs: `undefined` (normal case) or `base64` (React Native client)
+ * Requests for CLOBs and ONE objects: `utf8`
  * @property {function((string|ArrayBuffer)):undefined} ondata <b>Assign your event handler</b>
  * @property {function():undefined} pause Pause the read stream
  * @property {function():undefined} resume Resume the read stream

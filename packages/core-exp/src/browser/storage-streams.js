@@ -137,28 +137,35 @@ const b64DecodeUnicode = function (str: string): string {
 };
 
 /**
- * Platform feature detection (React-Native binary stream limitation): This flag can be queried by
- * client code and when it exists requests can be made for base64 streams. This is used by
- * chum-importer to request base64 encoded binary streams from the other instance.
+ * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
+ * function. When it exists and is true requests can are made for base64 streams when BLOBs are
+ * requested. Unlike React Native browsers can handle binary data so this flag is unused here.
  * @type {boolean=}
  */
 module.exports.USE_BASE64 = undefined;
 
 /**
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @param {('base64'|'utf8)} [encoding] Use 'utf8' for streams of UTF8 text files if you want
- * them streamed as UTF8 (otherwise they are just treated as binary streams). Everything else is
+ * @param {('base64'|'utf8)} [encoding] Use 'utf8' for streams of UTF-8 text files if you want
+ * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
  * treated as "binary" and can be streamed as pure binary stream (ArrayBuffer, leave this
  * parameter undefined), or as base64 encoded binary stream (the React Native platform does not
  * support getting binary data across the native-to-Javascript bridge and requires all binary
  * data to be base64 encoded).
  *
+ * For BLOBs, files saved as `ArrayBuffer`:
  * - undefined: binary stream (ArrayBuffer)
- * - 'base64': base64 encoded binary stream
- * - 'utf8': UTF8 string stream of UTF8 contents
+ * - 'base64': base64 encoded binary stream (string, JSON)
  *
- * Special on the browser platform: The files are stored as string or ArrayBuffer respectively
+ * For ONE objects and CLOBs, files saved as `string`:
+ * - 'utf8': UTF-8 string stream of UTF-8 contents
+ *
+ * Special on the browser platform: The files are stored as `string` or `ArrayBuffer` respectively
  * instead of as files. That means the chosen encoding has to match the file format!
+ *
+ * ENCODING ERROR CONDITIONS: This is why this platform has unique error conditions. On node.js
+ * you could deliver a UTF-8 file as binary (buffer), on React Native as base64 encoded binary.
+ * On the browser we insist they are only sent with "utf8" encoding to avoid conversions.
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
@@ -180,7 +187,7 @@ module.exports.createFileReadStream = function (
 
     let ondataFn: Null<ReadStreamOnDataFn> = null;
 
-    const emitChunk = async function (fn: (data: string | ArrayBuffer) => mixed): Promise<void> {
+    const emitChunk = async (fn: (data: string | ArrayBuffer) => mixed): Promise<void> => {
         try {
             const chunk: string | ArrayBuffer = await readStringOrBuffer(hash);
 

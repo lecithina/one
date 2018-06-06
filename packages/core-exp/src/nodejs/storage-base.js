@@ -219,7 +219,7 @@ module.exports.readUTF8TextFile = function (
             throw new TypeError('No filename given');
         }
 
-        // By specifying an encoding we get a UTF8 string instead of a raw buffer.
+        // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
         fs.readFile(
             path.join(STORAGE_DIR[type], filename),
             'utf8',
