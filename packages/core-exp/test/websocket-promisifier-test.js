@@ -11,6 +11,12 @@ import type {FileCreation, UnversionedObjectCreation, WriteStorageApi} from
  import type {Null, Void} from '../lib/type-checks.js.flow';
  */
 
+/*******************************************************************
+ *
+ *  THESE TESTS ALSO TEST READ- AND WRITE-STREAMS
+ *
+ *******************************************************************/
+
 const chai = require('chai');
 const expect = chai.expect;
 
@@ -95,7 +101,7 @@ const MESSAGE_TYPES = {
     DO_NOTHING: 4
 };
 
-describe('WebSocket promisifier tests', () => {
+describe('WebSocket promisifier and Streams tests', () => {
     let WS1/*: WebsocketPromisifierAPI */;
     let WS2/*: WebsocketPromisifierAPI */;
 
@@ -153,8 +159,8 @@ describe('WebSocket promisifier tests', () => {
 
         await Promise.all(
             [
-                WS1.connect(commServerUrl, commServerGroupName),
-                WS2.connect(commServerUrl, commServerGroupName)
+                WS1.connect(commServerUrl, commServerGroupName, 3000),
+                WS2.connect(commServerUrl, commServerGroupName, 3000)
             ]
         )
         .catch(err => {
