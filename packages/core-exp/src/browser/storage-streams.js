@@ -102,6 +102,41 @@ const readStringOrBuffer = function (filename: string): Promise<string | ArrayBu
 };
 
 /**
+ * Base64 encode a UTF8 string. This function is not for binary data encoded as base64!
+ * {@link https://developer.mozilla.org/en-US/docs/Web/API/WindowBase64/Base64_encoding_and_decoding#The_Unicode_Problem}
+ * @param {string} str UTF8 string
+ * @returns {string}
+ */
+const b64EncodeUnicode = function (str: string): string {
+    // First we use encodeURIComponent to get percent-encoded UTF-8,
+    // then we convert the percent encodings into raw bytes which
+    // can be fed into btoa.
+    return btoa(
+        encodeURIComponent(str).replace(
+            /%([0-9A-F]{2})/g,
+            (match: string, p1: string): string => String.fromCharCode(parseInt(p1, 16))
+        )
+    );
+};
+
+/**
+ * Base64 decode to get back the original UTF8 string. This function is not for binary data
+ * encoded as base64!
+ * {@link https://developer.mozilla.org/en-US/docs/Web/API/WindowBase64/Base64_encoding_and_decoding#The_Unicode_Problem}
+ * @param {string} str Base64 encoded string representing a UTF8 string
+ * @returns {string}
+ */
+const b64DecodeUnicode = function (str: string): string {
+    // Going backwards: from byte-stream, to percent-encoding, to original string.
+    return decodeURIComponent(
+        atob(str)
+        .split('')
+        .map((c: string): string => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+};
+
+/**
  * Platform feature detection (React-Native binary stream limitation): This flag can be queried by
  * client code and when it exists requests can be made for base64 streams. This is used by
  * chum-importer to request base64 encoded binary streams from the other instance.
@@ -149,22 +184,11 @@ module.exports.createFileReadStream = function (
         try {
             const chunk: string | ArrayBuffer = await readStringOrBuffer(hash);
 
-            // Instead of an "if" inside the event handler we make the time-saving
-            // assumption that the "encoding" parameter allows us to make that
-            // decision only once by selecting one of two event handlers, instead of
-            // each time the data event fires within the handler.
-            if (encoding) {
-                // stream.on('data', fn);
-            } else {
-                // Our normalized simple stream API promises an ArrayBuffer object
-                // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
-                if (data.length < data.buffer.byteLength) {
-                    // The last chunk does not use the full buffer size. slice()
-                    // creates a copy, that's why we only do this when necessary.
-                    ondataFn(data.buffer.slice(0, data.length));
-                } else {
-                    ondataFn(data.buffer);
-                }
+            if (typeof chunk === 'string') {
+                if (encoding === undefined)
+                fn(encoding === 'base64' ? b64EncodeUnicode(chunk) : chunk);
+            } else {  // ArrayBuffer
+                fn(encoding === 'base64' ? base64js.fromByteArray(chunk) : chunk);
             }
 
             streamTracker.resolve();
@@ -231,6 +255,28 @@ module.exports.createFileReadStream = function (
 };
 
 /**
+ * @param {Array.<ArrayBuffer>} buffers
+ * @returns {ArrayBuffer}
+ */
+const concatenateBuffers = function (...buffers: Array<ArrayBuffer>): ArrayBuffer {
+    let totalLength = 0;
+
+    for (const arr of buffers) {
+        totalLength += arr.byteLength;
+    }
+
+    const newBuffer = new Uint8Array(totalLength);
+    let offset = 0;
+
+    for (const arr of buffers) {
+        newBuffer.set(new Uint8Array(arr), offset);
+        offset += arr.byteLength;
+    }
+
+    return newBuffer.buffer;
+};
+
+/**
  * This method should not be called directly except for through the Plan, which wraps it to
  * intercept the result (error or success) to put it into the PlanEnd object logging the Plan's
  * file-creating actions.
@@ -249,49 +295,34 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
 
-    let tmpFileContents: Null<string | ArrayBuffer> = null;
+    const chunks: Array<string | ArrayBuffer> = [];
 
     const writeFn = (data: string | ArrayBuffer): void => {
-        if (encoding) {
-
+        if (chunks.length > 0 && typeof chunks[0] !== typeof data) {
+            throw new Error(`First chunk was ${typeof chunks[0]} but new chunk is ${typeof data}`);
         }
 
-        if (typeof tmpFileContents !== typeof data) {
-            throw new Error();
+        if (isString(data)) {
+            chunks.push(
+                encoding === 'utf8' ? data : base64js.toByteArray(data)
+            );
         }
 
-        tmpFileContents += data;
     };
 
     const cancelFn = (): Promise<void> => {
-        // Different points of view: For 3rd party listeners on the stream promise follow-up
-        // errors don't matter, for them the cancellation of the stream itself is the error.
         streamTracker.reject(new Error('Write stream was canceled'));
-
-        return new Promise((resolve, reject) => {
-            // // This 'error' handler only is for the end() command. streamPromiseHooks.reject()
-            // // already is called in the outer 'error' handler which remains active.
-            // stream.once('error', (err: Error) => {
-            //     err.stack += (new Error()).stack;
-            //     reject(err);
-            // });
-            //
-            // // Orderly end: Just finish with whatever we got thus far and then remove the
-            // // temporary stream file
-            // stream.end((): void => {
-            //     // Remove from memory
-            // });
-        });
+        return Promise.resolve();
     };
 
     const endFn = (): Promise<FileCreation> => {
-        if (tmpFileContents === null) {
+        if (chunks.length === 0) {
             throw new Error('No data was received, no file was created');
         }
 
         // hash => write => return FileCreation
         (
-            isString(tmpFileContents) ?
+            isString(chunks[0]) ?
                 CryptoHelpers.createCryptoHash(tmpFileContents) :
                 createSHA256ofArrayBuffer(tmpFileContents)
         )
