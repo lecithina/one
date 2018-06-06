@@ -41,20 +41,13 @@ export type ImporterRequestFunctions = {|
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
-const StorageBaseCommon = require('./storage-base-common.js');
 const StorageStreams = require('./system/storage-streams.js');
 const TypeChecks = require('./type-checks.js');
 
 const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
-
-/**
- * Used to check request results. Values "new" and "exists".
- * @type {Set.<string>}
- */
-const FILE_CREATION_STATUS_VALUES = new Set(Object.values(StorageBaseCommon.CREATION_STATUS));
+const isFileCreationResult = TypeChecks.isFileCreationResult;
 
 /**
  * @param {WriteStorageApi} WriteStorage
@@ -230,14 +223,15 @@ module.exports.createRequestFunctions = function (
     ): Promise<FileCreation> {
         let blobResult: mixed;
 
+        // Default: undefined, which leads to real binary streams (ArrayBuffer chunks)
         let encoding;
 
-        // Requests for BLOBs: undefined (normal case) or base64 (React Native)
+        // Requests for BLOBs: undefined (normal case) or base64 (React Native - on our side)
         if (!clob && StorageStreams.USE_BASE64) {
             encoding = 'base64';
         }
 
-        // Requests for CLOBs and ONE objects: utf8
+        // Requests for CLOBs: utf8
         if (clob) {
             encoding = 'utf8';
         }
@@ -253,28 +247,22 @@ module.exports.createRequestFunctions = function (
             throw err;
         }
 
-        if (
-            typeof blobResult === 'object' &&
-            blobResult !== null &&
-            Object.keys(blobResult).length === 2 &&
-            isHash(blobResult.objHash) &&
-            FILE_CREATION_STATUS_VALUES.has(blobResult.status)
-        ) {
-            if (blobResult.objHash !== hash) {
-                // TODO: remove file?
-                throw new Error(
-                    `Hash mismatch, expected: ${hash}, actual: ${blobResult.objHash}`
-                );
-            }
-
-            // Flow type cast: Force Flow to accept that we checked the type (thoroughly). We only
-            // did not check if there are additional properties - they don't matter.
-            return ((blobResult: any): FileCreation);
-        } else {
+        if (!isFileCreationResult(blobResult)) {
             throw new TypeError(
                 'Expected FileCreation object, got ' + JSON.stringify(blobResult)
             );
         }
+
+        if (blobResult.objHash !== hash) {
+            // TODO: remove file?
+            throw new Error(
+                `Hash mismatch, expected: ${hash}, actual: ${blobResult.objHash}`
+            );
+        }
+
+        // Flow type cast: Force Flow to accept that we checked the type (thoroughly). We only
+        // did not check if there are additional properties - they don't matter.
+        return ((blobResult: any): FileCreation);
     };
 
     /**

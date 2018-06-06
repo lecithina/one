@@ -59,6 +59,11 @@ declare function isSimpleReadStream(x: mixed): boolean %checks (
     x.promise instanceof Promise &&
     x.ondata === null
 );
+declare function isFileCreationResult(x: mixed): boolean %checks (
+    typeof x === 'object' && x !== null &&
+    typeof x === "string" &&
+    (x.status === 'exists' || x.status === 'new')
+);
 */
 //
 // Flow also forces us to use a true function. Assignment to a variable, as we usually do, does
@@ -223,6 +228,27 @@ function isSimpleReadStream (thing: mixed): boolean %checks {
 }
 
 module.exports.isSimpleReadStream = isSimpleReadStream;
+
+/**
+ * Used to check request results. Values "new" and "exists".
+ * @type {Set.<string>}
+ */
+const FILE_CREATION_STATUS_VALUES = new Set(Object.values(StorageBaseCommon.CREATION_STATUS));
+
+/**
+ * Checks for {@link FileCreation} objects. They are used to return the result of saving BLOBs
+ * and CLOBs to storage.
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isFileCreationResult (thing: mixed): boolean %checks {
+    return isObject(thing) &&
+        Object.keys(thing).length === 2 &&
+        isHash(thing.objHash) &&
+        FILE_CREATION_STATUS_VALUES.has(thing.status);
+}
+
+module.exports.isFileCreationResult = isFileCreationResult;
 
 
 // Set up a few constants for the checks of Recipe and RecipeRule objects
