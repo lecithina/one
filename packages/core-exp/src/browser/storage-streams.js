@@ -102,41 +102,6 @@ const readStringOrBuffer = function (filename: string): Promise<string | ArrayBu
 };
 
 /**
- * Base64 encode a UTF8 string. This function is not for binary data encoded as base64!
- * {@link https://developer.mozilla.org/en-US/docs/Web/API/WindowBase64/Base64_encoding_and_decoding#The_Unicode_Problem}
- * @param {string} str UTF8 string
- * @returns {string}
- */
-const b64EncodeUnicode = function (str: string): string {
-    // First we use encodeURIComponent to get percent-encoded UTF-8,
-    // then we convert the percent encodings into raw bytes which
-    // can be fed into btoa.
-    return btoa(
-        encodeURIComponent(str).replace(
-            /%([0-9A-F]{2})/g,
-            (match: string, p1: string): string => String.fromCharCode(parseInt(p1, 16))
-        )
-    );
-};
-
-/**
- * Base64 decode to get back the original UTF8 string. This function is not for binary data
- * encoded as base64!
- * {@link https://developer.mozilla.org/en-US/docs/Web/API/WindowBase64/Base64_encoding_and_decoding#The_Unicode_Problem}
- * @param {string} str Base64 encoded string representing a UTF8 string
- * @returns {string}
- */
-const b64DecodeUnicode = function (str: string): string {
-    // Going backwards: from byte-stream, to percent-encoding, to original string.
-    return decodeURIComponent(
-        atob(str)
-        .split('')
-        .map((c: string): string => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    );
-};
-
-/**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
  * function. When it exists and is true requests can are made for base64 streams when BLOBs are
  * requested. Unlike React Native browsers can handle binary data so this flag is unused here.
@@ -192,9 +157,26 @@ module.exports.createFileReadStream = function (
             const chunk: string | ArrayBuffer = await readStringOrBuffer(hash);
 
             if (typeof chunk === 'string') {
-                if (encoding === undefined)
-                fn(encoding === 'base64' ? b64EncodeUnicode(chunk) : chunk);
+                if (encoding !== 'utf8') {
+                    streamTracker.reject(
+                        new Error(
+                            `Requesting UTF-8 file ${hash} with encoding="${String(encoding)}": ` +
+                            'Use "utf8" encoding instead'
+                        )
+                    );
+                }
+
+                fn(chunk);
             } else {  // ArrayBuffer
+                if (encoding === 'utf8') {
+                    streamTracker.reject(
+                        new Error(
+                            `Requesting binary file ${hash} with encoding="utf8": ` +
+                            'Use "base64" or no encoding instead'
+                        )
+                    );
+                }
+
                 fn(encoding === 'base64' ? base64js.fromByteArray(chunk) : chunk);
             }
 
