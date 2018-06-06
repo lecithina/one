@@ -251,7 +251,8 @@ const implodeMicrodata = async function (
 /**
  * Takes a hash of a real object (i.e. not an ID-object!) and returns a string: Reads a ONE
  * microdata file identified by its crypto-hash and then calls implode(). It writes the
- * resulting ONE microdata object to storage and return just its crypto-hash.
+ * TODO
+ * resulting ONE microdata object to storage and returns just its crypto-hash.
  * The imploded object is not written to storage! It would become the latest version of the
  * object before implosion (same Object-ID, so it would just add a new entry Object map).
  * Imploded microdata is not meant to be stored but for whatever processing and external
