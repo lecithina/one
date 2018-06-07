@@ -271,19 +271,6 @@ describe('WebSocket promisifier and Streams tests', () => {
         });
     });
 
-    // should fail
-    it.skip('should get utf8 text file through a base64 stream from the remote site', async () => {
-        const result = await WS1.send(
-            MESSAGE_TYPES.GET_OBJECT,
-            fileCreationResult.obj.clob[0],
-            'base64'
-        );
-        expect(result).to.deep.equal({
-            'objHash': fileCreationResult.obj.clob[0],
-            'status': 'exists'
-        });
-    });
-
     it('should get binary file through a base64 stream from the remote site', async () => {
         const result = await WS1.send(
             MESSAGE_TYPES.GET_OBJECT,
