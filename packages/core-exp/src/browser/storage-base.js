@@ -76,6 +76,11 @@ import type {Null} from '../type-checks';
  * platform-independent.
  */
 
+// CIRCULAR DEPENDENCY: s-b-c imports this module for the getFileType method
+// This is unavoidable because they really are one thing - the extraction into two files is to
+// separate platform-dependent parts, logically it all belongs together.
+// Circular dependency means we cannot have shortcuts because during the first import phase the
+// exports object will be empty. No problem if we keep the pointer to the exports object itself.
 const SBC = require('../storage-base-common.js');
 
 const TypeChecks = require('../type-checks.js');
@@ -108,6 +113,12 @@ module.exports.getDbInstance = function (): IDBDatabase {
 };
 
 const getDbInstance = module.exports.getDbInstance;
+
+/**
+ * Platform-specific string constant, here: storage-base-common:PLATFORMS.BROWSER
+ * @type {string}
+ */
+module.exports.platform = SBC.PLATFORMS.BROWSER;
 
 /**
  * @param {SHA256Hash} instanceIdHash

@@ -29,9 +29,20 @@ import type {Null} from '../type-checks';
 // Yes that module is not available, it's okay...
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
+// CIRCULAR DEPENDENCY: s-b-c imports this module for the getFileType method
+// This is unavoidable because they really are one thing - the extraction into two files is to
+// separate platform-dependent parts, logically it all belongs together.
+// Circular dependency means we cannot have shortcuts because during the first import phase the
+// exports object will be empty. No problem if we keep the pointer to the exports object itself.
 const SBC = require('../storage-base-common.js');
 
 const TypeChecks = require('../type-checks.js');
+
+/**
+ * Platform-specific string constant, here: storage-base-common:PLATFORMS.REACT_NATIVE
+ * @type {string}
+ */
+module.exports.platform = SBC.PLATFORMS.REACT_NATIVE;
 
 // This sets the names for the sub-directories - the init() method prepends the parent-level
 // storage directory.

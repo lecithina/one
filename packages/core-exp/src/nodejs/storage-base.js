@@ -35,6 +35,12 @@ const SBC = require('../storage-base-common.js');
 
 const TypeChecks = require('../type-checks.js');
 
+/**
+ * Platform-specific string constant, here: storage-base-common:PLATFORMS.NODE_JS
+ * @type {string}
+ */
+module.exports.platform = SBC.PLATFORMS.NODE_JS;
+
 // Points to the sub-directories used to store data. The init() method sets the concrete values
 // and prepends the parent directory received from the outside.
 module.exports.STORAGE_DIR = {

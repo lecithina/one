@@ -13,6 +13,15 @@ import type {ObjectCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
 
 /**
+ * Platform-specific string constant, one of 'rn' (React Native), 'browser', 'node' (node.js)
+ * The value of this constant will be one of
+ * {@link module:storage-base-common:PLATFORMS|storage-base-common:PLATFORMS}. Import that enum
+ * and use its keys rather than string constants!
+ * @type {string}
+ */
+module.exports.platform = undefined;
+
+/**
  * The arguments are different depending on the concrete platform. React Native and node.js want
  * a directory (string), for example, the browser wants a name of an IndexedDB database.
  * @param {SHA256Hash} instanceIdHash
