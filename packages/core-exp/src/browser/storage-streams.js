@@ -157,6 +157,11 @@ module.exports.createFileReadStream = function (
             const chunk: string | ArrayBuffer = await readStringOrBuffer(hash);
 
             if (typeof chunk === 'string') {
+                // This is a text file: it is saved inside IndexedDB as string. By convention we
+                // require (UTF-8) text files to always be streamed with "utf8" encoding to
+                // accommodate the various quirks of the platforms and to save on conversions
+                // that are unnecessary since in ONE the requester knows the type (ONE object,
+                // CLOB, BLOB).
                 if (encoding !== 'utf8') {
                     streamTracker.reject(
                         new Error(
@@ -314,6 +319,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
             }
 
             if (typeof data === 'string') {
+                // This is a UTF-8 text file or a base64 encoded binary chunk
                 if (encoding === undefined) {
                     streamEnded = true;
                     return streamTracker.reject(
