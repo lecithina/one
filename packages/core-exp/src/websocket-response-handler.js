@@ -158,6 +158,8 @@ module.exports.createHandlers = function (
                 stream = createAndRegisterWriteStream(responseId, msg.encoding);
             }
 
+            stream.promise.catch((err: Error): void => reject(err));
+
             // Write the data to the stream
             stream.write(chunk);
 
