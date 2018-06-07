@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {FileCreation} from '../storage.js';
+import type {FileCreation, FileCreationStatus} from '../storage.js';
 import type {
     ReadStreamOnDataFn,
     SimpleReadStream,
@@ -152,7 +152,7 @@ module.exports.createFileReadStream = function (
 
     let ondataFn: Null<ReadStreamOnDataFn> = null;
 
-    const emitChunk = async (fn: (data: string | ArrayBuffer) => mixed): Promise<void> => {
+    const emitFileInSingleChunk = async (fn: (data: string | ArrayBuffer) => mixed): Promise<void> => {
         try {
             const chunk: string | ArrayBuffer = await readStringOrBuffer(hash);
 
@@ -177,10 +177,14 @@ module.exports.createFileReadStream = function (
                     );
                 }
 
-                fn(encoding === 'base64' ? base64js.fromByteArray(chunk) : chunk);
+                fn(
+                    encoding === 'base64' ?
+                        base64js.fromByteArray(new Uint8Array(chunk)) :
+                        chunk
+                );
             }
 
-            streamTracker.resolve();
+            setTimeout(streamTracker.resolve, 0);
         } catch (err) {
             streamTracker.reject(err);
         }
@@ -209,7 +213,7 @@ module.exports.createFileReadStream = function (
                     if (typeof fn === 'function') {
                         ondataFn = fn;
                         // DECOUPLE
-                        setTimeout(emitChunk, 0, fn);
+                        setTimeout(emitFileInSingleChunk, 0, fn);
                     } else {
                         ondataFn = null;
                     }
@@ -244,22 +248,27 @@ module.exports.createFileReadStream = function (
 };
 
 /**
- * @param {Array.<ArrayBuffer>} buffers
+ * @param {Array.<ArrayBuffer>} buffers MUTATED: The array is emptied to allow garbage
+ * collection (if the runtime wants to), so that the contents does not occupy RAM twice when all is
+ * done
  * @returns {ArrayBuffer}
  */
-const concatenateBuffers = function (...buffers: Array<ArrayBuffer>): ArrayBuffer {
+const concatenateBuffersAndClearArray = function (buffers: Array<ArrayBuffer>): ArrayBuffer {
     let totalLength = 0;
 
-    for (const arr of buffers) {
-        totalLength += arr.byteLength;
+    for (const buf of buffers) {
+        totalLength += buf.byteLength;
     }
 
     const newBuffer = new Uint8Array(totalLength);
     let offset = 0;
 
-    for (const arr of buffers) {
-        newBuffer.set(new Uint8Array(arr), offset);
-        offset += arr.byteLength;
+    let buf: ArrayBuffer;
+
+    // noinspection AssignmentResultUsedJS
+    while ((buf = buffers.shift()) !== undefined) {
+        newBuffer.set(new Uint8Array(buf), offset);
+        offset += buf.byteLength;
     }
 
     return newBuffer.buffer;
@@ -281,85 +290,137 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<FileCreation> = PromiseHelpers.createTrackingPromise();
 
+    // Since we have no underlying system stream object we have to keep track of the stream's
+    // state right here on this level
+    let streamEnded: boolean = false;
+
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
 
     const chunks: Array<string | ArrayBuffer> = [];
 
     const writeFn = (data: string | ArrayBuffer): void => {
-        if (chunks.length > 0 && typeof chunks[0] !== typeof data) {
-            throw new Error(`First chunk was ${typeof chunks[0]} but new chunk is ${typeof data}`);
+        if (streamEnded) {
+            const err: Error = new Error('Stream already ended');
+            streamTracker.reject(err);
+            throw err;
         }
 
-        if (isString(data)) {
-            chunks.push(
-                encoding === 'utf8' ? data : base64js.toByteArray(data)
-            );
-        }
+        try {
+            if (chunks.length > 0 && typeof chunks[0] !== typeof data) {
+                return streamTracker.reject(
+                    new Error(`First chunk was ${typeof chunks[0]} but new chunk is ${typeof data}`)
+                );
+            }
 
+            if (typeof data === 'string') {
+                if (encoding === undefined) {
+                    streamEnded = true;
+                    return streamTracker.reject(
+                        new Error(
+                            'Received string chunk with encoding=undefined: ' +
+                            'Use "utf8" encoding for UTF-8 streams and "base64" for ' +
+                            'binary streams if chunks are strings'
+                        )
+                    );
+                }
+
+                chunks.push(
+                    encoding === 'base64' ? base64js.toByteArray(data) : data
+                );
+            } else {  // ArrayBuffer
+                if (encoding !== undefined) {
+                    streamEnded = true;
+                    return streamTracker.reject(
+                        new Error(
+                            `Writing to binary file with encoding="${String(encoding)}": ` +
+                            'Use no encoding (undefined) if chunks are ArrayBuffers'
+                        )
+                    );
+                }
+
+                chunks.push(data);
+            }
+        } catch (err) {
+            streamEnded = true;
+            // The stream is over, but rethrow to also let the write() as the direct cause fail
+            streamTracker.reject(err);
+            throw err;
+        }
     };
 
     const cancelFn = (): Promise<void> => {
         streamTracker.reject(new Error('Write stream was canceled'));
+        streamEnded = true;
         return Promise.resolve();
     };
 
-    const endFn = (): Promise<FileCreation> => {
-        if (chunks.length === 0) {
-            throw new Error('No data was received, no file was created');
+    const endFn = async (): Promise<FileCreation> => {
+        if (streamEnded) {
+            const err: Error = new Error('Stream already ended');
+            streamTracker.reject(err);
+            throw err;
         }
 
-        // hash => write => return FileCreation
-        (
-            isString(chunks[0]) ?
-                CryptoHelpers.createCryptoHash(tmpFileContents) :
-                createSHA256ofArrayBuffer(tmpFileContents)
-        )
-        .then(
-            // TYPE HACK: IndexedDB's add() method does not care about the type so we use the
-            // UTF8 function for storing ArrayBuffer content
-            (hash: SHA256Hash) => StorageBase.writeUTF8TextFile((tmpFileContents: any), hash)
-        );
+        // NOTE: Keep this check _after_ the check of streamEnded because below we clear "chunks"
+        if (chunks.length === 0) {
+            const err: Error = new Error('No data was received, no file was created');
+            streamTracker.reject(err);
+            throw err;
+        }
 
-        // tmpFileContents = null;
+        let hash: SHA256Hash;
+        let status: FileCreationStatus;
 
-        return new Promise((resolve, reject) => {
-            // // This 'error' handler only is for the stream.end() command.
-            // // streamPromiseHooks.reject() already is called in the global 'error' handler which
-            // // remains active.
-            // stream.once('error', (err: Error): void => {
-            //     err.stack += (new Error()).stack;
-            //     reject(err);
-            // });
-            //
-            // stream.once('finish', (): void => {
-            //     const hash: SHA256Hash = ((cryptoHashObj.digest('hex'): any): SHA256Hash);
-            //
-            //     moveFromTempToObjectSpace(tmpFile, hash)
-            //     .then((status: ObjectCreationStatus) => {
-            //         const result: FileCreation = {
-            //             objHash: hash,
-            //             status
-            //         };
-            //
-            //         // Tell 3rd party listeners of the stream promise
-            //         streamTracker.resolve(result);
-            //
-            //         // Tell caller of end()
-            //         resolve(result);
-            //     })
-            //     .catch((err: Error) => {
-            //         err.stack += (new Error()).stack;
-            //         streamTracker.reject(err);
-            //         reject(err);
-            //     });
-            // });
-            //
-            // stream.end();
-        });
+        try {
+            let totalUTF8File: Null<string>;
+            let totalBinaryFile: Null<ArrayBuffer>;
+
+            // ALLOW GC TO RECLAIM SPACE
+            // "chunks" as well as the respective variable holding the concatenated file is cleared
+            // to enable garbage collection, in case the stream object is kept around by the
+            // calling environment preventing GC even after the stream ended. BLOBs may use
+            // significant space.
+
+            if (isString(chunks[0])) {
+                totalUTF8File = chunks.join();
+                chunks.length = 0;
+                hash = await CryptoHelpers.createCryptoHash(totalUTF8File);
+                status = await StorageBase.writeUTF8TextFile(totalUTF8File, hash);
+                totalUTF8File = null;
+            } else {
+                // "chunks" array is deliberately emptied in the process of concatenating the
+                // buffers!
+                totalBinaryFile = concatenateBuffersAndClearArray(
+                    ((chunks: any): Array<ArrayBuffer>)
+                );
+                hash = await createSHA256ofArrayBuffer(totalBinaryFile);
+                // TYPE HACK: If it weren't for the Flow types that function would not care what it
+                // writes. It simply does a add() operation to add the data to the IndexedDB
+                // object store.
+                status = await StorageBase.writeUTF8TextFile((totalBinaryFile: any), hash);
+                totalBinaryFile = null;
+            }
+        } catch (err) {
+            streamEnded = true;
+            // The stream is over, but rethrow to also let the write() as the direct cause fail
+            streamTracker.reject(err);
+            throw err;
+        }
+
+        streamEnded = true;
+
+        const result: FileCreation = {
+            objHash: hash,
+            status
+        };
+
+        streamTracker.resolve(result);
+
+        return result;
     };
 
-    const API: SimpleWriteStream = Object.create(
+    return Object.create(
         null,
         ({
             write: {
@@ -388,31 +449,6 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
             }
         }: Object)
     );
-
-    // stream.once('error', (err: Error): void => {
-    //     // According to node.js 8.x API docs at
-    //     // https://nodejs.org/dist/latest-v8.x/docs/api/stream.html#stream_event_error
-    //     // > "The stream is not closed when the 'error' event is emitted."
-    //
-    //     // destroy() is new since v8, and close() has been removed from the documentation. At
-    //     // least right now (v8) destroy() calls close(), but we use the newer function.
-    //     // Also see comment at https://github.com/nodejs/node/issues/2006#issuecomment-314070986
-    //
-    //     // $FlowIssue - It does not know destroy() (are you kidding me?)
-    //     stream.destroy();
-    //
-    //     // Remove the temporary file and ignore errors occurring during that step - that error
-    //     // would be secondary to the one we are already dealing with
-    //     StorageBaseDeleteFile
-    //     .deleteFile(tmpFile, 'tmp')
-    //     .catch(ignore => undefined)
-    //     .then((): void => {
-    //         err.stack += (new Error()).stack;
-    //         streamTracker.reject(err);
-    //     });
-    // });
-
-    return API;
 };
 
 /**
