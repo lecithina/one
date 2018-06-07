@@ -166,9 +166,9 @@ module.exports.start = ({
         ws.onmessage = (ev              ) => {
             const message        = ev.data;
 
-            if (!suppressLogs) {
-                console.log(message);
-            }
+            // if (!suppressLogs) {
+            //     console.log(message);
+            // }
 
             if (typeof groupName === 'string') {
                 broadcastMessageToGroup(groupName, message, ws);
