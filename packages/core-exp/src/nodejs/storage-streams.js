@@ -110,7 +110,7 @@ const moveFromTempToObjectSpace = function (
  *
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
- * 
+ *
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
@@ -278,8 +278,30 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
         let buf: Buffer;
 
         if (typeof data === 'string') {
+            // This is a UTF-8 text file or a base64 encoded binary chunk
+            if (encoding === undefined) {
+                cancelFn().catch(ignore => undefined);
+                return streamTracker.reject(
+                    new Error(
+                        'Received string chunk with encoding=undefined: ' +
+                        'Use "utf8" encoding for UTF-8 streams and "base64" for ' +
+                        'binary streams if chunks are strings'
+                    )
+                );
+            }
+
             buf = Buffer.from(data, encoding);
         } else {
+            if (encoding !== undefined) {
+                cancelFn().catch(ignore => undefined);
+                return streamTracker.reject(
+                    new Error(
+                        `Writing to binary file with encoding="${String(encoding)}": ` +
+                        'Use no encoding (undefined) if chunks are ArrayBuffers'
+                    )
+                );
+            }
+
             buf = Buffer.from(data);
         }
 
