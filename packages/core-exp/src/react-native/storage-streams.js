@@ -56,17 +56,15 @@ module.exports.USE_BASE64 = true;
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,
-    encoding?: 'base64' | 'utf8' = 'base64'  // Set a default: this platform has no binary streams
+    encoding?: 'base64' | 'utf8'  // This platform has no true binary streams
 ): SimpleReadStream {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
         throw new TypeError('No filename given');
     }
 
-    // In react-native-fetch-blob write stream object creation is asynchronous
-    // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
-    // RNFetchBlobReadStream
-    const stream: Object = RNFetchBlob.fs.readStream(
+    // The function throws an error if it gets no or a wrong encoding
+    const stream: typeof RNFetchBlob = RNFetchBlob.fs.readStream(
         StorageBase.STORAGE_DIR.objects + '/' + hash,
         encoding,
         // Fixed reading rate formula: BufferSize * (1000 / milliseconds)
@@ -180,7 +178,7 @@ module.exports.createFileReadStream = function (
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
  *
- * @param {('base64'|'utf8)} [encoding] 'base64' or undefined for binary (buffer based), 'utf8'
+ * @param {('base64'|'utf8)} encoding 'base64' for binary (buffer as input), 'utf8'
  * for UTF-8 string streams. If undefined on this particular platform "ascii" is used, which is
  * an extremely inefficient type Array<number> that has to be constructed byte by byte. This is
  * due to React Native not supporting the transport of real buffers (areas of memory as-is)
@@ -188,7 +186,7 @@ module.exports.createFileReadStream = function (
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
 module.exports.createFileWriteStream = function (
-    encoding?: 'base64' | 'utf8' = 'base64'  // Set a default: this platform has no binary streams
+    encoding?: 'base64' | 'utf8'  // This platform has no true binary streams
 ): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
@@ -198,13 +196,13 @@ module.exports.createFileWriteStream = function (
     // In react-native-fetch-blob write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
-    const stream: Object = RNFetchBlob.fs.writeStream(
+    const stream: typeof RNFetchBlob = RNFetchBlob.fs.writeStream(
         StorageBase.STORAGE_DIR.tmp + '/' + tmpFile,
         encoding
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamPromise: TrackingPromiseObj<FileCreation> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<FileCreation> = PromiseHelpers.createTrackingPromise();
 
     // This function may look a little strange - but that is because the platform-independent
     // behavior choice for the write method, based on node.js write stream behavior, was that
@@ -214,6 +212,7 @@ module.exports.createFileWriteStream = function (
     // stream error handler is this write() operation.
     const writeFn = (data: string | Array<number>): void => {
         // We have to return "undefined". We have to deal with the asynchronous errors in here.
+        // The RNFB write() function throws an error if it gets the wrong encoding or chunk type
         stream.write(data)
         .catch((err: Error) => {
             // Several catch() statements because we want the steps to run independent of
@@ -225,7 +224,7 @@ module.exports.createFileWriteStream = function (
             .then(() => {
                 // Send the notifications only now after cleanup
                 err.stack += (new Error()).stack;
-                streamPromise.reject(err);
+                streamTracker.reject(err);
             });
         });
     };
@@ -233,7 +232,7 @@ module.exports.createFileWriteStream = function (
     const cancelFn = async (): Promise<void> => {
         // Different points of view: For 3rd party listeners on the stream promise follow-up
         // errors don't matter, for them the cancellation of the stream itself is the error.
-        streamPromise.reject(new Error('Write stream was canceled'));
+        streamTracker.reject(new Error('Write stream was canceled'));
 
         try {
             // Orderly end: Just finish with whatever we got thus far and then remove the temporary
@@ -279,13 +278,13 @@ module.exports.createFileWriteStream = function (
             };
 
             // Tell 3rd party listeners of the stream promise
-            streamPromise.resolve(result);
+            streamTracker.resolve(result);
 
             // Tell caller of end()
             return result;
         } catch (err) {
             err.stack += (new Error()).stack;
-            streamPromise.reject(err);
+            streamTracker.reject(err);
             throw err;
         }
     };
@@ -315,7 +314,7 @@ module.exports.createFileWriteStream = function (
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise.promise
+                value: streamTracker.promise
             }
         }: Object)
     );
