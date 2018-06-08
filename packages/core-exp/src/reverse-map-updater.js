@@ -46,7 +46,7 @@
  * @see {@link module:map-query|map-query}
  */
 
-import type {ObjectCreationStatus} from './storage';
+import type {ObjectCreationStatus} from './storage.js';
 
 /**
  * A hash and an ID hash. The hash is the concrete object containing the reference linking to

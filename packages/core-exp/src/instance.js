@@ -15,9 +15,9 @@ import type {
     PersonObj,
     RecipeObj,
     VersionedReferenceObj
-} from './object-recipes';
-import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage';
-import type {Null, Void} from './type-checks';
+} from './object-recipes.js';
+import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage.js';
+import type {Null, Void} from './type-checks.js';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const ObjectRecipes = require('./object-recipes.js');

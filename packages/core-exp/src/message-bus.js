@@ -18,7 +18,7 @@
 /**
  * Callback function definition for message bus event handlers
  */
-import type {Void} from './type-checks';
+import type {Void} from './type-checks.js';
 
 export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
 

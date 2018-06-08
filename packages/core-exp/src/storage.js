@@ -26,9 +26,9 @@ import type {
     ReferenceObjUnion,
     UnversionedReferenceObj,
     VersionedReferenceObj
-} from './object-recipes';
-import type {SimpleWriteStream} from './storage-base-common';
-import type {Void} from './type-checks';
+} from './object-recipes.js';
+import type {SimpleWriteStream} from './storage-base-common.js';
+import type {Void} from './type-checks.js';
 
 // ===========================================================================================
 // Files (UTF-8 text files in general, CLOBs, BLOBs)

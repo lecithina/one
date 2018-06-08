@@ -9,10 +9,10 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, OneObjectTypes, ReferenceObjUnion} from './object-recipes';
-import type {FileCreation} from './storage';
-import type {LinkedObjectsList} from './object-helpers';
-import type {Void} from './type-checks';
+import type {OneObjectTypeNames, OneObjectTypes, ReferenceObjUnion} from './object-recipes.js';
+import type {FileCreation} from './storage.js';
+import type {LinkedObjectsList} from './object-helpers.js';
+import type {Void} from './type-checks.js';
 
 const StorageBaseCommon = require('./storage-base-common.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');

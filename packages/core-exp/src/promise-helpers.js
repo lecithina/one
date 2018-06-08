@@ -17,7 +17,7 @@
  * @property {function(*)} resolve The `resolve` method of the promise
  * @property {function(Error)} reject The `reject` method of the promise
  */
-import type {Void} from './type-checks';
+import type {Void} from './type-checks.js';
 
 /**
  * See {@link createTrackingPromise}

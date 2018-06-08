@@ -9,10 +9,10 @@
  * @version 0.0.1
  */
 
-import type {FileCreation, ObjectCreationStatus} from '../storage';
-import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
-import type {TrackingPromiseObj} from '../promise-helpers';
-import type {Null} from '../type-checks';
+import type {FileCreation, ObjectCreationStatus} from '../storage.js';
+import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
+import type {TrackingPromiseObj} from '../promise-helpers.js';
+import type {Null} from '../type-checks.js';
 
 const path = require('path');
 const fs = require('fs');

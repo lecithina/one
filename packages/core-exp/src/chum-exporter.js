@@ -9,9 +9,9 @@
  * @version 0.0.1
  */
 
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {TrackingPromiseObj} from './promise-helpers';
-import type {Null, Void} from './type-checks';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
+import type {TrackingPromiseObj} from './promise-helpers.js';
+import type {Null, Void} from './type-checks.js';
 
 /**
  * The {@link module:chum-exporter.create|Chum exporter module's create function} accepts a single

@@ -27,11 +27,11 @@ import type {
     OneObjectTypes,
     UnversionedReferenceObj,
     VersionedReferenceObj
-} from './object-recipes';
-import type {LinkedObjectsList} from './object-helpers';
-import type {VersionMapEntry} from './storage';
-import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import type {Void} from './type-checks';
+} from './object-recipes.js';
+import type {LinkedObjectsList} from './object-helpers.js';
+import type {VersionMapEntry} from './storage.js';
+import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
+import type {Void} from './type-checks.js';
 
 /**
  * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}

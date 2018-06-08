@@ -9,7 +9,11 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, OneObjectTypeNamesAndBinary, PlanEndObj} from './object-recipes';
+import type {
+    OneObjectTypeNames,
+    OneObjectTypeNamesAndBinary,
+    PlanEndObj
+} from './object-recipes.js';
 
 /**
  * @global

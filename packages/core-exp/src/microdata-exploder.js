@@ -11,9 +11,9 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, RecipeObj, RecipeRuleObj} from './object-recipes';
-import type {AnyObjectCreation, WriteStorageApi} from './storage';
-import type {ValueAndPosition} from './microdata-to-object';
+import type {OneObjectTypeNames, RecipeObj, RecipeRuleObj} from './object-recipes.js';
+import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
+import type {ValueAndPosition} from './microdata-to-object.js';
 
 /**
  * Type of the values returns by module {@link module:microdata-exploder|microdata-exploder's}

@@ -9,8 +9,8 @@
  * @version 0.0.1
  */
 
-import type {ModuleObj} from '../object-recipes';
-import type {VersionedObjectCreation} from '../storage';
+import type {ModuleObj} from '../object-recipes.js';
+import type {VersionedObjectCreation} from '../storage.js';
 
 const path = require('path');
 const fs = require('fs');

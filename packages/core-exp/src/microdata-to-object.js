@@ -170,8 +170,8 @@ import type {
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeRuleObj
-} from './object-recipes';
-import type {Null} from './type-checks';
+} from './object-recipes.js';
+import type {Null} from './type-checks.js';
 
 
 /**

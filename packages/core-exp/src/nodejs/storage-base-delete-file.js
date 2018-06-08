@@ -26,7 +26,7 @@
  * still is better than none at all.
  */
 
-import type {StorageDirTypes} from '../storage-base-common';
+import type {StorageDirTypes} from '../storage-base-common.js';
 
 const fs = require('fs');
 const path = require('path');

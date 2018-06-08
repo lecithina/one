@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {RecipeObj, RecipeRuleObj, ReferenceObjUnion} from './object-recipes';
+import type {RecipeObj, RecipeRuleObj, ReferenceObjUnion} from './object-recipes.js';
 
 /**
  * This is a shortcut type so that instead of having to write the lengthy `void | T` one can

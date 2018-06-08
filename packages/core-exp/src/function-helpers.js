@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {Void} from './type-checks';
+import type {Void} from './type-checks.js';
 
 /*
  * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code

@@ -9,14 +9,14 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypes, RecipeObj} from './object-recipes';
+import type {OneObjectTypes, RecipeObj} from './object-recipes.js';
 import type {
     AnyObjectCreation,
     FileCreation,
     VersionedObjectCreation,
     WriteStorageApi
-} from './storage';
-import type {AccessibleObjectsRequestOptions} from './chum-base';
+} from './storage.js';
+import type {AccessibleObjectsRequestOptions} from './chum-base.js';
 
 /**
  * @typedef {Object} ImporterRequestFunctions

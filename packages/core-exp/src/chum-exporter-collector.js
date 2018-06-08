@@ -9,11 +9,11 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNamesAndBinary} from './object-recipes';
-import type {Void} from './type-checks';
-import type {HashAndType} from './chum-base';
-import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
-import type {TrackingPromiseObj} from './promise-helpers';
+import type {OneObjectTypeNamesAndBinary} from './object-recipes.js';
+import type {Void} from './type-checks.js';
+import type {HashAndType} from './chum-base.js';
+import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects.js';
+import type {TrackingPromiseObj} from './promise-helpers.js';
 
 type AccessibleObjectsEventFn = (Array<HashAndType>, Void<number>) => Promise<void>;
 

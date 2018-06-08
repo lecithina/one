@@ -10,14 +10,14 @@
  * @version 0.0.1
  */
 
-import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage';
+import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage.js';
 import type {
     InstanceObj,
     ModuleObj,
     PersonObj,
     RecipeObj,
     VersionedReferenceObj
-} from './object-recipes';
+} from './object-recipes.js';
 
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const ObjectHelpers = require('./object-helpers.js');

@@ -9,8 +9,9 @@
  * @version 0.0.1
  */
 
-import type {ObjectCreationStatus} from '../storage';
-import type {StorageDirTypes} from '../storage-base-common';
+import type {OneObjectTypes} from '../object-recipes.js';
+import type {ObjectCreationStatus} from '../storage.js';
+import type {StorageDirTypes} from '../storage-base-common.js';
 
 /**
  * Platform-specific string constant, one of 'rn' (React Native), 'browser', 'node' (node.js)

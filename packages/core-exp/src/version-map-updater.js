@@ -42,9 +42,9 @@ import type {
     FileCreationStatus,
     VersionedObjectCreation,
     VersionUpdatePolicyValues
-} from './storage';
-import type {Void} from './type-checks';
-import type {OneVersionedObjectTypes} from './object-recipes';
+} from './storage.js';
+import type {Void} from './type-checks.js';
+import type {OneVersionedObjectTypes} from './object-recipes.js';
 
 /**
  * This is the type of the callback function when you subscribe to "new version map entry" events

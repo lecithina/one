@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
+import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
 
 /**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest

@@ -12,9 +12,9 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNamesAndBinary} from './object-recipes';
-import type {FileCreation, ObjectCreationStatus} from './storage';
-import type {Null, Void} from './type-checks';
+import type {OneObjectTypeNamesAndBinary} from './object-recipes.js';
+import type {FileCreation, ObjectCreationStatus} from './storage.js';
+import type {Null, Void} from './type-checks.js';
 
 /**
  * One of these fixed strings:

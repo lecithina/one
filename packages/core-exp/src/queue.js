@@ -9,6 +9,8 @@
  * @version 0.0.1
  */
 
+import type {Null} from './type-checks.js';
+
 /**
  * A simple general queue implementation using a doubly linked list which accepts any data, as long
  * as it is a single item. Note that none of the API functions need to be bound (they don't use
@@ -23,8 +25,6 @@
  * @property {function():boolean} isEmpty `true` if the queue is empty, `false` if not
  * @property {function()} clear Removes all elements from this queue
  */
-import type {Null} from './type-checks';
-
 export type SimpleQueue<T> = {|
     enqueue: (T) => void,
     enqueueN: (Array<T>) => void,

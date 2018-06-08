@@ -14,14 +14,14 @@ import type {
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
-} from './object-recipes';
+} from './object-recipes.js';
 import type {
     FileCreation,
     HashAndIdHash,
     VersionedObjectCreation,
     VersionUpdatePolicyValues
-} from './storage';
-import type {Void} from './type-checks';
+} from './storage.js';
+import type {Void} from './type-checks.js';
 
 /**
  * This is the type of the callback function when you subscribe to "new versioned object" events
