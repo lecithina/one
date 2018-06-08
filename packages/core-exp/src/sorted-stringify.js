@@ -9,14 +9,9 @@
  * @version 0.0.1
  */
 
+const Platforms = require('./platforms.js');
 const StorageBase = require('./system/storage-base.js');
-const StorageBaseCommon = require('./storage-base-common.js');
 const TypeChecks = require('./type-checks.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isNumber = TypeChecks.isNumber;
-const isFunction = TypeChecks.isFunction;
-const isObject = TypeChecks.isObject;
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
@@ -99,13 +94,13 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             // HACK/WORKAROUND for React Native bug
             // https://github.com/facebook/react-native/issues/19594
             if (
-                StorageBase.platform === StorageBaseCommon.PLATFORMS.REACT_NATIVE &&
+                StorageBase.platform === Platforms.PLATFORMS.REACT_NATIVE &&
                 (obj instanceof Set || obj instanceof Map)
             ) {
                 return stringify([...obj], seenObjects);
             }
 
-            return isFunction(obj.toJSON) ?
+            return TypeChecks.isFunction(obj.toJSON) ?
                 stringify(obj.toJSON(), seenObjects) :
                 buildObjString(obj, Object.keys(obj), seenObjects);
         }

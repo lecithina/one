@@ -1,0 +1,24 @@
+// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * These constants are used in `[system]/storage-base.js` to provide easy runtime platform
+ * detection without code. Import `platform` from `system/storage-base.js`, it will be one of
+ * these constants. The actual strings may change, but if you use this enum they keys will
+ * remain constant. The enum also helps to avoid duplicating string constants across different
+ * code modules. A type checker can check the enum keys used here, but not string constants.
+ * @type {{NODE_JS:'node', REACT_NATIVE:'rn', BROWSER:'browser'}}
+ */
+module.exports.PLATFORMS = {
+    NODE_JS: 'node',
+    REACT_NATIVE: 'rn',
+    BROWSER: 'browser'
+};

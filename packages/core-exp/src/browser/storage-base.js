@@ -76,6 +76,8 @@ import type {Null} from '../type-checks';
  * platform-independent.
  */
 
+const Platforms = require('../platforms.js');
+
 // CIRCULAR DEPENDENCY: s-b-c imports this module for the getFileType method
 // This is unavoidable because they really are one thing - the extraction into two files is to
 // separate platform-dependent parts, logically it all belongs together.
@@ -118,7 +120,7 @@ const getDbInstance = module.exports.getDbInstance;
  * Platform-specific string constant, here: storage-base-common:PLATFORMS.BROWSER
  * @type {string}
  */
-module.exports.platform = SBC.PLATFORMS.BROWSER;
+module.exports.platform = Platforms.PLATFORMS.BROWSER;
 
 /**
  * @param {SHA256Hash} instanceIdHash
