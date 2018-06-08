@@ -230,12 +230,6 @@ function isSimpleReadStream (thing: mixed): boolean %checks {
 module.exports.isSimpleReadStream = isSimpleReadStream;
 
 /**
- * Used to check request results. Values "new" and "exists".
- * @type {Set.<string>}
- */
-const FILE_CREATION_STATUS_VALUES = new Set(Object.values(StorageBaseCommon.CREATION_STATUS));
-
-/**
  * Checks for {@link FileCreation} objects. They are used to return the result of saving BLOBs
  * and CLOBs to storage.
  * @param {*} thing
@@ -245,7 +239,8 @@ function isFileCreationResult (thing: mixed): boolean %checks {
     return isObject(thing) &&
         Object.keys(thing).length === 2 &&
         isHash(thing.objHash) &&
-        FILE_CREATION_STATUS_VALUES.has(thing.status);
+        isString(thing.status) &&
+        StorageBaseCommon.FILE_CREATION_STATUS_VALUES.has(thing.status);
 }
 
 module.exports.isFileCreationResult = isFileCreationResult;

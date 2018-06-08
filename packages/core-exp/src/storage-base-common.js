@@ -168,6 +168,19 @@ module.exports.CREATION_STATUS = {
     EXISTS: 'exists'
 };
 
+const CREATION_STATUS = module.exports.CREATION_STATUS;
+
+/**
+ * Used to check request results. Values "new" and "exists".
+ * @type {Set.<string>}
+ */
+const FILE_CREATION_STATUS_VALUES: Set<string> = (
+    // Flow type cast for bug https://github.com/facebook/flow/issues/6428
+    (new Set(Object.values(CREATION_STATUS)): any): Set<string>
+);
+
+module.exports.FILE_CREATION_STATUS_VALUES = FILE_CREATION_STATUS_VALUES;
+
 /**
  * @see {@link module:storage.VERSION_UPDATES}
  */
