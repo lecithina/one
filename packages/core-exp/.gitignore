@@ -2,6 +2,9 @@ lib/**
 
 test/testDB/**
 
+.idea/usage.statistics.xml
+
+
 ### Node ###
 # Logs
 logs
