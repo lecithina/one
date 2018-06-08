@@ -68,11 +68,6 @@ module.exports.calculateHashOfObj = function (
 ): Promise<SHA256Hash> {
     // This function will do the TypeError throwing for us if the object is not a valid ONE object
     const microdata: string = ObjectToMicrodata.convert(obj, makeIdObject);
-
-    if (microdata === undefined) {
-        throw new TypeError('Parameter is not a valid ONE object');
-    }
-
     return CryptoHelpers.createCryptoHash(microdata);
 };
 
