@@ -9,7 +9,14 @@
  * @version 0.0.1
  */
 
+const StorageBase = require('./system/storage-base.js');
+const StorageBaseCommon = require('./storage-base-common.js');
 const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isNumber = TypeChecks.isNumber;
+const isFunction = TypeChecks.isFunction;
+const isObject = TypeChecks.isObject;
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
@@ -72,7 +79,7 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
 
     switch (Object.prototype.toString.call(obj)) {
 
-        case '[object Array]':
+        case '[object Array]': {
             jsonStr = '[';
 
             // NOTE: Before converting to a more "fancy" loop make a performance comparison
@@ -85,23 +92,31 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
                 }
             }
 
-            jsonStr += ']';
-            break;
-
-        case '[object Object]': {
-            jsonStr = TypeChecks.isFunction(obj.toJSON) ?
-                stringify(obj.toJSON(), seenObjects) :
-                buildObjString(obj, Object.keys(obj), seenObjects);
-            break;
+            return jsonStr + ']';
         }
 
-        case '[object Error]': {
+        case '[object Object]': {
+            // HACK/WORKAROUND for React Native bug
+            // https://github.com/facebook/react-native/issues/19594
+            if (
+                StorageBase.platform === StorageBaseCommon.PLATFORMS.REACT_NATIVE &&
+                (obj instanceof Set || obj instanceof Map)
+            ) {
+                return stringify([...obj], seenObjects);
+            }
+
+            return isFunction(obj.toJSON) ?
+                stringify(obj.toJSON(), seenObjects) :
+                buildObjString(obj, Object.keys(obj), seenObjects);
+        }
+
+        case '[object Error]':
             // About the "keys" (2nd parameter):
             // Make sure "name", "message" and "stack" are in the array because during testing
             // Firefox did not have "stack" and the name (e.g. "TypeError" was missing too; also
             // make sure they are in the array of properties only once, that's why we go through
             // a Set object conversion and back to an array
-            jsonStr = buildObjString(
+            return buildObjString(
                 obj,
                 [
                     ...new Set([
@@ -113,41 +128,30 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
                 ],
                 seenObjects
             );
-            break;
-        }
 
         case '[object Function]':
-            jsonStr = obj.toString();
-            break;
+            return obj.toString();
 
         case '[object Date]':
-            jsonStr = '"' + obj.toJSON() + '"';
-            break;
+            return '"' + obj.toJSON() + '"';
 
         case '[object Set]':
-            jsonStr = stringify([...obj], seenObjects);
-            break;
+            return stringify([...obj], seenObjects);
 
         case '[object Map]':
-            jsonStr = stringify([...obj], seenObjects);
-            break;
+            return stringify([...obj], seenObjects);
 
         case '[object Undefined]':
             // Same as JSON.stringify
-            jsonStr = 'null';
-            break;
+            return 'null';
 
         case '[object Symbol]':
             // Same as JSON.stringify
-            jsonStr = 'null';
-            break;
+            return 'null';
 
         default:
-            jsonStr = JSON.stringify(obj);
-            break;
+            return JSON.stringify(obj);
     }
-
-    return jsonStr;
 };
 
 /**
