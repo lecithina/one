@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-const sha256 = require('js-sha256').sha256;
+const sha256 = require('react-native-sha256').sha256;
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -20,7 +20,7 @@ const sha256 = require('js-sha256').sha256;
  * input string
  */
 module.exports.createCryptoHash = function (s: string): Promise<SHA256Hash> {
-    return Promise.resolve(sha256(s));
+    return sha256(s);
 };
 
 /**
