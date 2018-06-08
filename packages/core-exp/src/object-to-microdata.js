@@ -105,8 +105,6 @@ const escapeHtml = function (html: string): string {
  * @returns {string} Returns a string created from the sorted (or not) array of strings
  */
 const maybeSortAndCreateString = function (array: string[], sort?: boolean = false): string {
-    // console.log(returnSorted, array.join(' | '));
-
     return sort ?
         array.sort().join('') :
         array.join('');
@@ -168,7 +166,7 @@ const BASE_TYPES = new Set(['string', 'number', 'boolean']);
  * @param {ValueTypeStrings} [valueType='string']
  * @returns {boolean}
  */
-const isTypeCorrect = (newVal: any, valueType?: ValueTypeStrings = 'string'): boolean => {
+const isTypeCorrect = function (newVal: any, valueType?: ValueTypeStrings = 'string'): boolean {
     // This should work on anything
     if (valueType === 'object') {
         return true;
