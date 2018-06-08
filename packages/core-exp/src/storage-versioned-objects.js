@@ -198,14 +198,14 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // already exists we don't want to update the version map, but we simply do nothing.
     let objFileWriteResult: FileCreation;
 
-    let timestamp: Void<number>;
-
     try {
         objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
+
+    let timestamp: Void<number>;
 
     try {
         // The reverse and version map update promises can be run in parallel.
