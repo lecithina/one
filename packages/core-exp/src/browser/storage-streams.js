@@ -46,13 +46,11 @@ const createSHA256ofArrayBuffer = async function (buf: ArrayBuffer): Promise<SHA
     const hashArray: Uint8Array = new Uint8Array(hashBuffer);
 
     // Flow type cast: The resulting string is "SHA256Hash" because the length of "hashArray" is 32
-    return (
-        (
-            hashArray.reduce(
-                (prev: string, curr: number): string => prev + ('0' + curr.toString(16)).slice(-2),
-                ''
-            ): any
-        ): SHA256Hash
+    return ((
+        hashArray.reduce(
+            (prev: string, curr: number): string => prev + ('0' + curr.toString(16)).slice(-2),
+            ''
+        ): any): SHA256Hash
     );
 };
 
