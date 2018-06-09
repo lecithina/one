@@ -392,7 +392,7 @@ const createPlanStorageApiObj = function (
         },
         storeNodeJSReadStream: typeof StorageStreams.storeNodeJSReadStream === 'function' ?
             function (readStream: Object): Promise<FileCreation> {
-                // $FlowIssue - Forget Flow, I make this check above!
+                // $FlowIssue - Flow ignores the type check because it is outside this function
                 const stream: Promise<FileCreation> = StorageStreams.storeNodeJSReadStream(
                     readStream
                 );

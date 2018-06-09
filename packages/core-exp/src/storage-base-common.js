@@ -284,18 +284,13 @@ module.exports.getFileType = async function (
 };
 
 /**
- * <b>Function is safe to be used in multi-step asynchronous writing operations:</b> This function
- * only writes to files using their contents' SHA-256 as filename. That means even if, as part
+ * The string will be stored under the name resulting from calculation of a crypto-hash over the
+ * string.
+ *
+ * This function is safe to be used in multi-step asynchronous writing operations: It only
+ * writes to files using their contents' SHA-256 as filename. That means even if, as part
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
- *
- * The string will be stored under the name resulting from calculation of a crypto-hash over the
- * string, unless a hash is given (for map files stored under a fixed hash/name).
- * <b>NOTE: Unless a hash is given to store the file under existing files will never be
- * overwritten!</b> That is because this function is made for our special context, where all
- * files are stored under their SHA-256 hash as name, so overwriting a file would make no sense.
- * Instead, if no hash (filename) is given if a file exists a status of CREATION_STATUS.EXISTS
- * is returned and we simply assume the already existing file has the exact same content.
  * @param {string} str A UTF-8 string
  * @returns {Promise.<FileCreation>} A promise with the result of the object creation.
  */
