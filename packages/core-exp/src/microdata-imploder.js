@@ -46,7 +46,7 @@ export type ImploderOptions = {|
  * @property {number} end
  * @property {(UnversionedReferenceObj|VersionedReferenceObj)} reference
  */
-export type ImploderSection = {|
+type ImploderSection = {|
     start: number,
     end: number,
     reference: UnversionedReferenceObj | VersionedReferenceObj
