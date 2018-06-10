@@ -54,6 +54,7 @@ type ImploderSection = {|
 
 const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
+const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const StorageBase = require('./system/storage-base.js');
@@ -62,6 +63,7 @@ const VersionMapQuery = require('./version-map-query.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isFunction = TypeChecks.isFunction;
+const isString = TypeChecks.isString;
 
 // Convenience constant to create only a single Set object when we tell microdata-to-object's
 // parseObject() function to expect a "Reference"
@@ -148,16 +150,13 @@ const implodeMicrodata = async function (
         idReferenceCallback
     }: ImploderOptions = {}
 ): Promise<string> {
+    if (!isString(microdata) || !microdata.startsWith(ObjectHelpers.MICRODATA_START)) {
+        throw new Error('The given parameter does not contain a ONE object');
+    }
+
     const includeTypes: Set<OneObjectTypeNames> = new Set(types);
 
     const {value: objType} = MicrodataToObject.parseType(microdata, null, 0);
-
-    // Sometimes this is better outside the promise - it depends on if such an error is
-    // "development only" or if it can legitimately happen in deployed code. I think the
-    // following check should never fail in production.
-    if (microdata === undefined) {
-        throw new TypeError('No microdata found to run implode()');
-    }
 
     const getFile = async (
         itemprop: string,
@@ -203,35 +202,40 @@ const implodeMicrodata = async function (
         return '';
     };
 
+    // Map an included Reference object to the referenced object's microdata string
+    const mapFn = async (
+        itemprop: string,
+        values: Array<ImploderSection>
+    ): Promise<{start: number, end: number, microdata: string}> => {
+        const rule = ObjectRecipes.getRecipe(objType).rule.find(
+            rule => rule.itemprop === itemprop
+        );
+
+        if (rule === undefined) {
+            throw new Error(`No rule for "${itemprop}" found in recipe for "${objType}"`);
+        }
+
+        return {
+            start: values[0].start,
+            end: values[values.length - 1].end,
+            microdata: ObjectToMicrodata.maybeSortAndCreateString(
+                await Promise.all(
+                    values.map((v: ImploderSection) => getFile(itemprop, v.reference))
+                ),
+                rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
+            )
+        };
+    };
+
+    // Key: itemprop (string) of an included Reference object
+    // Value: location of the Reference object
     const refs: ArrayValueMap<string, ImploderSection> = findAllReferenceHashes(
         microdata,
         new Set(properties)
     );
 
     const loadedRefs: Map<string, {start: number, end: number, microdata: string}> = await refs.asyncMap(
-        async (
-            itemprop: string,
-            values: Array<ImploderSection>
-        ): Promise<{start: number, end: number, microdata: string}> => {
-            const rule = ObjectRecipes.getRecipe(objType).rule.find(
-                rule => rule.itemprop === itemprop
-            );
-
-            if (rule === undefined) {
-                throw new Error(`No rule for "${itemprop}" found in recipe for "${objType}"`);
-            }
-
-            return {
-                start: values[0].start,
-                end: values[values.length - 1].end,
-                microdata: ObjectToMicrodata.maybeSortAndCreateString(
-                    await Promise.all(
-                        values.map((v: ImploderSection) => getFile(itemprop, v.reference))
-                    ),
-                    rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
-                )
-            };
-        }
+        mapFn
     );
 
     let imploadedMicrodata: string = '';
