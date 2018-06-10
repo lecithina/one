@@ -20,7 +20,8 @@ const sha256 = require('react-native-sha256').sha256;
  * input string
  */
 module.exports.createCryptoHash = function (s: string): Promise<SHA256Hash> {
-    return sha256(s);
+    // Flow type cast: the library returns "string"
+    return ((sha256(s): any): Promise<SHA256Hash>);
 };
 
 /**
