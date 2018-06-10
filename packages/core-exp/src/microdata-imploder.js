@@ -29,7 +29,8 @@ import type {Void} from './type-checks';
  * @property {Array.<OneObjectTypeNames>} types An optional list of ONE object type names of
  * referenced objects to include. If undefined all referenced objects are included.
  * @property {function(SHA256Hash):SHA256Hash} [idReferenceCallback] If undefined ID references
- * are solved by using the latest version
+ * are resolved by using the latest version. If defined this callback function is given an ID
+ * hash and whatever hash it returns is included in the imploded object.
  */
 export type ImploderOptions = {|
     properties: Array<string>,
