@@ -249,14 +249,14 @@ const implodeMicrodata = async function (
 };
 
 /**
- * Takes a hash of a real object (i.e. not an ID-object!) and returns a string: Reads a ONE
- * microdata file identified by its crypto-hash and then calls implode(). It writes the
- * TODO
- * resulting ONE microdata object to storage and returns just its crypto-hash.
- * The imploded object is not written to storage! It would become the latest version of the
- * object before implosion (same Object-ID, so it would just add a new entry Object map).
- * Imploded microdata is not meant to be stored but for whatever processing and external
- * communication an app wants to perform.
+ * Reads a ONE microdata file identified by its crypto-hash and recursively replaces all
+ * references to other ONE objects by those objects themselves. The result is a single
+ * ONE object microdata string that contains the original object and all its references.
+ *
+ * The imploded object is not written to storage! If the object is a versioned object It would
+ * become the latest version of the object before implosion (same Object-ID, so it would just
+ * add a new entry Object map). Imploded microdata is not meant to be stored but for whatever
+ * processing and external communication an app wants to perform.
  * @param {SHA256Hash} hash SHA-256 hash of a ONE microdata object in storage
  * @param {ImploderOptions} [options] Options to limit the properties and/or types that are imploded
  * @returns {Promise.<string>} Resolves with the imploded ONE object as a microdata string. It will
