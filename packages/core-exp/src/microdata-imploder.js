@@ -169,7 +169,7 @@ const implodeMicrodata = async function (
         if (reference.hash === undefined) {
             if (isFunction(idReferenceCallback)) {
                 // $FlowExpectedError - id can be undefined
-                hash = idReferenceCallback(reference.id);
+                hash = await idReferenceCallback(reference.id);
             } else {
                 // $FlowExpectedError - id can be undefined
                 ({objHash: hash} = await VersionMapQuery.getNthEntry(reference.id));
