@@ -46,7 +46,7 @@ const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const ObjectHelpers = require('./object-helpers.js');
-const ObjectRecipes = require('./object-recipes');
+const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 
 // <span itemprop="[NAME]"...
