@@ -246,34 +246,6 @@ function isFileCreationResult (thing: mixed): boolean %checks {
 module.exports.isFileCreationResult = isFileCreationResult;
 
 
-// Set up a few constants for the checks of Recipe and RecipeRule objects
-
-// TODO Find a better solution for circular module import
-// CIRCULAR MODULE IMPORTS: object-recipes imports this module too, so we cannot run code that
-// depends on exports from there at the top level.
-
-let KNOWN_RULE_PROPERTIES: Set<string>;
-let LIST_OPTIONS: Set<string>;
-
-const setupIsRecipeRuleObjCache = function () {
-    const recipeRuleObj: Void<RecipeObj> = ObjectRecipes.getRecipe('RecipeRule');
-
-    // This check is for Flow. We (humans) know we hard-coded that recipe in object-recipes.js.
-    if (!recipeRuleObj) {
-        throw new Error('No "RecipeRule" recipe');
-    }
-
-    KNOWN_RULE_PROPERTIES = new Set([
-        'type',
-        ...recipeRuleObj.rule.map((o: RecipeRuleObj): string => o.itemprop)
-    ]);
-
-    // For checking RecipeRule's optional "list" property
-    LIST_OPTIONS = new Set(
-        ((Object.values(ObjectRecipes.LIST_OPTIONS): any): Array<string>)
-    );
-};
-
 // When using nested objects the rule with have a "rule" array property with sub-rules for the
 // nested object (not "included object" - that's a whole ONE object). When a property contains a
 // nested object instead of a value only those other rule properties make sense:
@@ -296,11 +268,6 @@ function ensureRecipeRuleObj (
     index: number,
     isNested?: boolean = false
 ): RecipeRuleObj {
-    // Workaround, see CIRCULAR MODULE IMPORTS comment above
-    if (!KNOWN_RULE_PROPERTIES) {
-        setupIsRecipeRuleObjCache();
-    }
-
     if (!isObject(thing)) {
         throw new TypeError(`Not an object but "${typeof thing}"`);
     }
@@ -316,7 +283,7 @@ function ensureRecipeRuleObj (
     // Make sure there are no additional properties that we don't know (and therefore would not
     // otherwise check)
     for (const prop: string of Object.keys(thing)) {
-        if (!KNOWN_RULE_PROPERTIES.has(prop)) {
+        if (!ObjectRecipes.KNOWN_RULE_PROPERTIES.has(prop)) {
             throw new TypeError(`Rule #${index} has an unknown property ${prop}`);
         }
     }
@@ -344,9 +311,9 @@ function ensureRecipeRuleObj (
     }
 
     // $FlowIssue - invalid complaint about thing.list not being "string" (who cares!)
-    if (thing.list !== undefined && !LIST_OPTIONS.has(thing.list)) {
+    if (thing.list !== undefined && !ObjectRecipes.LIST_OPTIONS_VALUES.has(thing.list)) {
         throw new TypeError(
-            '"list" must be one of undefined, ' + String([...LIST_OPTIONS]) +
+            '"list" must be one of undefined, ' + String([...ObjectRecipes.LIST_OPTIONS_VALUES]) +
             ' but is ' + JSON.stringify(thing.list)
         );
     }

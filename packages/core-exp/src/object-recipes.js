@@ -1144,6 +1144,12 @@ module.exports.LIST_OPTIONS = {
 
 const LIST_OPTIONS = module.exports.LIST_OPTIONS;
 
+const LIST_OPTIONS_VALUES: Set<string> = new Set(
+    ((Object.values(LIST_OPTIONS): any): Array<string>)
+);
+
+module.exports.LIST_OPTIONS_VALUES = LIST_OPTIONS_VALUES;
+
 /**
  * Declare the private ONE storage for RECIPES. They describe how objects are built and are used
  * to create the Javascript, JSON and the microdata representations of ONE objects.
@@ -2141,3 +2147,17 @@ module.exports.getKnownTypes = function (): Array<OneObjectTypeNames> {
     // However, here we want to be specific, so we apply a type-cast
     return ((Array.from(RECIPES.keys()): any): Array<OneObjectTypeNames>);
 };
+
+const recipeRuleObj: Void<RecipeObj> = RECIPES.get('RecipeRule');
+
+// This check is for Flow. We (humans) know we hard-coded that recipe in object-recipes.js.
+if (!recipeRuleObj) {
+    throw new Error('No "RecipeRule" recipe');
+}
+
+const KNOWN_RULE_PROPERTIES: Set<string> = new Set([
+    'type',
+    ...recipeRuleObj.rule.map((o: RecipeRuleObj): string => o.itemprop)
+]);
+
+module.exports.KNOWN_RULE_PROPERTIES = KNOWN_RULE_PROPERTIES;
