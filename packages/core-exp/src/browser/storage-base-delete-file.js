@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {StorageDirTypes} from '../storage-base-common';
+import type {StorageDirTypes} from '../storage-base-common.js';
 
 const getDbInstance = require('./storage-base.js').getDbInstance;
 

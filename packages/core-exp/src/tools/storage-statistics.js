@@ -12,8 +12,8 @@
  *   flow-node ./tools/storage-statistics.js
  */
 
-import type {OneObjectTypeNames} from '../object-recipes';
-import type {StorageObjectsOverview} from '../storage-statistics';
+import type {OneObjectTypeNames} from '../object-recipes.js';
+import type {StorageObjectsOverview} from '../storage-statistics.js';
 
 const Instance = require('../instance.js');
 const StorageStatistics = require('../storage-statistics.js');

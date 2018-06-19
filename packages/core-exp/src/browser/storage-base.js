@@ -61,9 +61,9 @@
  * @version 0.0.1
  */
 
-import type {ObjectCreationStatus} from '../storage';
-import type {StorageDirTypes} from '../storage-base-common';
-import type {Null} from '../type-checks';
+import type {ObjectCreationStatus} from '../storage.js';
+import type {StorageDirTypes} from '../storage-base-common.js';
+import type {Null, Void} from '../type-checks.js';
 
 /*
  * NOTE ABOUT ERRORS

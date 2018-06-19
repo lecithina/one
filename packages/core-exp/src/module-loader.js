@@ -12,9 +12,9 @@
  * @version 0.0.1
  */
 
-import type {ModuleObj} from './object-recipes';
-import type {HashAndIdHash} from './storage';
-import type {Void} from './type-checks';
+import type {ModuleObj} from './object-recipes.js';
+import type {HashAndIdHash} from './storage.js';
+import type {Void} from './type-checks.js';
 
 /**
  * This is the return value of the

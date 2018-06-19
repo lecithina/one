@@ -28,7 +28,7 @@
  * @version 0.0.1
  */
 
-import type {VersionMapEntry} from './storage';
+import type {VersionMapEntry} from './storage.js';
 
 const StorageBase = require('./system/storage-base.js');
 

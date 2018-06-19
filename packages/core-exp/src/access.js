@@ -10,9 +10,9 @@
  * @version 0.0.1
  */
 
-import type {AccessObj, IdReferenceObj} from './object-recipes';
-import type {SetAccessParam, VersionedObjectCreation, WriteStorageApi} from './storage';
-import type {IteratorCbParam} from './object-graph-iterator';
+import type {AccessObj, IdReferenceObj} from './object-recipes.js';
+import type {SetAccessParam, VersionedObjectCreation, WriteStorageApi} from './storage.js';
+import type {IteratorCbParam} from './object-graph-iterator.js';
 
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');

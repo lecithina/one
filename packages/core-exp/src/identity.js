@@ -13,8 +13,8 @@
 import type {
     OneObjectTypes,
     OneVersionedObjectTypes
-} from './object-recipes';
-import type {AnyObjectCreation, WriteStorageApi} from './storage';
+} from './object-recipes.js';
+import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
 
 const TypeChecks = require('./type-checks.js');
 

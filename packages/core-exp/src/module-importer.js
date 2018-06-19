@@ -30,12 +30,12 @@
  * @version 0.0.1
  */
 
-import type {ModuleObj} from './object-recipes';
+import type {ModuleObj} from './object-recipes.js';
 import type {
     FileCreation,
     VersionedObjectCreation,
     WriteStorageApi
-} from './storage';
+} from './storage.js';
 
 const MessageBus = require('./message-bus.js').create('module-importer');
 const StorageBaseCommon = require('./storage-base-common.js');
