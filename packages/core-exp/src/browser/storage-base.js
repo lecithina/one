@@ -61,9 +61,9 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNamesAndBinary} from '../object-recipes.js';
-import type {FileCreation, ObjectCreationStatus} from '../storage.js';
+import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../object-recipes.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
+import type {FileCreation, ObjectCreationStatus, UnversionedObjectCreation} from '../storage.js';
 import type {Null} from '../type-checks.js';
 
 /*
@@ -79,6 +79,7 @@ import type {Null} from '../type-checks.js';
 
 const CryptoHelpers = require('./crypto-helpers.js');
 const ObjectHelpers = require('../object-helpers.js');
+const ObjectToMicrodata = require('../object-to-microdata.js');
 const Platforms = require('../platforms.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 const TypeChecks = require('../type-checks.js');
@@ -642,4 +643,74 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
         objHash,
         status
     };
+};
+
+const storeObjs = function <T: OneUnversionedObjectTypes> (
+    data: Array<[OneUnversionedObjectTypes, string, SHA256Hash]>
+): Promise<Array<ObjectCreationStatus>> {
+    return new Promise((resolve, reject): void => {
+        const results: Array<UnversionedObjectCreation<T>> = [];
+        const transaction: IDBTransaction = getDbInstance().transaction('objects', 'readwrite');
+        const objectStore: IDBObjectStore = transaction.objectStore('objects');
+
+        transaction.oncomplete = (): void => resolve(results);
+        transaction.onerror = (): void => reject(transaction.error);
+
+        for (let i = 0; i < data.length; i++) {
+            const request: IDBRequest = objectStore.add(data[i][1], data[i][2]);
+
+            request.onerror = (event: Event): void => {
+                if (request.error.name === 'ConstraintError') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    results[i] = {
+                        obj: data[i][0],
+                        objHash: data[i][2],
+                        status: StorageBaseCommon.CREATION_STATUS.EXISTS
+                    };
+                } else {
+                    reject(Error(request.error));
+                }
+            };
+
+            request.onsuccess = () => {
+                results[i] = {
+                    obj: data[i][0],
+                    objHash: data[i][2],
+                    status: StorageBaseCommon.CREATION_STATUS.NEW
+                };
+            };
+        }
+    });
+};
+
+/**
+ * **TESTING ONLY**
+ *
+ * **No reverse map updates**
+ *
+ * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
+ * @param {Array.<OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
+ * form.
+ * @returns {Promise.<Array.<UnversionedObjectCreation>>} A promise with the result of the object
+ * creation.
+ */
+module.exports.storeUnversionedObjects = async function <T: OneUnversionedObjectTypes> (
+    objs: Array<T>
+): Promise<Array<UnversionedObjectCreation<T>>> {
+    return storeObjs(
+        await Promise.all(
+            objs.map(
+                async (obj: OneUnversionedObjectTypes): Promise<UnversionedObjectCreation<T>> => {
+                    const microdata: string = ObjectToMicrodata.convert(obj);
+
+                    return [
+                        obj,
+                        microdata,
+                        await CryptoHelpers.createCryptoHash(microdata)
+                    ];
+                }
+            )
+        )
+    );
 };
