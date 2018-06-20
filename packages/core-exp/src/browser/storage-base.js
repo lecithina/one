@@ -645,9 +645,19 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
     };
 };
 
+/**
+ * Three items as triple in an array structure: `[OneUnversionedObjectTypes, string, SHA256Hash]`
+ *
+ * This type is used to send data from the outer storeUnversionedObjects function which can use
+ * promises to the inner one which had to be created because IndexedDB operations have to be
+ * translated into a promise result.
+ * @typedef {Array}
+ */
+type StoreObjTriple<T: OneUnversionedObjectTypes> = [T, string, SHA256Hash];
+
 const storeObjs = function <T: OneUnversionedObjectTypes> (
-    data: Array<[OneUnversionedObjectTypes, string, SHA256Hash]>
-): Promise<Array<ObjectCreationStatus>> {
+    data: Array<[T, string, SHA256Hash]>
+): Promise<Array<UnversionedObjectCreation<T>>> {
     return new Promise((resolve, reject): void => {
         const results: Array<UnversionedObjectCreation<T>> = [];
         const transaction: IDBTransaction = getDbInstance().transaction('objects', 'readwrite');
@@ -656,31 +666,31 @@ const storeObjs = function <T: OneUnversionedObjectTypes> (
         transaction.oncomplete = (): void => resolve(results);
         transaction.onerror = (): void => reject(transaction.error);
 
-        for (let i = 0; i < data.length; i++) {
-            const request: IDBRequest = objectStore.add(data[i][1], data[i][2]);
+        data.forEach(([obj, microdata, hash]: StoreObjTriple<T>, index: number) => {
+            const request: IDBRequest = objectStore.add(microdata, hash);
 
             request.onerror = (event: Event): void => {
                 if (request.error.name === 'ConstraintError') {
                     event.preventDefault();
                     event.stopPropagation();
-                    results[i] = {
-                        obj: data[i][0],
-                        objHash: data[i][2],
+                    results[index] = {
+                        obj,
+                        objHash: hash,
                         status: StorageBaseCommon.CREATION_STATUS.EXISTS
                     };
                 } else {
-                    reject(Error(request.error));
+                    reject(new Error(request.error));
                 }
             };
 
             request.onsuccess = () => {
-                results[i] = {
-                    obj: data[i][0],
-                    objHash: data[i][2],
+                results[index] = {
+                    obj,
+                    objHash: hash,
                     status: StorageBaseCommon.CREATION_STATUS.NEW
                 };
             };
-        }
+        });
     });
 };
 
@@ -701,7 +711,7 @@ module.exports.storeUnversionedObjects = async function <T: OneUnversionedObject
     return storeObjs(
         await Promise.all(
             objs.map(
-                async (obj: OneUnversionedObjectTypes): Promise<UnversionedObjectCreation<T>> => {
+                async (obj: T): Promise<StoreObjTriple<T>> => {
                     const microdata: string = ObjectToMicrodata.convert(obj);
 
                     return [

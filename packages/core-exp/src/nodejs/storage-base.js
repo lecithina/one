@@ -9,8 +9,8 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNamesAndBinary} from '../object-recipes.js';
-import type {FileCreation, ObjectCreationStatus} from '../storage.js';
+import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../object-recipes.js';
+import type {FileCreation, ObjectCreationStatus, UnversionedObjectCreation} from '../storage.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 
 /*
@@ -596,4 +596,21 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
         objHash,
         status
     };
+};
+
+/**
+ * **TESTING ONLY**
+ *
+ * **No reverse map updates**
+ *
+ * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
+ * @param {Array.<OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
+ * form.
+ * @returns {Promise.<Array.<UnversionedObjectCreation>>} A promise with the result of the object
+ * creation.
+ */
+module.exports.storeUnversionedObjects = function <T: OneUnversionedObjectTypes> (
+    objs: Array<T>
+): Promise<Array<UnversionedObjectCreation<T>>> {
+    return Promise.reject(new Error('Not implemented'));
 };

@@ -598,6 +598,8 @@ export type WriteStorageApi = {
         planOptions: PlanOptions,
         ...args: Array<any>
     ) => Promise<Array<VersionedObjectCreation<any>>>,
+    // TODO: Just a test
+    storeUnversionedObjects: <T: OneUnversionedObjectTypes> (objs: Array<T>) => Promise<Array<UnversionedObjectCreation<T>>>
 };
 
 const ObjectHelpers = require('./object-helpers.js');

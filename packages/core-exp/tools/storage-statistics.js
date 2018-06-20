@@ -12,8 +12,8 @@
  *   flow-node ./tools/storage-statistics.js
  */
 
-                                                          
-                                                                  
+                                                             
+                                                                     
 
 const Instance = require('../lib/instance.js');
 const StorageStatistics = require('../lib/storage-statistics.js');

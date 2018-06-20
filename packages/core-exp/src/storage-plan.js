@@ -52,6 +52,7 @@ type PlanResult = {|
  * @typedef {Object} WritersPromises
  * @property {Array.<Promise.<VersionedObjectCreation>>} versionedObjs
  * @property {Array.<Promise.<UnversionedObjectCreation>>} unversionedObjs
+ * @property {Array.<Promise.<Array.<UnversionedObjectCreation>>>} unversionedObjsBulk
  * @property {Array.<Promise.<FileCreation>>} clobs
  * @property {Array.<Promise.<FileCreation>>} blobs
  * @property {Array.<Promise.<PlanResult>>} subPlans
@@ -59,6 +60,7 @@ type PlanResult = {|
 type WritersPromises = {|
     versionedObjs: Array<Promise<VersionedObjectCreation<any>>>,
     unversionedObjs: Array<Promise<UnversionedObjectCreation<any>>>,
+    unversionedObjsBulk: Array<Promise<Array<UnversionedObjectCreation<any>>>>,
     clobs: Array<Promise<FileCreation>>,
     blobs: Array<Promise<FileCreation>>,
     subPlans: Array<Promise<PlanResult>>
@@ -348,6 +350,28 @@ const createPlanStorageApiObj = function (
         }
     };
 
+    const storeUnversionedObjects = async function <T: OneUnversionedObjectTypes> (
+        objs: Array<T>
+    ): Promise<Array<UnversionedObjectCreation<T>>> {
+        // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
+        // outside-facing API method does NOT allow the specification of a filename! This
+        // is a feature reserved for writing certain internal ONE objects like system maps
+        // or PlanEnd objects that are stored under a fixed hash different from the one of
+        // their actual content.
+        const writerPromise: Promise<Array<UnversionedObjectCreation<T>>> =
+            StorageBase.storeUnversionedObjects(objs);
+
+        writers.unversionedObjsBulk.push(writerPromise);
+
+        try {
+            // The silly-looking "await" enables the try/catch for this promise
+            return await writerPromise;
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    };
+
     const storeVersionedObject = async function <T: OneVersionedObjectTypes> (
         obj: T
     ): Promise<VersionedObjectCreation<T>> {
@@ -403,6 +427,7 @@ const createPlanStorageApiObj = function (
             } :
             undefined,
         storeUnversionedObject,
+        storeUnversionedObjects,
         storeVersionedObject,
         storeObject: function <T: OneObjectTypes> (obj: T): Promise<AnyObjectCreation> {
             return ObjectRecipes.isVersionedObjectType(obj.type) ?
@@ -602,6 +627,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
         // Since we don't handle the errors (we are a 3rd party only listening in to the object
         // creation) we can turn them into null (Flow won't even allow "false")
         return {
+
             versionedObjs: (await PromiseHelpers.settleParallel(writers.versionedObjs))
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
@@ -622,9 +648,16 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
                         timestamp: o.timestamp
                     })
             ),
+
             unversionedObjs: (await PromiseHelpers.settleParallel(writers.unversionedObjs))
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
+            .concat(
+                (await PromiseHelpers.settleParallel(writers.unversionedObjsBulk))
+                .map(o => o instanceof Error ? null : o)
+                .filter(Boolean)
+                .reduce((prev, curr) => prev.concat(curr), [])
+            )
             .map(
                 (o: UnversionedObjectCreation<OneUnversionedObjectTypes>): UnversionedCreationResult => ({
                     object: {
@@ -635,9 +668,11 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
                     status: o.status
                 })
             ),
+
             clobs: (await PromiseHelpers.settleParallel(writers.clobs))
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean),
+
             blobs: (await PromiseHelpers.settleParallel(writers.blobs))
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean),
@@ -645,6 +680,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             // object with the collected results in storage. That's why all we need is the Plan
             // hash, anything else can be obtained from the Plan and PlanEnd object of the
             // respective sub-Plan. Plan-rollback can simply use recursion.
+
             subPlans: (await PromiseHelpers.settleParallel(writers.subPlans))
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
@@ -697,6 +733,7 @@ const createPlanResult = async function (
     const writers: WritersPromises = {
         versionedObjs: [],
         unversionedObjs: [],
+        unversionedObjsBulk: [],
         clobs: [],
         blobs: [],
         subPlans: []
