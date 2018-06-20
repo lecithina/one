@@ -55,7 +55,6 @@ const pathJoin = require('path').join;
 const koa = require('koa');
 
 const MessageBus = require('../message-bus.js').create('json-server');
-const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
 const MicrodataToJSON = require('../microdata-to-json.js');
 
@@ -121,7 +120,7 @@ module.exports.runJSONServer = function (
         let type: OneObjectTypeNamesAndBinary;
 
         try {
-            type = await StorageBaseCommon.getFileType(objHash);
+            type = await StorageBase.getFileType(objHash);
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;

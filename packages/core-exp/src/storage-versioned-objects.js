@@ -37,6 +37,7 @@ export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = (VersionedObjectC
 type SubscriptionsTypes = Set<OneVersionedObjectTypeNames>;
 
 const MessageBus = require('./message-bus.js').create('storage-versioned-objects');
+const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageReferencesHandler = require('./storage-references-handler.js');
@@ -199,7 +200,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     let objFileWriteResult: FileCreation;
 
     try {
-        objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
+        objFileWriteResult = await StorageBase.storeUTF8Clob(objMicrodata);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -209,6 +210,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
 
     try {
         // The reverse and version map update promises can be run in parallel.
+        // noinspection JSConsecutiveCommasInArrayLiteral
         [, timestamp] = await Promise.all([
             StorageReferencesHandler.referenceObjectsHandler(
                 obj, objFileWriteResult, objId

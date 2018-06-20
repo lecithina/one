@@ -9,7 +9,6 @@ import type {InstanceObj} from '../lib/object-recipes.js.flow';
 
 const Instance = require('../lib/instance.js');
 const StorageBase = require('../lib/system/storage-base.js');
-const StorageBaseCommon = require('../lib/storage-base-common.js');
 const Storage = require('../lib/storage.js');
 const PromiseHelpers = require('../lib/promise-helpers.js');
 
@@ -171,7 +170,7 @@ module.exports.getAllFileHashesOfType = async function (
     const hashes/*: Array<SHA256Hash>*/ = await StorageBase.listAllObjectHashes();
 
     const types = await Promise.all(
-        hashes.map(StorageBaseCommon.getFileType)
+        hashes.map(StorageBase.getFileType)
     );
 
     return hashes.filter((hash, index) => types[index] === type);

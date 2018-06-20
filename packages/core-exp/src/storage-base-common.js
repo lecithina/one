@@ -12,8 +12,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNamesAndBinary} from './object-recipes.js';
-import type {FileCreation, ObjectCreationStatus} from './storage.js';
+import type {FileCreation} from './storage.js';
 import type {Null, Void} from './type-checks.js';
 
 /**
@@ -119,32 +118,6 @@ export type SimpleWriteStream = {|
     end: () => Promise<FileCreation>,
     promise: Promise<FileCreation>
 |};
-
-const CryptoHelpers = require('./system/crypto-helpers.js');
-const ObjectHelpers = require('./object-helpers.js');
-
-// CIRCULAR DEPENDENCY: storage-base imports this module for CREATION_STATUS and Error class(es)
-// This is unavoidable because they really are one thing - the extraction into two files is to
-// separate platform-dependent parts, logically it all belongs together.
-// Circular dependency means we cannot have shortcuts because during the first import phase the
-// exports object will be empty. No problem if we keep the pointer to the exports object itself.
-const StorageBase = require('./system/storage-base.js');
-
-const BINARY = require('./object-recipes.js').BINARY;
-
-/**
- * ONE storage has different sections for different kinds of data.
- * @type {Array.<StorageDirTypes>}
- */
-module.exports.STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps'];
-
-/**
- * A regular expression that can be used to verify that a given string looks like a
- * cryptographic hash string used to represent ONE objects. For SHA-256 it tests if there
- * are 64 characters and that each one of them is between 0-9 or a-f.
- * @type {RegExp}
- */
-module.exports.CRYPTO_HASH_RE = new RegExp(`^[0-9a-f]{${64}}$`);
 
 /**
  * @see {@link module:storage.CREATION_STATUS}
@@ -254,65 +227,4 @@ module.exports.createTempFileName = function (): string {
     tempFileNameCounter += 1;
 
     return 'tmp-' + tempFileNameCounter.toString();
-};
-
-/**
- * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
- * object it simply returns "BINARY".
- * @param {SHA256Hash} hash Hash identifying a ONE object in storage
- * @returns {Promise.<OneObjectTypeNamesAndBinary>} The type string of the given object
- * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
- * identifier for a recipe (that we know about)
- */
-module.exports.getFileType = async function (
-    hash: SHA256Hash
-): Promise<OneObjectTypeNamesAndBinary> {
-    let firstChars: string;
-
-    try {
-        firstChars = await StorageBase.getNCharacters(hash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    if (firstChars.startsWith(ObjectHelpers.MICRODATA_START)) {
-        return ObjectHelpers.getTypeFromMicrodata(firstChars);
-    }
-
-    return BINARY;
-};
-
-/**
- * The string will be stored under the name resulting from calculation of a crypto-hash over the
- * string.
- *
- * This function is safe to be used in multi-step asynchronous writing operations: It only
- * writes to files using their contents' SHA-256 as filename. That means even if, as part
- * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
- * possible to lose anything.
- * @param {string} str A UTF-8 string
- * @returns {Promise.<FileCreation>} A promise with the result of the object creation.
- */
-module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreation> {
-    if (str === undefined || str.length === 0) {
-        throw new TypeError('String undefined or it has zero length');
-    }
-
-    // The name for the microdata object is the crypto-hash over its text representation
-    const objHash: SHA256Hash = await CryptoHelpers.createCryptoHash(str);
-
-    let status: ObjectCreationStatus;
-
-    try {
-        status = await StorageBase.writeUTF8TextFile(str, objHash);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    return {
-        objHash,
-        status
-    };
 };

@@ -11,8 +11,10 @@
  */
 
 
+import type {OneObjectTypeNamesAndBinary} from '../object-recipes.js';
 import type {ObjectCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
+import type {FileCreation} from '../storage.js';
 import type {Null} from '../type-checks';
 
 /*
@@ -29,16 +31,13 @@ import type {Null} from '../type-checks';
 // Yes that module is not available, it's okay...
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
+const CryptoHelpers = require('./crypto-helpers.js');
+const ObjectHelpers = require('../object-helpers.js');
 const Platforms = require('../platforms.js');
-
-// CIRCULAR DEPENDENCY: s-b-c imports this module for the getFileType method
-// This is unavoidable because they really are one thing - the extraction into two files is to
-// separate platform-dependent parts, logically it all belongs together.
-// Circular dependency means we cannot have shortcuts because during the first import phase the
-// exports object will be empty. No problem if we keep the pointer to the exports object itself.
-const SBC = require('../storage-base-common.js');
-
+const StorageBaseCommon = require('../storage-base-common.js');
 const TypeChecks = require('../type-checks.js');
+
+const BINARY = require('../object-recipes.js').BINARY;
 
 /**
  * Platform-specific string constant, here: storage-base-common:PLATFORMS.REACT_NATIVE
@@ -171,7 +170,7 @@ module.exports.readUTF8TextFile = async function (
         // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
         // ios/RNFetchBlob/RNFetchBlob.m
         if (err.code === 'ENOENT') {
-            throw new SBC.FileNotFoundError(filename, type);
+            throw new StorageBaseCommon.FileNotFoundError(filename, type);
         } else {
             err.stack += (new Error()).stack;
             throw err;
@@ -220,11 +219,13 @@ module.exports.writeUTF8TextFile = async function (
             throw err;
         }
 
-        return SBC.CREATION_STATUS.EXISTS;
+        return StorageBaseCommon.CREATION_STATUS.EXISTS;
     }
 
-    return SBC.CREATION_STATUS.NEW;
+    return StorageBaseCommon.CREATION_STATUS.NEW;
 };
+
+const writeUTF8TextFile = module.exports.writeUTF8TextFile;
 
 /**
  * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
@@ -272,7 +273,7 @@ module.exports.writeUTF8SystemMapFile = async function (
         throw err;
     }
 
-    return SBC.CREATION_STATUS.NEW;
+    return StorageBaseCommon.CREATION_STATUS.NEW;
 };
 
 /**
@@ -316,7 +317,7 @@ module.exports.appendUTF8SystemMapFile = async function (
         throw err;
     }
 
-    return SBC.CREATION_STATUS.NEW;
+    return StorageBaseCommon.CREATION_STATUS.NEW;
 };
 
 /**
@@ -346,6 +347,8 @@ module.exports.getNCharacters = async function (
 
     return value.substr(position, length);
 };
+
+const getNCharacters = module.exports.getNCharacters;
 
 /**
  * @param {string} filename With full path
@@ -407,4 +410,65 @@ module.exports.listAllReverseMapNames = async function (): Promise<string[]> {
         err.stack += (new Error()).stack;
         throw err;
     }
+};
+
+/**
+ * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
+ * object it simply returns "BINARY".
+ * @param {SHA256Hash} hash Hash identifying a ONE object in storage
+ * @returns {Promise.<OneObjectTypeNamesAndBinary>} The type string of the given object
+ * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
+ * identifier for a recipe (that we know about)
+ */
+module.exports.getFileType = async function (
+    hash: SHA256Hash
+): Promise<OneObjectTypeNamesAndBinary> {
+    let firstChars: string;
+
+    try {
+        firstChars = await getNCharacters(hash);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    if (firstChars.startsWith(ObjectHelpers.MICRODATA_START)) {
+        return ObjectHelpers.getTypeFromMicrodata(firstChars);
+    }
+
+    return BINARY;
+};
+
+/**
+ * The string will be stored under the name resulting from calculation of a crypto-hash over the
+ * string.
+ *
+ * This function is safe to be used in multi-step asynchronous writing operations: It only
+ * writes to files using their contents' SHA-256 as filename. That means even if, as part
+ * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
+ * possible to lose anything.
+ * @param {string} str A UTF-8 string
+ * @returns {Promise.<FileCreation>} A promise with the result of the object creation.
+ */
+module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreation> {
+    if (str === undefined || str.length === 0) {
+        throw new TypeError('String undefined or it has zero length');
+    }
+
+    // The name for the microdata object is the crypto-hash over its text representation
+    const objHash: SHA256Hash = await CryptoHelpers.createCryptoHash(str);
+
+    let status: ObjectCreationStatus;
+
+    try {
+        status = await writeUTF8TextFile(str, objHash);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return {
+        objHash,
+        status
+    };
 };

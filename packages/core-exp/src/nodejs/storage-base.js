@@ -9,8 +9,8 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypes} from '../object-recipes.js';
-import type {ObjectCreationStatus} from '../storage.js';
+import type {OneObjectTypeNamesAndBinary} from '../object-recipes.js';
+import type {FileCreation, ObjectCreationStatus} from '../storage.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 
 /*
@@ -27,16 +27,20 @@ import type {StorageDirTypes} from '../storage-base-common.js';
 const fs = require('fs');
 const path = require('path');
 
+const CryptoHelpers = require('./crypto-helpers.js');
+// const MicrodataToObject = require('../microdata-to-object.js');
+// const ObjectHelpers = require('../object-helpers.js');
+// const ObjectRecipes = require('../object-recipes.js');
+// const ObjectToMicrodata = require('../object-to-microdata.js');
 const Platforms = require('../platforms.js');
-
-// CIRCULAR DEPENDENCY: s-b-c imports this module for the getFileType method
-// This is unavoidable because they really are one thing - the extraction into two files is to
-// separate platform-dependent parts, logically it all belongs together.
-// Circular dependency means we cannot have shortcuts because during the first import phase the
-// exports object will be empty. No problem if we keep the pointer to the exports object itself.
-const SBC = require('../storage-base-common.js');
+const StorageBaseCommon = require('../storage-base-common.js');
+// const StorageReferencesHandler = require('../storage-references-handler.js');
+// const VersionMapUpdater = require('../version-map-updater.js');
 
 const TypeChecks = require('../type-checks.js');
+const ObjectHelpers = require('../object-helpers.js');
+
+const BINARY = require('../object-recipes.js').BINARY;
 
 /**
  * Platform-specific string constant, here: storage-base-common:PLATFORMS.NODE_JS
@@ -238,7 +242,7 @@ module.exports.readUTF8TextFile = function (
                 // error.
                 if (err && err.code === 'ENOENT') {
                     reject(
-                        new SBC.FileNotFoundError(filename, type)
+                        new StorageBaseCommon.FileNotFoundError(filename, type)
                     );
                 } else if (err) {
                     err.stack += (new Error()).stack;
@@ -249,6 +253,8 @@ module.exports.readUTF8TextFile = function (
             });
     });
 };
+
+// const readUTF8TextFile = module.exports.readUTF8TextFile;
 
 /**
  * <b>Note that existing files will NOT be overwritten!</b> That is because this function is
@@ -286,16 +292,18 @@ module.exports.writeUTF8TextFile = function (
             {flag: 'wx'},  // 'wx' - Like 'w' but fails if path exists
             (err: ?ErrnoError): void => {
                 if (err && err.code === 'EEXIST') {
-                    resolve(SBC.CREATION_STATUS.EXISTS);
+                    resolve(StorageBaseCommon.CREATION_STATUS.EXISTS);
                 } else if (err) {
                     err.stack += (new Error()).stack;
                     reject(err);
                 } else {
-                    resolve(SBC.CREATION_STATUS.NEW);
+                    resolve(StorageBaseCommon.CREATION_STATUS.NEW);
                 }
             });
     });
 };
+
+const writeUTF8TextFile = module.exports.writeUTF8TextFile;
 
 /**
  * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
@@ -346,7 +354,7 @@ module.exports.writeUTF8SystemMapFile = function (
                     err.stack += (new Error()).stack;
                     reject(err);
                 } else {
-                    resolve(SBC.CREATION_STATUS.NEW);
+                    resolve(StorageBaseCommon.CREATION_STATUS.NEW);
                 }
             });
     });
@@ -393,7 +401,7 @@ module.exports.appendUTF8SystemMapFile = function (
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {
-                resolve(SBC.CREATION_STATUS.NEW);
+                resolve(StorageBaseCommon.CREATION_STATUS.NEW);
             }
         });
     });
@@ -434,7 +442,7 @@ module.exports.getNCharacters = function (
         const onOpen = (err: ?ErrnoError, fd): void => {
             // Only one of "err" or "fd" is set
             if (err && err.code === 'EEXIST') {
-                reject(new SBC.FileNotFoundError(filename, 'objects'));
+                reject(new StorageBaseCommon.FileNotFoundError(filename, 'objects'));
             } else if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);
@@ -453,6 +461,8 @@ module.exports.getNCharacters = function (
         fs.open(path.join(STORAGE_DIR.objects, filename), 'r', onOpen);
     });
 };
+
+const getNCharacters = module.exports.getNCharacters;
 
 /**
  * @param {string} filename With full path
@@ -525,4 +535,65 @@ module.exports.listAllReverseMapNames = function (): Promise<Array<string>> {
             }
         });
     });
+};
+
+/**
+ * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
+ * object it simply returns "BINARY".
+ * @param {SHA256Hash} hash Hash identifying a ONE object in storage
+ * @returns {Promise.<OneObjectTypeNamesAndBinary>} The type string of the given object
+ * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
+ * identifier for a recipe (that we know about)
+ */
+module.exports.getFileType = async function (
+    hash: SHA256Hash
+): Promise<OneObjectTypeNamesAndBinary> {
+    let firstChars: string;
+
+    try {
+        firstChars = await getNCharacters(hash);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    if (firstChars.startsWith(ObjectHelpers.MICRODATA_START)) {
+        return ObjectHelpers.getTypeFromMicrodata(firstChars);
+    }
+
+    return BINARY;
+};
+
+/**
+ * The string will be stored under the name resulting from calculation of a crypto-hash over the
+ * string.
+ *
+ * This function is safe to be used in multi-step asynchronous writing operations: It only
+ * writes to files using their contents' SHA-256 as filename. That means even if, as part
+ * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
+ * possible to lose anything.
+ * @param {string} str A UTF-8 string
+ * @returns {Promise.<FileCreation>} A promise with the result of the object creation.
+ */
+module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreation> {
+    if (str === undefined || str.length === 0) {
+        throw new TypeError('String undefined or it has zero length');
+    }
+
+    // The name for the microdata object is the crypto-hash over its text representation
+    const objHash: SHA256Hash = await CryptoHelpers.createCryptoHash(str);
+
+    let status: ObjectCreationStatus;
+
+    try {
+        status = await writeUTF8TextFile(str, objHash);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return {
+        objHash,
+        status
+    };
 };

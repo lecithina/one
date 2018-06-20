@@ -70,6 +70,14 @@ declare function isFileCreationResult(x: mixed): boolean %checks (
 // not work.
 
 /**
+ * A regular expression that can be used to verify that a given string looks like a
+ * cryptographic hash string used to represent ONE objects. For SHA-256 it tests if there
+ * are 64 characters and that each one of them is between 0-9 or a-f.
+ * @type {RegExp}
+ */
+const CRYPTO_HASH_RE = new RegExp(`^[0-9a-f]{${64}}$`);
+
+/**
  * @param {*} thing
  * @returns {boolean}
  */
@@ -143,7 +151,7 @@ module.exports.isFunction = isFunction;
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
 function isHash (thing: mixed): boolean %checks {
-    return isString(thing) && StorageBaseCommon.CRYPTO_HASH_RE.test(thing);
+    return isString(thing) && CRYPTO_HASH_RE.test(thing);
 }
 
 module.exports.isHash = isHash;

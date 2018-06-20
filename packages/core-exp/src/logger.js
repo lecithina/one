@@ -161,8 +161,8 @@ const log = function (level: LogLevels, src: string, messages: Array<mixed>): vo
                 } else {
                     // A circle-proof JSON.stringify. Details are lost - better than a crash.
                     // DETECTS ALL DUPLICATE REFERENCES - not just circles. Actually dealing with
-                    // only circular references would take quite a bit more code, not worth it
-                    // for this logging function.
+                    // loops would take quite a bit more code, not worth it for this logging
+                    // function.
                     const seenObjects: Set<Object> = new Set();
 
                     return JSON.stringify(msg, (key: string, value: mixed): mixed => {

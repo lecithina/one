@@ -30,8 +30,6 @@ const StorageBase = require('./storage-base.js');
 // const StorageBaseCommon = require('../storage-base-common.js');
 // const StorageUnversionedObjects = require('../storage-unversioned-objects.js');
 // const StorageStreams = require('./storage-streams.js');
-//
-// const CRYPTO_HASH_RE = require('../storage-base-common.js').CRYPTO_HASH_RE;
 
 /**
  * The reason for using constants is 1) Easier editing of string constants used more than once,

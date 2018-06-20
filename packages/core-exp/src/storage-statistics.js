@@ -30,7 +30,6 @@ export type StorageObjectsOverview = {
 };
 
 const PromiseHelpers = require('./promise-helpers.js');
-const StorageBaseCommon = require('./storage-base-common.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StoragePlan = require('./storage-plan.js');
@@ -61,7 +60,7 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
         //   'getFileType', () => StorageBaseCommon.getFileType(hash)
         // )
         allHashes.map((hash: SHA256Hash): Promise<OneObjectTypeNamesAndBinary> =>
-            StorageBaseCommon.getFileType(hash)
+            StorageBase.getFileType(hash)
         )
     );
 

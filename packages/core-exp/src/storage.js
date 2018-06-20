@@ -603,7 +603,7 @@ export type WriteStorageApi = {
 const ObjectHelpers = require('./object-helpers.js');
 
 // Those two belong together, the platform-independent code was put into a separate file to
-// avoid duplication. They import one another (circular dependency) which has no impact here.
+// avoid duplication.
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageBase = require('./system/storage-base.js');
 
@@ -627,18 +627,6 @@ const StoragePlan = require('./storage-plan.js');
 // ===========================================================================================
 // (Recommended) PUBLIC STORAGE API
 // ===========================================================================================
-
-/**
- * A regular expression that can be used to verify that a given string looks like a cryptographic
- * hash string used to represent ONE objects. For SHA-256 it tests if there are 64 characters
- * and that each one of them is between 0-9 or a-f.
- *
- * The RegExp definition is <code>^[0-9a-f]{64}$</code>
- *
- * @see {@link module:storage-base-common.CRYPTO_HASH_RE|storage-base-common.CRYPTO_HASH_RE}
- * @type {RegExp}
- */
-module.exports.CRYPTO_HASH_RE = StorageBaseCommon.CRYPTO_HASH_RE;
 
 /**
  * This structure provides meaningful names for a set of internal constants used to determine

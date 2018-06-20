@@ -14,7 +14,6 @@ import type {FileCreation, UnversionedObjectCreation} from './storage.js';
 
 const MessageBus = require('./message-bus.js').create('storage-unversioned-objects');
 const StorageBase = require('./system/storage-base.js');
-const StorageBaseCommon = require('./storage-base-common.js');
 const StorageReferencesHandler = require('./storage-references-handler.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const MicrodataToObject = require('./microdata-to-object.js');
@@ -46,7 +45,7 @@ module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectT
     let objFileWriteResult: FileCreation;
 
     try {
-        objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
+        objFileWriteResult = await StorageBase.storeUTF8Clob(objMicrodata);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

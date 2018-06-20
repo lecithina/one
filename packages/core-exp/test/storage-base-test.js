@@ -203,7 +203,7 @@ describe('Storage base test', () => {
         const files = await StorageBase.listAllObjectHashes();
 
         const types = await Promise.all(
-            files.map(StorageBaseCommon.getFileType)
+            files.map(StorageBase.getFileType)
         );
 
         expect(types).to.deep.equal([

@@ -9,8 +9,8 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypes} from '../object-recipes.js';
-import type {ObjectCreationStatus} from '../storage.js';
+import type {OneObjectTypeNamesAndBinary, OneObjectTypes} from '../object-recipes.js';
+import type {FileCreation, ObjectCreationStatus} from '../storage.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 
 /**
@@ -178,5 +178,33 @@ module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
  * @returns {Promise.<string[]>}
  */
 module.exports.listAllReverseMapNames = function (): Promise<string[]> {
+    return Promise.reject(new Error('dummy'));
+};
+
+
+/**
+ * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
+ * object it simply returns "BINARY".
+ * @param {SHA256Hash} hash Hash identifying a ONE object in storage
+ * @returns {Promise.<OneObjectTypeNamesAndBinary>} The type string of the given object
+ * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
+ * identifier for a recipe (that we know about)
+ */
+module.exports.getFileType = function (hash: SHA256Hash): Promise<OneObjectTypeNamesAndBinary> {
+    return Promise.reject(new Error('dummy'));
+};
+
+/**
+ * The string will be stored under the name resulting from calculation of a crypto-hash over the
+ * string.
+ *
+ * This function is safe to be used in multi-step asynchronous writing operations: It only
+ * writes to files using their contents' SHA-256 as filename. That means even if, as part
+ * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
+ * possible to lose anything.
+ * @param {string} str A UTF-8 string
+ * @returns {Promise.<FileCreation>} A promise with the result of the object creation.
+ */
+module.exports.storeUTF8Clob = function (str: string): Promise<FileCreation> {
     return Promise.reject(new Error('dummy'));
 };

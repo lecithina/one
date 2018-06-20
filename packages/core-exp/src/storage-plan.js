@@ -371,7 +371,7 @@ const createPlanStorageApiObj = function (
 
     return {
         storeUTF8Clob: async function (str: string): Promise<FileCreation> {
-            const writerPromise: Promise<FileCreation> = StorageBaseCommon.storeUTF8Clob(str);
+            const writerPromise: Promise<FileCreation> = StorageBase.storeUTF8Clob(str);
 
             writers.clobs.push(writerPromise);
 
@@ -773,9 +773,8 @@ const createPlanResult = async function (
 
     // A quick and _incomplete_ check for presence of the key properties should suffice. This is
     // not meant to protect against malice, but against errors of module developers. We don't
-    // even check the hashes against the hash RegExp in StorageBaseCommon.CRYPTO_HASH_RE because
-    // all we check is if it is there, if this looks like a(n) (Un)VersionedObjectCreation
-    // return type.
+    // even check the hashes with type-checks.js's isHash function because all we check is if it is
+    // there, if this looks like a(n) (Un)VersionedObjectCreation return type.
     const everyResultIsOkay: boolean = returnedObjResults.every(
         (result: AnyObjectCreation): boolean =>
             typeof result === 'object' && result !== null &&

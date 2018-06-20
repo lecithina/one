@@ -80,9 +80,9 @@ export type ObjectGraphIteratorOptions = {
  * real creation timestamp, otherwise it is the creation timestamp of a parent object, possibly
  * the {@link AccessObj|Access object} itself if there are no ID object links in between. The
  * nature of the cryptographic hash linkage means that the parents are written after the objects
- * they link, and since circular links are impossible for the same reason manually calculating a
- * hash and writing the parent before the child is an anti-pattern with no use case, means that
- * linked objects always are older than the objects linking them. Since our intended use of the
+ * they link, and since loops are impossible for the same reason manually calculating a hash and
+ * writing the parent before the child is an anti-pattern with no use case, means that linked
+ * objects always are older than the objects linking them. Since our intended use of the
  * timestamps is to select objects created before or after the timestamp of the last
  * synchronization of two instances the exact creation date does not matter and the parent
  * creation timestamp is sufficient.
