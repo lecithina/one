@@ -9,14 +9,6 @@
  * @version 0.0.1
  */
 
-/**
- * A "naked" promise that has no function body but is instead controlled from the outside,
- * because we also provide references to those normally internal promise resolution functions.
- * @typedef {Object} TrackingPromiseObj
- * @property {Promise} promise The actual promise
- * @property {function(*)} resolve The `resolve` method of the promise
- * @property {function(Error)} reject The `reject` method of the promise
- */
 import type {Void} from './type-checks.js';
 
 /**

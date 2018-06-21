@@ -49,6 +49,7 @@ export type LinkedObjectsList = {|
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
+const TypeChecks = require('./type-checks.js');
 
 const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
 
@@ -205,7 +206,7 @@ const findLinks = module.exports.findLinks;
 module.exports.getTypeFromMicrodata = function (microdata: string): OneObjectTypeNames {
     // Extracts the TYPE string from the opening span tag:
     // <span itemscope itemtype="http://gecko.io/TYPE">
-    return ObjectRecipes.ensureValidType(
+    return TypeChecks.ensureValidObjectTypeName(
         microdata.slice(
             MICRODATA_START.length,  // from
             microdata.indexOf('">', MICRODATA_START.length)  // to

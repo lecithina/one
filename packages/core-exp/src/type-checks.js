@@ -9,7 +9,12 @@
  * @version 0.0.1
  */
 
-import type {RecipeObj, RecipeRuleObj, ReferenceObjUnion} from './object-recipes.js';
+import type {
+    OneObjectTypeNames,
+    RecipeObj,
+    RecipeRuleObj,
+    ReferenceObjUnion
+} from './object-recipes.js';
 
 /**
  * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
@@ -405,7 +410,7 @@ function ensureRecipeRuleObj (
  */
 const checkItempropsForDuplicates = function checkItemprops (
     name: string,
-    rules: Array<RecipeRuleObj>,
+    rules: Array<RecipeRuleObj>
 ): void {
     const seen: Set<string> = new Set();
 
@@ -480,4 +485,21 @@ module.exports.ensureArrayOfSHA256Hash = function (thing: mixed): Array<SHA256Ha
     }
 
     throw new TypeError('Expected Array<{hash,boolean}>, got ' + JSON.stringify(thing));
+};
+
+/**
+ * This function aids the type checker (Flow) because it "converts" a string to a
+ * OneObjectTypeNames value.
+ * @param {string} type Any string
+ * @returns {OneObjectTypeNames} Returns the type string which now is guaranteed to be of type
+ * OneObjectTypeNames
+ * @throws {TypeError} Throw a TypeError if the given type string is not an identifier for a recipe
+ */
+module.exports.ensureValidObjectTypeName = function (type: string): OneObjectTypeNames {
+    if (ObjectRecipes.hasRecipe(type)) {
+        // Forced Flow type casting by going through "any"
+        return ((type: any): OneObjectTypeNames);
+    }
+
+    throw new TypeError(`Detected type "${type}" is not in recipes`);
 };

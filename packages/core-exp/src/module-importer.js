@@ -36,6 +36,7 @@ import type {
     VersionedObjectCreation,
     WriteStorageApi
 } from './storage.js';
+import type {Null} from './type-checks.js';
 
 const MessageBus = require('./message-bus.js').create('module-importer');
 const StorageBaseCommon = require('./storage-base-common.js');
@@ -80,6 +81,9 @@ const translateRealToVirtualPath = module.exports.translateRealToVirtualPath;
 /**
  * Regular expression that matches the name inside require statements. The matched string is
  * at index position 1 in the match object returned when using RegExp method exec().
+ *
+ * **NOTE: Be sure that the global flag ("g") is set or an infinite loop will occur with
+ * `.exec(...)` in a `while` loop!**
  * @private
  * @example
  * require("mailparser") => mailparser
@@ -112,10 +116,11 @@ const REQUIRE_PLATFORM_REGEXP: RegExp = new RegExp(/require\s*\(\s*["']([^"']+)[
 const extractRequires = function (jsModuleCode: string): string[] {
     const results: string[] = [];
 
-    let match: {[number]: string, index: number, input: string};
+    let match: Null<RegExp$matchResult>;
 
     // noinspection AssignmentResultUsedJS
-    while (match = REQUIRE_PLATFORM_REGEXP.exec(jsModuleCode)) {  // eslint-disable-line no-cond-assign
+    while ((match = REQUIRE_PLATFORM_REGEXP.exec(jsModuleCode)) !== null) {
+        // $FlowIssue - Flow does not recognize the null check
         results.push(translateRealToVirtualPath(match[1]));
     }
 
