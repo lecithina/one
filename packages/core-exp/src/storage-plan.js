@@ -621,11 +621,12 @@ const compareTwoPlanEndResults = function (prevObj: PlanEndObj, newObj: PlanEndO
  */
 const collectWriterResults = async function (writers: WritersPromises): Promise<WritersResults> {
     try {
-        // NOTE: The map().filter() combination is for Flow, which can only understand
+        // NOTE #1: The map().filter() combination is for Flow, which can only understand
         // filter(Boolean) as an existence check but nothing else
         // See Flow issue https://github.com/facebook/flow/issues/1414
-        // Since we don't handle the errors (we are a 3rd party only listening in to the object
-        // creation) we can turn them into null (Flow won't even allow "false")
+
+        // NOTE #2: Since we don't handle the errors (we are a 3rd party only listening in to the
+        // object creation) we can turn them into null (Flow won't even allow "false")
         return {
 
             versionedObjs: (await PromiseHelpers.settleParallel(writers.versionedObjs))

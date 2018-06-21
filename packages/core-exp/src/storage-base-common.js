@@ -163,7 +163,7 @@ module.exports.VERSION_UPDATES = {
  * ## Catching this error
  *
  * <b>Use the `name` property  and do a string comparison when you expect this error</b> and want
- * to catch and handle it specifically. <b>DO NOT</b> use `instanceof FileNotFoundError` - we
+ * to catch and handle it specifically. **Do NOT use `instanceof FileNotFoundError`** - we
  * may change this to an error factory function that returns `Error` objects, since the `name`
  * actually is all we need, and we can add any additional properties just as fine, no need for a
  * "class".
