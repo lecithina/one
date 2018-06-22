@@ -4,7 +4,7 @@
 /* eslint-disable arrow-parens */
 
 /*::
-import type {RecipeObj, RecipeRuleObj} from '../lib/object-recipes.js.flow';
+import type {RecipeObj, RecipeRuleObj} from '../lib/core-types.js.flow';
  */
 
 const ObjectRecipes = require('../lib/object-recipes.js');

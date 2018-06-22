@@ -9,8 +9,8 @@
  * @version 0.0.1
  */
 
-import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import type {AccessObj, IdReferenceObj} from './object-recipes';
+import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
+import type {AccessObj, IdReferenceObj} from './core-types.js';
 
 const ReverseMapQuery = require('./reverse-map-query.js');
 

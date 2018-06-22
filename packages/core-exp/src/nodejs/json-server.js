@@ -44,7 +44,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNamesAndBinary} from '../object-recipes.js';
+import type {OneObjectTypeNamesAndBinary} from '../core-types.js';
 
 const fs = require('fs');
 

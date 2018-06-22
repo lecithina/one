@@ -61,7 +61,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../object-recipes.js';
+import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectCreation} from '../storage.js';
 import type {Null} from '../type-checks.js';

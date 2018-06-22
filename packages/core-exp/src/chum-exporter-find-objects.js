@@ -22,7 +22,7 @@ import type {
     GroupObj,
     IdReferenceObj,
     OneVersionedObjectTypes
-} from './object-recipes.js';
+} from './core-types.js';
 import type {Void} from './type-checks.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
 import type {LinkedObjectsList} from './object-helpers.js';

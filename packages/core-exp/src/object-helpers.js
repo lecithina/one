@@ -19,7 +19,7 @@ import type {
     RecipeRuleObj,
     UnversionedReferenceObj,
     VersionedReferenceObj
-} from './object-recipes.js';
+} from './core-types.js';
 
 /**
  * This type is for an object that lists the collected links of one or more ONE objects,

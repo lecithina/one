@@ -27,7 +27,7 @@ import type {
     OneObjectTypes,
     UnversionedReferenceObj,
     VersionedReferenceObj
-} from './object-recipes.js';
+} from './core-types.js';
 import type {LinkedObjectsList} from './object-helpers.js';
 import type {VersionMapEntry} from './storage.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';

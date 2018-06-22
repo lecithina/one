@@ -60,7 +60,7 @@
  */
 
 import type {VersionedObjectCreation, WriteStorageApi} from './storage.js';
-import type {ChumObj, UnversionedReferenceObj, VersionedReferenceObj} from './object-recipes.js';
+import type {ChumObj, UnversionedReferenceObj, VersionedReferenceObj} from './core-types.js';
 import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier.js';
 import type {ExporterStats} from './chum-exporter.js';
 

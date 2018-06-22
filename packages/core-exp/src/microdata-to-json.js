@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {ValueTypeStrings, RecipeRuleObj} from './object-recipes.js';
+import type {ValueTypeStrings, RecipeRuleObj} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 
 const ObjectRecipes = require('./object-recipes.js');

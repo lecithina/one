@@ -13,7 +13,7 @@ import type {
     OneObjectTypeNames,
     OneObjectTypeNamesAndBinary,
     PlanEndObj
-} from './object-recipes.js';
+} from './core-types.js';
 
 /**
  * @global

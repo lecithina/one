@@ -4,7 +4,7 @@
 /* eslint-disable no-console */
 
 /*::
-import type {InstanceObj} from '../lib/object-recipes.js.flow';
+import type {InstanceObj} from '../lib/core-types.js.flow';
  */
 
 const Instance = require('../lib/instance.js');

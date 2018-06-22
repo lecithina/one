@@ -8,7 +8,7 @@ import type {AnyObjectCreation} from '../lib/storage.js.flow';
 import type {
     InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObjUnion,OneUnversionedObjectTypes,
     OneVersionedObjectTypes
-} from '../lib/object-recipes.js.flow';
+} from '../lib/core-types.js.flow';
  */
 
 const expect = require('chai').expect;

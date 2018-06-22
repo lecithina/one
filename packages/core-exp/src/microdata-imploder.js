@@ -16,10 +16,10 @@ import type {
     ReferenceObjUnion,
     UnversionedReferenceObj,
     VersionedReferenceObj
-} from './object-recipes';
-import type {ValueAndPosition} from './microdata-to-object';
-import type {ArrayValueMap} from './function-helpers';
-import type {Void} from './type-checks';
+} from './core-types.js';
+import type {ValueAndPosition} from './microdata-to-object.js';
+import type {ArrayValueMap} from './function-helpers.js';
+import type {Void} from './type-checks.js';
 
 /**
  * @global

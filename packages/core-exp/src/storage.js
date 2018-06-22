@@ -26,7 +26,7 @@ import type {
     ReferenceObjUnion,
     UnversionedReferenceObj,
     VersionedReferenceObj
-} from './object-recipes.js';
+} from './core-types.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
 import type {Void} from './type-checks.js';
 

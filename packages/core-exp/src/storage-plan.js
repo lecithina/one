@@ -9,14 +9,14 @@
  * @version 0.0.1
  */
 
-import type {LoadModule} from './module-loader';
+import type {LoadModule} from './module-loader.js';
 import type {
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     PlanEndObj,
     PlanObj
-} from './object-recipes';
+} from './core-types.js';
 import type {
     AnyObjectCreation,
     FileCreation,
@@ -29,10 +29,10 @@ import type {
     VersionedObjectCreation,
     VersionMapUpdatePolicy,
     WriteStorageApi
-} from './storage';
-import type {WritersResults} from './storage-plan-rollback';
-import type {SimpleWriteStream} from './storage-base-common';
-import type {Void} from './type-checks';
+} from './storage.js';
+import type {WritersResults} from './storage-plan-rollback.js';
+import type {SimpleWriteStream} from './storage-base-common.js';
+import type {Void} from './type-checks.js';
 
 /**
  * The result of a "Plan" is returned in this form from the helper methods so that the PlanEnd

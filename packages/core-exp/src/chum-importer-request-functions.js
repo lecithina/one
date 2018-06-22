@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypes, RecipeObj} from './object-recipes.js';
+import type {OneObjectTypes, RecipeObj} from './core-types.js';
 import type {
     AnyObjectCreation,
     FileCreation,

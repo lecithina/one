@@ -15,7 +15,7 @@ import type {
     PersonObj,
     RecipeObj,
     VersionedReferenceObj
-} from './object-recipes.js';
+} from './core-types.js';
 import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage.js';
 import type {Null, Void} from './type-checks.js';
 

@@ -14,7 +14,7 @@ import type {
     OneObjectTypeNamesAndBinary,
     UnversionedReferenceObj,
     VersionedReferenceObj
-} from './object-recipes.js';
+} from './core-types.js';
 
 /**
  * Options object for Chum importer function

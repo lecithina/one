@@ -10,7 +10,7 @@
  * @version 0.0.1
  */
 
-import type {AccessObj, IdReferenceObj} from './object-recipes.js';
+import type {AccessObj, IdReferenceObj} from './core-types.js';
 import type {SetAccessParam, VersionedObjectCreation, WriteStorageApi} from './storage.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
 

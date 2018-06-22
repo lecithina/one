@@ -14,7 +14,7 @@ import type {
     RecipeObj,
     RecipeRuleObj,
     ReferenceObjUnion
-} from './object-recipes.js';
+} from './core-types.js';
 
 /**
  * This is a shortcut type so that instead of having to write the lengthy `void | T` one can

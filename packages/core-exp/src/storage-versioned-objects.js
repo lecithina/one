@@ -14,7 +14,7 @@ import type {
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
-} from './object-recipes.js';
+} from './core-types.js';
 import type {
     FileCreation,
     HashAndIdHash,

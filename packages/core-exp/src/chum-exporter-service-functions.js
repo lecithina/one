@@ -23,10 +23,10 @@
  * @version 0.0.1
  */
 
-import type {PersonObj} from './object-recipes';
-import type {SimpleReadStream} from './storage-base-common';
-import type {HashAndIdHash} from './storage';
-import type {Null, Void} from './type-checks';
+import type {PersonObj} from './core-types.js';
+import type {SimpleReadStream} from './storage-base-common.js';
+import type {HashAndIdHash} from './storage.js';
+import type {Null, Void} from './type-checks.js';
 
 const MessageBus = require('./message-bus.js').create('chum-exporter-service-functions');
 const ObjectHelpers = require('./object-helpers.js');

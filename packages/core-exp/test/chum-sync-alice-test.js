@@ -16,8 +16,8 @@ import type {
     PersonObj,
     ReferenceObjUnion,
     VersionedReferenceObj
-} from '../src/object-recipes';
-import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../src/storage';
+} from '../lib/core-types.js.flow';
+import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../lib/storage.js.flow';
 
 export type ProcessComRequest = {|
     type: number,

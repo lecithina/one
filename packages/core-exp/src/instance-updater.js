@@ -17,7 +17,7 @@ import type {
     PersonObj,
     RecipeObj,
     VersionedReferenceObj
-} from './object-recipes.js';
+} from './core-types.js';
 
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const ObjectHelpers = require('./object-helpers.js');

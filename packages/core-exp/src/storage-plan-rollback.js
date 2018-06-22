@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, PlanEndObj} from './object-recipes.js';
+import type {OneObjectTypeNames, PlanEndObj} from './core-types.js';
 import type {ReverseMapEntry} from './reverse-map-updater.js';
 import type {FileCreation, UnversionedCreationResult, VersionedCreationResult} from './storage.js';
 

@@ -5,8 +5,7 @@
 
 /*::
 import type {ObjectCreation} from '../lib/storage.js.flow';
-import type {InstanceObj,PersonObj,PlanObj,RecipeObj} from '../lib/object-recipes.js.flow';
-import type {VersionedReferenceObj} from '../lib/object-recipes.js.flow';
+import type {InstanceObj,PersonObj,PlanObj,RecipeObj,VersionedReferenceObj} from '../lib/core-types.js.flow';
  */
 
 const expect = require('chai').expect;

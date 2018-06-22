@@ -12,7 +12,7 @@
  * @version 0.0.1
  */
 
-import type {ModuleObj} from './object-recipes.js';
+import type {ModuleObj} from './core-types.js';
 import type {HashAndIdHash} from './storage.js';
 import type {Void} from './type-checks.js';
 

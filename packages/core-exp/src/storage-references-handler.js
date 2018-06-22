@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, OneObjectTypes, ReferenceObjUnion} from './object-recipes.js';
+import type {OneObjectTypeNames, OneObjectTypes, ReferenceObjUnion} from './core-types.js';
 import type {FileCreation} from './storage.js';
 import type {LinkedObjectsList} from './object-helpers.js';
 import type {Void} from './type-checks.js';

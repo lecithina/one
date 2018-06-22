@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {RecipeObj} from './object-recipes.js';
+import type {RecipeObj} from './core-types.js';
 import type {WriteStorageApi} from './storage.js';
 import type {AccessibleObjectsEventData, HashAndType} from './chum-base.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';

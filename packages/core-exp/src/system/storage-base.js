@@ -12,8 +12,9 @@
 import type {
     OneObjectTypeNamesAndBinary,
     OneObjectTypes,
-    OneUnversionedObjectTypes
-} from '../object-recipes.js';
+    OneUnversionedObjectTypes,
+    RecipeObj
+} from '../core-types.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectCreation} from '../storage.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 

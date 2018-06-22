@@ -5,7 +5,7 @@
 
 /*::
 import type {AnyObjectCreation} from '../lib/storage.js.flow';
-import type {PersonObj,ReferenceObjUnion} from '../lib/object-recipes.js.flow';
+import type {PersonObj,ReferenceObjUnion} from '../lib/core-types.js.flow';
  */
 
 const chai = require('chai');

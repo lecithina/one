@@ -44,7 +44,7 @@ import type {
     VersionUpdatePolicyValues
 } from './storage.js';
 import type {Void} from './type-checks.js';
-import type {OneVersionedObjectTypes} from './object-recipes.js';
+import type {OneVersionedObjectTypes} from './core-types.js';
 
 /**
  * This is the type of the callback function when you subscribe to "new version map entry" events

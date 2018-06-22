@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNamesAndBinary} from './object-recipes.js';
+import type {OneObjectTypeNamesAndBinary} from './core-types.js';
 import type {Void} from './type-checks.js';
 import type {HashAndType} from './chum-base.js';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects.js';

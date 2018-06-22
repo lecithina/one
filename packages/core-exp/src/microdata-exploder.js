@@ -11,7 +11,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, RecipeObj, RecipeRuleObj} from './object-recipes.js';
+import type {OneObjectTypeNames, RecipeObj, RecipeRuleObj} from './core-types.js';
 import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 
