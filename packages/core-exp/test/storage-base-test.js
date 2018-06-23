@@ -20,7 +20,6 @@ const ObjectRecipes = require('../lib/object-recipes.js');
 const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const PromiseHelpers = require('../lib/promise-helpers.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
-const StorageBaseCommon = require('../lib/storage-base-common.js');
 const StorageBase = require('../lib/system/storage-base.js');
 const Storage = require('../lib/storage.js');
 const VersionMapQuery = require('../lib/version-map-query.js');

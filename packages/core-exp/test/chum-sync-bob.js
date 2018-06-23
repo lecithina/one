@@ -171,16 +171,21 @@ const removeStorageEventHandler = ()/*: void*/ => {
 let start;
 let stop;
 let iterations;
+
 const filterStorageEvents = (_, msg/*: any*/)/*: void*/ => {
     if (msg.type === 'TestVersioned') {
-        if(msg.start === 0) start = msg.date;
-        if(msg.start === iterations-1) {
+        if (msg.start === 0) {
+            start = msg.date;
+        }
+
+        if (msg.start === iterations - 1) {
             stop = Date.now();
             console.log(`Chum time for ${iterations} objects: ${stop - start}ms`);
         }
+
         /* const now = Date.now();
         console.log(`sendTime: ${msg.date}ms`);
-        console.log(`recievedTime: ${now}ms`);
+        console.log(`receivedTime: ${now}ms`);
         console.log(`time diff: ${now - msg.date}ms`);*/
     }
 };

@@ -24,8 +24,6 @@ const StorageBase = require('../lib/system/storage-base.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
-const TestTypes = require('./_register-types.js');
-
 const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObjUnion*/ => ({
     type: 'Reference',
     hash: o.objHash,
