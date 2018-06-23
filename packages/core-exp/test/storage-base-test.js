@@ -4,7 +4,7 @@
 /* eslint-disable no-console, arrow-parens, no-await-in-loop */
 
 /*::
-import type {ObjectCreation} from '../lib/storage.js.flow';
+import type {ObjectCreation,UnversionedObjectCreation} from '../lib/storage.js.flow';
 import type {InstanceObj,PersonObj,PlanObj,RecipeObj,VersionedReferenceObj} from '../lib/core-types.js.flow';
  */
 
@@ -776,53 +776,51 @@ module.exports.createObjects = function (WriteStorage, name) {
         }
     );
 
-    const moduleCodeForCrashingPlan = `
-'use strict;'
+    const moduleCodeForCrashingPlan = '"use strict;"\nmodule.exports.createObjects = ' +
+        (async function (WriteStorage) {
+            const fromPersonResult = await WriteStorage.storeVersionedObject({
+                type: 'Person',
+                email: 'from@plan.com',
+                name: 'Mr. From'
+            });
 
-module.exports.createObjects = async function (WriteStorage) {
-    const fromPersonResult = await WriteStorage.storeVersionedObject({
-        type: 'Person',
-        email: 'from@plan.com',
-        name: 'Mr. From'
-    });
+            const toPersonResult = await WriteStorage.storeVersionedObject({
+                type: 'Person',
+                email: 'to@plan.com',
+                name: 'Mr. To'
+            });
 
-    const toPersonResult = await WriteStorage.storeVersionedObject({
-        type: 'Person',
-        email: 'to@plan.com',
-        name: 'Mr. To'
-    });
+            /* ignore result */
+            await WriteStorage.storeVersionedObject({
+                type: 'Email',
+                messageID: 'xyz123.123@plan.com',
+                from: [
+                    {
+                        type: 'Reference',
+                        hash: fromPersonResult.objHash,
+                        id: fromPersonResult.idHash
+                    }
+                ],
+                to: [
+                    {
+                        type: 'Reference',
+                        hash: toPersonResult.objHash,
+                        id: toPersonResult.idHash
+                    }
+                ],
+                subject: 'Rollback Plan',
+                date: 1438418318001
+                // BLOB
+                // rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
+                // CLOB
+                // text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+            });
 
-    const emailResult = await WriteStorage.storeVersionedObject({
-        type: 'Email',
-        messageID: 'xyz123.123@plan.com',
-        from: [
-            {
-                type: 'Reference',
-                hash: fromPersonResult.objHash,
-                id: fromPersonResult.idHash
-            }
-        ],
-        to: [
-            {
-                type: 'Reference',
-                hash: toPersonResult.objHash,
-                id: toPersonResult.idHash
-            }
-        ],
-        subject: 'Rollback Plan',
-        date: 1438418318001 //,
-        // BLOB
-        //rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
-        // CLOB
-        //text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-    });
-
-    return Promise.reject(new Error('CRASH'));
-};
-`;
+            return Promise.reject(new Error('CRASH'));
+        }).toString();
 
     it.skip(
-        'should rollback a Plan that crashes after creating versioned objects"',
+        'should rollback a Plan that crashes after creating versioned objects',
         async () => {
             const result = await StorageTestInit.createCodeModule(
                 'CrashingPlan', moduleCodeForCrashingPlan
@@ -930,6 +928,120 @@ module.exports.createObjects = async function (WriteStorage) {
             ).to.be.true;
         }
     });
+
+    const moduleCodeForPerfTestSingle = '"use strict;"\nmodule.exports.createObjects = ' +
+        (function (WriteStorage)/*: Promise<Array<UnversionedObjectCreation<any>>>*/ {
+            const objsPromises = new Array(1000);
+
+            for (let i = 0; i < objsPromises.length; i++) {
+                objsPromises[i] = WriteStorage.storeUnversionedObject({
+                    type: 'TestUnversioned',
+                    start: Math.random() * 1.0e6,
+                    date: Date.now(),
+                    value: 'Getting it to work with higher values\n' +
+                        'Although most common Unicode values can be represented with one 16-bit' +
+                        ' number (as expected early on during JavaScript standardization) and' +
+                        ' fromCharCode() can be used to return a single character for the most' +
+                        ' common values (i.e., UCS-2 values which are the subset of UTF-16 with' +
+                        ' the most common characters), in order to deal with ALL legal Unicode' +
+                        ' values (up to 21 bits), fromCharCode() alone is inadequate. Since the' +
+                        ' higher code point characters use two (lower value) "surrogate" numbers' +
+                        ' to form a single character, String.fromCodePoint() (part of the ES2015' +
+                        ' standard) can be used to return such a pair and thus adequately' +
+                        ' represent these higher valued characters.'
+                });
+            }
+
+            return Promise.all(objsPromises);
+        }).toString();
+
+    it.skip(
+        'should create objects in one by one and measure the time it takes',
+        async function () {
+            // eslint-disable-next-line no-invalid-this
+            this.timeout(42000);
+
+            const result = await StorageTestInit.createCodeModule(
+                'CreateUnversionedSingleTest', moduleCodeForPerfTestSingle
+            );
+
+            expect(result.obj.type).to.equal('Module');
+            expect(result.obj.name).to.equal('@module/CreateUnversionedSingleTest');
+            expect(result.obj.requires.length).to.equal(0);
+            expect(result.obj.code).to.equal(
+                await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestSingle)
+            );
+
+            const start = Date.now();
+            console.log('Start one-by-one unversioned obj. creation... (this mqay take a while)');
+
+            await Storage.createManyObjectsThroughPlan(
+                {
+                    module: '@module/CreateUnversionedSingleTest',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+                }
+            );
+
+            console.log('Done, duration ' + String((Date.now() - start) / 1000) + 's');
+        }
+    );
+
+    const moduleCodeForPerfTestBulk = '"use strict;"\nmodule.exports.createObjects = ' +
+        (function (WriteStorage)/*: Promise<Array<UnversionedObjectCreation<any>>>*/ {
+            const objs = new Array(1000);
+
+            for (let i = 0; i < objs.length; i++) {
+                objs[i] = {
+                    type: 'TestUnversioned',
+                    start: Math.random() * 1.0e6,
+                    date: Date.now(),
+                    value: 'Getting it to work with higher values\n' +
+                        'Although most common Unicode values can be represented with one 16-bit' +
+                        ' number (as expected early on during JavaScript standardization) and' +
+                        ' fromCharCode() can be used to return a single character for the most' +
+                        ' common values (i.e., UCS-2 values which are the subset of UTF-16 with' +
+                        ' the most common characters), in order to deal with ALL legal Unicode' +
+                        ' values (up to 21 bits), fromCharCode() alone is inadequate. Since the' +
+                        ' higher code point characters use two (lower value) "surrogate" numbers' +
+                        ' to form a single character, String.fromCodePoint() (part of the ES2015' +
+                        ' standard) can be used to return such a pair and thus adequately' +
+                        ' represent these higher valued characters.'
+                };
+            }
+
+            return WriteStorage.storeUnversionedObjects(objs);
+        }).toString();
+
+    it.skip(
+        'should create objects in bulk and measure the time it takes',
+        async function () {
+            // eslint-disable-next-line no-invalid-this
+            this.timeout(42000);
+
+            const result = await StorageTestInit.createCodeModule(
+                'CreateUnversionedBulkTest', moduleCodeForPerfTestBulk
+            );
+
+            expect(result.obj.type).to.equal('Module');
+            expect(result.obj.name).to.equal('@module/CreateUnversionedBulkTest');
+            expect(result.obj.requires.length).to.equal(0);
+            expect(result.obj.code).to.equal(
+                await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestBulk)
+            );
+
+            const start = Date.now();
+            console.log('Start bulk unversioned obj. creation... (this mqay take a while)');
+
+            await Storage.createManyObjectsThroughPlan(
+                {
+                    module: '@module/CreateUnversionedBulkTest',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+                }
+            );
+
+            console.log('Done, duration ' + String((Date.now() - start) / 1000) + 's');
+        }
+    );
 
     after(() => StorageTestInit.deleteTestDB());
 });
