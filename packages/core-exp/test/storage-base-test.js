@@ -955,7 +955,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             return Promise.all(objsPromises);
         }).toString();
 
-    it.only(
+    it.skip(
         'should create objects in one by one and measure the time it takes',
         async function () {
             // eslint-disable-next-line no-invalid-this
@@ -1012,7 +1012,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             return WriteStorage.storeUnversionedObjects(objs);
         }).toString();
 
-    it.only(
+    it.skip(
         'should create objects in bulk and measure the time it takes',
         async function () {
             // eslint-disable-next-line no-invalid-this
