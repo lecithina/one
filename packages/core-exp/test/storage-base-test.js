@@ -955,11 +955,11 @@ module.exports.createObjects = function (WriteStorage, name) {
             return Promise.all(objsPromises);
         }).toString();
 
-    it.skip(
+    it.only(
         'should create objects in one by one and measure the time it takes',
         async function () {
             // eslint-disable-next-line no-invalid-this
-            this.timeout(42000);
+            this.timeout(250000);
 
             const result = await StorageTestInit.createCodeModule(
                 'CreateUnversionedSingleTest', moduleCodeForPerfTestSingle
@@ -973,7 +973,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             );
 
             const start = Date.now();
-            console.log('Start one-by-one unversioned obj. creation... (this mqay take a while)');
+            console.log('Start one-by-one unversioned obj. creation... (this may take a while)');
 
             await Storage.createManyObjectsThroughPlan(
                 {
@@ -1012,11 +1012,11 @@ module.exports.createObjects = function (WriteStorage, name) {
             return WriteStorage.storeUnversionedObjects(objs);
         }).toString();
 
-    it.skip(
+    it.only(
         'should create objects in bulk and measure the time it takes',
         async function () {
             // eslint-disable-next-line no-invalid-this
-            this.timeout(42000);
+            this.timeout(250000);
 
             const result = await StorageTestInit.createCodeModule(
                 'CreateUnversionedBulkTest', moduleCodeForPerfTestBulk
@@ -1030,7 +1030,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             );
 
             const start = Date.now();
-            console.log('Start bulk unversioned obj. creation... (this mqay take a while)');
+            console.log('Start bulk unversioned obj. creation... (this may take a while)');
 
             await Storage.createManyObjectsThroughPlan(
                 {
