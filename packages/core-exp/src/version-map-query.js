@@ -30,6 +30,7 @@
 
 import type {VersionMapEntry} from './storage.js';
 
+const PromiseHelpers = require('./promise-helpers.js');
 const StorageBase = require('./system/storage-base.js');
 
 const ensureHash = require('./type-checks.js').ensureHash;
@@ -83,6 +84,34 @@ const getNthLine = async function (
     // NO CHECKS: We expect this data loaded from storage to be correct.
     return mapData.substr((LINE_LENGTH * newIndex), LINE_LENGTH);
 };
+/**
+ * @private
+ * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
+ * versioned object
+ * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
+ * which the object hash should be returned. If the index is <i>negative</i> the count starts at
+ * the end of the list of versions. For example, to get the latest entry you can use an index of
+ * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
+ * version.
+ * @returns {Promise.<string>} Returns the n-th entry (line) in the version map. THERE ARE NO
+ * SANITY CHECKS: We expect this data loaded from storage to be correct.
+ */
+const getNthLineSerialized = function (
+    idHash: SHA256Hash,
+    index?: number = -1
+): Promise<string> {
+    return PromiseHelpers.serializeWithType(
+        'Storage.write VersionMap ' + idHash,
+        async (): Promise<string> => {
+            try {
+                return await getNthLine(idHash, index);
+            } catch (err) {
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        }
+    );
+};
 
 /**
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
@@ -99,7 +128,7 @@ module.exports.getNthHash = async function (
     index?: number = -1
 ): Promise<SHA256Hash> {
     // timestamp,Plan-hash,object-hash\n
-    const entry: string = await getNthLine(idHash, index);
+    const entry: string = await getNthLineSerialized(idHash, index);
 
     // The object hash starts at position 16 + 1 + 64 + 1
     return ensureHash(entry.substr(82, 64));
@@ -120,7 +149,7 @@ module.exports.getNthEntry = async function (
     index?: number = -1
 ): Promise<VersionMapEntry> {
     // timestamp,Plan-hash,object-hash\n
-    const entry: string = await getNthLine(idHash, index);
+    const entry: string = await getNthLineSerialized(idHash, index);
 
     return {
         timestamp: +entry.substr(0, 16),
@@ -135,7 +164,7 @@ module.exports.getNthEntry = async function (
  * versioned object
  * @returns {Promise.<Array.<VersionMapEntry>>} Returns an array VersionMapEntry objects
  */
-module.exports.getAllEntries = async function (
+const getAllEntriesFn = async function (
     idHash: SHA256Hash
 ): Promise<Array<VersionMapEntry>> {
     let mapData: string;
@@ -158,4 +187,26 @@ module.exports.getAllEntries = async function (
         planHash: ensureHash(planHash),
         objHash: ensureHash(objHash)
     }));  // timestamp: number
+};
+
+/**
+ * Reads the version map with the given ID hash
+ * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
+ * versioned object
+ * @returns {Promise.<Array.<VersionMapEntry>>} Returns an array VersionMapEntry objects
+ */
+module.exports.getAllEntries = function (
+    idHash: SHA256Hash
+): Promise<Array<VersionMapEntry>> {
+    return PromiseHelpers.serializeWithType(
+        'Storage.write VersionMap ' + idHash,
+        async (): Promise<Array<VersionMapEntry>> => {
+            try {
+                return await getAllEntriesFn(idHash);
+            } catch (err) {
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        }
+    );
 };
