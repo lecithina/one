@@ -16,7 +16,7 @@ import type {
     PersonObj,
     ReferenceObjUnion,
     VersionedReferenceObj
-} from '../src/object-recipes';
+} from '../src/core-types.js';
 import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../src/storage';
 
 export type ProcessComRequest = {|
@@ -70,7 +70,7 @@ const requests = new Map();
 let requestId = 0;
 const iterations = 100;
 
-const sendToBob = (type/*: string*/, data/*: mixed*/) => {
+const sendToBob = (type/*: string*/, data/*: mixed*/)/*: Promise<any>*/ => {
     return new Promise((resolve, reject) => {
         MessageBus.send(
             'log', 'sendToBob ' + type + (data === undefined ? '' : ', ' + JSON.stringify(data))
@@ -228,7 +228,7 @@ const checkObjectsStorageAndAccessTime = async () => {
                 },
                 data
             ).then(res => {
-                grantAccess({
+                return grantAccess({
                     object: {
                         type: 'Reference',
                         hash: res.objHash,
