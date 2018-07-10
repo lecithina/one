@@ -43,11 +43,12 @@ export type LoadModule = {|
 |};
 
 const MessageBus = require('./message-bus.js').create('module-loader');
+const ObjectHelpers = require('./object-helpers.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const PromiseHelpers = require('./promise-helpers.js');
 const SystemModuleLoader = require('./system/module-loader.js');
+const VersionMapQuery = require('./version-map-query.js');
 
 const translateRealToVirtualPath = require('./module-importer.js').translateRealToVirtualPath;
 
@@ -294,18 +295,16 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
             // c) ONE application modules stored as ONE objects. Here we use the full name.
 
             let moduleHash: SHA256Hash;
-            let moduleIdHash: SHA256Hash;
             let moduleObj: ModuleObj;
             let dependencies: LoadModule[];
 
+            const moduleIdHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj({
+                type: 'Module',
+                name: nameWithoutJsEnding
+            });
+
             try {
-                (
-                    {hash: moduleHash, idHash: moduleIdHash} =
-                        await StorageVersionedObjects.getHashAndIdHashByIdObj({
-                            type: 'Module',
-                            name: nameWithoutJsEnding
-                        })
-                );
+                moduleHash = await VersionMapQuery.getNthHash(moduleIdHash);
 
                 moduleObj = await StorageUnversionedObjects.getObjectWithType(
                     moduleHash, 'Module'

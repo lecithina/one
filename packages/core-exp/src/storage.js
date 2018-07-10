@@ -767,12 +767,6 @@ module.exports.getObjectByIdHash = StorageVersionedObjects.getObjectByIdHash;
 module.exports.getObjectByIdObj = StorageVersionedObjects.getObjectByIdObj;
 
 /**
- * @see {@link module:storage-versioned-objects.getHashAndIdHashByIdObj|storage-versioned-objects.getHashAndIdHashByIdObj}
- * @method
- */
-module.exports.getHashAndIdHashByIdObj = StorageVersionedObjects.getHashAndIdHashByIdObj;
-
-/**
  * @see {@link module:version-map-query.getNthObjHash|version-map-query.getNthObjHash}
  * @method
  */

@@ -25,7 +25,6 @@
 
 import type {PersonObj} from './core-types.js';
 import type {SimpleReadStream} from './storage-base-common.js';
-import type {HashAndIdHash} from './storage.js';
 import type {Null, Void} from './type-checks.js';
 
 const MessageBus = require('./message-bus.js').create('chum-exporter-service-functions');
@@ -34,6 +33,7 @@ const StorageBase = require('./system/storage-base.js');
 const StorageStreams = require('./system/storage-streams.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const TypeChecks = require('./type-checks.js');
+const VersionMapQuery = require('./version-map-query.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;
@@ -173,17 +173,25 @@ module.exports.createSendRecipeFn = (
         throw new TypeError('Bad request: Invalid "type" parameter: ' + String(type));
     }
 
-    const recipeInfo: HashAndIdHash = await StorageVersionedObjects.getHashAndIdHashByIdObj({
+    // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
+
+    const recipeIdHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj({
         type: 'Recipe',
         name: type
     });
 
-    const microdata = await StorageBase.readUTF8TextFile(recipeInfo.hash);
+    let recipeHash: SHA256Hash;
+    let microdata: string;
 
-    // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
+    try {
+        recipeHash = await VersionMapQuery.getNthHash(recipeIdHash);
+        microdata = await StorageBase.readUTF8TextFile(recipeHash);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
 
-    // Recipe: unversioned object (no ID hash)
-    logSentObject(recipeInfo.hash, recipeInfo.idHash);
+    logSentObject(recipeHash, recipeIdHash);
 
     return microdata;
 };

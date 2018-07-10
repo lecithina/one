@@ -41,12 +41,12 @@ const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageReferencesHandler = require('./storage-references-handler.js');
-const VersionMapQuery = require('./version-map-query.js');
-const VersionMapUpdater = require('./version-map-updater.js');
 const ObjectHelpers = require('./object-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
+const VersionMapQuery = require('./version-map-query.js');
+const VersionMapUpdater = require('./version-map-updater.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;
@@ -316,43 +316,6 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes | O
     try {
         // The silly-looking "await" enables the try/catch for the promise
         return await getObjectByIdHash(idHash, obj.type, index);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-};
-
-/**
- * This function does what
- * {@link module:storage-versioned-objects.getObjectByIdObj|getObjectByIdObj} does without the
- * step of actually loading the object. Instead, the intermediate steps information is returned:
- * The ID hash of the given ID object as well as the hash of the concrete object, which if no
- * <i>index</i> number is given specifying which version to pick will be the hash of the latest
- * version of the given ID object.
- * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
- * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
- * just ID properties, they will be ignored.
- * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
- * from which the object should be returned. If the index is <i>negative</i> the count starts at
- * the end of the list of versions. For example, to get the latest entry you can use an index of
- * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
- * equivalent to an index of -1.
- * @returns {Promise.<HashAndIdHash>} Returns hash and ID hash. The promise is rejected with
- * StorageBaseCommon.FileNotFoundError if the object does not exist.
- */
-module.exports.getHashAndIdHashByIdObj = async function (
-    obj: OneVersionedObjectTypes | OneVersionedIdObjectTypes,
-    index?: number = -1
-): Promise<HashAndIdHash> {
-    const idHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
-
-    try {
-        const objHash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);
-
-        return {
-            hash: objHash,
-            idHash
-        };
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
