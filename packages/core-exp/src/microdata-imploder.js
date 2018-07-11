@@ -19,37 +19,50 @@ import type {
 } from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {ArrayValueMap} from './function-helpers.js';
-import type {Void} from './type-checks.js';
 
 /**
  * @global
  * @typedef {Object} ImploderOptions
- * @property {Array.<string>} properties An optional list of property names to implode. If
+ * @property {Set.<string>} [properties] An optional set of property names to implode. If
  * undefined all properties with Reference objects will be included.
- * @property {Array.<OneObjectTypeNames>} types An optional list of ONE object type names of
+ * @property {Set.<OneObjectTypeNames>} [types] An optional set of ONE object type names of
  * referenced objects to include. If undefined all referenced objects are included.
- * @property {function(SHA256Hash):SHA256Hash} [idReferenceCallback] If undefined ID references
- * are resolved by using the latest version. If defined this callback function is given an ID
- * hash and whatever hash it returns is included in the imploded object.
+ * @property {function(SHA256Hash):Promise.<SHA256Hash>} [idReferenceCallback] If undefined ID
+ * references are resolved by using the latest version. If defined this callback function is
+ * given an ID hash and whatever hash it returns is included in the imploded object.
  */
 export type ImploderOptions = {|
-    properties: Array<string>,
-    types: Array<OneObjectTypeNames>,
-    idReferenceCallback?: (SHA256Hash) => SHA256Hash
+    properties?: Set<string>,
+    types?: Set<OneObjectTypeNames>,
+    idReferenceCallback?: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
 |};
 
 /**
- * Type of the values returns by module {@link module:microdata-imploder|microdata-imploder's}
- * `implodeMicrodata` function.
- * @typedef {Object} ImploderSection
+ * Type of the values returned by module {@link module:microdata-imploder|microdata-imploder's}
+ * `findAllReferenceHashes` function.
+ * @typedef {Object} ImploderSectionWithReference
  * @property {number} start
  * @property {number} end
  * @property {(UnversionedReferenceObj|VersionedReferenceObj)} reference
  */
-type ImploderSection = {|
+type ImploderSectionWithReference = {|
     start: number,
     end: number,
     reference: UnversionedReferenceObj | VersionedReferenceObj
+|};
+
+/**
+ * Follow-up type after {@link ImploderSectionWithReference} sections have been processed and
+ * the respective referenced objects loaded
+ * @typedef {Object} ImploderSectionWithMicrodata
+ * @property {number} start
+ * @property {number} end
+ * @property {string} microdata
+ */
+type ImploderSectionWithMicrodata = {|
+    start: number,
+    end: number,
+    microdata: string
 |};
 
 const FunctionHelpers = require('./function-helpers.js');
@@ -62,7 +75,6 @@ const TypeChecks = require('./type-checks.js');
 const VersionMapQuery = require('./version-map-query.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isFunction = TypeChecks.isFunction;
 const isString = TypeChecks.isString;
 
 // Convenience constant to create only a single Set object when we tell microdata-to-object's
@@ -75,22 +87,21 @@ const REFERENCE = new Set(['Reference']);
 const SEARCH_STR = '" itemscope itemtype="http://gecko.io/Reference">';
 
 /**
- * Helper function: In a given string of microdata it finds all hashes that are of type "Reference".
- * It parses a ONE object microdata string and for each {@link ReferenceObjUnion|"Reference"
-  * object} yields the positions of the first and last character of the Reference object's
- * microdata inside the string as well as the Javascript object representation of the Reference
- * object.
+ * In a given string of microdata it finds all hashes that are of type "Reference". It parses a
+ * ONE object microdata string and for each {@link ReferenceObjUnion|"Reference" object} yields
+ * the positions of the first and last character of the Reference object's microdata inside the
+ * string as well as the Javascript object representation of the Reference object.
  * @param {string} microdata
  * @param {Set.<string>} [properties]
- * @returns {Map<string, Array.<ImploderSection>>} Returns a Map with "itemprop" strings as
- * key and arrays of {@link ImploderSection} objects as values - one for each Reference object
+ * @returns {Map<string, Array.<ImploderSectionWithReference>>} Returns a Map with "itemprop" strings as
+ * key and arrays of {@link ImploderSectionWithReference} objects as values - one for each Reference object
  * it finds after applying the optional "properties" (inclusive) filter
  */
-const findAllReferenceHashes = function (
+module.exports.findAllReferenceHashes = function (
     microdata: string,
-    properties: Set<string> = new Set()
-): ArrayValueMap<string, ImploderSection> {
-    const returns: ArrayValueMap<string, ImploderSection> = FunctionHelpers.createArrayValueMap();
+    properties?: Set<string> = new Set()
+): ArrayValueMap<string, ImploderSectionWithReference> {
+    const returns: ArrayValueMap<string, ImploderSectionWithReference> = FunctionHelpers.createArrayValueMap();
 
     // Character search position within "microdata".
     let position: number = 0;
@@ -129,7 +140,109 @@ const findAllReferenceHashes = function (
     return returns;
 };
 
-module.exports.findAllReferenceHashes = findAllReferenceHashes;
+const findAllReferenceHashes = module.exports.findAllReferenceHashes;
+
+/**
+ * References to ID objects need to be resolved into a concrete version of the object. If the
+ * caller does not specify their own ID reference resolution callback we use this function and
+ * get the hash of the latest version of the object.
+ * @private
+ * @param {SHA256Hash} idHash
+ * @returns {Promise.<SHA256Hash>}
+ */
+const defaultIdReferenceCallback = async function (idHash: SHA256Hash): Promise<SHA256Hash> {
+    try {
+        const {objHash} = await VersionMapQuery.getNthEntry(idHash);
+        return objHash;
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
+
+/**
+ * Creates an asynchronous  function that given an `itemprop` string and a Reference object
+ * loads the referenced object's microdata and inserts the itemprop string in the surrounding
+ * top-level span tag in preparation of insertion of this object to take the place of the
+ * reference object in the parent object.
+ * @private
+ * @param {Set.<string>>} properties
+ * @param {Set} types
+ * @param idReferenceCallback
+ * @returns {function(string,ReferenceObjUnion):Promise.<string>}
+ */
+const createGetFile = (
+    {
+        properties = new Set(),
+        types = new Set(),
+        idReferenceCallback = defaultIdReferenceCallback
+    }: ImploderOptions
+) => async (
+    itemprop: string,
+    reference: ReferenceObjUnion
+): Promise<string> => {
+    // ID reference or reference to a concrete object?
+    const hash: SHA256Hash = reference.hash === undefined ?
+        await idReferenceCallback(reference.id) :
+        reference.hash;
+
+    let microdata: string = await StorageBase.readUTF8TextFile(hash);
+
+    const {value: referencedType} = MicrodataToObject.parseType(microdata, null, 0);
+
+    if (types.size === 0 || types.has(referencedType)) {
+        // Recursion: implode the included object itself before including it
+        microdata = await implodeMicrodata(
+            microdata,
+            {properties, types, idReferenceCallback}
+        );
+
+        // INJECT the "itemprop"
+        // attribute of the property with the reference. This changes the opening tag of
+        // the included ONE object microdata from
+        //   <span itemscope itemType="http://gecko.io/TYPE">...
+        // to
+        //   <span itemprop="ITEMPROP" itemScope itemType="http://gecko.io/TYPE">...
+        return `${microdata.substring(0, 5)} itemprop="${itemprop}"${microdata.substring(5)}`;
+    }
+
+    return '';
+};
+
+/**
+ * Creates an asynchronous  function to map an included Reference object to the referenced object's
+ * microdata string
+ * @private
+ * @param {string} objType
+ * @param {function(string,ReferenceObjUnion):Promise<string>} getFile
+ * @returns {function(string,Array<ImploderSectionWithReference>):ImploderSectionWithMicrodata}
+ */
+const createMapFn = (
+    objType: string,
+    getFile: (string, ReferenceObjUnion) => Promise<string>
+) => async (
+    itemprop: string,
+    values: Array<ImploderSectionWithReference>
+): Promise<ImploderSectionWithMicrodata> => {
+    const rule = ObjectRecipes.getRecipe(objType).rule.find(
+        rule => rule.itemprop === itemprop
+    );
+
+    if (rule === undefined) {
+        throw new Error(`No rule for "${itemprop}" found in recipe for "${objType}"`);
+    }
+
+    return {
+        start: values[0].start,
+        end: values[values.length - 1].end,
+        microdata: ObjectToMicrodata.maybeSortAndCreateString(
+            await Promise.all(
+                values.map((v: ImploderSectionWithReference) => getFile(itemprop, v.reference))
+            ),
+            rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
+        )
+    };
+};
 
 /**
  * Takes microdata and returns microdata: Receives a ONE microdata object with (crypto-hash)
@@ -139,109 +252,38 @@ module.exports.findAllReferenceHashes = findAllReferenceHashes;
  * Because it uses RECURSION and the recursion is based on returning microdata while the API for
  * implode() is based on receiving and returning a hash this recursible part is its own function.
  * @param {string} microdata ONE microdata object
- * @param {ImploderOptions} [options] Options to limit the properties and/or types that are imploded
+ * @param {ImploderOptions} options Options to limit the properties and/or types that are imploded
  * @returns {Promise.<string>} Resolves with the imploded ONE microdata object
  */
 const implodeMicrodata = async function (
     microdata: string,
-    {
-        properties = [],
-        types = [],
-        idReferenceCallback
-    }: ImploderOptions = {}
+    options: ImploderOptions
 ): Promise<string> {
     if (!isString(microdata) || !microdata.startsWith(ObjectHelpers.MICRODATA_START)) {
         throw new Error('The given parameter does not contain a ONE object');
     }
 
-    const includeTypes: Set<OneObjectTypeNames> = new Set(types);
-
-    const {value: objType} = MicrodataToObject.parseType(microdata, null, 0);
-
-    const getFile = async (
-        itemprop: string,
-        reference: ReferenceObjUnion
-    ): Promise<string> => {
-        // $FlowExpectedError - hash can be undefined
-        let hash: Void<SHA256Hash> = reference.hash;
-
-        if (reference.hash === undefined) {
-            if (isFunction(idReferenceCallback)) {
-                // $FlowExpectedError - id can be undefined
-                hash = await idReferenceCallback(reference.id);
-            } else {
-                // $FlowExpectedError - id can be undefined
-                ({objHash: hash} = await VersionMapQuery.getNthEntry(reference.id));
-            }
-        }
-
-        if (hash === undefined) {
-            throw new Error('No hash found in ' + JSON.stringify(reference));
-        }
-
-        let microdata: string = await StorageBase.readUTF8TextFile(hash);
-
-        const {value: referencedType} = MicrodataToObject.parseType(microdata, null, 0);
-
-        if (includeTypes.size === 0 || includeTypes.has(referencedType)) {
-            // Recursion: implode the included object itself before including it
-            microdata = await implodeMicrodata(
-                microdata,
-                {properties, types, idReferenceCallback}
-            );
-
-            // INJECT the "itemprop"
-            // attribute of the property with the reference. This changes the opening tag of
-            // the included ONE object microdata from
-            //   <span itemscope itemType="http://gecko.io/TYPE">...
-            // to
-            //   <span itemprop="ITEMPROP" itemScope itemType="http://gecko.io/TYPE">...
-            return `${microdata.substring(0, 5)} itemprop="${itemprop}"${microdata.substring(5)}`;
-        }
-
-        return '';
-    };
-
-    // Map an included Reference object to the referenced object's microdata string
-    const mapFn = async (
-        itemprop: string,
-        values: Array<ImploderSection>
-    ): Promise<{start: number, end: number, microdata: string}> => {
-        const rule = ObjectRecipes.getRecipe(objType).rule.find(
-            rule => rule.itemprop === itemprop
-        );
-
-        if (rule === undefined) {
-            throw new Error(`No rule for "${itemprop}" found in recipe for "${objType}"`);
-        }
-
-        return {
-            start: values[0].start,
-            end: values[values.length - 1].end,
-            microdata: ObjectToMicrodata.maybeSortAndCreateString(
-                await Promise.all(
-                    values.map((v: ImploderSection) => getFile(itemprop, v.reference))
-                ),
-                rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
-            )
-        };
-    };
 
     // Key: itemprop (string) of an included Reference object
     // Value: location of the Reference object
-    const refs: ArrayValueMap<string, ImploderSection> = findAllReferenceHashes(
+    const refs: ArrayValueMap<string, ImploderSectionWithReference> = findAllReferenceHashes(
         microdata,
-        new Set(properties)
+        options.properties
     );
 
-    const loadedRefs: Map<string, {start: number, end: number, microdata: string}> = await refs.asyncMap(
+    const {value: objType} = MicrodataToObject.parseType(microdata, null, 0);
+
+    const getFile = createGetFile(options);
+    const mapFn = createMapFn(objType, getFile);
+
+    const loadedRefs: Map<string, ImploderSectionWithMicrodata> = await refs.asyncMap(
         mapFn
     );
 
     let imploadedMicrodata: string = '';
     let lastPosition: number = 0;
 
-    loadedRefs.forEach((o: {start: number, end: number, microdata: string}, key: string): void => {
+    loadedRefs.forEach((o: ImploderSectionWithMicrodata, key: string): void => {
         imploadedMicrodata += microdata.substring(lastPosition, o.start);
         imploadedMicrodata += o.microdata;
         lastPosition = o.end;
@@ -270,13 +312,20 @@ const implodeMicrodata = async function (
  */
 module.exports.implode = async function (
     hash: SHA256Hash,
-    options?: ImploderOptions
+    {
+        properties = new Set(),
+        types = new Set(),
+        idReferenceCallback = defaultIdReferenceCallback
+    }: ImploderOptions = {}
 ): Promise<string> {
     try {
         const microdata: string = await StorageBase.readUTF8TextFile(hash);
 
         // The silly-looking "await" enables the try/catch for the promise
-        return await implodeMicrodata(microdata, options);
+        return await implodeMicrodata(
+            microdata,
+            {properties, types, idReferenceCallback}
+        );
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
