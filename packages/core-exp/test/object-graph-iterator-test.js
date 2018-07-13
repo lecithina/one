@@ -348,11 +348,17 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
         // [SHA256Hash, SHA256Hash]
-        // $FlowFixMe
+        const idObj = {
+            type: 'VersionedReferenceTest',
+            name: 'root'
+        };
+        const rootIdHash = await ObjectHelpers.calculateIdHashOfObj(idObj);
+        const rootHash = await Storage.getHashByIdHash(rootIdHash);
+        /*// $FlowFixMe
         const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
             type: 'VersionedReferenceTest',
             name: 'root'
-        });
+        });*/
 
         const seqBottomUp = [];
 
@@ -437,11 +443,12 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use all versions of versioned objects', async () => {
         // [SHA256Hash, SHA256Hash]
-        // $FlowFixMe
-        const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
+        const idObj = {
             type: 'VersionedReferenceTest',
             name: 'root'
-        });
+        };
+        const rootIdHash = await ObjectHelpers.calculateIdHashOfObj(idObj);
+        const rootHash = await Storage.getHashByIdHash(rootIdHash);
 
         const seqBottomUp = [];
 
@@ -524,11 +531,12 @@ describe('Object graph iterator test', () => {
 
     it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
         // [SHA256Hash, SHA256Hash]
-        // $FlowFixMe
-        const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
+        const idObj = {
             type: 'VersionedReferenceTest',
             name: 'root'
-        });
+        };
+        const rootIdHash = await ObjectHelpers.calculateIdHashOfObj(idObj);
+        const rootHash = await Storage.getHashByIdHash(rootIdHash);
 
         const seqBottomUp = [];
 
@@ -620,11 +628,12 @@ describe('Object graph iterator test', () => {
         }
 
         // [SHA256Hash, SHA256Hash]
-        // $FlowFixMe
-        const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
+        const idObj = {
             type: 'VersionedReferenceTest',
             name: 'root'
-        });
+        };
+        const rootIdHash = await ObjectHelpers.calculateIdHashOfObj(idObj);
+        const rootHash = await Storage.getHashByIdHash(rootIdHash);
 
         const seqBottomUp = [];
         let status;
@@ -673,11 +682,12 @@ describe('Object graph iterator test', () => {
         'Should stop iteration without rejection using special Error class in callback',
         async () => {
             // [SHA256Hash, SHA256Hash]
-            // $FlowFixMe
-            const {hash: rootHash, idHash: rootIdHash} = await Storage.getHashAndIdHashByIdObj({
+            const idObj = {
                 type: 'VersionedReferenceTest',
                 name: 'root'
-            });
+            };
+            const rootIdHash = await ObjectHelpers.calculateIdHashOfObj(idObj);
+            const rootHash = await Storage.getHashByIdHash(rootIdHash);
 
             const seqBottomUp = [];
             let status;
