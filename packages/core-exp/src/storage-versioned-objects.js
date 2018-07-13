@@ -233,14 +233,6 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         throw err;
     }
 
-    // 'StoredOneObjects' is a message bus channel which notifies apps of written objects.
-    // The apps can then filter these objects, for action objects on which they want
-    // to perform an action.
-    // Example: a SwipeLeft action is stored to ONE and transferred via Chums. The Swipe app
-    // of the Chum partner listens for SwipeLeft actions. If it detects one it checks if she
-    // isn't the instance who wrote it in the first place and then executes it.
-    MessageBus.send('StoredOneObjects', obj);
-
     const objCreationResult: VersionedObjectCreation<T> = {
         obj,
         objHash: objFileWriteResult.objHash,
@@ -248,6 +240,16 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         status: objFileWriteResult.status,
         timestamp
     };
+
+    // 'StoredOneObjects' is a message bus channel which notifies apps of written objectResults.
+    // The apps can then filter these objects, for action objects on which they want
+    // to perform an action.
+    // We take the objCreationResult so that the app doesn't need to recalculate the hashes if it
+    // want's to use them for example as references or in getXYZ calls.
+    // Example: a SwipeLeft action is stored to ONE and transferred via Chums. The Swipe app
+    // of the Chum partner listens for SwipeLeft actions. If it detects one it checks if she
+    // isn't the instance who wrote it in the first place and then executes it.
+    MessageBus.send('StoredOneObjects', objCreationResult);
 
     if (objFileWriteResult.status === StorageBaseCommon.CREATION_STATUS.NEW) {
         informSubscribers(objCreationResult);
