@@ -10,7 +10,7 @@
  */
 
 import type {OneObjectTypes, OneUnversionedObjectTypes} from './core-types.js';
-import type {FileCreation, UnversionedObjectCreation} from './storage.js';
+import type {FileCreation, UnversionedObjectCreation, VersionedObjectCreation, UnversionedCreationResult} from './storage.js';
 
 const MessageBus = require('./message-bus.js').create('storage-unversioned-objects');
 const StorageBase = require('./system/storage-base.js');
@@ -60,19 +60,23 @@ module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectT
         throw err;
     }
 
-    // 'StoredOneObjects' is a message bus channel which notifies apps of written objects.
-    // The apps can then filter these objects, for action objects on which they want
-    // to perform an action.
-    // Example: a SwipeLeft action is stored to ONE and transferred via Chums. The Swipe app
-    // of the Chum partner listens for SwipeLeft actions. If it detects one it checks if she
-    // isn't the instance who wrote it in the first place and then executes it.
-    MessageBus.send('StoredOneObjects', obj);
-
-    return {
+    const objCreationResult: UnversionedCreationResult<T> = {
         obj,
         objHash: objFileWriteResult.objHash,
         status: objFileWriteResult.status
     };
+
+    // 'StoredOneObjects' is a message bus channel which notifies apps of written objectResults.
+    // The apps can then filter these objects, for action objects on which they want
+    // to perform an action.
+    // We take the objCreationResult so that the app doesn't need to recalculate the hashes if it
+    // want's to use them for example as references or in getXYZ calls.
+    // Example: a SwipeLeft action is stored to ONE and transferred via Chums. The Swipe app
+    // of the Chum partner listens for SwipeLeft actions. If it detects one it checks if she
+    // isn't the instance who wrote it in the first place and then executes it.
+    MessageBus.send('StoredOneObjects', objCreationResult);
+
+    return objCreationResult;
 };
 
 /**
