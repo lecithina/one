@@ -146,7 +146,6 @@ const findAllReferenceHashes = module.exports.findAllReferenceHashes;
  * References to ID objects need to be resolved into a concrete version of the object. If the
  * caller does not specify their own ID reference resolution callback we use this function and
  * get the hash of the latest version of the object.
- * @private
  * @param {SHA256Hash} idHash
  * @returns {Promise.<SHA256Hash>}
  */
@@ -165,7 +164,6 @@ const defaultIdReferenceCallback = async function (idHash: SHA256Hash): Promise<
  * loads the referenced object's microdata and inserts the itemprop string in the surrounding
  * top-level span tag in preparation of insertion of this object to take the place of the
  * reference object in the parent object.
- * @private
  * @param {Set.<string>>} properties
  * @param {Set} types
  * @param idReferenceCallback
@@ -212,7 +210,6 @@ const createGetFile = (
 /**
  * Creates an asynchronous  function to map an included Reference object to the referenced object's
  * microdata string
- * @private
  * @param {string} objType
  * @param {function(string,ReferenceObjUnion):Promise<string>} getFile
  * @returns {function(string,Array<ImploderSectionWithReference>):ImploderSectionWithMicrodata}
