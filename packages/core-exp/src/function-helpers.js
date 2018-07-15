@@ -95,7 +95,7 @@ module.exports.createArrayValueMap = function <K, V> (
 
 /**
  * Common methods to flatten an array in Javascript are
- * - arr.reduce((accumulator, currentValue) => prev.concat(currentValue), [])
+ * - arr.reduce((accumulator, currentValue) => accumulator.concat(currentValue), [])
  * - Array.prototype.concat.apply([], arr)
  * - for-loop and arr.push()
  * - Combination of the above with spread operator
@@ -113,18 +113,18 @@ module.exports.createArrayValueMap = function <K, V> (
  * @returns {Array.<*>}
  */
 const flatten = function <T> (
-    arr: Array<T>,
+    arr: Array<Array<T>>,
     depth: number,
     currentDepth?: number = 0,
     result?: Array<T> = []
 ): Array<T> {
     for (let i = 0, length = arr.length; i < length; i++) {
-        const value: T = arr[i];
+        const value: Array<T> = arr[i];
 
         if (Array.isArray(value) && currentDepth < depth) {
-            flatten(value, depth, currentDepth + 1, result);
+            flatten(((value: any): Array<Array<T>>), depth, currentDepth + 1, result);
         } else {
-            result.push(value);
+            result.push(((value: any): T));
         }
     }
 
@@ -136,9 +136,9 @@ const flatten = function <T> (
  * level deep.
  * @param {Array.<*>} arr
  * @param {number} [depth=1]
- * @returns {Array.<*>} Returns a new array
+ * @returns {Array.<*>} Returns a new array that is the flattened version of the input array
  */
-module.exports.flat = function <T> (arr: Array<T>, depth?: number = 1): Array<T> {
+module.exports.flat = function <T> (arr: Array<Array<T>>, depth?: number = 1): Array<T> {
     // https://tc39.github.io/proposal-flatMap/
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat
     // $FlowExpectedError - Flow does not know about flat() yet
