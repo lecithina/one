@@ -41,6 +41,12 @@ export type ArrayValueMap<K, V> = {|
     asyncMap: <U> ((K, Array<V>) => Promise<U>) => Promise<Map<K, U>>
 |};
 
+const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isFunction = TypeChecks.isFunction;
+
+
 /**
  * Convenience wrapper for "accumulator Map objects" where new entries are added per each key
  * into an array to accumulate the entries for that key. Since this is only for conveniently
@@ -85,6 +91,75 @@ module.exports.createArrayValueMap = function <K, V> (
             );
         }
     };
+};
+
+/**
+ * Common methods to flatten an array in Javascript are
+ * - arr.reduce((accumulator, currentValue) => prev.concat(currentValue), [])
+ * - Array.prototype.concat.apply([], arr)
+ * - for-loop and arr.push()
+ * - Combination of the above with spread operator
+ *
+ * We have found that for small arrays Array.prototype.concat.apply is the fastest, but it fails
+ * on large arrays with "RangeError: Maximum call stack size exceeded". This loop is only
+ * slightly slower but won't fail for large arrays. push(...arr) worked even for very large
+ * arrays but was slightly slower than this loop for on Chrome and Firefox for all tested array
+ * sizes.
+ *
+ * @param {Array.<*>} arr
+ * @param {number} depth
+ * @param {number} [currentDepth=0]
+ * @param {Array.<*>} [result=[]}
+ * @returns {Array.<*>}
+ */
+const flatten = function <T> (
+    arr: Array<T>,
+    depth: number,
+    currentDepth?: number = 0,
+    result?: Array<T> = []
+): Array<T> {
+    for (let i = 0, length = arr.length; i < length; i++) {
+        const value: T = arr[i];
+
+        if (Array.isArray(value) && currentDepth < depth) {
+            flatten(value, depth, currentDepth + 1, result);
+        } else {
+            result.push(value);
+        }
+    }
+
+    return result;
+};
+
+/**
+ * Flatten an array that contains values and arrays. Default behavior is to flatten a single
+ * level deep.
+ * @param {Array.<*>} arr
+ * @param {number} [depth=1]
+ * @returns {Array.<*>} Returns a new array
+ */
+module.exports.flat = function <T> (arr: Array<T>, depth?: number = 1): Array<T> {
+    // https://tc39.github.io/proposal-flatMap/
+    // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat
+    // $FlowExpectedError - Flow does not know about flat() yet
+    if (isFunction(Array.prototype.flat)) {
+        // $FlowExpectedError
+        return arr.flat(depth);
+    }
+
+    // Fastest but does not work for very large arrays, and it becomes slow when used over and
+    // over recursively because it creates a new array each time, so we use it only for the special
+    // (but most common common) case. In tests in Chrome, node.js, Firefox and IE 100,000
+    // elements could still be handled but a common limit of earlier versions was 65535 elements.
+    // The maximum size varies greatly between JS engines, this should be a safe upper limit for
+    // the "happy path".
+    // Also see https://stackoverflow.com/a/11211669/544779 and
+    // https://stackoverflow.com/q/22747068/544779
+    if (arr.length < 65535 && depth === 1) {
+        return Array.prototype.concat.apply([], arr);
+    }
+
+    return flatten(arr, depth);
 };
 
 /**

@@ -12,6 +12,52 @@ const wait = require('../lib/promise-helpers.js').wait;
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Function helpers tests', () => {
+    it('Should flatten arrays (depth=1)', () => {
+        expect(
+            FunctionHelpers.flat([1, 2, 3, [1, 2, 3, 4, 5], 6, 7, [1, 2, 3], 8, 9])
+        ).to.deep.equal([1, 2, 3, 1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 8, 9]);
+
+        expect(
+            FunctionHelpers.flat([1, 2, 3, [1, 2, 3, 4, 5, [1, 2, 3]], 6, 7, [1, 2, 3], 8, 9])
+        ).to.deep.equal([1, 2, 3, 1, 2, 3, 4, 5, [1, 2, 3], 6, 7, 1, 2, 3, 8, 9]);
+
+        expect(
+            FunctionHelpers.flat([1, [1, 2, 5, [1, [1, 2, 3], 2, 3]], 6, 7, [1, 2, 3], 8, 9], 10)
+        ).to.deep.equal([1, 1, 2, 5, 1, 1, 2, 3, 2, 3, 6, 7, 1, 2, 3, 8, 9]);
+
+        // Test plus performance test/demo (depth=1)
+        const N = [100, 1000, 10000, 100000, 1000000];
+        const testArrays = [];
+        const lengths = [...N];
+
+        for (let m = 0; m < N.length; m++) {
+            const arr = new Array(N[m]);
+
+            testArrays.push(arr);
+
+            for (let i = 0; i < N[m]; i++) {
+                const r = Math.random() * N[m];
+
+                if (r < N[m] / 10) {
+                    const n = Math.round(Math.random() * 20);
+                    arr[i] = (new Array(n)).fill(Math.random() * N[m]);
+                    lengths[m] += n - 1;
+                } else {
+                    arr[i] = r;
+                }
+            }
+        }
+
+        for (let m = 0; m < N.length; m++) {
+            const tag = testArrays[m].length + ' elements';
+            console.time(tag);
+            expect(
+                FunctionHelpers.flat(testArrays[m]).length
+            ).to.equal(lengths[m]);
+            console.timeEnd(tag);
+        }
+    });
+
     it('Should create an async. error wrapper function that rethrows', async () => {
         let error = null;
         const onError = err => {
