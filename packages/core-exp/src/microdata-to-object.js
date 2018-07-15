@@ -428,7 +428,7 @@ const parseArray = module.exports.parseArrayOfValues;
  */
 const parseNestedData = function (
     html: string,
-    rules: RecipeRuleObj[],
+    rules: Array<RecipeRuleObj>,
     position: number,
     itemprop: string
 ): ValueAndPosition {
@@ -517,7 +517,7 @@ module.exports.parseData = function (
     type: OneObjectTypeNames,
     html: string,
     position: number,
-    rules: RecipeRuleObj[]
+    rules: Array<RecipeRuleObj>
 ): ValueAndPosition {
     // The ONE object to add the parsed data to, pre-filled with the "type"property.
     const obj = {type};
