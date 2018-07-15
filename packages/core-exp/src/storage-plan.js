@@ -67,6 +67,7 @@ type WritersPromises = {|
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
+const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('storage-plan');
 const ModuleLoader = require('./module-loader.js');
 const StorageBase = require('./system/storage-base.js');
@@ -654,10 +655,11 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
             .concat(
-                (await PromiseHelpers.settleParallel(writers.unversionedObjsBulk))
-                .map(o => o instanceof Error ? null : o)
-                .filter(Boolean)
-                .reduce((prev, curr) => prev.concat(curr), [])
+                FunctionHelpers.flat(
+                    (await PromiseHelpers.settleParallel(writers.unversionedObjsBulk))
+                    .map(o => o instanceof Error ? null : o)
+                    .filter(Boolean)
+                )
             )
             .map(
                 (o: UnversionedObjectCreation<OneUnversionedObjectTypes>): UnversionedCreationResult => ({

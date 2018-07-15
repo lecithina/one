@@ -93,9 +93,10 @@ export type IteratorRootObjectData = {|
     createdAt?: number
 |};
 
+const FunctionHelpers = require('./function-helpers.js');
+const ObjectHelpers = require('./object-helpers.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const VersionMapQuery = require('./version-map-query.js');
-const ObjectHelpers = require('./object-helpers.js');
 
 /**
  * Callback functions given to the iterator can throw this specific
@@ -151,19 +152,18 @@ const getHashesForIdHashes = async function (
         :
 
         // 1:n mapping per ID Reference (all versions are used)
-        (await Promise.all(
-            idHashes.map(async (idHash: SHA256Hash): Promise<Array<HashAndIdHashAndTimestamp>> =>
-                (
-                    await VersionMapQuery.getAllEntries(idHash)
+        FunctionHelpers.flat(
+            (await Promise.all(
+                idHashes.map(async (idHash: SHA256Hash): Promise<Array<HashAndIdHashAndTimestamp>> =>
+                    (await VersionMapQuery.getAllEntries(idHash))
+                    .map((entry: VersionMapEntry): HashAndIdHashAndTimestamp => ({
+                        hash: entry.objHash,
+                        idHash,
+                        timestamp: entry.timestamp
+                    }))
                 )
-                .map((entry: VersionMapEntry) => ({
-                    hash: entry.objHash,
-                    idHash,
-                    timestamp: entry.timestamp
-                }))
-            )
-        ))
-        .reduce((prev, curr) => prev.concat(curr), []);
+            ))
+        );
 };
 
 /**

@@ -12,6 +12,7 @@
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {AccessObj, IdReferenceObj} from './core-types.js';
 
+const FunctionHelpers = require('./function-helpers.js');
 const ReverseMapQuery = require('./reverse-map-query.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
@@ -135,7 +136,7 @@ module.exports.findForPerson = async function (
 
         return [
             ...accessHashesForPerson,
-            ...accessHashesFromGroups.reduce((prev, curr) => prev.concat(curr), [])
+            ...FunctionHelpers.flat(accessHashesFromGroups)
         ];
     } catch (err) {
         err.stack += (new Error()).stack;

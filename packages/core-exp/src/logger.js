@@ -126,10 +126,10 @@ let printInstanceName: boolean = false;
             ) :
 
             // Use "+" to add the ANSI codes because console.log turns commas into spaces
-            console.log(...[
-                name + LEVEL_COLOR[level] + id,
-                level + COLOR.OFF
-            ].concat(...messages));
+            console.log(
+                ...[name + LEVEL_COLOR[level] + id, level + COLOR.OFF],
+                ...messages
+            );
     };
 });
 

@@ -332,18 +332,20 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
                 new Set(
                     dependencies.reduce(
                         (
-                            prev: Array<HashAndIdHash>,
-                            curr: LoadModule
-                        ): Array<HashAndIdHash> =>
-                            curr.hash === undefined || curr.idHash === undefined ?
-                                prev.concat(curr.moduleDependencies) :
-                                prev.concat(
-                                    {
-                                        hash: curr.hash,
-                                        idHash: curr.idHash
-                                    },
-                                    curr.moduleDependencies
-                                ),
+                            accumulator: Array<HashAndIdHash>,
+                            current: LoadModule
+                        ): Array<HashAndIdHash> => {
+                            if (current.hash !== undefined && current.idHash !== undefined) {
+                                accumulator.push({
+                                    hash: current.hash,
+                                    idHash: current.idHash
+                                });
+                            }
+
+                            accumulator.push(...current.moduleDependencies);
+
+                            return accumulator;
+                        },
                         []  // Can be empty => needs initial value
                     )
                 )
@@ -353,12 +355,20 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
                 // Remove duplicates by converting to a Set and back to an array.
                 new Set(
                     dependencies.reduce(
-                        (prev: string[], curr: LoadModule): string[] =>
+                        (
+                            accumulator: Array<string>,
+                            current: LoadModule
+                        ): Array<string> => {
                             // If there is a hash don't include the "@module/..." name since the
                             // hash is the much more concrete piece of data for the same module.
-                            curr.hash === undefined ?
-                                prev.concat(curr.name, curr.namedDependencies) :
-                                prev.concat(curr.namedDependencies),
+                            if (current.hash === undefined) {
+                                accumulator.push(current.name);
+                            }
+
+                            accumulator.push(...current.namedDependencies);
+
+                            return accumulator;
+                        },
                         []  // Can be empty => needs initial value
                     )
                 )

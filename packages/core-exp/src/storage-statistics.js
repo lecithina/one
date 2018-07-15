@@ -115,10 +115,13 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
 
     // Find all Plan hashes for which there is no PlanEnd object
     const nrUnfinishedPlans: SHA256Hash[] = planEndObjects.reduce(
-        (prev: SHA256Hash[], curr: PlanEndObj | Error, index: number) =>
-            curr instanceof Error ?
-                prev.concat(planHashes[index]) :
-                prev,
+        (arr: SHA256Hash[], current: PlanEndObj | Error, index: number) => {
+            if (current instanceof Error) {
+                arr.push(planHashes[index]);
+            }
+
+            return arr;
+        },
         []  // Can be empty => needs initial value
     );
 
