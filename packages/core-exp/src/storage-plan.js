@@ -651,18 +651,16 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
                     })
             ),
 
-            unversionedObjs: (await PromiseHelpers.settleParallel(writers.unversionedObjs))
+            unversionedObjs: FunctionHelpers.flat(
+                (await PromiseHelpers.settleParallel([
+                    ...writers.unversionedObjs,
+                    ...writers.unversionedObjsBulk
+                ]))
+            )
             .map(o => o instanceof Error ? null : o)
             .filter(Boolean)
-            .concat(
-                FunctionHelpers.flat(
-                    (await PromiseHelpers.settleParallel(writers.unversionedObjsBulk))
-                    .map(o => o instanceof Error ? null : o)
-                    .filter(Boolean)
-                )
-            )
             .map(
-                (o: UnversionedObjectCreation<OneUnversionedObjectTypes>): UnversionedCreationResult => ({
+                (o: UnversionedObjectCreation<any>): UnversionedCreationResult => ({
                     object: {
                         type: 'Reference',
                         hash: o.objHash
