@@ -112,19 +112,19 @@ module.exports.createArrayValueMap = function <K, V> (
  * @param {Array.<*>} [result=[]}
  * @returns {Array.<*>}
  */
-const flatten = function <T> (
-    arr: Array<Array<T>>,
+const flatten = function <T, X> (
+    arr: Array<Array<T> | X>,
     depth: number,
-    currentDepth?: number = 0,
-    result?: Array<T> = []
-): Array<T> {
+    currentDepth: number = 0,
+    result: Array<T | X> = []
+): Array<T | X> {
     for (let i = 0, length = arr.length; i < length; i++) {
-        const value: Array<T> = arr[i];
+        const value: Array<T> | X = arr[i];
 
         if (Array.isArray(value) && currentDepth < depth) {
-            flatten(((value: any): Array<Array<T>>), depth, currentDepth + 1, result);
+            flatten(((value: any): Array<Array<T> | X>), depth, currentDepth + 1);
         } else {
-            result.push(((value: any): T));
+            result.push(value);
         }
     }
 
@@ -138,7 +138,7 @@ const flatten = function <T> (
  * @param {number} [depth=1]
  * @returns {Array.<*>} Returns a new array that is the flattened version of the input array
  */
-module.exports.flat = function <T> (arr: Array<Array<T>>, depth?: number = 1): Array<T> {
+module.exports.flat = function <T, X> (arr: Array<Array<T> | X>, depth?: number = 1): Array<T | X> {
     // https://tc39.github.io/proposal-flatMap/
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat
     // $FlowExpectedError - Flow does not know about flat() yet
