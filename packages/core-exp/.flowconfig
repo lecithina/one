@@ -8,6 +8,9 @@
 <PROJECT_ROOT>/doc/.*
 #<PROJECT_ROOT>/test/.*
 
+[declarations]
+<PROJECT_ROOT>/node_modules/.*
+
 [libs]
 
 [options]
