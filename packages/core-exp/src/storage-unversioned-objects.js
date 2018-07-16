@@ -10,7 +10,7 @@
  */
 
 import type {OneObjectTypes, OneUnversionedObjectTypes} from './core-types.js';
-import type {FileCreation, UnversionedObjectCreation, VersionedObjectCreation, UnversionedCreationResult} from './storage.js';
+import type {FileCreation, UnversionedObjectCreation} from './storage.js';
 
 const MessageBus = require('./message-bus.js').create('storage-unversioned-objects');
 const StorageBase = require('./system/storage-base.js');
@@ -60,7 +60,7 @@ module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectT
         throw err;
     }
 
-    const objCreationResult: UnversionedCreationResult<T> = {
+    const objCreationResult: UnversionedObjectCreation<T> = {
         obj,
         objHash: objFileWriteResult.objHash,
         status: objFileWriteResult.status
