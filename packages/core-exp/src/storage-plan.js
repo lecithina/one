@@ -32,7 +32,7 @@ import type {
 } from './storage.js';
 import type {WritersResults} from './storage-plan-rollback.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
-import type {Void} from './type-checks.js';
+import type {Null, Void} from './type-checks.js';
 
 /**
  * The result of a "Plan" is returned in this form from the helper methods so that the PlanEnd
@@ -631,11 +631,10 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
         return {
 
             versionedObjs: (await PromiseHelpers.settleParallel(writers.versionedObjs))
-            .map(o => o instanceof Error ? null : o)
-            .filter(Boolean)
-            .map(
-                (o: VersionedObjectCreation<OneVersionedObjectTypes>): VersionedCreationResult =>
-                    ({
+            .map((o: Error | VersionedObjectCreation<any>): Null<VersionedCreationResult> =>
+                o instanceof Error ?
+                    null :
+                    {
                         // We want a "Reference" ONE object in here so that reverse maps from the
                         // referenced objects back to the referencing PlanEnd object (where these
                         // values are used) is created. This makes it easy to answer the question
@@ -648,8 +647,9 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
                         objType: o.obj.type,
                         status: o.status,
                         timestamp: o.timestamp
-                    })
-            ),
+                    }
+            )
+            .filter(Boolean),
 
             unversionedObjs: FunctionHelpers.flat(
                 (await PromiseHelpers.settleParallel([
@@ -657,37 +657,35 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
                     ...writers.unversionedObjsBulk
                 ]))
             )
-            .map(o => o instanceof Error ? null : o)
-            .filter(Boolean)
-            .map(
-                (o: UnversionedObjectCreation<any>): UnversionedCreationResult => ({
-                    object: {
-                        type: 'Reference',
-                        hash: o.objHash
-                    },
-                    objType: o.obj.type,
-                    status: o.status
-                })
-            ),
+            .map((o: Error | UnversionedObjectCreation<any>): Null<UnversionedCreationResult> =>
+                o instanceof Error ?
+                    null :
+                    {
+                        object: {
+                            type: 'Reference',
+                            hash: o.objHash
+                        },
+                        objType: o.obj.type,
+                        status: o.status
+                    }
+            )
+            .filter(Boolean),
 
             clobs: (await PromiseHelpers.settleParallel(writers.clobs))
-            .map(o => o instanceof Error ? null : o)
+            .map((o: Error | FileCreation): Null<FileCreation> => o instanceof Error ? null : o)
             .filter(Boolean),
 
             blobs: (await PromiseHelpers.settleParallel(writers.blobs))
-            .map(o => o instanceof Error ? null : o)
+            .map((o: Error | FileCreation): Null<FileCreation> => o instanceof Error ? null : o)
             .filter(Boolean),
+
             // If their promise didn't reject those Plans are finished and they have a PlanEnd
             // object with the collected results in storage. That's why all we need is the Plan
             // hash, anything else can be obtained from the Plan and PlanEnd object of the
             // respective sub-Plan. Plan-rollback can simply use recursion.
-
             subPlans: (await PromiseHelpers.settleParallel(writers.subPlans))
-            .map(o => o instanceof Error ? null : o)
+            .map((o: Error | PlanResult): Null<SHA256Hash> => o instanceof Error ? null : o.planEnd.plan)
             .filter(Boolean)
-            .map(
-                (o: PlanResult): SHA256Hash => o.planEnd.plan
-            )
         };
     } catch (err) {
         err.stack += (new Error()).stack;
