@@ -789,8 +789,8 @@ export type RecipeIdObj = {|
  * **NOTE:** Use the exported `LIST_OPTIONS` object from the `object-recipes` module and not
  * static strings, because the actual values could change!
  * @property {boolean} [hashLink] If true the value or values are SHA-256 hashes pointing to
- * a concrete ONE object in storage. <b>Only the built-in "Reference" object type is allowed to
- * have such a property.</b>
+ * a concrete ONE object in storage. **Only the built-in "Reference" object type is allowed to
+ * have such a property.**
  * @property {boolean} [idLink] If true the value or values are SHA-256 ID(!) hashes pointing to
  * all versions of a versioned One object. **Only the built-in "Reference" object type is allowed
  * to have such a property.**
@@ -841,8 +841,8 @@ export type RecipeRuleObj = {|
     referenceTo?: Set<OneObjectTypeNames | '*'>,  // Reference or included ("imploded") objects
     isId?: boolean,
     list?: 'orderedByONE' | 'orderedByApp',
-    hashLink?: boolean,  // ONE object link (plain hash)
-    idLink?: boolean,    // ID object link (plain hash)
+    hashLink?: boolean,  // ONE object link (plain hash - reserved for Reference objects)
+    idLink?: boolean,    // ID object link (plain hash - reserved for Reference objects)
     clobLink?: boolean,  // CLOB file link (plain hash)
     blobLink?: boolean,  // BLOB file link (plain hash)
     valueType?: ValueTypeStrings,
