@@ -117,76 +117,10 @@ describe.skip('Microdata Exploder tests', () => {
         }
     });
 
-    it('should find all included objects in a ONE object', async () => {
-        const exploded1 = await MicrodataExploder.findAllIncludedObjects(
-            await Storage.getObjectAsMicrodata(emailImploded.objHash)
-        );
-
-        // expect(typeof o.start).to.equal('number');
-        // expect(typeof o.end).to.equal('number');
-        expect(exploded1).to.deep.equal([
-            {
-                itemprop: 'from',
-                start: 106,
-                end: 231,
-                microdata: ObjectToMicrodata.convert(person1.obj),
-                type: 'Person'
-            },
-            {
-                itemprop: 'to',
-                start: 231,
-                end: 356,
-                microdata: ObjectToMicrodata.convert(person2.obj),
-                type: 'Person'
-            },
-            {
-                itemprop: 'to',
-                start: 356,
-                end: 486,
-                microdata: ObjectToMicrodata.convert(person3.obj),
-                type: 'Person'
-            }
-        ]);
-
-        const exploded2 = await MicrodataExploder.findAllIncludedObjects(
-            await Storage.getObjectAsMicrodata(naschaImploded.objHash)
-        );
-        expect(exploded2).to.deep.equal([
-            {
-                itemprop: ['child'],
-                start: 90,
-                end: 546,
-                microdata: ObjectToMicrodata.convert(tascha.obj),
-                type: 'Matryoschka'
-            },
-            {
-                itemprop: ['child', 'child'],
-                start: 197,
-                end: 539,
-                microdata: ObjectToMicrodata.convert(sascha.obj),
-                type: 'Matryoschka'
-            },
-            {
-                itemprop: ['child', 'child', 'child'],
-                start: 304,
-                end: 418,
-                microdata: ObjectToMicrodata.convert(mascha.obj),
-                type: 'Matryoschka'
-            },
-            {
-                itemprop: ['child', 'child', 'child'],
-                start: 418,
-                end: 532,
-                microdata: ObjectToMicrodata.convert(wascha.obj),
-                type: 'Matryoschka'
-            }
-        ]);
-    });
-
     it('should explode an Email microdata ONE object', async () => {
         expect(
             await MicrodataExploder.explode(
-                await Storage.getObjectAsMicrodata(emailImploded.objHash)
+                await Storage.getObject(emailImploded.objHash)
             )
         )
         .to.equal([]);
@@ -195,7 +129,7 @@ describe.skip('Microdata Exploder tests', () => {
     it('should explode an object AND recurse to to save included objects', async () => {
         expect(
             await MicrodataExploder.explode(
-                await Storage.getObjectAsMicrodata(naschaImploded.objHash)
+                await Storage.getObject(naschaImploded.objHash)
             )
         )
         .to.equal([]);
