@@ -725,7 +725,7 @@ describe('ChumSync Alice tests', () => {
 
             const bigBlobAttachment = {
                 type: 'BlobAttachment',
-                dataType: 'video',
+                dataType: 'image',
                 data: bigBlobRes.objHash
             };
 
