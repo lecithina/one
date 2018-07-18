@@ -101,3 +101,35 @@ module.exports.getConfiguration = async () => ({
         }
     }
 });
+
+module.exports.additionalRecipes = [{
+    type: 'Recipe',
+    name: 'ClobAttachment',
+    rule: [
+        {
+            type: 'RecipeRule',
+            itemprop: 'dataType',
+            valueType: 'string'
+        },
+        {
+            type: 'RecipeRule',
+            itemprop: 'data',
+            clobLink: true
+        }
+    ]},
+    {
+        type: 'Recipe',
+        name: 'BlobAttachment',
+        rule: [
+            {
+                type: 'RecipeRule',
+                itemprop: 'dataType',
+                valueType: 'string'
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'data',
+                blobLink: true
+            }
+        ]}
+];

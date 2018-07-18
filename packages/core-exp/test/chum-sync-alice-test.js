@@ -54,7 +54,7 @@ const Instance = require('../lib/instance.js');
 
 const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE;
 
-require('../lib/logger.js').start({includeInstanceName: true});
+// require('../lib/logger.js').start({includeInstanceName: true});
 
 const fs = require('fs');
 const util = require('util');
@@ -530,7 +530,7 @@ describe('ChumSync Alice tests', () => {
     );
 
     it(
-        'should transfer cblobs', async function () {
+        'should transfer blobs and clobs', async function () {
             // eslint-disable-next-line no-invalid-this
             this.timeout(10000);
 
@@ -625,48 +625,36 @@ describe('ChumSync Alice tests', () => {
 
 
             // ##################################################################################
-            // CREATE NEW VERSION ON ALICE
+            // REGISTER RECIPES
+            // ##################################################################################
+            Instance.registerRecipes(ChumSyncCommon.additionalRecipes);
+
+            // ##################################################################################
+            // CREATE CLOB
             // ##################################################################################
 
-            const recipe = {
-                type: 'Recipe',
-                    name: 'Attachment',
-                rule: [
-                {
-                    type: 'RecipeRule',
-                    itemprop: 'dataType',
-                    valueType: 'string'
-                },
-                {
-                    type: 'RecipeRule',
-                    itemprop: 'data',
-                    clobLink: true
-                }
-            ]};
-            Instance.registerRecipes([recipe]);
-
             //eslint-disable-next-line
-            const blob = await readFile(__dirname + '/index.html', 'utf8');
-            const blobRes = await StorageBase.storeUTF8Clob(blob);
+            const clob = await readFile(__dirname + '/heic1501a.jpg', 'utf8');
+            const clobRes = await StorageBase.storeUTF8Clob(clob);
 
-            const attachment = {
-                type: 'Attachment',
+            const clobAttachment = {
+                type: 'ClobAttachment',
                 dataType: 'utf8',
-                data: blobRes.objHash
+                data: clobRes.objHash
             };
-            // $FlowFixMe
-            const attachmentRes = await Storage.createSingleObjectThroughPlan(
+
+            const clobAttachmentRes = await Storage.createSingleObjectThroughPlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                 },
-                attachment
+                clobAttachment
             );
 
-            const accessObj = await grantAccess({
+            await grantAccess({
                 object: {
                     type: 'Reference',
-                    hash: attachmentRes.objHash
+                    hash: clobAttachmentRes.objHash
                 },
                 person: [bobIdRef],
                 group: [],
@@ -674,12 +662,49 @@ describe('ChumSync Alice tests', () => {
             });
 
             // ##################################################################################
+            // CREATE BLOB
+            // ##################################################################################
+
+            //eslint-disable-next-line
+            const blob = await readFile(__dirname + '/heic1501a.jpg');
+            const blobRes = await StorageBase.storeUTF8Clob(blob);
+
+            const blobAttachment = {
+                type: 'ClobAttachment',
+                dataType: 'utf8',
+                data: blobRes.objHash
+            };
+
+            const blobAttachmentRes = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: 'lib/identity',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+                },
+                clobAttachment
+            );
+
+            await grantAccess({
+                object: {
+                    type: 'Reference',
+                    hash: blobAttachmentRes.objHash
+                },
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            });
+
+
+            // ##################################################################################
             // Give the chum sync some time to find and transfer the altVersionObjRes
             // ##################################################################################
-            await PromiseHelpers.wait(1000);
+            await PromiseHelpers.wait(3000);
 
             const result2/*: boolean*/ = await sendToBob(
-                FUNCTION.checkExistence, attachmentRes.objHash
+                FUNCTION.checkExistence, clobAttachmentRes.objHash
+            );
+
+            const result3/*: boolean*/ = await sendToBob(
+                FUNCTION.checkExistence, blobAttachmentRes.objHash
             );
 
 
@@ -698,8 +723,8 @@ describe('ChumSync Alice tests', () => {
                 const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
                 expect(alice.obj.errors.length).to.equal(0);
                 expect(bob.obj.errors.length).to.equal(0);
-                /*console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-                console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));*/
+                console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+                console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false, err).to.be.true;
@@ -707,6 +732,7 @@ describe('ChumSync Alice tests', () => {
 
             expect(result1).to.equal(true);
             expect(result2).to.equal(true);
+            expect(result3).to.equal(true);
         }
     );
 
