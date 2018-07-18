@@ -63,22 +63,10 @@ const init = async ()/*: Promise<void>*/ => {
         Conf.bob.person
     );
 
-    const recipe = {
-        type: 'Recipe',
-        name: 'Attachment',
-        rule: [
-            {
-                type: 'RecipeRule',
-                itemprop: 'dataType',
-                valueType: 'string'
-            },
-            {
-                type: 'RecipeRule',
-                itemprop: 'data',
-                clobLink: true
-            }
-        ]};
-    Instance.registerRecipes([recipe]);
+    // ##################################################################################
+    // REGISTER RECIPES
+    // ##################################################################################
+    Instance.registerRecipes(ChumSyncCommon.additionalRecipes);
 };
 
 let waitedForInit = false;
