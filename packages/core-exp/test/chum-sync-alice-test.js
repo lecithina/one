@@ -48,6 +48,7 @@ const PromiseHelpers = require('../lib/promise-helpers.js');
 const Storage = require('../lib/storage.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const StorageBase = require('../lib/system/storage-base.js');
+const StorageStreams = require('../lib/system/storage-streams.js');
 const StorageHelpers = require('./_storage-helpers.js');
 // const ObjectHelpers = require('../lib/object-helpers.js');
 const Instance = require('../lib/instance.js');
@@ -633,8 +634,8 @@ describe('ChumSync Alice tests', () => {
             // CREATE CLOB
             // ##################################################################################
 
-            //eslint-disable-next-line
-            const clob/*: string*/ = await readFile(__dirname + '/heic1501a.jpg', 'utf8');
+            // eslint-disable-next-line
+            const clob/*: string*/ = await readFile(__dirname + '/indexedbTest.html', 'utf8');
             const clobRes = await StorageBase.storeUTF8Clob(clob);
 
             const clobAttachment = {
@@ -665,13 +666,24 @@ describe('ChumSync Alice tests', () => {
             // CREATE BLOB
             // ##################################################################################
 
-            //eslint-disable-next-line
-            const blob/*: Buffer*/ = await readFile(__dirname + '/heic1501a.jpg');
-            const blobRes = await StorageBase.storeUTF8Clob(blob);
+            // ArrayBuffer is a lie it's a normal Buffer but then Flow is happy and it
+            // works anyway xD
+            // eslint-disable-next-line
+            const blobBuffer/*: ArrayBuffer*/ = await readFile(__dirname + '/index.html');
+
+            /**
+             * This method (createFileWriteStream) should not be called directly except for
+             * through the Plan, which wraps it to intercept the result (error or success)
+             * to put it into the PlanEnd object logging the Plan's file-creating actions.
+            */
+            const rStream = StorageStreams.createFileWriteStream();
+            rStream.write(blobBuffer);
+
+            const blobRes = await rStream.end();
 
             const blobAttachment = {
-                type: 'ClobAttachment',
-                dataType: 'utf8',
+                type: 'BlobAttachment',
+                dataType: 'html',
                 data: blobRes.objHash
             };
 
@@ -680,7 +692,7 @@ describe('ChumSync Alice tests', () => {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
                 },
-                clobAttachment
+                blobAttachment
             );
 
             await grantAccess({
@@ -693,11 +705,53 @@ describe('ChumSync Alice tests', () => {
                 mode: SET_ACCESS_MODE.REPLACE
             });
 
+            // ##################################################################################
+            // CREATE BIG (13.9MB) BLOB
+            // ##################################################################################
+
+            // ArrayBuffer is a lie it's a normal Buffer but then Flow is happy and it
+            // works anyway xD
+            // eslint-disable-next-line
+            const bigBlobBuffer/*: ArrayBuffer*/ = await readFile(__dirname + '/heic1501a.jpg');
+            /**
+             * This method (createFileWriteStream) should not be called directly except for
+             * through the Plan, which wraps it to intercept the result (error or success)
+             * to put it into the PlanEnd object logging the Plan's file-creating actions.
+             */
+            const bigBlobStream = StorageStreams.createFileWriteStream();
+            bigBlobStream.write(bigBlobBuffer);
+
+            const bigBlobRes = await bigBlobStream.end();
+
+            const bigBlobAttachment = {
+                type: 'BlobAttachment',
+                dataType: 'video',
+                data: bigBlobRes.objHash
+            };
+
+            const bigBlobAttachmentRes = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: 'lib/identity',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+                },
+                bigBlobAttachment
+            );
+
+            await grantAccess({
+                object: {
+                    type: 'Reference',
+                    hash: bigBlobAttachmentRes.objHash
+                },
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            });
+
 
             // ##################################################################################
             // Give the chum sync some time to find and transfer the altVersionObjRes
             // ##################################################################################
-            await PromiseHelpers.wait(3000);
+            await PromiseHelpers.wait(5000);
 
             const result2/*: boolean*/ = await sendToBob(
                 FUNCTION.checkExistence, clobAttachmentRes.objHash
@@ -705,6 +759,10 @@ describe('ChumSync Alice tests', () => {
 
             const result3/*: boolean*/ = await sendToBob(
                 FUNCTION.checkExistence, blobAttachmentRes.objHash
+            );
+
+            const result4/*: boolean*/ = await sendToBob(
+                FUNCTION.checkExistence, bigBlobAttachmentRes.objHash
             );
 
 
@@ -733,6 +791,7 @@ describe('ChumSync Alice tests', () => {
             expect(result1).to.equal(true);
             expect(result2).to.equal(true);
             expect(result3).to.equal(true);
+            expect(result4).to.equal(true);
         }
     );
 
