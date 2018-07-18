@@ -47,12 +47,18 @@ const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-alice
 const PromiseHelpers = require('../lib/promise-helpers.js');
 const Storage = require('../lib/storage.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
+const StorageBase = require('../lib/system/storage-base.js');
 const StorageHelpers = require('./_storage-helpers.js');
 // const ObjectHelpers = require('../lib/object-helpers.js');
+const Instance = require('../lib/instance.js');
 
 const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE;
 
-// require('../lib/logger.js').start({includeInstanceName: true});
+require('../lib/logger.js').start({includeInstanceName: true});
+
+const fs = require('fs');
+const util = require('util');
+const readFile = util.promisify(fs.readFile);
 
 const ChumSyncCommon = require('./_chum-sync-common.js');
 
@@ -65,6 +71,7 @@ describe('ChumSync Alice tests', () => {
     let BobsProcess;
     let bobIdRef/*: IdReferenceObj*/;
     let aliceIdRef/*: IdReferenceObj*/;
+    let instance;
 
     const requests: Map<number, [Function, Function]> = new Map();
     let requestId: number = 0;
@@ -98,7 +105,7 @@ describe('ChumSync Alice tests', () => {
             MessageBus.send('error', err);
         }
 
-        await StorageHelpers.init(
+        instance = await StorageHelpers.init(
             Conf.alice.initialDataObj.email,
             Conf.alice.initialDataObj.instanceName,
             Conf.alice.initialDataObj.directory
@@ -519,6 +526,187 @@ describe('ChumSync Alice tests', () => {
             expect(result1).to.equal(true);
             expect(result2).to.equal(true);
             expect(result3).to.equal(true);
+        }
+    );
+
+    it(
+        'should transfer cblobs', async function () {
+            // eslint-disable-next-line no-invalid-this
+            this.timeout(10000);
+
+            let stopChum/*: ?Function*/;
+
+            // ##################################################################################
+            // Create initial objects on Alice (for the full sync. part)
+            // ##################################################################################
+
+            const testPersonObjResult/*: VersionedObjectCreation<PersonObj>*/ = await
+                Storage.createSingleObjectThroughPlan(
+                    {
+                        module: 'lib/identity',
+                        versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+                    },
+                    {
+                        type: 'Person',
+                        email: 'onGoingChumtestperson@mail.com',
+                        name: 'Tester',
+                        secret: await CryptoHelpers.createCryptoHash('hashedAndSaltedPassword')
+                    }
+                );
+
+            // Create new Access object for the person ID "Bob" is logged in on "Alice"
+            // NOTE: ID hash link so that "new version" updates can be tested
+            await grantAccess({
+                object: {
+                    type: 'Reference',
+                    id: testPersonObjResult.idHash
+                },
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            });
+
+            // ##################################################################################
+            // Create initial objects on Bob (for the full sync. part)
+            // ##################################################################################
+
+            const person1Result/*: VersionedObjectCreation<PersonObj>*/ = await sendToBob(
+                FUNCTION.createObj, {type: 'Person', email: 'demo1@demo.org'}
+            );
+            expect(person1Result.status).to.equal('new');
+            expect(person1Result.obj.type).to.equal('Person');
+
+            // ##################################################################################
+            // START CHUMS on both Alice and Bob
+            // ##################################################################################
+
+            const alicePromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ =
+                Storage.createSingleObjectThroughPlan(
+                    {module: 'lib/chum-sync'},
+                    Object.assign(
+                        {},
+                        defaultInitialChumObj,
+                        {
+                            keepRunning: true,
+                            getStopFunction: closeFn => {
+                                stopChum = closeFn;
+                            },
+                            idObjectsLatestOnly: false,
+                            maxNotificationDelay: 20
+                        }
+                    ),
+                    Conf.alice.instance.name,
+                    // Dummy: We want a new object being written each time because a Chum object
+                    // has an implicit dependency on the time when it is run.a
+                    Date.now()
+                );
+
+            // In case there is a process-stopping error between promise creation and the
+            // "await" of that promise further down below
+            alicePromise.catch(console.log);
+
+            const bobPromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ = sendToBob(
+                FUNCTION.onGoingChum
+            );
+
+            // In case there is a process-stopping error between bob-promise creation and the
+            // "await" of that promise further down below
+            bobPromise.catch(console.log);
+
+
+            // ##################################################################################
+            // Give the chum sync some time to find and transfer the testObj
+            // ##################################################################################
+            await PromiseHelpers.wait(1000);
+
+            const result1/*: boolean*/ = await sendToBob(
+                FUNCTION.checkExistence, testPersonObjResult.objHash
+            );
+
+
+            // ##################################################################################
+            // CREATE NEW VERSION ON ALICE
+            // ##################################################################################
+
+            const recipe = {
+                type: 'Recipe',
+                    name: 'Attachment',
+                rule: [
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'dataType',
+                    valueType: 'string'
+                },
+                {
+                    type: 'RecipeRule',
+                    itemprop: 'data',
+                    clobLink: true
+                }
+            ]};
+            Instance.registerRecipes([recipe]);
+
+            //eslint-disable-next-line
+            const blob = await readFile(__dirname + '/index.html', 'utf8');
+            const blobRes = await StorageBase.storeUTF8Clob(blob);
+
+            const attachment = {
+                type: 'Attachment',
+                dataType: 'utf8',
+                data: blobRes.objHash
+            };
+            // $FlowFixMe
+            const attachmentRes = await Storage.createSingleObjectThroughPlan(
+                {
+                    module: 'lib/identity',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+                },
+                attachment
+            );
+
+            const accessObj = await grantAccess({
+                object: {
+                    type: 'Reference',
+                    hash: attachmentRes.objHash
+                },
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            });
+
+            // ##################################################################################
+            // Give the chum sync some time to find and transfer the altVersionObjRes
+            // ##################################################################################
+            await PromiseHelpers.wait(1000);
+
+            const result2/*: boolean*/ = await sendToBob(
+                FUNCTION.checkExistence, attachmentRes.objHash
+            );
+
+
+            // ##################################################################################
+            // THE END - Stop the synchronization
+            // ##################################################################################
+
+            if (stopChum === undefined) {
+                throw new Error('No stopChum function');
+            }
+
+            // noinspection JSUnusedAssignment
+            stopChum();
+
+            try {
+                const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
+                expect(alice.obj.errors.length).to.equal(0);
+                expect(bob.obj.errors.length).to.equal(0);
+                /*console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+                console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));*/
+            } catch (err) {
+                MessageBus.send('error', err);
+                expect(false, err).to.be.true;
+            }
+
+            expect(result1).to.equal(true);
+            expect(result2).to.equal(true);
         }
     );
 

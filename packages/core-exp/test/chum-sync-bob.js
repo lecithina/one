@@ -24,6 +24,8 @@ const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
 const grantAccess = require('./_chum-sync-common.js').grantAccess;
 
 // require('../lib/logger.js').start({includeInstanceName: true});
+const Instance = require('../lib/instance.js');
+
 
 const ChumSyncCommon = require('./_chum-sync-common.js');
 
@@ -60,6 +62,23 @@ const init = async ()/*: Promise<void>*/ => {
         Conf.alice.person,
         Conf.bob.person
     );
+
+    const recipe = {
+        type: 'Recipe',
+        name: 'Attachment',
+        rule: [
+            {
+                type: 'RecipeRule',
+                itemprop: 'dataType',
+                valueType: 'string'
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'data',
+                clobLink: true
+            }
+        ]};
+    Instance.registerRecipes([recipe]);
 };
 
 let waitedForInit = false;
