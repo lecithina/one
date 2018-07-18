@@ -634,7 +634,7 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
 
             //eslint-disable-next-line
-            const clob = await readFile(__dirname + '/heic1501a.jpg', 'utf8');
+            const clob/*: string*/ = await readFile(__dirname + '/heic1501a.jpg', 'utf8');
             const clobRes = await StorageBase.storeUTF8Clob(clob);
 
             const clobAttachment = {
@@ -666,7 +666,7 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
 
             //eslint-disable-next-line
-            const blob = await readFile(__dirname + '/heic1501a.jpg');
+            const blob/*: Buffer*/ = await readFile(__dirname + '/heic1501a.jpg');
             const blobRes = await StorageBase.storeUTF8Clob(blob);
 
             const blobAttachment = {
