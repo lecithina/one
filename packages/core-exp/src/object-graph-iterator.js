@@ -329,10 +329,10 @@ const walk = async function (
  *   link in the current object.
  *
  * - Direction either is top-down (default) or bottom-up.
- *   Top down: The algorithm calls the given callback function for each node <b>before</b> it
+ *   Top down: The algorithm calls the given callback function for each node **before** it
  *   visits any linked nodes. That means the callback function is first called for parent nodes,
  *   and then for the children (descending into the graph).
- *   Bottom up: The algorithm only calls the given callback function for each node <b>after</b> it
+ *   Bottom up: The algorithm only calls the given callback function for each node **after** it
  *   has visited all its linked nodes. That means the callback function is called for leaf nodes
  *   first, then for its parents.
  *

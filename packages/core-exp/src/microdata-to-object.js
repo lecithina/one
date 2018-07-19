@@ -8,7 +8,7 @@
  *
  * ## Main export: Function ' convert'
  *
- * <b>The `convert` function is the main export of this module</b>, all other exports are for
+ * **The `convert` function is the main export of this module**, all other exports are for
  * low-level performance optimizations that an application probably should not deal with.
  *
  * For example, this minimal Person object with just an email address is converted to the object
@@ -73,8 +73,8 @@
  * the list of parameters that they require, which are optimized for the beginning-to-end
  * one-step parsing of an entire microdata ONE object without copying strings.
  *
- * Each component function is always given the full microdata string <i>plus a position
- * (number)</i>. Each function expects to find what it is told to look for at the exact position
+ * Each component function is always given the full microdata string *plus a position
+ * (number)*. Each function expects to find what it is told to look for at the exact position
  * that it was given! That means any outside function calling, for example, `parseValue` must
  * first find the correct position on its own and only then call `parseValue`. This is not a
  * disadvantage for performance, there is no way around searching through the microdata to find
@@ -572,9 +572,9 @@ const parseData = module.exports.parseData;
  * {value: 'Person', position: 51}
  * ```
  *
- * <b>Note</b> that while `convert` takes a single string this function expects a `Set` object
+ * **Note** that while `convert` takes a single string this function expects a `Set` object
  * to make it more flexible to accommodate `parseObject`, which also uses a `Set` that it in
- * turn receives from the recipe used to parse a <i>sub-</i>object.
+ * turn receives from the recipe used to parse a *sub-*object.
  * @param {string} html The full original HTML string
  * @param {null|Set.<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
@@ -673,7 +673,7 @@ const parseType = module.exports.parseType;
  *   there either is no more HTML left or the remaining HTML does not fit the rule it is
  *   working on.
  *
- * <b>Note</b> that while `convert` takes a single string this function expects a `Set` object
+ * **Note** that while `convert` takes a single string this function expects a `Set` object
  * because it needs to be more flexible: It uses the recipe rule's `type` property which is a
  * `Set` object.
  * @param {string} html The full original HTML string
@@ -742,7 +742,7 @@ const parseObject = module.exports.parseObject;
  * Convert the microdata representation of a ONE object to Javascript using the rules in
  * object-recipes.js. An exception is thrown if there is a problem during the conversion.
  *
- * Parsing has been optimized to go through the microdata string only <i>once</i>. That means we
+ * Parsing has been optimized to go through the microdata string only *once*. That means we
  * will proceed only forward and never look ahead, for example look for an end-tag and then go
  * back to parse what is in between.
  *

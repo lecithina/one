@@ -148,7 +148,7 @@ const informSubscribers = function (o: VersionedObjectCreation<OneVersionedObjec
  *   4 Create a new version map.
  * END
  *
- * <b>Note:</b> This function is "serialized" by its caller (Plan) createPlanResult.
+ * **Note:** This function is "serialized" by its caller (Plan) createPlanResult.
  *
  * @param {OneVersionedObjectTypes} obj A versioned ONE object
  * @param {SHA256Hash} planHash The hash of the Plan this object was created with. If a Plan
@@ -191,7 +191,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     // want to add anything in that case.
     const objMicrodata: string = ObjectToMicrodata.convert(obj);
 
-    // THE MAIN STEP. If this object already exists the promise will be <i>rejected</i> with an
+    // THE MAIN STEP. If this object already exists the promise will be *rejected* with an
     // error, so subsequent "then()" steps chained to this one below are not executed. We don't
     // check for existence of the object because we subscribe to the node.js philosophy of not
     // adding a useless I/O call when we get the exact same information when we try to write to
@@ -265,7 +265,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
  * @param {OneVersionedObjectTypeNames} type Any one of the type string constant from ONE object
  * recipes for a versioned object
  * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
- * from which the object should be returned. If the index is <i>negative</i> the count starts at
+ * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
@@ -301,7 +301,7 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
  * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
- * from which the object should be returned. If the index is <i>negative</i> the count starts at
+ * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
@@ -326,14 +326,14 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes | O
 
 /**
  * This is a frontend to {@link module:storage-unversioned-objects.getObject|getObject} which
- * guarantees that the returned object is a <i>versioned</i> ONE object. This is useful when a
+ * guarantees that the returned object is a *versioned* ONE object. This is useful when a
  * type system like Flow is used.
  *
- * <b>Note:</b> If you know the concrete type of the object use {@link getObjectWithType}
+ * **Note:** If you know the concrete type of the object use {@link getObjectWithType}
  * instead! The use case for `getVersionedObjectByHash` is when you expect a versioned object
  * type in general, but not any specific type.
  * @param {SHA256Hash} hash A versioned ONE object hash
- * @returns {Promise.<OneVersionedObjectTypes>} Resolves with a <i>versioned</i> ONE object created
+ * @returns {Promise.<OneVersionedObjectTypes>} Resolves with a *versioned* ONE object created
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
  * StorageBaseCommon.FileNotFoundError if the object does not exist.
  */

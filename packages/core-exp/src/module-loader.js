@@ -60,7 +60,7 @@ const scriptLoaderCache: Map<string, Promise<void>> = new Map();
 // A map of module-name to the exports-object of each module available after running the
 // module's code. Any module registered in this Map has already been loaded and run
 // (initialized), so it can be used immediately (synchronously).
-// This <i>second</i> cache for function "loadScript" is needed because the first one contains
+// This *second* cache for function "loadScript" is needed because the first one contains
 // promises - but even resolved promises are asynchronous. However, we decided the module import
 // in ONE modules (loaded from ONE storage) is going to be synchronous. Therefore the second
 // cache holding the exports is needed.
@@ -75,11 +75,11 @@ const loadedModulesExports: Map<string, Object | Function> = new Map();
  *
  * This is called when modules use <code>require('module-name');</code> to (synchronously) load
  * a module, using CommonJS (node.js) modules.
- * Returns the export(s) of the given module. This is a <i>synchronous</i> method because the
+ * Returns the export(s) of the given module. This is a *synchronous* method because the
  * module and its dependencies were loaded and executed before this call (or this function will
  * fail, since it does not do any loading).
  *
- * <b>Note:</b> The name parameter will be from the point of view of the module files in the
+ * **Note:** The name parameter will be from the point of view of the module files in the
  * filesystem during development! This lets the IDE and Flow perform their code checks. However,
  * the information stored in the ONE module objects should be independent of development
  * setup: Every require(...) call in the dynamic modules is stored for eternity as
@@ -163,11 +163,11 @@ const loadAndCompile = async (moduleIdHash: SHA256Hash, moduleName: string): Pro
 /**
  * This function loads a code module from ONE storage and runs it to get its exports.
  *
- * <b>Note:</b> Because we use our own mechanism this module will not be cached by the module
+ * **Note:** Because we use our own mechanism this module will not be cached by the module
  * system we use (system-dependent, require() on node.js, SystemJS on the browser). This is
  * okay!
  *
- * - All module dependencies for the ONE module <b>are</b> resolved using the system-dependent
+ * - All module dependencies for the ONE module **are** resolved using the system-dependent
  *   system.
  * - Two two system are completely separate and never mix - we only load ONE storage modules
  *   this way and nothing else, vice versa the regular module system cannot load anything from
@@ -220,12 +220,12 @@ const loadedModulesHashes: Map<string, LoadModule> = new Map();
 
 /**
  * This function prepares a module for synchronous import by loading and running it to collect
- * its exports. This function does <i>not</i> return the module's exports! They are stored
- * internally in a module cache. To actually <i>use</i> a module "require" it. This function is
- * called asynchronously <i>before</i> a module is actually being used. The actual import through
+ * its exports. This function does *not* return the module's exports! They are stored
+ * internally in a module cache. To actually *use* a module "require" it. This function is
+ * called asynchronously *before* a module is actually being used. The actual import through
  * "require" will be a synchronous step.
  * @private
- * @param {string} name A module name <b>WITHOUT ".js" ENDING</b>
+ * @param {string} name A module name **WITHOUT ".js" ENDING**
  * @returns {Promise.<LoadModule>} The function resolves with the names of non-ONE-object
  * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
  * and its hash if it was a versioned ONE module.
@@ -424,9 +424,9 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
 
 /**
  * This function prepares a module for synchronous import by loading and running it to collect
- * its exports. This function does <i>not</i> return the module's exports! They are stored
- * internally in a module cache. To actually <i>use</i> a module "require" it. This function is
- * called asynchronously <i>before</i> a module is actually being used. The actual import through
+ * its exports. This function does *not* return the module's exports! They are stored
+ * internally in a module cache. To actually *use* a module "require" it. This function is
+ * called asynchronously *before* a module is actually being used. The actual import through
  * "require" will be a synchronous step.
  * @param {string} name The name of the module run through the Plan
  * @returns {Promise.<LoadModule>} The function resolves with the names of non-ONE-object

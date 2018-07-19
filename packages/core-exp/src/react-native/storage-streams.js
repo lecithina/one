@@ -32,7 +32,7 @@ const StorageBase = require('./storage-base.js');
 module.exports.USE_BASE64 = true;
 
 /**
- * <b>Note:</b> react-native-fetch-blob streams don't have any flow control: Once started, a new
+ * **Note:** react-native-fetch-blob streams don't have any flow control: Once started, a new
  * chunk of the given buffer size is read every given number of milliseconds. It only stops if
  * there is an error or when the file is completely read.
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB

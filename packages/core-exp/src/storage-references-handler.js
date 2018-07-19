@@ -30,7 +30,7 @@ const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
 /**
  * Helper for referenceObjectsHandler() which does the actual write operation of the "ReverseMap"
  * from the referenced object back to the object we just wrote.
- * <b>NOTE:</b> This writes into maps that belong to <i>other objects</i>!
+ * **NOTE:** This writes into maps that belong to *other objects*!
  * @private
  * @param {OneObjectTypes} fromType Type of the object that was written and is the target of the
  * reverse map entries. From the point of view of the referenced object it is the "To" type though!

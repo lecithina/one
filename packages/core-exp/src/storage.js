@@ -149,12 +149,12 @@ export type UnversionedCreationResult = {|
 // ===========================================================================================
 
 /**
- * The type returned by <i>write</i> operation(s) for <i>versioned</i> ONE objects. This is
+ * The type returned by *write* operation(s) for *versioned* ONE objects. This is
  * similar to {@link UnversionedObjectCreation} - except that
  *
  * - There is an additional `idHash` property which identifies all versions of a versioned
  *   object.
- * - There are additional properties to return the results of <i>all</i> write operations
+ * - There are additional properties to return the results of *all* write operations
  *   performed when creating the versioned object, specifically version and reverse maps. These
  *   are then included in the PlanEnd object describing the object creation together with the
  *   Plan object. This way all write operations including the ones on the internal helper files
@@ -222,7 +222,7 @@ export type HashAndIdHash = {|
  * updated, the hash of the Plan that created it and the hash of the actual object. Using the
  * position index you can then ask for a particular version of the versioned ONE object.
  *
- * <b>Note:</b> Plan hashes are not unique. Even complete pairs can be duplicated if the same
+ * **Note:** Plan hashes are not unique. Even complete pairs can be duplicated if the same
  * Plan creates the same object repeatedly and the version map update policy is to record all
  * those object creations even if the object already exists. Therefore, to select a version
  * either use the object hash itself or (for example with `getObjectByIdObj`) use the index
@@ -326,10 +326,10 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * The version map in ONE can be interpreted by an application in either of two ways (but not
  * both simultaneously):
  *
- * - <b>Versions in time</b> means there is exactly one "current" version and all others are
+ * - **Versions in time** means there is exactly one "current" version and all others are
  *   just "historic record".
  *
- * - <b>Versions in space</b> means that all versions are equally valid (and current).
+ * - **Versions in space** means that all versions are equally valid (and current).
  *
  * Applications have to decide which of those two meanings they want for any one versioned ONE
  * object. You cannot have an object with versions in both time and space unless the application
@@ -381,7 +381,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *    valid (current) version of the object, and its hash is always found at the very last
  *    position in the version map.
  *
- *    This option looks at the <i>value</i> in the key/value pair entry in the version map. It
+ *    This option looks at the *value* in the key/value pair entry in the version map. It
  *    checks if the object hash exists as a value in the very last position in the version map,
  *    regardless of the key (Plan hash).
  *
@@ -394,7 +394,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *    If we want every Plan object creation to be recorded we would not use any of these options
  *    (the default settings is that every single Plan execution leads to a new version map entry).
  *
- *    This option looks at the <i>key</i> in the key/value pair entry in the version map.
+ *    This option looks at the *key* in the key/value pair entry in the version map.
  *    It checks if there is at least one entry for the current Plan pointing to the object. If
  *    the current Plan is run for the first time this will not be the case, but another Plan may
  *    have created the same object at some point. There also is the possibility that a Plan may
@@ -419,8 +419,8 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * Version map updates without any options are performed by using an `append` operation on
  * systems where it is available (node.js and react-native), i.e. no reading of the version map
  * file is required for an unconditional update. If you add an option to skip the version map
- * update except for the most basic one <i>the costs in terms of I/O (and also CPU) will
- * increase</i> because we have to read the current version map and examine its contents.
+ * update except for the most basic one *the costs in terms of I/O (and also CPU) will
+ * increase* because we have to read the current version map and examine its contents.
  *
  * An even lower cost than an unconditional update is the first option though because we don't
  * need to look at the version map at all. We know if the object already exists after saving the
@@ -505,7 +505,7 @@ export type VersionMapUpdatePolicy = {
  * application knows what kind of asynchronous operation it started and how to stop it - and
  * what to do when it has been canceled.
  * @property {VersionMapUpdatePolicy} [versionMapPolicy] These options can be used to influence
- * how or if the version map is updated <i>if the object already exists</i>. This option is
+ * how or if the version map is updated *if the object already exists*. This option is
  * provided as a Javascript object where the keys are ONE object type names or '*' for "any ONE
  * object type" and the value is a string describing the version map update policy for the
  * type. Make sure you read and understand {@link VersionMapUpdatePolicy|the detailed
@@ -544,7 +544,7 @@ export type SetAccessMode = 'replace' | 'add';
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
  *
- * <b>Note</b> that an empty array is allowed! This creates an Access objects without any grants,
+ * **Note** that an empty array is allowed! This creates an Access objects without any grants,
  * which revokes any grants set in the previous version of the Access object. While this
  * only seems to make sense when `mode` is "replace" there is no restriction on the `mode`
  * parameter in this case, maybe an application deliberately wants to create a new Access object
@@ -634,8 +634,8 @@ const StoragePlan = require('./storage-plan.js');
  * This structure provides meaningful names for a set of internal constants used to determine
  * the version map update policy when executing a Plan and creating versioned objects.
  * The meaning of these values {@link VersionMapUpdatePolicy|is explained under
- * `VersionMapUpdatePolicy`}. <b>Always use the names (keys) on this structure, never use the
- * values themselves!</b>
+ * `VersionMapUpdatePolicy`}. **Always use the names (keys) on this structure, never use the
+ * values themselves!**
  * @global
  * @typedef {Object} VersionUpdatesEnum
  * @property {1} ALWAYS
@@ -656,10 +656,10 @@ module.exports.VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * (base don ID-object). The last state is used for versioned objects only. When a previous
  * version of the object exists, based on the ID-object, but the exact version of the object
  * does not, the object is created and added as a new version of the existing ID-object.
- * <i>Note:</i> This is defined here and not in storage-unversioned-objects.js because then we
+ * *Note:* This is defined here and not in storage-unversioned-objects.js because then we
  * would have to import that file here, but since we already do it the other way around it's
- * easier to avoid a cyclic reference for such a minor thing, even though it works. <b>Always
- * use the names (keys) on this structure, never use the values themselves!</b>
+ * easier to avoid a cyclic reference for such a minor thing, even though it works. **Always
+ * use the names (keys) on this structure, never use the values themselves!**
  * @global
  * @typedef {Object} ObjectCreationStatusEnum
  * @property {"new"} NEW There was not even a previous version of this object
@@ -711,7 +711,7 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> 
  * security feature - we simply check if the file starts with
  * `<span itemscope itemtype="http://gecko.io/` - but meant with structuring code, to have a
  * function that returns ONE object microdata specifically. This is the opposite of function
- * {@link module:storage.getCLOB|`getCLOB`} which returns all text files <i>but</i> ONE microdata.
+ * {@link module:storage.getCLOB|`getCLOB`} which returns all text files *but* ONE microdata.
  * @param {SHA256Hash} hash Hash of a ONE object in storage
  * @returns {Promise.<string>} The microdata of the ONE object with the given hash
  */

@@ -249,12 +249,12 @@ module.exports.readUTF8TextFile = function (
 const readUTF8TextFile = module.exports.readUTF8TextFile;
 
 /**
- * <b>Note that existing files will not be overwritten!</b> That is because this function is
+ * **Note that existing files will not be overwritten!** That is because this function is
  * made for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
  *
- * <b>This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!</b>
+ * **This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!**
  *
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR[type]
@@ -322,12 +322,12 @@ const writeUTF8TextFile = module.exports.writeUTF8TextFile;
  * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
  * of Plan rollback.
  *
- * <b>Note that existing files will be overwritten!</b> That is because this function is made
+ * **Note that existing files will be overwritten!** That is because this function is made
  * for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
  *
- * <b>This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!</b>
+ * **This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!**
  *
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR[type]
@@ -388,7 +388,7 @@ module.exports.writeUTF8SystemMapFile = function (
 };
 
 /**
- * <b>This function is reserved for system internal version-map and reverse-map files.</b> All other
+ * **This function is reserved for system internal version-map and reverse-map files.** All other
  * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
  * hash of their contents.
  * @param {string} contents The string to append

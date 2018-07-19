@@ -25,10 +25,10 @@ const isObject = TypeChecks.isObject;
 /**
  * This function merely saves its argument object(s) (which should be one or more ONE objects).
  * The purpose of this trivial module is to "just create (an) object(s)" when you don't have a
- * module creating it, which is required to call a Plan. Objects can <i>only</i> be created
+ * module creating it, which is required to call a Plan. Objects can *only* be created
  * through a Plan!
  *
- * <b>Note:</b> This should be exceptional. An example is the storage initialization code: It
+ * **Note:** This should be exceptional. An example is the storage initialization code: It
  * cannot itself be a module (we can't access storage before that function is done), and
  * creating the initial owner (Person) and instance objects is done in that module itself, there
  * is no other module to call. However, createObjectsWithPlan() requires a module. Adding this

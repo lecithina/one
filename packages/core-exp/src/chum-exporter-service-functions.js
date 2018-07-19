@@ -197,7 +197,7 @@ module.exports.createSendRecipeFn = (
 };
 
 /**
- * This function may return <i>any</i> object, including ONE microdata objects, through a read
+ * This function may return *any* object, including ONE microdata objects, through a read
  * stream. Unlike in sendObjectAsString where we make sure it can only be used to return ONE
  * object microdata, here we don't check that the file really is a BLOB. There is no technical
  * reason to prevent sending a ONE microdata object through a stream, so this should be up to
@@ -329,7 +329,7 @@ module.exports.createSendObjectFn = (
  * un-acknowledged transfers (files we sent) as well as from the list of accessible hashes. It
  * returns `undefined` when there is no error.
  *
- * NOTE: The remote importer sends a list of <i>all</i> hashes that it received from us
+ * NOTE: The remote importer sends a list of *all* hashes that it received from us
  * (exporter) as accessible, whether it actually needed them or not. We know which files where
  * requested since the list of unacknowledged files is built responding to actual transfer requests.
  *

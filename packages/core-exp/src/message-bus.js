@@ -61,7 +61,7 @@ const handlers: Map<string, Set<MessageHandlerCB>> = new Map();
  * {@link module:message-bus.create|create} function.
  *
  * Note that if you call "on" more than once with the same callback function a) there will be no
- * warning (no collision detection), and b) <b>the callback will still be called just once</b>.
+ * warning (no collision detection), and b) **the callback will still be called just once**.
  *
  * ## Event types (examples)
  *

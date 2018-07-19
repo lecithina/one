@@ -60,7 +60,7 @@ const wait = module.exports.wait;
  * finished a split second later. Canceling the timer prevents that problem with negligible
  * effort and no other side-effects.
  *
- * <b>IMPORTANT:</b> A timeout does not cancel the function that created the promise! It merely
+ * **IMPORTANT:** A timeout does not cancel the function that created the promise! It merely
  * returns the rejection from the timeout instead of waiting for the result of the original promise.
  *
  * @param {number} [delay=0] Timeout in milliseconds. If the promise from the function has not
@@ -147,12 +147,12 @@ module.exports.timeout = async function <T> (
 
 
 /**
- * Make sure the given functions are executed <b>sequentially</b>. It will work for any
+ * Make sure the given functions are executed **sequentially**. It will work for any
  * function. The first function gets executed immediately, the rest is chained one by one and -
  * since these are promises - each of the functions executes in a different iteration of the
  * Javascript event loop even if the given functions are synchronous.
- * <i>Note:</i> If any promise in the chain is rejected (directly or by throwing an error)
- * <i>subsequent functions are not impacted and will still be run</i>! The serializer's function
+ * *Note:* If any promise in the chain is rejected (directly or by throwing an error)
+ * *subsequent functions are not impacted and will still be run*! The serializer's function
  * merely is to ensure that none of the given functions are ever being executed at the same time.
  * @private
  * @param {...Function} functions Functions that return promises or values, in the latter case
@@ -174,10 +174,10 @@ const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>
         p = Promise.resolve(p);
     }
 
-    // We will return the actual (promise-) value <i>before</i> possible rejections are stripped
+    // We will return the actual (promise-) value *before* possible rejections are stripped
     // below: Stripping rejections is essential when we get multiple functions, since we
     // declared the purpose of serialization merely is to ensure they are not executed at the
-    // same time - the functions themselves are <i>not</i> considered a chain though! The
+    // same time - the functions themselves are *not* considered a chain though! The
     // serialization often is for technical reasons, not logical ones. Therefore we will not
     // stop the chain we produce for serialization when a member rejects!
     let lastPromise: Promise<any> = p;
@@ -223,20 +223,20 @@ const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>
 const promiseTypes: Map<string, Promise<any>> = new Map();
 
 /**
- * Make sure the given functions are executed <b>sequentially</b>. The "type" argument means we
+ * Make sure the given functions are executed **sequentially**. The "type" argument means we
  * can add functions later, even much later and from a completely different location in the
  * code. The purpose may be to coordinate access to a shared external resource without having to
  * know which part of the code uses it.
  * We remember the chain we build for that given type string. If there is more than one function
  * in the argument list we serialize them in the specified order.
- * <i>Note:</i> If any promise in the chain is rejected (directly or by throwing an error)
- * <i>subsequent functions are not impacted and will still be run</i>! The serializer's function
+ * *Note:* If any promise in the chain is rejected (directly or by throwing an error)
+ * *subsequent functions are not impacted and will still be run*! The serializer's function
  * merely is to ensure that none of the given functions are ever being executed at the same time.
  * @param {string} type The given promise-producing functions are serialized together with any
  * other ones we may already have serialized previously under the given `type` string.
  * @param {...Function} functions Functions that return promises or values, in the latter case
- * the values are wrapped in a promise to be serializable. <b>That means synchronous functions will
- * become asynchronous.</b>
+ * the values are wrapped in a promise to be serializable. **That means synchronous functions will
+ * become asynchronous.**
  * @returns {Promise.<*>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after the chain is completed.
  */
@@ -272,13 +272,13 @@ module.exports.serializeWithType = async function <T> (
 };
 
 /**
- * Unlike Promise.all() settle() returns an array of <b>all</b> values - resolved or rejected.
+ * Unlike Promise.all() settle() returns an array of **all** values - resolved or rejected.
  * This means if the return value is used in a promise chain it will never return a rejected
  * promise, always an array of values. What those values are depends on what the individual
  * promises it received resolved with. The function waits until all promises it was given have
  * resolved or rejected.
  * @param {Promise[]} promises An array of Promise objects
- * @returns {Promise.<Array.<(*|Error)>>} <b>This promise always resolves</b> no matter the results
+ * @returns {Promise.<Array.<(*|Error)>>} **This promise always resolves** no matter the results
  * of the given promises. It returns resolved as well as rejected promise values as plain values.
  * Rejected promises contribute whatever value they were rejected with - which ideally is an Error
  * object.
@@ -374,7 +374,7 @@ module.exports.retry = async function <T> (
  *
  * While we could expose the details of the stream, the "error" event and the "finish" (or
  * "end") events, for example, we find it much more convenient and also a nice abstraction
- * across more than just streams to use this <i>tracking promise</i> device.
+ * across more than just streams to use this *tracking promise* device.
  *
  * Errors reported through the tracking promise also may not be the actual errors but a generic
  * one, after all, code using the tracking promise is not involved in any details.
@@ -399,7 +399,7 @@ module.exports.retry = async function <T> (
  *   result (success value, error) without controlling the process (in which case there would be
  *   no choice) may prefer a promise.
  *
- * ## When <i>not</i> to use a tracking promise:
+ * ## When *not* to use a tracking promise:
  *
  * - The code that wants to use a tracking promise is actually directly responsible for the
  *   asynchronous process. In that case it should use the actual constructs (e.g. events).

@@ -163,7 +163,7 @@ module.exports.createMapOrAppendEntry = function (
 };
 
 /**
- * Keys ("from" hashes) are ignored to find (and remove) <i>all</i> entries pointing to the given
+ * Keys ("from" hashes) are ignored to find (and remove) *all* entries pointing to the given
  * "to" hash.
  * @private
  * @param {string} mapName The filename of the version map
