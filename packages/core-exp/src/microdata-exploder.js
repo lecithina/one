@@ -27,33 +27,38 @@ const explodeObject = async function (
     obj: OneObjectTypes,
     rules: Array<RecipeRuleObj>
 ): Promise<Array<AnyObjectCreation>> {
+    // Iterating over the rules - which contain the "itemprop" string (keys in obj) - lets us
+    // access the information in the rule used to create the object property while still
+    // accessing all object properties. Since each property can be a single value or an array of
+    // values ("list" is set in the rule for the property) we may get an array of values and
+    // arrays that has to be flattened to get an array of values.
     const results: Array<AnyObjectCreation | Array<AnyObjectCreation>> = await Promise.all(
         rules
         // Skip rules for properties that don't exist on the given object
         .filter((rule: RecipeRuleObj): boolean => obj[rule.itemprop] !== undefined)
         .map(async (rule: RecipeRuleObj): Array<AnyObjectCreation> => {
-            // // Nested objects
-            // if (Array.isArray(rule.rule)) {
-            //     // For Flow, which assumes this could have mutated when one of the inner
-            //     // functions below is called
-            //     const rules: Array<RecipeRuleObj> = rule.rule;
-            //
-            //     if (Array.isArray(obj[rule.itemprop])) {
-            //         return Promise.all(
-            //             obj[rule.itemprop].map(
-            //                 (obj: OneObjectTypes): Array<AnyObjectCreation> =>
-            //                     explodeObject(obj[rule.itemprop], rules)
-            //             )
-            //         );
-            //     } else {
-            //         return explodeObject(obj[rule.itemprop], rule.rule);
-            //     }
-            // }
-            //
-            // // Included objects
-            // if (rule.referenceTo instanceof Set) {
-            //
-            // }
+            // Nested objects
+            if (Array.isArray(rule.rule)) {
+                // For Flow, which assumes this could have mutated when one of the inner
+                // functions below is called
+                const rules: Array<RecipeRuleObj> = rule.rule;
+
+                if (Array.isArray(obj[rule.itemprop])) {
+                    return Promise.all(
+                        obj[rule.itemprop].map(
+                            (obj: OneObjectTypes): Array<AnyObjectCreation> =>
+                                explodeObject(obj[rule.itemprop], rules)
+                        )
+                    );
+                } else {
+                    return explodeObject(obj[rule.itemprop], rule.rule);
+                }
+            }
+
+            // Included objects
+            if (rule.referenceTo instanceof Set) {
+
+            }
 
         })
     );
