@@ -20,14 +20,14 @@ const isObject = TypeChecks.isObject;
  * Method for deep-cloning a Javascript object
  *
  * The use case this was designed to deal with is Javascript objects that are used to hold
- * <i>data</i>, without functions, symbols and non-standard property descriptors.
+ * *data*, without functions, symbols and non-standard property descriptors.
  *
  * - Handles cycles
  * - Non-enumerable properties and Symbols are ignored
  * - Inheritance, enumerability, getters/setters and function properties were not even
  *   considered (the structure returned by Object.getOwnPropertyDescriptors())
  * - Handles Arrays and Date objects
- * - Handles Map and Set objects but <i>only produces shallow copies of them</i>
+ * - Handles Map and Set objects but *only produces shallow copies of them*
  * - Handles special values such as NaN, undefined or Infinity
  * - Can easily be extended to others (like RegEx)
  *
@@ -35,7 +35,7 @@ const isObject = TypeChecks.isObject;
  *
  * These alternatives work for simple data-only objects without cycles:
  *
- * #### Shallow clones (<b>fastest option!</b>)
+ * #### Shallow clones (**fastest option!**)
  * <code>const clone = Object.assign({}, obj)</code>
  *
  * #### Deep clones

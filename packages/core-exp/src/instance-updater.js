@@ -28,7 +28,7 @@ const TypeChecks = require('./type-checks.js');
  * your convenience. It provides the `instanceName` and `ownerIdHash` from the active instance
  * and registers any given {@link RecipeObj|Recipes} with the currently running instance, which
  * this function does not do since you could create or update an inactive instance.
- * Note that recipes are <i>not</i> added to the runtime, since you might be updating an inactive
+ * Note that recipes are *not* added to the runtime, since you might be updating an inactive
  * Instance object.
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {string} instanceName A name given to the instance by the user

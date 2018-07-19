@@ -22,7 +22,7 @@ import type {StorageDirTypes} from '../storage-base-common.js';
  * This method removes an entry from storage. If the key does not exist nothing happens, no
  * error is thrown.
  *
- * <b>Note:</b> There will be no error if the file to be deleted does not exist to begin with.
+ * **Note:** There will be no error if the file to be deleted does not exist to begin with.
  *
  * @param {string} filename The filename to be deleted
  * @param {StorageDirTypes} [type='objects')]

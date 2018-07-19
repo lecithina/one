@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * <b>THIS MODULE IS ONLY AVAILABLE ON NODE.JS</b>
+ * **THIS MODULE IS ONLY AVAILABLE ON NODE.JS**
  *
  * Example usage:
  *

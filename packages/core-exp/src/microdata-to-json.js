@@ -16,8 +16,8 @@ const ObjectRecipes = require('./object-recipes.js');
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see
- * {@link https://stackoverflow.com/a/7279035/544779}. JSON strings don't need that - but <b>they
- * double-quote characters escaped.</b>
+ * {@link https://stackoverflow.com/a/7279035/544779}. JSON strings don't need that - but **they
+ * double-quote characters escaped.**
  * @private
  * @param {string} html
  * @returns {string}

@@ -219,7 +219,7 @@ module.exports.init = async function ({
  * </span>
  * ```
  * @param {Array.<RecipeObj>} recipes Array of {@link RecipeObj|ONE "Recipe" objects} to add to the
- * currently active instance <b>permanently</b>
+ * currently active instance **permanently**
  * @param {WriteStorageApi} [WriteAPI] Optional storage API object with write
  * functions, supplied when the calling code is executed from a Plan and wants the Instance
  * object update to appear in that Plan. If not present the function executes its own Plan

@@ -47,7 +47,7 @@ export type ReadStreamOnDataFn = (data: string | ArrayBuffer) => mixed;
  * the ONE library context:
  * Requests for BLOBs: `undefined` (normal case) or `base64` (React Native client)
  * Requests for CLOBs and ONE objects: `utf8`
- * @property {function((string|ArrayBuffer)):undefined} ondata <b>Assign your event handler</b>
+ * @property {function((string|ArrayBuffer)):undefined} ondata **Assign your event handler**
  * @property {function():undefined} pause Pause the read stream
  * @property {function():undefined} resume Resume the read stream
  * @property {function():undefined} cancel Cancel the read stream
@@ -96,7 +96,7 @@ export type SimpleReadStream = {|
  * stream, it is only used to communicate the official result.
  *
  * The code actually using the stream would have no use for a promise though: Streams and
- * promises are fundamentally different in their aims. The code that <i>does</i> end up using the
+ * promises are fundamentally different in their aims. The code that *does* end up using the
  * promise, however, a promise is the perfect abstraction - it only wants to know the final result.
  *
  * The reason we don't just use a generalized event interface (with `stream.on('event', callback)`)
@@ -155,14 +155,14 @@ module.exports.VERSION_UPDATES = {
  *
  * ## Normalized errors
  *
- * This error is <i>normalized</i> and made platform-independent because it is an error that is
- * occasionally <i>expected</i> in higher level code. This error is created fresh, all other errors
+ * This error is *normalized* and made platform-independent because it is an error that is
+ * occasionally *expected* in higher level code. This error is created fresh, all other errors
  * that the higher-level code doesn't expect are just passed through from the low-level storage
  * module. This means that they are likely to be different depending on the platform.
  *
  * ## Catching this error
  *
- * <b>Use the `name` property  and do a string comparison when you expect this error</b> and want
+ * **Use the `name` property  and do a string comparison when you expect this error** and want
  * to catch and handle it specifically. **Do NOT use `instanceof FileNotFoundError`** - we
  * may change this to an error factory function that returns `Error` objects, since the `name`
  * actually is all we need, and we can add any additional properties just as fine, no need for a

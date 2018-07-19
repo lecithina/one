@@ -45,7 +45,7 @@ const LINE_LENGTH = 147;
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
- * which the object hash should be returned. If the index is <i>negative</i> the count starts at
+ * which the object hash should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
@@ -89,7 +89,7 @@ const getNthLine = async function (
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
- * which the object hash should be returned. If the index is <i>negative</i> the count starts at
+ * which the object hash should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
@@ -117,7 +117,7 @@ const getNthLineSerialized = function (
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
- * which the object hash should be returned. If the index is <i>negative</i> the count starts at
+ * which the object hash should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
@@ -138,7 +138,7 @@ module.exports.getNthHash = async function (
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
- * which the object hash should be returned. If the index is <i>negative</i> the count starts at
+ * which the object hash should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.

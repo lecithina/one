@@ -294,7 +294,7 @@ module.exports.removeRecipeFromWorkingMemory = function (type: string): boolean 
 
 /**
  * Any ONE object with a recipe where any one rule is for a property where `isId: true` is a
- * <i>versioned object</i> with an idHash common to all versions, a version map (stored using
+ * *versioned object* with an idHash common to all versions, a version map (stored using
  * the idHash) pointing to all versions.
  *
  * ### Example

@@ -23,7 +23,7 @@
  * Mailbox object because the Email objects are directly linked from there. However, when given
  * an Email object, to find out which Mailbox objects link to it - after all, any one email be
  * be found in several IMAP mailboxes - we need to consult the reverse map for the given Email
- * object <i>which contains the map of Mailbox objects linking to it</i>. It was updated each
+ * object *which contains the map of Mailbox objects linking to it*. It was updated each
  * time a(ny) Mailbox object was written that contained a link to this Email object. There will
  * be other reverse map files for other types of objects linking to the Email object.
  *
@@ -85,7 +85,7 @@ const VersionMapQuery = require('./version-map-query.js');
 const ensureHash = require('./type-checks.js').ensureHash;
 
 /**
- * Reads the given reverse map and returns only the <i>values</i> as a flat array. It collects
+ * Reads the given reverse map and returns only the *values* as a flat array. It collects
  * the fromHash,toHash pairs where fromHash can occur many times in versioned objects - but only
  * once in unversioned ones. It collects all toHash values into a flat array (it concatenates
  * the values for all versions of an object for a versioned object reverse map, for an
@@ -154,7 +154,7 @@ const getAllValues = module.exports.getAllValues;
  * @private
  * @param {Array.<ReverseMapEntry>} values The raw values of a reverse map (hash and ID hash pairs)
  * @param {number} [createdAfter] Optional timestamp: The most current object is included
- * into the final result only if it has a version map timestamp <i>after</i> this time
+ * into the final result only if it has a version map timestamp *after* this time
  * @returns {Array.<HashAndIdHashAndTimestamp>} Array of triples hash, ID hash and a creation
  * timestamp. Both the hashes as well as the ID hashes will be unique by themselves, because
  * there will be only and exactly one concrete object hash for any given ID hash.
@@ -234,7 +234,7 @@ const filterNonCurrentLinks = async function (
  * entries that point to the most current version of a referencing object.
  *
  * This function is only useful if the reverse map is for referencing objects that are
- * <i>versioned</i>. If it is called for an unversioned referencing object type, where the
+ * *versioned*. If it is called for an unversioned referencing object type, where the
  * reverse map has no entries for ID hashes (the 2nd hash is empty), it throws a `TypeError`.
  *
  * The function takes the results returned by
@@ -251,7 +251,7 @@ const filterNonCurrentLinks = async function (
  *
  * @param {string} mapName The filename of the reverse map
  * @param {number} [createdAfter] Optional timestamp: The most current object is included
- * into the final result only if it has a version map timestamp <i>after</i> this time
+ * into the final result only if it has a version map timestamp *after* this time
  * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Returns an array of pairs of hashes and
  * ID hashes of versioned objects referencing the object(s) the reverse map is for. Note that this
  * function guarantees that there always are ID hashes, since it throws a `TypeError` if invoked

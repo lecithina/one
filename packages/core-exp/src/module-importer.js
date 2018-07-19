@@ -53,7 +53,7 @@ const StorageBaseCommon = require('./storage-base-common.js');
  *   development are in the same directory (hence the dot), but during runtime will have to be
  *   loaded from ONE storage as versioned code module.
  *
- * <b>NOTE:</b> See the module description at the top for assumptions.
+ * **NOTE:** See the module description at the top for assumptions.
  * @param {string} name
  * @returns {string} Returns the translated path.
  */
@@ -135,7 +135,7 @@ const extractRequires = function (jsModuleCode: string): string[] {
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {Object} options An object with options
  * @param {string} options.moduleName Name of the module (used by other modules and Plan creation
- * to import it). <b>It should create a namespace component path!</b>
+ * to import it). **It should create a namespace component path!**
  * @param {string} [options.version="1.0"] Version of the module
  * @param {string} options.code The entire Javascript code of the new module object (ready to run)
  * @returns {Promise.<VersionedObjectCreation>}

@@ -19,12 +19,12 @@ import type {ValueTypeStrings, OneObjectTypes, RecipeRuleObj} from './core-types
  * =====================
  *
  * "Recipes" are a collection of rules used to construct microdata strings. ONE microdata
- * <i>must</i> be much more finical about syntax than HTML: After all, a crypto-hash of the
+ * *must* be much more finical about syntax than HTML: After all, a crypto-hash of the
  * microdata string is used to identify the object, and identical data must produce an
  * identical crypto-hash!
  *
  * Therefore, in order to ensure that microdata created as representation for data is created
- * exact down to the last character we use <i>recipes</i> to transform data into microdata.
+ * exact down to the last character we use *recipes* to transform data into microdata.
  *
  * To remove any ambiguity there is no unnecessary whitespace: ONE microdata HTML is on one
  * line, with one space exactly to separate components within one tag (name, attributes) and no
@@ -457,7 +457,7 @@ const convertObject = function (
 /**
  * Convert the Javascript object representation of a ONE object to microdata following the
  * rules in object-recipes.js. An exception is thrown if there is a problem during the conversion.
- * <b>Note</b> Any property not found in a rule is ignored - we iterate over the rules and
+ * **Note** Any property not found in a rule is ignored - we iterate over the rules and
  * then check for a property on the object. Also, any rule for which there is no data is ignored
  * unless it is an ID rule, since properties identifying the object cannot be missing.
  * @param {OneObjectTypes} obj A Javascript object describing a ONE object

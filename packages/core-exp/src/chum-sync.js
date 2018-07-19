@@ -15,7 +15,7 @@
  * mode and on timing. For example, in mode "keepRunning = false" (see below) the list of all
  * {@link AccessObj|Access objects} accessible by the given person (by ID hash) are calculated
  * at the start. If an Access object is for an ID hash, i.e. for all versions of a versioned
- * object, any new versions written while the synchronization is running <i>may</i> be
+ * object, any new versions written while the synchronization is running *may* be
  * transferred (or not) depending on if the object was written before that particular object
  * was transferred or after. In mode "keepRunning = true" it will be transferred for certain if
  * the write occurs before the synchronization is explicitly ended.

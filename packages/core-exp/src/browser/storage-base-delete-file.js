@@ -17,7 +17,7 @@ const getDbInstance = require('./storage-base.js').getDbInstance;
  * This method removes an entry from the IndexedDB database. If the key does not exist nothing
  * happens, no error is thrown.
  *
- * <b>Note:</b> There will be no error if the file to be deleted does not exist to begin with.
+ * **Note:** There will be no error if the file to be deleted does not exist to begin with.
  *
  * @param {string} filename The key to be deleted from the database
  * @param {StorageDirTypes} [type='objects')]

@@ -487,7 +487,7 @@ const createPlanStorageApiObj = function (
  * discrepancy. If the results match do nothing. This function is called when a Plan that
  * already has a PlanEnd object is forced to be run again and to produce a new result.
  *
- * <b>NOTE:</b> If this function throws an Error we have an uncertain storage state. The new
+ * **NOTE:** If this function throws an Error we have an uncertain storage state. The new
  * results were written to storage but so were the previous ones. The PlanEnd object for the
  * Plan still is the old one, the new one is prevented from being saved by the error.
  *
@@ -697,7 +697,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
  * Inner function used by createObjectsWithPlan() when it is found the same Plan has already been
  * executed at some point and we already have its results. The called module may be asynchronous
  * and return a promise, or synchronous and return an array of objects right away. The return type
- * allows for the possibility of <i>not</i> letting the entire promise reject if there is an error,
+ * allows for the possibility of *not* letting the entire promise reject if there is an error,
  * but instead to resolve normally and return any errors individually. It is up to the module
  * called to create the objects what to implement: It can reject or it can return Error objects (to
  * its parent too). The use case for returning Error objects is when there are lots of results,
@@ -973,7 +973,7 @@ const createObjectsWithPlan = async function (
                 id: moduleLoader.idHash
             } :
             undefined,
-        // The dependencies need to be saved for two reasons: A) To include <i>all</i>
+        // The dependencies need to be saved for two reasons: A) To include *all*
         // code in the Plan(-hash), not just the main module, and B) to be able to
         // replay the Plan using the exact same code, since code modules could have been
         // updated. When this is turned into microdata "dependency" entries are
@@ -1178,7 +1178,7 @@ const callPlan = async function (
  *     running Plan is returned, or it was aborted before finishing, in which case we
  *     + Return a rejected promise with an Error.
  *
- * <b>Important:</b> If the code might create different objects even for the exact same arguments
+ * **Important:** If the code might create different objects even for the exact same arguments
  * because it is not a "pure function", meaning its return value depends on more than just its
  * arguments, additional "dummy" parameters must be added, even if they remain unused. This is
  * to ensure a different Plan object is created. For example, if the code and the arguments say

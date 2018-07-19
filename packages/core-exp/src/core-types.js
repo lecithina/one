@@ -39,7 +39,7 @@ export type OneUnversionedObjectTypes = PlanObj | PlanEndObj | RecipeRuleObj |
     UnversionedReferenceObj | VersionedReferenceObj | IdReferenceObj | AppUnversionedObjectTypes;
 
 /**
- * A list of all string constants for all <i>versioned</i> ONE object types.
+ * A list of all string constants for all *versioned* ONE object types.
  * The "type" property strings, not the Flow types.
  * NOTE: ALSO ADJUST the switch/case statement in chum-client-http.js (implemented that awkwardly
  * because Flow only understands string literal comparisons for disjoint union types)
@@ -179,9 +179,9 @@ export type ValueTypeStrings = 'string' | 'boolean' | 'number' | 'object' | 'fun
  * concrete versioned or unversioned object or to all versions of an ID object that the access
  * rights are being set for
  * @property {Array.<IdReferenceObj>} [person] An array of ID references to Person  objects. The
- * right is granted to <i>all</i> versions of a referenced Person ID object.
- * @property {Array.<IdReferenceObj>} [group] An array of ID references to Group objects. <i>Only
- * the latest version</i> of a group is granted access!
+ * right is granted to *all* versions of a referenced Person ID object.
+ * @property {Array.<IdReferenceObj>} [group] An array of ID references to Group objects. *Only
+ * the latest version* of a group is granted access!
  */
 export type AccessObj = {|
     type: 'Access' | 'AccessMutable',
@@ -243,7 +243,7 @@ export type AccessIdObj = {|
  * @property {Array.<SHA256Hash>} BtoAOther Record of all transfers from B to A
  * @property {Array.<Error>} errors Record of exceptions encountered while running
  * @property {Set.<SHA256Hash>} [unacknowledged] List of hashes of files sent for which we did not
- * receive an acknowledgement that it was successfully stored by the importer. <b>NOTE:</b>
+ * receive an acknowledgement that it was successfully stored by the importer. **NOTE:**
  * These hashes don't cause any reverse map entries to be created - this field is somewhat
  * optional and "FYI". The main fields are the other transfers-recording fields.
  * @property {WebsocketStatistics} [statistics] Data about the exchange such as bytes sent/received
@@ -520,7 +520,7 @@ export type PersonIdObj = {|
 |};
 
 /**
- * Plan is an <i>unversioned</i> object.
+ * Plan is an *unversioned* object.
  *
  * ### Example
  *
@@ -647,20 +647,20 @@ export type PlanObj = {|
  * this Plan.
  * @property {VersionedReferenceObj[]} objectVersioned Array of Reference objects pointing to all
  * versioned objects created through this Plan. Only the sub-Plan itself is tracked but not
- * what it creates - its results will be available in its own `PlanEnd` object. <b>Note:</b>
+ * what it creates - its results will be available in its own `PlanEnd` object. **Note:**
  * The order may be randomly determined by the asynchronous object creation.
  * @property {SHA256Hash[]} [objectUnversioned] Array of hashes pointing to all unversioned
- * ONE objects created by this Plan. <b>Note:</b> The order may be randomly determined by the
+ * ONE objects created by this Plan. **Note:** The order may be randomly determined by the
  * asynchronous object creation.
  * @property {SHA256Hash[]} [clob] Array of hashes pointing to all CLOB (UTF-8) text files
- * created by this Plan. <b>Note:</b> The order may be randomly determined by the
+ * created by this Plan. **Note:** The order may be randomly determined by the
  * asynchronous object creation.
  * @property {SHA256Hash[]} [blob] Array of hashes pointing to all BLOB files created by
- * this Plan. <b>Note:</b> The order may be randomly determined by the asynchronous object
+ * this Plan. **Note:** The order may be randomly determined by the asynchronous object
  * creation.
  * @property {SHA256Hash} [returns] Array of hashes of those objects actually returned by the Plan
  * module's object creation function.
- * <b>Note:</b> If this array is ordered or random because of the asynchronous nature of object
+ * **Note:** If this array is ordered or random because of the asynchronous nature of object
  * creation (if nothing else is, at least the writes are) depends on the module's code. WE
  * ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).
  */
@@ -924,9 +924,9 @@ export type ReferenceObjUnion = IdReferenceObj | UnversionedReferenceObj | Versi
  * reverse map entries pointing back from the referenced object to the referencing one
  * (enabling lookups "back up the tree") will go astray (without an error).
  *
- * <b>Note:</b>
+ * **Note:**
  *
- * Links to objects <b>must</b> be done using the "Reference" object type (and one of the three
+ * Links to objects **must** be done using the "Reference" object type (and one of the three
  * Flow types all representing this object for the three kinds of links).
  *
  * Applications should never store a hash in a normal string property. While it is of course
@@ -978,9 +978,9 @@ export type UnversionedReferenceObj = {|
  * object to the referencing one (enabling lookups "back up the tree"). If the ID hash is
  * missing for a versioned object reference they will go astray (without an error).
  *
- * <b>Note:</b>
+ * **Note:**
  *
- * Links to objects <b>must</b> be done using the "Reference" object type (and one of the three
+ * Links to objects **must** be done using the "Reference" object type (and one of the three
  * Flow types all representing this object for the three kinds of links).
  *
  * Applications should never store a hash in a normal string property. While it is of course
@@ -1027,9 +1027,9 @@ export type VersionedReferenceObj = {|
  * An ID reference is a ONE Reference object that only has an "id" property pointing to the
  * version map (and thereby to all versions) of a versioned ONE object.
  *
- * <b>Note:</b>
+ * **Note:**
  *
- * Links to objects <b>must</b> be done using the "Reference" object type (and one of the three
+ * Links to objects **must** be done using the "Reference" object type (and one of the three
  * Flow types all representing this object for the three kinds of links).
  *
  * Applications should never store a hash in a normal string property. While it is of course
@@ -1080,7 +1080,7 @@ module.exports.ORDERED_BY_APP = ORDERED_BY_APP;
  * Declare the private ONE storage for RECIPES. They describe how objects are built and are used
  * to create the Javascript, JSON and the microdata representations of ONE objects.
  *
- * NOTE #1: THE EXAMPLES ARE <b>WITH</b> NEWLINES AND INDENTATION FOR READABILITY. The actual
+ * NOTE #1: THE EXAMPLES ARE **WITH** NEWLINES AND INDENTATION FOR READABILITY. The actual
  * output will not have spaces or newlines!
  *
  * NOTE #2: We use "string" instead of "OneObjectTypeNames" as the Flow type for the key
