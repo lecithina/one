@@ -33,34 +33,44 @@ const explodeObject = async function (
     // values ("list" is set in the rule for the property) we may get an array of values and
     // arrays that has to be flattened to get an array of values.
     const results: Array<AnyObjectCreation | Array<AnyObjectCreation>> = await Promise.all(
-        rules
-        // Skip rules for properties that don't exist on the given object
-        .filter((rule: RecipeRuleObj): boolean => obj[rule.itemprop] !== undefined)
-        .map(async (rule: RecipeRuleObj): Array<AnyObjectCreation> => {
-            // Nested objects
-            if (Array.isArray(rule.rule)) {
-                // For Flow, which assumes this could have mutated when one of the inner
-                // functions below is called
-                const rules: Array<RecipeRuleObj> = rule.rule;
-
-                if (Array.isArray(obj[rule.itemprop])) {
-                    return Promise.all(
-                        obj[rule.itemprop].map(
-                            (obj: OneObjectTypes): Array<AnyObjectCreation> =>
-                                explodeObject(obj[rule.itemprop], rules)
-                        )
-                    );
-                } else {
-                    return explodeObject(obj[rule.itemprop], rule.rule);
+        rules.reduce(
+            (
+                acc: Array<Promise<AnyObjectCreation | Array<AnyObjectCreation>>>,
+                rule: RecipeRuleObj
+            ): Array<Promise<AnyObjectCreation | Array<AnyObjectCreation>>> => {
+                if (obj[rule.itemprop] === undefined) {
+                    return acc;
                 }
-            }
 
-            // Included objects
-            if (rule.referenceTo instanceof Set) {
+                // Nested objects
+                if (Array.isArray(rule.rule)) {
+                    // For Flow, which assumes this could have mutated when one of the inner
+                    // functions below is called
+                    const rules: Array<RecipeRuleObj> = rule.rule;
 
-            }
+                    if (Array.isArray(obj[rule.itemprop])) {
+                        acc.push(
+                            Promise.all(
+                                obj[rule.itemprop].map(
+                                    (obj: OneObjectTypes): Promise<Array<AnyObjectCreation>> =>
+                                        explodeObject(obj[rule.itemprop], rules)
+                                )
+                            )
+                        );
+                    } else {
+                        acc.push(explodeObject(obj[rule.itemprop], rule.rule));
+                    }
+                }
 
-        })
+                // Included objects
+                if (rule.referenceTo instanceof Set) {
+
+                }
+
+                return acc;
+            },
+            []
+        )
     );
 
     return FunctionHelpers.flat(results);
