@@ -4,15 +4,16 @@
 /* eslint-disable no-console, arrow-parens */
 
 /*::
-import type {AnyObjectCreation} from '../lib/storage.js.flow';
+import type {AnyObjectCreation,UnversionedObjectCreation} from '../lib/storage.js.flow';
 import type {
-    PersonObj,ReferenceObjUnion,OneUnversionedObjectTypes,OneVersionedObjectTypes
+    PersonObj,ReferenceObjUnion,OneUnversionedObjectTypes,OneVersionedObjectTypes,OneObjectTypes
 } from '../lib/core-types.js.flow';
  */
 
 const chai = require('chai');
 const expect = chai.expect;
 
+const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const MicrodataExploder = require('../lib/microdata-exploder.js');
 const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
@@ -31,7 +32,19 @@ const identity = {
     versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
 };
 
-describe.skip('Microdata Exploder tests', () => {
+// STUB FUNCTION - in real code the module is expected to contain the code that obtains the
+// microdata in the first place - otherwise we could have made the exploder into a Plan module
+// if we wanted to allow it to be called to do nothing but explode an object. The Plan should
+// encapsulate ALL code though, including the code that lead to the object.
+const explode = function (WriteStorage, microdata/*: ?string*/, obj/*: OneObjectTypes*/) {
+    const m/*: string*/ = typeof microdata === 'string' ?
+        microdata :
+        ObjectToMicrodata.convert(obj);
+
+    return MicrodataExploder.explode(WriteStorage, m);
+};
+
+describe('Microdata Exploder tests', () => {
     let person1, person2, person3,
         email, emailImploded,
         nascha, naschaImploded,
@@ -67,7 +80,7 @@ describe.skip('Microdata Exploder tests', () => {
                     type: 'Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [person1.obj],
-                    to: [createRefObj(person1), person2.obj, person3.obj],
+                    to: [person1.obj, person2.obj, person3.obj],
                     date: 1438418318011,
                     subject: 'SUBJECT'
                 }
@@ -115,24 +128,55 @@ describe.skip('Microdata Exploder tests', () => {
         } catch (err) {
             console.log('Error during test initialization\n', err);
         }
+
+        const moduleCode = '"use strict;"\n' +
+            'const MicrodataExploder = require(\'lib/microdata-exploder.js\');\n' +
+            'const ObjectToMicrodata = require(\'lib/object-to-microdata.js\');;\n' +
+            'module.exports.createObjects = ' +
+            await explode.toString();
+
+        const result = await StorageTestInit.createCodeModule(
+            'ExplodeObj', moduleCode
+        );
+        expect(result.obj.type).to.equal('Module');
+        expect(result.obj.name).to.equal('@module/ExplodeObj');
+        expect(result.obj.requires).to.deep.equal(['lib/microdata-exploder.js', 'lib/object-to-microdata.js']);
+        expect(result.obj.code).to.equal(
+            await CryptoHelpers.createCryptoHash(moduleCode)
+        );
     });
 
     it('should explode an Email microdata ONE object', async () => {
-        expect(
-            await MicrodataExploder.explode(
-                await Storage.getObject(emailImploded.objHash)
-            )
-        )
-        .to.equal([]);
+        const planResults/*: Array<AnyObjectCreation>*/ = await Storage.createManyObjectsThroughPlan(
+            {
+                module: '@module/ExplodeObj',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            },
+            ObjectToMicrodata.convert(emailImploded.obj)
+        );
+
+        expect(planResults.length).to.equal(4);
+        expect(planResults[0].obj).to.deep.equal(email);
+        expect(planResults[1].obj).to.deep.equal(person1);
+        expect(planResults[2].obj).to.deep.equal(person2);
+        expect(planResults[3].obj).to.deep.equal(person3);
     });
 
     it('should explode an object AND recurse to to save included objects', async () => {
-        expect(
-            await MicrodataExploder.explode(
-                await Storage.getObject(naschaImploded.objHash)
-            )
-        )
-        .to.equal([]);
+        const planResults/*: Array<UnversionedObjectCreation<any>>*/ = await Storage.createManyObjectsThroughPlan(
+            {
+                module: '@module/ExplodeObj',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            },
+            ObjectToMicrodata.convert(naschaImploded.obj)
+        );
+
+        expect(planResults.length).to.equal(5);
+        expect(planResults[0].obj).to.deep.equal(nascha);
+        expect(planResults[1].obj).to.deep.equal(tascha);
+        expect(planResults[2].obj).to.deep.equal(sascha);
+        expect(planResults[3].obj).to.deep.equal(mascha);
+        expect(planResults[4].obj).to.deep.equal(wascha);
     });
 
     after(() => StorageTestInit.deleteTestDB());
