@@ -188,7 +188,9 @@ const createIterateOverAccessibleGraphFn = (
 ): GraphIteratorFn => async (
     {hash, idHash, timestamp}: HashAndIdHashAndTimestamp
 ): Promise<boolean> => {
-    // Reason for not including the Access object: 1) It is not meant for the remote instance,
+    // Reason for not loading the Access object:
+    // 1) The object graph iterator should not traverse it because it is not meant for the remote
+    // instance,
     // 2) if we filtered in the iterator's callback function we might catch Access[Mutable]
     // objects further down the graph. I cannot think of a reason why it may be a valid use case
     // for a ONE object to link to an Access[Mutable] object, but neither do I want to create a
@@ -198,6 +200,8 @@ const createIterateOverAccessibleGraphFn = (
         hash, ['Access', 'AccessMutable']
     );
 
+    // Access is given to an ID object (all versions - including future ones!). The ID hash will
+    // be monitored for new objects during the lifetime of the Chum exchange.
     if (accessObj.object.hash === undefined && accessObj.object.id !== undefined) {
         addIdLinkHashes([accessObj.object.id]);
     }
