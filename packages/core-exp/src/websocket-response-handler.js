@@ -173,13 +173,10 @@ module.exports.createHandlers = function (
             streams.delete(responseId);
 
             if (stream !== undefined && stream !== null) {
-                // Handle the promise completely - there is nobody to return it to
+                // With catch(): Handle the promise completely - there is nobody to return it to.
                 stream
                 .end()
-                .then((o: FileCreation) => resolve({
-                    objHash: o.objHash,
-                    status: o.status
-                }))
+                .then(resolve)
                 .catch((err: Error) => {
                     // At this point informing the other party would be futile - for them the
                     // stream request was already over when they sent this last message
