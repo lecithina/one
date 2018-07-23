@@ -59,6 +59,10 @@ const ObjectHelpers = require('./object-helpers.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const VersionMapUpdater = require('./version-map-updater.js');
+const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isNumber = TypeChecks.isNumber;
 
 /**
  * Each Access[Mutable] object is the root of a graph of objects accessible to the remote
@@ -129,10 +133,7 @@ const createIteratorObjectFn = (
     // object, i.e usually the timestamp is even later than the actual creation date of the
     // object, which is the right direction (we would not err towards the other side, making an
     // object older than it is so that we erroneously assume the other instance already got it).
-    if (
-        typeof objectData.createdAtOrBefore === 'number' &&
-        objectData.createdAtOrBefore < cutoffTimestamp
-    ) {
+    if (isNumber(objectData.createdAtOrBefore) && objectData.createdAtOrBefore < cutoffTimestamp) {
         return;
     }
 
