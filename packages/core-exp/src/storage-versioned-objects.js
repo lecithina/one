@@ -15,12 +15,7 @@ import type {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
 } from './core-types.js';
-import type {
-    FileCreation,
-    HashAndIdHash,
-    VersionedObjectCreation,
-    VersionUpdatePolicyValues
-} from './storage.js';
+import type {FileCreation, VersionedObjectCreation, VersionUpdatePolicyValues} from './storage.js';
 import type {Void} from './type-checks.js';
 
 /**
