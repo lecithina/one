@@ -46,6 +46,14 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
 /**
+ * Function that receives hash, ID hash and timestamp and starts an object graph iterator
+ * starting from this given root object. The return value is that of the iterator functions
+ * {@link object-graph-iterator.iterate} function.
+ * @typedef {function(HashAndIdHashAndTimestamp):Promise<boolean>}
+ */
+type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise<boolean>;
+
+/**
  * @typedef {function(Array.<HashAndIdHashAndTimestamp>):Promise.<boolean>} ProcessAccessObjsDataFn
  */
 type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boolean>;
@@ -162,23 +170,23 @@ const createIteratorObjectFn = (
  * compared with that cutoff timestamp, and only objects newer than that timestamp are send to
  * the collector callback function.
  * @private
- * @param {HashAndIdHashAndTimestamp} data
  * @param {HashesCollectorFn} collector
  * @param {number} createdAfter
  * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
  * update events
  * @param {boolean} idObjectsLatestOnly
- * @returns {Promise.<boolean>} Returns a promise that resolves when the iteration is over. It
- * resolves with `true` when the iteration completed, i.e. all objects in the graph were
- * visited. It resolves with `false` if the iterator was stopped by the callback using a
- * `StopIterator` error.
+ * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
+ * a promise that resolves when the iteration is over. It resolves with `true` when the
+ * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
+ * the iterator was stopped by the callback using a `StopIterator` error.
  */
-const iterateOverAccessibleGraph = async (
-    {hash, idHash, timestamp}: HashAndIdHashAndTimestamp,
+const createIterateOverAccessibleGraphFn = (
     collector: HashesCollectorFn,
     createdAfter: number,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
+): GraphIteratorFn => async (
+    {hash, idHash, timestamp}: HashAndIdHashAndTimestamp
 ): Promise<boolean> => {
     // Reason for not including the Access object: 1) It is not meant for the remote instance,
     // 2) if we filtered in the iterator's callback function we might catch Access[Mutable]
@@ -265,6 +273,13 @@ const createProcessAccessObjDataFn = (
 ): ProcessAccessObjsDataFn => async (
     accessObjectData: Array<HashAndIdHashAndTimestamp>
 ): Promise<boolean> => {
+    const iterateOverAccessibleGraph: GraphIteratorFn = createIterateOverAccessibleGraphFn(
+        onIteratorObject,
+        createdAfter,
+        addIdLinkHashes,
+        idObjectsLatestOnly
+    );
+
     // If an iterator does not complete we want to stop altogether, because it means a
     // StopIterator error was deliberately thrown
     let iteratorsCompleted: boolean = true;
@@ -275,13 +290,9 @@ const createProcessAccessObjDataFn = (
         const values: Array<boolean> = await Promise.all(
             accessObjectData
             .splice(-SIMULTANEOUS_ITERATORS)
-            .map((data: HashAndIdHashAndTimestamp): Promise<boolean> => iterateOverAccessibleGraph(
-                data,
-                onIteratorObject,
-                createdAfter,
-                addIdLinkHashes,
-                idObjectsLatestOnly
-            ))
+            .map((data: HashAndIdHashAndTimestamp): Promise<boolean> =>
+                iterateOverAccessibleGraph(data)
+            )
         );
 
         iteratorsCompleted = values.every((value: boolean) => value);
@@ -525,7 +536,10 @@ module.exports.createFindAccessibleObjects = (
         personIdUsedByRemote, createdAfter
     );
 
-    MessageBus.send('log', 'Found Access[Mutable] object hashes: ' + JSON.stringify(accessObjectData));
+    MessageBus.send(
+        'log',
+        'Found Access[Mutable] object hashes: ' + JSON.stringify(accessObjectData)
+    );
 
     const onError = (err: Error): void => {
         stopIterator = true;
