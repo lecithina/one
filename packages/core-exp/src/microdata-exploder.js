@@ -1,8 +1,6 @@
 // @flow
 'use strict';
 
-/* eslint-disable no-await-in-loop */
-
 /**
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
@@ -64,7 +62,22 @@ const explodeObject = async function (
 
                 // Included objects
                 if (rule.referenceTo instanceof Set) {
+                    // For Flow, which assumes this could have mutated when one of the inner
+                    // functions below is called
+                    const recipe: RecipeObj = ObjectRecipes.getRecipe(obj.type);
 
+                    if (Array.isArray(obj[rule.itemprop])) {
+                        acc.push(
+                            Promise.all(
+                                obj[rule.itemprop].map(
+                                    (obj: OneObjectTypes): Promise<Array<AnyObjectCreation>> =>
+                                        explodeObject(obj[rule.itemprop], recipe.rule)
+                                )
+                            )
+                        );
+                    } else {
+                        acc.push(explodeObject(obj[rule.itemprop], recipe.rule));
+                    }
                 }
 
                 return acc;
