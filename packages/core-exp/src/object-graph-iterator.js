@@ -206,6 +206,7 @@ const walkIdRefs = async function (
         );
 
         for (const {hash, idHash, timestamp}: HashAndIdHashAndTimestamp of hashesForIdHash) {
+            // Sequentially - not in parallel
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 {hash, idHash, createdAt: timestamp},
