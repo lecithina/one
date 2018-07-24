@@ -217,6 +217,16 @@ const createIterateOverAccessibleGraphFn = (
         collector,
         {
             createdAfter,
+            // IMPORTANT - leave nodes first. This means that the remote importer that asks for
+            // a ONE object can be sure that it already received at least all the hashes of all
+            // dependencies, because the parent will come _after_all its direct and indirect
+            // children in the flat array of hashes of accessible objects. This means the remote
+            // importer can rely on either having the dependency (just retrieved or it already
+            // had it previously), or that there is an active transfer and an unfulfilled
+            // promise for the transfer to wait for. This is to ensure that the importer does
+            // not write an object until all dependencies have been saved: While we create a
+            // flat list and perform all transfers in parallel the partial sequentialization is
+            // implemented per received object on the side of the importer.
             topDown: false,
             idObjectsLatestOnly
         }
