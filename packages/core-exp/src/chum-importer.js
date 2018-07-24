@@ -30,6 +30,8 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = TypeChecks.isHash;
 const isObject = TypeChecks.isObject;
+const isNumber = TypeChecks.isNumber;
+const isString = TypeChecks.isString;
 
 const BINARY = ObjectRecipes.BINARY;
 const UTF8 = ObjectRecipes.UTF8;
@@ -44,13 +46,13 @@ const UTF8 = ObjectRecipes.UTF8;
 const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventData => {
     if (
         isObject(data) &&
-        (data.timestamp === undefined || typeof data.timestamp === 'number') &&
+        (data.timestamp === undefined || isNumber(data.timestamp)) &&
         Array.isArray(data.list) &&
         data.list.every((item: mixed): boolean =>
             isObject(item) &&
             Object.keys(item).length === 2 &&
             isHash(item.hash) &&
-            typeof item.type === 'string'
+            isString(item.type)
         )
     ) {
         return ((data: any): AccessibleObjectsEventData);
@@ -81,7 +83,7 @@ const createProcessHashesFn = (
     onBlobSaved: (hash: SHA256Hash) => void,
     onNewRecipe: (recipe: RecipeObj) => void
 ) => async (
-    data: mixed
+    data: mixed  // AccessibleObjectsEventData
 ): Promise<void> => {
     const {list, timestamp}: AccessibleObjectsEventData = ensureAccessibleObjectsEventData(data);
 
@@ -127,7 +129,7 @@ const createProcessHashesFn = (
         list.map(({hash}) => hash)
     );
 
-    if (typeof timestamp === 'number') {
+    if (isNumber(timestamp)) {
         // There may still be new events when keepRunning===true, but the main job is done
         onTimestampReceived(timestamp);
     }
