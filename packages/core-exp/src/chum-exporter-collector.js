@@ -313,10 +313,10 @@ module.exports.create = function (
             });
         });
 
-        clobs.forEach((blobHash: SHA256Hash): void => {
-            addAccessibleHashToCache(blobHash);
+        clobs.forEach((clobHash: SHA256Hash): void => {
+            addAccessibleHashToCache(clobHash);
             collectedHashes.push({
-                hash: blobHash,
+                hash: clobHash,
                 type: UTF8
             });
         });
