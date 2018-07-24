@@ -157,7 +157,11 @@ module.exports.createRequestFunctions = function (
     };
 
     /**
-     * Request a ONE object in UTF-8 microdata format by hash.
+     * Request a ONE object in UTF-8 microdata format by hash. The function waits until all
+     * objects linked by the current object have been saved before saving it too. This avoids
+     * broken links to non-existing objects should the transfers be interrupted before all have
+     * been received and saved, and apps waiting for certain objects to be saved can be sure
+     * that the complete subtree for which the current object is the root is available.
      * @param {SHA256Hash} hash
      * @returns {Promise.<ObjectCreation<*, *>>}
      */
