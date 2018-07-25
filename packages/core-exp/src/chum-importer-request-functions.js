@@ -10,6 +10,7 @@
  */
 
 import type {OneObjectTypes, RecipeObj} from './core-types.js';
+import type {LinkedObjectsList} from './object-helpers.js';
 import type {
     AnyObjectCreation,
     FileCreation,
@@ -41,6 +42,7 @@ export type ImporterRequestFunctions = {|
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
+const ObjectHelpers = require('./object-helpers.js');
 const StorageStreams = require('./system/storage-streams.js');
 const TypeChecks = require('./type-checks.js');
 
@@ -204,6 +206,9 @@ module.exports.createRequestFunctions = function (
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
         const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
+
+        // Find links:
+        // const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
         try {
             // Once all referenced/linked sub-objects have been stored it is finally okay to store
