@@ -39,7 +39,7 @@ import type {Void} from './type-checks.js';
  * @typedef {Object} IteratorCbParam
  * @property {SHA256Hash} hash The hash of the current object
  * @property {SHA256Hash} [idHash] Available if the current object is a versioned object
- * @property {Parent} [parent] The hash and ID hash of the referencing object
+ * @property {IteratorParentHashData} [parent] The hash and ID hash of the referencing object
  * @property {boolean} isIdLinked If the parent's reference to the object is an ID hash link
  * this is `true`, otherwise it is `false`
  * @property {OneObjectTypes} obj The current object
