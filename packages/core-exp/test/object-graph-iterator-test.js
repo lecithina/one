@@ -1,6 +1,10 @@
 // @flow
 'use strict';
 
+/*::
+import type {IteratorCbParam} from '../lib/object-graph-iterator.js.flow';
+ */
+
 const chai = require('chai');
 const expect = chai.expect;
 
@@ -18,10 +22,10 @@ const StorageTestInit = require('./_storage-helpers.js');
  *
  *                             root
  *      o1                 o2                              o3
- *  o11  o12      o21  o22  o23  o24                       o31
- * o111          o211                          o311                  o312
+ *  o11  o12      o21  o22  o23  o24                       o31 (ID-link => o2111)
+ * o111          o211                          o311 (2 versions)       o312
  *               o2111                 o3111  o3112  [semiOrphan]
- *               o21111
+ *               o21111 (ID-link => o1)
  */
 const createTestObjects = async function (WriteStorage) {
     const writes = [];
@@ -316,6 +320,8 @@ const createTestObjects = async function (WriteStorage) {
 
 
 describe('Object graph iterator test', () => {
+    const testObjs/*: Map<string, Array<{hash:SHA256Hash, idHash?:SHA256Hash}>>*/ = new Map();
+
     // eslint-disable-next-line no-console
     before(() => StorageTestInit.init());
 
@@ -344,7 +350,25 @@ describe('Object graph iterator test', () => {
         );
 
         expect(planResults.length).to.equal(21);
+
+        planResults.forEach(result => {
+            const newItem = {
+                hash: result.objHash,
+                idHash: result.idHash
+            };
+
+            const previous = testObjs.get(result.obj.name);
+
+            if (Array.isArray(previous)) {
+                previous.push(newItem);
+            } else {
+                testObjs.set(result.obj.name, [newItem]);
+            }
+        });
     });
+
+    // Helper for Flow: Below we get an array from a Map object and that may be undefined
+    const nthItem = (arr, idx = 0) => Array.isArray(arr) ? arr[idx] : null;
 
     it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
         const idObj = {
@@ -355,12 +379,12 @@ describe('Object graph iterator test', () => {
         const rootIdHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj(idObj);
         const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
 
-        const seqBottomUp = [];
+        const seqBottomUp/*: Array<[?string,?{hash:SHA256Hash,idHash?:SHA256Hash},boolean]> */ = [];
 
         const status1 = await ObjectGraphIterator.iterate(
             {hash: rootHash, idHash: rootIdHash},
-            ({hash, idHash, obj, links}/*: Object*/) => {
-                seqBottomUp.push(obj.name);
+            ({hash, idHash, parent, isIdLinked, obj}/*: IteratorCbParam */) => {
+                seqBottomUp.push([(obj/*: Object */).name, parent, isIdLinked]);
             },
             {
                 topDown: false,
@@ -370,12 +394,12 @@ describe('Object graph iterator test', () => {
 
         expect(status1).to.be.true;
 
-        const seqTopDown = [];
+        const seqTopDown/*: Array<[?string,?{hash:SHA256Hash,idHash?:SHA256Hash},boolean]> */ = [];
 
         const status2 = await ObjectGraphIterator.iterate(
             {hash: rootHash, idHash: rootIdHash},
-            ({hash, idHash, obj, links}/*: Object*/) => {
-                seqTopDown.push(obj.name);
+            ({hash, idHash, parent, isIdLinked, obj}/*: IteratorCbParam */) => {
+                seqTopDown.push([(obj/*: Object */).name, parent, isIdLinked]);
             },
             {
                 topDown: true,
@@ -386,53 +410,55 @@ describe('Object graph iterator test', () => {
         expect(status2).to.be.true;
 
         expect(seqBottomUp.length).to.equal(21);
+
+        // Parent: First object referencing it, see createTestObjects()
         expect(seqBottomUp).to.deep.equal([
-            'o312',
-            'o111',
-            'o11',
-            'o12',
-            'o1',
-            'o21111',
-            'o2111',
-            'o3111',
-            'semiOrphan',
-            'o3112',
-            'o311',  // v1
-            'o311',  // v2
-            'o31',
-            'o3',
-            'o23',
-            'o22',
-            'o24',
-            'o211',
-            'o21',
-            'o2',
-            'root'
+            ['o312', nthItem(testObjs.get('o31')), false],
+            ['o111', nthItem(testObjs.get('o11')), false],
+            ['o11', nthItem(testObjs.get('o1')), false],
+            ['o12', nthItem(testObjs.get('o1')), false],
+            ['o1', nthItem(testObjs.get('o21111')), true],
+            ['o21111', nthItem(testObjs.get('o2111')), false],
+            ['o2111', nthItem(testObjs.get('o31')), true],
+            ['o3111', nthItem(testObjs.get('o311')), false],
+            ['semiOrphan', nthItem(testObjs.get('o311')), false],  // from v1 of o311
+            ['o3112', nthItem(testObjs.get('o311')), false],
+            ['o311', nthItem(testObjs.get('o31')), true],  // v1
+            ['o311', nthItem(testObjs.get('o31')), true],  // v2
+            ['o31', nthItem(testObjs.get('o3')), false],
+            ['o3', nthItem(testObjs.get('root')), false],
+            ['o23', nthItem(testObjs.get('o2')), false],
+            ['o22', nthItem(testObjs.get('o2')), false],
+            ['o24', nthItem(testObjs.get('o2')), false],
+            ['o211', nthItem(testObjs.get('o21')), false],
+            ['o21', nthItem(testObjs.get('o2')), false],
+            ['o2', nthItem(testObjs.get('root')), false],
+            ['root', undefined, false]
         ]);
 
         expect(seqTopDown.length).to.equal(21);
         expect(seqTopDown).to.deep.equal([
-            'root',
-            'o3',
-            'o31',
-            'o312',
-            'o2111',
-            'o21111',
-            'o1',
-            'o11',
-            'o111',
-            'o12',
-            'o311',  // v1
-            'o3111',
-            'semiOrphan',
-            'o3112',
-            'o311',  // v2
-            'o2',
-            'o23',
-            'o22',
-            'o24',
-            'o21',
-            'o211'
+            ['root', undefined, false],
+            ['o3', nthItem(testObjs.get('root')), false],
+            ['o31', nthItem(testObjs.get('o3')), false],
+            ['o312', nthItem(testObjs.get('o31')), false],
+            ['o2111', nthItem(testObjs.get('o31')), true],
+            ['o21111', nthItem(testObjs.get('o2111')), false],
+            ['o1', nthItem(testObjs.get('o21111')), true],
+            ['o11', nthItem(testObjs.get('o1')), false],
+            ['o111', nthItem(testObjs.get('o11')), false],
+            ['o12', nthItem(testObjs.get('o1')), false],
+            ['o311', nthItem(testObjs.get('o31')), true],  // v1
+            ['o3111', nthItem(testObjs.get('o311')), false],
+            ['semiOrphan', nthItem(testObjs.get('o311')), false],  // from v1 of o311
+            ['o3112', nthItem(testObjs.get('o311')), false],
+            ['o311', nthItem(testObjs.get('o31')), true],  // v2
+            ['o2', nthItem(testObjs.get('root')), false],
+            ['o23', nthItem(testObjs.get('o2')), false],
+            ['o22', nthItem(testObjs.get('o2')), false],
+            ['o24', nthItem(testObjs.get('o2')), false],
+            ['o21', nthItem(testObjs.get('o2')), false],
+            ['o211', nthItem(testObjs.get('o21')), false]
         ]);
     });
 
