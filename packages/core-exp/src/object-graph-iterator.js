@@ -39,6 +39,9 @@ import type {Void} from './type-checks.js';
  * @typedef {Object} IteratorCbParam
  * @property {SHA256Hash} hash The hash of the current object
  * @property {SHA256Hash} [idHash] Available if the current object is a versioned object
+ * @property {Parent} [parent] The hash and ID hash of the referencing object
+ * @property {boolean} isIdLinked If the parent's reference to the object is an ID hash link
+ * this is `true`, otherwise it is `false`
  * @property {OneObjectTypes} obj The current object
  * @property {LinkedObjectsList} links All links in the current object including links to BLOBs and
  * CLOBs in `links.hashes`
@@ -54,6 +57,8 @@ import type {Void} from './type-checks.js';
 export type IteratorCbParam = {|
     hash: SHA256Hash,
     idHash?: SHA256Hash,
+    parent?: IteratorParentHashData,
+    isIdLinked: boolean,
     obj: OneObjectTypes,
     links: LinkedObjectsList,
     createdAtOrBefore?: number
@@ -91,6 +96,22 @@ export type IteratorRootObjectData = {|
     hash: SHA256Hash,
     idHash?: SHA256Hash,
     createdAt?: number
+|};
+
+/**
+ * The hash and - if applicable - ID hash of the parent object of the object reached by the
+ * object graph iterator. **Note that if there is more than one parent in the graph the iterator
+ * will have followed only one of them, and the parent is the object actually in the path
+ * followed by the iterator.** The purpose of this data is to determine the path taken by the
+ * iterator, not to show the full graph. The iterator ignores loops and multiple references to
+ * the same object.
+ * @typedef {Object} Parent
+ * @property {SHA256Hash} hash
+ * @property {SHA256Hash} [idHash]
+ */
+export type IteratorParentHashData = {|
+    hash: SHA256Hash,
+    idHash?: SHA256Hash
 |};
 
 const FunctionHelpers = require('./function-helpers.js');
@@ -191,13 +212,15 @@ const getHashesForIdHashes = async function (
  * @param {function(IteratorCbParam)} fn Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
  * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
+ * @param {IteratorParentHashData} [parent]
  * @returns {Promise.<void>}
  */
 const walkIdRefs = async function (
     idHashes: Array<SHA256Hash>,
     fn: (IteratorCbParam) => Void<Promise<void>>,
     options: ObjectGraphIteratorOptions,
-    seenHashes: Set<SHA256Hash>
+    seenHashes: Set<SHA256Hash>,
+    parent?: IteratorParentHashData
 ): Promise<void> {
     try {
         const hashesForIdHash: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
@@ -212,7 +235,9 @@ const walkIdRefs = async function (
                 {hash, idHash, createdAt: timestamp},
                 fn,
                 options,
-                seenHashes
+                seenHashes,
+                parent,
+                true  // isIdLinked
             );
         }
     } catch (err) {
@@ -228,6 +253,9 @@ const walkIdRefs = async function (
  * @param {function(IteratorCbParam)} onObjectCallback Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
  * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
+ * @param {IteratorParentHashData} [parent]
+ * @param {boolean} [isIdLinked=false] If the parent's reference to the object is an ID hash
+ * link this is true
  * @returns {Promise.<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using a
@@ -237,7 +265,9 @@ const walk = async function (
     {hash, idHash, createdAt}: IteratorRootObjectData,
     onObjectCallback: (IteratorCbParam) => Void<Promise<void>>,
     options: ObjectGraphIteratorOptions,
-    seenHashes: Set<SHA256Hash>
+    seenHashes: Set<SHA256Hash>,
+    parent?: IteratorParentHashData,
+    isIdLinked?: boolean = false
 ): Promise<void> {
     // This should only ever be possible at iteration start, but we place it in the recursive
     // function just in case there is anything weird in the data. After the initial call there
@@ -277,6 +307,8 @@ const walk = async function (
             onObjectCallback({
                 hash,
                 idHash,
+                parent,
+                isIdLinked,
                 obj,
                 links,
                 createdAtOrBefore: createdAt
@@ -291,7 +323,8 @@ const walk = async function (
                 {hash: childHash, idHash: childIdHash, createdAt},
                 onObjectCallback,
                 options,
-                seenHashes
+                seenHashes,
+                {hash, idHash}  // current object will be the new parent
             );
         }
 
@@ -300,7 +333,8 @@ const walk = async function (
                 links.idReferences.map((o: IdReferenceObj) => o.id),
                 onObjectCallback,
                 options,
-                seenHashes
+                seenHashes,
+                {hash, idHash}  // current object will be the new parent
             );
         }
 
@@ -309,6 +343,8 @@ const walk = async function (
             await onObjectCallback({
                 hash,
                 idHash,
+                parent,
+                isIdLinked,
                 obj,
                 links,
                 createdAtOrBefore: createdAt
