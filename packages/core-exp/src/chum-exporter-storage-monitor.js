@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {AddHashToCollectionFn} from './chum-exporter-collector.js';
+import type {AddHashToCollection} from './chum-exporter-collector.js';
 import type {AccessObj, GroupObj, OneVersionedObjectTypes} from './core-types.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
@@ -283,7 +283,7 @@ module.exports.init = (
     onError: (Error) => void,
     personIdUsedByRemote: SHA256Hash,
     addAccessibleHashToCache: (hash: SHA256Hash, idHash?: SHA256Hash) => boolean,
-    hashesCollectionAddHash: AddHashToCollectionFn,
+    hashesCollectionAddHash: AddHashToCollection,
     idLinkHashes: Set<SHA256Hash>,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     processAccessObjData: ProcessAccessObjsDataFn
