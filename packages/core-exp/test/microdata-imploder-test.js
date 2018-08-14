@@ -4,8 +4,16 @@
 /* eslint-disable no-console, arrow-parens */
 
 /*::
-import type {AnyObjectCreation} from '../lib/storage.js.flow';
-import type {PersonObj,ReferenceObjUnion} from '../lib/core-types.js.flow';
+import type {
+    AnyObjectCreation,
+    VersionedObjectCreation
+} from '../lib/storage.js.flow';
+import type {
+    IdReferenceObj,
+    OneVersionedObjectTypes,
+    PersonObj,
+    ReferenceObjUnion
+} from '../lib/core-types.js.flow';
  */
 
 const chai = require('chai');
@@ -20,6 +28,13 @@ const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObjUnion*/ => ({
     type: 'Reference',
     hash: o.objHash,
     // $FlowExpectedError - idHash can be undefined
+    id: o.idHash
+});
+
+const createIdRefObj = (
+    o/*: VersionedObjectCreation<OneVersionedObjectTypes>*/
+)/*: IdReferenceObj*/ => ({
+    type: 'Reference',
     id: o.idHash
 });
 
@@ -65,8 +80,8 @@ describe('Microdata Imploder tests', () => {
                 {
                     type: 'Email',
                     messageID: 'dummy-123.123@dummy.com',
-                    from: [createRefObj(person1)],
-                    to: [createRefObj(person2), createRefObj(person3)],
+                    from: [createIdRefObj(person1)],
+                    to: [createIdRefObj(person2), createIdRefObj(person3)],
                     date: 1438418318011,
                     subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
                     html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
@@ -182,9 +197,8 @@ describe('Microdata Imploder tests', () => {
     });
 
     it('should find all Reference objects in a nested ONE object', async () => {
-        const ref1 = MicrodataImploder.findAllReferenceHashes(
-            await Storage.getObjectAsMicrodata(email.objHash)
-        );
+        const microdata1/*: string */ = await Storage.getObjectAsMicrodata(email.objHash);
+        const ref1 = MicrodataImploder.findAllReferenceHashes(microdata1);
 
         // expect(typeof o.start).to.equal('number');
         // expect(typeof o.end).to.equal('number');
@@ -192,21 +206,21 @@ describe('Microdata Imploder tests', () => {
             [
                 'from',
                 [
-                    {start: 106, end: 432, reference: createRefObj(person1)}
+                    {start: 106, end: 273, reference: createIdRefObj(person1)}
                 ]
             ],
             [
                 'to',
                 [
-                    {start: 432, end: 756, reference: createRefObj(person2)},
-                    {start: 756, end: 1080, reference: createRefObj(person3)}
+                    {start: 273, end: 438, reference: createIdRefObj(person2)},
+                    {start: 438, end: 603, reference: createIdRefObj(person3)}
                 ]
             ]
         ]);
 
-        const ref2 = MicrodataImploder.findAllReferenceHashes(
-            await Storage.getObjectAsMicrodata(nestedTestObj.objHash)
-        );
+        const microdata2/*: string */ = await Storage.getObjectAsMicrodata(nestedTestObj.objHash);
+        const ref2 = MicrodataImploder.findAllReferenceHashes(microdata2);
+
         expect([...ref2.mapObj]).to.deep.equal([
             [
                 'reference',
@@ -258,7 +272,12 @@ describe('Microdata Imploder tests', () => {
     });
 
     it('should implode an Email microdata ONE object', async () => {
-        expect(await MicrodataImploder.implode(email.objHash))
+        expect(
+            (
+                await MicrodataImploder.implode(email.objHash)
+            )
+            .replace(/ isIdLink itemscope /g, ' itemscope ')
+        )
         .to.equal(ObjectToMicrodata.convert(emailImploded.obj));
     });
 
