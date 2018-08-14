@@ -1511,7 +1511,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 rule: [
                     {
                         type: 'RecipeRule',
-                        // MANDATORY
                         // A Reference to an object
                         // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
                         //   <a itemprop="hash" href="${hash}">${hash}</a>
@@ -1522,14 +1521,12 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                     },
                     {
                         type: 'RecipeRule',
-                        // MANDATORY
                         // The ONE type name of the created object
                         // <span itemprop="objType">${objType}</span>
                         itemprop: 'objType'
                     },
                     {
                         type: 'RecipeRule',
-                        // MANDATORY
                         // This property is used in PlanEnd's "object" array. In order to recreate
                         // the original Plan result completely "status" (exists, new) needs to be
                         // stored as well. <span itemprop="status">${"new"|"exists"}</span>
@@ -1537,7 +1534,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                     },
                     {
                         type: 'RecipeRule',
-                        // MANDATORY
                         // This property is used in PlanEnd's "object" array.
                         // <span itemprop="timestamp">${number}</span>
                         itemprop: 'timestamp',
@@ -1555,7 +1551,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 rule: [
                     {
                         type: 'RecipeRule',
-                        // MANDATORY
                         // A Reference to an object
                         // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
                         //   <a itemprop="hash" href="${hash}">${hash}</a>
@@ -1566,14 +1561,12 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                     },
                     {
                         type: 'RecipeRule',
-                        // MANDATORY
                         // The ONE type name of the created object
                         // <span itemprop="objType">${objType}</span>
                         itemprop: 'objType'
                     },
                     {
                         type: 'RecipeRule',
-                        // MANDATORY
                         // This property is used in PlanEnd's "object" array. In order to recreate
                         // the original Plan result completely "status" (new, exists) needs to be
                         // stored as well. <span itemprop="status">${"new"|"exists"}</span>
@@ -1590,16 +1583,13 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 rule: [
                     {
                         type: 'RecipeRule',
-                        // MANDATORY
-                        // The hash of a concrete versioned ONE object.
+                        // The hash of a (UTF-8) CLOB object
                         // <span itemprop="objHash">${hash}</span>
                         itemprop: 'objHash',
-                        // Any concrete(!) (i.e. non-ID) *unversioned* object (hash)
                         clobLink: true
                     },
                     {
                         type: 'RecipeRule',
-                        // MANDATORY
                         // This property is used in PlanEnd's "object" array. In order to recreate
                         // the original Plan result completely "status" (new, exists) needs to be
                         // stored as well. <span itemprop="status">${"new"|"exists"}</span>
@@ -1616,16 +1606,13 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 rule: [
                     {
                         type: 'RecipeRule',
-                        // MANDATORY
-                        // The hash of a concrete versioned ONE object.
+                        // The hash of a BLOB object
                         // <span itemprop="objHash">${hash}</span>
                         itemprop: 'objHash',
-                        // Any concrete(!) (i.e. non-ID) *unversioned* object (hash)
                         blobLink: true
                     },
                     {
                         type: 'RecipeRule',
-                        // MANDATORY
                         // This property is used in PlanEnd's "object" array. In order to recreate
                         // the original Plan result completely "status" (new, exists) needs to be
                         // stored as well. <span itemprop="status">${"new"|"exists"}</span>
@@ -1661,14 +1648,12 @@ const RECIPES: Map<string, RecipeObj> = new Map([
         rule: [
             {
                 type: 'RecipeRule',
-                // MANDATORY
                 // <span itemprop="name">${name}</span>
                 itemprop: 'name',
                 isId: true
             },
             {
                 type: 'RecipeRule',
-                // MANDATORY
                 itemprop: 'rule',
                 referenceTo: new Set(['RecipeRule']),
                 list: ORDERED_BY_APP
