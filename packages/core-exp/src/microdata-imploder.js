@@ -150,9 +150,13 @@ const createGetFile = (
     itemprop: string,
     reference: ReferenceObjUnion
 ): Promise<string> => {
-    // ID reference or reference to a concrete object?
-    const hash: SHA256Hash = reference.hash === undefined ?
+    // $FlowExpectedError - hash is missing in ID references
+    const isIdLink: boolean = reference.hash === undefined;
+
+    const hash: SHA256Hash = isIdLink ?
+        // $FlowExpectedError - id is missing in unversioned object references
         await idReferenceCallback(reference.id) :
+        // $FlowExpectedError - hash is missing in ID references
         reference.hash;
 
     let microdata: string = await StorageBase.readUTF8TextFile(hash);
@@ -166,7 +170,9 @@ const createGetFile = (
     //   <span itemscope itemType="http://gecko.io/TYPE">...
     // to
     //   <span itemprop="ITEMPROP" itemScope itemType="http://gecko.io/TYPE">...
-    return `${microdata.substring(0, 5)} itemprop="${itemprop}"${microdata.substring(5)}`;
+    return `${microdata.substring(0, 5)} itemprop="${itemprop}"${
+        isIdLink ? ' isIdLink' : ''
+        }${microdata.substring(5)}`;
 };
 
 /**
