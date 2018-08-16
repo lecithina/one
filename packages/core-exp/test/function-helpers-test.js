@@ -22,8 +22,8 @@ describe('Function helpers tests', () => {
         ).to.deep.equal([1, 2, 3, 1, 2, 3, 4, 5, [1, 2, 3], 6, 7, 1, 2, 3, 8, 9]);
 
         expect(
-            FunctionHelpers.flat([1, [1, 2, 5, [1, [1, 2, 3], 2, 3]], 6, 7, [1, 2, 3], 8, 9], 10)
-        ).to.deep.equal([1, 1, 2, 5, 1, 1, 2, 3, 2, 3, 6, 7, 1, 2, 3, 8, 9]);
+            FunctionHelpers.flat([123, [1, 2, 5, [1, [1, 2, 3], 2, 3]], 6, 7, [1, 2, 3], 8, 9], 10)
+        ).to.deep.equal([123, 1, 2, 5, 1, 1, 2, 3, 2, 3, 6, 7, 1, 2, 3, 8, 9]);
 
         // Test plus performance test/demo (depth=1)
         const N = [100, 1000, 10000, 100000, 1000000];
