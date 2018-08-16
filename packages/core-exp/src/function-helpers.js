@@ -109,20 +109,22 @@ module.exports.createArrayValueMap = function <K, V> (
  * @param {Array.<*>} arr
  * @param {number} depth
  * @param {number} [currentDepth=0]
- * @param {Array.<*>} [result=[]}
  * @returns {Array.<*>}
  */
 const flatten = function <T, X> (
     arr: Array<Array<T> | X>,
     depth: number,
-    currentDepth: number = 0,
-    result: Array<T | X> = []
+    currentDepth?: number = 0
 ): Array<T | X> {
+    const result: Array<T | X> = [];
+
     for (let i = 0, length = arr.length; i < length; i++) {
         const value: Array<T> | X = arr[i];
 
         if (Array.isArray(value) && currentDepth < depth) {
-            flatten(((value: any): Array<Array<T> | X>), depth, currentDepth + 1);
+            result.push(
+                ...flatten(((value: any): Array<Array<T> | X>), depth, currentDepth + 1)
+            );
         } else {
             result.push(value);
         }
