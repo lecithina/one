@@ -13,11 +13,9 @@
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
     <orderEntry type="library" name="One node_modules" level="project" />
-    <orderEntry type="library" name="IndexedDB" level="project" />
     <orderEntry type="library" name="One" level="project" />
     <orderEntry type="library" name="sinon-DefinitelyTyped" level="application" />
     <orderEntry type="library" name="@types/mocha" level="application" />
-    <orderEntry type="library" name="@types/node" level="application" />
     <orderEntry type="library" name="@types/sinon" level="application" />
   </component>
 </module>
