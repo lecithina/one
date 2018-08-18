@@ -10,7 +10,7 @@
  */
 
 import type {
-    IdReferenceObj,
+    ReferenceToIdObj,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedIdObjectTypes,
@@ -34,14 +34,14 @@ import type {
  * @typedef {Object} LinkedObjectsList
  * @property {Array.<UnversionedReferenceObj>} unversionedReferences Array of Reference objects
  * @property {Array.<VersionedReferenceObj>} versionedReferences Array of Reference objects
- * @property {Array.<IdReferenceObj>} idReferences Array of Reference objects
+ * @property {Array.<ReferenceToIdObj>} idReferences Array of Reference objects
  * @property {Array.<SHA256Hash>} blobs Array of SHA-256 hashes of binary files
  * @property {Array.<SHA256Hash>} clobs Array of SHA-256 hashes of UTF-8 text files
  */
 export type LinkedObjectsList = {|
     unversionedReferences: Array<UnversionedReferenceObj>,
     versionedReferences: Array<VersionedReferenceObj>,
-    idReferences: Array<IdReferenceObj>,
+    idReferences: Array<ReferenceToIdObj>,
     blobs: Array<SHA256Hash>,
     clobs: Array<SHA256Hash>
 |};
@@ -98,14 +98,14 @@ const searchIncludedOneObj = (
     subObj: OneObjectTypes,
     linkLists: LinkedObjectsList
 ): void => {
-    if (subObj.type === 'Reference') {
-        if (subObj.hash !== undefined && subObj.id !== undefined) {
-            // $FlowExpectedError - Flow does not accept the above checks for undefined
-            linkLists.versionedReferences.push(subObj);
-        } else if (subObj.hash === undefined && subObj.id !== undefined) {
-            linkLists.idReferences.push(subObj);
-        } else if (subObj.hash !== undefined && subObj.id === undefined) {
+    if (subObj.type === 'ReferenceToId') {
+        linkLists.idReferences.push(subObj);
+    } else if (subObj.type === 'Reference') {
+        if (subObj.id === undefined) {
             linkLists.unversionedReferences.push(subObj);
+        } else {
+            // $FlowExpectedError -- Flow ignores the id===undefined check above
+            linkLists.versionedReferences.push(subObj);
         }
     } else {
         // An included object that may contain its own links: Recursion.
@@ -135,7 +135,7 @@ const applyRules = function (
         // If the expected property actually has a value in the given object:
         if (obj[rule.itemprop] !== undefined) {
             // A ONE object, either directly included or a Reference object pointing to it.
-            if (rule.referenceTo instanceof Set) {
+            if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
                 // Flow forces us to be very specific and not rely on "truthy" values for
                 // booleans that could also be undefined for "false"
                 if (rule.list === undefined) {

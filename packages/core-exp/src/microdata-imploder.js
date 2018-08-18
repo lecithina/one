@@ -11,11 +11,7 @@
  * @version 0.0.1
  */
 
-import type {
-    ReferenceObjUnion,
-    UnversionedReferenceObj,
-    VersionedReferenceObj
-} from './core-types.js';
+import type {ReferenceObj, UnversionedReferenceObj, VersionedReferenceObj} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {ArrayValueMap} from './function-helpers.js';
 
@@ -57,26 +53,30 @@ const TypeChecks = require('./type-checks.js');
 const VersionMapQuery = require('./version-map-query.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isString = TypeChecks.isString;
+const isString: (mixed) => boolean = TypeChecks.isString;
 
 // Convenience constant to create only a single Set object when we tell microdata-to-object's
 // parseObject() function to expect a "Reference"
-const REFERENCE = new Set(['Reference']);
+const REFERENCE = new Set(['Reference', 'ReferenceToId']);
 
 // Begins with <span itemprop="propertyName" -- we don't know the property name but we try
 // to match beginning with the very first character we can be sure of, which is a '"' just
-// after the property name.
-const SEARCH_STR = '" itemscope itemtype="http://gecko.io/Reference">';
+// after the property name. This matches both types "Reference" and "ReferenceToId" but needs
+// extra code to ensure it is one of those two (an app could have defined types that too start
+// with "Reference...").
+const SEARCH_STR: string = '" itemscope itemtype="http://gecko.io/Reference';
+const SEARCH_STR_LENGTH: number = SEARCH_STR.length;
 
 /**
  * In a given string of microdata it finds all hashes that are of type "Reference". It parses a
- * ONE object microdata string and for each {@link ReferenceObjUnion|"Reference" object} yields
+ * ONE object microdata string and for each {@link ReferenceObj|"Reference" object} yields
  * the positions of the first and last character of the Reference object's microdata inside the
  * string as well as the Javascript object representation of the Reference object.
  * @param {string} microdata
- * @returns {Map<string, Array.<ImploderSectionWithReference>>} Returns a Map with "itemprop" strings as
- * key and arrays of {@link ImploderSectionWithReference} objects as values - one for each Reference object
- * it finds after applying the optional "properties" (inclusive) filter
+ * @returns {Map<string, Array.<ImploderSectionWithReference>>} Returns a Map with "itemprop"
+ *     strings as key and arrays of {@link ImploderSectionWithReference} objects as values - one
+ *     for each Reference object it finds after applying the optional "properties" (inclusive)
+ *     filter
  */
 module.exports.findAllReferenceHashes = function (
     microdata: string
@@ -86,11 +86,29 @@ module.exports.findAllReferenceHashes = function (
     // Character search position within "microdata".
     let position: number = 0;
 
-    // Position is set by string method indexOf() which returns -1 when it does not find the
-    // search string, which is our indication that there are no more included ONE microdata
-    // objects ahead.
+    // When indexOf() does not find the search string it is our indication that there are no
+    // more included ONE microdata objects ahead.
     // noinspection AssignmentResultUsedJS
     while ((position = microdata.indexOf(SEARCH_STR, position)) > -1) {
+        // Since we can only match for the beginning of the type name being "Reference" we have
+        // to make sure that the type string indeed either is "Reference" or "ReferenceToId",
+        // since we want to find both references to concrete objects as well as references to ID
+        // objects.
+        const endOfMatchedString: number = position + SEARCH_STR_LENGTH;
+
+        // The type string must be "Reference" or "ReferenceToId". "Reference" already is part
+        // of the search string.
+        if (
+            microdata.substr(endOfMatchedString, 2) !== '">' &&
+            microdata.substr(endOfMatchedString, 6) !== 'ToId">'
+        ) {
+            // Not a reference. This cannot happen with core ONE types, but any app could
+            // register a type that starts with "Reference...".
+            continue;
+        }
+
+        // The search string includes the closing quotation mark of the itemprop attribute.
+        // Going to the next one further left gets us to the start of the itemprop string.
         const itempropBegin = microdata.lastIndexOf('"', position - 1);
         const itemprop: string = microdata.substring(itempropBegin + 1, position);
 
@@ -126,7 +144,7 @@ const findAllReferenceHashes = module.exports.findAllReferenceHashes;
  * @param {SHA256Hash} idHash
  * @returns {Promise.<SHA256Hash>}
  */
-const defaultIdReferenceCallback = async function (idHash: SHA256Hash): Promise<SHA256Hash> {
+const defaultReferenceToIdCallback = async function (idHash: SHA256Hash): Promise<SHA256Hash> {
     try {
         const {objHash} = await VersionMapQuery.getNthEntry(idHash);
         return objHash;
@@ -142,21 +160,16 @@ const defaultIdReferenceCallback = async function (idHash: SHA256Hash): Promise<
  * top-level span tag in preparation of insertion of this object to take the place of the
  * reference object in the parent object.
  * @param {Function(SHA256Hash):SHA256Hash} idReferenceCallback
- * @returns {function(string,ReferenceObjUnion):Promise.<null|string>}
+ * @returns {function(string,ReferenceObj):Promise.<null|string>}
  */
 const createGetFile = (
     idReferenceCallback: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
 ) => async (
     itemprop: string,
-    reference: ReferenceObjUnion
+    reference: ReferenceObj
 ): Promise<string> => {
-    // $FlowExpectedError - hash is missing in ID references
-    const isIdLink: boolean = reference.hash === undefined;
-
-    const hash: SHA256Hash = isIdLink ?
-        // $FlowExpectedError - id is missing in unversioned object references
+    const hash: SHA256Hash = reference.hash === undefined ?
         await idReferenceCallback(reference.id) :
-        // $FlowExpectedError - hash is missing in ID references
         reference.hash;
 
     let microdata: string = await StorageBase.readUTF8TextFile(hash);
@@ -170,9 +183,7 @@ const createGetFile = (
     //   <span itemscope itemType="http://gecko.io/TYPE">...
     // to
     //   <span itemprop="ITEMPROP" itemScope itemType="http://gecko.io/TYPE">...
-    return `${microdata.substring(0, 5)} itemprop="${itemprop}"${
-        isIdLink ? ' isIdLink' : ''
-        }${microdata.substring(5)}`;
+    return `${microdata.substring(0, 5)} itemprop="${itemprop}"${microdata.substring(5)}`;
 };
 
 /**
@@ -180,13 +191,13 @@ const createGetFile = (
  * microdata string
  * @param {string} objType
  * @param {string} microdata
- * @param {function(string,ReferenceObjUnion):Promise<string>} getFile
+ * @param {function(string,ReferenceObj):Promise<string>} getFile
  * @returns {function(string,Array<ImploderSectionWithReference>):ImploderSectionWithMicrodata}
  */
 const createMapFn = (
     objType: string,
     microdata: string,
-    getFile: (string, ReferenceObjUnion) => Promise<string>
+    getFile: (string, ReferenceObj) => Promise<string>
 ) => async (
     itemprop: string,
     values: Array<ImploderSectionWithReference>
@@ -277,7 +288,7 @@ const implodeMicrodata = async function (
  */
 module.exports.implode = async function (
     hash: SHA256Hash,
-    idReferenceCallback?: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash> = defaultIdReferenceCallback
+    idReferenceCallback?: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback
 ): Promise<string> {
     try {
         const microdata: string = await StorageBase.readUTF8TextFile(hash);

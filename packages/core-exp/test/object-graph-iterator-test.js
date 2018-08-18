@@ -59,7 +59,7 @@ const createTestObjects = async function (WriteStorage) {
     o11.idRef = [
         // LOOP
         {
-            type: 'Reference',
+            type: 'ReferenceToId',
             // o1 is not yet defined, let's do it manually - we just need the ID hash
             // $FlowFixMe
             id: await ObjectHelpers.calculateIdHashOfObj({
@@ -97,7 +97,7 @@ const createTestObjects = async function (WriteStorage) {
     o21111.name = 'o21111';
     o21111.idRef = [
         {
-            type: 'Reference',
+            type: 'ReferenceToId',
             id: await ObjectHelpers.calculateIdHashOfObj(o1)
         }
     ];
@@ -115,7 +115,7 @@ const createTestObjects = async function (WriteStorage) {
     o2111.idRef = [
         // ID hash LOOP (to self)
         {
-            type: 'Reference',
+            type: 'ReferenceToId',
             id: await ObjectHelpers.calculateIdHashOfObj(o2111)
         }
     ];
@@ -151,7 +151,7 @@ const createTestObjects = async function (WriteStorage) {
     o23.name = 'o23';
     o23.idRef = [
         {
-            type: 'Reference',
+            type: 'ReferenceToId',
             id: await ObjectHelpers.calculateIdHashOfObj(o21111)
         }
     ];
@@ -168,7 +168,7 @@ const createTestObjects = async function (WriteStorage) {
     ];
     o24.idRef = [
         {
-            type: 'Reference',
+            type: 'ReferenceToId',
             id: await ObjectHelpers.calculateIdHashOfObj(o1)
         }
     ];
@@ -263,7 +263,7 @@ const createTestObjects = async function (WriteStorage) {
     o31.name = 'o31';
     o31.versionedRef = [
         {
-            type: 'Reference',
+            type: 'ReferenceToId',
             id: await ObjectHelpers.calculateIdHashOfObj(o2111)
         },
         {
@@ -274,7 +274,7 @@ const createTestObjects = async function (WriteStorage) {
     ];
     o31.idRef = [
         {
-            type: 'Reference',
+            type: 'ReferenceToId',
             id: await ObjectHelpers.calculateIdHashOfObj(o311v1)
         }
     ];

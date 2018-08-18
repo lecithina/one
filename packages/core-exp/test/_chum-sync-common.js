@@ -1,9 +1,11 @@
 // @flow
 'use strict';
 
+/* eslint-disable no-console, arrow-parens */
+
 /*::
 import type {
-    ChumObj, PersonObj, AccessObj, IdReferenceObj, ReferenceObjUnion
+    ChumObj, PersonObj, AccessObj, ReferenceToIdObj, ReferenceObj
 } from '../lib/core-types.js.flow';
 import type {
     ObjectCreation, SetAccessMode, SetAccessParam, VersionedObjectCreation
@@ -42,16 +44,12 @@ module.exports.errObjConverter = function (key/*: string*/, value/*: mixed*/) {
     return value;
 };
 
-module.exports.grantAccess = async ({
-    object, person, group, mode
-}/*: {
-    object:ReferenceObjUnion,person:IdReferenceObj[],group:IdReferenceObj[],mode: SetAccessMode
-}*/) => {
+module.exports.grantAccess = async (o/*: SetAccessParam*/) => {
     try {
         // const result/*: Array<VersionedObjectCreation<AccessObj>>*/ =
         return await Storage.createManyObjectsThroughPlan(
             {module: 'lib/access'},
-            [{object, person, group, mode}]
+            [o]
         );
     } catch (err) {
         err.stack += (new Error()).stack;

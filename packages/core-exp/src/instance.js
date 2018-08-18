@@ -99,7 +99,7 @@ module.exports.init = async function ({
         type: 'Instance',
         name: instanceName,
         ownerId: {
-            type: 'Reference',
+            type: 'ReferenceToId',
             id: await ObjectHelpers.calculateIdHashOfObj(OwnerId)
         }
     });

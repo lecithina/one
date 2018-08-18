@@ -12,9 +12,9 @@
 import type {
     AccessObj,
     ChumObj,
-    IdReferenceObj,
+    ReferenceToIdObj,
     PersonObj,
-    ReferenceObjUnion,
+    ReferenceObj,
     VersionedReferenceObj
 } from '../lib/core-types.js.flow';
 import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../lib/storage.js.flow';
@@ -55,7 +55,7 @@ const Instance = require('../lib/instance.js');
 
 const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE;
 
-// require('../lib/logger.js').start({includeInstanceName: true});
+require('../lib/logger.js').start({includeInstanceName: true});
 
 const fs = require('fs');
 const util = require('util');
@@ -70,8 +70,8 @@ const grantAccess = require('./_chum-sync-common.js').grantAccess;
 describe('ChumSync Alice tests', () => {
     let defaultInitialChumObj;
     let BobsProcess;
-    let bobIdRef/*: IdReferenceObj*/;
-    let aliceIdRef/*: IdReferenceObj*/;
+    let bobIdRef/*: ReferenceToIdObj*/;
+    let aliceIdRef/*: ReferenceToIdObj*/;
     let instance;
 
     const requests: Map<number, [Function, Function]> = new Map();
@@ -137,12 +137,12 @@ describe('ChumSync Alice tests', () => {
         };
 
         bobIdRef = {
-            type: 'Reference',
+            type: 'ReferenceToId',
             id: bob.idHash
         };
 
         aliceIdRef = {
-            type: 'Reference',
+            type: 'ReferenceToId',
             id: alice.idHash
         };
     });
@@ -338,8 +338,8 @@ describe('ChumSync Alice tests', () => {
             // Create new Access object for the person ID "Bob" is logged in on "Alice"
             // NOTE: ID hash link so that "new version" updates can be tested
             await grantAccess({
-                object: {
-                    type: 'Reference',
+                id: {
+                    type: 'ReferenceToId',
                     id: testPersonObjResult.idHash
                 },
                 person: [bobIdRef],
@@ -365,10 +365,10 @@ describe('ChumSync Alice tests', () => {
                     type: 'Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [
-                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash}
+                        {type: 'ReferenceToId', id: person1Result.idHash}
                     ],
                     to: [
-                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash}
+                        {type: 'ReferenceToId', id: person1Result.idHash}
                     ],
                     cc: [],
                     date: 1438418318010,
@@ -383,8 +383,8 @@ describe('ChumSync Alice tests', () => {
             // GRANTS ACCESS TO THREE OBJECTS: Email (direct), Person, Person (through Email)
             // Type: Array<VersionedObjectCreation<AccessObj>>
             await sendToBob(FUNCTION.grantAccess, {
-                object: {
-                    type: 'Reference',
+                id: {
+                    type: 'ReferenceToId',
                     id: email1Result.idHash
                 },
                 person: [aliceIdRef],
@@ -476,11 +476,11 @@ describe('ChumSync Alice tests', () => {
                     type: 'Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [
-                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash}
+                        {type: 'ReferenceToId', id: person1Result.idHash}
                     ],
                     to: [
-                        {type: 'Reference', hash: person1Result.objHash, id: person1Result.idHash},
-                        {type: 'Reference', hash: person2Result.objHash, id: person2Result.idHash}
+                        {type: 'ReferenceToId', id: person1Result.idHash},
+                        {type: 'ReferenceToId', id: person2Result.idHash}
                     ],
                     cc: [],
                     date: 1438418318011,
@@ -558,8 +558,8 @@ describe('ChumSync Alice tests', () => {
             // Create new Access object for the person ID "Bob" is logged in on "Alice"
             // NOTE: ID hash link so that "new version" updates can be tested
             await grantAccess({
-                object: {
-                    type: 'Reference',
+                id: {
+                    type: 'ReferenceToId',
                     id: testPersonObjResult.idHash
                 },
                 person: [bobIdRef],
@@ -777,16 +777,27 @@ describe('ChumSync Alice tests', () => {
             // noinspection JSUnusedAssignment
             stopChum();
 
+            let bob, alice;
+
             try {
-                const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
-                expect(alice.obj.errors.length).to.equal(0);
-                expect(bob.obj.errors.length).to.equal(0);
-                console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-                console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+                [bob, alice] = await Promise.all([bobPromise, alicePromise]);
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false, err).to.be.true;
+                return;
             }
+
+            expect(
+                alice.obj.errors.length,
+                'Alice: ' + alice.obj.errors.map(o => o.message).join('\n')
+            ).to.equal(0);
+            expect(
+                bob.obj.errors.length,
+                'Bob: ' + bob.obj.errors.map(o => o.message).join('\n')
+            ).to.equal(0);
+
+            console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+            console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
 
             expect(result1).to.equal(true);
             expect(result2).to.equal(true);

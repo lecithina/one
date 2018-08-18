@@ -13,7 +13,7 @@ import type {
     OneObjectTypeNames,
     RecipeObj,
     RecipeRuleObj,
-    ReferenceObjUnion
+    ReferenceObj, ReferenceToIdObj
 } from './core-types.js';
 
 /**
@@ -52,7 +52,7 @@ declare function isHash(x: mixed): boolean %checks(typeof x === "string");
 declare function isReferenceObj(x: mixed): boolean %checks(
     typeof x === 'object' && x !== null && x.type === 'Reference'
 );
-declare function isIdReferenceObj(x: mixed): boolean %checks(
+declare function isReferenceToIdObj(x: mixed): boolean %checks(
     typeof x === 'object' && x !== null && x.type === 'Reference' &&
     x.hash === undefined && typeof x.id === 'string'
 );
@@ -188,12 +188,8 @@ module.exports.ensureHash = function (value: mixed): SHA256Hash {
 function isReferenceObject (thing: mixed): boolean %checks {
     return isObject(thing) &&
         thing.type === 'Reference' &&
-        // At least one of "hash" or "id" must exist (no XOR: both are okay too). If "hash" or
-        // "id" exist they must be a SHA-256 hash.
-        (
-            (thing.hash !== undefined && isHash(thing.hash)) ||
-            (thing.id !== undefined && isHash(thing.id))
-        );
+        isHash(thing.hash) &&
+        (thing.id === undefined || isHash(thing.id));
 }
 
 module.exports.isReferenceObject = isReferenceObject;
@@ -204,26 +200,43 @@ module.exports.isReferenceObject = isReferenceObject;
  * @param {*} thing Any value
  * @returns {boolean} True if the given value is a ONE ID Reference object
  */
-function isIdReferenceObject (thing: mixed): boolean %checks {
-    // $FlowIssue I did an isObject(thing) check, why is Flow complaining???
-    return isReferenceObject(thing) && isHash(thing.id) && thing.hash === undefined;
+function isReferenceToIdObject (thing: mixed): boolean %checks {
+    return isObject(thing) &&
+        thing.type === 'ReferenceToId' &&
+        thing.hash === undefined &&
+        isHash(thing.id);
 }
 
-module.exports.isIdReferenceObject = isIdReferenceObject;
+module.exports.isReferenceToIdObject = isReferenceToIdObject;
 
 /**
- * The function returns the given value after making sure it is a ONE Reference object. It throws
- * a TypeError if this is not the case.
+ * The function returns the given value after making sure it is a ONE Reference object to a
+ * concrete versioned or unversioned object. It throws a TypeError if this is not the case.
  * @param {*} value
- * @returns {ReferenceObjUnion} Returns the ONE Reference object
+ * @returns {ReferenceObj} Returns the ONE Reference object
  * @throws {TypeError}
  */
-module.exports.ensureReferenceObject = function (value: mixed): ReferenceObjUnion {
+module.exports.ensureReferenceObject = function (value: mixed): ReferenceObj {
     if (isReferenceObject(value)) {
-        return ((value: any): ReferenceObjUnion);
+        return ((value: any): ReferenceObj);
     }
 
     throw new TypeError(`Value "${JSON.stringify(value)}" is not a ONE Reference object`);
+};
+
+/**
+ * The function returns the given value after making sure it is a ONE ID Reference object. It
+ * throws a TypeError if this is not the case.
+ * @param {*} value
+ * @returns {ReferenceToIdObj} Returns the ONE ID Reference object
+ * @throws {TypeError}
+ */
+module.exports.ensureReferenceToIdObject = function (value: mixed): ReferenceToIdObj {
+    if (isReferenceToIdObject(value)) {
+        return ((value: any): ReferenceToIdObj);
+    }
+
+    throw new TypeError(`Value "${JSON.stringify(value)}" is not a ONE ID Reference object`);
 };
 
 /**

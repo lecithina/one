@@ -9,10 +9,10 @@ import type {
     VersionedObjectCreation
 } from '../lib/storage.js.flow';
 import type {
-    IdReferenceObj,
+    ReferenceToIdObj,
     OneVersionedObjectTypes,
     PersonObj,
-    ReferenceObjUnion
+    ReferenceObj
 } from '../lib/core-types.js.flow';
  */
 
@@ -24,7 +24,7 @@ const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
 const StorageTestInit = require('./_storage-helpers.js');
 
-const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObjUnion*/ => ({
+const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     type: 'Reference',
     hash: o.objHash,
     // $FlowExpectedError - idHash can be undefined
@@ -33,8 +33,8 @@ const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObjUnion*/ => ({
 
 const createIdRefObj = (
     o/*: VersionedObjectCreation<OneVersionedObjectTypes>*/
-)/*: IdReferenceObj*/ => ({
-    type: 'Reference',
+)/*: ReferenceToIdObj*/ => ({
+    type: 'ReferenceToId',
     id: o.idHash
 });
 
@@ -206,14 +206,14 @@ describe('Microdata Imploder tests', () => {
             [
                 'from',
                 [
-                    {start: 106, end: 273, reference: createIdRefObj(person1)}
+                    {start: 106, end: 277, reference: createIdRefObj(person1)}
                 ]
             ],
             [
                 'to',
                 [
-                    {start: 273, end: 438, reference: createIdRefObj(person2)},
-                    {start: 438, end: 603, reference: createIdRefObj(person3)}
+                    {start: 277, end: 446, reference: createIdRefObj(person2)},
+                    {start: 446, end: 615, reference: createIdRefObj(person3)}
                 ]
             ]
         ]);
@@ -273,10 +273,7 @@ describe('Microdata Imploder tests', () => {
 
     it('should implode an Email microdata ONE object', async () => {
         expect(
-            (
-                await MicrodataImploder.implode(email.objHash)
-            )
-            .replace(/ isIdLink itemscope /g, ' itemscope ')
+            await MicrodataImploder.implode(email.objHash)
         )
         .to.equal(ObjectToMicrodata.convert(emailImploded.obj));
     });

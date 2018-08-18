@@ -33,23 +33,14 @@ const testMicrodata = [
     /*eslint-disable indent*/ // @formatter:off
         '<span itemscope itemtype="http://gecko.io/Email">',
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-            '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
-                '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                    'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                '</a>',
-                '<span itemprop="id">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
+            '<span itemprop="from" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                '<span itemprop="id">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
             '</span>',
-            '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
-                '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                    '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                '</a>',
-                '<span itemprop="id">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
+            '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                '<span itemprop="id">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
             '</span>',
-            '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
-                '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
-                    'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
-                '</a>',
-                '<span itemprop="id">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
+            '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                '<span itemprop="id">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
             '</span>',
             '<span itemprop="date">Sat Apr 01 1910 10:38:38 GMT+0200 (Mitteleuropäische Sommerzeit)</span>',
             '<span itemprop="subject">UNIQUE SUBJECT MAKES THIS FILE UNIQUE f6932c2374dcae897b03e3702d71dde1ba2465bce592dba4083219b9aabbd320</span>',
@@ -89,11 +80,11 @@ const refTestObj = {
     ],
     idRef: [
         {
-            type: 'Reference',
+            type: 'ReferenceToId',
             id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
         },
         {
-            type: 'Reference',
+            type: 'ReferenceToId',
             id: '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45'
         }
     ],
@@ -146,7 +137,7 @@ describe('Object helpers tests', () => {
 
     it('should calculate the SHA256 hash of the test microdata', () => {
         expect(testMicrodataHash)
-        .to.equal('53dbaea3d9d4732002ee4ff1571be9eee04cab8c0f129175ea15b17f1579a93c');
+        .to.equal('63964d3b55d5a5573c7d7e2a4a7212a3d53e938a717789de210bc19db32ad0aa');
     });
 
     // It has an ID reference
@@ -179,11 +170,11 @@ describe('Object helpers tests', () => {
             idReferences: [
                 {
                     'id': '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3',
-                    'type': 'Reference'
+                    'type': 'ReferenceToId'
                 },
                 {
                     'id': '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45',
-                    'type': 'Reference'
+                    'type': 'ReferenceToId'
                 }
             ],
             blobs: [
@@ -299,22 +290,19 @@ describe('Object helpers tests', () => {
         const allLinks = ObjectHelpers.findLinks(obj);
 
         expect(
-            allLinks.versionedReferences
+            allLinks.idReferences
         )
         .to.deep.equal([
             {
-                type: 'Reference',
-                hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
+                type: 'ReferenceToId',
                 id: '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
             },
             {
-                type: 'Reference',
-                hash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
+                type: 'ReferenceToId',
                 id: '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
             },
             {
-                type: 'Reference',
-                hash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208',
+                type: 'ReferenceToId',
                 id: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
             }
         ]);

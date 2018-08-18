@@ -44,7 +44,7 @@ describe('Storage base test', () => {
         const instance = {
             type: 'Instance',
             ownerId: {
-                type: 'Reference',
+                type: 'ReferenceToId',
                 id: ownerIdHash
             },
             name: 'test',
@@ -116,7 +116,7 @@ describe('Storage base test', () => {
         expect(instanceObj).to.deep.equal({
             type: 'Instance',
             ownerId: {
-                type: 'Reference',
+                type: 'ReferenceToId',
                 id: ownerIdHash
             },
             name: 'test',
@@ -142,20 +142,20 @@ describe('Storage base test', () => {
                 {
                     object: {
                         type: 'Reference',
-                        hash: instanceObjVersionMap[0].objHash,
-                        id: instanceIdHash
+                        hash: ownerObjVersionMap[0].objHash,
+                        id: ownerIdHash
                     },
-                    objType: 'Instance',
+                    objType: 'Person',
                     status: 'new',
                     timestamp: planEndObj.objectVersioned[0].timestamp
                 },
                 {
                     object: {
                         type: 'Reference',
-                        hash: ownerObjVersionMap[0].objHash,
-                        id: ownerIdHash
+                        hash: instanceObjVersionMap[0].objHash,
+                        id: instanceIdHash
                     },
-                    objType: 'Person',
+                    objType: 'Instance',
                     status: 'new',
                     timestamp: planEndObj.objectVersioned[1].timestamp
                 }
@@ -172,24 +172,24 @@ describe('Storage base test', () => {
         // VersionMap and PlanEnd objects are FIXED HASH, so the unpredictable PlanEnd
         // properties startTime, endTime don't matter
         expect(
-            await StorageBase.listAllObjectHashes()
+            (await StorageBase.listAllObjectHashes()).sort()
         ).to.deep.equal([
-            // Instance
-            '2218542dd94c4ef55ce87c7f6fe42db9f5a12df19040ec22fb97bdb277aa995b',
             // PlanEnd
             '2297dac1d6dc470646a6a14fc627f77e1ef834889eb8b3f728a8d7d55cfd5155',
             // Plan (module "instance-updater")
             '76c23999d5fdcfe8a24d3a61a317a7235eafb7bedb7f498647ba2d09d3830732',
             // Person (owner)
-            'b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef'
+            'b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef',
+            // Instance
+            'de284f4d144d0d1500d0a4e7cc81b2179f93ec9179a1821f6fcabbbf9714c5a0'
         ]);
         expect(
-            await StorageBase.listAllIdHashes()
+            (await StorageBase.listAllIdHashes()).sort()
         ).to.deep.equal([
-            // For Person object (owner)
-            '13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0',
             // For Instance object
-            'fed5175918d99f209cfb4ed9b80213ac54a044b2228e911d5eae05e8a1004d28'
+            '08a802a293628c07a370503cb83c421b1955626f2446a5c11b353e3b6bc768de',
+            // For Person object (owner)
+            '13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0'
         ]);
     });
 
@@ -204,11 +204,11 @@ describe('Storage base test', () => {
             files.map(StorageBase.getFileType)
         );
 
-        expect(types).to.deep.equal([
+        expect(types.sort()).to.deep.equal([
             'Instance',
-            'PlanEnd',
+            'Person',
             'Plan',
-            'Person'
+            'PlanEnd'
         ]);
     });
 

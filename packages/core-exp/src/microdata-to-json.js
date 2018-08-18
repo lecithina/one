@@ -74,7 +74,7 @@ module.exports.parseValue = function (
         endStr: string,
         startStrLen: number;
 
-    if (rule.referenceTo instanceof Set) {
+    if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
         // An included object.
         const {value, position: newPosition}: ValueAndPosition = parseObject(
             html,
@@ -180,6 +180,7 @@ const parseArray = function (
         }
     } while (value !== undefined);
 
+    // noinspection NestedConditionalExpressionJS
     return {
         // Intentional: Only when "optional===true" may a missing array value be returned as
         // "undefined", otherwise we always return an empty array.

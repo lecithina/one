@@ -17,9 +17,33 @@ const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectRecipes = require('./object-recipes.js');
 
 /**
- * @param {OneObjectTypes} obj
+ * This is called for nested objects that are not ONE objects but part of the parent object,
+ * i.e. for properties of a ONE object that have an array of rules in their recipe for the
+ * respective property. Those properties contain a nested sub-object with properties that belong
+ * to the parent object. We iterate over them as part of the iteration through all properties of
+ * the given ONE object. The results will have to be collected into one flat array by the code
+ * calling from the top level of the ONE object.
+ * @param {Object} subObj
  * @param {Array.<RecipeRuleObj>} rules
  * @returns {Promise.<Array.<AnyObjectCreation>>}
+ */
+const explodeNestedObject = async function (
+    subObj: Object,
+    rules: Array<RecipeRuleObj>
+): Promise<Array<AnyObjectCreation>> {
+
+};
+
+/**
+ * This is called either for A) the initial ONE object, and B) for included ONE objects. For
+ * each included ONE object the object is saved and replaced by a
+ * {@link ReferenceObj|Reference object} pointing to the newly saved object.
+ * @param {OneObjectTypes} obj
+ * @param {Array.<RecipeRuleObj>} rules
+ * @returns {Promise.<Array.<AnyObjectCreation>>} Returns a promise that resolves with an array
+ * of all {@link AnyObjectCreation|ObjectCreation} results of all ONE objects written to
+ * storage. The main (parent) object is in the very last position of the array - after all, it
+ * can only be written after all child objects extracted from it were saved.
  */
 const explodeObject = async function (
     obj: OneObjectTypes,
@@ -36,11 +60,14 @@ const explodeObject = async function (
                 acc: Array<Promise<AnyObjectCreation | Array<AnyObjectCreation>>>,
                 rule: RecipeRuleObj
             ): Array<Promise<AnyObjectCreation | Array<AnyObjectCreation>>> => {
+                // No property for this rule (must be optional or the conversion from microdata
+                // to object would have thrown an error)
                 if (obj[rule.itemprop] === undefined) {
                     return acc;
                 }
 
-                // Nested objects
+                // Nested objects - there are more properties for the current ONE object inside
+                // a deeper layer
                 if (Array.isArray(rule.rule)) {
                     // For Flow, which assumes this could have mutated when one of the inner
                     // functions below is called

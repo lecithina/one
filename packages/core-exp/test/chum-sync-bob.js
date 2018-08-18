@@ -5,7 +5,7 @@
 
 /*::
 import type {
-    ChumObj, PersonObj, AccessObj, IdReferenceObj, ReferenceObjUnion,
+    ChumObj, PersonObj, AccessObj, ReferenceToIdObj, ReferenceObj,
     OneUnversionedObjectTypes, OneVersionedObjectTypes
 } from '../lib/core-types.js.flow';
 import type {
@@ -23,7 +23,7 @@ const TypeChecks = require('../lib/type-checks.js');
 const FUNCTION = require('./_chum-sync-common.js').FUNCTION;
 const grantAccess = require('./_chum-sync-common.js').grantAccess;
 
-// require('../lib/logger.js').start({includeInstanceName: true});
+require('../lib/logger.js').start({includeInstanceName: true});
 const Instance = require('../lib/instance.js');
 
 

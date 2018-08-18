@@ -4,11 +4,20 @@
 /* eslint-disable no-console, arrow-parens */
 
 /*::
-import type {AnyObjectCreation,UnversionedObjectCreation} from '../lib/storage.js.flow';
 import type {
-    PersonObj,ReferenceObjUnion,OneUnversionedObjectTypes,OneVersionedObjectTypes,OneObjectTypes
+    AnyObjectCreation,
+    UnversionedObjectCreation,
+    VersionedObjectCreation
+} from '../lib/storage.js.flow';
+import type {
+    ReferenceToIdObj,
+    PersonObj,
+    ReferenceObj,
+    OneUnversionedObjectTypes,
+    OneVersionedObjectTypes,
+    OneObjectTypes
 } from '../lib/core-types.js.flow';
- */
+*/
 
 const chai = require('chai');
 const expect = chai.expect;
@@ -19,10 +28,17 @@ const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
 const StorageTestInit = require('./_storage-helpers.js');
 
-const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObjUnion*/ => ({
+const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     type: 'Reference',
     hash: o.objHash,
     // $FlowExpectedError - idHash can be undefined
+    id: o.idHash
+});
+
+const createIdRefObj = (
+    o/*: VersionedObjectCreation<OneVersionedObjectTypes>*/
+)/*: ReferenceToIdObj*/ => ({
+    type: 'ReferenceToId',
     id: o.idHash
 });
 
@@ -71,8 +87,8 @@ describe('Microdata Exploder tests', () => {
                 {
                     type: 'Email',
                     messageID: 'dummy-123.123@dummy.com',
-                    from: [createRefObj(person1)],
-                    to: [createRefObj(person1), createRefObj(person2), createRefObj(person3)],
+                    from: [createIdRefObj(person1)],
+                    to: [createIdRefObj(person1), createIdRefObj(person2), createIdRefObj(person3)],
                     date: 1438418318011,
                     subject: 'SUBJECT'
                 },
@@ -140,7 +156,8 @@ describe('Microdata Exploder tests', () => {
         );
         expect(result.obj.type).to.equal('Module');
         expect(result.obj.name).to.equal('@module/ExplodeObj');
-        expect(result.obj.requires).to.deep.equal(['lib/microdata-exploder.js', 'lib/object-to-microdata.js']);
+        expect(result.obj.requires).to.deep
+        .equal(['lib/microdata-exploder.js', 'lib/object-to-microdata.js']);
         expect(result.obj.code).to.equal(
             await CryptoHelpers.createCryptoHash(moduleCode)
         );

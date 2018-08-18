@@ -12,9 +12,8 @@
 import type {
     AccessObj,
     ChumObj,
-    IdReferenceObj,
+    ReferenceToIdObj,
     PersonObj,
-    ReferenceObjUnion,
     VersionedReferenceObj
 } from '../src/core-types.js';
 import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../src/storage';
@@ -63,8 +62,8 @@ const grantAccess = require('../test/_chum-sync-common.js').grantAccess;
 
 let defaultInitialChumObj;
 let BobsProcess;
-let bobIdRef/*: IdReferenceObj*/;
-// let aliceIdRef/*: IdReferenceObj*/;
+let bobIdRef/*: ReferenceToIdObj*/;
+// let aliceIdRef/*: ReferenceToIdObj*/;
 
 const requests = new Map();
 let requestId = 0;
@@ -130,7 +129,7 @@ const beforeEach = async () => {
     };
 
     bobIdRef = {
-        type: 'Reference',
+        type: 'ReferenceToId',
         id: bob.idHash
     };
 

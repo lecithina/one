@@ -17,13 +17,13 @@
  */
 
 import type {
-    IdReferenceObj,
+    ReferenceToIdObj,
     OneObjectTypeNames,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    ReferenceObjUnion,
+    ReferenceObj,
     UnversionedReferenceObj,
     VersionedReferenceObj
 } from './core-types.js';
@@ -529,18 +529,20 @@ export type SetAccessMode = 'replace' | 'add';
  * module. For an example see {@link module:access.createObjects|"Lib/access"}
  * @global
  * @typedef {Object} SetAccessParam
- * @property {ReferenceObjUnion} object A reference (unversioned, versioned or ID) to the object
- * for which access rights are set
+ * @property {ReferenceObj} [object] A reference to the unversioned or versioned object for which
+ * access rights are set
+ * @property {ReferenceToIdObj} [id] An ID reference to the ID object of a versioned object for
+ * which access rights are set *for all current and future versions*
  * @property {('replace'|'add')} mode If there already is an Access object, add to its list of
  * grant hashes or ignore its contents and let the new Access object exclusively use the data
  * from this new set-access request? The parameter is *mandatory* to force developers to add
  * this piece of information each time access is set. This is to prevent errors when the code
  * makes an assumption but during runtime the actual behavior depends on if there is a previous
  * Access object or not.
- * @property {Array.<IdReferenceObj>} person An array of references to Person ID objects to whom
+ * @property {Array.<ReferenceToIdObj>} person An array of references to Person ID objects to whom
  * access is granted. All versions of A reference Person ID object are granted access - versions
  * in space (Person) vs. versions in time (Group) access.
- * @property {Array.<IdReferenceObj>} group An array of references to  Group ID objects to whom
+ * @property {Array.<ReferenceToIdObj>} group An array of references to  Group ID objects to whom
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
  *
@@ -554,9 +556,10 @@ export type SetAccessMode = 'replace' | 'add';
  * the Plan's options).
  */
 export type SetAccessParam = {|
-    object: ReferenceObjUnion,
-    person: Array<IdReferenceObj>,
-    group: Array<IdReferenceObj>,
+    object?: ReferenceObj,
+    id?: ReferenceToIdObj,
+    person: Array<ReferenceToIdObj>,
+    group: Array<ReferenceToIdObj>,
     mode: SetAccessMode
 |};
 

@@ -20,20 +20,20 @@ describe('Microdata to Object conversion tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
-                    '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<span itemprop="from" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                    '<span itemprop="id">' +
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                    '</a>',
+                    '</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
-                    '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                    '<span itemprop="id">' +
                         '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                    '</a>',
+                    '</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
-                    '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                    '<span itemprop="id">' +
                         'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
-                    '</a>',
+                    '</span>',
                 '</span>',
                 '<span itemprop="date">1438418318011</span>',
                 '<span itemprop="subject">Zwei Anhänge</span>',
@@ -51,18 +51,18 @@ describe('Microdata to Object conversion tests', () => {
             messageID: 'dummy-123.123@dummy.com',
             from: [
                 {
-                    type: 'Reference',
-                    hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
+                    type: 'ReferenceToId',
+                    id: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
                 }
             ],
             to: [
                 {
-                    type: 'Reference',
-                    hash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
+                    type: 'ReferenceToId',
+                    id: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
                 },
                 {
-                    type: 'Reference',
-                    hash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
+                    type: 'ReferenceToId',
+                    id: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
                 }
             ],
             subject: 'Zwei Anhänge',
@@ -129,7 +129,7 @@ describe('Microdata to Object conversion tests', () => {
                     '</a>',
                     '<span itemprop="id">7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3</span>',
                 '</span>',
-                '<span itemprop="person" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">',
                     '<span itemprop="id">111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e</span>',
                 '</span>',
             '</span>'
@@ -145,7 +145,7 @@ describe('Microdata to Object conversion tests', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: '111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e'
                 }
             ],
@@ -313,10 +313,10 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="tls">true</span>',
                 '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                 '<span itemprop="delimiter">/</span>',
-                '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/ReferenceToId">',
                     `<span itemprop="id">${inboxIdHash}</span>`,
                 '</span>',
-                '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/ReferenceToId">',
                     `<span itemprop="id">${sentIdHash}</span>`,
                 '</span>',
             '</span>'
@@ -337,11 +337,11 @@ describe('Microdata to Object conversion tests', () => {
             delimiter: '/',
             mailbox: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: inboxIdHash
                 },
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: sentIdHash
                 }
             ]
@@ -546,7 +546,7 @@ describe('Microdata to Object conversion tests', () => {
                         '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e',
                     '</a>',
                 '</span>',
-                '<span itemprop="idRef" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="idRef" itemscope itemtype="http://gecko.io/ReferenceToId">',
                     '<span itemprop="id">7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3</span>',
                 '</span>',
             '</span>'
@@ -557,7 +557,7 @@ describe('Microdata to Object conversion tests', () => {
             type: 'ReferenceTest',
             idRef: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
                 }
             ],
