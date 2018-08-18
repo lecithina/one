@@ -23,7 +23,7 @@
  */
 
 import type {
-    IdReferenceObj,
+    ReferenceToIdObj,
     OneObjectTypes,
     UnversionedReferenceObj,
     VersionedReferenceObj
@@ -93,7 +93,7 @@ export type ObjectGraphIteratorOptions = {
  * creation timestamp is sufficient.
  */
 export type IteratorRootObjectData = {|
-    hash: SHA256Hash,
+    hash?: SHA256Hash,
     idHash?: SHA256Hash,
     createdAt?: number
 |};
@@ -330,7 +330,7 @@ const walk = async function (
 
         if (links.idReferences.length > 0) {
             await walkIdRefs(
-                links.idReferences.map((o: IdReferenceObj) => o.id),
+                links.idReferences.map((o: ReferenceToIdObj) => o.id),
                 onObjectCallback,
                 options,
                 seenHashes,
@@ -411,6 +411,10 @@ module.exports.iterate = async function (
         topDown = false
     }: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
+    if (objData.hash === undefined && objData.idHash === undefined) {
+        throw new TypeError(`Nor hash or ID hash in 1st param ${JSON.stringify(objData)}`);
+    }
+
     // The destructuring was only done to set defaults when anything is missing
     const options: ObjectGraphIteratorOptions = {idObjectsLatestOnly, topDown};
 

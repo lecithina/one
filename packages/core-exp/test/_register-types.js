@@ -201,7 +201,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'from',
-                referenceTo: new Set(['Person']),
+                idReferenceTo: new Set(['Person']),
                 // It is indeed possible for an email to have more than one From address.
                 list: LIST_OPTIONS.ORDERED_BY_ONE,
                 optional: true
@@ -209,14 +209,14 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'to',
-                referenceTo: new Set(['Person']),
+                idReferenceTo: new Set(['Person']),
                 list: LIST_OPTIONS.ORDERED_BY_ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'cc',
-                referenceTo: new Set(['Person']),
+                idReferenceTo: new Set(['Person']),
                 list: LIST_OPTIONS.ORDERED_BY_ONE,
                 optional: true
             },
@@ -350,7 +350,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'mailbox',
-                referenceTo: new Set(['Mailbox']),
+                idReferenceTo: new Set(['Mailbox']),
                 list: LIST_OPTIONS.ORDERED_BY_ONE,
                 optional: true
             }
@@ -411,7 +411,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'idRef',
-                referenceTo: new Set(['*']),
+                idReferenceTo: new Set(['*']),
                 list: LIST_OPTIONS.ORDERED_BY_ONE,
                 optional: true
             },
@@ -457,7 +457,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'idRef',
-                referenceTo: new Set(['*']),
+                idReferenceTo: new Set(['*']),
                 list: LIST_OPTIONS.ORDERED_BY_ONE,
                 optional: true
             },

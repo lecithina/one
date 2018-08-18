@@ -6,7 +6,7 @@
 /*::
 import type {AnyObjectCreation} from '../lib/storage.js.flow';
 import type {
-    InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObjUnion,OneUnversionedObjectTypes,
+    InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObj,OneUnversionedObjectTypes,
     OneVersionedObjectTypes
 } from '../lib/core-types.js.flow';
  */
@@ -24,7 +24,7 @@ const StorageBase = require('../lib/system/storage-base.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
-const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObjUnion*/ => ({
+const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     type: 'Reference',
     hash: o.objHash,
     // $FlowExpectedError - idHash can be undefined
@@ -88,7 +88,7 @@ const fn = async function (WriteStorage) {
         ],
         idRef: [
             {
-                type: 'Reference',
+                type: 'ReferenceToId',
                 id: versioned.idHash
             }
         ]
@@ -325,7 +325,7 @@ describe('Storage reverse map test', () => {
                             expectedKeyValueMapObjHash +
                         '</a>' +
                     '</span>' +
-                    '<span itemprop="idRef" itemscope itemtype="http://gecko.io/Reference">' +
+                    '<span itemprop="idRef" itemscope itemtype="http://gecko.io/ReferenceToId">' +
                         '<span itemprop="id">' + expectedPersonIdHash + '</span>' +
                     '</span>' +
                 '</span>';
@@ -410,20 +410,20 @@ describe('Storage reverse map test', () => {
                     '</span>' +
                     '<span itemprop="objectUnversioned">' +
                         '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
-                            '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
-                                expectedKeyValueMapObjHash +
-                            '</a>' +
-                        '</span>' +
-                        '<span itemprop="objType">KeyValueMap</span>' +
-                        '<span itemprop="status">new</span>' +
-                    '</span>' +
-                    '<span itemprop="objectUnversioned">' +
-                        '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
                             '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
                                 expectedReferenceTestObjHash +
                             '</a>' +
                         '</span>' +
                         '<span itemprop="objType">ReferenceTest</span>' +
+                        '<span itemprop="status">new</span>' +
+                    '</span>' +
+                    '<span itemprop="objectUnversioned">' +
+                        '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
+                            '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
+                                expectedKeyValueMapObjHash +
+                            '</a>' +
+                        '</span>' +
+                        '<span itemprop="objType">KeyValueMap</span>' +
                         '<span itemprop="status">new</span>' +
                     '</span>' +
                     '<span itemprop="returns">' + expectedPersonObjHash + '</span>' +

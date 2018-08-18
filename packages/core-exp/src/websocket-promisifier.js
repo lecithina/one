@@ -504,13 +504,27 @@ module.exports.create = function (
                 // JSON responses (everything that is not a binary message)
                 jsonResponseMsgHandler,
                 // Helper: Cancel all open write file streams for unfinished requests for files
-                onWsClose
+                cancelWriteStreamsOnWsClose
             }: {
                 binaryResponseMsgHandler: BinaryMessageHandler,
                 jsonResponseMsgHandler: MessageResponseHandler,
-                onWsClose: () => void
+                cancelWriteStreamsOnWsClose: () => void
             } = WSResponseHandler.createHandlers(
                 WriteStorage, requests, ws
+            );
+
+            const {
+                requestMsgHandler,
+                cancelReadStreamsOnWsClose
+            } = WSRequestHandler.createHandler(getService, ws);
+
+            // The message handler function creation has to happen outside the "onmessage" event
+            // handler using them. We don't want to create a new handler function each time an
+            // event occurs.
+            const handleJsonMsg = createJsonMessageHandler(
+                requestMsgHandler,
+                jsonResponseMsgHandler,
+                statistics
             );
 
             // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
@@ -540,9 +554,10 @@ module.exports.create = function (
                     requests.delete(connectRequestId);
                 }
 
-                // This is a purely internal cleanup canceling any open write-streams and is
-                // independent of rejection of all open requests above
-                onWsClose();
+                // This is a purely internal cleanup canceling any open read and write streams
+                // and is independent of rejection of all open requests above
+                cancelReadStreamsOnWsClose();
+                cancelWriteStreamsOnWsClose();
 
                 if (requests.size > 0) {
                     error.message += '; Requests pending upon close: ' + requests.size.toString();
@@ -556,15 +571,6 @@ module.exports.create = function (
 
                 requests.clear();
             };
-
-            // The message handler function creation has to happen outside the "onmessage" event
-            // handler using them. We don't want to create a new handler function each time an
-            // event occurs.
-            const handleJsonMsg = createJsonMessageHandler(
-                WSRequestHandler.createHandler(getService, ws),
-                jsonResponseMsgHandler,
-                statistics
-            );
 
             ws.onmessage = (ev: MessageEvent): void => {
                 try {

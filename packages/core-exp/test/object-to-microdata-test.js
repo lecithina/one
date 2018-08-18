@@ -317,8 +317,7 @@ describe('Object to Microdata conversion tests', () => {
             },
             person: [
                 {
-                    type: 'Reference',
-                    hash: '222222222222222221111111111111111111111cccccccccccccccdddddddddd',
+                    type: 'ReferenceToId',
                     id: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
                 }
             ],
@@ -333,10 +332,7 @@ describe('Object to Microdata conversion tests', () => {
                     '<span itemprop="subject">Betreff</span>',
                     '<span itemprop="rawEmail">5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c</span>',
                 '</span>',
-                '<span itemprop="person" itemscope itemtype="http://gecko.io/Reference">',
-                    '<a itemprop="hash" href="222222222222222221111111111111111111111cccccccccccccccdddddddddd">' +
-                        '222222222222222221111111111111111111111cccccccccccccccdddddddddd' +
-                    '</a>',
+                '<span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">',
                     '<span itemprop="id">3426326432132432ffed3426326432132432ffed3426326432132432ffed2222</span>',
                 '</span>',
             '</span>'

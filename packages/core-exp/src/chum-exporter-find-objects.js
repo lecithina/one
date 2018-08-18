@@ -20,7 +20,8 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {
     AccessObj,
     GroupObj,
-    IdReferenceObj,
+    IdAccessObj,
+    ReferenceToIdObj,
     OneVersionedObjectTypes
 } from './core-types.js';
 import type {Void} from './type-checks.js';
@@ -80,7 +81,7 @@ const isNumber = TypeChecks.isNumber;
  * text files, large BLOB files) it may be beneficial to run more than one iterator at once locally.
  *
  * Starting from an Access[Mutable] object the iterator walks along the ONE object graph created
- * by {@link ReferenceObjUnion|Reference object} links inside ONE objects. A callback function
+ * by {@link ReferenceObj|Reference object} links inside ONE objects. A callback function
  * collects those hashes and when a certain number of them is reached sends a message to the
  * importer with those hashes. The importer than proceeds to process those hashes. This number
  * can be used to fine-tune the speed of iteration on the exporter side.
@@ -132,7 +133,7 @@ const createIteratorObjectFn = (
     // accessible to the remote instance if keepRunning=true we have to inform the remote
     // instance when new versions are created.
     addIdLinkHashes(
-        objectData.links.idReferences.map((idRef: IdReferenceObj): SHA256Hash => idRef.id)
+        objectData.links.idReferences.map((idRef: ReferenceToIdObj): SHA256Hash => idRef.id)
     );
 
     // #2
@@ -196,22 +197,21 @@ const createIterateOverAccessibleGraphFn = (
     // for a ONE object to link to an Access[Mutable] object, but neither do I want to create a
     // restriction that would be unexpected. Taking the root Access[Mutable] object out even
     // before the iteration starts solves that problem.
-    const accessObj: AccessObj = await StorageUnversionedObjects.getObjectWithType(
-        hash, ['Access', 'AccessMutable']
+    const accessObj: AccessObj | IdAccessObj = await StorageUnversionedObjects.getObjectWithType(
+        hash, ['Access', 'AccessMutable', 'IdAccess']
     );
 
     // Access is given to an ID object (all versions - including future ones!). The ID hash will
     // be monitored for new objects during the lifetime of the Chum exchange.
-    if (accessObj.object.hash === undefined && accessObj.object.id !== undefined) {
-        addIdLinkHashes([accessObj.object.id]);
+    if (accessObj.id !== undefined) {
+        addIdLinkHashes([accessObj.id.id]);
     }
 
     return ObjectGraphIterator.iterate(
         {
-            // $FlowExpectedError - hash can be undefined (ID object)
-            hash: accessObj.object.hash,
-            // $FlowExpectedError - id can be undefined (unversioned object)
-            idHash: accessObj.object.id,
+            hash: accessObj.object === undefined ? undefined : accessObj.object.hash,
+            // $FlowExpectedError
+            idHash: accessObj.object === undefined ? accessObj.id.id : accessObj.object.id,
             createdAt: timestamp
         },
         collector,
@@ -256,7 +256,7 @@ const createOnVersionMapUpdatesFn = (
     const links: LinkedObjectsList = ObjectHelpers.findLinks(newObjectData.obj);
 
     addIdLinkHashes(
-        links.idReferences.map((idRef: IdReferenceObj): SHA256Hash => idRef.id)
+        links.idReferences.map((idRef: ReferenceToIdObj): SHA256Hash => idRef.id)
     );
 
     addHashToCollection(
@@ -357,7 +357,7 @@ const createOnNewAccessObjectFn = (
     personIdUsedByRemote: SHA256Hash,
     processAccessObjData: ProcessAccessObjsDataFn
 ) => async (
-    newObjectData: VersionedObjectCreation<AccessObj>
+    newObjectData: VersionedObjectCreation<AccessObj | IdAccessObj>
 ): Promise<void> => {
     try {
         const isForPerson: boolean = await FindAccessObjects.isAccessObjectForPerson(
@@ -447,7 +447,7 @@ const setupStorageMonitoring = (
             processAccessObjData
         )
     );
-    const onNewAccessObject: NewVersionedObjectCb<AccessObj> = errorWrapper(
+    const onNewAccessObject: NewVersionedObjectCb<AccessObj | IdAccessObj> = errorWrapper(
         createOnNewAccessObjectFn(
             personIdUsedByRemote,
             processAccessObjData
@@ -468,7 +468,7 @@ const setupStorageMonitoring = (
     // remote instance, or a Group ID that includes that Person ID
     StorageVersionedObjects.subscribeToNewObjectEvents(
         onNewAccessObject,
-        new Set(['Access', 'AccessMutable'])
+        new Set(['Access', 'AccessMutable', 'IdAccess'])
     );
 
     return (): void => {

@@ -287,11 +287,27 @@ module.exports.parseValue = function (
         endStr: string,
         startStrLen: number;
 
-    if (rule.referenceTo instanceof Set) {
+    if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
+        const referencableTypeNames: Array<OneObjectTypeNames | '*'> = [];
+
+        if (rule.referenceTo instanceof Set) {
+            // The included type itself (imploded)
+            referencableTypeNames.push(...rule.referenceTo);
+            // A reference to the object
+            referencableTypeNames.push('Reference');
+        }
+
+        if (rule.idReferenceTo instanceof Set) {
+            // The included type itself (imploded, one specific version was chosen)
+            referencableTypeNames.push(...rule.idReferenceTo);
+            // A reference to the ID object
+            referencableTypeNames.push('ReferenceToId');
+        }
+
         // An included object.
         const {value, position: newPosition}: ValueAndPosition = parseObject(
             html,
-            new Set(['Reference', ...rule.referenceTo]),
+            new Set(referencableTypeNames),
             position,
             rule.itemprop
         );
@@ -645,7 +661,9 @@ module.exports.parseType = function (
             expectedType.has('*')
         )
     ) {
-        throw new TypeError(`Expected type ${Array.from(expectedType).toString()}, got ${type}`);
+        throw new TypeError(
+            `Expected type ${Array.from(expectedType).toString()}, got ${type};\nMicrodata: ${html}`
+        );
     }
 
     return {

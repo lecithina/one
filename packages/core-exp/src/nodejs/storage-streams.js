@@ -173,6 +173,7 @@ module.exports.createFileReadStream = function (
                             // Our normalized simple stream API promises an ArrayBuffer object
                             // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
                             stream.on('data', (data: Buffer) => {
+                                console.log('NODEJS STREAM DATA', hash, data.length);
                                 // The last chunk does not use the full buffer size. slice()
                                 // creates a copy, that's why we only do this when necessary.
                                 if (data.length < data.buffer.byteLength) {
@@ -211,7 +212,9 @@ module.exports.createFileReadStream = function (
                 configurable: false,
                 writable: false,
                 value: () => {
-                    stream.close();
+                    console.log('CANCEL READ STREAM', hash);
+                    // $FlowIssue - https://github.com/facebook/flow/issues/4999
+                    stream.destroy(new Error('Cancel streams'));
                 }
             },
             promise: {
@@ -225,6 +228,7 @@ module.exports.createFileReadStream = function (
 
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', (err: ErrnoError) => {
+        console.log('NODEJS STREAM ERROR', hash, err);
         if (err.code === 'ENOENT') {
             streamTracker.reject(new StorageBaseCommon.FileNotFoundError(hash, 'objects'));
         } else {
@@ -234,6 +238,12 @@ module.exports.createFileReadStream = function (
     });
 
     stream.on('close', (): void => {
+        console.error('NODEJS STREAM CLOSE', hash);
+        streamTracker.reject(new Error('Stream canceled'));
+    });
+
+    stream.on('end', (): void => {
+        console.log('NODEJS STREAM END', hash);
         streamTracker.resolve();
     });
 

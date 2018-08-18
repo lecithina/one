@@ -195,7 +195,7 @@ module.exports.createRequestFunctions = function (
 
         if (calculatedHash !== hash) {
             throw new Error(
-                `Hash mismatch, expected: ${hash}, actual: ${calculatedHash}`
+                `Microdata hash mismatch, expected: ${hash}, actual: ${calculatedHash}`
             );
         }
 
@@ -265,7 +265,7 @@ module.exports.createRequestFunctions = function (
         if (blobResult.objHash !== hash) {
             // TODO: remove file?
             throw new Error(
-                `Hash mismatch, expected: ${hash}, actual: ${blobResult.objHash}`
+                `Blob hash mismatch, expected: ${hash}, actual: ${blobResult.objHash}`
             );
         }
 

@@ -81,15 +81,13 @@ describe('Find accessible objects test', () => {
                 messageID: 'dummy-1@dummy.com',
                 from: [
                     {
-                        type: 'Reference',
-                        hash: await ObjectHelpers.calculateHashOfObj(person1),
+                        type: 'ReferenceToId',
                         id: await ObjectHelpers.calculateIdHashOfObj(person1)
                     }
                 ],
                 to: [
                     {
-                        type: 'Reference',
-                        hash: await ObjectHelpers.calculateHashOfObj(person2),
+                        type: 'ReferenceToId',
                         id: await ObjectHelpers.calculateIdHashOfObj(person2)
                     }
                 ],
@@ -109,8 +107,7 @@ describe('Find accessible objects test', () => {
                 messageID: 'dummy-2@dummy.com',
                 from: [
                     {
-                        type: 'Reference',
-                        hash: await ObjectHelpers.calculateHashOfObj(person1),
+                        type: 'ReferenceToId',
                         id: await ObjectHelpers.calculateIdHashOfObj(person1)
                     }
                 ],
@@ -130,8 +127,7 @@ describe('Find accessible objects test', () => {
                 messageID: 'dummy-3@dummy.com',
                 from: [
                     {
-                        type: 'Reference',
-                        hash: await ObjectHelpers.calculateHashOfObj(person2),
+                        type: 'ReferenceToId',
                         id: await ObjectHelpers.calculateIdHashOfObj(person2)
                     }
                 ],
@@ -202,7 +198,7 @@ describe('Find accessible objects test', () => {
                     ],
                     idRef: [
                         {
-                            type: 'Reference',
+                            type: 'ReferenceToId',
                             id: email3IdHash
                         }
                     ],
@@ -244,12 +240,12 @@ describe('Find accessible objects test', () => {
                     person: [
                         {
                             // Person 1: winfried@mail.com
-                            type: 'Reference',
+                            type: 'ReferenceToId',
                             id: person1IdHash
                         },
                         {
                             // Person 2: foo@test.com
-                            type: 'Reference',
+                            type: 'ReferenceToId',
                             id: person2IdHash
                         }
                     ],
@@ -265,7 +261,7 @@ describe('Find accessible objects test', () => {
                     person: [
                         {
                             // Person 1: winfried@mail.com
-                            type: 'Reference',
+                            type: 'ReferenceToId',
                             id: person1IdHash
                         }
                     ],
@@ -281,7 +277,7 @@ describe('Find accessible objects test', () => {
                     person: [
                         {
                             // Person 2: foo@test.com
-                            type: 'Reference',
+                            type: 'ReferenceToId',
                             id: person2IdHash
                         }
                     ],
@@ -296,7 +292,7 @@ describe('Find accessible objects test', () => {
                     person: [
                         {
                             // Person 1: winfried@mail.com
-                            type: 'Reference',
+                            type: 'ReferenceToId',
                             id: person1IdHash
                         }
                     ],
@@ -311,7 +307,7 @@ describe('Find accessible objects test', () => {
                     person: [
                         {
                             // Person 2: foo@test.com
-                            type: 'Reference',
+                            type: 'ReferenceToId',
                             id: person2IdHash
                         }
                     ],
@@ -324,7 +320,7 @@ describe('Find accessible objects test', () => {
 
         // Email 1 <= Person 1 and 2
         expect(accessResult[0].obj).to.deep.equal({
-            type: 'Access',
+            type: 'AccessMutable',
             object: {
                 type: 'Reference',
                 hash: email1Hash,
@@ -332,11 +328,11 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person1IdHash
                 },
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person2IdHash
                 }
             ],
@@ -345,7 +341,7 @@ describe('Find accessible objects test', () => {
 
         // Email 2 <= Person 1
         expect(accessResult[1].obj).to.deep.equal({
-            type: 'Access',
+            type: 'AccessMutable',
             object: {
                 type: 'Reference',
                 hash: email2Hash,
@@ -353,7 +349,7 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person1IdHash
                 }
             ],
@@ -362,7 +358,7 @@ describe('Find accessible objects test', () => {
 
         // Email 3 <= Person 2
         expect(accessResult[2].obj).to.deep.equal({
-            type: 'Access',
+            type: 'AccessMutable',
             object: {
                 type: 'Reference',
                 hash: email3Hash,
@@ -370,7 +366,7 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person2IdHash
                 }
             ],
@@ -386,7 +382,7 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person1IdHash
                 }
             ],
@@ -402,7 +398,7 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person2IdHash
                 }
             ],
@@ -415,7 +411,7 @@ describe('Find accessible objects test', () => {
         const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
 
         const email1Access = {
-            type: 'Access',
+            type: 'AccessMutable',
             object: {
                 type: 'Reference',
                 hash: email1Hash,
@@ -423,11 +419,11 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person1IdHash
                 },
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person2IdHash
                 }
             ],
@@ -435,7 +431,7 @@ describe('Find accessible objects test', () => {
         };
 
         const email2Access = {
-            type: 'Access',
+            type: 'AccessMutable',
             object: {
                 type: 'Reference',
                 hash: email2Hash,
@@ -443,7 +439,7 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person1IdHash
                 }
             ],
@@ -451,7 +447,7 @@ describe('Find accessible objects test', () => {
         };
 
         const email3Access = {
-            type: 'Access',
+            type: 'AccessMutable',
             object: {
                 type: 'Reference',
                 hash: email3Hash,
@@ -459,7 +455,7 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person2IdHash
                 }
             ],
@@ -474,7 +470,7 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person1IdHash
                 }
             ],
@@ -489,7 +485,7 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person2IdHash
                 }
             ],
@@ -541,7 +537,7 @@ describe('Find accessible objects test', () => {
             type: 'Group',
             name: 'TestGroup1',
             personId: [
-                {type: 'Reference', id: person2IdHash}
+                {type: 'ReferenceToId', id: person2IdHash}
             ]
         };
 
@@ -577,13 +573,13 @@ describe('Find accessible objects test', () => {
                     },
                     person: [
                         {
-                            type: 'Reference',
+                            type: 'ReferenceToId',
                             id: person1IdHash
                         }
                     ],
                     group: [
                         {
-                            type: 'Reference',
+                            type: 'ReferenceToId',
                             id: groupResult.idHash
                         }
                     ],
@@ -593,7 +589,7 @@ describe('Find accessible objects test', () => {
         );
 
         const expectedAccessObj = {
-            type: 'Access',
+            type: 'AccessMutable',
             object: {
                 type: 'Reference',
                 hash: email1Hash,
@@ -601,13 +597,13 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person1IdHash
                 }
             ],
             group: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: groupResult.idHash
                 }
             ]
@@ -627,7 +623,7 @@ describe('Find accessible objects test', () => {
         const accessibleHashes = await FindAccessObjects.findForPerson(person2IdHash);
 
         const email1Access = {
-            type: 'Access',
+            type: 'AccessMutable',
             object: {
                 type: 'Reference',
                 hash: email1Hash,
@@ -635,18 +631,18 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person1IdHash
                 }
             ],
             group: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: await ObjectHelpers.calculateIdHashOfObj({
                         type: 'Group',
                         name: 'TestGroup1',
                         personId: [
-                            {type: 'Reference', id: person2IdHash}
+                            {type: 'ReferenceToId', id: person2IdHash}
                         ]
                     })
                 }
@@ -654,7 +650,7 @@ describe('Find accessible objects test', () => {
         };
 
         const email3Access = {
-            type: 'Access',
+            type: 'AccessMutable',
             object: {
                 type: 'Reference',
                 hash: email3Hash,
@@ -662,7 +658,7 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person2IdHash
                 }
             ],
@@ -677,7 +673,7 @@ describe('Find accessible objects test', () => {
             },
             person: [
                 {
-                    type: 'Reference',
+                    type: 'ReferenceToId',
                     id: person2IdHash
                 }
             ],

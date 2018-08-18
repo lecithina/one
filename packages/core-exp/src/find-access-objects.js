@@ -10,7 +10,7 @@
  */
 
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
-import type {AccessObj, IdReferenceObj} from './core-types.js';
+import type {AccessObj, IdAccessObj, ReferenceToIdObj} from './core-types.js';
 
 const FunctionHelpers = require('./function-helpers.js');
 const ReverseMapQuery = require('./reverse-map-query.js');
@@ -24,15 +24,15 @@ const isHash = require('./type-checks.js').isHash;
  * - indirectly, if a Person ID hash is included in a group whose ID hash is included in the
  * Access object.
  * @param {SHA256Hash} personIdHash
- * @param {AccessObj} accessObj
+ * @param {(AccessObj|IdAccessObj)} accessObj
  * @returns {Promise.<boolean>} Returns `true` if the given Access object grants access to the
  * given Person ID, `false` otherwise
  */
 module.exports.isAccessObjectForPerson = async function (
     personIdHash: SHA256Hash,
-    accessObj: AccessObj
+    accessObj: AccessObj | IdAccessObj
 ): Promise<boolean> {
-    if (accessObj.person.some((idRef: IdReferenceObj): boolean => idRef.id === personIdHash)) {
+    if (accessObj.person.some((idRef: ReferenceToIdObj): boolean => idRef.id === personIdHash)) {
         return true;
     }
 
@@ -41,7 +41,7 @@ module.exports.isAccessObjectForPerson = async function (
     );
 
     for (const {idHash}: HashAndIdHashAndTimestamp of groupHashes) {
-        if (accessObj.group.some((idRef: IdReferenceObj): boolean => idRef.id === idHash)) {
+        if (accessObj.group.some((idRef: ReferenceToIdObj): boolean => idRef.id === idHash)) {
             return true;
         }
     }
@@ -66,6 +66,9 @@ module.exports.findForGroup = async function (
         )),
         ...(await ReverseMapQuery.getAllValuesLinkingMostCurrent(
             groupIdHash + '.I.to.AccessMutable'
+        )),
+        ...(await ReverseMapQuery.getAllValuesLinkingMostCurrent(
+            groupIdHash + '.I.to.IdAccess'
         ))
     ];
 };
@@ -131,6 +134,10 @@ module.exports.findForPerson = async function (
             ...(await ReverseMapQuery.getAllValuesLinkingMostCurrent(
                 // Reverse map naming is explained in reverse-map-updater.js
                 personIdHash + '.I.to.AccessMutable'
+            )),
+            ...(await ReverseMapQuery.getAllValuesLinkingMostCurrent(
+                // Reverse map naming is explained in reverse-map-updater.js
+                personIdHash + '.I.to.IdAccess'
             ))
         ]);
 

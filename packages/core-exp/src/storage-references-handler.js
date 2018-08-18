@@ -9,7 +9,12 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, OneObjectTypes, ReferenceObjUnion} from './core-types.js';
+import type {
+    ReferenceToIdObj,
+    OneObjectTypeNames,
+    OneObjectTypes,
+    ReferenceObj
+} from './core-types.js';
 import type {FileCreation} from './storage.js';
 import type {LinkedObjectsList} from './object-helpers.js';
 import type {Void} from './type-checks.js';
@@ -36,7 +41,7 @@ const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
  * reverse map entries. From the point of view of the referenced object it is the "To" type though!
  * @param {SHA256Hash} objHash Hash of the object that was written and is the target of the
  * reverse map entries.
- * @param {ReferenceObjUnion} refObj
+ * @param {ReferenceObj} refObj
  * @param {SHA256Hash} [objIdHash] If the referencing object is versioned we get its ID hash
  * too, and it will also be written to the reverse map. This hash represents the version map,
  * which is useful to check if this reference comes from the most current version of the object.
@@ -48,7 +53,7 @@ const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
 const writeReverseIndex = async function (
     fromType: OneObjectTypeNames,
     objHash: SHA256Hash,
-    refObj: ReferenceObjUnion,
+    refObj: ReferenceObj | ReferenceToIdObj,
     objIdHash?: SHA256Hash
 ): Promise<void> {
     // The hash:
@@ -148,7 +153,7 @@ module.exports.referenceObjectsHandler = async function (
         // Constant: current object; Do for each "Reference" object: update the reverse index
         // belonging to the referenced object by adding an entry that points back to the
         // current object => Result: Array<undefined>
-        .map((refObj: ReferenceObjUnion): Promise<void> => writeReverseIndex(
+        .map((refObj: ReferenceObj | ReferenceToIdObj): Promise<void> => writeReverseIndex(
             obj.type,
             writeResult.objHash,
             refObj,

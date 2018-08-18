@@ -58,7 +58,7 @@ module.exports.createHandlers = function (
 ): {
     binaryResponseMsgHandler: BinaryMessageHandler,
     jsonResponseMsgHandler: MessageResponseHandler,
-    onWsClose: () => void
+    cancelWriteStreamsOnWsClose: () => void
 } {
     // Binary messages always are (are should be) responses to requests we sent (instead of
     // requests we receive). The request ID is expected to be encoded as a 64 bit Javascript
@@ -185,6 +185,26 @@ module.exports.createHandlers = function (
                 });
             }
         } else if (msg.error !== undefined) {  // eslint-disable-line no-negated-condition
+            // Signals the end of BOTH binary or string-based streams
+            const stream: Void<Null<SimpleWriteStream>> = streams.get(responseId);
+
+            if (stream !== undefined && stream !== null) {
+                streams.delete(responseId);
+
+                // With catch(): Handle the promise completely - there is nobody to return it to.
+                stream
+                .cancel()
+                .then(() => {
+                    reject(new Error('Remote ReadStream failed'));
+                })
+                .catch((err: Error) => {
+                    // At this point informing the other party would be futile - for them the
+                    // stream request was already over when they sent this last message
+                    err.stack += (new Error()).stack;
+                    reject(err);
+                });
+            }
+
             // This will only be a generic message most of the time - the remote instance will not
             // reveal most errors apart from telling us that there was one.
             reject(new Error(msg.error));
@@ -199,26 +219,26 @@ module.exports.createHandlers = function (
         requests.delete(responseId);
     };
 
-    /**
-     * Cancels all open write-streams for the given WebSocket.
-     * @returns {undefined}
-     */
-    const onWsClose = function (): void {
-        streams
-        .forEach((stream: Null<SimpleWriteStream>, requestId: number) => {
-            if (stream !== null) {
-                stream.cancel();
-                // Not needed because the socket was closed, but let's do it anyway because it's
-                // the clean thing to do and after some now unforeseen code changes elsewhere later
-                // this may be needed
-                streams.set(requestId, null);
-            }
-        });
-    };
+        /**
+         * Cancels all open write-streams for the given WebSocket.
+         * @returns {undefined}
+         */
+        const cancelWriteStreamsOnWsClose = function (): void {
+            streams
+            .forEach((stream: Null<SimpleWriteStream>, requestId: number) => {
+                if (stream !== null) {
+                    stream.cancel();
+                    // Not needed because the socket was closed, but let's do it anyway because it's
+                    // the clean thing to do and after some now unforeseen code changes elsewhere later
+                    // this may be needed
+                    streams.set(requestId, null);
+                }
+            });
+        };
 
     return {
         binaryResponseMsgHandler,
         jsonResponseMsgHandler,
-        onWsClose
+        cancelWriteStreamsOnWsClose
     };
 };
