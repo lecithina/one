@@ -100,11 +100,13 @@ module.exports.createHandlers = function (
             // stream.
             // This message will be received and interpreted by the websocket-request-handler
             // module's request handler function.
-            ws.send({
-                // By common consent: this special message type uses "requestId"
-                requestId: responseId,
-                error: 'Error writing received chunk to file stream'
-            });
+            ws.send(
+                JSON.stringify({
+                    // By common consent: this special message type uses "requestId"
+                    requestId: responseId,
+                    error: 'Error writing received chunk to file stream'
+                })
+            );
         });
 
         return stream;
@@ -219,22 +221,22 @@ module.exports.createHandlers = function (
         requests.delete(responseId);
     };
 
-        /**
-         * Cancels all open write-streams for the given WebSocket.
-         * @returns {undefined}
-         */
-        const cancelWriteStreamsOnWsClose = function (): void {
-            streams
-            .forEach((stream: Null<SimpleWriteStream>, requestId: number) => {
-                if (stream !== null) {
-                    stream.cancel();
-                    // Not needed because the socket was closed, but let's do it anyway because it's
-                    // the clean thing to do and after some now unforeseen code changes elsewhere later
-                    // this may be needed
-                    streams.set(requestId, null);
-                }
-            });
-        };
+    /**
+     * Cancels all open write-streams for the given WebSocket.
+     * @returns {undefined}
+     */
+    const cancelWriteStreamsOnWsClose = function (): void {
+        streams
+        .forEach((stream: Null<SimpleWriteStream>, requestId: number) => {
+            if (stream !== null) {
+                stream.cancel();
+                // Not needed because the socket was closed, but let's do it anyway because it's
+                // the clean thing to do and after some now unforeseen code changes elsewhere later
+                // this may be needed
+                streams.set(requestId, null);
+            }
+        });
+    };
 
     return {
         binaryResponseMsgHandler,
