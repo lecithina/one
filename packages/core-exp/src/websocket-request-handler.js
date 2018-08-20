@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-import type {SimpleReadStream, SimpleWriteStream} from './storage-base-common.js';
+import type {SimpleReadStream} from './storage-base-common.js';
 import type {MsgRequestObject} from './websocket-promisifier.js';
 import type {Null, Void} from './type-checks.js';
 
@@ -83,6 +83,11 @@ const createReadStreamHandler = (
         }
     };
 
+    if (streams.get(msg.requestId)) {
+        // This should be impossible, but since the impossible could always happen...
+        throw new Error('Read stream already exists for #' + msg.requestId);
+    }
+
     streams.set(msg.requestId, stream);
 
     // For string streams: The encoding needs to be sent only in the very first stream response
@@ -129,7 +134,6 @@ const createReadStreamHandler = (
     stream.promise.catch((err: Error) => {
         err.stack += (new Error()).stack;
 
-        console.error('READ STREAM ERROR: ', msg, err);
         MessageBus.send('error', err);
 
         ws.send(
@@ -141,7 +145,6 @@ const createReadStreamHandler = (
     });
 
     stream.promise.then(() => {
-        console.log('READ STREAM END: ', msg);
         streams.delete(msg.requestId);
 
         ws.send(
@@ -213,7 +216,6 @@ module.exports.createHandler = function (
         .then((data: mixed): void => {
             // We interpret this to mean that this is a SimpleReadStream
             if (isSimpleReadStream(data)) {
-                console.log('READ STREAM:', msg);
                 // I tried all tricks from the list of tricks in the Github issues of Flow
                 // to implement a function that is accepted for type refinements, but Flow does
                 // not accept it. I give up and use a brute force type cast through "any".
