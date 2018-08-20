@@ -85,6 +85,11 @@ module.exports.createHandlers = function (
     ): SimpleWriteStream => {
         const stream: SimpleWriteStream = WriteStorage.createFileWriteStream(encoding);
 
+        if (streams.get(responseId) !== undefined) {
+            // This should be impossible, but since the impossible could always happen...
+            throw new Error('Write stream already exists for request #' + responseId);
+        }
+
         streams.set(responseId, stream);
 
         stream.promise.catch((err: Error): void => {

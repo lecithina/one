@@ -223,8 +223,9 @@ module.exports.createTempFileName = function (): string {
     // non-integer-based string generated about every 285,616 years:
     // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
     // We hope Javascript will have 128bit integers by then, shifting the problem to future
-    // universes.
+    // universes...
     tempFileNameCounter += 1;
 
-    return 'tmp-' + tempFileNameCounter.toString();
+    // ...but just to be save we add the timestamp too.
+    return 'tmp-' + Date.now() + '-' + tempFileNameCounter.toString();
 };

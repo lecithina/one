@@ -265,6 +265,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             MESSAGE_TYPES.GET_OBJECT,
             fileCreationResult.obj.blob[0]
         );
+
         expect(result).to.deep.equal({
             'objHash': fileCreationResult.obj.blob[0],
             'status': 'exists'
