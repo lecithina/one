@@ -228,7 +228,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  *         type: 'Recipe',
  *         name: 'Mailbox',
  *         rule: [
- *             // A SHA-256 hash pointing to an ImapAccount object that this mailbox belongs to.
+ *             // A SHA-256 hash pointing to an OneTest$ImapAccount object that this mailbox belongs to.
  *             // Both the account and the name are the ID attributes of this VERSIONED object,
  *             // meaning any Mailbox object with the same account and name will be a version of
  *             // the same object, varying only in the data properties not marked as "isID:true".
@@ -237,7 +237,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
  *             // still valid. This 32 bit integer can be fully represented by a Javascript number.
  *             { itemprop: 'uidValidity', valueType: 'number' },
- *             // A JSON-stringified UID => Email-BLOB-hash map
+ *             // A JSON-stringified UID => OneTest$Email-BLOB-hash map
  *             { itemprop: 'uidEmailBlobMap', valueType: 'object' },
  *         ]
  *     });

@@ -20,7 +20,7 @@ const TestTypes = require('./_register-types.js');
 const files = {};
 
 const obj = {
-    type: 'ImapAccount',
+    type: 'OneTest$ImapAccount',
     DUMMY: 42,
     email: 'hasenstein@yahoo.com',
     host: 'demo.somewhere.com',
@@ -31,7 +31,7 @@ const obj = {
 
 const testMicrodata = [
     /*eslint-disable indent*/ // @formatter:off
-        '<span itemscope itemtype="http://gecko.io/Email">',
+        '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
             '<span itemprop="from" itemscope itemtype="http://gecko.io/ReferenceToId">',
                 '<span itemprop="id">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
@@ -56,7 +56,7 @@ const testMicrodata = [
 let testMicrodataHash/*: SHA256Hash*/;
 
 const refTestObj = {
-    type: 'ReferenceTest',
+    type: 'OneTest$ReferenceTest',
     versionedRef: [
         {
             type: 'Reference',
@@ -137,11 +137,11 @@ describe('Object helpers tests', () => {
 
     it('should calculate the SHA256 hash of the test microdata', () => {
         expect(testMicrodataHash)
-        .to.equal('63964d3b55d5a5573c7d7e2a4a7212a3d53e938a717789de210bc19db32ad0aa');
+        .to.equal('4b38c92c302c932e2c4b9079646d3bd5556653702fe7be22036c1afc4fa19bf9');
     });
 
     // It has an ID reference
-    it('should find all links in a ReferenceTest object', () => {
+    it('should find all links in a OneTest$ReferenceTest object', () => {
         expect(
             ObjectHelpers.findLinks(refTestObj)
         )
@@ -217,7 +217,7 @@ describe('Object helpers tests', () => {
                             type: 'Reference',
                             hash: '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
                         },
-                        objType: 'KeyValueMap',
+                        objType: 'OneTest$KeyValueMap',
                         status: 'new'
                     },
                     {
@@ -225,7 +225,7 @@ describe('Object helpers tests', () => {
                             type: 'Reference',
                             hash: 'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
                         },
-                        objType: 'ReferenceTest',
+                        objType: 'OneTest$ReferenceTest',
                         status: 'new'
                     }
                 ],
@@ -284,7 +284,7 @@ describe('Object helpers tests', () => {
         });
     });
 
-    it('should extract Reference objects from Email object', async () => {
+    it('should extract Reference objects from OneTest$Email object', async () => {
         const obj = await StorageUnversionedObjects.getObject(testMicrodataHash);
 
         const allLinks = ObjectHelpers.findLinks(obj);

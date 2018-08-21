@@ -77,7 +77,7 @@ describe('Find accessible objects test', () => {
             await StorageTestInit.init();
 
             email1 = {
-                type: 'Email',
+                type: 'OneTest$Email',
                 messageID: 'dummy-1@dummy.com',
                 from: [
                     {
@@ -103,7 +103,7 @@ describe('Find accessible objects test', () => {
             };
 
             email2 = {
-                type: 'Email',
+                type: 'OneTest$Email',
                 messageID: 'dummy-2@dummy.com',
                 from: [
                     {
@@ -123,7 +123,7 @@ describe('Find accessible objects test', () => {
             };
 
             email3 = {
-                type: 'Email',
+                type: 'OneTest$Email',
                 messageID: 'dummy-3@dummy.com',
                 from: [
                     {
@@ -177,7 +177,7 @@ describe('Find accessible objects test', () => {
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
                 },
                 {
-                    type: 'ReferenceTest',
+                    type: 'OneTest$ReferenceTest',
                     versionedRef: [
                         [person1Hash, person1IdHash],
                         [person2Hash, person2IdHash],
@@ -284,7 +284,7 @@ describe('Find accessible objects test', () => {
                     mode: Storage.SET_ACCESS_MODE.REPLACE
                 },
                 {
-                    // ReferenceTest object
+                    // OneTest$ReferenceTest object
                     object: {
                         type: 'Reference',
                         hash: refObjHash
@@ -373,7 +373,7 @@ describe('Find accessible objects test', () => {
             group: []
         });
 
-        // ReferenceTest <= Person 1
+        // OneTest$ReferenceTest <= Person 1
         expect(accessResult[3].obj).to.deep.equal({
             type: 'AccessMutable',
             object: {
@@ -389,7 +389,7 @@ describe('Find accessible objects test', () => {
             group: []
         });
 
-        // ReferenceTest <= Recipe
+        // OneTest$ReferenceTest <= Recipe
         expect(accessResult[4].obj).to.deep.equal({
             type: 'Access',
             object: {

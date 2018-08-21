@@ -88,7 +88,7 @@ receptive fields are required.
         const blobResult/*: FileCreation*/ = await blobStream.end();
 
         return WriteStorage.storeUnversionedObject({
-            type: 'ReferenceTest',
+            type: 'OneTest$ReferenceTest',
             clob: [clobResult.objHash],
             blob: [blobResult.objHash]
         });

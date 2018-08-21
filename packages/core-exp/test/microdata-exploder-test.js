@@ -85,7 +85,7 @@ describe('Microdata Exploder tests', () => {
             [email, emailImploded] = await Storage.createManyObjectsThroughPlan(
                 identity,
                 {
-                    type: 'Email',
+                    type: 'OneTest$Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [createIdRefObj(person1)],
                     to: [createIdRefObj(person1), createIdRefObj(person2), createIdRefObj(person3)],
@@ -93,7 +93,7 @@ describe('Microdata Exploder tests', () => {
                     subject: 'SUBJECT'
                 },
                 {
-                    type: 'Email',
+                    type: 'OneTest$Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [person1.obj],
                     to: [person1.obj, person2.obj, person3.obj],
@@ -104,35 +104,35 @@ describe('Microdata Exploder tests', () => {
 
             [mascha, wascha] = await Storage.createManyObjectsThroughPlan(
                 identity,
-                {type: 'Matryoschka', name: 'Mascha', child: []},
-                {type: 'Matryoschka', name: 'Wascha', child: []}
+                {type: 'OneTest$Matryoschka', name: 'Mascha', child: []},
+                {type: 'OneTest$Matryoschka', name: 'Wascha', child: []}
             );
 
             [sascha] = await Storage.createManyObjectsThroughPlan(identity, {
-                type: 'Matryoschka',
+                type: 'OneTest$Matryoschka',
                 name: 'Sascha',
                 child: [createRefObj(mascha), createRefObj(wascha)]
             });
 
             [tascha] = await Storage.createManyObjectsThroughPlan(identity, {
-                type: 'Matryoschka',
+                type: 'OneTest$Matryoschka',
                 name: 'Tascha',
                 child: [createRefObj(sascha)]
             });
 
             [nascha, naschaImploded] = await Storage.createManyObjectsThroughPlan(
                 identity,
-                {type: 'Matryoschka', name: 'Nascha', child: [createRefObj(tascha)]},
+                {type: 'OneTest$Matryoschka', name: 'Nascha', child: [createRefObj(tascha)]},
                 {
-                    type: 'Matryoschka',
+                    type: 'OneTest$Matryoschka',
                     name: 'Nascha',
                     child: [
                         {
-                            type: 'Matryoschka',
+                            type: 'OneTest$Matryoschka',
                             name: 'Tascha',
                             child: [
                                 {
-                                    type: 'Matryoschka',
+                                    type: 'OneTest$Matryoschka',
                                     name: 'Sascha',
                                     child: [mascha.obj, wascha.obj]
                                 }
@@ -163,7 +163,7 @@ describe('Microdata Exploder tests', () => {
         );
     });
 
-    it('should explode an Email microdata ONE object', async () => {
+    it('should explode a OneTest$Email microdata ONE object', async () => {
         const planResults/*: Array<AnyObjectCreation>*/ = await Storage.createManyObjectsThroughPlan(
             {
                 module: '@module/ExplodeObj',

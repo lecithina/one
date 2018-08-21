@@ -15,10 +15,10 @@ describe('Microdata to Object conversion tests', () => {
         TestTypes.addTestTypes();
     });
 
-    it('should convert microdata of type "Email" to a JS object', () => {
+    it('should convert microdata of type "OneTest$Email" to a JS object', () => {
         const obj = MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Email">',
+            '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                 '<span itemprop="from" itemscope itemtype="http://gecko.io/ReferenceToId">',
                     '<span itemprop="id">' +
@@ -47,7 +47,7 @@ describe('Microdata to Object conversion tests', () => {
         ].join(''));
 
         expect(obj).to.deep.equal({
-            type: 'Email',
+            type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             from: [
                 {
@@ -98,7 +98,7 @@ describe('Microdata to Object conversion tests', () => {
             const obj = MicrodataToObject.convert([
                 /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/Access">',
-                '<span itemprop="object" itemscope itemtype="http://gecko.io/Email">',
+                '<span itemprop="object" itemscope itemtype="http://gecko.io/OneTest$Email">',
                     '<span itemprop="messageID">3Mai1</span>',
                     '<span itemprop="subject">Betreff</span>',
                 '</span>',
@@ -109,7 +109,7 @@ describe('Microdata to Object conversion tests', () => {
             expect(obj).to.deep.equal({
                 type: 'Access',
                 object: {
-                    type: 'Email',
+                    type: 'OneTest$Email',
                     messageID: '3Mai1',
                     subject: 'Betreff'
                 },
@@ -184,7 +184,7 @@ describe('Microdata to Object conversion tests', () => {
         const objFn = () => MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/Access">',
-                '<span itemprop="object" itemscope itemtype="http://gecko.io/Email">',
+                '<span itemprop="object" itemscope itemtype="http://gecko.io/OneTest$Email">',
                     '<span itemprop="id">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                 '</span>',
             '</span>'
@@ -209,7 +209,7 @@ describe('Microdata to Object conversion tests', () => {
     it('should FAIL to convert microdata with invalid JSON to a JS object', () => {
         const objFn = () => MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/ImapAccount">',
+            '<span itemscope itemtype="http://gecko.io/OneTest$ImapAccount">',
                 '<span itemprop="email">winfried@mail.com</span>',
                 '<span itemprop="host">www.mail.com</span>',
                 '<span itemprop="user">mail</span>',
@@ -223,10 +223,10 @@ describe('Microdata to Object conversion tests', () => {
         expect(objFn).to.throw(SyntaxError);
     });
 
-    it('should FAIL to convert broken HTML in a microdata "Email" object to a JS object', () => {
+    it('should FAIL to convert broken HTML in a microdata "OneTest$Email" object to a JS object', () => {
         const objFn = () => MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Email"',  // ERROR
+            '<span itemscope itemtype="http://gecko.io/OneTest$Email"',  // ERROR
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                 '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
                     '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
@@ -251,10 +251,10 @@ describe('Microdata to Object conversion tests', () => {
         expect(objFn).to.throw(Error);
     });
 
-    it('should FAIL to convert an "Email" object with an unknown tag to a JS object', () => {
+    it('should FAIL to convert an "OneTest$Email" object with an unknown tag to a JS object', () => {
         const objFn = () => MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Email">',
+            '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                 '<span itemprop="fake">UNKNOWN TAG</span>',
                 '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
@@ -285,26 +285,26 @@ describe('Microdata to Object conversion tests', () => {
         const user = 'foo.bar@gmail.com';
 
         const imapAcctIdHash = await ObjectHelpers.calculateIdHashOfObj({
-            type: 'ImapAccount',
+            type: 'OneTest$ImapAccount',
             host,
             user
         });
 
         const inboxIdHash = await ObjectHelpers.calculateIdHashOfObj({
-            type: 'Mailbox',
+            type: 'OneTest$Mailbox',
             account: imapAcctIdHash,
             name: 'INBOX'
         });
 
         const sentIdHash = await ObjectHelpers.calculateIdHashOfObj({
-            type: 'Mailbox',
+            type: 'OneTest$Mailbox',
             account: imapAcctIdHash,
             name: 'Sent'
         });
 
         const obj = MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/ImapAccount">',
+            '<span itemscope itemtype="http://gecko.io/OneTest$ImapAccount">',
                 '<span itemprop="email">tester@demo.org</span>',
                 `<span itemprop="host">${host}</span>`,
                 `<span itemprop="user">${user}</span>`,
@@ -324,7 +324,7 @@ describe('Microdata to Object conversion tests', () => {
         ].join(''));
 
         expect(obj).to.deep.equal({
-            type: 'ImapAccount',
+            type: 'OneTest$ImapAccount',
             email: 'tester@demo.org',
             host: 'imap.gmail.com',
             user: 'foo.bar@gmail.com',
@@ -348,10 +348,10 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
-    it('should convert "TypeTest" microdata to object', () => {
+    it('should convert "OneTest$TypeTest" microdata to object', () => {
         const obj = MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/TypeTest">',
+            '<span itemscope itemtype="http://gecko.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried</span>',
                 '<span itemprop="string"></span>',
                 '<span itemprop="boolean">true</span>',
@@ -373,7 +373,7 @@ describe('Microdata to Object conversion tests', () => {
         expect(obj.Set[1] instanceof Set).to.be.true;
 
         expect(obj).to.deep.equal({
-            type: 'TypeTest',
+            type: 'OneTest$TypeTest',
             string: ['winfried', ''],
             boolean: [true, false],
             number: [123.123, 42, 1.2e23, 0.01],
@@ -400,12 +400,12 @@ describe('Microdata to Object conversion tests', () => {
     it('should convert recursive microdata to a JS object', () => {
         const obj = MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/KeyValueMap">',
-                '<span itemprop="name">Person =&gt; Email</span>',
+            '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">',
+                '<span itemprop="name">Person =&gt; OneTest$Email</span>',
                 '<span itemprop="valuesAreArrays">true</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
-                '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">',
+                '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">',
                     '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
@@ -415,14 +415,14 @@ describe('Microdata to Object conversion tests', () => {
                     '<span itemprop="value">3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                 '</span>',
-                '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">',
+                '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">',
                     '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</span>',
                     '<span itemprop="value">6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                 '</span>',
-                '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">',
+                '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">',
                     '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</span>',
                     '<span itemprop="value">2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
@@ -433,14 +433,14 @@ describe('Microdata to Object conversion tests', () => {
         ].join(''));
 
         expect(obj).to.deep.equal({
-            type: 'KeyValueMap',
-            name: 'Person => Email',
+            type: 'OneTest$KeyValueMap',
+            name: 'Person => OneTest$Email',
             valuesAreArrays: true,
             keyJsType: 'string',
             valueJsType: 'string',
             item: [
                 {
-                    type: 'KeyValueMapItem',
+                    type: 'OneTest$KeyValueMapItem',
                     key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                     value: [
                         '2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
@@ -453,7 +453,7 @@ describe('Microdata to Object conversion tests', () => {
                     ]
                 },
                 {
-                    type: 'KeyValueMapItem',
+                    type: 'OneTest$KeyValueMapItem',
                     key: '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                     value: [
                         '1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
@@ -463,7 +463,7 @@ describe('Microdata to Object conversion tests', () => {
                     ]
                 },
                 {
-                    type: 'KeyValueMapItem',
+                    type: 'OneTest$KeyValueMapItem',
                     key: '5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                     value: [
                         '25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325',
@@ -478,8 +478,8 @@ describe('Microdata to Object conversion tests', () => {
     it('should FAIL to convert recursive microdata if the subobject has the wrong type', () => {
         const objFn = () => MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/KeyValueMap">',
-                '<span itemprop="name">Person =&gt; Email</span>',
+            '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">',
+                '<span itemprop="name">Person =&gt; OneTest$Email</span>',
                 '<span itemprop="valuesAreArrays">true</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
@@ -512,7 +512,7 @@ describe('Microdata to Object conversion tests', () => {
     it('should FAIL to convert microdata with an invalid hash string in a link property', () => {
         const objFn = () => MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/ImapAccount">',
+            '<span itemscope itemtype="http://gecko.io/OneTest$ImapAccount">',
                 '<span itemprop="email">foo@bar.com</span>',
                 '<span itemprop="host">foo.bar.com</span>',
                 '<span itemprop="user">foobar</span>',
@@ -534,7 +534,7 @@ describe('Microdata to Object conversion tests', () => {
     it('should to convert microdata all three Reference types', () => {
         const obj = MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/ReferenceTest">',
+            '<span itemscope itemtype="http://gecko.io/OneTest$ReferenceTest">',
                 '<span itemprop="versionedRef" itemscope itemtype="http://gecko.io/Reference">',
                     '<a itemprop="hash" href="96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544">',
                         '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
@@ -554,7 +554,7 @@ describe('Microdata to Object conversion tests', () => {
         ].join(''));
 
         expect(obj).to.deep.equal({
-            type: 'ReferenceTest',
+            type: 'OneTest$ReferenceTest',
             idRef: [
                 {
                     type: 'ReferenceToId',
@@ -601,7 +601,7 @@ describe('Microdata to Object conversion tests', () => {
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop5</span>',
-                    '<span itemprop="referenceTo">["Email","Mailbox"]</span>',
+                    '<span itemprop="referenceTo">["OneTest$Email","OneTest$Mailbox"]</span>',
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop6</span>',
@@ -653,7 +653,7 @@ describe('Microdata to Object conversion tests', () => {
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop5',
-                    referenceTo: new Set(['Email', 'Mailbox'])
+                    referenceTo: new Set(['OneTest$Email', 'OneTest$Mailbox'])
                 },
                 {
                     type: 'RecipeRule',
@@ -667,7 +667,7 @@ describe('Microdata to Object conversion tests', () => {
     it('should convert nested key-value map microdata to key-value map object', () => {
         const obj = MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/NestedKeyValueMap">',
+            '<span itemscope itemtype="http://gecko.io/OneTest$NestedKeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
                 '<span itemprop="item">',
                     '<span itemprop="key">key1</span>',
@@ -693,7 +693,7 @@ describe('Microdata to Object conversion tests', () => {
         ].join(''));
 
         expect(obj).to.deep.equal({
-            type: 'NestedKeyValueMap',
+            type: 'OneTest$NestedKeyValueMap',
             name: 'Test Map',
             item: [
                 {
@@ -713,14 +713,14 @@ describe('Microdata to Object conversion tests', () => {
 
         const obj2 = MicrodataToObject.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/NestedKeyValueMap">',
+            '<span itemscope itemtype="http://gecko.io/OneTest$NestedKeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
 
         expect(obj2).to.deep.equal({
-            type: 'NestedKeyValueMap',
+            type: 'OneTest$NestedKeyValueMap',
             name: 'Test Map',
             item: []
         });

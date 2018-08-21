@@ -368,8 +368,8 @@ module.exports.parseObject = function (
             ` itemprop="${itemprop}"`
         } itemscope itemtype="http://gecko.io/`;  // +'">'
 
-    // Example: <span itemscope itemtype="http://gecko.io/Email">...inner html...</span> returns
-    // {type:'Email', html:[inner html]}
+    // Example: <span itemscope itemtype="http://gecko.io/OneTest$Email">...inner html...</span> returns
+    // {type:'OneTest$Email', html:[inner html]}
     if (!html.startsWith(startStr, position)) {
         // Only at the very beginning of an object do we make this distinction: If we expect an
         // included object (i.e. "itemprop" is a string) not finding an object is okay. However,

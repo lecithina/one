@@ -19,24 +19,42 @@ declare opaque type SHA256Hash: string;
 // import type {JsTypeStrings, ReferenceObjUnion, SHA256Hash} from One/lib/object-recipes';
 
 declare type AppUnversionedObjectTypeNames =
-    'NestedKeyValueMap'
-    | 'KeyValueMap'
-    | 'KeyValueMapItem'
-    | 'ReferenceTest'
-    | 'Matryoschka';
+    'OneTest$KeyValueMap'
+    | 'OneTest$KeyValueMapItem'
+    | 'OneTest$NestedKeyValueMap'
+    | 'OneTest$NestedReferenceTest'
+    | 'OneTest$TypeTest'
+    | 'OneTest$ReferenceTest'
+    | 'OneTest$Matryoschka'
+    | 'OneTest$TestUnversioned'
+    | 'OneTest$ClobAttachment'
+    | 'OneTest$BlobAttachment';
 
 declare type AppUnversionedObjectTypes =
     OneTest$KeyValueMapObj
+    | OneTest$KeyValueMapItemObj
     | OneTest$NestedKeyValueMapObj
+    | OneTest$NestedReferenceTestObj
+    | OneTest$TypeTestObj
     | OneTest$ReferenceTestObj
-    | OneTest$MatryoschkaObj;
+    | OneTest$MatryoschkaObj
+    | OneTest$TestUnversionedObj
+    | OneTest$ClobAttachmentObj
+    | OneTest$BlobAttachmentObj;
 
-declare type AppVersionedObjectTypeNames = 'ImapAccount' | 'Mailbox' | 'Email';
+declare type AppVersionedObjectTypeNames =
+    'OneTest$ImapAccount'
+    | 'OneTest$Mailbox'
+    | 'OneTest$Email'
+    | 'OneTest$VersionedReferenceTest'
+    | 'OneTest$TestVersioned';
 
 declare type AppVersionedObjectTypes =
     OneTest$ImapAccountObj
     | OneTest$MailboxObj
-    | OneTest$EmailObj;
+    | OneTest$EmailObj
+    | OneTest$VersionedReferenceTestObj
+    | OneTest$TestVersionedObj;
 
 // Here you have the option to specify the ID objects of the versioned objects, which is the
 // same as the versioned object (obviously) - except that you can leave out all non-ID
@@ -53,33 +71,61 @@ declare type AppVersionedIdObjectTypes = AppVersionedObjectTypes;
 // to recognize the individual object types in various union types.
 
 type OneTest$KeyValueMapObj = {
-    type: 'KeyValueMap'
+    type: 'OneTest$KeyValueMap'
 };
 
-type OneTest$NestedReferenceTest = {
-    type: 'NestedReferenceTest'
+type OneTest$KeyValueMapItemObj = {
+    type: 'OneTest$KeyValueMapItem'
 };
 
 type OneTest$NestedKeyValueMapObj = {
-    type: 'NestedKeyValueMap'
+    type: 'OneTest$NestedKeyValueMap'
 };
 
-type OneTest$ImapAccountObj = {
-    type: 'ImapAccount'
+type OneTest$NestedReferenceTestObj = {
+    type: 'OneTest$NestedReferenceTest'
 };
 
-type OneTest$MailboxObj = {
-    type: 'Mailbox'
+type OneTest$TypeTestObj = {
+    type: 'OneTest$TypeTest'
 };
 
 type OneTest$EmailObj = {
-    type: 'Email'
+    type: 'OneTest$Email'
+};
+
+type OneTest$ImapAccountObj = {
+    type: 'OneTest$ImapAccount'
+};
+
+type OneTest$MailboxObj = {
+    type: 'OneTest$Mailbox'
 };
 
 type OneTest$ReferenceTestObj = {
-    type: 'ReferenceTest'
+    type: 'OneTest$ReferenceTest'
+};
+
+type OneTest$VersionedReferenceTestObj = {
+    type: 'OneTest$VersionedReferenceTest'
 };
 
 type OneTest$MatryoschkaObj = {
-    type: 'Matryoschka'
+    type: 'OneTest$Matryoschka'
+};
+
+type OneTest$TestVersionedObj = {
+    type: 'OneTest$TestVersioned'
+};
+
+type OneTest$TestUnversionedObj = {
+    type: 'OneTest$TestUnversioned'
+};
+
+type OneTest$ClobAttachmentObj = {
+    type: 'OneTest$ClobAttachment'
+};
+
+type OneTest$BlobAttachmentObj = {
+    type: 'OneTest$BlobAttachment'
 };

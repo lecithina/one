@@ -83,9 +83,9 @@
  *
  * For example, this is how you could extract a single value in a long microdata object:
  *
- * The example uses a `KeyValueMap` object that could be defined using these rules
+ * The example uses a `OneTest$KeyValueMap` object that could be defined using these rules
  *
- * a) KeyValueMap
+ * a) OneTest$KeyValueMap
  *
  * ```javascript
  * [
@@ -95,13 +95,13 @@
  *    {
  *        type: 'RecipeRule',
  *        itemprop: 'item',
- *        referenceTo: new Set(['KeyValueMapItem']),
+ *        referenceTo: new Set(['OneTest$KeyValueMapItem']),
  *        list: 'orderedByApp'
  *    }
  * ]
  * ```
  *
- * b) KeyValueMapItem
+ * b) OneTest$KeyValueMapItem
  *
  * ```javascript
  * [
@@ -117,25 +117,25 @@
  * const ObjectRecipes = require('./object-recipes.js');
  *
  * // We need the rule that constructed the property we want - note that this is
- * // part of the inner KeyValueMapItem object, not the outer KeyValueMap
- * const ValueRule = ObjectRecipes.getRecipe('KeyValueMapItem').rule.find(
+ * // part of the inner OneTest$KeyValueMapItem object, not the outer OneTest$KeyValueMap
+ * const ValueRule = ObjectRecipes.getRecipe('OneTest$KeyValueMapItem').rule.find(
  *     rule => rule.itemprop === 'value'
  * );
  *
  * const microdata =
- * '<span itemscope itemtype="http://gecko.io/KeyValueMap">',
+ * '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">',
  *   '<span itemprop="name">MyKey =&gt; RandomText</span>' +
  *   '<span itemprop="keyJsType">number</span>' +
  *   '<span itemprop="valueJsType">string</span>' +
- *   '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
+ *   '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
  *     '<span itemprop="key">someKey1</span>' +
  *     '<span itemprop="value">Foo text for key #1</span>' +
  *   '</span>' +
- *   '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
+ *   '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
  *     '<span itemprop="key">someKey2</span>' +
  *     '<span itemprop="value">Why are there so many bananas in the pool?</span>' +
  *   '</span>' +
- *   '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
+ *   '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
  *     '<span itemprop="key">someKey3</span>' +
  *     '<span itemprop="value">This man\'s name: Einstein</span>' +
  *   '</span>' +

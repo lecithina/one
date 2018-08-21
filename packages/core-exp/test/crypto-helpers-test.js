@@ -8,7 +8,7 @@ const TypeChecks = require('../lib/type-checks.js');
 
 const s1 = [
     /*eslint-disable indent*/ // @formatter:off
-    '<span itemscope itemtype="http://gecko.io/Email">',
+    '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
         '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
         '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
             '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
@@ -43,7 +43,7 @@ describe('Crypto-helpers tests', () => {
     it('should create a correct SHA-256 hash', async () => {
         expect(
             await CryptoHelpers.createCryptoHash(s1)
-        ).to.equal('4db97d824210fcd264312032365695ce5760b0af3093dca6406cb12d98b587e4');
+        ).to.equal('9c81b2e12b4893d382376cf06607b4f33abfbaa98ac7fd1acd666f669b8bafc3');
     });
 
     it('should regex-check that string is a valid hash', () => {

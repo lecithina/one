@@ -357,12 +357,12 @@ describe('ChumSync Alice tests', () => {
             expect(person1Result.status).to.equal('new');
             expect(person1Result.obj.type).to.equal('Person');
 
-            // "Email" is versioned (makes no sense but it's just for the tests) - create one
+            // "OneTest$Email" is versioned (makes no sense but it's just for the tests) - create one
             // version now, one version later
             const email1Result/*: VersionedObjectCreation<OneTest$EmailObj>*/ = await sendToBob(
                 FUNCTION.createObj,
                 {
-                    type: 'Email',
+                    type: 'OneTest$Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [
                         {type: 'ReferenceToId', id: person1Result.idHash}
@@ -376,11 +376,11 @@ describe('ChumSync Alice tests', () => {
                 }
             );
             expect(email1Result.status).to.equal('new');
-            expect(email1Result.obj.type).to.equal('Email');
+            expect(email1Result.obj.type).to.equal('OneTest$Email');
 
             // Create new Access object for the person ID "Alice" is logged in on "Bob"
             // NOTE: ID hash link so that "new version" updates can be tested
-            // GRANTS ACCESS TO THREE OBJECTS: Email (direct), Person, Person (through Email)
+            // GRANTS ACCESS TO THREE OBJECTS: OneTest$Email (direct), Person, Person (through OneTest$Email)
             // Type: Array<VersionedObjectCreation<AccessObj>>
             await sendToBob(FUNCTION.grantAccess, {
                 id: {
@@ -463,7 +463,7 @@ describe('ChumSync Alice tests', () => {
             // CREATE NEW VERSION ON BOB
             // ##################################################################################
 
-            // New Person object for new Email object version
+            // New Person object for new OneTest$Email object version
             const person2Result/*: VersionedObjectCreation<PersonObj>*/ = await sendToBob(
                 FUNCTION.createObj, {type: 'Person', email: 'other@gigi.org'}
             );
@@ -473,7 +473,7 @@ describe('ChumSync Alice tests', () => {
             const email2Result/*: VersionedObjectCreation<OneTest$EmailObj>*/ = await sendToBob(
                 FUNCTION.createObj,
                 {
-                    type: 'Email',
+                    type: 'OneTest$Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [
                         {type: 'ReferenceToId', id: person1Result.idHash}
@@ -626,11 +626,6 @@ describe('ChumSync Alice tests', () => {
 
 
             // ##################################################################################
-            // REGISTER RECIPES
-            // ##################################################################################
-            Instance.registerRecipes(ChumSyncCommon.additionalRecipes);
-
-            // ##################################################################################
             // CREATE CLOB
             // ##################################################################################
 
@@ -639,7 +634,7 @@ describe('ChumSync Alice tests', () => {
             const clobRes = await StorageBase.storeUTF8Clob(clob);
 
             const clobAttachment = {
-                type: 'ClobAttachment',
+                type: 'OneTest$ClobAttachment',
                 dataType: 'utf8',
                 data: clobRes.objHash
             };
@@ -682,7 +677,7 @@ describe('ChumSync Alice tests', () => {
             const blobRes = await rStream.end();
 
             const blobAttachment = {
-                type: 'BlobAttachment',
+                type: 'OneTest$BlobAttachment',
                 dataType: 'html',
                 data: blobRes.objHash
             };
@@ -724,7 +719,7 @@ describe('ChumSync Alice tests', () => {
             const bigBlobRes = await bigBlobStream.end();
 
             const bigBlobAttachment = {
-                type: 'BlobAttachment',
+                type: 'OneTest$BlobAttachment',
                 dataType: 'image',
                 data: bigBlobRes.objHash
             };

@@ -39,24 +39,24 @@ const identity = {
 
 const fn = async function (WriteStorage) {
     const unversioned = await WriteStorage.storeUnversionedObject({
-        type: 'KeyValueMap',
+        type: 'OneTest$KeyValueMap',
         name: 'Demo Map',
         keyJsType: 'string',
         valueJsType: 'string',
         valuesAreArrays: false,
         item: [
             {
-                type: 'KeyValueMapItem',
+                type: 'OneTest$KeyValueMapItem',
                 key: 'key 1',
                 value: ['value 1']
             },
             {
-                type: 'KeyValueMapItem',
+                type: 'OneTest$KeyValueMapItem',
                 key: 'key 2',
                 value: ['value 2']
             },
             {
-                type: 'KeyValueMapItem',
+                type: 'OneTest$KeyValueMapItem',
                 key: 'key 3',
                 value: ['value 3']
             }
@@ -72,7 +72,7 @@ const fn = async function (WriteStorage) {
     const versioned = await WriteStorage.storeVersionedObject(versionedObj);
 
     await WriteStorage.storeUnversionedObject({
-        type: 'ReferenceTest',
+        type: 'OneTest$ReferenceTest',
         versionedRef: [
             {
                 type: 'Reference',
@@ -132,13 +132,13 @@ describe('Storage reverse map test', () => {
 
             // Creates
             // - 1 Plan object
-            // - 1 unversioned KeyValueMap
+            // - 1 unversioned OneTest$KeyValueMap
             // - 1 versioned Person object
             // - 1 version map (Person)
-            // - 1 unversioned ReferenceTest
-            // - 2 reverse maps KeyValueMap, Person => ReferenceTest
+            // - 1 unversioned OneTest$ReferenceTest
+            // - 2 reverse maps OneTest$KeyValueMap, Person => OneTest$ReferenceTest
             // - 1 PlanEnd object
-            // - 2 reverse maps KeyValueMap, Person => PlanEnd
+            // - 2 reverse maps OneTest$KeyValueMap, Person => PlanEnd
             await Storage.createSingleObjectThroughPlan(
                 {
                     module: '@module/ReferenceTestPlan',
@@ -234,25 +234,25 @@ describe('Storage reverse map test', () => {
             actualObjects.delete(expectedPlanObjHash);
 
             // =============================================================================
-            // 2 KeyValueMap
+            // 2 OneTest$KeyValueMap
             // =============================================================================
 
             const expectedKeyValueMapObj =
                 /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://gecko.io/KeyValueMap">' +
+                '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">' +
                     '<span itemprop="name">Demo Map</span>' +
                     '<span itemprop="valuesAreArrays">false</span>' +
                     '<span itemprop="keyJsType">string</span>' +
                     '<span itemprop="valueJsType">string</span>' +
-                    '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
+                    '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
                         '<span itemprop="key">key 1</span>' +
                         '<span itemprop="value">value 1</span>' +
                     '</span>' +
-                    '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
+                    '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
                         '<span itemprop="key">key 2</span>' +
                         '<span itemprop="value">value 2</span>' +
                     '</span>' +
-                    '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
+                    '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
                         '<span itemprop="key">key 3</span>' +
                         '<span itemprop="value">value 3</span>' +
                     '</span>' +
@@ -308,12 +308,12 @@ describe('Storage reverse map test', () => {
             actualVersionMaps.delete(expectedPersonIdHash);
 
             // =============================================================================
-            // 5 ReferenceTest
+            // 5 OneTest$ReferenceTest
             // =============================================================================
 
             const expectedReferenceTestObj =
                 /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://gecko.io/ReferenceTest">' +
+                '<span itemscope itemtype="http://gecko.io/OneTest$ReferenceTest">' +
                     '<span itemprop="versionedRef" itemscope itemtype="http://gecko.io/Reference">' +
                         '<a itemprop="hash" href="' + expectedPersonObjHash + '">' +
                             expectedPersonObjHash +
@@ -343,14 +343,14 @@ describe('Storage reverse map test', () => {
             }
 
             // =============================================================================
-            // 6 Reverse map (Person (ID) => ReferenceTest) TWO ENTRIES
+            // 6 Reverse map (Person (ID) => OneTest$ReferenceTest) TWO ENTRIES
             // =============================================================================
 
             const expectedReverseMap1Obj =
                 expectedPersonObjHash + ',,' + expectedReferenceTestObjHash + '\n' +
                 expectedPersonIdHash + ',,' + expectedReferenceTestObjHash + '\n';
 
-            const expectedReverseMap1ObjHash = expectedPersonIdHash + '.I.to.ReferenceTest';
+            const expectedReverseMap1ObjHash = expectedPersonIdHash + '.I.to.OneTest$ReferenceTest';
 
             expect(
                 actualReverseMaps.get(expectedReverseMap1ObjHash)
@@ -359,12 +359,12 @@ describe('Storage reverse map test', () => {
             actualReverseMaps.delete(expectedReverseMap1ObjHash);
 
             // =============================================================================
-            // 7 Reverse map (KeyValueMap => ReferenceTest)
+            // 7 Reverse map (OneTest$KeyValueMap => OneTest$ReferenceTest)
             // =============================================================================
 
             const expectedReverseMap2Obj = expectedKeyValueMapObjHash + ',,' + expectedReferenceTestObjHash + '\n';
 
-            const expectedReverseMap2ObjHash = expectedKeyValueMapObjHash + '.H.to.ReferenceTest';
+            const expectedReverseMap2ObjHash = expectedKeyValueMapObjHash + '.H.to.OneTest$ReferenceTest';
 
             expect(
                 actualReverseMaps.get(expectedReverseMap2ObjHash)
@@ -410,20 +410,20 @@ describe('Storage reverse map test', () => {
                     '</span>' +
                     '<span itemprop="objectUnversioned">' +
                         '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
-                            '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
-                                expectedReferenceTestObjHash +
-                            '</a>' +
-                        '</span>' +
-                        '<span itemprop="objType">ReferenceTest</span>' +
-                        '<span itemprop="status">new</span>' +
-                    '</span>' +
-                    '<span itemprop="objectUnversioned">' +
-                        '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
                             '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
                                 expectedKeyValueMapObjHash +
                             '</a>' +
                         '</span>' +
-                        '<span itemprop="objType">KeyValueMap</span>' +
+                        '<span itemprop="objType">OneTest$KeyValueMap</span>' +
+                        '<span itemprop="status">new</span>' +
+                    '</span>' +
+                    '<span itemprop="objectUnversioned">' +
+                        '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
+                            '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
+                                expectedReferenceTestObjHash +
+                            '</a>' +
+                        '</span>' +
+                        '<span itemprop="objType">OneTest$ReferenceTest</span>' +
                         '<span itemprop="status">new</span>' +
                     '</span>' +
                     '<span itemprop="returns">' + expectedPersonObjHash + '</span>' +
@@ -435,7 +435,7 @@ describe('Storage reverse map test', () => {
             actualObjects.delete(expectedPlanEndObjHash);
 
             // =============================================================================
-            // 9 Reverse map (ReferenceTest => PlanEnd)
+            // 9 Reverse map (OneTest$ReferenceTest => PlanEnd)
             // =============================================================================
 
             const expectedReverseMap3Obj = expectedReferenceTestObjHash + ',,' + expectedPlanEndObjHash + '\n';
@@ -451,7 +451,7 @@ describe('Storage reverse map test', () => {
             }
 
             // =============================================================================
-            // 10 Reverse map (KeyValueMap => PlanEnd)
+            // 10 Reverse map (OneTest$KeyValueMap => PlanEnd)
             // =============================================================================
 
             const expectedReverseMap4Obj = expectedKeyValueMapObjHash + ',,' + expectedPlanEndObjHash + '\n';
@@ -561,7 +561,7 @@ describe('Storage reverse map test', () => {
             await Storage.createManyObjectsThroughPlan(
                 identity,
                 {
-                    type: 'VersionedReferenceTest',
+                    type: 'OneTest$VersionedReferenceTest',
                     name: 'Test',
                     versionedRef: [
                         createRefObj(person1),createRefObj(person2),createRefObj(person3)
