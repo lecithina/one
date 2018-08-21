@@ -55,7 +55,7 @@ const Instance = require('../lib/instance.js');
 
 const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE;
 
-require('../lib/logger.js').start({includeInstanceName: true});
+// require('../lib/logger.js').start({includeInstanceName: true});
 
 const fs = require('fs');
 const util = require('util');
