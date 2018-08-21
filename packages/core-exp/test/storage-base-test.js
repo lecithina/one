@@ -334,7 +334,7 @@ describe('Storage base test', () => {
     it('should FAIL to load non-existing versioned object', async () => {
         try {
             await Storage.getObjectByIdObj({
-                type: 'Email',
+                type: 'OneTest$Email',
                 messageID: 'THIS OBJECT DOES NOT EXIST IN STORAGE'
             });
         } catch (err) {
@@ -792,7 +792,7 @@ module.exports.createObjects = function (WriteStorage, name) {
 
             /* ignore result */
             await WriteStorage.storeVersionedObject({
-                type: 'Email',
+                type: 'OneTest$Email',
                 messageID: 'xyz123.123@plan.com',
                 from: [
                     {
@@ -851,9 +851,9 @@ module.exports.createObjects = function (WriteStorage, name) {
 
             // Creates
             // - 2 Person objects
-            // - 1 Email object referencing the Person objects
+            // - 1 OneTest$Email object referencing the Person objects
             // - 2 version map objects (1 + 1, one Person object already exists)
-            // - 2 reverse map objects (for each Person object => Email)
+            // - 2 reverse map objects (for each Person object => OneTest$Email)
             const failure = await Storage.createSingleObjectThroughPlan(
                 {
                     module: '@module/CrashingPlan',
@@ -935,7 +935,7 @@ module.exports.createObjects = function (WriteStorage, name) {
 
             for (let i = 0; i < objsPromises.length; i++) {
                 objsPromises[i] = WriteStorage.storeUnversionedObject({
-                    type: 'TestUnversioned',
+                    type: 'OneTest$TestUnversioned',
                     start: Math.random() * 1.0e6,
                     date: Date.now(),
                     value: 'Getting it to work with higher values\n' +
@@ -992,7 +992,7 @@ module.exports.createObjects = function (WriteStorage, name) {
 
             for (let i = 0; i < objs.length; i++) {
                 objs[i] = {
-                    type: 'TestUnversioned',
+                    type: 'OneTest$TestUnversioned',
                     start: Math.random() * 1.0e6,
                     date: Date.now(),
                     value: 'Getting it to work with higher values\n' +

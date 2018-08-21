@@ -638,7 +638,7 @@ export type PlanObj = {|
  *       <a itemprop="hash" href="${hash}">${hash}</a>
  *       <span itemprop="id">${idHash}</span>
  *     </span>
- *     <span itemprop="objType">Email</span>
+ *     <span itemprop="objType">OneTest$Email</span>
  *     <span itemprop="status">new</span>
  *     <span itemprop="timestamp">1521709477991</span>
  *   </span>

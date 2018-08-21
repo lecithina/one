@@ -14,7 +14,7 @@ const LIST_OPTIONS = ObjectRecipes.LIST_OPTIONS;
 const RECIPES/*: Array<RecipeObj>*/ = [
     {
         type: 'Recipe',
-        name: 'KeyValueMap',
+        name: 'OneTest$KeyValueMap',
         rule: [
             {
                 type: 'RecipeRule',
@@ -36,14 +36,14 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'item',
-                referenceTo: new Set(['KeyValueMapItem']),
+                referenceTo: new Set(['OneTest$KeyValueMapItem']),
                 list: LIST_OPTIONS.ORDERED_BY_APP
             }
         ]
     },
     {
         type: 'Recipe',
-        name: 'KeyValueMapItem',
+        name: 'OneTest$KeyValueMapItem',
         rule: [
             {
                 type: 'RecipeRule',
@@ -58,7 +58,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'NestedKeyValueMap',
+        name: 'OneTest$NestedKeyValueMap',
         rule: [
             {
                 type: 'RecipeRule',
@@ -84,7 +84,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'NestedReferenceTest',
+        name: 'OneTest$NestedReferenceTest',
         rule: [
             // Test having the same itemprop "name" in different nesting levels
             {
@@ -140,7 +140,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'TypeTest',
+        name: 'OneTest$TypeTest',
         rule: [
             {
                 type: 'RecipeRule',
@@ -191,7 +191,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'Email',
+        name: 'OneTest$Email',
         rule: [
             {
                 type: 'RecipeRule',
@@ -260,7 +260,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'ImapAccount',
+        name: 'OneTest$ImapAccount',
         rule: [
             {
                 type: 'RecipeRule',
@@ -350,7 +350,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'mailbox',
-                idReferenceTo: new Set(['Mailbox']),
+                idReferenceTo: new Set(['OneTest$Mailbox']),
                 list: LIST_OPTIONS.ORDERED_BY_ONE,
                 optional: true
             }
@@ -358,7 +358,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'Mailbox',
+        name: 'OneTest$Mailbox',
         rule: [
             {
                 type: 'RecipeRule',
@@ -378,13 +378,13 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'uidEmailBlobMap',
-                referenceTo: new Set(['KeyValueMap']),
+                referenceTo: new Set(['OneTest$KeyValueMap']),
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'email',
-                referenceTo: new Set(['Email']),
+                referenceTo: new Set(['OneTest$Email']),
                 list: LIST_OPTIONS.ORDERED_BY_ONE,
                 optional: true
             }
@@ -392,7 +392,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'ReferenceTest',
+        name: 'OneTest$ReferenceTest',
         rule: [
             {
                 type: 'RecipeRule',
@@ -433,7 +433,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'VersionedReferenceTest',
+        name: 'OneTest$VersionedReferenceTest',
         rule: [
             {
                 type: 'RecipeRule',
@@ -479,7 +479,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'Matryoschka',
+        name: 'OneTest$Matryoschka',
         rule: [
             {
                 type: 'RecipeRule',
@@ -489,7 +489,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'child',
-                referenceTo: new Set(['Matryoschka']),
+                referenceTo: new Set(['OneTest$Matryoschka']),
                 list: LIST_OPTIONS.ORDERED_BY_ONE,
                 optional: true
             }
@@ -497,7 +497,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'TestVersioned',
+        name: 'OneTest$TestVersioned',
         rule: [
             {
                 type: 'RecipeRule',
@@ -518,7 +518,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
     },
     {
         type: 'Recipe',
-        name: 'TestUnversioned',
+        name: 'OneTest$TestUnversioned',
         rule: [
             {
                 type: 'RecipeRule',
@@ -533,6 +533,38 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'value'
+            }
+        ]
+    },
+    {
+        type: 'Recipe',
+        name: 'OneTest$ClobAttachment',
+        rule: [
+            {
+                type: 'RecipeRule',
+                itemprop: 'dataType',
+                valueType: 'string'
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'data',
+                clobLink: true
+            }
+        ]
+    },
+    {
+        type: 'Recipe',
+        name: 'OneTest$BlobAttachment',
+        rule: [
+            {
+                type: 'RecipeRule',
+                itemprop: 'dataType',
+                valueType: 'string'
+            },
+            {
+                type: 'RecipeRule',
+                itemprop: 'data',
+                blobLink: true
             }
         ]
     }

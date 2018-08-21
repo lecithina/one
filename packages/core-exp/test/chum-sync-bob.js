@@ -25,9 +25,6 @@ const grantAccess = require('./_chum-sync-common.js').grantAccess;
 
 // require('../lib/logger.js').start({includeInstanceName: true});
 
-const Instance = require('../lib/instance.js');
-
-
 const ChumSyncCommon = require('./_chum-sync-common.js');
 
 let Conf;
@@ -63,11 +60,6 @@ const init = async ()/*: Promise<void>*/ => {
         Conf.alice.person,
         Conf.bob.person
     );
-
-    // ##################################################################################
-    // REGISTER RECIPES
-    // ##################################################################################
-    Instance.registerRecipes(ChumSyncCommon.additionalRecipes);
 };
 
 let waitedForInit = false;
@@ -181,7 +173,7 @@ let stop;
 let iterations;
 
 const filterStorageEvents = (_, msg/*: any*/)/*: void*/ => {
-    if (msg.type === 'TestVersioned') {
+    if (msg.type === 'OneTest$TestVersioned') {
         if (msg.start === 0) {
             start = msg.date;
         }

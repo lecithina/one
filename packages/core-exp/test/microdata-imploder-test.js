@@ -78,7 +78,7 @@ describe('Microdata Imploder tests', () => {
             [email, emailImploded] = await Storage.createManyObjectsThroughPlan(
                 identity,
                 {
-                    type: 'Email',
+                    type: 'OneTest$Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [createIdRefObj(person1)],
                     to: [createIdRefObj(person2), createIdRefObj(person3)],
@@ -93,7 +93,7 @@ describe('Microdata Imploder tests', () => {
                     rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
                 },
                 {
-                    type: 'Email',
+                    type: 'OneTest$Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [person1.obj],
                     to: [person2.obj, person3.obj],
@@ -109,22 +109,22 @@ describe('Microdata Imploder tests', () => {
                 }
             );
 
-            const maschaObj = {type: 'Matryoschka', name: 'Mascha'};
-            const waschaObj = {type: 'Matryoschka', name: 'Wascha'};
+            const maschaObj = {type: 'OneTest$Matryoschka', name: 'Mascha'};
+            const waschaObj = {type: 'OneTest$Matryoschka', name: 'Wascha'};
             [mascha, wascha] = await Storage.createManyObjectsThroughPlan(
                 identity,
                 maschaObj, waschaObj
             );
 
             const saschaObj = {
-                type: 'Matryoschka',
+                type: 'OneTest$Matryoschka',
                 name: 'Sascha',
                 child: [createRefObj(mascha), createRefObj(wascha)]
             };
             [sascha] = await Storage.createManyObjectsThroughPlan(identity, saschaObj);
 
             const taschaObj = {
-                type: 'Matryoschka',
+                type: 'OneTest$Matryoschka',
                 name: 'Tascha',
                 child: [createRefObj(sascha)]
             };
@@ -132,17 +132,17 @@ describe('Microdata Imploder tests', () => {
 
             [nascha, naschaImploded] = await Storage.createManyObjectsThroughPlan(
                 identity,
-                {type: 'Matryoschka', name: 'Nascha', child: [createRefObj(tascha)]},
+                {type: 'OneTest$Matryoschka', name: 'Nascha', child: [createRefObj(tascha)]},
                 {
-                    type: 'Matryoschka',
+                    type: 'OneTest$Matryoschka',
                     name: 'Nascha',
                     child: [
                         {
-                            type: 'Matryoschka',
+                            type: 'OneTest$Matryoschka',
                             name: 'Tascha',
                             child: [
                                 {
-                                    type: 'Matryoschka',
+                                    type: 'OneTest$Matryoschka',
                                     name: 'Sascha',
                                     child: [maschaObj, waschaObj]
                                 }
@@ -155,7 +155,7 @@ describe('Microdata Imploder tests', () => {
             [nestedTestObj] = await Storage.createManyObjectsThroughPlan(
                 identity,
                 {
-                    type: 'NestedReferenceTest',
+                    type: 'OneTest$NestedReferenceTest',
                     name: 'Top Level',
                     reference: [
                         createRefObj(person1), createRefObj(person2), createRefObj(person3)
@@ -206,14 +206,14 @@ describe('Microdata Imploder tests', () => {
             [
                 'from',
                 [
-                    {start: 106, end: 277, reference: createIdRefObj(person1)}
+                    {start: 114, end: 285, reference: createIdRefObj(person1)}
                 ]
             ],
             [
                 'to',
                 [
-                    {start: 277, end: 446, reference: createIdRefObj(person2)},
-                    {start: 446, end: 615, reference: createIdRefObj(person3)}
+                    {start: 285, end: 454, reference: createIdRefObj(person2)},
+                    {start: 454, end: 623, reference: createIdRefObj(person3)}
                 ]
             ]
         ]);
@@ -225,31 +225,31 @@ describe('Microdata Imploder tests', () => {
             [
                 'reference',
                 [
-                    {end: 432, reference: createRefObj(person1), start: 101},
-                    {end: 763, reference: createRefObj(person2), start: 432},
-                    {end: 1094, reference: createRefObj(person3), start: 763}
+                    {end: 440, reference: createRefObj(person1), start: 109},
+                    {end: 771, reference: createRefObj(person2), start: 440},
+                    {end: 1102, reference: createRefObj(person3), start: 771}
                 ]
             ],
             [
                 'nestedReference1',
                 [
-                    {end: 1531, reference: createRefObj(person1), start: 1193},
-                    {end: 1869, reference: createRefObj(person2), start: 1531},
-                    {end: 2207, reference: createRefObj(person3), start: 1869},
-                    {end: 2651, reference: createRefObj(person1), start: 2313},
-                    {end: 2989, reference: createRefObj(person2), start: 2651},
-                    {end: 3327, reference: createRefObj(person3), start: 2989}
+                    {end: 1539, reference: createRefObj(person1), start: 1201},
+                    {end: 1877, reference: createRefObj(person2), start: 1539},
+                    {end: 2215, reference: createRefObj(person3), start: 1877},
+                    {end: 2659, reference: createRefObj(person1), start: 2321},
+                    {end: 2997, reference: createRefObj(person2), start: 2659},
+                    {end: 3335, reference: createRefObj(person3), start: 2997}
                 ]
             ],
             [
                 'nestedReference2',
                 [
-                    {end: 3769, reference: createRefObj(person1), start: 3431},
-                    {end: 4107, reference: createRefObj(person2), start: 3769},
-                    {end: 4445, reference: createRefObj(person3), start: 4107},
-                    {end: 4887, reference: createRefObj(person1), start: 4549},
-                    {end: 5225, reference: createRefObj(person2), start: 4887},
-                    {end: 5563, reference: createRefObj(person3), start: 5225}
+                    {end: 3777, reference: createRefObj(person1), start: 3439},
+                    {end: 4115, reference: createRefObj(person2), start: 3777},
+                    {end: 4453, reference: createRefObj(person3), start: 4115},
+                    {end: 4895, reference: createRefObj(person1), start: 4557},
+                    {end: 5233, reference: createRefObj(person2), start: 4895},
+                    {end: 5571, reference: createRefObj(person3), start: 5233}
                 ]
             ]
         ]);
@@ -271,7 +271,7 @@ describe('Microdata Imploder tests', () => {
         );
     });
 
-    it('should implode an Email microdata ONE object', async () => {
+    it('should implode an OneTest$Email microdata ONE object', async () => {
         expect(
             await MicrodataImploder.implode(email.objHash)
         )

@@ -455,13 +455,13 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *
  * ...
  *
- * // This Plan creates a variable number of "Mailbox", "Email" and "Person" objects (the latter
+ * // This Plan creates a variable number of "OneTest$Mailbox", "Email" and "Person" objects (the latter
  * // for each email address in From/To/Cc headers of the emails)
  * const planResults = Storage.Plan.createManyObjects(
  *     {
  *         module: '@module/imap-mailbox-handler',
  *         versionMapPolicy: {
- *             Mailbox: Storage.VERSION_UPDATES.ALWAYS,
+ *             OneTest$Mailbox: Storage.VERSION_UPDATES.ALWAYS,
  *             Email: Storage.VERSION_UPDATES.NONE,
  *             Person: Storage.VERSION_UPDATES.NONE,
  *             '*': Storage.VERSION_UPDATES.NONE_IF_LATEST  // Fallback default
