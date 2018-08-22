@@ -482,6 +482,29 @@ const createPlanStorageApiObj = function (
     };
 };
 
+// The array of Reference objects that points to the versioned objects created by the Plan
+// needs to be put into a predictable order. HOW we sort does not matter as long as the
+// result is consistent. We simply create one big string from the three properties.
+const refObjArraySortFn = function (
+    resA: UnversionedCreationResult | VersionedCreationResult,
+    resB: UnversionedCreationResult | VersionedCreationResult
+): number {
+    return (
+        resA.objType +
+        resA.object.hash +
+        (resA.object.id === undefined ? '' : resA.object.id) +
+        (resA.timestamp === undefined ? '' : resA.timestamp) +
+        resA.status
+    )
+    .localeCompare(
+        resB.objType +
+        resB.object.hash +
+        (resB.object.id === undefined ? '' : resB.object.id) +
+        (resB.timestamp === undefined ? '' : resB.timestamp) +
+        resB.status
+    );
+};
+
 /**
  * Compare the Plan results stored in two PlanEnd objects and throw an Error if there is a
  * discrepancy. If the results match do nothing. This function is called when a Plan that
@@ -496,20 +519,6 @@ const createPlanStorageApiObj = function (
  * @throws {Error} Throws an error if the Plan results stored in the two PlanEnd objects differ
  */
 const compareTwoPlanEndResults = function (prevObj: PlanEndObj, newObj: PlanEndObj): void {
-    // The array of Reference objects that points to thee versioned objects created by the Plan
-    // needs to be put into a predictable order. HOW we sort does not matter as long as the
-    // result is consistent. We simply create one big string from the three properties.
-    const refObjArraySortFn = (
-        resA: UnversionedCreationResult | VersionedCreationResult,
-        resB: UnversionedCreationResult | VersionedCreationResult
-    ): number =>
-        (
-            resA.objType + resA.object.hash + (resA.object.id || '')
-        )
-        .localeCompare(
-            resB.objType + resB.object.hash + (resB.object.id || '')
-        );
-
     // To be able to compare the previous and the new results we need both sets of results to be
     // in a predictable order. All these arrays may be in a random order determined by asynchronous
     // timing.The only exception is "returns" which we assume to be an ordered array. All other
