@@ -272,7 +272,7 @@ const convertJsType = module.exports.convertJsType;
  * @param {RecipeRuleObj} rule
  * @returns {Set.<OneObjectTypeNames | '*'>}
  */
-const getReferencableTypeNames = function (rule: RecipeRuleObj): Set<OneObjectTypeNames | '*'> {
+module.exports.getReferencableTypeNames = function (rule: RecipeRuleObj): Set<OneObjectTypeNames | '*'> {
     if (rule.referenceTo instanceof Set) {
         // A reference to the object, or the included type itself (imploded)
         return new Set(['Reference', ...rule.referenceTo]);
@@ -287,6 +287,8 @@ const getReferencableTypeNames = function (rule: RecipeRuleObj): Set<OneObjectTy
     // For Flow, should be made impossible because the caller already did the check
     throw new TypeError(`Property "${rule.itemprop}" is not a reference rule`);
 };
+
+const getReferencableTypeNames = module.exports.getReferencableTypeNames;
 
 /**
  * This function starts parsing the given HTML string at the given position for a span tag with
