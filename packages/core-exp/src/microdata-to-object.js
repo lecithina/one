@@ -266,6 +266,29 @@ module.exports.convertJsType = function (
 const convertJsType = module.exports.convertJsType;
 
 /**
+ * If a rule for a given `itemprop` makes it a property with a Reference object (or the actual
+ * object when imploded), return a Set of the ONE object type names that are allowed.
+ * @private
+ * @param {RecipeRuleObj} rule
+ * @returns {Set.<OneObjectTypeNames | '*'>}
+ */
+const getReferencableTypeNames = function (rule: RecipeRuleObj): Set<OneObjectTypeNames | '*'> {
+    if (rule.referenceTo instanceof Set) {
+        // A reference to the object, or the included type itself (imploded)
+        return new Set(['Reference', ...rule.referenceTo]);
+    }
+
+    if (rule.idReferenceTo instanceof Set) {
+        // A reference to the ID object, or the included type itself (imploded, one specific
+        // version was chosen when it was included)
+        return new Set(['ReferenceToId', ...rule.idReferenceTo]);
+    }
+
+    // For Flow, should be made impossible because the caller already did the check
+    throw new TypeError(`Property "${rule.itemprop}" is not a reference rule`);
+};
+
+/**
  * This function starts parsing the given HTML string at the given position for a span tag with
  * the given "itemprop" (name). It extracts the value and then matches the closing span tag. The
  * value is returned, together with the position counter advanced to the character immediately
@@ -288,26 +311,10 @@ module.exports.parseValue = function (
         startStrLen: number;
 
     if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
-        const referencableTypeNames: Array<OneObjectTypeNames | '*'> = [];
-
-        if (rule.referenceTo instanceof Set) {
-            // The included type itself (imploded)
-            referencableTypeNames.push(...rule.referenceTo);
-            // A reference to the object
-            referencableTypeNames.push('Reference');
-        }
-
-        if (rule.idReferenceTo instanceof Set) {
-            // The included type itself (imploded, one specific version was chosen)
-            referencableTypeNames.push(...rule.idReferenceTo);
-            // A reference to the ID object
-            referencableTypeNames.push('ReferenceToId');
-        }
-
         // An included object.
         const {value, position: newPosition}: ValueAndPosition = parseObject(
             html,
-            new Set(referencableTypeNames),
+            getReferencableTypeNames(rule),
             position,
             rule.itemprop
         );
