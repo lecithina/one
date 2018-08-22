@@ -363,12 +363,21 @@ function ensureRecipeRuleObj (
         throw new TypeError('Only one of "clobLink" or "blobLink" can be true');
     }
 
-    if (
-        thing.referenceTo !== undefined &&
-        !(thing.referenceTo instanceof Set)
-    ) {
+    if (thing.referenceTo !== undefined && !(thing.referenceTo instanceof Set)) {
         throw new TypeError(
             `Rule #${index}: optional "referenceTo" must be a Set of type strings or "*"`
+        );
+    }
+
+    if (thing.idReferenceTo !== undefined && !(thing.idReferenceTo instanceof Set)) {
+        throw new TypeError(
+            `Rule #${index}: optional "idReferenceTo" must be a Set of type strings or "*"`
+        );
+    }
+
+    if (thing.referenceTo !== undefined && thing.idReferenceTo !== undefined) {
+        throw new TypeError(
+            `Rule #${index}: Only one of "referenceTo" and "idReferenceTo" can be specified`
         );
     }
 
