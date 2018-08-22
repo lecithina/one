@@ -52,10 +52,10 @@ const identity = {
 // microdata in the first place - otherwise we could have made the exploder into a Plan module
 // if we wanted to allow it to be called to do nothing but explode an object. The Plan should
 // encapsulate ALL code though, including the code that lead to the object.
-const explode = function (WriteStorage, microdata/*: ?string*/, obj/*: OneObjectTypes*/) {
-    const m/*: string*/ = typeof microdata === 'string' ?
-        microdata :
-        ObjectToMicrodata.convert(obj);
+const explode = function (WriteStorage, microdataOrObj/*: string | OneObjectTypes*/) {
+    const m/*: string*/ = typeof microdataOrObj === 'string' ?
+        microdataOrObj :
+        ObjectToMicrodata.convert(microdataOrObj);
 
     return MicrodataExploder.explode(WriteStorage, m);
 };
@@ -164,7 +164,7 @@ describe('Microdata Exploder tests', () => {
     });
 
     it('should explode a OneTest$Email microdata ONE object', async () => {
-        const planResults/*: Array<AnyObjectCreation>*/ = await Storage.createManyObjectsThroughPlan(
+        const planResults/*: AnyObjectCreation*/ = await Storage.createSingleObjectThroughPlan(
             {
                 module: '@module/ExplodeObj',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
@@ -172,15 +172,11 @@ describe('Microdata Exploder tests', () => {
             ObjectToMicrodata.convert(emailImploded.obj)
         );
 
-        expect(planResults.length).to.equal(4);
-        expect(planResults[0].obj).to.deep.equal(email);
-        expect(planResults[1].obj).to.deep.equal(person1);
-        expect(planResults[2].obj).to.deep.equal(person2);
-        expect(planResults[3].obj).to.deep.equal(person3);
+        expect(planResults.obj).to.deep.equal(email.obj);
     });
 
     it('should explode an object AND recurse to to save included objects', async () => {
-        const planResults/*: Array<UnversionedObjectCreation<any>>*/ = await Storage.createManyObjectsThroughPlan(
+        const planResults/*: UnversionedObjectCreation<any>*/ = await Storage.createSingleObjectThroughPlan(
             {
                 module: '@module/ExplodeObj',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
@@ -188,12 +184,7 @@ describe('Microdata Exploder tests', () => {
             ObjectToMicrodata.convert(naschaImploded.obj)
         );
 
-        expect(planResults.length).to.equal(5);
-        expect(planResults[0].obj).to.deep.equal(nascha);
-        expect(planResults[1].obj).to.deep.equal(tascha);
-        expect(planResults[2].obj).to.deep.equal(sascha);
-        expect(planResults[3].obj).to.deep.equal(mascha);
-        expect(planResults[4].obj).to.deep.equal(wascha);
+        expect(planResults.obj).to.deep.equal(nascha.obj);
     });
 
     after(() => StorageTestInit.deleteTestDB());

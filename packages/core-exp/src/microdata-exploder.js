@@ -1,164 +1,480 @@
 // @flow
 'use strict';
 
+/* eslint-disable no-await-in-loop */
+
 /**
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
+ * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
-import type {OneObjectTypes, RecipeObj, RecipeRuleObj} from './core-types.js';
+import type {
+    OneObjectTypeNames,
+    RecipeRuleObj,
+    ReferenceObj,
+    ReferenceToIdObj
+} from './core-types.js';
 import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
+import type {Null} from './type-checks.js';
 
-const FunctionHelpers = require('./function-helpers.js');
+
+/**
+ * This type is used in the ONE microdata parsing modules. It is used to return the value that a
+ * particular parser sub-function successfully parsed (if any) and up to what position in the
+ * microdata string it advanced.
+ * @global
+ * @typedef {Object} ValueAndPosition
+ * @property {*} value Any value, this is the result of parsing a ONE microdata string.
+ * @property {number} position The position in the microdata string up to which parsing got so far
+ */
+export type ValueAndPosition = {|
+    value: any,
+    position: number
+|};
+
 const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectRecipes = require('./object-recipes.js');
+const TypeChecks = require('./type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = TypeChecks.isHash;
 
 /**
- * This is called for nested objects that are not ONE objects but part of the parent object,
- * i.e. for properties of a ONE object that have an array of rules in their recipe for the
- * respective property. Those properties contain a nested sub-object with properties that belong
- * to the parent object. We iterate over them as part of the iteration through all properties of
- * the given ONE object. The results will have to be collected into one flat array by the code
- * calling from the top level of the ONE object.
- * @param {Object} subObj
- * @param {Array.<RecipeRuleObj>} rules
- * @returns {Promise.<Array.<AnyObjectCreation>>}
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @returns {ValueAndPosition} The type of the value depends on the value of the optional
+ * rule.valueType property, which if not present is assumed to be "string".
+ * @throws {Error}
  */
-const explodeNestedObject = async function (
-    subObj: Object,
-    rules: Array<RecipeRuleObj>
-): Promise<Array<AnyObjectCreation>> {
+const parseValue = async function (
+    WriteStorage: WriteStorageApi,
+    html: string,
+    position: number,
+    rule: RecipeRuleObj
+): Promise<ValueAndPosition> {
+    let startStr: string,
+        endStr: string,
+        startStrLen: number;
 
+    if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
+        // An included object.
+        const {value, position: newPosition}: ValueAndPosition = await explodeObject(
+            WriteStorage,
+            html,
+            MicrodataToObject.getReferencableTypeNames(rule),
+            position,
+            rule
+        );
+
+        return {
+            value,
+            position: newPosition
+        };
+    }
+
+    if (Array.isArray(rule.rule)) {
+        // An included object.
+        const {value, position: newPosition}: ValueAndPosition = await parseNestedData(
+            WriteStorage,
+            html,
+            rule.rule,
+            position,
+            rule.itemprop
+        );
+
+        return {
+            value,
+            position: newPosition
+        };
+    }
+
+    // A simple value. An exception is, for example, the value of property "hash" in an included
+    // "Reference" sub-object, which uses a link tag with an href attribute. Examples:
+    // a) simple value <span itemprop="name">${value}</span>
+    // b) reference value <a itemprop="hash" href="${hash}">${hash}</a>
+    // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+    if (rule.makeHref === true) {
+        startStr = `<a itemprop="${rule.itemprop}" href="`;  // ..."> (64 + 2 characters)
+        endStr = '</a>';
+        startStrLen = startStr.length + 66;  // + {hash}"> = 64 + 2
+    } else {
+        startStr = `<span itemprop="${rule.itemprop}">`;
+        endStr = '</span>';
+        startStrLen = startStr.length;
+    }
+
+    if (html.startsWith(startStr, position)) {
+        // Flow forces me to be very specific and not rely on "truthy" values for booleans
+        const isHashLink: boolean =
+            rule.hashLink === true ||
+            rule.idLink === true ||
+            rule.clobLink === true ||
+            rule.blobLink === true;
+
+        const valueStart: number = position + startStrLen;
+
+        const valueEnd: number = isHashLink ?
+            // We expect a hash of fixed string length. The regex-check below ensures the values
+            // correctness.
+            valueStart + 64 :
+            // Find the end tag (</a> or </span>), but only match the "<" because we might miss
+            // errors in the HTML (an unescaped "<").
+            html.indexOf('<', valueStart);
+
+        // Slice between the end of the opening tag and the beginning of the closing tag.
+        // Example: <span itemprop="name">My Name</span> => returns "My Name"
+        const valueStr: string = html.slice(valueStart, valueEnd);
+
+        if (isHashLink && !isHash(valueStr)) {
+            throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
+        }
+
+        if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
+            // This function does not throw an exception if it cannot find anything at all, but
+            // if it finds the start string then it is clear there must be the appropriate end tag.
+            throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
+        }
+
+        return {
+            value: MicrodataToObject.convertJsType(
+                rule.valueType || 'string',
+                valueStr,
+                rule.parser
+            ),
+            position: position + startStrLen + valueStr.length + endStr.length
+        };
+    } else {
+        return {
+            value: undefined,
+            position
+        };
+    }
 };
 
 /**
- * This is called either for A) the initial ONE object, and B) for included ONE objects. For
- * each included ONE object the object is saved and replaced by a
- * {@link ReferenceObj|Reference object} pointing to the newly saved object.
- * @param {OneObjectTypes} obj
- * @param {Array.<RecipeRuleObj>} rules
- * @returns {Promise.<Array.<AnyObjectCreation>>} Returns a promise that resolves with an array
- * of all {@link AnyObjectCreation|ObjectCreation} results of all ONE objects written to
- * storage. The main (parent) object is in the very last position of the array - after all, it
- * can only be written after all child objects extracted from it were saved.
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @returns {ValueAndPosition} The type of the value depends on the value of the optional
+ * rule.valueType property, which if not present is assumed to be "string".
+ */
+const parseArrayOfValues = async function (
+    WriteStorage: WriteStorageApi,
+    html: string,
+    position: number,
+    rule: RecipeRuleObj
+): Promise<ValueAndPosition> {
+    let newPosition: number = position;
+    let value: any;
+
+    const values = [];
+
+    // An old-fashioned loop to reduce even tiny overhead.
+    do {
+        ({value, position: newPosition} = await parseValue(WriteStorage, html, newPosition, rule));
+
+        if (value !== undefined) {
+            values.push(value);
+        }
+    } while (value !== undefined);
+
+    return {
+        value: values.length === 0 && rule.optional === true ? undefined : values,
+        position: newPosition
+    };
+};
+
+/**
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * object type from ONE object recipes
+ * @param {string} itemprop
+ * @returns {ValueAndPosition}
+ * @throws {Error}
+ */
+const parseNestedData = async function (
+    WriteStorage: WriteStorageApi,
+    html: string,
+    rules: Array<RecipeRuleObj>,
+    position: number,
+    itemprop: string
+): Promise<ValueAndPosition> {
+    // The type is the last word in the URL value of attribute "itemtype":
+    // <span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
+    const startStr: string = `<span itemprop="${itemprop}">`;
+
+    if (!html.startsWith(startStr, position)) {
+        // We expect an included nested object. Not finding an object is okay, since all
+        // properties are optional (we don't check the mandatory ID-properties because a) we
+        // assume such an object can't be written, and b) we return what we find and leave
+        // judgment to the caller; be strict when writing data but be lenient when reading).
+        return {
+            value: undefined,
+            position
+        };
+    }
+
+    // The nested object to add the parsed data to
+    const obj = {};
+
+    let newPosition: number = position + startStr.length;
+    let value: any;
+
+    // An old-fashioned loop to reduce overhead.
+    for (const rule: RecipeRuleObj of rules) {
+        // If there is no data for a rule "undefined" is returned and the position pointer
+        // remains unchanged. We ignore missing values.
+        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        ({value, position: newPosition} = rule.list === undefined ?
+            // Returns one value (string|number|boolean|Object)
+            await parseValue(WriteStorage, html, newPosition, rule) :
+            // Returns array of (string|number|boolean|Object)
+            await parseArrayOfValues(WriteStorage, html, newPosition, rule));
+
+        // Note: Right here we could check if mandatory properties like ID-properties are
+        // missing. At the moment we simply return what is in the microdata string, as long as
+        // it is well-formed.
+        if (value === undefined) {
+            if (rule.optional !== true) {
+                throw new Error(
+                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                );
+            }
+        } else {
+            obj[rule.itemprop] = value;
+        }
+    }
+
+    // When the data parsing is done we should find the end-tag next and nothing else.
+    const endStr: string = '</span>';
+
+    if (!html.startsWith(endStr, newPosition)) {
+        throw new Error(
+            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
+        );
+    }
+
+    newPosition += endStr.length;
+
+    return {
+        value: obj,
+        position: newPosition
+    };
+};
+
+/**
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {OneObjectTypeNames} type The type was already found by the caller. This function
+ * expects it so that it can insert it into the returned object before any data properties so
+ * that in the iteration order of Javascript objects implicitly set (for non-numerical
+ * properties) through insertion order it gets the first spot. This is for human readers of raw
+ * data output, the code does not care.
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * object type from ONE object recipes
+ * @returns {ValueAndPosition}
+ * @throws {Error}
+ */
+const parseData = async function (
+    WriteStorage: WriteStorageApi,
+    type: OneObjectTypeNames,
+    html: string,
+    position: number,
+    rules: Array<RecipeRuleObj>
+): Promise<ValueAndPosition> {
+    // The ONE object to add the parsed data to, pre-filled with the "type"property.
+    const obj = {type};
+
+    let newPosition: number = position;
+    let value: any;
+
+    // An old-fashioned loop to reduce overhead.
+    for (const rule: RecipeRuleObj of rules) {
+        // If there is no data for a rule "undefined" is returned and the position pointer
+        // remains unchanged. We ignore missing values.
+        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        ({value, position: newPosition} = rule.list === undefined ?
+            // Returns one value (string|number|boolean|Object)
+            await parseValue(WriteStorage, html, newPosition, rule) :
+            // Returns array of (string|number|boolean|Object)
+            await parseArrayOfValues(WriteStorage, html, newPosition, rule));
+
+        // Note: Right here we could check if mandatory properties like ID-properties are
+        // missing. At the moment we simply return what is in the microdata string, as long as
+        // it is well-formed.
+        if (value === undefined) {
+            if (rule.optional !== true) {
+                throw new Error(
+                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                );
+            }
+        } else {
+            obj[rule.itemprop] = value;
+        }
+    }
+
+    return {
+        value: obj,
+        position: newPosition
+    };
+};
+
+/**
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {string} html The full original HTML string
+ * @param {null|Set.<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * we should accept any ONE object type that we have a recipe for. For included sub-objects this
+ * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj} [rule] Included objects have a rule associated with the `itemprop`
+ * property they are assigned to.
+ * @returns {ValueAndPosition}
+ * @throws {Error}
  */
 const explodeObject = async function (
-    obj: OneObjectTypes,
-    rules: Array<RecipeRuleObj>
-): Promise<Array<AnyObjectCreation>> {
-    // Iterating over the rules - which contain the "itemprop" string (keys in obj) - lets us
-    // access the information in the rule used to create the object property while still
-    // accessing all object properties. Since each property can be a single value or an array of
-    // values ("list" is set in the rule for the property) we may get an array of values and
-    // arrays that has to be flattened to get an array of values.
-    const results: Array<AnyObjectCreation | Array<AnyObjectCreation>> = await Promise.all(
-        rules.reduce(
-            (
-                acc: Array<Promise<AnyObjectCreation | Array<AnyObjectCreation>>>,
-                rule: RecipeRuleObj
-            ): Array<Promise<AnyObjectCreation | Array<AnyObjectCreation>>> => {
-                // No property for this rule (must be optional or the conversion from microdata
-                // to object would have thrown an error)
-                if (obj[rule.itemprop] === undefined) {
-                    return acc;
-                }
-
-                // Nested objects - there are more properties for the current ONE object inside
-                // a deeper layer
-                if (Array.isArray(rule.rule)) {
-                    // For Flow, which assumes this could have mutated when one of the inner
-                    // functions below is called
-                    const rules: Array<RecipeRuleObj> = rule.rule;
-
-                    if (Array.isArray(obj[rule.itemprop])) {
-                        acc.push(
-                            Promise.all(
-                                obj[rule.itemprop].map(
-                                    (obj: OneObjectTypes): Promise<Array<AnyObjectCreation>> =>
-                                        explodeObject(obj[rule.itemprop], rules)
-                                )
-                            )
-                        );
-                    } else {
-                        acc.push(explodeObject(obj[rule.itemprop], rule.rule));
-                    }
-                }
-
-                // Included objects
-                if (rule.referenceTo instanceof Set) {
-                    // For Flow, which assumes this could have mutated when one of the inner
-                    // functions below is called
-                    const recipe: RecipeObj = ObjectRecipes.getRecipe(obj.type);
-
-                    if (Array.isArray(obj[rule.itemprop])) {
-                        acc.push(
-                            Promise.all(
-                                obj[rule.itemprop].map(
-                                    (obj: OneObjectTypes): Promise<Array<AnyObjectCreation>> =>
-                                        explodeObject(obj[rule.itemprop], recipe.rule)
-                                )
-                            )
-                        );
-                    } else {
-                        acc.push(explodeObject(obj[rule.itemprop], recipe.rule));
-                    }
-                }
-
-                return acc;
-            },
-            []
-        )
+    WriteStorage: WriteStorageApi,
+    html: string,
+    expectedType: Null<Set<OneObjectTypeNames | '*'>>,
+    position: number,
+    rule?: RecipeRuleObj
+): Promise<ValueAndPosition> {
+    const {value: type, position: dataPosition}: ValueAndPosition = MicrodataToObject.parseType(
+        html, expectedType, position, rule === undefined ? undefined : rule.itemprop
     );
 
-    return FunctionHelpers.flat(results);
+    // This happens when there is an array of included objects and the array ends, and a new
+    // itemprop starts. Returning undefined and the original starting position tells the caller
+    // to advance to the next item because all array items have been collected.
+    if (type === undefined && dataPosition === position) {
+        return {
+            value: undefined,
+            position
+        };
+    }
+
+    // We get the data-object of the ONE object and the position in the HTML microdata string
+    // immediately after the last character of the last data item.
+    const {value: obj, position: newPosition}: ValueAndPosition = await parseData(
+        WriteStorage,
+        // "type" is sent so that it can be inserted right away to be at #1 position in the
+        // "order" of properties (when iterating) defined by insertion order.
+        type,
+        html,
+        // New position: Immediately after the end of the outer span tag with the type, which
+        // surrounds the actual data span tags.
+        dataPosition,
+        ObjectRecipes.getRecipe(type).rule
+    );
+
+    // When the data parsing is done we should find the end-tag next and nothing else.
+    const endStr: string = '</span>';
+
+    if (!html.startsWith(endStr, newPosition)) {
+        throw new Error(
+            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
+        );
+    }
+
+    // The main object does not belong to an "itemprop" property because it does not have a
+    // parent object, but all inner objects do.
+    if (rule === undefined) {
+        return {
+            value: obj,
+            // New position: Immediately after the closing </span> of the (sub?-)object we just
+            // finished parsing.
+            position: newPosition + endStr.length
+        };
+    }
+
+    // All inner objects are stored and then replaced by a reference object pointing to their
+    // representation in storage.
+    const result: AnyObjectCreation = await WriteStorage.storeObject(obj);
+
+    let ref: ReferenceObj | ReferenceToIdObj;
+
+    if (rule.referenceTo instanceof Set) {
+        ref = {
+            type: 'Reference',
+            hash: result.objHash,
+            // $FlowExpectedError - unversioned objects don't have an ID hash
+            id: result.idHash
+        };
+    } else if (rule.idReferenceTo instanceof Set) {
+        if (result.idHash === undefined) {
+            throw new Error(`Expected a versioned object, got ${obj.type}`);
+        }
+
+        ref = {
+            type: 'ReferenceToId',
+            id: result.idHash
+        };
+    }
+
+    return {
+        value: ref,
+        // New position: Immediately after the closing </span> of the (sub?-)object we just
+        // finished parsing.
+        position: newPosition + endStr.length
+    };
 };
 
 /**
- * This function is the counter-part to {@link module:microdata-imploder}.
- *
- * The assumed use case for imploder and exploder is
- *
- * 1. The source ONE node that wants to send a ONE object from its local storage to a target ONE
- *    node uses the imploder to "pack" objects by recursively replacing references by the referenced
- *    objects (imploded ONE objects)
- * 2. The imploded object microdata is transferred to the target ONE node
- * 3. The target ONE node "explodes" the bundled objects and saves them to its own local
- *    storage, starting with the innermost objects, saving each one and then replacing it it
- *    in the parent object with a reference to the just saved object, until the outermost object
- *    is saved with references instead of included objects.
- *
- * Both imploder and exploder use the ONE object recipes to determine which included objects can
- * be replaced by references (and vice versa). Any ONE object property rule oin a recipe that
- * has a `referenceTo` can point either to a ONE object or a ONE Reference object (in turn
- * pointing to a ONE object, but in the local persistent storage).
- *
- * In addition both imploder and exploder allow limiting their respective operation to only
- * certain property names or ONE object types.
- *
- * **Note:** This microdata-exploder itself is not implemented as Plan module because what the
- * Plan should record is not (only) this trivial and standard operation, but the context of how
- * the imploded microdata object is obtained in the first place.
  * @param {WriteStorageApi} WriteStorage Since this function writes to storage it needs to be
  * called from a module that is run through a {@link module:storage-plan|Plan}. The
  * `createObjects` function of that Plan module receives a {@link WriteStorageApi} object with
  * functions that allow writes to ONE storage.
- * @param {string} microdata A ONE microdata object that includes other ONE objects
- * @returns {Promise.<Array.<AnyObjectCreation>>} Resolves with array of object creation results
- * for all objects written to storage
+ * @param {string} html One object in HTML (MicroData) representation
+ * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
+ * type or an array of expected type names which if not matched by the microdata leads to a
+ * (`TypeError`) when attempting to parse the microdata
+ * @returns {AnyObjectCreation} Returns the result of storing the exploded object. All inner
+ * objects were stored separately and replaced by Reference objects.
+ * @throws {(Error|TypeError)}
  */
 module.exports.explode = async function (
     WriteStorage: WriteStorageApi,
-    microdata: string
-): Promise<Array<AnyObjectCreation>> {
-    const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
-    const recipe: RecipeObj = ObjectRecipes.getRecipe(obj.type);
+    html: string,
+    expectedType?: OneObjectTypeNames | Array<OneObjectTypeNames>
+): Promise<AnyObjectCreation> {
+    if (html === undefined) {
+        throw new TypeError('Mandatory string parameter (HTML) missing');
+    }
+
+    // noinspection NestedConditionalExpressionJS
+    const {value: obj, position}: ValueAndPosition = await explodeObject(
+        WriteStorage,
+        html,
+        expectedType ?
+            new Set(Array.isArray(expectedType) ? expectedType : [expectedType]) :
+            null,
+        0
+    );
+
+    // The final step: If there is even a single character left that was not visited thus far
+    // the string is not valid ONE microdata. This might be a newline added by an editor
+    // automatically for whatever reason, but this would make the SHA-256 hash that the given
+    // type and data are expected to have invalid.
+    if (obj === undefined || position < html.length) {
+        throw new Error(`Failed to parse ${html.length - position} characters`);
+    }
 
     try {
         // The silly-looking "await" enables the try/catch for the promise
-        return await explodeObject(obj, recipe.rule);
+        return await WriteStorage.storeObject(obj);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
