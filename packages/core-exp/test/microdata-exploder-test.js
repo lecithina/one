@@ -24,8 +24,13 @@ const expect = chai.expect;
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const MicrodataExploder = require('../lib/microdata-exploder.js');
+const ObjectHelpers = require('../lib/object-helpers.js');
 const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
+const StoragePlan = require('../lib/storage-plan.js');
+
+const sortedStringify = require('../lib/sorted-stringify.js').stringify;
+
 const StorageTestInit = require('./_storage-helpers.js');
 
 const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
@@ -64,7 +69,10 @@ describe('Microdata Exploder tests', () => {
     let person1, person2, person3,
         email, emailImploded,
         nascha, naschaImploded,
-        mascha, wascha, sascha, tascha;
+        mascha, wascha, sascha, tascha,
+        codeCreationResult,
+        expectedPlanObjHash,
+        expectedPlanEndObjHash;
 
     // For this test replace these storage functions so that we don't actually go
     // to storage. Replace the replacement with the original in after().
@@ -151,28 +159,53 @@ describe('Microdata Exploder tests', () => {
             'module.exports.createObjects = ' +
             await explode.toString();
 
-        const result = await StorageTestInit.createCodeModule(
+        codeCreationResult = await StorageTestInit.createCodeModule(
             'ExplodeObj', moduleCode
         );
-        expect(result.obj.type).to.equal('Module');
-        expect(result.obj.name).to.equal('@module/ExplodeObj');
-        expect(result.obj.requires).to.deep
+        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.name).to.equal('@module/ExplodeObj');
+        expect(codeCreationResult.obj.requires).to.deep
         .equal(['lib/microdata-exploder.js', 'lib/object-to-microdata.js']);
-        expect(result.obj.code).to.equal(
+        expect(codeCreationResult.obj.code).to.equal(
             await CryptoHelpers.createCryptoHash(moduleCode)
         );
     });
 
     it('should explode a OneTest$Email microdata ONE object', async () => {
-        const planResults/*: AnyObjectCreation*/ = await Storage.createSingleObjectThroughPlan(
-            {
-                module: '@module/ExplodeObj',
-                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-            },
-            ObjectToMicrodata.convert(emailImploded.obj)
-        );
+        const planResults/*: VersionedObjectCreation<OneTest$EmailObj>*/ =
+            await Storage.createSingleObjectThroughPlan(
+                {
+                    module: '@module/ExplodeObj',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+                },
+                ObjectToMicrodata.convert(emailImploded.obj)
+            );
 
         expect(planResults.obj).to.deep.equal(email.obj);
+
+        const expectedPlanObj = {
+            type: 'Plan',
+            parameters: sortedStringify([ObjectToMicrodata.convert(emailImploded.obj)]),
+            moduleName: '@module/ExplodeObj',
+            moduleHash: {
+                type: 'Reference',
+                hash: codeCreationResult.objHash,
+                id: codeCreationResult.idHash
+            },
+            namedDependency: ['lib/microdata-exploder', 'lib/object-to-microdata']
+        };
+
+        expectedPlanObjHash = await ObjectHelpers.calculateHashOfObj(expectedPlanObj);
+        expectedPlanEndObjHash = await StoragePlan.calculatePlanEndHash(expectedPlanObjHash);
+
+        const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
+
+        expect(planEnd.objectVersioned.length).to.equal(5);
+        expect(planEnd.objectUnversioned.length).to.equal(0);
+        expect(planEnd.clob.length).to.equal(0);
+        expect(planEnd.blob.length).to.equal(0);
+
+        // console.log(JSON.stringify(planEnd, null, 4));
     });
 
     it('should explode an object AND recurse to to save included objects', async () => {
@@ -185,6 +218,30 @@ describe('Microdata Exploder tests', () => {
         );
 
         expect(planResults.obj).to.deep.equal(nascha.obj);
+
+        const expectedPlanObj = {
+            type: 'Plan',
+            parameters: sortedStringify([ObjectToMicrodata.convert(naschaImploded.obj)]),
+            moduleName: '@module/ExplodeObj',
+            moduleHash: {
+                type: 'Reference',
+                hash: codeCreationResult.objHash,
+                id: codeCreationResult.idHash
+            },
+            namedDependency: ['lib/microdata-exploder', 'lib/object-to-microdata']
+        };
+
+        expectedPlanObjHash = await ObjectHelpers.calculateHashOfObj(expectedPlanObj);
+        expectedPlanEndObjHash = await StoragePlan.calculatePlanEndHash(expectedPlanObjHash);
+
+        const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
+
+        expect(planEnd.objectVersioned.length).to.equal(0);
+        expect(planEnd.objectUnversioned.length).to.equal(5);
+        expect(planEnd.clob.length).to.equal(0);
+        expect(planEnd.blob.length).to.equal(0);
+
+        // console.log(JSON.stringify(planEnd, null, 4));
     });
 
     after(() => StorageTestInit.deleteTestDB());
