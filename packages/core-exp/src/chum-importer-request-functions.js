@@ -10,7 +10,6 @@
  */
 
 import type {OneObjectTypes, RecipeObj} from './core-types.js';
-import type {LinkedObjectsList} from './object-helpers.js';
 import type {
     AnyObjectCreation,
     FileCreation,
@@ -42,7 +41,7 @@ export type ImporterRequestFunctions = {|
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectHelpers = require('./object-helpers.js');
+const ObjectRecipes = require('./object-recipes.js');
 const StorageStreams = require('./system/storage-streams.js');
 const TypeChecks = require('./type-checks.js');
 
@@ -149,6 +148,13 @@ module.exports.createRequestFunctions = function (
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
         const recipeObj: RecipeObj = MicrodataToObject.convert(microdata, 'Recipe');
+
+        // The recipes won't be added to the instance until the end of the Chum.
+        // TODO I did it to not have to create a new Instance object for every single new
+        // recipe, but only when they are all here. Maybe that needs to change, maybe collect
+        // recipe type name strings on the exporter and send them at the beginning, i.e. all
+        // thus far collected by the iterator.
+        ObjectRecipes.temporarilyAddRecipeToRuntime(recipeObj);
 
         try {
             return await WriteStorage.storeVersionedObject(recipeObj);
