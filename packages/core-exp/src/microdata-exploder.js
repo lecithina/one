@@ -1,6 +1,39 @@
 // @flow
 'use strict';
 
+/*************************************************************************************************
+ *
+ * THIS MODULE IS ALMOST EXACTLY THE SAME AS microdata-to-object.js
+ *
+ * Main difference: all functions are asynchronous, and this is why I did not try to extract a
+ * common core. As they are written right now they are pretty clear, if I try to handle both
+ * synchronous and synchronous cases, or try to extract the tiny part that remains common, it
+ * becomes a mess.
+ *
+ * Other differences:
+ * - parseObject() replaces all included objects with a reference object (ID, versioned or
+ *   unversioned reference depending on rule.referenceTo or rule.idReferenceTo) after saving
+ *   them as separate object
+ * - "WriteStorage" is passed through to all functions. Only parseObject() needs it but it is
+ *   called from another function and calls another function which calls that other function...
+ *   in order to keep the code as similar as possible to microdata-to-object I simply pass it
+ *   through rather than doing something more fancy since it requires the smallest code changes.
+ *
+ * So, no "DRI" until somebody can figure out a better way - *that doesn't create less readable
+ * code*.
+ *
+ *
+ * SPEED INEFFICIENCY
+ *
+ * Also, to keep the code as much the same as possible to the one in microdata-to-object to not
+ * make it harder to find common ground, we keep the sequential processing. Otherwise we could
+ * change the parsing to go ahead after spawning an asynchronous task and then end up having
+ * several of them running in parallel, e.g. while parsing an array of values. That was useless
+ * and undesirable in the purely synchronous parser because it does not save anything there, but
+ * here we have to wait for included objects to be saved that could benefit from parallelization.
+ *
+ *************************************************************************************************/
+
 /* eslint-disable no-await-in-loop */
 
 /**
@@ -36,6 +69,7 @@ export type ValueAndPosition = {|
 |};
 
 const MicrodataToObject = require('./microdata-to-object.js');
+const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 
@@ -64,7 +98,7 @@ const parseValue = async function (
 
     if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
         // An included object.
-        const {value, position: newPosition}: ValueAndPosition = await explodeObject(
+        const {value, position: newPosition}: ValueAndPosition = await parseObject(
             WriteStorage,
             html,
             MicrodataToObject.getReferencableTypeNames(rule),
@@ -345,7 +379,7 @@ const parseData = async function (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-const explodeObject = async function (
+const parseObject = async function (
     WriteStorage: WriteStorageApi,
     html: string,
     expectedType: Null<Set<OneObjectTypeNames | '*'>>,
@@ -410,7 +444,7 @@ const explodeObject = async function (
         ref = {
             type: 'Reference',
             hash: result.objHash,
-            // $FlowExpectedError - unversioned objects don't have an ID hash
+            // $FlowExpectedError - idHash is undefined in unversioned objects
             id: result.idHash
         };
     } else if (rule.idReferenceTo instanceof Set) {
@@ -455,7 +489,7 @@ module.exports.explode = async function (
     }
 
     // noinspection NestedConditionalExpressionJS
-    const {value: obj, position}: ValueAndPosition = await explodeObject(
+    const {value: obj, position}: ValueAndPosition = await parseObject(
         WriteStorage,
         html,
         expectedType ?
