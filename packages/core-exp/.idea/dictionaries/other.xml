@@ -49,6 +49,7 @@
       <w>onmessage</w>
       <w>onopen</w>
       <w>onsuccess</w>
+      <w>parallelization</w>
       <w>parsable</w>
       <w>parseable</w>
       <w>promisified</w>
