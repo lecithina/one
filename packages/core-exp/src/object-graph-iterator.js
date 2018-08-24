@@ -39,9 +39,6 @@ import type {Void} from './type-checks.js';
  * @typedef {Object} IteratorCbParam
  * @property {SHA256Hash} hash The hash of the current object
  * @property {SHA256Hash} [idHash] Available if the current object is a versioned object
- * @property {IteratorParentHashData} [parent] The hash and ID hash of the referencing object
- * @property {boolean} isIdLinked If the parent's reference to the object is an ID hash link
- * this is `true`, otherwise it is `false`
  * @property {OneObjectTypes} obj The current object
  * @property {LinkedObjectsList} links All links in the current object including links to BLOBs and
  * CLOBs in `links.hashes`
@@ -53,15 +50,16 @@ import type {Void} from './type-checks.js';
  * graph with respect to the creation date. All objects linked through their actual always are
  * older than their parent, since the linked objects have to be created to get a hash to use in
  * a parent. The timestamp can then be used to select object created before or after a cutoff date.
+ * @property {Array.<SHA256Hash>>} hashesForIdHash When called from walkIdReference() this is the
+ * list of concrete object hashes used for the ID reference
  */
 export type IteratorCbParam = {|
     hash: SHA256Hash,
     idHash?: SHA256Hash,
-    parent?: IteratorParentHashData,
-    isIdLinked: boolean,
     obj: OneObjectTypes,
     links: LinkedObjectsList,
-    createdAtOrBefore?: number
+    createdAtOrBefore?: number,
+    hashesForIdReferences: Array<SHA256Hash>
 |};
 
 /**
@@ -98,22 +96,6 @@ export type IteratorRootObjectData = {|
     createdAt?: number
 |};
 
-/**
- * The hash and - if applicable - ID hash of the parent object of the object reached by the
- * object graph iterator. **Note that if there is more than one parent in the graph the iterator
- * will have followed only one of them, and the parent is the object actually in the path
- * followed by the iterator.** The purpose of this data is to determine the path taken by the
- * iterator, not to show the full graph. The iterator ignores loops and multiple references to
- * the same object.
- * @typedef {Object} Parent
- * @property {SHA256Hash} hash
- * @property {SHA256Hash} [idHash]
- */
-export type IteratorParentHashData = {|
-    hash: SHA256Hash,
-    idHash?: SHA256Hash
-|};
-
 const FunctionHelpers = require('./function-helpers.js');
 const ObjectHelpers = require('./object-helpers.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
@@ -140,54 +122,7 @@ module.exports.StopIterator = StopIterator;
  * An ID hash stands for 1...n concrete objects. When iterating over the graph we need to
  * transform ID object links to their individual members. This function finds the member objects
  * behind the given ID object hashes by querying the version map for each ID hash.
- * @private
- * @param {Array<SHA256Hash>} idHashes
- * @param {boolean} idObjectsLatestOnly
- * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Returns an object with hash, ID hash
- * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
- * true`, otherwise there may be many hashes for each ID hash.
- */
-const getHashesForIdHashes = async function (
-    idHashes: Array<SHA256Hash>,
-    idObjectsLatestOnly?: boolean = false
-): Promise<Array<HashAndIdHashAndTimestamp>> {
-    return idObjectsLatestOnly ?
-
-        // 1:1 mapping per ID Reference (only 1 version is used)
-        (await Promise.all(
-            idHashes.map(async (idHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp> => {
-                const entry: VersionMapEntry = await VersionMapQuery.getNthEntry(idHash);
-
-                return {
-                    hash: entry.objHash,
-                    idHash,
-                    timestamp: entry.timestamp
-                };
-            })
-        ))
-        // filter(Boolean) is a special Flow hack - the only array filter(...) Flow accepts for
-        // type refinement of array elements (and it only allows undefined or null but not `false`
-        // itself for falsy values!).
-        .filter(Boolean)
-
-        :
-
-        // 1:n mapping per ID Reference (all versions are used)
-        FunctionHelpers.flat(
-            (await Promise.all(
-                idHashes.map(async (idHash: SHA256Hash): Promise<Array<HashAndIdHashAndTimestamp>> =>
-                    (await VersionMapQuery.getAllEntries(idHash))
-                    .map((entry: VersionMapEntry): HashAndIdHashAndTimestamp => ({
-                        hash: entry.objHash,
-                        idHash,
-                        timestamp: entry.timestamp
-                    }))
-                )
-            ))
-        );
-};
-
-/**
+ *
  * An ID object also disrupts a fundamental property of our hash-link based directed graphs:
  *
  * Normally it is not possible to write a new linked object after the linking parent object has
@@ -208,54 +143,56 @@ const getHashesForIdHashes = async function (
  * on the concrete version. We do this for all versions of the ID object.
  *
  * @private
- * @param {Array.<SHA256Hash>} idHashes
- * @param {function(IteratorCbParam)} fn Callback called for each object
- * @param {ObjectGraphIteratorOptions} options
- * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
- * @param {IteratorParentHashData} [parent]
- * @returns {Promise.<void>}
+ * @param {Array<SHA256Hash>} idHashes
+ * @param {boolean} idObjectsLatestOnly
+ * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Returns an object with hash, ID hash
+ * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
+ * true`, otherwise there may be many hashes for each ID hash.
  */
-const walkIdRefs = async function (
+const getHashesForIdHashes = async function (
     idHashes: Array<SHA256Hash>,
-    fn: (IteratorCbParam) => Void<Promise<void>>,
-    options: ObjectGraphIteratorOptions,
-    seenHashes: Set<SHA256Hash>,
-    parent?: IteratorParentHashData
-): Promise<void> {
-    try {
-        const hashesForIdHash: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
-            idHashes,
-            options.idObjectsLatestOnly
-        );
+    idObjectsLatestOnly?: boolean = false
+): Promise<Array<HashAndIdHashAndTimestamp>> {
+    return idObjectsLatestOnly ?
 
-        for (const {hash, idHash, timestamp}: HashAndIdHashAndTimestamp of hashesForIdHash) {
-            // Sequentially - not in parallel
-            // eslint-disable-next-line no-await-in-loop
-            await walk(
-                {hash, idHash, createdAt: timestamp},
-                fn,
-                options,
-                seenHashes,
-                parent,
-                true  // isIdLinked
-            );
-        }
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
+        // 1:1 mapping per ID Reference (only latest version is used)
+        Promise.all(
+            idHashes.map(async (idHash: SHA256Hash): Promise<HashAndIdHashAndTimestamp> => {
+                const entry: VersionMapEntry = await VersionMapQuery.getNthEntry(idHash);
+
+                return {
+                    hash: entry.objHash,
+                    idHash,
+                    timestamp: entry.timestamp
+                };
+            })
+        )
+
+        :
+
+        // 1:n mapping per ID Reference (all versions are used)
+        FunctionHelpers.flat(
+            (await Promise.all(
+                idHashes.map(async (idHash: SHA256Hash): Promise<Array<HashAndIdHashAndTimestamp>> => {
+                    const entries: Array<VersionMapEntry> = await VersionMapQuery.getAllEntries(idHash);
+
+                    return entries.map((entry: VersionMapEntry): HashAndIdHashAndTimestamp => ({
+                        hash: entry.objHash,
+                        idHash,
+                        timestamp: entry.timestamp
+                    }));
+                })
+            ))
+        );
 };
 
 /**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
  * @private
  * @param {HashAndIdHashAndTimestamp} objData
- * @param {function(IteratorCbParam)} onObjectCallback Callback called for each object
+ * @param {function(IteratorCbParam)} cb Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
  * @param {Set.<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
- * @param {IteratorParentHashData} [parent]
- * @param {boolean} [isIdLinked=false] If the parent's reference to the object is an ID hash
- * link this is true
  * @returns {Promise.<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using a
@@ -263,15 +200,12 @@ const walkIdRefs = async function (
  */
 const walk = async function (
     {hash, idHash, createdAt}: IteratorRootObjectData,
-    onObjectCallback: (IteratorCbParam) => Void<Promise<void>>,
+    cb: (IteratorCbParam) => Void<Promise<void>>,
     options: ObjectGraphIteratorOptions,
-    seenHashes: Set<SHA256Hash>,
-    parent?: IteratorParentHashData,
-    isIdLinked?: boolean = false
+    seenHashes: Set<SHA256Hash>
 ): Promise<void> {
     // This should only ever be possible at iteration start, but we place it in the recursive
-    // function just in case there is anything weird in the data. After the initial call there
-    // should always be a hash since in the code below we exchange any ID hash links for
+    // function just in case there is anything weird in the data.
     if (hash === undefined) {
         throw new TypeError('"hash" must not be undefined');
     }
@@ -303,15 +237,25 @@ const walk = async function (
     const topDown: boolean = options.topDown === true;
 
     try {
+        // ID links need to be resolved into concrete object links before we begin and not just
+        // when we iterate over those objects, because the `topDown === true` callback wants
+        // to pass this information on.
+        const hashesForIdReferences: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
+            links.idReferences.map((o: ReferenceToIdObj): SHA256Hash => o.id),
+            options.idObjectsLatestOnly
+        );
+
+        // Parent before children (top down)
         if (topDown) {
-            onObjectCallback({
+            cb({
                 hash,
                 idHash,
-                parent,
-                isIdLinked,
                 obj,
                 links,
-                createdAtOrBefore: createdAt
+                createdAtOrBefore: createdAt,
+                hashesForIdReferences: hashesForIdReferences.map(
+                    (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
+                )
             });
         }
 
@@ -321,33 +265,35 @@ const walk = async function (
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 {hash: childHash, idHash: childIdHash, createdAt},
-                onObjectCallback,
+                cb,
                 options,
-                seenHashes,
-                {hash, idHash}  // current object will be the new parent
+                seenHashes
             );
         }
 
-        if (links.idReferences.length > 0) {
-            await walkIdRefs(
-                links.idReferences.map((o: ReferenceToIdObj) => o.id),
-                onObjectCallback,
+        // If the object has any ID links:
+        for (const {hash: childHash, idHash: childIdHash, timestamp}: HashAndIdHashAndTimestamp of hashesForIdReferences) {
+            // Sequentially - not in parallel
+            // eslint-disable-next-line no-await-in-loop
+            await walk(
+                {hash: childHash, idHash: childIdHash, createdAt: timestamp},
+                cb,
                 options,
-                seenHashes,
-                {hash, idHash}  // current object will be the new parent
+                seenHashes
             );
         }
 
         // Parent after children (bottom up)
         if (!topDown) {
-            await onObjectCallback({
+            await cb({
                 hash,
                 idHash,
-                parent,
-                isIdLinked,
                 obj,
                 links,
-                createdAtOrBefore: createdAt
+                createdAtOrBefore: createdAt,
+                hashesForIdReferences: hashesForIdReferences.map(
+                    (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
+                )
             });
         }
     } catch (err) {
@@ -392,7 +338,7 @@ const walk = async function (
  * iterator promise to reject with that error.
  *
  * @param {HashAndIdHashAndTimestamp} objData
- * @param {function(IteratorCbParam):undefined|Promise.<undefined>} fn
+ * @param {function(IteratorCbParam):undefined|Promise.<undefined>} cb
  * Callback function called for each ONE object node. It receives the ONE object and an object
  * with lists of hash links found in the object as arguments. If the callback function returns a
  * promise the iteration waits until the promise resolves before proceeding. Return values are
@@ -405,7 +351,7 @@ const walk = async function (
  */
 module.exports.iterate = async function (
     objData: IteratorRootObjectData,
-    fn: (IteratorCbParam) => Void<Promise<void>>,
+    cb: (IteratorCbParam) => Void<Promise<void>>,
     {
         idObjectsLatestOnly = false,
         topDown = false
@@ -422,9 +368,23 @@ module.exports.iterate = async function (
 
     try {
         if (objData.hash === undefined && objData.idHash !== undefined) {
-            await walkIdRefs([objData.idHash], fn, options, seenHashes);
+            const hashesForIdReferences: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
+                [objData.idHash],
+                options.idObjectsLatestOnly
+            );
+
+            for (const {hash: childHash, idHash: childIdHash, timestamp}: HashAndIdHashAndTimestamp of hashesForIdReferences) {
+                // Sequentially - not in parallel
+                // eslint-disable-next-line no-await-in-loop
+                await walk(
+                    {hash: childHash, idHash: childIdHash, createdAt: timestamp},
+                    cb,
+                    options,
+                    seenHashes
+                );
+            }
         } else {
-            await walk(objData, fn, options, seenHashes);
+            await walk(objData, cb, options, seenHashes);
         }
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
