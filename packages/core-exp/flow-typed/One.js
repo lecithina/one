@@ -107,7 +107,13 @@ type OneTest$ReferenceTestObj = {
 };
 
 type OneTest$VersionedReferenceTestObj = {
-    type: 'OneTest$VersionedReferenceTest'
+    type: 'OneTest$VersionedReferenceTest',
+    name: string,
+    versionedRef?: Array<Object>,
+    unversionedRef?: Array<Object>,
+    idRef?: Array<Object>,
+    clob?: Array<SHA256Hash>,
+    blob?: Array<SHA256Hash>
 };
 
 type OneTest$MatryoschkaObj = {
