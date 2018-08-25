@@ -80,7 +80,9 @@ describe('Function helpers tests', () => {
         expect(await wrappedFunc(5)).to.equal(5);
         expect(error).to.be.null;
 
-        const r1 = await wrappedFunc(15).catch(err => ({isError: err instanceof TypeError, msg: err.message}));
+        const r1 = await wrappedFunc(15).catch(err =>
+            ({isError: err instanceof TypeError, msg: err.message})
+        );
         expect(r1).to.deep.equal({isError: true, msg: 'I am a failed promise!'});
         expect(error).to.be.instanceof(TypeError);
         // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
@@ -88,7 +90,9 @@ describe('Function helpers tests', () => {
 
         error = null;
 
-        const r2 = await wrappedFunc(25).catch(err => ({isError: err instanceof TypeError, msg: err.message}));
+        const r2 = await wrappedFunc(25).catch(err =>
+            ({isError: err instanceof TypeError, msg: err.message})
+        );
         expect(r2).to.deep.equal({isError: true, msg: 'Boo!'});
         expect(error).to.be.instanceof(TypeError);
         // $FlowExpectedError - the onError callback is called and set "error" unknown to Flow
@@ -180,5 +184,54 @@ describe('Function helpers tests', () => {
         executionTimes.forEach(
             time => expect(time).to.be.within(DELAY - 5, DELAY + 50)
         );
+    });
+
+    it('Should throttle a function that throws', async () => {
+        const DELAY = 5;
+
+        const testFn = () => {
+            throw new Error('An error');
+        };
+
+        let error/*: any*/ = null;
+        const onError = (err: Error) => {
+            error = err;
+        };
+
+        const throttledFunc = FunctionHelpers.throttleWithFixedDelay(testFn, DELAY, onError);
+
+        throttledFunc();
+
+        // There is one more delayed function execution after the for loop ends
+        await wait(2 * DELAY);
+
+        expect(typeof error).to.equal('object');
+        expect(typeof error.message).to.equal('string');
+        expect(error.message).to.equal('An error');
+    });
+
+    it('Should throttle an asynchronous function whose promise is rejected', async () => {
+        const DELAY = 5;
+
+        // eslint-disable-next-line require-await
+        const testFn = async () => {
+            throw new Error('An asynchronous error');
+        };
+
+        let error/*: any*/ = null;
+        const onError = (err: Error) => {
+            error = err;
+        };
+
+        const throttledFunc = FunctionHelpers.throttleWithFixedDelay(testFn, DELAY, onError);
+
+        throttledFunc();
+
+        // There is one more delayed function execution after the for loop ends
+        await wait(2 * DELAY);
+
+        expect(typeof error).to.equal('object');
+        expect(typeof error.message).to.equal('string');
+        expect(error.message).to.equal('An asynchronous error');
     });
 });
