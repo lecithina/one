@@ -372,6 +372,7 @@ module.exports.throttleWithFixedDelay = function (
                     if (typeof onError === 'function') {
                         onError(err);
                     } else {
+                        err.message = 'UNHANDLED EXCEPTION: No onError callback\n' + err.message;
                         err.stack += (new Error()).stack;
                         // Leads to "Unhandled promise rejection" error, no other option
                         throw err;
