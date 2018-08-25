@@ -432,7 +432,7 @@ describe('Object graph iterator test', () => {
         });
     });
 
-    it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
+    it('Should ignore duplicates and use all versions of versioned objects', async () => {
         const rootIdHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj({
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
@@ -522,12 +522,11 @@ describe('Object graph iterator test', () => {
         ]);
     });
 
-    it('Should ignore duplicates and use all versions of versioned objects', async () => {
+    it('Should ignore duplicates and use only teh latest version of versioned objects', async () => {
         const idObj = {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
         };
-        // $FlowFixMe
         const rootIdHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj(idObj);
         const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
 
@@ -535,8 +534,8 @@ describe('Object graph iterator test', () => {
 
         const status1 = await ObjectGraphIterator.iterate(
             {hash: rootHash, idHash: rootIdHash},
-            ({hash, idHash, obj, links}/*: Object*/) => {
-                seqBottomUp.push(obj.name);
+            ({hash, idHash, obj, hashesForIdReferences}/*: IteratorCbParam */) => {
+                seqBottomUp.push([(obj/*: Object*/).name, hash]);
             },
             {
                 topDown: false,
@@ -550,8 +549,8 @@ describe('Object graph iterator test', () => {
 
         const status2 = await ObjectGraphIterator.iterate(
             {hash: rootHash, idHash: rootIdHash},
-            ({hash, idHash, obj, links}/*: Object*/) => {
-                seqTopDown.push(obj.name);
+            ({hash, idHash, obj, hashesForIdReferences}/*: IteratorCbParam */) => {
+                seqTopDown.push([(obj/*: Object*/).name, hash]);
             },
             {
                 topDown: true,
@@ -561,52 +560,53 @@ describe('Object graph iterator test', () => {
 
         expect(status2).to.be.true;
 
-        // Missing from the 21 total: "o3113-semiOrphan" and the old version of "0311"
+        // Missing from the 21 total: the first version of "0311" and "o3113-semiOrphan" only
+        // linked from that version
 
         expect(seqBottomUp.length).to.equal(19);
         expect(seqBottomUp).to.deep.equal([
-            'o111',
-            'o11',
-            'o12',
-            'o1',
-            'o22',
-            'o21111',
-            'o23',
-            'o24',
-            'o2111',
-            'o211',
-            'o21',
-            'o2',
-            'o312',
-            'o3111',
-            'o3112',
-            'o311',  // v2
-            'o31',
-            'o3',
-            'root'
+            ['o111', getHash('o111')],
+            ['o11', getHash('o11')],
+            ['o12', getHash('o12')],
+            ['o1', getHash('o1')],
+            ['o22', getHash('o22')],
+            ['o21111', getHash('o21111')],
+            ['o23', getHash('o23')],
+            ['o24', getHash('o24')],
+            ['o2111', getHash('o2111')],
+            ['o211', getHash('o211')],
+            ['o21', getHash('o21')],
+            ['o2', getHash('o2')],
+            ['o312', getHash('o312')],
+            ['o3111', getHash('o3111')],
+            ['o3112', getHash('o3112')],
+            ['o311', getHash('o311', 1)],  // v2
+            ['o31', getHash('o31')],
+            ['o3', getHash('o3')],
+            ['root', getHash('root')]
         ]);
 
         expect(seqTopDown.length).to.equal(19);
         expect(seqTopDown).to.deep.equal([
-            'root',
-            'o1',
-            'o11',
-            'o111',
-            'o12',
-            'o2',
-            'o22',
-            'o23',
-            'o21111',
-            'o24',
-            'o21',
-            'o211',
-            'o2111',
-            'o3',
-            'o31',
-            'o312',
-            'o311',
-            'o3111',
-            'o3112'
+            ['root', getHash('root')],
+            ['o1', getHash('o1')],
+            ['o11', getHash('o11')],
+            ['o111', getHash('o111')],
+            ['o12', getHash('o12')],
+            ['o2', getHash('o2')],
+            ['o22', getHash('o22')],
+            ['o23', getHash('o23')],
+            ['o21111', getHash('o21111')],
+            ['o24', getHash('o24')],
+            ['o21', getHash('o21')],
+            ['o211', getHash('o211')],
+            ['o2111', getHash('o2111')],
+            ['o3', getHash('o3')],
+            ['o31', getHash('o31')],
+            ['o312', getHash('o312')],
+            ['o311', getHash('o311', 1)],
+            ['o3111', getHash('o3111')],
+            ['o3112', getHash('o3112')]
         ]);
     });
 
@@ -615,7 +615,6 @@ describe('Object graph iterator test', () => {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
         };
-        // $FlowFixMe
         const rootIdHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj(idObj);
         const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
 
@@ -712,7 +711,6 @@ describe('Object graph iterator test', () => {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
         };
-        // $FlowFixMe
         const rootIdHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj(idObj);
         const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
 
@@ -724,7 +722,7 @@ describe('Object graph iterator test', () => {
             status = await ObjectGraphIterator.iterate(
                 {hash: rootHash, idHash: rootIdHash},
                 ({hash, idHash, obj, links}/*: Object*/) => {
-                    if (count >= 10) {
+                    if (count === 10) {
                         throw new CustomError('Stop after 10 iterations');
                     }
 
@@ -742,6 +740,7 @@ describe('Object graph iterator test', () => {
             expect(err.message).to.equal('Stop after 10 iterations');
         }
 
+        // Make sure the try/catch had an error
         expect(status).to.be.undefined;
 
         expect(seqBottomUp.length).to.equal(10);
@@ -766,7 +765,6 @@ describe('Object graph iterator test', () => {
                 type: 'OneTest$VersionedReferenceTest',
                 name: 'root'
             };
-            // $FlowFixMe
             const rootIdHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj(idObj);
             const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
 
@@ -778,7 +776,7 @@ describe('Object graph iterator test', () => {
                 status = await ObjectGraphIterator.iterate(
                     {hash: rootHash, idHash: rootIdHash},
                     ({hash, idHash, obj, links}/*: Object*/) => {
-                        if (count >= 10) {
+                        if (count === 10) {
                             throw new ObjectGraphIterator.StopIterator();
                         }
 
