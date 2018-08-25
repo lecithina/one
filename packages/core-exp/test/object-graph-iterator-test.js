@@ -21,68 +21,68 @@ const StorageTestInit = require('./_storage-helpers.js');
 /**
  * INCOMPLETE PICTURE: The actual graph below has several cross-links, it is NOT A TREE.
  *
- *                             root
- *      o1                 o2                              o3
- *  o11  o12      o21  o22  o23  o24                       o31 (ID-link => o2111)
- * o111          o211                          o311 (2 versions)       o312
- *               o2111                 o3111  o3112  [semiOrphan]
- *               o21111 (ID-link => o1)
+ *                                    root
+ *     o1                   o2                             o3
+ *  o11  o12       o21  o22  o23  o24                     o31
+ * o111           o211                          o311 (2 versions)         o312
+ *                o2111                 o3111  o3112  [o3113-semiOrphan]
+ *                o21111
  *
-     PARENT => CHILD
-     o111: LEAF
-     o11: o111, o1 (ID)
-     o12: LEAF
-     o1: o11, o12
-
-     o21111: o1 (ID)
-     o2111: o21111, o2111 (ID)
-     o211: o2111
-     o21: o211
-     o22: LEAF
-     o23: o21111 (ID)
-     o24: o1, o1 (ID)
-     o2: o21, o22, o23, o24
-
-     o3111: LEAF
-     o3112: LEAF
-     o311[0]: semiOrphan, o3111, o3112
-     o311[1]: o3111, o3112
-     o312: LEAF
-     o31: o312, o2111 (ID), o311 (ID)
-     o3: o31
-
-     semiOrphan: LEAF
-
-     root: o1, o2, o3
-
-
-
-    CHILD <= PARENT
-     o111: o11
-        o11: o1
-        o12: o1
-        o1: o21111 (by ID), o24, root, o24 (by ID)
-
-        o21111: o2111, o23 (by ID)
-        o2111: o211, o2111 (by ID), o31 (by ID)
-        o211: o21
-        o21: o2
-        o22: o2
-        o23: o2
-        o24: o2
-        o2: root
-
-        o3111: o311[0], o311[1]
-        o3112: o311[0], o311[1]
-        o311[0]: o31 (by ID)
-        o311[1]: o31 (by ID)
-        o312: o31
-        o31: o3
-        o3: root
-
-        semiOrphan: o311[0]
-
-        root: -
+ * PARENT => CHILD
+ * ===============
+ *
+ *   root => o1, o2, o3
+ *
+ *   o1 => o11, o12
+ *   o12 => LEAF
+ *   o11 => o111, o1 (ID)
+ *   o111 => -
+ *
+ *   o2 => o21, o22, o23, o24
+ *   o21 => o211
+ *   o22 => -
+ *   o23 => o21111 (ID)
+ *   o24 => o1, o1 (ID)
+ *   o211 => o2111
+ *   o2111 => o21111, o2111 (ID)
+ *   o21111 => o1 (ID)
+ *
+ *   o3 => o31
+ *   o31 => o312, o2111 (ID), o311 (ID)
+ *   o311[0] => o3111, o3112, o3113-semiOrphan
+ *   o311[1] => o3111, o3112
+ *   o312 => -
+ *   o3111 => -
+ *   o3112 => -
+ *   o3113-semiOrphan => -
+ *
+ * CHILD <= PARENT
+ * ===============
+ *
+ *   root => -
+ *
+ *   o1 => o21111 (by ID), o24, root, o24 (by ID)
+ *   o11 => o1
+ *   o12 => o1
+ *   o111 => o11
+ *
+ *   o2 => root
+ *   o21 => o2
+ *   o22 => o2
+ *   o23 => o2
+ *   o24 => o2
+ *   o211 => o21
+ *   o21111 => o2111, o23 (by ID)
+ *   o2111 => o211, o2111 (by ID), o31 (by ID)
+ *
+ *   o3 => root
+ *   o31 => o3
+ *   o311[0] => o31 (by ID)
+ *   o311[1] => o31 (by ID)
+ *   o312 => o31
+ *   o3111 => o311[0], o311[1]
+ *   o3112 => o311[0], o311[1]
+ *   o3113-semiOrphan => o311[0]
 */
 const createTestObjects = async function (WriteStorage) {
     const writes = [];
@@ -269,9 +269,9 @@ const createTestObjects = async function (WriteStorage) {
 
 
     // EXTRA: This will be connected to the graph only by an old version of node o311
-    const semiOrphan/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
-    semiOrphan.name = 'semiOrphan';
-    writes.push(WriteStorage.storeVersionedObject(semiOrphan));
+    const o3113SemiOrphan/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
+    o3113SemiOrphan.name = 'o3113-semiOrphan';
+    writes.push(WriteStorage.storeVersionedObject(o3113SemiOrphan));
 
     const o311v1/*: OneTest$VersionedReferenceTestObj*/ = clone(o);
     o311v1.name = 'o311';
@@ -279,8 +279,8 @@ const createTestObjects = async function (WriteStorage) {
     o311v1.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(semiOrphan),
-            id: await ObjectHelpers.calculateIdHashOfObj(semiOrphan)
+            hash: await ObjectHelpers.calculateHashOfObj(o3113SemiOrphan),
+            id: await ObjectHelpers.calculateIdHashOfObj(o3113SemiOrphan)
         },
         {
             type: 'Reference',
@@ -473,56 +473,56 @@ describe('Object graph iterator test', () => {
 
         // Parent: First object referencing it, see createTestObjects()
         expect(seqBottomUp).to.deep.equal([
-            ['o312', getHash('o31'), false],
-            ['o111', getHash('o11'), false],
-            ['o11', getHash('o1'), false],
-            ['o12', getHash('o1'), false],
-            ['o1', getHash('o21111'), true],
-            ['o21111', getHash('o2111'), false],
-            ['o2111', getHash('o31'), true],
-            ['o3111', getHash('o311'), false],
-            ['semiOrphan', getHash('o311'), false],  // from v1 of o311
-            ['o3112', getHash('o311'), false],
-            ['o311', getHash('o31'), true],  // v1
-            ['o311', getHash('o31'), true],  // v2
-            ['o31', getHash('o3'), false],
-            ['o3', getHash('root'), false],
-            ['o23', getHash('o2'), false],
-            ['o22', getHash('o2'), false],
-            ['o24', getHash('o2'), false],
-            ['o211', getHash('o21'), false],
-            ['o21', getHash('o2'), false],
-            ['o2', getHash('root'), false],
-            ['root', undefined, false]
+            ['o111', getHash('o111'), []],
+            ['o11', getHash('o11'), [getHash('o1')]],
+            ['o12', getHash('o12'), []],
+            ['o1', getHash('o1'), []],
+            ['o22', getHash('o22'), []],
+            ['o21111', getHash('o21111'), [getHash('o1')]],
+            ['o23', getHash('o23'), [getHash('o21111')]],
+            ['o24', getHash('o24'), [getHash('o1')]],
+            ['o2111', getHash('o2111'), [getHash('o2111')]],
+            ['o211', getHash('o211'), []],
+            ['o21', getHash('o21'), []],
+            ['o2', getHash('o2'), []],
+            ['o312', getHash('o312'), []],
+            ['o3113-semiOrphan', getHash('o3113-semiOrphan'), []],  // from v1 of o311
+            ['o3111', getHash('o3111'), []],
+            ['o3112', getHash('o3112'), []],
+            ['o311', getHash('o311', 0), []],  // v1
+            ['o311', getHash('o311', 1), []],  // v2
+            ['o31', getHash('o31'), [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]],
+            ['o3', getHash('o3'), []],
+            ['root', getHash('root'), []]
         ]);
 
         expect(seqTopDown.length).to.equal(21);
         expect(seqTopDown).to.deep.equal([
-            ['root', undefined, false],
-            ['o3', getHash('root'), false],
-            ['o31', getHash('o3'), false],
-            ['o312', getHash('o31'), false],
-            ['o2111', getHash('o31'), true],
-            ['o21111', getHash('o2111'), false],
-            ['o1', getHash('o21111'), true],
-            ['o11', getHash('o1'), false],
-            ['o111', getHash('o11'), false],
-            ['o12', getHash('o1'), false],
-            ['o311', getHash('o31'), true],  // v1
-            ['o3111', getHash('o311'), false],
-            ['semiOrphan', getHash('o311'), false],  // from v1 of o311
-            ['o3112', getHash('o311'), false],
-            ['o311', getHash('o31'), true],  // v2
-            ['o2', getHash('root'), false],
-            ['o23', getHash('o2'), false],
-            ['o22', getHash('o2'), false],
-            ['o24', getHash('o2'), false],
-            ['o21', getHash('o2'), false],
-            ['o211', getHash('o21'), false]
+            ['root', getHash('root'), []],
+            ['o1', getHash('o1'), []],
+            ['o11', getHash('o11'), [getHash('o1')]],
+            ['o111', getHash('o111'), []],
+            ['o12', getHash('o12'), []],
+            ['o2', getHash('o2'), []],
+            ['o22', getHash('o22'), []],
+            ['o23', getHash('o23'), [getHash('o21111')]],
+            ['o21111', getHash('o21111'), [getHash('o1')]],
+            ['o24', getHash('o24'), [getHash('o1')]],
+            ['o21', getHash('o21'), []],
+            ['o211', getHash('o211'), []],
+            ['o2111', getHash('o2111'), [getHash('o2111')]],
+            ['o3', getHash('o3'), []],
+            ['o31', getHash('o31'), [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]],
+            ['o312', getHash('o312'), []],
+            ['o311', getHash('o311', 0), []],  // v1
+            ['o3113-semiOrphan', getHash('o3113-semiOrphan'), []],  // from v1 of o311
+            ['o3111', getHash('o3111'), []],
+            ['o3112', getHash('o3112'), []],
+            ['o311', getHash('o311', 1), []]  // v2
         ]);
     });
 
-    it.skip('Should ignore duplicates and use all versions of versioned objects', async () => {
+    it('Should ignore duplicates and use all versions of versioned objects', async () => {
         const idObj = {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
@@ -561,56 +561,56 @@ describe('Object graph iterator test', () => {
 
         expect(status2).to.be.true;
 
-        // Missing from the 21 total: "semiOrphan" and the old version of "0311"
+        // Missing from the 21 total: "o3113-semiOrphan" and the old version of "0311"
 
         expect(seqBottomUp.length).to.equal(19);
         expect(seqBottomUp).to.deep.equal([
-            'o312',
             'o111',
             'o11',
             'o12',
             'o1',
+            'o22',
             'o21111',
+            'o23',
+            'o24',
             'o2111',
+            'o211',
+            'o21',
+            'o2',
+            'o312',
             'o3111',
             'o3112',
             'o311',  // v2
             'o31',
             'o3',
-            'o23',
-            'o22',
-            'o24',
-            'o211',
-            'o21',
-            'o2',
             'root'
         ]);
 
         expect(seqTopDown.length).to.equal(19);
         expect(seqTopDown).to.deep.equal([
             'root',
-            'o3',
-            'o31',
-            'o312',
-            'o2111',
-            'o21111',
             'o1',
             'o11',
             'o111',
             'o12',
-            'o311',
-            'o3111',
-            'o3112',
             'o2',
-            'o23',
             'o22',
+            'o23',
+            'o21111',
             'o24',
             'o21',
-            'o211'
+            'o211',
+            'o2111',
+            'o3',
+            'o31',
+            'o312',
+            'o311',
+            'o3111',
+            'o3112'
         ]);
     });
 
-    it.skip('Should ignore duplicates and use only latest versions of versioned objects', async () => {
+    it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
         const idObj = {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
@@ -651,56 +651,56 @@ describe('Object graph iterator test', () => {
 
         expect(seqBottomUp.length).to.equal(21);
         expect(seqBottomUp).to.deep.equal([
-            'o312',
             'o111',
             'o11',
             'o12',
             'o1',
-            'o21111',
-            'o2111',
-            'o3111',
-            'semiOrphan',
-            'o3112',
-            'o311',  // v1
-            'o311',  // v2
-            'o31',
-            'o3',
-            'o23',
             'o22',
+            'o21111',
+            'o23',
             'o24',
+            'o2111',
             'o211',
             'o21',
             'o2',
+            'o312',
+            'o3113-semiOrphan',
+            'o3111',
+            'o3112',
+            'o311',
+            'o311',
+            'o31',
+            'o3',
             'root'
         ]);
 
         expect(seqTopDown.length).to.equal(21);
         expect(seqTopDown).to.deep.equal([
             'root',
-            'o3',
-            'o31',
-            'o312',
-            'o2111',
-            'o21111',
             'o1',
             'o11',
             'o111',
             'o12',
-            'o311',  // v1
-            'o3111',
-            'semiOrphan',
-            'o3112',
-            'o311',  // v2
             'o2',
-            'o23',
             'o22',
+            'o23',
+            'o21111',
             'o24',
             'o21',
-            'o211'
+            'o211',
+            'o2111',
+            'o3',
+            'o31',
+            'o312',
+            'o311',
+            'o3113-semiOrphan',
+            'o3111',
+            'o3112',
+            'o311'
         ]);
     });
 
-    it.skip('Should stop iteration with rejection when the callback function throws', async () => {
+    it('Should stop iteration with rejection when the callback function throws', async () => {
         class CustomError extends Error {
             constructor (msg/*: string*/) {
                 super(msg);
@@ -746,20 +746,20 @@ describe('Object graph iterator test', () => {
 
         expect(seqBottomUp.length).to.equal(10);
         expect(seqBottomUp).to.deep.equal([
-            'o312',
             'o111',
             'o11',
             'o12',
             'o1',
+            'o22',
             'o21111',
+            'o23',
+            'o24',
             'o2111',
-            'o3111',
-            'o3112',
-            'o311'
+            'o211'
         ]);
     });
 
-    it.skip(
+    it(
         'Should stop iteration without rejection using special Error class in callback',
         async () => {
             const idObj = {
@@ -798,16 +798,16 @@ describe('Object graph iterator test', () => {
 
             expect(seqBottomUp.length).to.equal(10);
             expect(seqBottomUp).to.deep.equal([
-                'o312',
                 'o111',
                 'o11',
                 'o12',
                 'o1',
+                'o22',
                 'o21111',
+                'o23',
+                'o24',
                 'o2111',
-                'o3111',
-                'o3112',
-                'o311'
+                'o211'
             ]);
         }
     );
