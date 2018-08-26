@@ -503,6 +503,7 @@ const setupStorageMonitoring = (
  * is done and b) the queue of accessible hashes is empty (everything has been sent). The
  * promise is rejected when there is an exception in this function (caught by the parent function
  * that called us using an error wrapper function) or in the decoupled queue processor function
+ * @param {function (Error)} logError
  * @returns {function(number,boolean,boolean,number):Promise<void>} Returns a function that
  * handles the decoupled part of the remote request to send accessible object events
  */
@@ -512,7 +513,8 @@ module.exports.createFindAccessibleObjects = (
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     personIdUsedByRemote: SHA256Hash,
     exporterTracker: TrackingPromiseObj<void>,
-    findObjectsTracker: TrackingPromiseObj<void>
+    findObjectsTracker: TrackingPromiseObj<void>,
+    logError: (error: Error) => void,
 ) => async (
     createdAfter: number,
     idObjectsLatestOnly: boolean,
@@ -560,6 +562,7 @@ module.exports.createFindAccessibleObjects = (
         unsubscribeMonitorFunctions();
         // This also rejects the exporterTracker promise (in the parent module)
         findObjectsTracker.reject(err);
+        logError(err);
     };
 
     const hashesCollection: HashesCollectionApi = ChumExporterCollector.create(

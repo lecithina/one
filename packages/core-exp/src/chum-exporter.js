@@ -240,7 +240,8 @@ const createOnAuthenticatedFn = ({
             subscribeToOnAcknowledgeMsg,
             remotePersonIdHash,
             exporterTracker,
-            findObjectsTracker
+            findObjectsTracker,
+            logError
         )
     );
 
@@ -356,7 +357,10 @@ module.exports.create = async function (
     const authenticationTracker: TrackingPromiseObj<SHA256Hash> = PromiseHelpers.createTrackingPromise();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
-    authenticationTracker.promise.catch(exporterTracker.reject);
+    authenticationTracker.promise.catch((err: Error): void => {
+        logError(err);
+        exporterTracker.reject(err);
+    });
 
     // Track the end condition of the decoupled running "find accessible objects" object
     // graph iterator with a promise (fits better into our async/await based code than
@@ -365,7 +369,10 @@ module.exports.create = async function (
     const findObjectsTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
     // End condition #4 - The iterator errors are exporter errors
-    findObjectsTracker.promise.catch(exporterTracker.reject);
+    findObjectsTracker.promise.catch((err: Error): void => {
+        logError(err);
+        exporterTracker.reject(err);
+    });
 
     // Create an exception-intercepting wrapper function for functions we manage but that
     // are invoked by the remote instance through the websocket-promisifier connection. The
@@ -435,10 +442,6 @@ module.exports.create = async function (
         ]);
     } catch (err) {
         err.stack += (new Error()).stack;
-
-        // Logging is done here because the caller waits for both importer and exporter and could
-        // log only one error if both fail
-        logError(err);
 
         // We still make this a rejected promise because the parent decides whether or not to
         // write a Chum object based on what it knows from **both** importer and exporter
