@@ -126,7 +126,11 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
 
         const dest = path.join(__dirname, destination);
 
-        await writeFile(dest, flowRemoveTypes(code), {flag: 'w'});
+        try {
+            await writeFile(dest, flowRemoveTypes(code), {flag: 'w'});
+        } catch (err) {
+            console.log(`Error processing ${file}:\n`, err);
+        }
 
         if (folder === 'tools') {
             await chmod(dest, '755');
