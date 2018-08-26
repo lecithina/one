@@ -344,21 +344,23 @@ module.exports.memoize = function <T: Function> (
  * should not throw any errors or return a rejected promise. If an `onError` callback function
  * is provided errors will be caught and reported through this callback.
  * @returns {Function} Returns a function that executes the given function after the given delay
- * and ignores any calls to the function in this period between call and delayed execution
+ * and ignores any calls to the function in this period between call and delayed execution. The
+ * function returns (yet another) function that when called cancels the timeout if it is still
+ * running.
  */
 module.exports.throttleWithFixedDelay = function (
     fn: (any) => void | Promise<void>,
     delay: number,
     onError?: (Error) => void
-): () => void {
+): () => () => void {
     let timeoutId: Void<TimeoutID>;
 
-    return (...args: any): void => {
+    return (...args: any): () => void => {
         // The timer is already active and will execute the function. The function being called
         // at this time neither delays nor hastens the calling of the function - any calls
         // during this time are ignored.
         if (timeoutId !== undefined) {
-            return;
+            return () => undefined;
         }
 
         timeoutId = setTimeout(
@@ -381,5 +383,10 @@ module.exports.throttleWithFixedDelay = function (
             },
             delay
         );
+
+        return () => {
+            clearTimeout(timeoutId);
+            timeoutId = undefined;
+        };
     };
 };
