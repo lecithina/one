@@ -351,19 +351,19 @@ module.exports.throttleWithFixedDelay = function (
     delay: number,
     onError?: (Error) => void
 ): () => void {
-    let timeout: Void<TimeoutID>;
+    let timeoutId: Void<TimeoutID>;
 
     return (...args: any): void => {
         // The timer is already active and will execute the function. The function being called
         // at this time neither delays nor hastens the calling of the function - any calls
         // during this time are ignored.
-        if (timeout !== undefined) {
+        if (timeoutId !== undefined) {
             return;
         }
 
-        timeout = setTimeout(
+        timeoutId = setTimeout(
             async () => {
-                timeout = undefined;
+                timeoutId = undefined;
 
                 try {
                     // Works for both synchronous or asynchronous functions
