@@ -570,7 +570,8 @@ module.exports.createFindAccessibleObjects = (
         onError,
         addAccessibleHashToCache,
         subscribeToOnAcknowledgeMsg,
-        maxNotificationDelay
+        maxNotificationDelay,
+        exporterTracker
     );
 
     // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
