@@ -232,6 +232,9 @@ const createWaitForRemoteToCatchUpFn = (
  * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @param {number} maxNotificationDelay
+ * @param {TrackingPromiseObj} exporterTracker The exporter tracker promise is used to cancel
+ * any still running timers for throttled sending of collected hashes. When that promise
+ * resolves there will not be a connection any more.
  * @returns {HashesCollectionApi} An object with methods to access the collection of hashes
  */
 module.exports.create = function (
@@ -239,7 +242,8 @@ module.exports.create = function (
     onSendError: (Error) => void,
     addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
-    maxNotificationDelay: number
+    maxNotificationDelay: number,
+    exporterTracker: TrackingPromiseObj<void>
 ): HashesCollectionApi {
     // When we send accessible hashes we send whatever is in this collection, emptying it
     const collectedHashes: Array<HashAndType> = [];
@@ -265,7 +269,7 @@ module.exports.create = function (
         return sendAccessibleObjectsEvent(copy, timestamp);
     };
 
-    const sendThrottled: (timestamp?: number) => void = FunctionHelpers.throttleWithFixedDelay(
+    const sendThrottled: (timestamp?: number) => () => void = FunctionHelpers.throttleWithFixedDelay(
         sendNow,
         maxNotificationDelay,
         onSendError
@@ -321,7 +325,10 @@ module.exports.create = function (
             });
         });
 
-        sendThrottled(timestamp);
+        const cancel: () => void = sendThrottled(data.createdAtOrBefore);
+        exporterTracker.promise
+        .catch(ignore => undefined)
+        .then(() => cancel());
     };
 
     const addHashAndWaitForRemote: AddHashToCollectionAndWait = async (
