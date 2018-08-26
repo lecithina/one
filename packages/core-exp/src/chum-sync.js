@@ -243,10 +243,20 @@ module.exports.createObjects = async function (
         getStatisticsObj(websocketObj.stats);
     }
 
+    // FOR FINDING CODE ISSUES: When the logError function is called and the Chum was already
+    // written we lose the error.
+    let chumEnded: boolean = false;
+
     // If any stored data was already exchanged letting the entire Chum object creation fail is
     // counterproductive since we would lose the log of the exchange entirely. That is why
     // errors are logged and the Chum object creation is allowed to go ahead in that case.
     const logError = (err: Error): void => {
+        if (chumEnded) {
+            // _Somebody_ should notice this asynchronously thrown uncaught error. This can only
+            // mean there is a code logic error.
+            throw err;
+        }
+
         chumObj.errors.push(err);
     };
 
@@ -349,6 +359,8 @@ module.exports.createObjects = async function (
         MessageBus.send(
             'log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj)
         );
+
+        chumEnded = true;
 
         // The silly-looking "await" enables the try/catch for the promise
         return await WriteStorage.storeVersionedObject(chumObj);
