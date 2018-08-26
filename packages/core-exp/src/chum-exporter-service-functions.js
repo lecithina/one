@@ -87,6 +87,10 @@ module.exports.createAuthenticateFn = (
     onAuthenticated(personIdHash);
 };
 
+// The default for AccessibleObjectsRequestOptions property "maxNotificationDelay" if the other
+// side does not specify one in their Chum request
+const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
+
 /**
  * If parameter "keepRunning" is set to true the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT`
  * events whenever new objects are created by this instance that are accessible to the connected
@@ -131,7 +135,7 @@ module.exports.createFindAccessibleObjectsFn = (
 
     const maxNotificationDelay: number = typeof options.maxNotificationDelay === 'number' ?
         options.maxNotificationDelay :
-        500;
+        DEFAULT_MAX_NOTIFICATION_DELAY;
 
     if (keepRunningLocalSetting !== keepRunning) {
         throw new Error(
