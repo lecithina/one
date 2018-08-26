@@ -42,6 +42,8 @@ import type {Void} from './type-checks.js';
  * @property {OneObjectTypes} obj The current object
  * @property {LinkedObjectsList} links All links in the current object including links to BLOBs and
  * CLOBs in `links.hashes`
+ * @property {Array.<SHA256Hash>} hashesForIdReferences When called from walkIdReference() this
+ * is the list of concrete object hashes used for the ID reference
  * @property {number} [createdAtOrBefore] Creation timestamp of either the object itself (only if
  * it is a version of an ID object link), or of a parent object that was either the root object
  * or an object that we got through following an ID object link. The exact creation time of an
@@ -50,16 +52,14 @@ import type {Void} from './type-checks.js';
  * graph with respect to the creation date. All objects linked through their actual always are
  * older than their parent, since the linked objects have to be created to get a hash to use in
  * a parent. The timestamp can then be used to select object created before or after a cutoff date.
- * @property {Array.<SHA256Hash>>} hashesForIdHash When called from walkIdReference() this is the
- * list of concrete object hashes used for the ID reference
  */
 export type IteratorCbParam = {|
     hash: SHA256Hash,
     idHash?: SHA256Hash,
     obj: OneObjectTypes,
     links: LinkedObjectsList,
-    createdAtOrBefore?: number,
-    hashesForIdReferences: Array<SHA256Hash>
+    hashesForIdReferences: Array<SHA256Hash>,
+    createdAtOrBefore?: number
 |};
 
 /**
