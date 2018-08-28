@@ -354,28 +354,31 @@ describe('WebSocket promisifier and Streams tests', () => {
         expect(typeof result2.received).to.equal('number');
     });
 
-    it('should apply a connection timeout', async () => {
-        const WS = WSPromisifier.create(fakeWritestorageApiObj);
+    it('should apply a connection timeout', async function () {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(4000);
+
+        const extraWS = WSPromisifier.create(fakeWritestorageApiObj);
 
         const commServerUrl = 'ws://127.0.0.1:8000/';
-        const commServerGroupName = 'more-tests-' + UUID;
+        const commServerGroupName = 'connecion-timoeut-test-' + UUID;
 
         try {
-            await WS.connect(
+            await extraWS.connect(
                 commServerUrl,
                 commServerGroupName,
-                10
+                500
             );
         } catch (err) {
             expect(err.code, err).to.equal(4012);
         }
 
         try {
-            await WS.promise;
+            await extraWS.promise;
         } catch (err) {
             expect(err.code, err).to.equal(4012);
         }
 
-        WS.close();
+        extraWS.close();
     });
 });
