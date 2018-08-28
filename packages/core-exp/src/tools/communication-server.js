@@ -135,13 +135,13 @@ module.exports.start = ({
 
     wss.on('connection', (ws: WebSocket): void => {
         if (!suppressLogs) {
-            console.log('A client connected.');
+            console.log('A client connected');
         }
 
         // This variable is also used as "isConnected?" flag
         let groupName: Void<string>;
 
-        ws.onclose = () => {
+        ws.onclose = ev => {
             if (typeof groupName === 'string') {
                 if (!suppressLogs) {
                     console.log(`Client in group "${groupName}" disconnected.`);
