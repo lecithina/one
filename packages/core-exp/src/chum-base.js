@@ -49,11 +49,13 @@ export type AccessibleObjectsRequestOptions = {|
 /**
  * An array of these objects is the "list" property of AccessibleObjectsEventData, which in this
  * module is detached from the full event data object and handed around.
- * @typedef {Object} HashAndType
- * @property {SHA256Hash} hash SHA-256 hash
- * @property {string} type ONE object type name string of "BINARY"
+ * A pair `[SHA256Hash, OneObjectTypeNamesAndBinary]` of object hash and object type stored
+ * using an array instead of an object with named properties because the data will be
+ * JSON.stringified and sent over a network, and repeating string literals for the property
+ * names for every single item wastes space needlessly.
+ * @typedef {Array.<SHA256Hash,OneObjectTypeNamesAndBinary>>} HashAndType
  */
-export type HashAndType = {hash: SHA256Hash, type: OneObjectTypeNamesAndBinary};
+export type HashAndType = [SHA256Hash, OneObjectTypeNamesAndBinary];
 
 /**
  * @global
@@ -72,6 +74,7 @@ export type HashAndType = {hash: SHA256Hash, type: OneObjectTypeNamesAndBinary};
  */
 export type AccessibleObjectsEventData = {|
     list: Array<HashAndType>,
+    // TODO idList: Array<SHA256Hash>,
     timestamp?: number
 |};
 

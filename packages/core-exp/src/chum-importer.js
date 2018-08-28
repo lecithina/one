@@ -45,14 +45,15 @@ const UTF8 = ObjectRecipes.UTF8;
  */
 const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventData => {
     if (
+        // TODO list of hashes from ID links
         isObject(data) &&
         (data.timestamp === undefined || isNumber(data.timestamp)) &&
         Array.isArray(data.list) &&
         data.list.every((item: mixed): boolean =>
-            isObject(item) &&
-            Object.keys(item).length === 2 &&
-            isHash(item.hash) &&
-            isString(item.type)
+            Array.isArray(item) &&
+            item.length === 2 &&
+            isHash(item[0]) &&
+            isString(item[1])
         )
     ) {
         return ((data: any): AccessibleObjectsEventData);
@@ -92,7 +93,7 @@ const createProcessHashesFn = (
     // Results not needed because they are logged a) into the Chum object, b) by the Plan
     await Promise.all(
         list.map(
-            async ({hash, type}: HashAndType): Promise<mixed> => {
+            async ([hash, type]: HashAndType): Promise<mixed> => {
                 if (await StorageBase.exists(hash)) {
                     return;
                 }
@@ -126,7 +127,7 @@ const createProcessHashesFn = (
     // The exporter knows if we requested the file. There is no need to differentiate between
     // "we already have that file" and real transfers.
     await RequestFunctions.sendAcknowledgement(
-        list.map(({hash}) => hash)
+        list.map(([hash, type]: HashAndType): SHA256Hash => hash)
     );
 
     if (isNumber(timestamp)) {

@@ -986,6 +986,9 @@ module.exports.createObjects = function (WriteStorage, name) {
         }
     );
 
+    // WriteStorage.storeUnversionedObjects thus far is browser-only and with the limitation
+    // that no maps are updated
+
     const moduleCodeForPerfTestBulk = '"use strict;"\nmodule.exports.createObjects = ' +
         (function (WriteStorage)/*: Promise<Array<UnversionedObjectCreation<any>>>*/ {
             const objs = new Array(1000);

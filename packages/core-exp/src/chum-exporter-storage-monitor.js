@@ -152,7 +152,6 @@ const createIterateOverAccessibleGraphFn = (
 /**
  * @private
  * @param {HashesCollectorFn} onIteratorObject
- * @param {number} createdAfter
  * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
  * update events
  * @param {boolean} idObjectsLatestOnly
@@ -161,7 +160,6 @@ const createIterateOverAccessibleGraphFn = (
  */
 const createOnVersionMapUpdatesFn = (
     onIteratorObject: HashesCollectorFn,
-    createdAfter: number,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): ProcessNewObjVersionsFn => (
@@ -171,7 +169,7 @@ const createOnVersionMapUpdatesFn = (
 
     const iterateOverAccessibleGraph: GraphIteratorFn = createIterateOverAccessibleGraphFn(
         onIteratorObject,
-        createdAfter,
+        Date.now() - 1,
         addIdLinkHashes,
         idObjectsLatestOnly
     );
@@ -276,6 +274,8 @@ const createOnNewAccessObjectFn = (
  * @param {Set<SHA256Hash>} idLinkHashes
  * @param {function(Array<SHA256Hash>)} addIdLinkHashes
  * @param {ProcessAccessObjsDataFn} processAccessObjData
+ * @param {HashesCollectorFn} onIteratorObject
+ * @param {boolean} idObjectsLatestOnly
  * @returns {function()} Returns a function that stops the storage monitoring
  */
 module.exports.init = (
@@ -286,7 +286,9 @@ module.exports.init = (
     hashesCollectionAddHash: AddHashToCollection,
     idLinkHashes: Set<SHA256Hash>,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
-    processAccessObjData: ProcessAccessObjsDataFn
+    processAccessObjData: ProcessAccessObjsDataFn,
+    onIteratorObject: HashesCollectorFn,
+    idObjectsLatestOnly: boolean
 ): () => void => {
     if (!keepRunning) {
         // Nothing to do => nothing to undo
@@ -306,7 +308,6 @@ module.exports.init = (
     const onVersionMapUpdate: NewVersionMapEntryCb<OneVersionedObjectTypes> = errorWrapper(
         createOnVersionMapUpdatesFn(
             onIteratorObject,
-            createdAfter,
             addIdLinkHashes,
             idObjectsLatestOnly
         )

@@ -203,7 +203,7 @@ describe('ChumSync Alice tests', () => {
 
         try {
             const bob = await bobPromise;
-            console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
@@ -236,7 +236,7 @@ describe('ChumSync Alice tests', () => {
 
             try {
                 const bob = await bobPromise;
-                console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+                // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false, err).to.be.true;
@@ -299,8 +299,8 @@ describe('ChumSync Alice tests', () => {
             const [bob, alice] = await Promise.all([bobEmptyChumPromise, alicePromise]);
             expect(alice.obj.errors.length).to.equal(0);
             expect(bob.obj.errors.length).to.equal(0);
-            console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-            console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
@@ -488,7 +488,6 @@ describe('ChumSync Alice tests', () => {
                 }
             );
 
-
             // ##################################################################################
             // Give the chum sync some time to find and transfer the altVersionObjRes
             // ##################################################################################
@@ -517,8 +516,8 @@ describe('ChumSync Alice tests', () => {
                 const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
                 expect(alice.obj.errors.length).to.equal(0);
                 expect(bob.obj.errors.length).to.equal(0);
-                console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-                console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+                // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+                // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false, err).to.be.true;
@@ -791,8 +790,8 @@ describe('ChumSync Alice tests', () => {
                 'Bob: ' + bob.obj.errors.map(o => o.message).join('\n')
             ).to.equal(0);
 
-            console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-            console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
 
             expect(result1).to.equal(true);
             expect(result2).to.equal(true);

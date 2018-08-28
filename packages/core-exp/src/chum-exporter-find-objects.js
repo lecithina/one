@@ -152,13 +152,7 @@ const createIteratorObjectFn = (
     // the remote instance (i.e. it either determined it does not need a hash or it just obtained
     // it from us). We add the hash of the current object - but also all its hash links to
     // BLOBs. The iterator only visits ONE object nodes linked through Reference object links.
-    await addHashAndWaitForRemote(
-        objectData.hash,
-        objectData.idHash,
-        objectData.obj.type,
-        objectData.links.blobs,
-        objectData.links.clobs
-    );
+    await addHashAndWaitForRemote(objectData);
 };
 
 /**
@@ -259,13 +253,15 @@ const createOnVersionMapUpdatesFn = (
         links.idReferences.map((idRef: ReferenceToIdObj): SHA256Hash => idRef.id)
     );
 
-    addHashToCollection(
-        newObjectData.objHash,
-        newObjectData.idHash,
-        newObjectData.obj.type,
-        links.blobs,
-        links.clobs
-    );
+    // TODO call iterator instead of adding to collection (use module chum-exporter-storage-monitor)
+
+    addHashToCollection({
+        hash: newObjectData.objHash,
+        idHash: newObjectData.idHash,
+        obj: newObjectData.obj,
+        links,
+        hashesForIdReferences: []
+    });
 };
 
 /**
