@@ -66,7 +66,7 @@ import type {ValueTypeStrings, OneObjectTypes, RecipeRuleObj} from './core-types
 const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 
-const sortedStringify = require('./sorted-stringify.js').stringify;
+const SortedStringify = require('./sorted-stringify.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isHash = TypeChecks.isHash;
@@ -218,7 +218,7 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
                 throw new TypeError(
                     `Value for itemprop "${rule.itemprop}" should be type "` +
                     (rule.valueType ? rule.valueType : 'string') +
-                    '", Value (sorted-stringify-ed): ' + sortedStringify(newVal)
+                    '", Value (sorted-stringify-ed): ' + SortedStringify.stringify(newVal)
                 );
             }
 
@@ -228,7 +228,7 @@ const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): str
                     // object. If it's just a regular type let its toString() method do the job.
                     // Note: We need a deterministic stringify that produces the exact same
                     // string for similar objects, regardless of object property insertion order.
-                    newVal = sortedStringify(newVal);
+                    newVal = SortedStringify.stringify(newVal);
                 } else {
                     throw new TypeError(
                         `Unexpected object as value for itemprop "${rule.itemprop}": ` +
