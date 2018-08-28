@@ -9,7 +9,8 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNamesAndBinary} from './core-types.js';
+import type {ThrottledFunction} from './function-helpers.js';
+import type {IteratorCbParam} from './object-graph-iterator.js';
 import type {Void} from './type-checks.js';
 import type {HashAndType} from './chum-base.js';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects.js';
@@ -19,29 +20,15 @@ type AccessibleObjectsEventFn = (Array<HashAndType>, Void<number>) => Promise<vo
 
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
- * @typedef {function(SHA256Hash,SHA256Hash=,OneObjectTypeNamesAndBinary,SHA256Hash[],number=)}
+ * @typedef {function(IteratorCbParam)}
  */
-export type AddHashToCollection = (
-    SHA256Hash,
-    Void<SHA256Hash>,
-    OneObjectTypeNamesAndBinary,
-    Array<SHA256Hash>,
-    Array<SHA256Hash>,
-    Void<number>
-) => void;
+export type AddHashToCollection = (IteratorCbParam) => void;
 
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
- * @typedef {function(SHA256Hash,SHA256Hash=,OneObjectTypeNamesAndBinary,SHA256Hash[],number=):Promise.<undefined>}
+ * @typedef {function(IteratorCbParam):Promise.<undefined>}
  */
-export type AddHashToCollectionAndWait = (
-    SHA256Hash,
-    Void<SHA256Hash>,
-    OneObjectTypeNamesAndBinary,
-    Array<SHA256Hash>,
-    Array<SHA256Hash>,
-    Void<number>
-) => Promise<void>;
+export type AddHashToCollectionAndWait = (IteratorCbParam) => Promise<void>;
 
 /**
  * @typedef {Object} HashesCollectionApi
@@ -87,39 +74,6 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
 const RESUME_THRESHOLD = 50;
 
 /**
- * A parallel (asynchronous) part of the function created by
- * {@link createSendAccessibleObjectsEventFn}.
- * This code has been "outsourced" into an extra function so that we can use async/await. If
- * this was left in its original place we would have to use .then()/.catch() promise functions
- * because we could not "await" the result right there.
- * @private
- * @param {function()} onResponsePromiseFulfillment
- * @param {Promise.<*>} responsePromise
- * @returns {Promise<void>} Returns a promise that may be rejected
- */
-const awaitAccessibleObjectsResponse = async function (
-    onResponsePromiseFulfillment: () => void,
-    responsePromise: Promise<mixed>
-): Promise<void> {
-    let response: mixed;
-
-    try {
-        response = await responsePromise;
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    } finally {
-        onResponsePromiseFulfillment();
-    }
-
-    // It may seem excessive to check "nothing", but if we get something else this is worth
-    // reporting - there should not be any value.
-    if (response !== undefined) {
-        throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
-    }
-};
-
-/**
  * Creates a function to send an "accessible objects" event to the remote importer.
  * @private
  * @param {function(number,*):Promise<*>} wsSend Websocket promisifier API send function created
@@ -149,13 +103,24 @@ const createSendAccessibleObjectsEventFn = (
         }
     );
 
-    const onResponsePromiseFulfillment = () => void activeSendPromises.delete(responsePromise);
+    activeSendPromises.add(responsePromise);
 
-    activeSendPromises.add(
-        awaitAccessibleObjectsResponse(onResponsePromiseFulfillment, responsePromise)
-    );
+    let response: mixed;
 
-    await responsePromise;
+    try {
+        response = await responsePromise;
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    } finally {
+        activeSendPromises.delete(responsePromise);
+    }
+
+    // It may seem excessive to check "nothing", but if we get something else this is worth
+    // reporting - there should not be any value.
+    if (response !== undefined) {
+        throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+    }
 };
 
 /**
@@ -262,18 +227,32 @@ module.exports.create = function (
         subscribeToOnAcknowledgeMsg
     );
 
+    // The timestamp argument is only provided when sendNow() is called directly, e.g. at the
+    // end of the initial full synchronization. When called through the throttled wrapper there
+    // will be no arguments passed through.
     const sendNow = (timestamp?: number): Promise<void> => {
         // Clone and then empty the array
         const copy: Array<HashAndType> = [...collectedHashes];
         collectedHashes.length = 0;
+
+        // If sendNow() is called from the throttled function wrapper this is a NOOP (the timer
+        // no longer runs anyway), but when sendNow() is called directly this cancels any
+        // running timers which become unnecessary since the function would find an empty list
+        // when it is run. If there should be more data a new timer will be started anyway.
+        cancelThrottled();
+
         return sendAccessibleObjectsEvent(copy, timestamp);
     };
 
-    const sendThrottled: (timestamp?: number) => () => void = FunctionHelpers.throttleWithFixedDelay(
+    const {cancel: cancelThrottled, throttled: sendThrottled}: ThrottledFunction = FunctionHelpers.throttleWithFixedDelay(
         sendNow,
         maxNotificationDelay,
         onSendError
     );
+
+    exporterTracker.promise
+    .catch(ignore => undefined)
+    .then(() => cancelThrottled());
 
     // Hashes can be added from:
     // - The initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
@@ -285,61 +264,35 @@ module.exports.create = function (
     //   iterator
     // Messages for "accessible objects" are sent through a throttled function after a maximum
     // delay of maxNotificationDelay.
-    const addHash: AddHashToCollection = (
-        hash: SHA256Hash,
-        idHash: Void<SHA256Hash>,
-        type: OneObjectTypeNamesAndBinary,
-        blobs: Array<SHA256Hash>,
-        clobs: Array<SHA256Hash>,
-        timestamp?: number
-    ): void => {
-        const wasAdded: boolean = addAccessibleHashToCache(hash, idHash);
+    const addHash: AddHashToCollection = (data: IteratorCbParam): void => {
+        const wasAdded: boolean = addAccessibleHashToCache(data.hash, data.idHash);
 
         if (!wasAdded) {
             // Duplicate: This hash was already reported earlier
             return;
         }
 
-        collectedHashes.push({
-            hash,
-            type
-        });
+        collectedHashes.push([data.hash, data.obj.type]);
 
         // The iterator does not (cannot) descend into BLOB/CLOB links and the version map updates
         // also only yield the object itself. That means BLOB links (i.e. everything that is not
         // a Reference object link to another ONE object) have to be added here too.
 
-        blobs.forEach((blobHash: SHA256Hash): void => {
+        data.links.blobs.forEach((blobHash: SHA256Hash): void => {
             addAccessibleHashToCache(blobHash);
-            collectedHashes.push({
-                hash: blobHash,
-                type: BINARY
-            });
+            collectedHashes.push([blobHash, BINARY]);
         });
 
-        clobs.forEach((clobHash: SHA256Hash): void => {
+        data.links.clobs.forEach((clobHash: SHA256Hash): void => {
             addAccessibleHashToCache(clobHash);
-            collectedHashes.push({
-                hash: clobHash,
-                type: UTF8
-            });
+            collectedHashes.push([clobHash, UTF8]);
         });
 
-        const cancel: () => void = sendThrottled(data.createdAtOrBefore);
-        exporterTracker.promise
-        .catch(ignore => undefined)
-        .then(() => cancel());
+        sendThrottled();
     };
 
-    const addHashAndWaitForRemote: AddHashToCollectionAndWait = async (
-        hash: SHA256Hash,
-        idHash: Void<SHA256Hash>,
-        type: OneObjectTypeNamesAndBinary,
-        blobs: Array<SHA256Hash>,
-        clobs: Array<SHA256Hash>,
-        timestamp?: number
-    ): Promise<void> => {
-        addHash(hash, idHash, type, blobs, clobs, timestamp);
+    const addHashAndWaitForRemote: AddHashToCollectionAndWait = async (data: IteratorCbParam): Promise<void> => {
+        addHash(data);
         await waitForRemoteToCatchUp();
     };
 
