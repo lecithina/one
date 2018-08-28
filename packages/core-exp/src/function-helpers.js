@@ -41,11 +41,23 @@ export type ArrayValueMap<K, V> = {|
     asyncMap: <U> ((K, Array<V>) => Promise<U>) => Promise<Map<K, U>>
 |};
 
+/**
+ * Function helper {@link throttleWithFixedDelay} returns a function to cancel a timer and
+ * prevent queued delayed execution of a throttled function, and the throttled function wrapper
+ * function itself.
+ * @typedef {Object} ThrottledFunction
+ * @property {function()} cancel
+ * @property {function()} throttled
+ */
+export type ThrottledFunction = {|
+    cancel: () => void,
+    throttled: () => void
+|};
+
 const TypeChecks = require('./type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isFunction = TypeChecks.isFunction;
-
 
 /**
  * Convenience wrapper for "accumulator Map objects" where new entries are added per each key
@@ -332,10 +344,19 @@ module.exports.memoize = function <T: Function> (
  * means that there will *always* be an execution of the given function after any call to the
  * throttled function, be it through the active timer or through setting up a new timer.
  *
- * **IMPORTANT:** The function should not throw any errors or return a promise that could be
- * rejected! It is executed through `setTimeout`, i.e. it has no parent to catch the error.
+ * **Unless you provide an `onError` callback the function should not throw any errors or return
+ * a promise that could be rejected.** It is executed through `setTimeout`, i.e. it has no
+ * parent to catch the error.
  *
- * @param {function()} fn The function whose calls are to be throttled but with fixed delay
+ * **Arguments:** The throttled function does not take any arguments. The reason is that since
+ * calls to the function other than the ones that start the timer are discarded. Since it is
+ * unforeseeable which ones are discarded allowing the function to take arguments might lead to
+ * hard- to debug errors in your code unless you design for that fact. Whatever the function
+ * needs should be provided from its environment, e.g. an array that accumulates data and is
+ * processed and emptied by the throttled function. The reference to the data should be bound or
+ * provided in the function's lexical scope before the throttled wrapper is created.
+ *
+ * @param {function(*)} fn The function whose calls are to be throttled but with fixed delay
  * execution guarantee. Its return values, if there are any, are lost.
  * @param {number} delay The fixed "best effort" delay in milliseconds. It is only as accurate as a
  * Javascript timer can be, so slight deviations are to be expected (also depends on how full the
@@ -343,24 +364,27 @@ module.exports.memoize = function <T: Function> (
  * @param {function(Error)} [onError] Since the function will be run through `setTimeout` it
  * should not throw any errors or return a rejected promise. If an `onError` callback function
  * is provided errors will be caught and reported through this callback.
- * @returns {Function} Returns a function that executes the given function after the given delay
- * and ignores any calls to the function in this period between call and delayed execution. The
- * function returns (yet another) function that when called cancels the timeout if it is still
- * running.
+ * @returns {ThrottledFunction} Returns an object with the throttled function and a function to
+ * cancel the timer if it is running.
  */
-module.exports.throttleWithFixedDelay = function (
-    fn: (any) => void | Promise<void>,
+module.exports.throttleWithFixedDelay = function <T: Function> (
+    fn: T,
     delay: number,
     onError?: (Error) => void
-): () => () => void {
+): ThrottledFunction {
     let timeoutId: Void<TimeoutID>;
 
-    return (...args: any): () => void => {
+    const cancel = () => {
+        clearTimeout(timeoutId);
+        timeoutId = undefined;
+    };
+
+    const throttled = (): void => {
         // The timer is already active and will execute the function. The function being called
         // at this time neither delays nor hastens the calling of the function - any calls
         // during this time are ignored.
         if (timeoutId !== undefined) {
-            return () => undefined;
+            return;
         }
 
         timeoutId = setTimeout(
@@ -369,7 +393,7 @@ module.exports.throttleWithFixedDelay = function (
 
                 try {
                     // Works for both synchronous or asynchronous functions
-                    await fn(...args);
+                    await fn();
                 } catch (err) {
                     if (typeof onError === 'function') {
                         onError(err);
@@ -383,10 +407,10 @@ module.exports.throttleWithFixedDelay = function (
             },
             delay
         );
+    };
 
-        return () => {
-            clearTimeout(timeoutId);
-            timeoutId = undefined;
-        };
+    return {
+        cancel,
+        throttled
     };
 };

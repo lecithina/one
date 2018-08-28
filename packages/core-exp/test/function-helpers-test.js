@@ -3,6 +3,10 @@
 
 /* eslint-disable no-console, no-await-in-loop */
 
+/*::
+import type {ThrottledFunction} from '../lib/function-helpers.js.flow';
+ */
+
 const chai = require('chai');
 const expect = chai.expect;
 
@@ -49,12 +53,10 @@ describe('Function helpers tests', () => {
         }
 
         for (let m = 0; m < N.length; m++) {
-            const tag = testArrays[m].length + ' elements';
-            console.time(tag);
-            expect(
-                FunctionHelpers.flat(testArrays[m]).length
-            ).to.equal(lengths[m]);
-            console.timeEnd(tag);
+            // const tag = testArrays[m].length + ' elements';
+            // console.time(tag);
+            expect(FunctionHelpers.flat(testArrays[m]).length).to.equal(lengths[m]);
+            // console.timeEnd(tag);
         }
     });
 
@@ -169,11 +171,14 @@ describe('Function helpers tests', () => {
 
         const DELAY = 50;
 
-        const throttledFunc = FunctionHelpers.throttleWithFixedDelay(testFn, DELAY);
+        const {throttled}/*: ThrottledFunction*/ = FunctionHelpers.throttleWithFixedDelay(
+            testFn,
+            DELAY
+        );
 
         for (let i = 0; i < 200; i++) {
             await wait(1);
-            throttledFunc();
+            throttled();
         }
 
         // There is one more delayed function execution after the for loop ends
@@ -184,6 +189,31 @@ describe('Function helpers tests', () => {
         executionTimes.forEach(
             time => expect(time).to.be.within(DELAY - 5, DELAY + 50)
         );
+    });
+
+    it('Should cancel a scheduled but not yet run throttled function', async () => {
+        let testFnRan = false;
+
+        const testFn = () => {
+            testFnRan = true;
+        };
+
+        const DELAY = 50;
+
+        const {cancel, throttled}/*: ThrottledFunction*/ = FunctionHelpers.throttleWithFixedDelay(
+            testFn,
+            DELAY
+        );
+
+        throttled();
+
+        await wait(DELAY / 10);
+
+        cancel();
+
+        await wait(2 * DELAY);
+
+        expect(testFnRan).to.be.false;
     });
 
     it('Should throttle a function that throws', async () => {
@@ -198,9 +228,13 @@ describe('Function helpers tests', () => {
             error = err;
         };
 
-        const throttledFunc = FunctionHelpers.throttleWithFixedDelay(testFn, DELAY, onError);
+        const {throttled}/*: ThrottledFunction*/ = FunctionHelpers.throttleWithFixedDelay(
+            testFn,
+            DELAY,
+            onError
+        );
 
-        throttledFunc();
+        throttled();
 
         // There is one more delayed function execution after the for loop ends
         await wait(2 * DELAY);
@@ -223,9 +257,13 @@ describe('Function helpers tests', () => {
             error = err;
         };
 
-        const throttledFunc = FunctionHelpers.throttleWithFixedDelay(testFn, DELAY, onError);
+        const {throttled}/*: ThrottledFunction*/ = FunctionHelpers.throttleWithFixedDelay(
+            testFn,
+            DELAY,
+            onError
+        );
 
-        throttledFunc();
+        throttled();
 
         // There is one more delayed function execution after the for loop ends
         await wait(2 * DELAY);
