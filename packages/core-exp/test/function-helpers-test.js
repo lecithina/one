@@ -224,7 +224,7 @@ describe('Function helpers tests', () => {
         };
 
         let error/*: any*/ = null;
-        const onError = (err: Error) => {
+        const onError = (err/*: Error*/) => {
             error = err;
         };
 
@@ -253,7 +253,7 @@ describe('Function helpers tests', () => {
         };
 
         let error/*: any*/ = null;
-        const onError = (err: Error) => {
+        const onError = (err/*: Error*/) => {
             error = err;
         };
 
