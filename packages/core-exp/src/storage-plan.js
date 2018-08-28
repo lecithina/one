@@ -83,7 +83,7 @@ const StorageReferencesHandler = require('./storage-references-handler.js');
 const TypeChecks = require('./type-checks.js');
 const VersionMapUpdater = require('./version-map-updater.js');
 
-const sortedStringify = require('./sorted-stringify.js').stringify;
+const SortedStringify = require('./sorted-stringify.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;
@@ -1132,7 +1132,7 @@ const callPlan = async function (
     // hash by themselves: the name of the module and the sorted-stringified parameters. In
     // order to avoid stringifying the arguments twice we simply pass them through to the actual
     // Plan-creating function.
-    const sArgs: string = sortedStringify(args);
+    const sArgs: string = SortedStringify.stringify(args);
 
     // This does not consider different versions of modules. It does not need to since this is
     // about Plans running right now. They will all get the same modules, and if module version
