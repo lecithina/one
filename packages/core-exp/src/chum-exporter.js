@@ -160,7 +160,7 @@ const createOnAuthenticatedFn = ({
     const subscribeToOnAcknowledgeMsg = (fn: (number, number) => void): void => {
         onAckSubscribers.add(fn);
     };
-    const onAcknowledgeMsg = (hashesAcknowledgedByRemote: Array<SHA256Hash>): void => {
+    const onAcknowledgeMsg = (hashesAcknowledgedByRemote: $ReadOnlyArray<SHA256Hash>): void => {
         MessageBus.send(
             'log', 'onAcknowledgeMsg: [' + hashesAcknowledgedByRemote.join(',') + ']'
         );

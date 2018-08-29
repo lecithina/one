@@ -150,7 +150,7 @@ module.exports.StopIterator = StopIterator;
  * true`, otherwise there may be many hashes for each ID hash.
  */
 const getHashesForIdHashes = async function (
-    idHashes: Array<SHA256Hash>,
+    idHashes: $ReadOnlyArray<SHA256Hash>,
     idObjectsLatestOnly?: boolean = false
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
     return idObjectsLatestOnly ?

@@ -57,7 +57,7 @@ const isObject = TypeChecks.isObject;
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApi,
-    ...objects: Array<OneVersionedObjectTypes>
+    ...objects: $ReadOnlyArray<OneVersionedObjectTypes>
 ): Promise<Array<AnyObjectCreation>> {
     if (objects.length === 1 && Array.isArray(objects[0])) {
         // This happens when this is called with an array argument without spreading it. Instead

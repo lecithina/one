@@ -70,7 +70,7 @@ export type WebsocketPromisifierAPI = {|
         commServerGroupName: string,
         timeout?: number
     ) => Promise<void>,
-    send: (type: number, ...args: Array<mixed>) => Promise<mixed>,
+    send: (type: number, ...args: $ReadOnlyArray<mixed>) => Promise<mixed>,
     close: () => void,
     stats: $ReadOnly<WebsocketStatistics>
 |};
@@ -359,7 +359,7 @@ module.exports.create = function (
     // an error or because it is shut down, so that we don't leave promises hanging.
     const requests: Map<number, [Function, Function]> = new Map();
 
-    const sendFn = (type: number, ...args: Array<mixed>): Promise<mixed> => {
+    const sendFn = (type: number, ...args: $ReadOnlyArray<mixed>): Promise<mixed> => {
         return new Promise((resolve, reject): void => {
             if (ws === undefined) {
                 return reject(new WebsocketError('Not connected'));

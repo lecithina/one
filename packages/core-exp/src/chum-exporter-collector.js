@@ -16,7 +16,7 @@ import type {HashAndType} from './chum-base.js';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects.js';
 import type {TrackingPromiseObj} from './promise-helpers.js';
 
-type AccessibleObjectsEventFn = (Array<HashAndType>, Void<number>) => Promise<void>;
+type AccessibleObjectsEventFn = ($ReadOnlyArray<HashAndType>, Void<number>) => Promise<void>;
 
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
@@ -84,10 +84,10 @@ const RESUME_THRESHOLD = 50;
  * sends an ACCESSIBLE_OBJECTS_EVENT message
  */
 const createSendAccessibleObjectsEventFn = (
-    wsSend: (type: number, ...args: Array<mixed>) => Promise<mixed>,
+    wsSend: (type: number, ...args: $ReadOnlyArray<mixed>) => Promise<mixed>,
     activeSendPromises: Set<Promise<mixed>>
 ) => async (
-    list: Array<HashAndType>,
+    list: $ReadOnlyArray<HashAndType>,
     timestamp?: number
 ): Promise<void> => {
     // "timestamp" needs to be sent in any case, but no data and also no "timestamp" does not
@@ -203,7 +203,7 @@ const createWaitForRemoteToCatchUpFn = (
  * @returns {HashesCollectionApi} An object with methods to access the collection of hashes
  */
 module.exports.create = function (
-    wsSend: (type: number, ...args: Array<mixed>) => Promise<mixed>,
+    wsSend: (type: number, ...args: $ReadOnlyArray<mixed>) => Promise<mixed>,
     onSendError: (Error) => void,
     addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,

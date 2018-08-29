@@ -208,7 +208,7 @@ const isTypeCorrect = function (newVal: any, valueType?: ValueTypeStrings = 'str
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-const convertBasicType = function (rule: RecipeRuleObj, values: Array<any>): string {
+const convertBasicType = function (rule: RecipeRuleObj, values: $ReadOnlyArray<any>): string {
     return maybeSortAndCreateString(
         values.map((val: any): string => {
             // Our policy: Keep the function parameter immutable
@@ -348,7 +348,7 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
 const convertNestedObjects = function (
     objects: Object[],
     itemprop: string,
-    rules: Array<RecipeRuleObj>,
+    rules: $ReadOnlyArray<RecipeRuleObj>,
     sort?: boolean
 ): string {
     return maybeSortAndCreateString(
@@ -411,9 +411,10 @@ const convertObject = function (
     // way to creating an ID hash. By only using ID rules we can use the regular object and
     // because we use the rules to parse the object instead of iterating over all existing
     // object properties all non-ID properties are simply ignored.
-    const filterRulesIfIdObj = (rules: Array<RecipeRuleObj>) => makeIdObject ?
-        rules.filter((rule: RecipeRuleObj): boolean | void => rule.isId) :
-        rules;
+    const filterRulesIfIdObj = (rules: Array<RecipeRuleObj>): Array<RecipeRuleObj> =>
+        makeIdObject ?
+            rules.filter((rule: RecipeRuleObj): boolean | void => rule.isId) :
+            rules;
 
     const rules: Array<RecipeRuleObj> = filterRulesIfIdObj(
         ObjectRecipes.getRecipe(obj.type).rule

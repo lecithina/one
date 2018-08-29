@@ -227,7 +227,7 @@ module.exports.init = async function ({
  * and the new Recipe objects
  */
 module.exports.registerRecipes = async function (
-    recipes: Array<RecipeObj>,
+    recipes: $ReadOnlyArray<RecipeObj>,
     WriteAPI?: WriteStorageApi
 ): Promise<Array<ObjectCreation<empty, InstanceObj | RecipeObj | PersonObj>>> {
     if (!Instance || !Instance.recipe) {

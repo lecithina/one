@@ -706,7 +706,7 @@ const storeObjs = function <T: OneUnversionedObjectTypes> (
  * creation.
  */
 module.exports.storeUnversionedObjects = async function <T: OneUnversionedObjectTypes> (
-    objs: Array<T>
+    objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectCreation<T>>> {
     return storeObjs(
         await Promise.all(

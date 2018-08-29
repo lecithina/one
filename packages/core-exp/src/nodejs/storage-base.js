@@ -610,7 +610,7 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
  * creation.
  */
 module.exports.storeUnversionedObjects = function <T: OneUnversionedObjectTypes> (
-    objs: Array<T>
+    objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectCreation<T>>> {
     return Promise.reject(new Error('Not implemented'));
 };

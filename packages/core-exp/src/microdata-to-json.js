@@ -203,7 +203,7 @@ const parseArray = function (
  */
 const parseNestedData = function (
     html: string,
-    rules: Array<RecipeRuleObj>,
+    rules: $ReadOnlyArray<RecipeRuleObj>,
     position: number,
     itemprop: string
 ): ValueAndPosition {
@@ -287,7 +287,7 @@ const parseNestedData = function (
 module.exports.parseData = function (
     html: string,
     position: number,
-    rules: Array<RecipeRuleObj>
+    rules: $ReadOnlyArray<RecipeRuleObj>
 ): ValueAndPosition {
     // The object that hangs at the "data" property of a "OneObject" object, holding the actual
     // values, here in JSON format.

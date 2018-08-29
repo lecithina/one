@@ -200,7 +200,7 @@ const createMapFn = (
     getFile: (string, ReferenceObj) => Promise<string>
 ) => async (
     itemprop: string,
-    values: Array<ImploderSectionWithReference>
+    values: $ReadOnlyArray<ImploderSectionWithReference>
 ): Promise<ImploderSectionWithMicrodata> => {
     const rule = ObjectRecipes.getRecipe(objType).rule.find(
         rule => rule.itemprop === itemprop
