@@ -73,8 +73,7 @@ const createAllReverseMapNamesHash = function (hash: string): Array<string> {
 //     // "settleParallel" because there may be unknown types for which we don't know the recipes,
 //     // which is okay because we only care about Plan/PlanEnd objects but they cause a rejected
 //     // promise.
-//     const types: (OneObjectTypeNamesAndBinary | Error)[] = await
-// PromiseHelpers.settleParallel(
+//     const types: (OneObjectTypeNamesAndBinary | Error)[] = await PromiseHelpers.settleParallel(
 //         // We assume it's okay to start a huge amount of I/O requests in parallel, that the
 //         // OS is going to make sense of it. If it's not okay just wrap getFileType in
 //         // PromiseHelpers.serializeWithType(

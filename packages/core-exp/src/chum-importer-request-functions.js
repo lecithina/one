@@ -10,6 +10,7 @@
  */
 
 import type {OneObjectTypes, RecipeObj} from './core-types.js';
+import type {LinkedObjectsList} from './object-helpers.js';
 import type {
     AnyObjectCreation,
     FileCreation,
@@ -17,6 +18,7 @@ import type {
     WriteStorageApi
 } from './storage.js';
 import type {AccessibleObjectsRequestOptions} from './chum-base.js';
+import type {Void} from './type-checks.js';
 
 /**
  * @typedef {Object} ImporterRequestFunctions
@@ -29,18 +31,19 @@ import type {AccessibleObjectsRequestOptions} from './chum-base.js';
  * @property {function(SHA256Hash):Promise.<ObjectCreation>} getObject
  */
 export type ImporterRequestFunctions = {|
-    sendAccessibleObjectsEventsRequest: (options?: AccessibleObjectsRequestOptions) => Promise<void>,
-    sendAcknowledgement: (list: Array<SHA256Hash>) => Promise<void>,
-    sendAuthenticationRequest: (personIdHash: SHA256Hash, secret: SHA256Hash) => Promise<void>,
-    getBLOB: (hash: SHA256Hash, clob?: boolean) => Promise<FileCreation>,
-    getCLOB: (hash: SHA256Hash) => Promise<FileCreation>,
-    getObject: (hash: SHA256Hash) => Promise<AnyObjectCreation>,
-    getRecipe: (type: string) => Promise<VersionedObjectCreation<RecipeObj>>
+    sendAccessibleObjectsEventsRequest: (Void<AccessibleObjectsRequestOptions>) => Promise<void>,
+    sendAcknowledgement: (Array<SHA256Hash>) => Promise<void>,
+    sendAuthenticationRequest: (SHA256Hash, SHA256Hash) => Promise<void>,
+    getBLOB: (SHA256Hash, Void<boolean>) => Promise<FileCreation>,
+    getCLOB: (SHA256Hash) => Promise<FileCreation>,
+    getObject: (SHA256Hash, Array<SHA256Hash>) => Promise<AnyObjectCreation>,
+    getRecipe: (string) => Promise<VersionedObjectCreation<RecipeObj>>
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
+const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageStreams = require('./system/storage-streams.js');
 const TypeChecks = require('./type-checks.js');
@@ -171,10 +174,12 @@ module.exports.createRequestFunctions = function (
      * been received and saved, and apps waiting for certain objects to be saved can be sure
      * that the complete subtree for which the current object is the root is available.
      * @param {SHA256Hash} hash
+     * @param {Array.<SHA256Hash>} hashesForIdReferences
      * @returns {Promise.<ObjectCreation<*, *>>}
      */
     const sendGetObjectRequest = async function (
-        hash: SHA256Hash
+        hash: SHA256Hash,
+        hashesForIdReferences: Array<SHA256Hash>
     ): Promise<AnyObjectCreation> {
         let microdata: mixed;
 

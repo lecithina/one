@@ -11,7 +11,7 @@
 
 import type {RecipeObj} from './core-types.js';
 import type {WriteStorageApi} from './storage.js';
-import type {AccessibleObjectsEventData, HashAndType} from './chum-base.js';
+import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
 import type {TrackingPromiseObj} from './promise-helpers.js';
@@ -45,15 +45,19 @@ const UTF8 = ObjectRecipes.UTF8;
  */
 const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventData => {
     if (
-        // TODO list of hashes from ID links
         isObject(data) &&
         (data.timestamp === undefined || isNumber(data.timestamp)) &&
         Array.isArray(data.list) &&
         data.list.every((item: mixed): boolean =>
             Array.isArray(item) &&
-            item.length === 2 &&
+            item.length === 3 &&
             isHash(item[0]) &&
-            isString(item[1])
+            isString(item[1]) &&
+            (
+                (item[1] === BINARY && item[2] === null) ||
+                (item[1] === UTF8 && item[2] === null) ||
+                Array.isArray(TypeChecks.ensureArrayOfSHA256Hash(item[2]))
+            )
         )
     ) {
         return ((data: any): AccessibleObjectsEventData);
@@ -93,7 +97,7 @@ const createProcessHashesFn = (
     // Results not needed because they are logged a) into the Chum object, b) by the Plan
     await Promise.all(
         list.map(
-            async ([hash, type]: HashAndType): Promise<mixed> => {
+            async ([hash, type, idRefDependencies]: AccessibleObjectsList): Promise<mixed> => {
                 if (await StorageBase.exists(hash)) {
                     return;
                 }
@@ -114,8 +118,12 @@ const createProcessHashesFn = (
                     onNewRecipe(obj);
                 }
 
-                // $FlowExpectedError - idHash can be undefined
-                const {objHash, idHash} = await RequestFunctions.getObject(hash);
+                // FLow errors suppressed:
+                // - idHash can be missing in unversioned object results
+                // - "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
+                //   ensures null is only allowed when type is BINARY or UTF8
+                // $FlowExpectedError
+                const {objHash, idHash} = await RequestFunctions.getObject(hash, idRefDependencies);
                 onObjectSaved(objHash, idHash);
             }
         )
@@ -127,7 +135,7 @@ const createProcessHashesFn = (
     // The exporter knows if we requested the file. There is no need to differentiate between
     // "we already have that file" and real transfers.
     await RequestFunctions.sendAcknowledgement(
-        list.map(([hash, type]: HashAndType): SHA256Hash => hash)
+        list.map(([hash]: AccessibleObjectsList): SHA256Hash => hash)
     );
 
     if (isNumber(timestamp)) {
