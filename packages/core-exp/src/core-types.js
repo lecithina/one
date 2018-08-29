@@ -85,12 +85,26 @@ export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObj
     AppUnversionedObjectTypeNames | AppVersionedObjectTypeNames;
 
 /**
- * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" or "`UTF8`" for binary (BLOB)
- * or UTF-8 (CLOB) files that are not ONE objects (which are UTF-8 too)
+ * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" for binary (BLOB) files that
+ * are not ONE objects (which are UTF-8 too). The storage function `getFileType` uses this type,
+ * while Chums use {@OneObjectTypeNamesAndBinaryAndUTF8} because they don't check the filesystem
+ * but get their type information from object recipes, which have a different marker for BLOBS
+ * and (UTF8) CLOBs.
  * @global
- * @typedef {(OneObjectTypeNames|'BINARY'|'UTF8')} OneObjectTypeNamesAndBinary
+ * @typedef {(OneObjectTypeNames|'BINARY')} OneObjectTypeNamesAndBinary
  */
-export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BINARY' | 'UTF8';
+export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BINARY';
+
+/**
+ * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" or "`UTF8`" for binary (BLOB)
+ * or UTF-8 (CLOB) files that are not ONE objects (which are UTF-8 too). "UTF8" is used by chum
+ * exporter and importer respectively for hash links marked as `clobLink` in object recipes. The
+ * storage function `getFileType` only recognizes ONE objects and "BINARY", it does not check if a
+ * binary file is "UTF8".
+ * @global
+ * @typedef {(OneObjectTypeNames|'BINARY'|'UTF8')} OneObjectTypeNamesAndBinaryAndUTF8
+ */
+export type OneObjectTypeNamesAndBinaryAndUTF8 = OneObjectTypeNames | 'BINARY' | 'UTF8';
 
 /**
  * @global

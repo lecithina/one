@@ -12,11 +12,11 @@
 import type {ThrottledFunction} from './function-helpers.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
 import type {Void} from './type-checks.js';
-import type {HashAndType} from './chum-base.js';
+import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects.js';
 import type {TrackingPromiseObj} from './promise-helpers.js';
 
-type AccessibleObjectsEventFn = ($ReadOnlyArray<HashAndType>, Void<number>) => Promise<void>;
+type AccessibleObjectsEventFn = (AccessibleObjectsEventData) => Promise<void>;
 
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
@@ -80,28 +80,21 @@ const RESUME_THRESHOLD = 50;
  * by {@link module:websocket-promisifier|websocket-promisifier}
  * @param {Set.<Promise.<*>>} activeSendPromises Set of all currently active
  * (unresolved) "sendAccessibleObjectsEvent" promises
- * @returns {function(Array.<HashAndType>,boolean=):Promise.<undefined>} Returns a function that
+ * @returns {function(Array.<AccessibleObjectsList>,boolean=):Promise.<undefined>} Returns a function that
  * sends an ACCESSIBLE_OBJECTS_EVENT message
  */
 const createSendAccessibleObjectsEventFn = (
     wsSend: (type: number, ...args: $ReadOnlyArray<mixed>) => Promise<mixed>,
     activeSendPromises: Set<Promise<mixed>>
 ) => async (
-    list: $ReadOnlyArray<HashAndType>,
-    timestamp?: number
+    data: AccessibleObjectsEventData
 ): Promise<void> => {
     // "timestamp" needs to be sent in any case, but no data and also no "timestamp" does not
-    if (timestamp === undefined && list.length === 0) {
+    if (data.timestamp === undefined && data.list.length === 0) {
         return Promise.resolve();
     }
 
-    const responsePromise: Promise<mixed> = wsSend(
-        MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT,
-        {
-            list,
-            timestamp
-        }
-    );
+    const responsePromise: Promise<mixed> = wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, data);
 
     activeSendPromises.add(responsePromise);
 
@@ -211,7 +204,7 @@ module.exports.create = function (
     exporterTracker: TrackingPromiseObj<void>
 ): HashesCollectionApi {
     // When we send accessible hashes we send whatever is in this collection, emptying it
-    const collectedHashes: Array<HashAndType> = [];
+    const collectedHashes: Array<AccessibleObjectsList> = [];
 
     // API object property: Promises for all websocket messages sent but not yet fulfilled
     const activeSendPromises: Set<Promise<mixed>> = new Set();
@@ -232,7 +225,7 @@ module.exports.create = function (
     // will be no arguments passed through.
     const sendNow = (timestamp?: number): Promise<void> => {
         // Clone and then empty the array
-        const copy: Array<HashAndType> = [...collectedHashes];
+        const copy: Array<AccessibleObjectsList> = [...collectedHashes];
         collectedHashes.length = 0;
 
         // If sendNow() is called from the throttled function wrapper this is a NOOP (the timer
@@ -241,7 +234,10 @@ module.exports.create = function (
         // when it is run. If there should be more data a new timer will be started anyway.
         cancelThrottled();
 
-        return sendAccessibleObjectsEvent(copy, timestamp);
+        return sendAccessibleObjectsEvent({
+            list: copy,
+            timestamp
+        });
     };
 
     const {cancel: cancelThrottled, throttled: sendThrottled}: ThrottledFunction = FunctionHelpers.throttleWithFixedDelay(
@@ -272,7 +268,7 @@ module.exports.create = function (
             return;
         }
 
-        collectedHashes.push([data.hash, data.obj.type]);
+        collectedHashes.push([data.hash, data.obj.type, data.hashesForIdReferences]);
 
         // The iterator does not (cannot) descend into BLOB/CLOB links and the version map updates
         // also only yield the object itself. That means BLOB links (i.e. everything that is not
@@ -280,12 +276,12 @@ module.exports.create = function (
 
         data.links.blobs.forEach((blobHash: SHA256Hash): void => {
             addAccessibleHashToCache(blobHash);
-            collectedHashes.push([blobHash, BINARY]);
+            collectedHashes.push([blobHash, BINARY, null]);
         });
 
         data.links.clobs.forEach((clobHash: SHA256Hash): void => {
             addAccessibleHashToCache(clobHash);
-            collectedHashes.push([clobHash, UTF8]);
+            collectedHashes.push([clobHash, UTF8, null]);
         });
 
         sendThrottled();

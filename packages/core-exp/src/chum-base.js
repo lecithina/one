@@ -11,10 +11,11 @@
  */
 
 import type {
-    OneObjectTypeNamesAndBinary,
+    OneObjectTypeNamesAndBinaryAndUTF8,
     UnversionedReferenceObj,
     VersionedReferenceObj
 } from './core-types.js';
+import type {Null} from './type-checks.js';
 
 /**
  * Options object for Chum importer function
@@ -47,21 +48,31 @@ export type AccessibleObjectsRequestOptions = {|
 |};
 
 /**
- * An array of these objects is the "list" property of AccessibleObjectsEventData, which in this
- * module is detached from the full event data object and handed around.
- * A pair `[SHA256Hash, OneObjectTypeNamesAndBinary]` of object hash and object type stored
- * using an array instead of an object with named properties because the data will be
- * JSON.stringified and sent over a network, and repeating string literals for the property
+ * An array of these objects is the "list" property of AccessibleObjectsEventData.
+ * A triplet `[SHA256Hash, OneObjectTypeNamesAndBinaryAndUTF8, Array<SHA256Hash>]` of object
+ * hash, object type and a list of hashes from the resolution of ID links - if the object has
+ * any. Those hashes are direct dependencies of the object which the importer could not
+ * determine on its own because it has no way to know how ID references resolve into versioned
+ * object hashes on the exporter's side. If the object has no ID references the third item is
+ * an empty array. If the object is of type CLOB or BLOB it is `null`.
+ *
+ * The data is stored using an array instead of an object with named properties because the data
+ * will be JSON.stringified and sent over a network, and repeating string literals for the property
  * names for every single item wastes space needlessly.
- * @typedef {Array.<SHA256Hash,OneObjectTypeNamesAndBinary>>} HashAndType
+ * @typedef {Array.<SHA256Hash,OneObjectTypeNamesAndBinaryAndUTF8,null|Array<SHA256Hash>>>}
+ *     AccessibleObjectsList
  */
-export type HashAndType = [SHA256Hash, OneObjectTypeNamesAndBinary];
+export type AccessibleObjectsList = [
+    SHA256Hash,
+    OneObjectTypeNamesAndBinaryAndUTF8,
+    Null<Array<SHA256Hash>>
+    ];
 
 /**
  * @global
  * @typedef {Object} AccessibleObjectsEventData
- * @property {Array.<HashAndType>} list Array of hash and type string pairs. Type can be any ONE
- * object type name or "BIN" for all other types of files. This type is used by the
+ * @property {Array.<AccessibleObjectsList>} list Array of hash and type string pairs. Type can be
+ *     any ONE object type name or "BIN" for all other types of files. This type is used by the
  * {@link module:chum-exporter|chum-exporter} to send events about accessible objects to the
  * connected ONE instance's {@link module:chum-importer|chum-importer}. The importer uses the
  * type information to select the right method to request the hash: ONE objects are transferred
@@ -73,8 +84,7 @@ export type HashAndType = [SHA256Hash, OneObjectTypeNamesAndBinary];
  * hashes created after the given time.
  */
 export type AccessibleObjectsEventData = {|
-    list: Array<HashAndType>,
-    // TODO idList: Array<SHA256Hash>,
+    list: $ReadOnlyArray<AccessibleObjectsList>,
     timestamp?: number
 |};
 
