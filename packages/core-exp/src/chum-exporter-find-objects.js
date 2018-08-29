@@ -57,7 +57,7 @@ type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise<boolean>;
 /**
  * @typedef {function(Array.<HashAndIdHashAndTimestamp>):Promise.<boolean>} ProcessAccessObjsDataFn
  */
-type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boolean>;
+type ProcessAccessObjsDataFn = ($ReadOnlyArray<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
 const ChumExporterCollector = require('./chum-exporter-collector.js');
 const FindAccessObjects = require('./find-access-objects.js');
@@ -281,7 +281,7 @@ const createProcessAccessObjDataFn = (
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): ProcessAccessObjsDataFn => async (
-    accessObjectData: Array<HashAndIdHashAndTimestamp>
+    accessObjectData: $ReadOnlyArray<HashAndIdHashAndTimestamp>
 ): Promise<boolean> => {
     const iterateOverAccessibleGraph: GraphIteratorFn = createIterateOverAccessibleGraphFn(
         onIteratorObject,
@@ -294,11 +294,14 @@ const createProcessAccessObjDataFn = (
     // StopIterator error was deliberately thrown
     let iteratorsCompleted: boolean = true;
 
-    while (accessObjectData.length > 0 && iteratorsCompleted) {
+    // Clone the array to avoid mutating the original
+    const mutableCloneOfAccessObjectData: Array<HashAndIdHashAndTimestamp> = [...accessObjectData];
+
+    while (mutableCloneOfAccessObjectData.length > 0 && iteratorsCompleted) {
         // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
         // eslint-disable-next-line no-await-in-loop
         const values: Array<boolean> = await Promise.all(
-            accessObjectData
+            mutableCloneOfAccessObjectData
             .splice(-SIMULTANEOUS_ITERATORS)
             .map((data: HashAndIdHashAndTimestamp): Promise<boolean> =>
                 iterateOverAccessibleGraph(data)

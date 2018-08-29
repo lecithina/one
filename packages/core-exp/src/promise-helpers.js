@@ -242,7 +242,7 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  */
 module.exports.serializeWithType = async function <T> (
     type: string,
-    ...functions: Array<(...args: any) => Promise<T>>
+    ...functions: $ReadOnlyArray<(...args: any) => Promise<T>>
 ): Promise<T> {
     let p: Void<Promise<T>> = promiseTypes.get(type);
 

@@ -43,8 +43,8 @@ module.exports.createObjects = async function (
     WriteStorage: WriteStorageApi,
     instanceName: string,
     ownerId: PersonObj,
-    recipes: Array<RecipeObj> = [],
-    modules: Array<ModuleObj> = []
+    recipes: $ReadOnlyArray<RecipeObj> = [],
+    modules: $ReadOnlyArray<ModuleObj> = []
 ): Promise<Array<ObjectCreation<empty, InstanceObj | ModuleObj | RecipeObj | PersonObj>>> {
     const ownerIdHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(ownerId);
 

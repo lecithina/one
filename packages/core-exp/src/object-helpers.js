@@ -127,7 +127,7 @@ const searchIncludedOneObj = (
  */
 const applyRules = function (
     obj: OneObjectTypes,
-    rules: Array<RecipeRuleObj>,
+    rules: $ReadOnlyArray<RecipeRuleObj>,
     linkLists: LinkedObjectsList
 ): void {
     // Only success is reported from within this loop, failure just falls through.

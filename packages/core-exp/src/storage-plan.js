@@ -352,7 +352,7 @@ const createPlanStorageApiObj = function (
     };
 
     const storeUnversionedObjects = async function <T: OneUnversionedObjectTypes> (
-        objs: Array<T>
+        objs: $ReadOnlyArray<T>
     ): Promise<Array<UnversionedObjectCreation<T>>> {
         // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
         // outside-facing API method does NOT allow the specification of a filename! This
@@ -437,7 +437,7 @@ const createPlanStorageApiObj = function (
         },
         createSingleObjectThroughSubPlan: async function (
             planOptions: PlanOptions,
-            ...args: Array<any>
+            ...args: $ReadOnlyArray<any>
         ): Promise<any> {
             const plan: Promise<PlanResult> = callPlan(planOptions, args);
 
@@ -462,7 +462,7 @@ const createPlanStorageApiObj = function (
         },
         createManyObjectsThroughSubPlan: async function (
             planOptions: PlanOptions,
-            ...args: Array<any>
+            ...args: $ReadOnlyArray<any>
         ): Promise<Array<any>> {
             const plan: Promise<PlanResult> = callPlan(planOptions, args);
 
@@ -733,7 +733,7 @@ const createPlanResult = async function (
     planOptions: PlanOptions,
     planHash: SHA256Hash,
     planStartTime: number,
-    args: Array<any>,
+    args: $ReadOnlyArray<any>,
     previousPlanEndObj?: PlanEndObj
 ): Promise<PlanResult> {
     // Containers to collect all promises for the respective object type writers created by the
@@ -938,7 +938,7 @@ const createPlanResult = async function (
 const createObjectsWithPlan = async function (
     planOptions: PlanOptions,
     sArgs: string,
-    args: Array<any>
+    args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
     // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
@@ -1103,7 +1103,7 @@ const createObjectsWithPlan = async function (
  */
 const callPlan = async function (
     planOptions: PlanOptions,
-    args: Array<any>
+    args: $ReadOnlyArray<any>
 ): Promise<PlanResult> {
     if (!isObject(planOptions)) {
         throw new TypeError('Mandatory paremeter "planOptions" (object) is missing');
@@ -1218,7 +1218,7 @@ const callPlan = async function (
  */
 module.exports.createManyObjects = async function (
     planOptions: PlanOptions,
-    ...args: Array<any>
+    ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
     // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
@@ -1264,7 +1264,7 @@ module.exports.createManyObjects = async function (
  */
 module.exports.createSingleObject = async function (
     planOptions: PlanOptions,
-    ...args: Array<any>
+    ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
     // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type.

@@ -432,7 +432,7 @@ function ensureRecipeRuleObj (
  */
 const checkItempropsForDuplicates = function checkItemprops (
     name: string,
-    rules: Array<RecipeRuleObj>
+    rules: $ReadOnlyArray<RecipeRuleObj>
 ): void {
     const seen: Set<string> = new Set();
 

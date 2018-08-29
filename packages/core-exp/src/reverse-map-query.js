@@ -160,7 +160,7 @@ const getAllValues = module.exports.getAllValues;
  * there will be only and exactly one concrete object hash for any given ID hash.
  */
 const filterNonCurrentLinks = async function (
-    values: Array<ReverseMapEntry>,
+    values: $ReadOnlyArray<ReverseMapEntry>,
     createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
     // STEP 1 -- Preparation: Transform the array of reverse map entries to get a Map

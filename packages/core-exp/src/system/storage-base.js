@@ -9,12 +9,7 @@
  * @version 0.0.1
  */
 
-import type {
-    OneObjectTypeNamesAndBinary,
-    OneObjectTypes,
-    OneUnversionedObjectTypes,
-    RecipeObj
-} from '../core-types.js';
+import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
 import type {FileCreation, ObjectCreationStatus, UnversionedObjectCreation} from '../storage.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 
@@ -227,7 +222,7 @@ module.exports.storeUTF8Clob = function (str: string): Promise<FileCreation> {
  * creation.
  */
 module.exports.storeUnversionedObjects = function <T: OneUnversionedObjectTypes> (
-    objs: Array<T>
+    objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectCreation<T>>> {
     return Promise.reject(new Error('dummy'));
 };
