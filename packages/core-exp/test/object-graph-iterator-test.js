@@ -383,7 +383,7 @@ describe('Object graph iterator test', () => {
         const objects = testObjsByName.get(name);
         return Array.isArray(objects) ? objects[idx].hash : null;
     };
-    const getName = (hash/*: SHA256Hash*/)/*: ?string*/ => testObjsByHash.get(hash);
+    // const getName = (hash/*: SHA256Hash*/)/*: ?string*/ => testObjsByHash.get(hash);
 
     // eslint-disable-next-line no-console
     before(() => StorageTestInit.init());
@@ -443,8 +443,20 @@ describe('Object graph iterator test', () => {
 
         const status1 = await ObjectGraphIterator.iterate(
             {hash: rootHash, idHash: rootIdHash},
-            ({hash, idHash, obj, hashesForIdReferences}/*: IteratorCbParam */) => {
+            ({hash, idHash, obj, links, hashesForIdReferences}/*: IteratorCbParam */) => {
                 seqBottomUp.push([(obj/*: Object */).name, hash, hashesForIdReferences]);
+
+                // Test that all dependencies - excl. ID reference dependencies - have already
+                // been seen. We can make no such guarantee for ID references since they may
+                // create loops back to a higher level object.
+                for (const h of [
+                    ...links.unversionedReferences.map(ref => ref.hash),
+                    ...links.versionedReferences.map(ref => ref.hash)
+                ]) {
+                    expect(
+                        seqBottomUp.findIndex(item => item[1] === h)
+                    ).to.be.above(-1);
+                }
             },
             {
                 topDown: false,
