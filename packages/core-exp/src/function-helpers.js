@@ -317,7 +317,7 @@ module.exports.memoize = function <T: Function> (
     fn: T,
     keyFunc: (Array<mixed>) => mixed = (args: Array<mixed>) => args[0]
 ): T {
-    const cache: Map<mixed, T> = new Map();
+    const cache: Map<mixed, $Call<ExtractReturnType, T>> = new Map();
 
     // Flow type cast to the exact type of the memoized function
     return (
