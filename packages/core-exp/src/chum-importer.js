@@ -106,7 +106,9 @@ const createProcessHashesFn = (
                     const {objHash} = await RequestFunctions.getBLOB(hash);
                     onBlobSaved(objHash);
                     return;
-                } else if (type === UTF8) {
+                }
+
+                if (type === UTF8) {
                     const {objHash} = await RequestFunctions.getCLOB(hash);
                     onBlobSaved(objHash);
                     return;
@@ -118,10 +120,10 @@ const createProcessHashesFn = (
                     onNewRecipe(obj);
                 }
 
-                // FLow errors suppressed:
-                // - idHash can be missing in unversioned object results
-                // - "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
-                //   ensures null is only allowed when type is BINARY or UTF8
+                // Two FLow errors suppressed:
+                // 1. idHash can be missing in unversioned object results
+                // 2. "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
+                //    ensures null is only allowed when type is BINARY or UTF8
                 // $FlowExpectedError
                 const {objHash, idHash} = await RequestFunctions.getObject(hash, idRefDependencies);
                 onObjectSaved(objHash, idHash);
@@ -139,7 +141,8 @@ const createProcessHashesFn = (
     );
 
     if (isNumber(timestamp)) {
-        // There may still be new events when keepRunning===true, but the main job is done
+        // There may still be new events when keepRunning===true, but the first one is received
+        // when the initial full synchronization is done.
         onTimestampReceived(timestamp);
     }
 };
@@ -203,7 +206,8 @@ module.exports.create = async function ({
     const importerTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
 
     // The remote instance sends a timestamp when it is sure to have sent all hashes created
-    // before that time
+    // before that time, and when keepRunning is enabled it may send more over time. Here we
+    // keep only the latest and highest remote instance timestamp.
     let remoteTimestamp: number = 0;
 
     // End condition #2 - The very first timestamp is sent after all hashes required for a full
@@ -211,7 +215,9 @@ module.exports.create = async function ({
     const onTimestampReceived = (timestamp: number): void => {
         remoteTimestamp = timestamp;
 
-        if (!keepRunning) {
+        // The 2nd condition merely avoids the tiny overhead of calling resolve() more than
+        // once, even if that is okay. Micro-optimization...
+        if (!keepRunning && remoteTimestamp > 0) {
             importerTracker.resolve();
         }
     };
@@ -326,7 +332,7 @@ module.exports.create = async function ({
         // Make sure the recipes are registered whether there is an error or not - cannot use
         // the finally clause to do it because then an error here would overwrite the original
         // error, if there is one. Here we only log it without re-throw, the outer error is more
-        // important.
+        // important since an error storing the recipes maybe secondary to the earlier one.
         try {
             await Instance.registerRecipes(newRecipes, WriteStorage);
         } catch (registerRecipesError) {
