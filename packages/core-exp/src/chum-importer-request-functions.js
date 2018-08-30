@@ -11,6 +11,7 @@
 
 import type {OneObjectTypes, RecipeObj} from './core-types.js';
 import type {LinkedObjectsList} from './object-helpers.js';
+import type {TrackingPromiseObj} from './promise-helpers.js';
 import type {
     AnyObjectCreation,
     FileCreation,
@@ -41,10 +42,11 @@ export type ImporterRequestFunctions = {|
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
-const FunctionHelpers = require('./function-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
+const PromiseHelpers = require('./promise-helpers.js');
+const StorageBase = require('./system/storage-base.js');
 const StorageStreams = require('./system/storage-streams.js');
 const TypeChecks = require('./type-checks.js');
 
@@ -62,6 +64,130 @@ module.exports.createRequestFunctions = function (
     WriteStorage: WriteStorageApi,
     wsSend: (type: number, ...args: Array<mixed>) => Promise<mixed>
 ): ImporterRequestFunctions {
+    // Already started transfers of ONE objects, CLOBs, BLOBs
+    const objectTransfers: Map<SHA256Hash, Promise<AnyObjectCreation | FileCreation>> = new Map();
+
+    // Temporary promises when we encounter hashes which neither exist locally (those would have
+    // been filtered out in chum-importer accessible-objects event handler), nor is there a
+    // transfer even requested yet.
+    const awaitedTransfers: Map<SHA256Hash, TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>>> = new Map();
+
+    /**
+     * @private
+     * @param {function(SHA256Hash,*):Promise.<AnyObjectCreation|FileCreation>} fn
+     * @returns {function(SHA256Hash,*):Promise.<AnyObjectCreation|FileCreation>}
+     */
+    const memoizeTransfer = <T: (SHA256Hash, any) => Promise<AnyObjectCreation | FileCreation>> (fn: T): T => {
+        return (
+            ((hash: SHA256Hash, ...otherArgs): Promise<AnyObjectCreation | FileCreation> => {
+                let transfer: Void<Promise<AnyObjectCreation | FileCreation>> = objectTransfers.get(
+                    hash
+                );
+
+                if (transfer === undefined) {
+                    transfer = fn(hash, ...otherArgs);
+                    objectTransfers.set(hash, transfer);
+                }
+
+                const awaitedTransfer: Void<TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>>> = awaitedTransfers.get(
+                    hash
+                );
+
+                if (awaitedTransfer !== undefined) {
+                    awaitedTransfer.resolve(transfer);
+                    awaitedTransfers.delete(hash);
+                }
+
+                return transfer;
+            }: any): T
+        );
+    };
+
+    /**
+     * A promise created when a dependency (hash) neither exists locally, nor has a request to
+     * retrieve it from the remote exporter been made yet. It is resolved when that request is made.
+     * @private
+     * @param {SHA256Hash} hash
+     * @returns {TrackingPromiseObj.<Promise.<AnyObjectCreation|FileCreation>>}
+     */
+    const createWaitingPromise = (
+        hash: SHA256Hash
+    ): TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> => {
+        const p: TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> = PromiseHelpers.createTrackingPromise();
+        awaitedTransfers.set(hash, p);
+        return p;
+    };
+
+    /**
+     * For every single hash of
+     * - a ONE object,
+     * - a ONE ID object (resolved into its versioned objects), or
+     * - CLOB or
+     * - BLOB link
+     * wait until it has been stored locally.
+     *
+     * There are three possibilities:
+     * - The object has been requested from the remote exporter.
+     * - We already have the object in storage.
+     * - If neither of the above is true, since we know that the remote exporter sends us _all_
+     *   hashes of an object's dependencies eventually we create a "waiting promise" that is
+     *   resolved into the transfer promise (from the first option above) when that request is
+     *   made.
+     *
+     * When the promise returned by this function resolves we know we have all dependencies of
+     * the object in storage.
+     *
+     * @private
+     * @param {OneObjectTypes} obj
+     * @param {Array.<SHA256Hash>} hashesForIdReferences
+     * @returns {Promise.<undefined>}
+     */
+    const waitForDependencies = async (
+        obj: OneObjectTypes,
+        hashesForIdReferences: Array<SHA256Hash>
+    ): Promise<void> => {
+        // Find all hash links in the object. We will wait until they have been stored before we
+        // store the current object, in order to guarantee that the tree below this object
+        // exists locally. ID references get special treatment though, since we cannot determine
+        // the concrete object hashes.
+        const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
+
+        await Promise.all(
+            [
+                ...links.unversionedReferences.map(ref => ref.hash),
+                ...links.versionedReferences.map(ref => ref.hash),
+                ...links.clobs,
+                ...links.blobs,
+                // Sent by the remote exporter: the concrete object hashes that ID references in
+                // the object let us access (if any, empty array if there are no ID references)
+                ...hashesForIdReferences
+            ]
+            .map(async (hash: SHA256Hash): Promise<any> => {
+                const transfer: Void<Promise<AnyObjectCreation | FileCreation>> = objectTransfers.get(
+                    hash
+                );
+
+                if (transfer !== undefined) {
+                    return transfer;
+                }
+
+                if (await StorageBase.exists(hash)) {
+                    return;
+                }
+
+                const awaitedTransfer: Void<TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>>> = awaitedTransfers.get(
+                    hash
+                );
+
+                // TODO
+                if (awaitedTransfer !== undefined) {
+                    return awaitedTransfer.promise;
+                }
+
+                return createWaitingPromise(hash).promise;
+            })
+        );
+    };
 
     /**
      * The Chum importer identifies itself to the Chum exporter.
@@ -153,10 +279,9 @@ module.exports.createRequestFunctions = function (
         const recipeObj: RecipeObj = MicrodataToObject.convert(microdata, 'Recipe');
 
         // The recipes won't be added to the instance until the end of the Chum.
-        // TODO I did it to not have to create a new Instance object for every single new
-        // recipe, but only when they are all here. Maybe that needs to change, maybe collect
-        // recipe type name strings on the exporter and send them at the beginning, i.e. all
-        // thus far collected by the iterator.
+        // TODO Recipes should be instance-registered right away to avoid problems when the app
+        // crashes between downloading objects of new types and registering those new recipes at
+        // the end of the chum.
         ObjectRecipes.temporarilyAddRecipeToRuntime(recipeObj);
 
         try {
@@ -174,7 +299,11 @@ module.exports.createRequestFunctions = function (
      * been received and saved, and apps waiting for certain objects to be saved can be sure
      * that the complete subtree for which the current object is the root is available.
      * @param {SHA256Hash} hash
-     * @param {Array.<SHA256Hash>} hashesForIdReferences
+     * @param {Array.<SHA256Hash>} hashesForIdReferences Hashes of versioned objects accessible
+     * through ID references in the object this function downloads. They were sent by the
+     * remote exporter, on the importer side we only see the ID reference (ID hash) in the
+     * object, but we have no way of knowing what the concrete object hashes are of the accessible
+     * objects behind that ID hash.
      * @returns {Promise.<ObjectCreation<*, *>>}
      */
     const sendGetObjectRequest = async function (
@@ -218,8 +347,7 @@ module.exports.createRequestFunctions = function (
         // need to add any additional "if"-checks.
         const obj: OneObjectTypes = MicrodataToObject.convert(microdata);
 
-        // Find links:
-        // const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
+        await waitForDependencies(obj, hashesForIdReferences);
 
         try {
             // Once all referenced/linked sub-objects have been stored it is finally okay to store
@@ -325,9 +453,9 @@ module.exports.createRequestFunctions = function (
         sendAccessibleObjectsEventsRequest,
         sendAcknowledgement,
         sendAuthenticationRequest,
-        getBLOB: FunctionHelpers.memoize(sendGetBlobRequest),
-        getCLOB: FunctionHelpers.memoize(sendGetClobRequest),
-        getObject: FunctionHelpers.memoize(sendGetObjectRequest),
-        getRecipe: FunctionHelpers.memoize(sendGetRecipeRequest)
+        getBLOB: memoizeTransfer(sendGetBlobRequest),
+        getCLOB: memoizeTransfer(sendGetClobRequest),
+        getObject: memoizeTransfer(sendGetObjectRequest),
+        getRecipe: memoizeTransfer(sendGetRecipeRequest)
     };
 };
