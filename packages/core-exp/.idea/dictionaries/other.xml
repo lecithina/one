@@ -50,6 +50,7 @@
       <w>onopen</w>
       <w>onsuccess</w>
       <w>parallelization</w>
+      <w>parallelize</w>
       <w>parsable</w>
       <w>parseable</w>
       <w>promisified</w>
