@@ -109,8 +109,7 @@ const createTestObjects = async function (WriteStorage) {
     o11.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o111),
-            id: await ObjectHelpers.calculateIdHashOfObj(o111)
+            hash: await ObjectHelpers.calculateHashOfObj(o111)
         }
     ];
     o11.idRef = [
@@ -118,7 +117,7 @@ const createTestObjects = async function (WriteStorage) {
         {
             type: 'ReferenceToId',
             // o1 is not yet defined, let's do it manually - we just need the ID hash
-            id: await ObjectHelpers.calculateIdHashOfObj({
+            idHash: await ObjectHelpers.calculateIdHashOfObj({
                 type: 'OneTest$VersionedReferenceTest',
                 name: 'o1'
             })
@@ -135,13 +134,11 @@ const createTestObjects = async function (WriteStorage) {
     o1.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o11),
-            id: await ObjectHelpers.calculateIdHashOfObj(o11)
+            hash: await ObjectHelpers.calculateHashOfObj(o11)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o12),
-            id: await ObjectHelpers.calculateIdHashOfObj(o12)
+            hash: await ObjectHelpers.calculateHashOfObj(o12)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o1));
@@ -154,7 +151,7 @@ const createTestObjects = async function (WriteStorage) {
     o21111.idRef = [
         {
             type: 'ReferenceToId',
-            id: await ObjectHelpers.calculateIdHashOfObj(o1)
+            idHash: await ObjectHelpers.calculateIdHashOfObj(o1)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o21111));
@@ -164,15 +161,14 @@ const createTestObjects = async function (WriteStorage) {
     o2111.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o21111),
-            id: await ObjectHelpers.calculateIdHashOfObj(o21111)
+            hash: await ObjectHelpers.calculateHashOfObj(o21111)
         }
     ];
     o2111.idRef = [
         // ID hash LOOP (to self)
         {
             type: 'ReferenceToId',
-            id: await ObjectHelpers.calculateIdHashOfObj(o2111)
+            idHash: await ObjectHelpers.calculateIdHashOfObj(o2111)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o2111));
@@ -182,8 +178,7 @@ const createTestObjects = async function (WriteStorage) {
     o211.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o2111),
-            id: await ObjectHelpers.calculateIdHashOfObj(o2111)
+            hash: await ObjectHelpers.calculateHashOfObj(o2111)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o211));
@@ -193,8 +188,7 @@ const createTestObjects = async function (WriteStorage) {
     o21.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o211),
-            id: await ObjectHelpers.calculateIdHashOfObj(o211)
+            hash: await ObjectHelpers.calculateHashOfObj(o211)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o21));
@@ -208,7 +202,7 @@ const createTestObjects = async function (WriteStorage) {
     o23.idRef = [
         {
             type: 'ReferenceToId',
-            id: await ObjectHelpers.calculateIdHashOfObj(o21111)
+            idHash: await ObjectHelpers.calculateIdHashOfObj(o21111)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o23));
@@ -218,14 +212,13 @@ const createTestObjects = async function (WriteStorage) {
     o24.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o1),
-            id: await ObjectHelpers.calculateIdHashOfObj(o1)
+            hash: await ObjectHelpers.calculateHashOfObj(o1)
         }
     ];
     o24.idRef = [
         {
             type: 'ReferenceToId',
-            id: await ObjectHelpers.calculateIdHashOfObj(o1)
+            idHash: await ObjectHelpers.calculateIdHashOfObj(o1)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o24));
@@ -235,23 +228,19 @@ const createTestObjects = async function (WriteStorage) {
     o2.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o21),
-            id: await ObjectHelpers.calculateIdHashOfObj(o21)
+            hash: await ObjectHelpers.calculateHashOfObj(o21)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o22),
-            id: await ObjectHelpers.calculateIdHashOfObj(o22)
+            hash: await ObjectHelpers.calculateHashOfObj(o22)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o23),
-            id: await ObjectHelpers.calculateIdHashOfObj(o23)
+            hash: await ObjectHelpers.calculateHashOfObj(o23)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o24),
-            id: await ObjectHelpers.calculateIdHashOfObj(o24)
+            hash: await ObjectHelpers.calculateHashOfObj(o24)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o2));
@@ -279,18 +268,15 @@ const createTestObjects = async function (WriteStorage) {
     o311v1.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3113SemiOrphan),
-            id: await ObjectHelpers.calculateIdHashOfObj(o3113SemiOrphan)
+            hash: await ObjectHelpers.calculateHashOfObj(o3113SemiOrphan)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3111),
-            id: await ObjectHelpers.calculateIdHashOfObj(o3111)
+            hash: await ObjectHelpers.calculateHashOfObj(o3111)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3112),
-            id: await ObjectHelpers.calculateIdHashOfObj(o3112)
+            hash: await ObjectHelpers.calculateHashOfObj(o3112)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o311v1));
@@ -300,13 +286,11 @@ const createTestObjects = async function (WriteStorage) {
     o311v2.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3111),
-            id: await ObjectHelpers.calculateIdHashOfObj(o3111)
+            hash: await ObjectHelpers.calculateHashOfObj(o3111)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3112),
-            id: await ObjectHelpers.calculateIdHashOfObj(o3112)
+            hash: await ObjectHelpers.calculateHashOfObj(o3112)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o311v2));
@@ -320,18 +304,17 @@ const createTestObjects = async function (WriteStorage) {
     o31.versionedRef = [
         {
             type: 'ReferenceToId',
-            id: await ObjectHelpers.calculateIdHashOfObj(o2111)
+            idHash: await ObjectHelpers.calculateIdHashOfObj(o2111)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o312),
-            id: await ObjectHelpers.calculateIdHashOfObj(o312)
+            hash: await ObjectHelpers.calculateHashOfObj(o312)
         }
     ];
     o31.idRef = [
         {
             type: 'ReferenceToId',
-            id: await ObjectHelpers.calculateIdHashOfObj(o311v1)
+            idHash: await ObjectHelpers.calculateIdHashOfObj(o311v1)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o31));
@@ -341,8 +324,7 @@ const createTestObjects = async function (WriteStorage) {
     o3.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o31),
-            id: await ObjectHelpers.calculateIdHashOfObj(o31)
+            hash: await ObjectHelpers.calculateHashOfObj(o31)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o3));
@@ -355,18 +337,15 @@ const createTestObjects = async function (WriteStorage) {
     root.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o1),
-            id: await ObjectHelpers.calculateIdHashOfObj(o1)
+            hash: await ObjectHelpers.calculateHashOfObj(o1)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o2),
-            id: await ObjectHelpers.calculateIdHashOfObj(o2)
+            hash: await ObjectHelpers.calculateHashOfObj(o2)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3),
-            id: await ObjectHelpers.calculateIdHashOfObj(o3)
+            hash: await ObjectHelpers.calculateHashOfObj(o3)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(root));
@@ -383,7 +362,7 @@ describe('Object graph iterator test', () => {
         const objects = testObjsByName.get(name);
         return Array.isArray(objects) ? objects[idx].hash : null;
     };
-    // const getName = (hash/*: SHA256Hash*/)/*: ?string*/ => testObjsByHash.get(hash);
+    const getName = (hash/*: SHA256Hash*/)/*: ?string*/ => testObjsByHash.get(hash);
 
     // eslint-disable-next-line no-console
     before(() => StorageTestInit.init());
@@ -439,22 +418,23 @@ describe('Object graph iterator test', () => {
         });
         const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
 
-        const seqBottomUp/*: Array<[string, SHA256Hash, Array<SHA256Hash>]> */ = [];
+        const seqBottomUp/*: Array<[SHA256Hash, Array<?string>, Array<SHA256Hash>]> */ = [];
 
         const status1 = await ObjectGraphIterator.iterate(
-            {hash: rootHash, idHash: rootIdHash},
-            ({hash, idHash, obj, links, hashesForIdReferences}/*: IteratorCbParam */) => {
-                seqBottomUp.push([(obj/*: Object */).name, hash, hashesForIdReferences]);
+            rootHash,
+            ({hash, obj, links, path, hashesForIdReferences}/*: IteratorCbParam */) => {
+                seqBottomUp.push([
+                    hash,
+                    path.map(h => getName(h)),
+                    hashesForIdReferences
+                ]);
 
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
                 // create loops back to a higher level object.
-                for (const h of [
-                    ...links.unversionedReferences.map(ref => ref.hash),
-                    ...links.versionedReferences.map(ref => ref.hash)
-                ]) {
+                for (const h of links.references.map(ref => ref.hash)) {
                     expect(
-                        seqBottomUp.findIndex(item => item[1] === h)
+                        seqBottomUp.findIndex(item => item[0] === h)
                     ).to.be.above(-1);
                 }
             },
@@ -466,12 +446,16 @@ describe('Object graph iterator test', () => {
 
         expect(status1).to.be.true;
 
-        const seqTopDown/*: Array<[string, SHA256Hash, Array<SHA256Hash>]> */ = [];
+        const seqTopDown/*: Array<[SHA256Hash, Array<?string>, Array<SHA256Hash>]> */ = [];
 
         const status2 = await ObjectGraphIterator.iterate(
-            {hash: rootHash, idHash: rootIdHash},
-            ({hash, idHash, obj, hashesForIdReferences}/*: IteratorCbParam */) => {
-                seqTopDown.push([(obj/*: Object */).name, hash, hashesForIdReferences]);
+            rootHash,
+            ({hash, obj, path, hashesForIdReferences}/*: IteratorCbParam */) => {
+                seqTopDown.push([
+                    hash,
+                    path.map(h => getName(h)),
+                    hashesForIdReferences
+                ]);
             },
             {
                 topDown: true,
@@ -484,57 +468,61 @@ describe('Object graph iterator test', () => {
         expect(seqBottomUp.length).to.equal(21);
 
         // Parent: First object referencing it, see createTestObjects()
-        expect(seqBottomUp).to.deep.equal([
-            ['o111', getHash('o111'), []],
-            ['o11', getHash('o11'), [getHash('o1')]],
-            ['o12', getHash('o12'), []],
-            ['o1', getHash('o1'), []],
-            ['o22', getHash('o22'), []],
-            ['o21111', getHash('o21111'), [getHash('o1')]],
-            ['o23', getHash('o23'), [getHash('o21111')]],
-            ['o24', getHash('o24'), [getHash('o1')]],
-            ['o2111', getHash('o2111'), [getHash('o2111')]],
-            ['o211', getHash('o211'), []],
-            ['o21', getHash('o21'), []],
-            ['o2', getHash('o2'), []],
-            ['o312', getHash('o312'), []],
-            ['o3113-semiOrphan', getHash('o3113-semiOrphan'), []],  // from v1 of o311
-            ['o3111', getHash('o3111'), []],
-            ['o3112', getHash('o3112'), []],
-            ['o311', getHash('o311', 0), []],  // v1
-            ['o311', getHash('o311', 1), []],  // v2
-            ['o31', getHash('o31'), [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]],
-            ['o3', getHash('o3'), []],
-            ['root', getHash('root'), []]
+        expect(
+            seqBottomUp.map(([hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
+        ).to.deep.equal([
+            [['root', 'o3', 'o31', 'o312'], []],
+            [['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o12'], []],
+            [['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11', 'o111'], []],
+            [['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11'], [getHash('o1')]],
+            [['root', 'o3', 'o31', 'o2111', 'o21111', 'o1'], []],
+            [['root', 'o3', 'o31', 'o2111', 'o21111'], [getHash('o1')]],
+            [['root', 'o3', 'o31', 'o2111'], [getHash('o2111')]],
+            [['root', 'o3', 'o31', 'o311', 'o3113-semiOrphan'], []],
+            [['root', 'o3', 'o31', 'o311', 'o3111'], []],
+            [['root', 'o3', 'o31', 'o311', 'o3112'], []],
+            [['root', 'o3', 'o31', 'o311'], []],
+            [['root', 'o3', 'o31', 'o311'], []],
+            [['root', 'o3', 'o31' ], [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]],
+            [['root', 'o3'], []],
+            [['root', 'o2', 'o21', 'o211'], []],
+            [['root', 'o2', 'o21'], []],
+            [['root', 'o2', 'o22'], []],
+            [['root', 'o2', 'o23'], [getHash('o21111')]],
+            [['root', 'o2', 'o24'], [getHash('o1')]],
+            [['root', 'o2'], []],
+            [['root'], []]
         ]);
 
         expect(seqTopDown.length).to.equal(21);
-        expect(seqTopDown).to.deep.equal([
-            ['root', getHash('root'), []],
-            ['o1', getHash('o1'), []],
-            ['o11', getHash('o11'), [getHash('o1')]],
-            ['o111', getHash('o111'), []],
-            ['o12', getHash('o12'), []],
-            ['o2', getHash('o2'), []],
-            ['o22', getHash('o22'), []],
-            ['o23', getHash('o23'), [getHash('o21111')]],
-            ['o21111', getHash('o21111'), [getHash('o1')]],
-            ['o24', getHash('o24'), [getHash('o1')]],
-            ['o21', getHash('o21'), []],
-            ['o211', getHash('o211'), []],
-            ['o2111', getHash('o2111'), [getHash('o2111')]],
-            ['o3', getHash('o3'), []],
-            ['o31', getHash('o31'), [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]],
-            ['o312', getHash('o312'), []],
-            ['o311', getHash('o311', 0), []],  // v1
-            ['o3113-semiOrphan', getHash('o3113-semiOrphan'), []],  // from v1 of o311
-            ['o3111', getHash('o3111'), []],
-            ['o3112', getHash('o3112'), []],
-            ['o311', getHash('o311', 1), []]  // v2
+        expect(
+            seqTopDown.map(([hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
+        ).to.deep.equal([
+            [['root'], []],
+            [[ 'root', 'o3'], []],
+            [[ 'root', 'o3', 'o31'], [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]],
+            [[ 'root', 'o3', 'o31', 'o312'], []],
+            [[ 'root', 'o3', 'o31', 'o2111'], [getHash('o2111')]],
+            [[ 'root', 'o3', 'o31', 'o2111', 'o21111'], [getHash('o1')]],
+            [[ 'root', 'o3', 'o31', 'o2111', 'o21111', 'o1'], []],
+            [[ 'root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o12'], []],
+            [[ 'root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11'], [getHash('o1')]],
+            [[ 'root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11', 'o111'], []],
+            [[ 'root', 'o3', 'o31', 'o311'], []],
+            [[ 'root', 'o3', 'o31', 'o311', 'o3113-semiOrphan'], []],
+            [[ 'root', 'o3', 'o31', 'o311', 'o3111'], []],
+            [[ 'root', 'o3', 'o31', 'o311', 'o3112'], []],
+            [[ 'root', 'o3', 'o31', 'o311'], []],
+            [[ 'root', 'o2'], []],
+            [[ 'root', 'o2', 'o21'], []],
+            [[ 'root', 'o2', 'o21', 'o211'], []],
+            [[ 'root', 'o2', 'o22'], []],
+            [[ 'root', 'o2', 'o23'], [getHash('o21111')]],
+            [[ 'root', 'o2', 'o24'], [getHash('o1')]]
         ]);
     });
 
-    it('Should ignore duplicates and use only teh latest version of versioned objects', async () => {
+    it('Should ignore duplicates and use only the latest version of versioned objects', async () => {
         const idObj = {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
@@ -545,9 +533,12 @@ describe('Object graph iterator test', () => {
         const seqBottomUp = [];
 
         const status1 = await ObjectGraphIterator.iterate(
-            {hash: rootHash, idHash: rootIdHash},
-            ({hash, idHash, obj, hashesForIdReferences}/*: IteratorCbParam */) => {
-                seqBottomUp.push([(obj/*: Object*/).name, hash]);
+            rootHash,
+            ({hash, obj, path}/*: IteratorCbParam*/) => {
+                seqBottomUp.push([
+                    hash,
+                    path.map(h => getName(h))
+                ]);
             },
             {
                 topDown: false,
@@ -560,9 +551,12 @@ describe('Object graph iterator test', () => {
         const seqTopDown = [];
 
         const status2 = await ObjectGraphIterator.iterate(
-            {hash: rootHash, idHash: rootIdHash},
-            ({hash, idHash, obj, hashesForIdReferences}/*: IteratorCbParam */) => {
-                seqTopDown.push([(obj/*: Object*/).name, hash]);
+            rootHash,
+            ({hash, obj, path}/*: IteratorCbParam*/) => {
+                seqTopDown.push([
+                    hash,
+                    path.map(h => getName(h))
+                ]);
             },
             {
                 topDown: true,
@@ -577,137 +571,48 @@ describe('Object graph iterator test', () => {
 
         expect(seqBottomUp.length).to.equal(19);
         expect(seqBottomUp).to.deep.equal([
-            ['o111', getHash('o111')],
-            ['o11', getHash('o11')],
-            ['o12', getHash('o12')],
-            ['o1', getHash('o1')],
-            ['o22', getHash('o22')],
-            ['o21111', getHash('o21111')],
-            ['o23', getHash('o23')],
-            ['o24', getHash('o24')],
-            ['o2111', getHash('o2111')],
-            ['o211', getHash('o211')],
-            ['o21', getHash('o21')],
-            ['o2', getHash('o2')],
-            ['o312', getHash('o312')],
-            ['o3111', getHash('o3111')],
-            ['o3112', getHash('o3112')],
-            ['o311', getHash('o311', 1)],  // v2
-            ['o31', getHash('o31')],
-            ['o3', getHash('o3')],
-            ['root', getHash('root')]
+            [getHash('o312'), ['root', 'o3', 'o31', 'o312']],
+            [getHash('o12'), ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o12']],
+            [getHash('o111'), ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11', 'o111']],
+            [getHash('o11'), ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11']],
+            [getHash('o1'), ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1']],
+            [getHash('o21111'), ['root', 'o3', 'o31', 'o2111', 'o21111']],
+            [getHash('o2111'), ['root', 'o3', 'o31', 'o2111']],
+            [getHash('o3111'), ['root', 'o3', 'o31', 'o311', 'o3111']],
+            [getHash('o3112'), ['root', 'o3', 'o31', 'o311', 'o3112']],
+            [getHash('o311', 1), ['root', 'o3', 'o31', 'o311']],
+            [getHash('o31'), ['root', 'o3', 'o31']],
+            [getHash('o3'), ['root', 'o3']],
+            [getHash('o211'), ['root', 'o2', 'o21', 'o211']],
+            [getHash('o21'), ['root', 'o2', 'o21']],
+            [getHash('o22'), ['root', 'o2', 'o22']],
+            [getHash('o23'), ['root', 'o2', 'o23']],
+            [getHash('o24'), ['root', 'o2', 'o24']],
+            [getHash('o2'), ['root', 'o2']],
+            [getHash('root'), ['root']]
         ]);
 
         expect(seqTopDown.length).to.equal(19);
         expect(seqTopDown).to.deep.equal([
-            ['root', getHash('root')],
-            ['o1', getHash('o1')],
-            ['o11', getHash('o11')],
-            ['o111', getHash('o111')],
-            ['o12', getHash('o12')],
-            ['o2', getHash('o2')],
-            ['o22', getHash('o22')],
-            ['o23', getHash('o23')],
-            ['o21111', getHash('o21111')],
-            ['o24', getHash('o24')],
-            ['o21', getHash('o21')],
-            ['o211', getHash('o211')],
-            ['o2111', getHash('o2111')],
-            ['o3', getHash('o3')],
-            ['o31', getHash('o31')],
-            ['o312', getHash('o312')],
-            ['o311', getHash('o311', 1)],
-            ['o3111', getHash('o3111')],
-            ['o3112', getHash('o3112')]
-        ]);
-    });
-
-    it('Should ignore duplicates and use only latest versions of versioned objects', async () => {
-        const idObj = {
-            type: 'OneTest$VersionedReferenceTest',
-            name: 'root'
-        };
-        const rootIdHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj(idObj);
-        const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
-
-        const seqBottomUp = [];
-
-        const status1 = await ObjectGraphIterator.iterate(
-            {hash: rootHash, idHash: rootIdHash},
-            ({hash, idHash, obj, links}/*: Object*/) => {
-                seqBottomUp.push(obj.name);
-            },
-            {
-                topDown: false,
-                idObjectsLatestOnly: false
-            }
-        );
-
-        expect(status1).to.be.true;
-
-        const seqTopDown = [];
-
-        const status2 = await ObjectGraphIterator.iterate(
-            {hash: rootHash, idHash: rootIdHash},
-            ({hash, idHash, obj, links}/*: Object*/) => {
-                seqTopDown.push(obj.name);
-            },
-            {
-                topDown: true,
-                idObjectsLatestOnly: false
-            }
-        );
-
-        expect(status2).to.be.true;
-
-        expect(seqBottomUp.length).to.equal(21);
-        expect(seqBottomUp).to.deep.equal([
-            'o111',
-            'o11',
-            'o12',
-            'o1',
-            'o22',
-            'o21111',
-            'o23',
-            'o24',
-            'o2111',
-            'o211',
-            'o21',
-            'o2',
-            'o312',
-            'o3113-semiOrphan',
-            'o3111',
-            'o3112',
-            'o311',
-            'o311',
-            'o31',
-            'o3',
-            'root'
-        ]);
-
-        expect(seqTopDown.length).to.equal(21);
-        expect(seqTopDown).to.deep.equal([
-            'root',
-            'o1',
-            'o11',
-            'o111',
-            'o12',
-            'o2',
-            'o22',
-            'o23',
-            'o21111',
-            'o24',
-            'o21',
-            'o211',
-            'o2111',
-            'o3',
-            'o31',
-            'o312',
-            'o311',
-            'o3113-semiOrphan',
-            'o3111',
-            'o3112',
-            'o311'
+            [getHash('root'), ['root']],
+            [getHash('o3'), [ 'root', 'o3']],
+            [getHash('o31'), [ 'root', 'o3', 'o31']],
+            [getHash('o312'), [ 'root', 'o3', 'o31', 'o312']],
+            [getHash('o2111'), [ 'root', 'o3', 'o31', 'o2111']],
+            [getHash('o21111'), [ 'root', 'o3', 'o31', 'o2111', 'o21111']],
+            [getHash('o1'), [ 'root', 'o3', 'o31', 'o2111', 'o21111', 'o1']],
+            [getHash('o12'), [ 'root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o12']],
+            [getHash('o11'), [ 'root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11']],
+            [getHash('o111'), [ 'root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11', 'o111']],
+            [getHash('o311', 1), [ 'root', 'o3', 'o31', 'o311']],
+            [getHash('o3111'), [ 'root', 'o3', 'o31', 'o311', 'o3111']],
+            [getHash('o3112'), [ 'root', 'o3', 'o31', 'o311', 'o3112']],
+            [getHash('o2'), [ 'root', 'o2']],
+            [getHash('o21'), [ 'root', 'o2', 'o21']],
+            [getHash('o211'), [ 'root', 'o2', 'o21', 'o211']],
+            [getHash('o22'), [ 'root', 'o2', 'o22']],
+            [getHash('o23'), [ 'root', 'o2', 'o23']],
+            [getHash('o24'), [ 'root', 'o2', 'o24']]
         ]);
     });
 
@@ -732,13 +637,13 @@ describe('Object graph iterator test', () => {
         try {
             let count = 0;
             status = await ObjectGraphIterator.iterate(
-                {hash: rootHash, idHash: rootIdHash},
-                ({hash, idHash, obj, links}/*: Object*/) => {
+                rootHash,
+                ({hash, obj, path}/*: IteratorCbParam*/) => {
                     if (count === 10) {
                         throw new CustomError('Stop after 10 iterations');
                     }
 
-                    seqBottomUp.push(obj.name);
+                    seqBottomUp.push(path.map(h => getName(h)));
                     count += 1;
                 },
                 {
@@ -757,16 +662,16 @@ describe('Object graph iterator test', () => {
 
         expect(seqBottomUp.length).to.equal(10);
         expect(seqBottomUp).to.deep.equal([
-            'o111',
-            'o11',
-            'o12',
-            'o1',
-            'o22',
-            'o21111',
-            'o23',
-            'o24',
-            'o2111',
-            'o211'
+            ['root', 'o3', 'o31', 'o312'],
+            ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o12'],
+            ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11', 'o111'],
+            ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11'],
+            ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1'],
+            ['root', 'o3', 'o31', 'o2111', 'o21111'],
+            ['root', 'o3', 'o31', 'o2111'],
+            ['root', 'o3', 'o31', 'o311', 'o3111'],
+            ['root', 'o3', 'o31', 'o311', 'o3112'],
+            ['root', 'o3', 'o31', 'o311']
         ]);
     });
 
@@ -786,13 +691,13 @@ describe('Object graph iterator test', () => {
             try {
                 let count = 0;
                 status = await ObjectGraphIterator.iterate(
-                    {hash: rootHash, idHash: rootIdHash},
-                    ({hash, idHash, obj, links}/*: Object*/) => {
+                    rootHash,
+                    ({hash, idHash, obj, path}/*: IteratorCbParam*/) => {
                         if (count === 10) {
                             throw new ObjectGraphIterator.StopIterator();
                         }
 
-                        seqBottomUp.push(obj.name);
+                        seqBottomUp.push(path.map(h => getName(h)));
                         count += 1;
                     },
                     {
@@ -801,23 +706,23 @@ describe('Object graph iterator test', () => {
                     }
                 );
             } catch (err) {
-                expect(true).to.equal(false);
+                expect(true, err).to.equal(false);
             }
 
             expect(status).to.be.false;
 
             expect(seqBottomUp.length).to.equal(10);
             expect(seqBottomUp).to.deep.equal([
-                'o111',
-                'o11',
-                'o12',
-                'o1',
-                'o22',
-                'o21111',
-                'o23',
-                'o24',
-                'o2111',
-                'o211'
+                ['root', 'o3', 'o31', 'o312'],
+                ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o12'],
+                ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11', 'o111'],
+                ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1', 'o11'],
+                ['root', 'o3', 'o31', 'o2111', 'o21111', 'o1'],
+                ['root', 'o3', 'o31', 'o2111', 'o21111'],
+                ['root', 'o3', 'o31', 'o2111'],
+                ['root', 'o3', 'o31', 'o311', 'o3111'],
+                ['root', 'o3', 'o31', 'o311', 'o3112'],
+                ['root', 'o3', 'o31', 'o311']
             ]);
         }
     );
