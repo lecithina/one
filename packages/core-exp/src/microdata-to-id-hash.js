@@ -137,6 +137,9 @@ const extractIdObject = function (
  * object-helpers.js functions work on Javascript objects, this low-level function bypasses the
  * overhead.
  *
+ * **Note:** This method performs no validity checks on the microdata. It presumes that the
+ * microdata represents a valid ONE object.
+ *
  * @param {SHA256Hash} hash
  * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
