@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-import type {FileCreation, UnversionedCreationResult, VersionedCreationResult} from './storage.js';
+import type {FileCreation, ObjectCreationStatus} from './storage.js';
 import type {WebsocketStatistics} from './websocket-promisifier.js';
 import type {Void} from './type-checks.js';
 
@@ -19,8 +19,7 @@ import type {Void} from './type-checks.js';
  * The "type" property strings, not the Flow types.
  * @global
  * @typedef {
- *   "Link" | "Plan" | "PlanEnd" | "UnversionedObjectCreation" | "VersionedObjectCreation"|
- *   "RecipeRule" | "Reference"
+ *   "Link" | "Plan" | "PlanEnd" | "RecipeRule" | "Reference" | 'ReferenceToId'
  * } OneUnversionedObjectTypeNames
  */
 export type OneUnversionedObjectTypeNames = 'Link' | 'Plan' | 'PlanEnd' | 'RecipeRule' |
@@ -31,12 +30,11 @@ export type OneUnversionedObjectTypeNames = 'Link' | 'Plan' | 'PlanEnd' | 'Recip
  * Applications add their own additional types.
  * @global
  * @typedef {
- *   PlanObj | PlanEndObj | RecipeRuleObj | UnversionedReferenceObj | VersionedReferenceObj |
- *   ReferenceToIdObj | VersionMapObj
+ *   PlanObj | PlanEndObj | RecipeRuleObj | ReferenceObj | ReferenceToIdObj | VersionMapObj
  * } OneUnversionedObjectTypes
  */
 export type OneUnversionedObjectTypes = PlanObj | PlanEndObj | RecipeRuleObj |
-    UnversionedReferenceObj | VersionedReferenceObj | ReferenceToIdObj | AppUnversionedObjectTypes;
+    ReferenceObj | ReferenceToIdObj | AppUnversionedObjectTypes;
 
 /**
  * A list of all string constants for all *versioned* ONE object types.
@@ -154,8 +152,7 @@ export type ValueTypeStrings = 'string' | 'boolean' | 'number' | 'object' | 'fun
  *     type: 'Access',
  *     object: {
  *         type: 'Reference',
- *         hash: hash,
- *         id: idHash
+ *         hash: hash
  *     },
  *     grant: [
  *         {
@@ -176,7 +173,6 @@ export type ValueTypeStrings = 'string' | 'boolean' | 'number' | 'object' | 'fun
  * <span itemprop="item" itemscope itemtype="http://gecko.io/Access">
  *   <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *     <a itemprop="hash" href="${hash}">${hash}</a>
- *     <span itemprop="id">${idHash}</span>
  *   </span>
  *   <span itemprop="grant" itemscope itemtype="http://gecko.io/Reference">
  *     <a itemprop="hash" href="${grantHash}">${grantHash}</a>
@@ -285,11 +281,9 @@ export type IdAccessIdObj = {|
  * accessible directed graph, which by necessity (hash links!) has to be created after all
  * others, we get older objects linked from such a root node in any case. This timestamp is only
  * used to filter root nodes.
- * @property {Array.<UnversionedReferenceObj|VersionedReferenceObj>} AtoBObjects Record
- * of all transfers from A to B
+ * @property {Array.<ReferenceObj>} AtoBObjects Record of all transfers from A to B
  * @property {Array.<SHA256Hash>} AtoBOther Record of all transfers from A to B
- * @property {Array.<UnversionedReferenceObj|VersionedReferenceObj>} BtoAObjects Record
- * of all transfers from B to A
+ * @property {Array.<ReferenceObj>} BtoAObjects Record of all transfers from B to A
  * @property {Array.<SHA256Hash>} BtoAOther Record of all transfers from B to A
  * @property {Array.<Error>} errors Record of exceptions encountered while running
  * @property {Set.<SHA256Hash>} [unacknowledged] List of hashes of files sent for which we did not
@@ -304,8 +298,8 @@ export type ChumObj = {|
     instance: [string, string],
     person: [SHA256Hash, Void<SHA256Hash>],
     highestRemoteTimestamp: number,
-    AtoBObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
-    BtoAObjects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
+    AtoBObjects: Array<ReferenceObj>,
+    BtoAObjects: Array<ReferenceObj>,
     AtoBOther: Array<SHA256Hash>,
     BtoAOther: Array<SHA256Hash>,
     errors: Array<Error>,
@@ -344,11 +338,11 @@ export type ChumIdObj = {|
  *     personId: [
  *         {
  *             type: 'ReferenceToId',
- *             id: Person1-idHash
+ *             idHash: Person1-idHash
  *         },
  *         {
  *             type: 'ReferenceToId',
- *             id: Person2-idHash
+ *             idHash: Person2-idHash
  *         }
  *     ]
  * };
@@ -360,10 +354,10 @@ export type ChumIdObj = {|
  * <span itemprop="item" itemscope itemtype="http://gecko.io/Group">
  *   <span itemprop="name">${name}</span>
  *   <span itemprop="personId" itemscope itemtype="http://gecko.io/Reference">
- *     <span itemprop="id">${Person1-idHash}</span>
+ *     <span itemprop="idHash">${Person1-idHash}</span>
  *   </span>
  *   <span itemprop="personId" itemscope itemtype="http://gecko.io/Reference">
- *     <span itemprop="id">${Person2-idHash}</span>
+ *     <span itemprop="idHash">${Person2-idHash}</span>
  *   </span>
  * </span>
  * ```
@@ -406,13 +400,12 @@ export type GroupIdObj = {|
  *     name: 'InstanceName',
  *     ownerId: {
  *         type: 'ReferenceToId',
- *         id: personIdHash
+ *         idHash: personIdHash
  *     },
  *     module: [
  *         {
  *             type: 'Reference',
- *             hash: moduleHash,
- *             id: moduleIdHash
+ *             hash: moduleHash
  *         }
  *     ]
  * };
@@ -424,11 +417,10 @@ export type GroupIdObj = {|
  * <span itemscope itemtype="http://gecko.io/Instance">
  *   <span itemscope="name">InstanceName</span>
  *   <span itemprop="ownerId" itemscope itemtype="http://gecko.io/ReferenceToId">
- *     <span itemprop="id">${personIdHash}</span>
+ *     <span itemprop="idHash">${personIdHash}</span>
  *   </span>
  *   <span itemprop="module" itemscope itemtype="http://gecko.io/Reference">
  *     <a itemprop="hash" href="${moduleHash}">${module1-hash}</a>
- *     <span itemprop="id">${moduleIdHash}</span>
  *   </span>
  * </span>
  * ```
@@ -437,15 +429,15 @@ export type GroupIdObj = {|
  * @property {'Instance'} type
  * @property {string} name The name of the instance chosen by the user
  * @property {ReferenceToIdObj} ownerId An ID reference to all versions of a Person object
- * @property {Array.<VersionedReferenceObj>} [recipe] A list of ONE object recipes
- * @property {Array.<VersionedReferenceObj>} [module] A list of code modules
+ * @property {Array.<ReferenceObj>} [recipe] A list of ONE object recipes
+ * @property {Array.<ReferenceObj>} [module] A list of code modules
  */
 export type InstanceObj = {|
     type: 'Instance',
     name: string,
     ownerId: ReferenceToIdObj,
-    recipe: Array<VersionedReferenceObj>,
-    module: Array<VersionedReferenceObj>
+    recipe: Array<ReferenceObj>,
+    module: Array<ReferenceObj>
 |};
 
 /**
@@ -453,7 +445,7 @@ export type InstanceObj = {|
  * @typedef {Object} InstanceIdObj
  * @property {'Instance'} type Fixed string 'Instance'
  * @property {string} name The name of the instance chosen by the user
- * @property {VersionedReferenceObj} ownerId An ID reference to all versions of a Person object
+ * @property {ReferenceToIdObj} ownerId An ID reference to all versions of a Person object
  */
 export type InstanceIdObj = {|
     type: 'Instance',
@@ -583,8 +575,7 @@ export type PersonIdObj = {|
  *     moduleName: '@module/email-blob-parser',
  *     moduleHash: {
  *         type: 'Reference',
- *         hash: hash,
- *         id: idHash
+ *         hash: hash
  *     },
  *     namedDependency: ['lib/system/storage-streams.js', 'mailparser'],
  * };
@@ -598,7 +589,6 @@ export type PersonIdObj = {|
  *   <span itemprop="moduleName">@module/email-blob-parser</span>
  *   <span itemprop="moduleHash" itemscope itemtype="http://gecko.io/Reference">
  *     <a itemprop="hash" href="${hash}">${hash}</a>
- *     <span itemprop="id">${idHash}</span>
  *   </span>
  *   <span itemprop="namedDependency">lib/system/storage-streams.js</span>
  *   <span itemprop="namedDependency">mailparser</span>
@@ -610,12 +600,11 @@ export type PersonIdObj = {|
  * @property {string} parameters The (deterministic) JSON-stringified parameters the Plan was
  * called with
  * @property {string} moduleName The name of the module the Plan was called to execute
- * @property {VersionedReferenceObj} [moduleHash] Points to the Module object representing the
- * code. This is only set if the requested module is a versioned ONE module loaded from ONE
- * storage.
- * @property {Array.<VersionedReferenceObj>} moduleDependency Module dependencies loaded
- * from {@link ModuleObj|Module} objects in ONE storage found by recursing into the modules
- * loaded by the Plan module
+ * @property {ReferenceObj} [moduleHash] Points to the Module object representing the code. This
+ * is only set if the requested module is a versioned ONE module loaded from ONE storage.
+ * @property {Array.<ReferenceObj>} moduleDependency Module dependencies loaded from
+ * {@link ModuleObj|Module} objects in ONE storage found by recursing into the modules loaded by
+ * the Plan module
  * @property {string[]} namedDependency Module dependencies not loaded from ONE storage, such as
  * node.js or `npm` modules
  */
@@ -623,9 +612,39 @@ export type PlanObj = {|
     type: 'Plan',
     parameters: string,
     moduleName: string,
-    moduleHash?: VersionedReferenceObj,
-    moduleDependency?: Array<VersionedReferenceObj>,
+    moduleHash?: ReferenceObj,
+    moduleDependency?: Array<ReferenceObj>,
     namedDependency?: Array<string>
+|};
+
+/**
+ * **This is not a ONE object** but part of {@link PlanEndObj|PlanEnd} objects. The objects are
+ * created individually and only later added to a {@link PlanEndObj|PlanEnd} object, which is
+ * why there is this separate type instead of adding this object to the
+ * {@link PlanEndObj|PlanEnd} type.
+ *
+ *
+ *
+ * @typedef {Object} ObjectCreationResult
+ * @property {'ObjectCreationResult'} type
+ * @property {ReferenceObj} reference Instead of the actual object as in
+ * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
+ * and the ID hash
+ * @property {OneObjectTypeNames} type Since we don't have the actual object as in
+ * {@link VersionedObjectCreation} where the type is available on the `type` property the ONE
+ * object type name of the created object is stored in this property
+ * @property {ObjectCreationStatus} status The object is completely new (no previous
+ * version either), a new version was created, or the exact same version already existed
+ * @property {SHA256Hash} [idHash] The ID hash if it is a versioned object
+ * @property {number} [timestamp] Timestamp of the version map entry, if this is data for a
+ * versioned object
+ */
+export type ObjectCreationResult = {|
+    reference: ReferenceObj,
+    type: OneObjectTypeNames,
+    status: ObjectCreationStatus,
+    idHash?: Void<SHA256Hash>,
+    timestamp?: Void<number>
 |};
 
 /**
@@ -650,7 +669,6 @@ export type PlanObj = {|
  *   <span itemprop="objectVersioned">
  *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *       <a itemprop="hash" href="${hash}">${hash}</a>
- *       <span itemprop="id">${idHash}</span>
  *     </span>
  *     <span itemprop="objType">OneTest$Email</span>
  *     <span itemprop="status">new</span>
@@ -659,7 +677,6 @@ export type PlanObj = {|
  *   <span itemprop="objectVersioned">
  *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *       <a itemprop="hash" href="${hash}">${hash}</a>
- *       <span itemprop="id">${idHash}</span>
  *     </span>
  *     <span itemprop="objType">Person</span>
  *     <span itemprop="status">exists</span>
@@ -668,7 +685,6 @@ export type PlanObj = {|
  *   <span itemprop="objectVersioned">
  *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
  *       <a itemprop="hash" href="${hash}">${hash}</a>
- *       <span itemprop="id">${idHash}</span>
  *     <span itemprop="timestamp">1521709477991</span>
  *     </span>
  *     <span itemprop="objType">Person</span>
@@ -695,13 +711,8 @@ export type PlanObj = {|
  * just before writing the PlanEnd object
  * @property {SHA256Hash[]} child Array of hashes pointing to Plan objects of sub-Plans of
  * this Plan.
- * @property {VersionedReferenceObj[]} objectVersioned Array of Reference objects pointing to all
- * versioned objects created through this Plan. Only the sub-Plan itself is tracked but not
- * what it creates - its results will be available in its own `PlanEnd` object. **Note:**
- * The order may be randomly determined by the asynchronous object creation.
- * @property {SHA256Hash[]} [objectUnversioned] Array of hashes pointing to all unversioned
- * ONE objects created by this Plan. **Note:** The order may be randomly determined by the
- * asynchronous object creation.
+ * @property {ObjectCreationResult[]} object Array of {@link ObjectCreationResult} objects
+ * pointing to all objects created by this Plan.
  * @property {SHA256Hash[]} [clob] Array of hashes pointing to all CLOB (UTF-8) text files
  * created by this Plan. **Note:** The order may be randomly determined by the
  * asynchronous object creation.
@@ -719,9 +730,8 @@ export type PlanEndObj = {|
     plan: SHA256Hash,
     startTime: number,
     endTime: number,
-    child: Array<UnversionedReferenceObj>,
-    objectVersioned: Array<VersionedCreationResult>,
-    objectUnversioned: Array<UnversionedCreationResult>,
+    child: Array<ReferenceObj>,
+    object: Array<ObjectCreationResult>,
     clob: Array<FileCreation>,
     blob: Array<FileCreation>,
     returns: Array<SHA256Hash>
@@ -906,65 +916,6 @@ export type RecipeRuleObj = {|
 |};
 
 /**
- * This is the union of the two Flow types for the same ONE object of type "Reference" to a
- * concrete object. ID References to ID hashes for all versions of a versioned object are not
- * included.
- *
- * Make sure to choose the correct type of Reference (and provide the required parameters, just
- * the hash, hash + ID hash, or just the ID hash). If the wrong one is used reverse map entries
- * pointing back from the referenced object to the referencing one (enabling lookups "back up
- * the tree") will go astray (without error).
- *
- * ### Example
- *
- * Javascript representations:
- *
- * Reference to a versioned object:
- * ```javascript
- * const obj = {
- *     type: 'Reference',
- *     hash: hash,
- *     id: idHash
- * };
- * ```
- *
- * Reference to an unversioned object:
- * ```javascript
- * const obj = {
- *     type: 'Reference',
- *     hash: hash
- * };
- * ```
- *
- * HTML microdata representations:
- *
- * Reference to a versioned object:
- * ```html
- * <span itemprop="..." itemscope itemtype="http://gecko.io/Reference">
- *   <a itemprop="hash" href="${hash}">${hash}</a>
- *   <span itemprop="id">${idHash}</span>
- * </span>
- * ```
- *
- * Reference to an unversioned object:
- * ```html
- * <span itemprop="..." itemscope itemtype="http://gecko.io/Reference">
- *   <a itemprop="hash" href="${hash}">${hash}</a>
- * </span>
- * ```
- *
- * @global
- * @typedef {(UnversionedReferenceObj | VersionedReferenceObj)} ReferenceObj
- */
-export type ReferenceObj = UnversionedReferenceObj | VersionedReferenceObj;
-
-/**
- * This is one of three Flow types for the same ONE object of type "Reference".
- *
- * Make sure not to accidentally use this type of reference for a versioned object or
- * reverse map entries pointing back from the referenced object to the referencing one
- * (enabling lookups "back up the tree") will go astray (without an error).
- *
  * **Note:**
  *
  * Links to objects **must** be done using the "Reference" object type (and one of the three
@@ -986,18 +937,18 @@ export type ReferenceObj = UnversionedReferenceObj | VersionedReferenceObj;
  *
  * HTML microdata representation:
  *
- * Reference to an unversioned object:
+ * Reference to an unversioned or a concrete version of a versioned object:
  * ```html
  * <span itemprop="..." itemscope itemtype="http://gecko.io/Reference">
  *   <a itemprop="hash" href="${hash}">${hash}</a>
  * </span>
  * ```
  * @global
- * @typedef {Object} UnversionedReferenceObj
+ * @typedef {Object} ReferenceObj
  * @property {'Reference'} type
  * @property {SHA256Hash} hash The hash of the unversioned object being referenced
  */
-export type UnversionedReferenceObj = {|
+export type ReferenceObj = {|
     type: 'Reference',
     hash: SHA256Hash
 |};
@@ -1005,67 +956,7 @@ export type UnversionedReferenceObj = {|
 /**
  * This is one of three Flow types for the same ONE object of type "Reference".
  *
- * Links to versioned objects always include both the hash for the concrete version being linked
- * to as well as the ID hash representing all versions of the object. If the ID hash is missing
- * the link will be interpreted as going to an unversioned object!
- *
- * This is why you should use the correct Flow type for the kind of reference that is intended,
- * so that such an error is caught. The ONE runtime will not catch when a reference to a
- * versioned or unversioned object uses the wrong Reference type because in order to do so it
- * would have to load the object pointed to by the given hash, which is expensive I/O that is
- * unnecessary if the code is correct.
- *
- * The ID hash is necessary to find the correct reverse map pointing back from the referenced
- * object to the referencing one (enabling lookups "back up the tree"). If the ID hash is
- * missing for a versioned object reference they will go astray (without an error).
- *
- * **Note:**
- *
- * Links to objects **must** be done using the "Reference" object type (and one of the three
- * Flow types all representing this object for the three kinds of links).
- *
- * Applications should never store a hash in a normal string property. While it is of course
- * possible ONE cannot recognize that the respective property is holding a link.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'Reference',
- *     hash: hash,
- *     id: idHash
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * Reference to a versioned object:
- * ```html
- * <span itemprop="..." itemscope itemtype="http://gecko.io/Reference">
- *   <a itemprop="hash" href="${hash}">${hash}</a>
- *   <span itemprop="id">${idHash}</span>
- * </span>
- * ```
- * @global
- * @typedef {Object} VersionedReferenceObj
- * @property {'Reference'} type
- * @property {SHA256Hash} hash The hash of the concrete version being referenced
- * @property {SHA256Hash} id The ID hash representing all versions of the referenced object. The
- * {@link VersionMap} is stored under this hash and {@link ReverseMap}s for all versions of this
- * object are stored under a hash dependent on the ID hash.
- */
-export type VersionedReferenceObj = {|
-    type: 'Reference',
-    hash: SHA256Hash,
-    id: SHA256Hash,
-|};
-
-/**
- * This is one of three Flow types for the same ONE object of type "Reference".
- *
- * An ID reference is a ONE Reference object that only has an "id" property pointing to the
+ * An ID reference is a ONE Reference object that only has an "idHash" property pointing to the
  * version map (and thereby to all versions) of a versioned ONE object.
  *
  * **Note:**
@@ -1083,7 +974,7 @@ export type VersionedReferenceObj = {|
  * ```javascript
  * const obj = {
  *     type: 'ReferenceToId',
- *     id: idHash
+ *     idHash: idHash
  * };
  * ```
  *
@@ -1092,19 +983,19 @@ export type VersionedReferenceObj = {|
  * Reference to an ID object:
  * ```html
  * <span itemprop="..." itemscope itemtype="http://gecko.io/ReferenceToId">
- *   <span itemprop="id">${idHash}</span>
+ *   <span itemprop="idHash">${idHash}</span>
  * </span>
  * ```
  * @global
  * @typedef {Object} ReferenceToIdObj
  * @property {'ReferenceToId'} type
- * @property {SHA256Hash} id The ID hash representing all versions of the referenced object. The
+ * @property {SHA256Hash} idHash The ID hash representing all versions of the referenced object. The
  * {@link VersionMap} is stored under this hash and {@link ReverseMap}s for all versions of this
  * object are stored under a hash dependent on the ID hash.
  */
 export type ReferenceToIdObj = {|
     type: 'ReferenceToId',
-    id: SHA256Hash
+    idHash: SHA256Hash
 |};
 
 // These constants are defined here to avoid a circular module import: module object-recipes.js
@@ -1139,12 +1030,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
         rule: [
             {
                 type: 'RecipeRule',
-                // The object hash of the object this access object grants access to.
-                // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
-                // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
-                //   <a itemprop="hash" href="${hash}">${hash}</a>
-                //   <span itemprop="id">${hash}</span>
-                // </span>
                 itemprop: 'object',
                 referenceTo: new Set(['*']),
                 isId: true
@@ -1153,7 +1038,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // Reference to ID hashes of persons
                 // <span itemprop="person" itemscope itemtype="http://gecko.io/Reference">
-                //   <span itemprop="id">${hash}</span>
+                //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'person',
                 idReferenceTo: new Set(['Person']),
@@ -1163,7 +1048,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // References to ID hashes of groups
                 // <span itemprop="group" itemscope itemtype="http://gecko.io/Reference">
-                //   <span itemprop="id">${hash}</span>
+                //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'group',
                 idReferenceTo: new Set(['Group']),
@@ -1179,11 +1064,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
         rule: [
             {
                 type: 'RecipeRule',
-                // The object hash of the object this access object grants access to.
-                // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
-                //   <a itemprop="hash" href="${hash}">${hash}</a>
-                //   <span itemprop="id">${hash}</span>
-                // </span>
                 itemprop: 'object',
                 referenceTo: new Set(['*']),
                 isId: true
@@ -1192,7 +1072,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // Reference to ID hashes of persons
                 // <span itemprop="person" itemscope itemtype="http://gecko.io/Reference">
-                //   <span itemprop="id">${hash}</span>
+                //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'person',
                 idReferenceTo: new Set(['Person']),
@@ -1202,7 +1082,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // References to ID hashes of groups
                 // <span itemprop="group" itemscope itemtype="http://gecko.io/Reference">
-                //   <span itemprop="id">${hash}</span>
+                //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'group',
                 idReferenceTo: new Set(['Group']),
@@ -1217,10 +1097,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
         rule: [
             {
                 type: 'RecipeRule',
-                // The ID object hash of the versioned object this access object grants access to.
-                // <span itemprop="object" itemscope itemtype="http://gecko.io/ReferenceToId">
-                //   <span itemprop="id">${hash}</span>
-                // </span>
                 itemprop: 'id',
                 idReferenceTo: new Set(['*']),
                 isId: true
@@ -1229,7 +1105,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // Reference to ID hashes of persons
                 // <span itemprop="person" itemscope itemtype="http://gecko.io/Reference">
-                //   <span itemprop="id">${hash}</span>
+                //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'person',
                 idReferenceTo: new Set(['Person']),
@@ -1239,7 +1115,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // References to ID hashes of groups
                 // <span itemprop="group" itemscope itemtype="http://gecko.io/Reference">
-                //   <span itemprop="id">${hash}</span>
+                //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'group',
                 idReferenceTo: new Set(['Group']),
@@ -1291,7 +1167,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // References a ONE Object (versioned, unversioned or by ID)
                 // <span itemprop="AtoBObjects" itemscope itemtype="http://gecko.io/Reference">
-                //     .... (id, versioned, unversioned reference)
+                //     .... (a reference)
                 // </span>
                 itemprop: 'AtoBObjects',
                 referenceTo: new Set(['*']),
@@ -1301,7 +1177,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // References a ONE Object (versioned, unversioned or by ID)
                 // <span itemprop="BtoAObjects" itemscope itemtype="http://gecko.io/Reference">
-                //     .... (id, versioned, unversioned reference)
+                //     .... (a reference)
                 // </span>
                 itemprop: 'BtoAObjects',
                 referenceTo: new Set(['*']),
@@ -1366,7 +1242,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             {
                 type: 'RecipeRule',
                 // <span itemprop="personId" itemscope itemtype="http://gecko.io/Reference">
-                //   <span itemprop="id">${person-idHash}</a>
+                //   <span itemprop="idHash">${person-idHash}</a>
                 // </span>
                 itemprop: 'personId',
                 idReferenceTo: new Set(['Person']),
@@ -1390,7 +1266,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 // The owner of the app represented by its person ID.
                 // <span itemprop="ownerId" itemscope itemtype="http://gecko.io/ReferenceToId">
-                //   <span itemprop="id">${hash}</a>
+                //   <span itemprop="idHash">${hash}</a>
                 // </span>
                 itemprop: 'ownerId',
                 idReferenceTo: new Set(['Person']),
@@ -1411,7 +1287,6 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // Reference to Module objects.
                 // <span itemprop="module" itemscope itemtype="http://gecko.io/Reference">
                 //   <a itemprop="hash" href="${hash}">${hash}</a>
-                //   <span itemprop="id">${hash}</a>
                 // </span>
                 itemprop: 'module',
                 referenceTo: new Set(['Module']),
@@ -1577,9 +1452,9 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             },
             {
                 type: 'RecipeRule',
-                // The results of the Plan in the form of the creation results of all versioned
-                // objects created by that Plan.
-                itemprop: 'objectVersioned',
+                // The results of the Plan in the form of the creation results of all  objects
+                // created by that Plan.
+                itemprop: 'object',
                 list: ORDERED_BY_ONE,
                 rule: [
                     {
@@ -1587,16 +1462,15 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                         // A Reference to an object
                         // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
                         //   <a itemprop="hash" href="${hash}">${hash}</a>
-                        //   <span itemprop="id">${hash}</span>
                         // </span>
-                        itemprop: 'object',
+                        itemprop: 'reference',
                         referenceTo: new Set(['*'])
                     },
                     {
                         type: 'RecipeRule',
                         // The ONE type name of the created object
                         // <span itemprop="objType">${objType}</span>
-                        itemprop: 'objType'
+                        itemprop: 'type'
                     },
                     {
                         type: 'RecipeRule',
@@ -1607,43 +1481,18 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                     },
                     {
                         type: 'RecipeRule',
-                        // This property is used in PlanEnd's "object" array.
+                        // Used when the object is versioned
+                        // <span itemprop="idHash">${hash}</span>
+                        itemprop: 'idHash',
+                        optional: true
+                    },
+                    {
+                        type: 'RecipeRule',
+                        // Used when the object is versioned
                         // <span itemprop="timestamp">${number}</span>
                         itemprop: 'timestamp',
                         valueType: 'number',
                         optional: true
-                    }
-                ]
-            },
-            {
-                type: 'RecipeRule',
-                // The results of the Plan in the form of the creation results of all unversioned
-                // objects created by that Plan.
-                itemprop: 'objectUnversioned',
-                list: ORDERED_BY_ONE,
-                rule: [
-                    {
-                        type: 'RecipeRule',
-                        // A Reference to an object
-                        // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
-                        //   <a itemprop="hash" href="${hash}">${hash}</a>
-                        //   <span itemprop="id">${hash}</span>
-                        // </span>
-                        itemprop: 'object',
-                        referenceTo: new Set(['*'])
-                    },
-                    {
-                        type: 'RecipeRule',
-                        // The ONE type name of the created object
-                        // <span itemprop="objType">${objType}</span>
-                        itemprop: 'objType'
-                    },
-                    {
-                        type: 'RecipeRule',
-                        // This property is used in PlanEnd's "object" array. In order to recreate
-                        // the original Plan result completely "status" (new, exists) needs to be
-                        // stored as well. <span itemprop="status">${"new"|"exists"}</span>
-                        itemprop: 'status'
                     }
                 ]
             },
@@ -1848,22 +1697,11 @@ const RECIPES: Map<string, RecipeObj> = new Map([
         rule: [
             {
                 type: 'RecipeRule',
-                // VERSIONED object reference: MANDATORY
-                // UNVERSIONED object reference: MANDATORY
                 // <a itemprop="hash" href="${hash}">${hash}</a>
                 itemprop: 'hash',
                 hashLink: true,
                 makeHref: true,
                 optional: false
-            },
-            {
-                type: 'RecipeRule',
-                // VERSIONED object reference: MANDATORY
-                // UNVERSIONED object reference: undefined
-                // <span itemprop="id">${hash}</span>
-                itemprop: 'id',
-                idLink: true,
-                optional: true
             }
         ]
     },
@@ -1875,9 +1713,10 @@ const RECIPES: Map<string, RecipeObj> = new Map([
             {
                 type: 'RecipeRule',
                 // The ID hash of all the objects the reference points to
-                // <span itemprop="id">${hash}</span>
-                itemprop: 'id',
-                idLink: true
+                // <span itemprop="idHash">${hash}</span>
+                itemprop: 'idHash',
+                idLink: true,
+                optional: false
             }
         ]
     }
