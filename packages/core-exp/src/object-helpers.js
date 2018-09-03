@@ -10,15 +10,14 @@
  */
 
 import type {
-    ReferenceToIdObj,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypes,
     RecipeObj,
     RecipeRuleObj,
-    UnversionedReferenceObj,
-    VersionedReferenceObj
+    ReferenceObj,
+    ReferenceToIdObj
 } from './core-types.js';
 
 /**
@@ -32,15 +31,13 @@ import type {
  * only those links that had to be transferred from the remote instance.
  * @global
  * @typedef {Object} LinkedObjectsList
- * @property {Array.<UnversionedReferenceObj>} unversionedReferences Array of Reference objects
- * @property {Array.<VersionedReferenceObj>} versionedReferences Array of Reference objects
+ * @property {Array.<ReferenceObj>} references Array of Reference objects
  * @property {Array.<ReferenceToIdObj>} idReferences Array of Reference objects
  * @property {Array.<SHA256Hash>} blobs Array of SHA-256 hashes of binary files
  * @property {Array.<SHA256Hash>} clobs Array of SHA-256 hashes of UTF-8 text files
  */
 export type LinkedObjectsList = {|
-    unversionedReferences: Array<UnversionedReferenceObj>,
-    versionedReferences: Array<VersionedReferenceObj>,
+    references: Array<ReferenceObj>,
     idReferences: Array<ReferenceToIdObj>,
     blobs: Array<SHA256Hash>,
     clobs: Array<SHA256Hash>
@@ -101,12 +98,7 @@ const searchIncludedOneObj = (
     if (subObj.type === 'ReferenceToId') {
         linkLists.idReferences.push(subObj);
     } else if (subObj.type === 'Reference') {
-        if (subObj.id === undefined) {
-            linkLists.unversionedReferences.push(subObj);
-        } else {
-            // $FlowExpectedError -- Flow ignores the id===undefined check above
-            linkLists.versionedReferences.push(subObj);
-        }
+        linkLists.references.push(subObj);
     } else {
         // An included object that may contain its own links: Recursion.
         const lists: LinkedObjectsList = findLinks(subObj);
@@ -146,10 +138,12 @@ const applyRules = function (
                     );
                 }
             } else if (Array.isArray(rule.rule)) {
+                // A nested object level
                 if (rule.list === undefined) {
                     applyRules(obj[rule.itemprop], rule.rule, linkLists);
                 } else {
-                    // For Flow
+                    // For Flow, which assumes mutability of the "rule" object in conjunction
+                    // with function calls
                     const rules: Array<RecipeRuleObj> = rule.rule;
                     obj[rule.itemprop].forEach(
                         (o: OneObjectTypes): void => applyRules(o, rules, linkLists)
@@ -183,8 +177,7 @@ module.exports.findLinks = function (
     obj: OneObjectTypes
 ): LinkedObjectsList {
     const linkLists: LinkedObjectsList = {
-        unversionedReferences: [],
-        versionedReferences: [],
+        references: [],
         idReferences: [],
         blobs: [],
         clobs: []
