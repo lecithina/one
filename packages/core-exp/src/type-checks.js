@@ -50,11 +50,12 @@ declare function isNumber(x: mixed): boolean %checks(typeof x === "number");
 declare function isFunction(x: mixed): boolean %checks(typeof x === "function");
 declare function isHash(x: mixed): boolean %checks(typeof x === "string");
 declare function isReferenceObj(x: mixed): boolean %checks(
-    typeof x === 'object' && x !== null && x.type === 'Reference'
+    typeof x === 'object' && x !== null && x.type === 'Reference' &&
+    x.idHash === undefined && typeof x.hash === 'string'
 );
 declare function isReferenceToIdObj(x: mixed): boolean %checks(
-    typeof x === 'object' && x !== null && x.type === 'Reference' &&
-    x.hash === undefined && typeof x.id === 'string'
+    typeof x === 'object' && x !== null && x.type === 'ReferenceToId' &&
+    x.hash === undefined && typeof x.idHash === 'string'
 );
 declare function isSimpleReadStream(x: mixed): boolean %checks (
     typeof x === 'object' && x !== null &&
@@ -187,9 +188,9 @@ module.exports.ensureHash = function (value: mixed): SHA256Hash {
  */
 function isReferenceObject (thing: mixed): boolean %checks {
     return isObject(thing) &&
+        Object.keys(thing).length === 2 &&
         thing.type === 'Reference' &&
-        isHash(thing.hash) &&
-        (thing.id === undefined || isHash(thing.id));
+        isHash(thing.hash);
 }
 
 module.exports.isReferenceObject = isReferenceObject;
@@ -202,9 +203,9 @@ module.exports.isReferenceObject = isReferenceObject;
  */
 function isReferenceToIdObject (thing: mixed): boolean %checks {
     return isObject(thing) &&
+        Object.keys(thing).length === 2 &&
         thing.type === 'ReferenceToId' &&
-        thing.hash === undefined &&
-        isHash(thing.id);
+        isHash(thing.idHash);
 }
 
 module.exports.isReferenceToIdObject = isReferenceToIdObject;
@@ -335,6 +336,16 @@ function ensureRecipeRuleObj (
             );
         }
     }
+
+    if (
+        thing.isId === true &&
+        (thing.referenceTo !== undefined || thing.idReferenceTo !== undefined)
+    ) {
+        throw new TypeError(
+            `Rule #${index} "isId" cannot be set when 'referenceTo' or 'idReferenceTo' are also set`
+        );
+    }
+
 
     // $FlowIssue - invalid complaint about thing.list not being "string" (who cares!)
     if (thing.list !== undefined && !ObjectRecipes.LIST_OPTIONS_VALUES.has(thing.list)) {
