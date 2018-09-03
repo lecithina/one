@@ -14,7 +14,7 @@ import type {
     ChumObj,
     ReferenceToIdObj,
     PersonObj,
-    VersionedReferenceObj
+    ReferenceObj
 } from '../src/core-types.js';
 import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../src/storage';
 
@@ -130,7 +130,7 @@ const beforeEach = async () => {
 
     bobIdRef = {
         type: 'ReferenceToId',
-        id: bob.idHash
+        idHash: bob.idHash
     };
 
     // aliceIdRef = {
@@ -230,8 +230,7 @@ const checkObjectsStorageAndAccessTime = async () => {
                 return grantAccess({
                     object: {
                         type: 'Reference',
-                        hash: res.objHash,
-                        id: res.idHash
+                        hash: res.objHash
                     },
                     person: [bobIdRef],
                     group: [],
@@ -332,8 +331,7 @@ const checkObjectsStorageAndAccessAndChumTime = async () => {
                 return grantAccess({
                     object: {
                         type: 'Reference',
-                        hash: res.objHash,
-                        id: res.idHash
+                        hash: res.objHash
                     },
                     person: [bobIdRef],
                     group: [],
