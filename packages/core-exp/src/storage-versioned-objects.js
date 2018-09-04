@@ -39,6 +39,7 @@ const StorageReferencesHandler = require('./storage-references-handler.js');
 const ObjectHelpers = require('./object-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const ObjectRecipes = require('./object-recipes.js');
+const StorageIdHashCache = require('./storage-id-hash-cache.js');
 const TypeChecks = require('./type-checks.js');
 const VersionMapQuery = require('./version-map-query.js');
 const VersionMapUpdater = require('./version-map-updater.js');
@@ -171,7 +172,9 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     }
 
     if (!ObjectRecipes.isVersionedObjectType(obj.type)) {
-        throw new TypeError(`Object type "${obj.type}" is not versioned`);
+        throw new TypeError(
+            `${obj.type} is not a versioned object type; Object: ${JSON.stringify(obj)}`
+        );
     }
 
     // Note #1: This is the ID hash of the object, not the hash of the object. They are equal if
@@ -204,12 +207,10 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     let timestamp: Void<number>;
 
     try {
-        // The reverse and version map update promises can be run in parallel.
+        // The reverse and version map updates can be run in parallel.
         // noinspection JSConsecutiveCommasInArrayLiteral
         [, timestamp] = await Promise.all([
-            StorageReferencesHandler.referenceObjectsHandler(
-                obj, objFileWriteResult, objId
-            ),
+            StorageReferencesHandler.referenceObjectsHandler(obj, objFileWriteResult, objId),
 
             // Attempt to update the version map. If this succeeds we know the map and therefore
             // previous version(s) of the object exist. The returned status is NEW or EXISTS
@@ -235,6 +236,13 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         status: objFileWriteResult.status,
         timestamp
     };
+
+    // Optional, an optimization. If we don't put it into the cache and it is queried it would
+    // have to be loaded from storage and calculated. We assume that there is a significant
+    // probability that when we store a versioned object its ID hash will be needed very soon,
+    // for example to write reverse maps when shortly hereafter another object is written
+    // referencing this one.
+    StorageIdHashCache.setIdHash(objFileWriteResult.objHash, objId);
 
     // 'StoredOneObjects' is a message bus channel which notifies apps of written objectResults.
     // The apps can then filter these objects, for action objects on which they want
@@ -276,7 +284,7 @@ module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
     try {
         const objHash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);
 
-        // The silly-looking "await" enables the try/catch for the promise
+        // The "await" enables the try/catch for the promise
         return await StorageUnversionedObjects.getObjectWithType(objHash, type);
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -311,7 +319,7 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes | O
     const idHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
 
     try {
-        // The silly-looking "await" enables the try/catch for the promise
+        // The "await" enables the try/catch for the promise
         return await getObjectByIdHash(idHash, obj.type, index);
     } catch (err) {
         err.stack += (new Error()).stack;
