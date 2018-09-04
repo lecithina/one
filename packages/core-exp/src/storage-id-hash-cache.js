@@ -1,0 +1,83 @@
+// @flow
+'use strict';
+
+/**
+ * When working with versioned objects ONE frequently requires an object's ID hash, for example
+ * to access the version map or the reverse map(s) for the given object.
+ *
+ * We used to pass ID hashes through from object creation to object use and also store them in
+ * {@link ReferenceObj|Reference} objects when the reference pointed to a versioned object.
+ * Since we decided to remove the ID hash from all references unless they are (pure) ID
+ * references the ID hash is frequently missing in many places where it is needed.
+ *
+ * Instead of having a mix of passing it through and calculating it on demand we introduce a
+ * central place where ID hashes are cached. We replace determinism - but more complicated code
+ * and inconsistent and confusing Reference objects (the presence of an ID hash in versioned
+ * object references invites misuse as an ID reference) - with a simpler and more consistent
+ * programming model that now is more probabilistic. If an ID hash is not found in the cache it
+ * will have to be calculated, which additionally requires storage access to first read object
+ * microdata. How well the compromise works is very use case (application) specific: The size of
+ * the LRU cache and the (plain) LRU algorithm should usually do well enough but may have to be
+ * adjusted for some use cases. ALso see {@link LruMapObj}, which is the collection used for the
+ * cache internally.
+ *
+ * The cache mostly fills itself by being queried, but we also export the `set(hash, idHash)`
+ * method so that anywhere in the code - ONE core or the application - that already calculates
+ * an ID hash for a given hash can put it into the cache too. This is useful when objects are
+ * used after they are created, for example by creating references to them. When the referencing
+ * object is written it will require the ID hash for any referenced versioned object in order to
+ * write the reverse map (pointing back up the graph or tree from referenced object to the
+ * referencing object).
+ *
+ * @module
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {LruMapObj} from './lru-map.js';
+import type {Void} from './type-checks.js';
+
+const LruMap = require('./lru-map.js');
+const MicrodataToIdHash = require('./microdata-to-id-hash.js');
+
+const ID_HASH_CACHE_MAX_SIZE = 2000;
+
+const idHashCache: LruMapObj<SHA256Hash, SHA256Hash> = LruMap.create(ID_HASH_CACHE_MAX_SIZE);
+
+/**
+ * Add an ID hash to the ID hash cache (LRU).
+ * @param {SHA256Hash} hash
+ * @param {SHA256Hash} idHash
+ * @returns {undefined}
+ */
+module.exports.setIdHash = function (hash: SHA256Hash, idHash: SHA256Hash): void {
+    idHashCache.set(hash, idHash);
+};
+
+/**
+ * Get an ID hash either from the (LRU) ID hash cache, or calculate it and in addition to
+ * returning it also store it in the ID hash cache. If the ID hash has to be calculate the
+ * microdata of the given object is loaded, the ID properties are extracted directly from this
+ * string, and the SHA-256 of the ID object microdata is calculated.
+ * @param {SHA256Hash} hash Hash of a ONE object
+ * @returns {Promise<undefined | SHA256Hash>} Returns undefined if the hash points to an
+ * unversioned object, or the SHA-256 of the ID object of the object identified by the given
+ * hash if it is a versioned object.
+ */
+module.exports.getIdHash = async function (hash: SHA256Hash): Promise<Void<SHA256Hash>> {
+    const cachedIdHash: Void<SHA256Hash> = idHashCache.get(hash);
+
+    if (cachedIdHash !== undefined) {
+        return cachedIdHash;
+    }
+
+    const idHash: Void<SHA256Hash> = await MicrodataToIdHash.getIdHash(hash);
+
+    if (idHash !== undefined) {
+        idHashCache.set(hash, idHash);
+    }
+
+    return idHash;
+};
