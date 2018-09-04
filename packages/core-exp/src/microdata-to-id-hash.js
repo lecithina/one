@@ -13,6 +13,7 @@
 
 import type {OneObjectTypes, RecipeObj, RecipeRuleObj} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
+import type {Void} from './type-checks.js';
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
@@ -144,12 +145,14 @@ const extractIdObject = function (
  * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
  * (`TypeError`) when attempting to parse the microdata
- * @returns {Promise<SHA256Hash>}
+ * @returns {Promise<undefined | SHA256Hash>} Returns undefined if the hash points to an
+ * unversioned object, or the SHA-256 of the ID object of the object identified by the given
+ * hash if it is a versioned object.
  */
 module.exports.getIdHash = async function <T: OneObjectTypes> (
     hash: SHA256Hash,
     expectedType?: $ElementType<T, 'type'> | Array<$ElementType<T, 'type'>>
-): Promise<SHA256Hash> {
+): Promise<Void<SHA256Hash>> {
     const microdata: string = await StorageBase.readUTF8TextFile(hash);
 
     // noinspection NestedConditionalExpressionJS
@@ -162,16 +165,14 @@ module.exports.getIdHash = async function <T: OneObjectTypes> (
     );
 
     if (!ObjectRecipes.isVersionedObjectType(type)) {
-        throw new TypeError(
-            `${type} is not a versioned object type; Object microdata: ${microdata}`
-        );
+        return;
     }
 
     const recipe: RecipeObj = ObjectRecipes.getRecipe(type);
     const idObjectMicrodata: string = extractIdObject(microdata, position, recipe.rule);
 
     try {
-        // The silly-looking "await" enables the try/catch for this promise
+        // The "await" enables the try/catch for this promise.
         return await CryptoHelpers.createCryptoHash(idObjectMicrodata);
     } catch (err) {
         err.stack += (new Error()).stack;

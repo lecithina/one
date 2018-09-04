@@ -4,6 +4,7 @@
 /*::
 import type {IteratorCbParam} from '../lib/object-graph-iterator.js.flow';
 import type {Null} from '../lib/type-checks.js.flow';
+import type {WriteStorageApi} from '../lib/storage.js.flow';
  */
 
 const expect = require('chai').expect;
@@ -14,7 +15,7 @@ const Storage = require('../lib/storage.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
-const fn = async function (WriteStorage) {
+const fn = async function (WriteStorage/*: WriteStorageApi*/) {
     const v1 = await WriteStorage.storeVersionedObject({
         type: 'OneTest$Email',
         messageID: 'dummy-123.123@dummy.com',
@@ -75,37 +76,47 @@ const fn = async function (WriteStorage) {
         }
     );
 
-    return [v1, p1, p2, p3, r1];
+    const u1 = await WriteStorage.storeUnversionedObject({
+        type: 'OneTest$TestUnversioned',
+        start: 0,
+        date: 42,
+        value: 'Lorem ipsum...'
+    });
+
+    return [v1, p1, p2, p3, r1, u1];
 };
 
 describe('Microdata to JSON conversion tests', () => {
-    // eslint-disable-next-line no-console
-    before(() => StorageTestInit.init());
+    let testObjs;
+
+    before(async () => {
+        await StorageTestInit.init();
+
+        const moduleCode/*: string*/ = `'use strict;'
+            module.exports.createObjects = ${fn.toString()}`;
+
+        const codeCreationResult = await StorageTestInit.createCodeModule(
+            'TestObjsCreation', moduleCode
+        );
+
+        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.name).to.equal('@module/TestObjsCreation');
+        expect(codeCreationResult.obj.requires.length).to.equal(0);
+        expect(codeCreationResult.obj.code).to.equal(
+            await CryptoHelpers.createCryptoHash(moduleCode)
+        );
+
+        testObjs = await Storage.createManyObjectsThroughPlan(
+            {
+                module: '@module/TestObjsCreation',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            }
+        );
+    });
 
     it(
         'should convert object microdata to ID representation and calculate the ID hash',
         async () => {
-            const moduleCode/*: string*/ = `'use strict;'
-            module.exports.createObjects = ${fn.toString()}`;
-
-            const codeCreationResult = await StorageTestInit.createCodeModule(
-                'TestObjsCreation', moduleCode
-            );
-
-            expect(codeCreationResult.obj.type).to.equal('Module');
-            expect(codeCreationResult.obj.name).to.equal('@module/TestObjsCreation');
-            expect(codeCreationResult.obj.requires.length).to.equal(0);
-            expect(codeCreationResult.obj.code).to.equal(
-                await CryptoHelpers.createCryptoHash(moduleCode)
-            );
-
-            const testObjs = await Storage.createManyObjectsThroughPlan(
-                {
-                    module: '@module/TestObjsCreation',
-                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-                }
-            );
-
             const idHash1 = await MicrodataToIdHash.getIdHash(testObjs[0].objHash);
             const idHash2 = await MicrodataToIdHash.getIdHash(testObjs[1].objHash);
             const idHash3 = await MicrodataToIdHash.getIdHash(testObjs[2].objHash);
@@ -119,6 +130,11 @@ describe('Microdata to JSON conversion tests', () => {
             expect(idHash5).to.equal(testObjs[4].idHash);
         }
     );
+
+    it('should return undefined for unversioned objects', async () => {
+        const idHash1 = await MicrodataToIdHash.getIdHash(testObjs[5].objHash);
+        expect(idHash1).to.be.undefined;
+    });
 
     after(() => StorageTestInit.deleteTestDB());
 });
