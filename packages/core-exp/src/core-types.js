@@ -1189,7 +1189,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // Links to CLOBs or BLOBs
                 // <span itemprop="AtoBOther">hash</span>
                 itemprop: 'AtoBOther',
-                hashLink: true,
+                blobLink: true,
                 list: ORDERED_BY_ONE
             },
             {
@@ -1197,7 +1197,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // Links to CLOBs or BLOBs
                 // <span itemprop="BtoAOther">hash</span>
                 itemprop: 'BtoAOther',
-                hashLink: true,
+                blobLink: true,
                 list: ORDERED_BY_ONE
             },
             {
