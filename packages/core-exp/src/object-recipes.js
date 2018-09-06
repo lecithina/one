@@ -18,7 +18,13 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, RecipeObj, RecipeRuleObj, ValueTypeStrings} from './core-types.js';
+import type {
+    OneObjectTypeNames,
+    OneVersionedObjectTypeNames,
+    RecipeObj,
+    RecipeRuleObj,
+    ValueTypeStrings
+} from './core-types.js';
 import type {Void} from './type-checks.js';
 
 const CoreTypes = require('./core-types.js');
@@ -321,6 +327,22 @@ module.exports.isVersionedObjectType = function (type: string): boolean {
     }
 
     throw new TypeError(`Type "${type}" not found in recipes`);
+};
+
+/**
+ * A dynamic type check which is also accepted by Flow to turn a `string` into a
+ * {@link OneVersionedObjectTypeNames}.
+ * @param {string} type A ONE object type string (or any string really)
+ * @returns {OneVersionedObjectTypeNames} Returns the input string but now typed as
+ * {@link OneVersionedObjectTypeNames}
+ * @throws {TypeError} If the given type is unknown
+ */
+module.exports.ensureVersionedObjectTypeName = function (type: string): OneVersionedObjectTypeNames {
+    if (VERSIONED_OBJECTS.has(type)) {
+        return ((type: any): OneVersionedObjectTypeNames);
+    }
+
+    throw new TypeError(`Type "${type}" is not a versioned object type`);
 };
 
 /**
