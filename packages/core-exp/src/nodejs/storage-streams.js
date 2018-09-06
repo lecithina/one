@@ -97,7 +97,7 @@ const moveFromTempToObjectSpace = function (
 
 /**
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @param {('base64'|'utf8)} [encoding] Use 'utf8' for streams of UTF-8 text files if you want
+ * @param {('base64'|'utf8')} [encoding] Use 'utf8' for streams of UTF-8 text files if you want
  * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
  * treated as "binary" and can be streamed as pure binary stream (ArrayBuffer, leave this
  * parameter undefined), or as base64 encoded binary stream (the React Native platform does not
@@ -253,7 +253,7 @@ module.exports.createFileReadStream = function (
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
  *
- * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
+ * @param {('base64'|'utf8')} [encoding] 'utf8' for text file streams or 'base64' for base64
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */

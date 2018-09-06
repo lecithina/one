@@ -364,7 +364,7 @@ module.exports.exists = async function (
     }
 
     try {
-        // The silly-looking "await" enables the try/catch for the promise
+        // The "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.exists(STORAGE_DIR[type] + '/' + filename);
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -377,7 +377,7 @@ module.exports.exists = async function (
  */
 module.exports.listAllObjectHashes = async function (): Promise<SHA256Hash[]> {
     try {
-        // The silly-looking "await" enables the try/catch for the promise
+        // The "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR.objects);
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -390,7 +390,7 @@ module.exports.listAllObjectHashes = async function (): Promise<SHA256Hash[]> {
  */
 module.exports.listAllIdHashes = async function (): Promise<SHA256Hash[]> {
     try {
-        // The silly-looking "await" enables the try/catch for the promise
+        // The "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR['version-maps']);
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -403,7 +403,7 @@ module.exports.listAllIdHashes = async function (): Promise<SHA256Hash[]> {
  */
 module.exports.listAllReverseMapNames = async function (): Promise<string[]> {
     try {
-        // The silly-looking "await" enables the try/catch for the promise
+        // The "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR['reverse-maps']);
     } catch (err) {
         err.stack += (new Error()).stack;
