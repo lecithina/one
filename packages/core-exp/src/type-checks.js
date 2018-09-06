@@ -423,6 +423,20 @@ function ensureRecipeRuleObj (
         );
     }
 
+    if (thing.regexp !== undefined && thing.valueType !== 'string') {
+        throw new TypeError(
+            `Rule #${index}: "regexp" can only be used on properties with string values` +
+            JSON.stringify(thing)
+        );
+    }
+
+    if (thing.regexp !== undefined && Object.prototype.toString.call(thing.regexp) !== '[object RegExp]') {
+        throw new TypeError(
+            `Rule #${index}: "regexp" is not a RegExp object` +
+            JSON.stringify(thing)
+        );
+    }
+
     if (
         thing.rule !== undefined &&
         !(

@@ -218,7 +218,7 @@ const unescapeHtml = function (html: string): string {
  * The function is exported to be used by other modules. For example, the map-helper module uses
  * it to convert dynamic types. Those are not set in the rule-sets but stored with the actual
  * individual object (see map object definitions in the recipes).
- * @param {ValueTypeStrings} type Default (if undefined): treat as string
+ * @param {ValueTypeStrings} [type='string'] Default (if undefined): treat as string
  * @param {string} value The value string extracted from the ONE microdata object before
  * conversion to the target type
  * @param {function(string):*} [parser] When `valueType` is set to `object` it is possible to add
@@ -227,38 +227,52 @@ const unescapeHtml = function (html: string): string {
  * @returns {*}
  */
 module.exports.convertJsType = function (
-    type: ValueTypeStrings,
+    type: ValueTypeStrings = 'string',
     value: string,
     parser?: (json: string) => any = (json: string) => JSON.parse(json)
 ): any {
+    // No more use of the HTML-escaped input parameter "value" beyond this point, no matter how
+    // "obviously correct", period!
+    const unescapedValue: string = unescapeHtml(value);
+
     // Supported types: 'string' | 'boolean' | 'number' | 'object' | 'function'
     switch (type) {
 
         case 'boolean':
-            return value === 'true';
+            return unescapedValue === 'true';
 
         case 'number':
             // We don't use parseInt or parseFloat because we got exact representations - all
             // numbers were originally Javascript numbers, integer or float, and were written
             // using their own toString() method. So reading and converting them back to a
             // number should work fine with Number(...)
-            return Number(value);
+            return Number(unescapedValue);
+
+        case 'regexp': {
+            // Also see https://stackoverflow.com/a/39154413/544779 for inspiration
+            // RegExp as string (regexp.toString()) example: "/ab\/\n/g"
+            const flagsPosition: number = unescapedValue.lastIndexOf('/');
+            return new RegExp(
+                unescapedValue.substring(1, flagsPosition),  // Exclude the leading and trailing "/" slashes
+                unescapedValue.substring(flagsPosition + 1)  // Start after the trailing "/" slash
+            );
+        }
 
         case 'object':
             // No try/catch - we *want* this to throw if the JSON is invalid! It makes the
             // entire object invalid, there should not be a ONE object with syntactically
             // wrong data in the first place. This failure must be investigated!
-            return parser(unescapeHtml(value));
+            return parser(unescapedValue);
 
         case 'function':
             // The eval is wrapped in a comma expression so that it is created in global scope
             // and not in the scope of this function - see http://stackoverflow.com/a/9107367/544779
             //noinspection CommaExpressionJS
-            return (0, eval)(unescapeHtml(value));
+            return (0, eval)(unescapedValue);
 
         default:
             // The value remains a string.
-            return unescapeHtml(value);
+            return unescapedValue;
 
     }
 };
@@ -389,8 +403,18 @@ module.exports.parseValue = function (
             throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
         }
 
+        const value = convertJsType(rule.valueType, valueStr, rule.parser);
+
+        // This _must_ be a string value or somebody managed to sneak an impossible recipe
+        // by our Recipe type check.
+        if (rule.regexp !== undefined && !rule.regexp.test(value)) {
+            throw new TypeError(
+                `Value "${value}" does not match RegExp ${rule.regexp.toString()}`
+            );
+        }
+
         return {
-            value: convertJsType(rule.valueType || 'string', valueStr, rule.parser),
+            value,
             position: position + startStrLen + valueStr.length + endStr.length
         };
     } else {

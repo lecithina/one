@@ -146,6 +146,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'string',
                 valueType: 'string',
+                regexp: /^\w*$/,
                 list: LIST_OPTIONS.ORDERED_BY_APP,
                 optional: true
             },

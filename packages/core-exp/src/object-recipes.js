@@ -112,7 +112,7 @@ for (const [type, recipe]: [string, RecipeObj] of RECIPES.entries()) {
 // Create an extra variable with a Flow type annotation because if we simply put the Set
 // directly on module.exports.JS_TYPE_STRINGS (below) Flow complains about a "missing annotation".
 const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
-    'string', 'boolean', 'number', 'object', 'function'
+    'string', 'boolean', 'number', 'regexp', 'object', 'function'
 ]);
 
 /**

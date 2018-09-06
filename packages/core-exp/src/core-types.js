@@ -121,6 +121,7 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * - string  (default)
  * - boolean
  * - number
+ * - regexp (A regular Expression object)
  * - object (includes arrays; option to specify a parser function for JSON.parse)
  * - function (Javascript code)
  *
@@ -131,9 +132,9 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * information. By default everything remains a string.
  *
  * @global
- * @typedef {("string"|"boolean"|"number"|"object"|"function")} ValueTypeStrings
+ * @typedef {("string"|"boolean"|"number"|'regexp'|"object"|"function")} ValueTypeStrings
  */
-export type ValueTypeStrings = 'string' | 'boolean' | 'number' | 'object' | 'function';
+export type ValueTypeStrings = 'string' | 'boolean' | 'number' | 'regexp' | 'object' | 'function';
 
 /**
  * There are two Access objects that are identical in structure and purpose except for in name:
@@ -759,7 +760,8 @@ export type PlanEndObj = {|
  *         },
  *         {
  *             type: 'RecipeRule',
- *             itemprop: property2-name
+ *             itemprop: property2-name,
+ *             regexp: /^[\w]*+$/
  *         },
  *         {
  *             type: 'RecipeRule',
@@ -865,6 +867,11 @@ export type RecipeIdObj = {|
  * already is a string anyway when stored as HTML microdata.
  * @property {function(string):*} [parser] When `valueType` is set to `object` it is possible to
  * add a parser function that gets the JSON string and returns the desired revived result type
+ * @property {RegExp} [regexp] When the property type is `string` (default), this optional
+ * parameter allows to specify a regular expression to check the string against. The check will
+ * be performed when storing a ONE object in Javascript object format, specifically, when the
+ * object is converted to microdata. This includes objects transferred via Chum exchanges with
+ * other ONE instances, where each received object is converted and checked against its recipe.
  * @property {boolean} [optional] If undefined `false` is assumed, if set to `true` the property
  * may be left out.
  * @property {Array.<RecipeRuleObj>} [rule] An array of {@link RecipeRuleObj|RecipeRule} rules
@@ -911,6 +918,7 @@ export type RecipeRuleObj = {|
     blobLink?: boolean,  // BLOB file link (plain hash)
     valueType?: ValueTypeStrings,
     parser?: (json: string) => any,
+    regexp?: RegExp,
     optional?: boolean,
     rule?: Array<RecipeRuleObj>  // Nested objects
 |};
@@ -1671,6 +1679,13 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="parser">...Javascript parser function body code...</span>
                 itemprop: 'parser',
                 valueType: 'function',
+                optional: true
+            },
+            {
+                type: 'RecipeRule',
+                // <span itemprop="regexp">${RegExp}</span>
+                itemprop: 'regexp',
+                valueType: 'regexp',
                 optional: true
             },
             {
