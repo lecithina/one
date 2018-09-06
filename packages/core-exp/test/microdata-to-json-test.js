@@ -278,10 +278,10 @@ describe('Microdata to JSON conversion tests', () => {
                 '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                 '<span itemprop="delimiter">/</span>',
                 '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                    `<span itemprop="id">${inboxIdHash}</span>`,
+                    `<span itemprop="idHash">${inboxIdHash}</span>`,
                 '</span>',
                 '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                    `<span itemprop="id">${sentIdHash}</span>`,
+                    `<span itemprop="idHash">${sentIdHash}</span>`,
                 '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -300,11 +300,11 @@ describe('Microdata to JSON conversion tests', () => {
             mailbox: [
                 {
                     type: 'ReferenceToId',
-                    id: inboxIdHash
+                    idHash: inboxIdHash
                 },
                 {
                     type: 'ReferenceToId',
-                    id: sentIdHash
+                    idHash: sentIdHash
                 }
             ]
         }));

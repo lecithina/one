@@ -75,7 +75,7 @@ module.exports.createHandlers = function (
     /**
      * Creates a write stream and saves it in the Map of active write streams.
      * @param {number} responseId The responseId (and therefore the requestId) the stream belongs to
-     * @param {('base64'|'utf8)} [encoding] 'utf8' for text file streams or 'base64' for base64
+     * @param {('base64'|'utf8')} [encoding] 'utf8' for text file streams or 'base64' for base64
      * encoded string streams, `undefined` for binary streams
      * @returns {SimpleWriteStream}
      */

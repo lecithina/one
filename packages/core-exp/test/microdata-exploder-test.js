@@ -35,16 +35,14 @@ const StorageTestInit = require('./_storage-helpers.js');
 
 const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     type: 'Reference',
-    hash: o.objHash,
-    // $FlowExpectedError - idHash can be undefined
-    id: o.idHash
+    hash: o.objHash
 });
 
 const createIdRefObj = (
     o/*: VersionedObjectCreation<OneVersionedObjectTypes>*/
 )/*: ReferenceToIdObj*/ => ({
     type: 'ReferenceToId',
-    id: o.idHash
+    idHash: o.idHash
 });
 
 // Shortcut to call the identity Plan module
@@ -189,8 +187,7 @@ describe('Microdata Exploder tests', () => {
             moduleName: '@module/ExplodeObj',
             moduleHash: {
                 type: 'Reference',
-                hash: codeCreationResult.objHash,
-                id: codeCreationResult.idHash
+                hash: codeCreationResult.objHash
             },
             namedDependency: ['lib/microdata-exploder', 'lib/object-to-microdata']
         };
@@ -200,8 +197,7 @@ describe('Microdata Exploder tests', () => {
 
         const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
 
-        expect(planEnd.objectVersioned.length).to.equal(5);
-        expect(planEnd.objectUnversioned.length).to.equal(0);
+        expect(planEnd.object.length).to.equal(5);
         expect(planEnd.clob.length).to.equal(0);
         expect(planEnd.blob.length).to.equal(0);
 
@@ -225,8 +221,7 @@ describe('Microdata Exploder tests', () => {
             moduleName: '@module/ExplodeObj',
             moduleHash: {
                 type: 'Reference',
-                hash: codeCreationResult.objHash,
-                id: codeCreationResult.idHash
+                hash: codeCreationResult.objHash
             },
             namedDependency: ['lib/microdata-exploder', 'lib/object-to-microdata']
         };
@@ -236,8 +231,7 @@ describe('Microdata Exploder tests', () => {
 
         const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
 
-        expect(planEnd.objectVersioned.length).to.equal(0);
-        expect(planEnd.objectUnversioned.length).to.equal(5);
+        expect(planEnd.object.length).to.equal(5);
         expect(planEnd.clob.length).to.equal(0);
         expect(planEnd.blob.length).to.equal(0);
 

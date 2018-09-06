@@ -11,159 +11,139 @@
 
 import type {
     ReferenceToIdObj,
-    OneObjectTypeNames,
     OneObjectTypes,
-    ReferenceObj
+    ReferenceObj,
+    OneObjectTypeNames
 } from './core-types.js';
 import type {FileCreation} from './storage.js';
 import type {LinkedObjectsList} from './object-helpers.js';
 import type {Void} from './type-checks.js';
 
 const StorageBaseCommon = require('./storage-base-common.js');
+const StorageIdHashCache = require('./storage-id-hash-cache.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');
 const ObjectHelpers = require('./object-helpers.js');
 
 /**
- * Caching this imported property saves approximately half a femtosecond each time this property is
- * accessed /s
+ * Reverse map names for
+ * 1) Unversioned objects are based on the hash of the object
+ * 2) Versioned objects are based on the ID hash of the object
  * @private
- * @see {@link module:storage-base-common.CREATION_STATUS}
- * @type {ObjectCreationStatusEnum}
+ * @param {OneObjectTypeNames} type
+ * @param {(ReferenceObj | ReferenceToIdObj)} refObj
+ * @returns {Promise.<string>} A promise resolving with the reverse map name string
  */
-const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
-
-/**
- * Helper for referenceObjectsHandler() which does the actual write operation of the "ReverseMap"
- * from the referenced object back to the object we just wrote.
- * **NOTE:** This writes into maps that belong to *other objects*!
- * @private
- * @param {OneObjectTypes} fromType Type of the object that was written and is the target of the
- * reverse map entries. From the point of view of the referenced object it is the "To" type though!
- * @param {SHA256Hash} objHash Hash of the object that was written and is the target of the
- * reverse map entries.
- * @param {ReferenceObj} refObj
- * @param {SHA256Hash} [objIdHash] If the referencing object is versioned we get its ID hash
- * too, and it will also be written to the reverse map. This hash represents the version map,
- * which is useful to check if this reference comes from the most current version of the object.
- * This in turn is needed for access checks, for example, where the versioned object types
- * Access and Group determine access, but only there most current version should be used.
- * @returns {Promise.<undefined>} Resolves with the key and value, and with status EXISTS or NEW
- * if the ReverseMap exists and the new entry already exists or is appended
- */
-const writeReverseIndex = async function (
-    fromType: OneObjectTypeNames,
-    objHash: SHA256Hash,
-    refObj: ReferenceObj | ReferenceToIdObj,
-    objIdHash?: SHA256Hash
-): Promise<void> {
-    // The hash:
-    // - VERSIONED object reference: MANDATORY
-    // - UNVERSIONED object reference: MANDATORY
-    // - ID object reference: undefined
-    //
-    // The ID hash:
-    // - VERSIONED object reference: MANDATORY
-    // - UNVERSIONED object reference: undefined
-    // - ID object reference: MANDATORY
-    //
-    // If the hash exists the reference is for that particular concrete object. Only if it does
-    // not exist and the ID hash does is the Reference to a virtual "ID object", i.e. to all
-    // versions of an object at once.
-
-    // NOTE: The hash that we want to use for the actual "from => to" map entry should be as
-    // concrete as possible: If we have an actual object hash we use it. The opposite is true
-    // below where we choose a hash to create the map hash: The more general the better! Because
-    // if there is an ID hash the Map can be used for all objects (versions) belonging to the ID
-    // hash (versioned objects). With a concrete object hash every single object gets its own
-    // ReverseMap (unversioned objects, each one stands alone).
-
-    // $FlowExpectedError - It is okay that "hash" and/or "id" may not exist
-    const refHash: Void<SHA256Hash> = refObj.hash || refObj.id;
-
-    if (refHash === undefined) {
-        throw new TypeError('No hash in "Reference" object: ' + JSON.stringify(refObj));
+const createReverseMapName = async function (
+    type: OneObjectTypeNames,
+    refObj: ReferenceObj | ReferenceToIdObj
+): Promise<string> {
+    if (refObj.type === 'ReferenceToId') {
+        return refObj.idHash + '.I.to.' + type;
     }
 
-    // FROM: The concrete object the Reference object points to. Note that the entire map is for
-    // all versions of the object, so all hashes in that map will be for objects that have the
-    // same object-ID (hash).
-    // TO: The freshly created object that we just wrote.
+    const idHash: Void<SHA256Hash> = await StorageIdHashCache.getIdHash(refObj.hash);
 
-    try {
-        // Ignore the returned ObjectCreationStatus value
-        await ReverseMapUpdater.createMapOrAppendEntry(
-            // Right here the more general ID hash is needed if it is a versioned object. A reverse
-            // map is used for all versions of an object. An unversioned object only has its own
-            // hash.
-            refObj.id === undefined ?
-                refObj.hash + '.H.to.' + fromType :
-                refObj.id + '.I.to.' + fromType,
-            refHash,   // to this object
-            objHash,   // from this object
-            objIdHash  // from this ID object, if it is a versioned object
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+    if (idHash === undefined) {
+        return refObj.hash + '.H.to.' + type;
     }
+
+    return idHash + '.I.to.' + type;
+
 };
 
 /**
- * Helper for storeUnversionedObject() and storeVersionedObject() that takes care of creating
- * ReverseMap entries for all "Reference" objects in the object being stored.
+ * Helper for `storeUnversionedObject()` and `storeVersionedObject()` that takes care of creating
+ * ReverseMap entries for all "Reference" and "ReferenceToId" objects in the object being stored.
  *
- * For each object that contains "Reference" objects, i.e. hashes pointing to other
- * versioned objects of this special type instead of just a hash treated like any other
- * piece of data, create a reverse index on and for the referenced object.
+ * For each object that contains reference objects create or update a reverse map for each
+ * referenced object pointing back from the referenced object to the referencing object.
  *
  * Background: We can easily find which objects we reference by looking at this object being
  * written right here, but when we want to know from an object which other objects reference
  * it we would have to look at every single object ever written and check if it references
- * the object. So to make that reverse lookup easier we maintain reverse index maps for each
- * file which are updated each time it is referenced.
+ * the object. So to make that reverse lookup easier we maintain reverse maps for each file
+ * which are updated each time it is referenced.
  *
- * @param {OneObjectTypes} obj
- * @param {FileCreation} writeResult Hash and creation status ("new", "exists")
- * @param {SHA256Hash} [objIdHash] If the referencing object is versioned we get its ID hash
- * too, and it will also be written to the reverse map. This hash represents the version map,
- * which is useful to check if this reference comes from the most current version of the object.
- * This in turn is needed for access checks, for example, where the versioned object types
- * Access and Group determine access, but only there most current version should be used.
- * @returns {Promise.<Array.<undefined>>}
+ * @param {OneObjectTypes} obj The object is used to find all its references to other objects or
+ * ID objects. The referenced objects each become the "from", the object becomes the "to".
+ * @param {FileCreation} writeResult Hash and creation status ("new", "exists"). When the object
+ * is new we create a reverse map entry (back) to(!) this hash, from each of the references in
+ * the object.
+ * @param {SHA256Hash} [objIdHash] **Note: This relies on the caller acting responsibly!** If the
+ * referencing object `obj` is versioned we get its ID hash too, and it will also be written to the
+ * reverse map. This hash represents the version map, which is useful to check if this reference
+ * comes from the most current version of the object. This in turn is needed for access checks,
+ * for example, where the versioned object types Access and Group determine access, but only
+ * there most current version should be used.
+ * @returns {Promise.<undefined>}
  */
 module.exports.referenceObjectsHandler = async function (
     obj: OneObjectTypes,
     writeResult: FileCreation,
     objIdHash?: SHA256Hash
-): Promise<Array<void>> {
-    if (writeResult.status === CREATION_STATUS.EXISTS) {
-        // There is no need to run the index updater if the exact same object already exists.
-        return [];
+): Promise<void> {
+    if (writeResult.status === StorageBaseCommon.CREATION_STATUS.EXISTS) {
+        // There is no need to run the updater if the exact same object already exists.
+        return;
     }
+
+    // NOTE #1: "from" and "to" are _reversed_ from here on:
+    // - In the object that we get "from" is the object and "to" is the target of a reference
+    //   object link in that object.
+    // - In the reverse map "from" is the target of the reference and "to" is the object with
+    //   the reference.
+
+    // NOTE #2: The (reverse!) "from" hash that we want to use for the actual "from => to" map entry
+    // should be as concrete as possible: If we have an actual object hash (from a "Reference"
+    // object) we use it. Only when the reference is from a "ReferenceToId" will we use the ID
+    // hash, since the reference did not target one particular version. This only applies when
+    // the reference target is a versioned object.
+
+    // NOTE #3: The reverse map name, which is based on the hash of the referenced object, on the
+    // other hand requires the opposite approach: The more general the better! If the referenced
+    // object is versioned there is an ID hash, and all versions of the object use the same map.
+    // - The referenced object is versioned? Use the ID hash for the map name.
+    //   - If the reference is "ReferenceToId" we have the ID hash right aways
+    //   - If the reference is "Reference" to a concrete version we have to get an ID hash for
+    //     the given hash from the global ID hash cache
 
     const allLinks: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
-    // We want the synchronous promise creation itself outside the try/catch
+    // Constant: current object `obj`
+    //
+    // Do for each Reference object:
+    //     Update the reverse map belonging to the referenced object by adding an entry
+    //     that points back to the current object
     const reverseIndexWriterPromises: Promise<Array<void>> = Promise.all(
-        [
-            ...allLinks.unversionedReferences,
-            ...allLinks.versionedReferences,
-            ...allLinks.idReferences
-        ]
-        // Constant: current object; Do for each "Reference" object: update the reverse index
-        // belonging to the referenced object by adding an entry that points back to the
-        // current object => Result: Array<undefined>
-        .map((refObj: ReferenceObj | ReferenceToIdObj): Promise<void> => writeReverseIndex(
-            obj.type,
-            writeResult.objHash,
-            refObj,
-            objIdHash
-        ))
+        [...allLinks.references, ...allLinks.idReferences]
+        .map(async (refObj: ReferenceObj | ReferenceToIdObj): Promise<void> => {
+            // A reverse map belongs to the referenced object. Reverse maps of versioned objects
+            // are for all versions and their names are therefore based on the ID hash.
+            const mapName: string = await createReverseMapName(obj.type, refObj);
+
+            try {
+                // Ignore the returned ObjectCreationStatus value
+                await ReverseMapUpdater.createMapOrAppendEntry(
+                    // #1: Map name depends on the reference target
+                    mapName,
+                    // #2: (Back) from hash - target of the reference (normal or ID reference)
+                    refObj.type === 'Reference' ? refObj.hash : refObj.idHash,
+                    // #3: (Back) to hash - the new object that contains the reference
+                    writeResult.objHash,
+                    // #4: (Back) to ID hash, if the #3 referencing object is versioned
+                    objIdHash
+                );
+            } catch (err) {
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        })
     );
 
+    // Synchronous process of cresting the promises deliberately kept out of this try/catch.
     try {
-        // The silly-looking "await" enables the try/catch for this promise
-        return await reverseIndexWriterPromises;
+        // The "await" enables the try/catch for this promise.
+        await reverseIndexWriterPromises;
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

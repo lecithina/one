@@ -81,7 +81,7 @@ module.exports.timeout = async function <T> (
         const errorMsg: string = `Timeout: ${txt}`;
 
         try {
-            // The silly-looking "await" enables the try/catch for this promise
+            // The "await" enables the try/catch for this promise.
             return await Promise.race([
                 promise,
                 wait(delay).then(() => Promise.reject(new Error(errorMsg)))
@@ -263,7 +263,7 @@ module.exports.serializeWithType = async function <T> (
     promiseTypes.set(type, p);
 
     try {
-        // The silly-looking "await" enables the try/catch for this promise
+        // The "await" enables the try/catch for this promise.
         return await p;
     } catch (err) {
         err.stack += (new Error()).stack;

@@ -11,7 +11,7 @@
  * @version 0.0.1
  */
 
-import type {ReferenceObj, UnversionedReferenceObj, VersionedReferenceObj} from './core-types.js';
+import type {ReferenceObj, ReferenceToIdObj} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {ArrayValueMap} from './function-helpers.js';
 
@@ -26,7 +26,7 @@ import type {ArrayValueMap} from './function-helpers.js';
 type ImploderSectionWithReference = {|
     start: number,
     end: number,
-    reference: UnversionedReferenceObj | VersionedReferenceObj
+    reference: ReferenceObj
 |};
 
 /**
@@ -166,10 +166,10 @@ const createGetFile = (
     idReferenceCallback: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
 ) => async (
     itemprop: string,
-    reference: ReferenceObj
+    reference: ReferenceObj | ReferenceToIdObj
 ): Promise<string> => {
     const hash: SHA256Hash = reference.hash === undefined ?
-        await idReferenceCallback(reference.id) :
+        await idReferenceCallback(reference.idHash) :
         reference.hash;
 
     let microdata: string = await StorageBase.readUTF8TextFile(hash);
@@ -293,7 +293,7 @@ module.exports.implode = async function (
     try {
         const microdata: string = await StorageBase.readUTF8TextFile(hash);
 
-        // The silly-looking "await" enables the try/catch for the promise
+        // The "await" enables the try/catch for the promise
         return await implodeMicrodata(microdata, idReferenceCallback);
     } catch (err) {
         err.stack += (new Error()).stack;

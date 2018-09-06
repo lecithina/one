@@ -74,7 +74,7 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
  * @param {ImporterRequestFunctions} RequestFunctions
  * @param {function(Error)} onError
  * @param {function(number)} onTimestampReceived
- * @param {function(SHA256Hash,SHA256Hash=):undefined} onObjectSaved
+ * @param {function(SHA256Hash=):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
  * @param {function(RecipeObj):undefined} onNewRecipe
  * @returns {function(AccessibleObjectsEventData):Promise.<undefined>} Returns a function that
@@ -84,7 +84,7 @@ const createProcessHashesFn = (
     RequestFunctions: ImporterRequestFunctions,
     onError: (err: Error) => void,
     onTimestampReceived: (number) => void,
-    onObjectSaved: (hash: SHA256Hash, id?: SHA256Hash) => void,
+    onObjectSaved: (hash: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash) => void,
     onNewRecipe: (recipe: RecipeObj) => void
 ) => async (
@@ -115,18 +115,16 @@ const createProcessHashesFn = (
                 }
 
                 if (!ObjectRecipes.hasRecipe(type)) {
-                    const {obj, objHash, idHash} = await RequestFunctions.getRecipe(type);
-                    onObjectSaved(objHash, idHash);
+                    const {obj, objHash} = await RequestFunctions.getRecipe(type);
+                    onObjectSaved(objHash);
                     onNewRecipe(obj);
                 }
 
-                // Two FLow errors suppressed:
-                // 1. idHash can be missing in unversioned object results
-                // 2. "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
-                //    ensures null is only allowed when type is BINARY or UTF8
+                // "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
+                // ensures null is only allowed when type is BINARY or UTF8
                 // $FlowExpectedError
-                const {objHash, idHash} = await RequestFunctions.getObject(hash, idRefDependencies);
-                onObjectSaved(objHash, idHash);
+                const {objHash} = await RequestFunctions.getObject(hash, idRefDependencies);
+                onObjectSaved(objHash);
             }
         )
     );
@@ -159,7 +157,7 @@ const createProcessHashesFn = (
  * @param {Object} options An object with options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
- * @param {function(SHA256Hash,SHA256Hash=)} options.logSavedObject
+ * @param {function(SHA256Hash)} options.logSavedObject
  * @param {function(SHA256Hash)} options.logSavedBlob
  * @param {function(SHA256Hash)} options.logError
  * @param {SHA256Hash} options.personIdForAuthAtRemote
@@ -186,7 +184,7 @@ module.exports.create = async function ({
 }: {|
     WriteStorage: WriteStorageApi,
     WebsocketObj: WebsocketPromisifierAPI,
-    logSavedObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
+    logSavedObject: (hash: SHA256Hash) => void,
     logSavedBlob: (hash: SHA256Hash) => void,
     logError: (Error) => void,
     personIdForAuthAtRemote: SHA256Hash,

@@ -9,26 +9,10 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, PlanEndObj} from './core-types.js';
+import type {OneObjectTypeNames, PlanEndObj, ObjectCreationResult} from './core-types.js';
 import type {ReverseMapEntry} from './reverse-map-updater.js';
-import type {FileCreation, UnversionedCreationResult, VersionedCreationResult} from './storage.js';
+import type {WritersResults} from './storage-plan.js';
 
-/**
- * @private
- * @typedef {Object} WritersResults
- * @property {Array.<VersionedCreationResult>} versionedObjs
- * @property {Array.<UnversionedCreationResult>} unversionedObjs
- * @property {Array.<FileCreation>} clobs
- * @property {Array.<FileCreation>} blobs
- * @property {Array.<SHA256Hash>} subPlans
- */
-export type WritersResults = {|
-    versionedObjs: Array<VersionedCreationResult>,
-    unversionedObjs: Array<UnversionedCreationResult>,
-    clobs: Array<FileCreation>,
-    blobs: Array<FileCreation>,
-    subPlans: Array<SHA256Hash>
-|};
 
 const MessageBus = require('./message-bus.js').create('storage-plan-rollback');
 // const PromiseHelpers = require('./promise-helpers.js');
@@ -95,7 +79,7 @@ const createAllReverseMapNamesHash = function (hash: string): Array<string> {
  * - Its VersionMap, entirely or one entry
  * - ReverseMap(s) of objects referenced by the object
  * @private
- * @param {VersionedCreationResult} writeResult An versioned object creation result object of a
+ * @param {ObjectCreationResult} writeResult An versioned object creation result object of a
  * Plan function
  * @param {Map.<SHA256Hash, Array.<Promise.<undefined>>>} versionedObjectsRollbackJobsMap
  * READ-ONLY: The map is used to lookup if a hash found to reference the object that the
@@ -106,7 +90,7 @@ const createAllReverseMapNamesHash = function (hash: string): Array<string> {
  * @returns {Promise.<undefined>}
  */
 const rollbackObject = async function (
-    writeResult: VersionedCreationResult,
+    writeResult: ObjectCreationResult,
     versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>>
 ): Promise<void> {
     // const versionMapEntries: Array<ReverseMapEntry> = await VersionMapQuery.getAllEntries(
@@ -115,8 +99,7 @@ const rollbackObject = async function (
 
     // There can be as many reverse maps for
     const potentialReverseMapNames: string[] = createAllReverseMapNamesHash(
-        // TODO: unversioned objects
-        writeResult.object.id
+        writeResult.reference.hash
     );
 
     const reverseMaps: Map<string, Map<SHA256Hash, Array<ReverseMapEntry>>> = new Map();
@@ -206,7 +189,7 @@ module.exports.rollback = async function (
     // // be rejected simply because another object that is about to be deleted still exists for a
     // // few milliseconds.
     // //
-    // // We could reverse the "writersResults.versionedObjs" array and wait for every individual
+    // // We could reverse the "writersResults.objects" array and wait for every individual
     // // asynchronous versioned object rollback function to finish before starting the next one,
     // // but that would not be very efficient. Instead we start them all at once, and every
     // // individual job that finds that an object it wants to remove is being referenced by an
@@ -215,7 +198,7 @@ module.exports.rollback = async function (
     // const versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>> = new Map();
     //
     // // We don't use the
-    // writersResults.versionedObjs.forEach((vResult: VersionedCreationResult) => {
+    // writersResults.objects.forEach((vResult: AnyObjectCreation) => {
     //     versionedObjectsRollbackJobsMap.set(
     //         vResult.object.hash,
     //         rollbackObject(vResult, versionedObjectsRollbackJobsMap)
@@ -236,9 +219,9 @@ module.exports.rollback = async function (
     // }  // Leftovers: unversioned objects, CLOBs, BLOBs. Removing them requires a full scan of
     // the // storage to see if they are being linked to from somewhere else. MessageBus.send(
     // 'log', 'Completed rollback of Plan ' + planHash + '\n' +  '- Versioned objects (rolled
-    // back):\n' + writersResults.versionedObjs.map((result: VersionedCreationResult) => '  ' +
+    // back):\n' + writersResults.objects.map((result: AnyObjectCreation) => '  ' +
     // result.object.hash ) .join('\n') + '\n\n' +  '- Unversioned objects (NOT rolled back):\n' +
-    // writersResults.unversionedObjs.map((result: UnversionedCreationResult) => '    ' +
+    // writersResults.objects.map((result: AnyObjectCreation) => '    ' +
     // result.object.hash + '(' + result.type + ')' ) .join('\n') + '\n\n' +  '- CLOBs (NOT rolled
     // back):\n' + '  ' + writersResults.clobs.map((result: ClobCreationResult) =>
     // result.objHash).join(', ') + '\n\n' +  '- BLOBs (NOT rolled back):\n' + '  ' +
@@ -272,7 +255,7 @@ module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Pro
     //     );
     //
     //     // This call can now use exactly the same API as the one for aborted Plans from the
-    // function // that runs Plans in storage-plan.  // The silly-looking "await" enables the
+    // function // that runs Plans in storage-plan.  // The "await" enables the
     // try/catch for this promise return await rollback( planHash, { versionedObjs:
     // planEndObj.objectVersioned, unversionedObjs: planEndObj.objectUnversioned || [], clobs:
     // planEndObj.clob || [], blobs: planEndObj.blob || [], subPlans: (planEndObj.child ||

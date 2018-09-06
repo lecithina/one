@@ -264,7 +264,7 @@ module.exports.getAllValuesLinkingMostCurrent = async function (
     try {
         const values: Array<ReverseMapEntry> = await getAllValues(mapName);
 
-        // The silly-looking "await" enables the try/catch for this promise
+        // The "await" enables the try/catch for this promise.
         return await filterNonCurrentLinks(values, createdAfter);
     } catch (err) {
         err.stack += (new Error()).stack;

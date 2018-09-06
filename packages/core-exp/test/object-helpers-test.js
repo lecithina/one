@@ -34,13 +34,19 @@ const testMicrodata = [
         '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
             '<span itemprop="from" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                '<span itemprop="id">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="idHash">' +
+                    '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+                '</span>',
             '</span>',
             '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                '<span itemprop="id">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="idHash">' +
+                    '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+                '</span>',
             '</span>',
             '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                '<span itemprop="id">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '<span itemprop="idHash">' +
+                    '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+                '</span>',
             '</span>',
             '<span itemprop="date">Sat Apr 01 1910 10:38:38 GMT+0200 (Mitteleuropäische Sommerzeit)</span>',
             '<span itemprop="subject">UNIQUE SUBJECT MAKES THIS FILE UNIQUE f6932c2374dcae897b03e3702d71dde1ba2465bce592dba4083219b9aabbd320</span>',
@@ -60,8 +66,7 @@ const refTestObj = {
     versionedRef: [
         {
             type: 'Reference',
-            hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
-            id: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
+            hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
         }
     ],
     unversionedRef: [
@@ -81,11 +86,11 @@ const refTestObj = {
     idRef: [
         {
             type: 'ReferenceToId',
-            id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
+            idHash: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
         },
         {
             type: 'ReferenceToId',
-            id: '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45'
+            idHash: '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45'
         }
     ],
     clob: [
@@ -137,7 +142,7 @@ describe('Object helpers tests', () => {
 
     it('should calculate the SHA256 hash of the test microdata', () => {
         expect(testMicrodataHash)
-        .to.equal('4b38c92c302c932e2c4b9079646d3bd5556653702fe7be22036c1afc4fa19bf9');
+        .to.equal('ea815903fe8c0701e0b2622eac927a9ebcc02267065163ecb8a094c540355a7b');
     });
 
     // It has an ID reference
@@ -146,35 +151,32 @@ describe('Object helpers tests', () => {
             ObjectHelpers.findLinks(refTestObj)
         )
         .to.deep.equal({
-            versionedReferences: [
+            references: [
                 {
-                    'hash': '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
-                    'id': '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
-                    'type': 'Reference'
-                }
-            ],
-            unversionedReferences: [
-                {
-                    'hash': '63458d0ffd052c2dae1283a86f443be67ffc55544382d4c5cc28946c5725d0d1',
-                    'type': 'Reference'
+                    'type': 'Reference',
+                    'hash': '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
                 },
                 {
-                    'hash': 'b434d5c0b11d867a54a14d50e3ec476e3e806d4b133f1a96deed518af853b784',
-                    'type': 'Reference'
+                    'type': 'Reference',
+                    'hash': '63458d0ffd052c2dae1283a86f443be67ffc55544382d4c5cc28946c5725d0d1'
                 },
                 {
-                    'hash': '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e',
-                    'type': 'Reference'
+                    'type': 'Reference',
+                    'hash': 'b434d5c0b11d867a54a14d50e3ec476e3e806d4b133f1a96deed518af853b784'
+                },
+                {
+                    'type': 'Reference',
+                    'hash': '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
                 }
             ],
             idReferences: [
                 {
-                    'id': '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3',
-                    'type': 'ReferenceToId'
+                    'type': 'ReferenceToId',
+                    'idHash': '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
                 },
                 {
-                    'id': '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45',
-                    'type': 'ReferenceToId'
+                    'type': 'ReferenceToId',
+                    'idHash': '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45'
                 }
             ],
             blobs: [
@@ -199,21 +201,18 @@ describe('Object helpers tests', () => {
                 startTime: 1522098919543,
                 endTime: 1522098919575,
                 child: [],
-                objectVersioned: [
+                object: [
                     {
-                        object: {
+                        reference: {
                             type: 'Reference',
-                            hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
-                            id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
+                            hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
                         },
                         objType: 'Person',
                         status: 'new',
                         timestamp: 1522098919563
-                    }
-                ],
-                objectUnversioned: [
+                    },
                     {
-                        object: {
+                        reference: {
                             type: 'Reference',
                             hash: '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
                         },
@@ -221,7 +220,7 @@ describe('Object helpers tests', () => {
                         status: 'new'
                     },
                     {
-                        object: {
+                        reference: {
                             type: 'Reference',
                             hash: 'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
                         },
@@ -255,14 +254,11 @@ describe('Object helpers tests', () => {
             })
         )
         .to.deep.equal({
-            versionedReferences: [
+            references: [
                 {
                     type: 'Reference',
-                    hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
-                    id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
-                }
-            ],
-            unversionedReferences: [
+                    hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
+                },
                 {
                     type: 'Reference',
                     hash: '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
@@ -295,15 +291,15 @@ describe('Object helpers tests', () => {
         .to.deep.equal([
             {
                 type: 'ReferenceToId',
-                id: '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                idHash: '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
             },
             {
                 type: 'ReferenceToId',
-                id: '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                idHash: '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
             },
             {
                 type: 'ReferenceToId',
-                id: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                idHash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
             }
         ]);
     });

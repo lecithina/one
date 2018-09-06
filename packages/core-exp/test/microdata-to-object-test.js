@@ -21,17 +21,17 @@ describe('Microdata to Object conversion tests', () => {
             '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                 '<span itemprop="from" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                    '<span itemprop="id">' +
+                    '<span itemprop="idHash">' +
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</span>',
                 '</span>',
                 '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                    '<span itemprop="id">' +
+                    '<span itemprop="idHash">' +
                         '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</span>',
                 '</span>',
                 '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                    '<span itemprop="id">' +
+                    '<span itemprop="idHash">' +
                         'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
                     '</span>',
                 '</span>',
@@ -52,17 +52,17 @@ describe('Microdata to Object conversion tests', () => {
             from: [
                 {
                     type: 'ReferenceToId',
-                    id: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
+                    idHash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
                 }
             ],
             to: [
                 {
                     type: 'ReferenceToId',
-                    id: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
+                    idHash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
                 },
                 {
                     type: 'ReferenceToId',
-                    id: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
+                    idHash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
                 }
             ],
             subject: 'Zwei Anhänge',
@@ -127,10 +127,11 @@ describe('Microdata to Object conversion tests', () => {
                     '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
-                    '<span itemprop="id">7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3</span>',
                 '</span>',
                 '<span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                    '<span itemprop="id">111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e</span>',
+                    '<span itemprop="idHash">' +
+                        '111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e' +
+                    '</span>',
                 '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -140,13 +141,12 @@ describe('Microdata to Object conversion tests', () => {
             type: 'Access',
             object: {
                 type: 'Reference',
-                hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-                id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
+                hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
             },
             person: [
                 {
                     type: 'ReferenceToId',
-                    id: '111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e'
+                    idHash: '111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e'
                 }
             ],
             group: []
@@ -161,7 +161,6 @@ describe('Microdata to Object conversion tests', () => {
                     '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
-                    '<span itemprop="id">7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3</span>',
                 '</span>',
                 // EMPTY array properties: person, group
             '</span>'
@@ -172,8 +171,7 @@ describe('Microdata to Object conversion tests', () => {
             type: 'Access',
             object: {
                 type: 'Reference',
-                hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-                id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
+                hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
             },
             person: [],
             group: []
@@ -185,7 +183,9 @@ describe('Microdata to Object conversion tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/Access">',
                 '<span itemprop="object" itemscope itemtype="http://gecko.io/OneTest$Email">',
-                    '<span itemprop="id">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                    '<span itemprop="id">' +
+                        '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+                    '</span>',
                 '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -314,10 +314,10 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                 '<span itemprop="delimiter">/</span>',
                 '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                    `<span itemprop="id">${inboxIdHash}</span>`,
+                    `<span itemprop="idHash">${inboxIdHash}</span>`,
                 '</span>',
                 '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                    `<span itemprop="id">${sentIdHash}</span>`,
+                    `<span itemprop="idHash">${sentIdHash}</span>`,
                 '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -338,11 +338,11 @@ describe('Microdata to Object conversion tests', () => {
             mailbox: [
                 {
                     type: 'ReferenceToId',
-                    id: inboxIdHash
+                    idHash: inboxIdHash
                 },
                 {
                     type: 'ReferenceToId',
-                    id: sentIdHash
+                    idHash: sentIdHash
                 }
             ]
         });
@@ -521,8 +521,8 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="tls">true</span>',
                 '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                 '<span itemprop="delimiter">/</span>',
-                '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/Reference">',
-                    '<span itemprop="id">NOT A HASH</span>',
+                '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                    '<span itemprop="idHash">NOT A HASH</span>',
                 '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -539,7 +539,6 @@ describe('Microdata to Object conversion tests', () => {
                     '<a itemprop="hash" href="96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544">',
                         '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
                     '</a>',
-                    '<span itemprop="id">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
                 '</span>',
                 '<span itemprop="unversionedRef" itemscope itemtype="http://gecko.io/Reference">',
                     '<a itemprop="hash" href="5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e">',
@@ -547,7 +546,7 @@ describe('Microdata to Object conversion tests', () => {
                     '</a>',
                 '</span>',
                 '<span itemprop="idRef" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                    '<span itemprop="id">7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3</span>',
+                    '<span itemprop="idHash">7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3</span>',
                 '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -558,7 +557,7 @@ describe('Microdata to Object conversion tests', () => {
             idRef: [
                 {
                     type: 'ReferenceToId',
-                    id: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
+                    idHash: '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
                 }
             ],
             unversionedRef: [
@@ -570,8 +569,7 @@ describe('Microdata to Object conversion tests', () => {
             versionedRef: [
                 {
                     type: 'Reference',
-                    hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
-                    id: '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                    hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
                 }
             ]
         });

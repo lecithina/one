@@ -50,7 +50,7 @@ const stopIteratorIfIdLinkFound = function ({links, obj}: IteratorCbParam): void
 /**
  * @private
  * @param accessRequest
- * @returns {Array.<Array.<ReferenceToIdObj>>>} Returns a pair of Array<ReferenceToIdObj> for
+ * @returns {Array.<Array.<ReferenceToIdObj>>} Returns a pair of Array<ReferenceToIdObj> for
  * person and group, defaulting to an empty array if they are missing from the given input
  * parameters
  * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
@@ -124,20 +124,18 @@ const graphHasIdLinks = async function (object: ReferenceObj): Promise<boolean> 
     try {
         // The callback stops the iterator if it encounters any ID link, which causes it to
         // stop the iteration and return `false`. If there is no ID link in any object in the
-        // graph the iterator will finish and return `true`.
-        // The silly-looking "await" enables the try/catch for this promise
-        return await !(await ObjectGraphIterator.iterate(
-            {
-                hash: object.hash,
-                // $FlowExpectedError - id can be undefined (unversioned object)
-                idHash: object.id
-            },
-            stopIteratorIfIdLinkFound,
-            {
-                topDown: false,
-                idObjectsLatestOnly: false
-            }
-        ));
+        // graph the iterator will finish and return `true`. The "await" enables the try/catch
+        // for this promise.
+        return !(
+            await ObjectGraphIterator.iterate(
+                object.hash,
+                stopIteratorIfIdLinkFound,
+                {
+                    topDown: false,
+                    idObjectsLatestOnly: false
+                }
+            )
+        );
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -195,7 +193,7 @@ const setAccessForOneObject = async function (
     }
 
     try {
-        // The silly-looking "await" enables the try/catch for this promise
+        // The "await" enables the try/catch for this promise.
         return await WriteStorage.storeVersionedObject(accessObj);
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -227,7 +225,6 @@ const setAccessForOneObject = async function (
  *     },
  *     [
  *         {
- *             // Reference to an unversioned object (no "id" property)
  *             object: {
  *                 type: 'Reference',
  *                 hash: objectHash
@@ -246,11 +243,9 @@ const setAccessForOneObject = async function (
  *             mode: Storage.SET_ACCESS_MODE.ADD
  *         },
  *         {
- *             // Reference to a versioned object (has both "hash" and "id")
  *             object: {
  *                 type: 'Reference',
- *                 hash: objectHash,
- *                 id: objectIdHash
+ *                 hash: objectHash
  *             },
  *             person: [
  *                 {
@@ -274,7 +269,7 @@ module.exports.createObjects = async function (
     accessRequests: Array<SetAccessParam>
 ): Promise<Array<VersionedObjectCreation<AccessObj | IdAccessObj>>> {
     try {
-        // The silly-looking "await" enables the try/catch for this promise
+        // The "await" enables the try/catch for this promise.
         return await Promise.all(
             accessRequests.map(
                 (accessRequest: SetAccessParam): Promise<VersionedObjectCreation<AccessObj | IdAccessObj>> =>

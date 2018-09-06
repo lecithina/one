@@ -50,26 +50,12 @@ import type {
     ReferenceObj,
     ReferenceToIdObj
 } from './core-types.js';
+import type {ValueAndPosition} from './microdata-to-object.js';
 import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
 import type {Null} from './type-checks.js';
 
 
-/**
- * This type is used in the ONE microdata parsing modules. It is used to return the value that a
- * particular parser sub-function successfully parsed (if any) and up to what position in the
- * microdata string it advanced.
- * @global
- * @typedef {Object} ValueAndPosition
- * @property {*} value Any value, this is the result of parsing a ONE microdata string.
- * @property {number} position The position in the microdata string up to which parsing got so far
- */
-export type ValueAndPosition = {|
-    value: any,
-    position: number
-|};
-
 const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectHelpers = require('./object-helpers.js');
 const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 
@@ -443,9 +429,7 @@ const parseObject = async function (
     if (rule.referenceTo instanceof Set) {
         ref = {
             type: 'Reference',
-            hash: result.objHash,
-            // $FlowExpectedError - idHash is undefined in unversioned objects
-            id: result.idHash
+            hash: result.objHash
         };
     } else if (rule.idReferenceTo instanceof Set) {
         if (result.idHash === undefined) {
@@ -454,7 +438,7 @@ const parseObject = async function (
 
         ref = {
             type: 'ReferenceToId',
-            id: result.idHash
+            idHash: result.idHash
         };
     }
 
@@ -507,7 +491,7 @@ module.exports.explode = async function (
     }
 
     try {
-        // The silly-looking "await" enables the try/catch for the promise
+        // The "await" enables the try/catch for the promise
         return await WriteStorage.storeObject(obj);
     } catch (err) {
         err.stack += (new Error()).stack;

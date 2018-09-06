@@ -72,7 +72,7 @@ module.exports.createObjects = async function (
     }
 
     try {
-        // The silly-looking "await" enables the try/catch for this promise
+        // The "await" enables the try/catch for this promise.
         return await Promise.all(
             objects.map(
                 (o: OneObjectTypes): Promise<AnyObjectCreation> => {

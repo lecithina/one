@@ -10,8 +10,8 @@
  */
 
 import type {AddHashToCollection} from './chum-exporter-collector.js';
-import type {AccessObj, GroupObj, OneVersionedObjectTypes} from './core-types.js';
-import type {IteratorCbParam} from './object-graph-iterator.js';
+import type {AccessObj, GroupObj, IdAccessObj, OneVersionedObjectTypes} from './core-types.js';
+import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {NewVersionedObjectCb} from './storage-versioned-objects.js';
 import type {VersionedObjectCreation} from './storage.js';
@@ -31,7 +31,7 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
  * 4. `maxNotificationDelay: number`
  *
  * The function returns a promise that resolves with `undefined`.
- * @typedef {function(number,boolean,boolean,number):Promise<undefined>>} FindAccessibleObjectsFn
+ * @typedef {function(number,boolean,boolean,number):Promise<undefined>} FindAccessibleObjectsFn
  */
 export type FindAccessibleObjectsFn = (
     createdAfter: number,
@@ -50,13 +50,18 @@ export type FindAccessibleObjectsFn = (
  */
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
+export type HashAndTimestamp = {|
+    hash: SHA256Hash,
+    timestamp: number
+|};
+
 /**
  * Function that receives hash, ID hash and timestamp and starts an object graph iterator
  * starting from this given root object. The return value is that of the iterator functions
  * {@link object-graph-iterator.iterate} function.
- * @typedef {function(HashAndIdHashAndTimestamp):Promise<boolean>}
+ * @typedef {function(HashAndTimestamp):Promise<boolean>}
  */
-type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise<boolean>;
+type GraphIteratorFn = (HashAndTimestamp) => Promise<boolean>;
 
 /**
  * @typedef {function(Array.<HashAndIdHashAndTimestamp>):Promise.<boolean>} ProcessNewObjVersionsFn
@@ -102,7 +107,7 @@ const createIterateOverAccessibleGraphFn = (
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn => async (
-    {hash, idHash, timestamp}: HashAndIdHashAndTimestamp
+    {hash, timestamp}: HashAndTimestamp
 ): Promise<boolean> => {
     // Reason for not loading the Access object:
     // 1) The object graph iterator should not traverse it because it is not meant for the remote
@@ -112,40 +117,43 @@ const createIterateOverAccessibleGraphFn = (
     // for a ONE object to link to an Access[Mutable] object, but neither do I want to create a
     // restriction that would be unexpected. Taking the root Access[Mutable] object out even
     // before the iteration starts solves that problem.
-    const accessObj: AccessObj = await StorageUnversionedObjects.getObjectWithType(
-        hash, ['Access', 'AccessMutable']
+    const accessObj: AccessObj | IdAccessObj = await StorageUnversionedObjects.getObjectWithType(
+        hash, ['Access', 'AccessMutable', 'IdAccess']
     );
+
+    const options: ObjectGraphIteratorOptions = {
+        createdAfter,
+        // IMPORTANT - leave nodes first. This means that the remote importer that asks for
+        // a ONE object can be sure that it already received at least all the hashes of all
+        // dependencies, because the parent will come _after_all its direct and indirect
+        // children in the flat array of hashes of accessible objects. This means the remote
+        // importer can rely on either having the dependency (just retrieved or it already
+        // had it previously), or that there is an active transfer and an unfulfilled
+        // promise for the transfer to wait for. This is to ensure that the importer does
+        // not write an object until all dependencies have been saved: While we create a
+        // flat list and perform all transfers in parallel the partial sequentialization is
+        // implemented per received object on the side of the importer.
+        topDown: false,
+        idObjectsLatestOnly,
+        rootCreationTimestamp: timestamp
+    };
 
     // Access is given to an ID object (all versions - including future ones!). The ID hash will
     // be monitored for new objects during the lifetime of the Chum exchange.
-    if (accessObj.object.hash === undefined && accessObj.object.id !== undefined) {
-        addIdLinkHashes([accessObj.object.id]);
+    if (accessObj.type === 'IdAccess') {
+        addIdLinkHashes([accessObj.id.idHash]);
+
+        return ObjectGraphIterator.iterateAllVersionsOfIdObject(
+            accessObj.id.idHash,
+            collector,
+            options
+        );
     }
 
     return ObjectGraphIterator.iterate(
-        {
-            // $FlowExpectedError - hash can be undefined (ID object)
-            hash: accessObj.object.hash,
-            // $FlowExpectedError - id can be undefined (unversioned object)
-            idHash: accessObj.object.id,
-            createdAt: timestamp
-        },
+        accessObj.object.hash,
         collector,
-        {
-            createdAfter,
-            // IMPORTANT - leave nodes first. This means that the remote importer that asks for
-            // a ONE object can be sure that it already received at least all the hashes of all
-            // dependencies, because the parent will come _after_all its direct and indirect
-            // children in the flat array of hashes of accessible objects. This means the remote
-            // importer can rely on either having the dependency (just retrieved or it already
-            // had it previously), or that there is an active transfer and an unfulfilled
-            // promise for the transfer to wait for. This is to ensure that the importer does
-            // not write an object until all dependencies have been saved: While we create a
-            // flat list and perform all transfers in parallel the partial sequentialization is
-            // implemented per received object on the side of the importer.
-            topDown: false,
-            idObjectsLatestOnly
-        }
+        options
     );
 };
 
@@ -155,7 +163,7 @@ const createIterateOverAccessibleGraphFn = (
  * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
  * update events
  * @param {boolean} idObjectsLatestOnly
- * @returns {function(VersionMapUpdateInfo):Promise<boolean>>} Returns a function used to
+ * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
  * subscribe to version map updates
  */
 const createOnVersionMapUpdatesFn = (
@@ -176,7 +184,6 @@ const createOnVersionMapUpdatesFn = (
 
     return iterateOverAccessibleGraph({
         hash: newObjectData.objHash,
-        idHash: newObjectData.idHash,
         timestamp: newObjectData.timestamp === undefined ? Date.now() : newObjectData.timestamp
     });
 };
@@ -268,7 +275,7 @@ const createOnNewAccessObjectFn = (
  * @param {boolean} keepRunning
  * @param {function(Error)} onError
  * @param {SHA256Hash} personIdUsedByRemote
- * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache The cache is used
+ * @param {function(SHA256Hash):boolean} addAccessibleHashToCache The cache is used
  * for access control for incoming requests
  * @param {AddHashToCollectionFn} hashesCollectionAddHash
  * @param {Set<SHA256Hash>} idLinkHashes
@@ -282,7 +289,7 @@ module.exports.init = (
     keepRunning: boolean,
     onError: (Error) => void,
     personIdUsedByRemote: SHA256Hash,
-    addAccessibleHashToCache: (hash: SHA256Hash, idHash?: SHA256Hash) => boolean,
+    addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
     hashesCollectionAddHash: AddHashToCollection,
     idLinkHashes: Set<SHA256Hash>,
     addIdLinkHashes: (Array<SHA256Hash>) => void,

@@ -26,9 +26,7 @@ const StorageTestInit = require('./_storage-helpers.js');
 
 const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     type: 'Reference',
-    hash: o.objHash,
-    // $FlowExpectedError - idHash can be undefined
-    id: o.idHash
+    hash: o.objHash
 });
 
 // Shortcut to call the identity Plan module
@@ -76,8 +74,7 @@ const fn = async function (WriteStorage) {
         versionedRef: [
             {
                 type: 'Reference',
-                hash: versioned.objHash,
-                id: versioned.idHash
+                hash: versioned.objHash
             }
         ],
         unversionedRef: [
@@ -89,7 +86,7 @@ const fn = async function (WriteStorage) {
         idRef: [
             {
                 type: 'ReferenceToId',
-                id: versioned.idHash
+                idHash: versioned.idHash
             }
         ]
     });
@@ -222,7 +219,6 @@ describe('Storage reverse map test', () => {
                         '<a itemprop="hash" href="' + codeCreationResult.objHash + '">' +
                             codeCreationResult.objHash +
                         '</a>' +
-                        '<span itemprop="id">' + codeCreationResult.idHash + '</span>' +
                     '</span>' +
                 '</span>';
                 /*eslint-enabled indent*/ // @formatter:on
@@ -318,7 +314,6 @@ describe('Storage reverse map test', () => {
                         '<a itemprop="hash" href="' + expectedPersonObjHash + '">' +
                             expectedPersonObjHash +
                         '</a>' +
-                        '<span itemprop="id">' + expectedPersonIdHash + '</span>' +
                     '</span>' +
                     '<span itemprop="unversionedRef" itemscope itemtype="http://gecko.io/Reference">' +
                         '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
@@ -326,7 +321,7 @@ describe('Storage reverse map test', () => {
                         '</a>' +
                     '</span>' +
                     '<span itemprop="idRef" itemscope itemtype="http://gecko.io/ReferenceToId">' +
-                        '<span itemprop="id">' + expectedPersonIdHash + '</span>' +
+                        '<span itemprop="idHash">' + expectedPersonIdHash + '</span>' +
                     '</span>' +
                 '</span>';
                 /*eslint-enabled indent*/ // @formatter:on
@@ -347,8 +342,8 @@ describe('Storage reverse map test', () => {
             // =============================================================================
 
             const expectedReverseMap1Obj =
-                expectedPersonObjHash + ',,' + expectedReferenceTestObjHash + '\n' +
-                expectedPersonIdHash + ',,' + expectedReferenceTestObjHash + '\n';
+                expectedPersonIdHash + ',,' + expectedReferenceTestObjHash + '\n' +
+                expectedPersonObjHash + ',,' + expectedReferenceTestObjHash + '\n';
 
             const expectedReverseMap1ObjHash = expectedPersonIdHash + '.I.to.OneTest$ReferenceTest';
 
@@ -395,35 +390,37 @@ describe('Storage reverse map test', () => {
                     '<span itemprop="plan">' + expectedPlanObjHash + '</span>' +
                     '<span itemprop="startTime">' + actualPlanEndObj.startTime + '</span>' +
                     '<span itemprop="endTime">' + actualPlanEndObj.endTime + '</span>' +
-                    '<span itemprop="objectVersioned">' +
-                        '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
-                            '<a itemprop="hash" href="' + expectedPersonObjHash + '">' +
-                                expectedPersonObjHash +
-                            '</a>' +
-                            '<span itemprop="id">' + expectedPersonIdHash + '</span>' +
-                        '</span>' +
-                        '<span itemprop="objType">Person</span>' +
-                        '<span itemprop="status">new</span>' +
-                        '<span itemprop="timestamp">' +
-                            actualPlanEndObj.objectVersioned[0].timestamp +
-                        '</span>' +
-                    '</span>' +
-                    '<span itemprop="objectUnversioned">' +
-                        '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
+                    '<span itemprop="object">' +
+                        '<span itemprop="reference" itemscope itemtype="http://gecko.io/Reference">' +
                             '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
                                 expectedKeyValueMapObjHash +
                             '</a>' +
                         '</span>' +
-                        '<span itemprop="objType">OneTest$KeyValueMap</span>' +
+                        '<span itemprop="type">OneTest$KeyValueMap</span>' +
                         '<span itemprop="status">new</span>' +
                     '</span>' +
-                    '<span itemprop="objectUnversioned">' +
-                        '<span itemprop="object" itemscope itemtype="http://gecko.io/Reference">' +
+                    '<span itemprop="object">' +
+                        '<span itemprop="reference" itemscope itemtype="http://gecko.io/Reference">' +
+                            '<a itemprop="hash" href="' + expectedPersonObjHash + '">' +
+                                expectedPersonObjHash +
+                            '</a>' +
+                        '</span>' +
+                        '<span itemprop="type">Person</span>' +
+                        '<span itemprop="status">new</span>' +
+                        '<span itemprop="idHash">' +
+                            actualPlanEndObj.object[1].idHash +
+                        '</span>' +
+                        '<span itemprop="timestamp">' +
+                            actualPlanEndObj.object[1].timestamp +
+                        '</span>' +
+                    '</span>' +
+                    '<span itemprop="object">' +
+                        '<span itemprop="reference" itemscope itemtype="http://gecko.io/Reference">' +
                             '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
                                 expectedReferenceTestObjHash +
                             '</a>' +
                         '</span>' +
-                        '<span itemprop="objType">OneTest$ReferenceTest</span>' +
+                        '<span itemprop="type">OneTest$ReferenceTest</span>' +
                         '<span itemprop="status">new</span>' +
                     '</span>' +
                     '<span itemprop="returns">' + expectedPersonObjHash + '</span>' +
@@ -564,7 +561,9 @@ describe('Storage reverse map test', () => {
                     type: 'OneTest$VersionedReferenceTest',
                     name: 'Test',
                     versionedRef: [
-                        createRefObj(person1),createRefObj(person2),createRefObj(person3)
+                        createRefObj(person1),
+                        createRefObj(person2),
+                        createRefObj(person3)
                     ]
                 }
             );

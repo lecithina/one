@@ -21,21 +21,18 @@ describe('Object to Microdata conversion tests', () => {
             // "from" is an array. TEST: Is the value automatically converted to an array?
             from: [
                 {
-                    type: 'Reference',
-                    hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-                    id: '0000000000001111111111111222222222222233333333333344444445555555'
+                    type: 'ReferenceToId',
+                    idHash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
                 }
             ],
             to: [
                 {
-                    type: 'Reference',
-                    hash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-                    id: '237432423423946926386232432ffafafffaf4fafffa4f44af4f4f22f2f3faa3'
+                    type: 'ReferenceToId',
+                    idHash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
                 },
                 {
-                    type: 'Reference',
-                    hash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208',
-                    id: 'ffffffa4234aaaa5627800993712984872364782354723547235423ffacddeee'
+                    type: 'ReferenceToId',
+                    idHash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
                 }
             ],
             subject: 'Zwei Anhänge',
@@ -53,23 +50,20 @@ describe('Object to Microdata conversion tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
-                    '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<span itemprop="from" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                    '<span itemprop="idHash">' +
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                    '</a>',
-                    '<span itemprop="id">0000000000001111111111111222222222222233333333333344444445555555</span>',
+                    '</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
-                    '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                    '<span itemprop="idHash">' +
                         '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                    '</a>',
-                    '<span itemprop="id">237432423423946926386232432ffafafffaf4fafffa4f44af4f4f22f2f3faa3</span>',
+                    '</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
-                    '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                    '<span itemprop="idHash">' +
                         'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
-                    '</a>',
-                    '<span itemprop="id">ffffffa4234aaaa5627800993712984872364782354723547235423ffacddeee</span>',
+                    '</span>',
                 '</span>',
                 '<span itemprop="date">1438418318001</span>',
                 '<span itemprop="subject">Zwei Anhänge</span>',
@@ -169,28 +163,21 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should FAIL to convert "OneTest$Email" object with invalid hash string', () => {
         const badHash = 'XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184';
-        const goodHash = 'f2349a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184';
 
         const microdataFn = (referenceHash, idHash) => () => ObjectToMicrodata.convert({
             type: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             from: [
                 {
-                    type: 'Reference',
-                    hash: referenceHash,
-                    id: idHash
+                    type: 'ReferenceToId',
+                    idHash: referenceHash
                 }
             ]
         });
 
-        expect(microdataFn(badHash, goodHash)).to.throw(
+        expect(microdataFn(badHash)).to.throw(
             TypeError,
-            'Property "hash" is not a valid hash: ' +
-            '"XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184"'
-        );
-        expect(microdataFn(goodHash, badHash)).to.throw(
-            TypeError,
-            'Property "id" is not a valid hash: ' +
+            'Property "idHash" is not a valid hash: ' +
             '"XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184"'
         );
     });
@@ -206,21 +193,18 @@ describe('Object to Microdata conversion tests', () => {
             FAKE: 'ignore me',  // no rule for this property
             from: [
                 {
-                    type: 'Reference',
-                    hash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-                    id: '0000000000001111111111111222222222222233333333333344444445555555'
+                    type: 'ReferenceToId',
+                    idHash: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
                 }
             ],
             to: [
                 {
-                    type: 'Reference',
-                    hash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-                    id: '237432423423946926386232432ffafafffaf4fafffa4f44af4f4f22f2f3faa3'
+                    type: 'ReferenceToId',
+                    idHash: '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'
                 },
                 {
-                    type: 'Reference',
-                    hash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208',
-                    id: 'ffffffa4234aaaa5627800993712984872364782354723547235423ffacddeee'
+                    type: 'ReferenceToId',
+                    idHash: 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
                 }
             ],
             subject: 'Zwei Anhänge',
@@ -238,23 +222,20 @@ describe('Object to Microdata conversion tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
-                    '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<span itemprop="from" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                    '<span itemprop="idHash">' +
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                    '</a>',
-                    '<span itemprop="id">0000000000001111111111111222222222222233333333333344444445555555</span>',
+                    '</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
-                    '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                    '<span itemprop="idHash">' +
                         '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                    '</a>',
-                    '<span itemprop="id">237432423423946926386232432ffafafffaf4fafffa4f44af4f4f22f2f3faa3</span>',
+                    '</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
-                    '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                    '<span itemprop="idHash">' +
                         'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
-                    '</a>',
-                    '<span itemprop="id">ffffffa4234aaaa5627800993712984872364782354723547235423ffacddeee</span>',
+                    '</span>',
                 '</span>',
                 '<span itemprop="date">1438418318000</span>',
                 '<span itemprop="subject">Zwei Anhänge</span>',
@@ -318,7 +299,7 @@ describe('Object to Microdata conversion tests', () => {
             person: [
                 {
                     type: 'ReferenceToId',
-                    id: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
+                    idHash: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
                 }
             ],
             group: []
@@ -330,10 +311,14 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="object" itemscope itemtype="http://gecko.io/OneTest$Email">',
                     '<span itemprop="messageID">3Mai1</span>',
                     '<span itemprop="subject">Betreff</span>',
-                    '<span itemprop="rawEmail">5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c</span>',
+                    '<span itemprop="rawEmail">' +
+                        '5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c' +
+                    '</span>',
                 '</span>',
                 '<span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                    '<span itemprop="id">3426326432132432ffed3426326432132432ffed3426326432132432ffed2222</span>',
+                    '<span itemprop="idHash">' +
+                        '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222' +
+                    '</span>',
                 '</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on

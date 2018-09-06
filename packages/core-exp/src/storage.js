@@ -18,14 +18,11 @@
 
 import type {
     ReferenceToIdObj,
-    OneObjectTypeNames,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    ReferenceObj,
-    UnversionedReferenceObj,
-    VersionedReferenceObj
+    ReferenceObj
 } from './core-types.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
 import type {Void} from './type-checks.js';
@@ -126,21 +123,9 @@ export type ObjectCreationStatus = FileCreationStatus;
 export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
     +obj: T,
     objHash: SHA256Hash,
-    status: ObjectCreationStatus
-|};
-
-/*
- * @typedef {Object} UnversionedCreationResult
- * @property {'UnversionedCreationResult'} type
- * @property {UnversionedReferenceObj} object Instead of the actual object as in
- * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
- * @property {OneObjectTypeNames} objType The ONE type name of the created object
- * @property {ObjectCreationStatus} status The object is new or it already existed
- */
-export type UnversionedCreationResult = {|
-    object: UnversionedReferenceObj,
-    objType: OneObjectTypeNames,
-    status: ObjectCreationStatus
+    idHash?: void,
+    status: ObjectCreationStatus,
+    timestamp?: void
 |};
 
 
@@ -184,26 +169,6 @@ export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
     timestamp: Void<number>
 |};
 
-/*
- * @typedef {Object} VersionedCreationResult
- * @property {'VersionedCreationResult'} type
- * @property {VersionedReferenceObj} object Instead of the actual object as in
- * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
- * and the ID hash
- * @property {OneVersionedObjectTypeNames} objType Since we don't have the actual object as in
- * {@link VersionedObjectCreation} where the type is available on the `type` property the ONE
- * object type name of the created object is stored in this property
- * @property {ObjectCreationStatus} status The object is completely new (no previous
- * version either), a new version was created, or the exact same version already existed
- * @property {number} timestamp Timestamp of the version map entry
- */
-export type VersionedCreationResult = {|
-    object: VersionedReferenceObj,
-    objType: OneVersionedObjectTypeNames,
-    status: ObjectCreationStatus,
-    timestamp: Void<number>
-|};
-
 /**
  * An object with a hash and an ID hash pointing to a versioned object.
  * @global
@@ -240,21 +205,13 @@ export type VersionMapEntry = {|
 |};
 
 /**
- * The union of versioned and unversioned creation result objects
- * @global
- * @typedef {(UnversionedObjectCreation|VersionedObjectCreation)} ObjectCreation
- */
-export type ObjectCreation<+U: OneUnversionedObjectTypes, +V: OneVersionedObjectTypes> =
-    UnversionedObjectCreation<U> |
-    VersionedObjectCreation<V>;
-
-/**
  * SHORTCUT: When we want to allow any valid object creation Flow would have us type this whole
  * parent type plus the subtypes. This alias lets us save horizontal line width.
  * @global
  * @typedef {(UnversionedObjectCreation|VersionedObjectCreation)} AnyObjectCreation
  */
-export type AnyObjectCreation = ObjectCreation<OneUnversionedObjectTypes, OneVersionedObjectTypes>;
+export type AnyObjectCreation = UnversionedObjectCreation<OneUnversionedObjectTypes> |
+    VersionedObjectCreation<OneVersionedObjectTypes>;
 
 
 // ===========================================================================================
@@ -455,7 +412,8 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *
  * ...
  *
- * // This Plan creates a variable number of "OneTest$Mailbox", "Email" and "Person" objects (the latter
+ * // This Plan creates a variable number of "OneTest$Mailbox", "Email" and "Person" objects (the
+ * latter
  * // for each email address in From/To/Cc headers of the emails)
  * const planResults = Storage.Plan.createManyObjects(
  *     {
@@ -809,7 +767,7 @@ module.exports.listVersionsByIdObj = async function (
     const idHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
 
     try {
-        // The silly-looking "await" enables the try/catch for this promise
+        // The "await" enables the try/catch for this promise.
         return await VersionMapQuery.getAllEntries(idHash);
     } catch (err) {
         err.stack += (new Error()).stack;

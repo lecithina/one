@@ -24,8 +24,7 @@ import type {
     ReferenceToIdObj,
     OneVersionedObjectTypes
 } from './core-types.js';
-import type {Void} from './type-checks.js';
-import type {IteratorCbParam} from './object-graph-iterator.js';
+import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
 import type {LinkedObjectsList} from './object-helpers.js';
 import type {VersionedObjectCreation} from './storage.js';
 import type {NewVersionedObjectCb} from './storage-versioned-objects.js';
@@ -133,7 +132,7 @@ const createIteratorObjectFn = (
     // accessible to the remote instance if keepRunning=true we have to inform the remote
     // instance when new versions are created.
     addIdLinkHashes(
-        objectData.links.idReferences.map((idRef: ReferenceToIdObj): SHA256Hash => idRef.id)
+        objectData.links.idReferences.map((idRef: ReferenceToIdObj): SHA256Hash => idRef.idHash)
     );
 
     // #2
@@ -181,7 +180,7 @@ const createIterateOverAccessibleGraphFn = (
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): GraphIteratorFn => async (
-    {hash, idHash, timestamp}: HashAndIdHashAndTimestamp
+    {hash, timestamp}: HashAndIdHashAndTimestamp
 ): Promise<boolean> => {
     // Reason for not loading the Access object:
     // 1) The object graph iterator should not traverse it because it is not meant for the remote
@@ -197,39 +196,34 @@ const createIterateOverAccessibleGraphFn = (
 
     // Access is given to an ID object (all versions - including future ones!). The ID hash will
     // be monitored for new objects during the lifetime of the Chum exchange.
-    if (accessObj.id !== undefined) {
-        addIdLinkHashes([accessObj.id.id]);
+    if (accessObj.type === 'IdAccess') {
+        addIdLinkHashes([accessObj.id.idHash]);
     }
 
-    return ObjectGraphIterator.iterate(
-        {
-            hash: accessObj.object === undefined ? undefined : accessObj.object.hash,
-            // $FlowExpectedError
-            idHash: accessObj.object === undefined ? accessObj.id.id : accessObj.object.id,
-            createdAt: timestamp
-        },
-        collector,
-        {
-            createdAfter,
-            // IMPORTANT - leave nodes first. This means that the remote importer that asks for
-            // a ONE object can be sure that it already received at least all the hashes of all
-            // dependencies, because the parent will come _after_all its direct and indirect
-            // children in the flat array of hashes of accessible objects. This means the remote
-            // importer can rely on either having the dependency (just retrieved or it already
-            // had it previously), or that there is an active transfer and an unfulfilled
-            // promise for the transfer to wait for. This is to ensure that the importer does
-            // not write an object until all dependencies have been saved: While we create a
-            // flat list and perform all transfers in parallel the partial sequentialization is
-            // implemented per received object on the side of the importer.
-            topDown: false,
-            idObjectsLatestOnly
-        }
-    );
+    const options: ObjectGraphIteratorOptions = {
+        // IMPORTANT - leave nodes first. This means that the remote importer that asks for
+        // a ONE object can be sure that it already received at least all the hashes of all
+        // dependencies, because the parent will come _after_all its direct and indirect
+        // children in the flat array of hashes of accessible objects. This means the remote
+        // importer can rely on either having the dependency (just retrieved or it already
+        // had it previously), or that there is an active transfer and an unfulfilled
+        // promise for the transfer to wait for. This is to ensure that the importer does
+        // not write an object until all dependencies have been saved: While we create a
+        // flat list and perform all transfers in parallel the partial sequentialization is
+        // implemented per received object on the side of the importer.
+        topDown: false,
+        idObjectsLatestOnly,
+        rootCreationTimestamp: timestamp  // Ignored for ID object iteration ("IdAccess")
+    };
+
+    return accessObj.type === 'IdAccess' ?
+        ObjectGraphIterator.iterateAllVersionsOfIdObject(accessObj.id.idHash, collector, options) :
+        ObjectGraphIterator.iterate(accessObj.object.hash, collector, options);
 };
 
 /**
  * @private
- * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache The cache used by
+ * @param {function(SHA256Hash):boolean} addAccessibleHashToCache The cache used by
  * the service functions to find out if a requested hash (file) is accessible to the remote
  * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
  * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
@@ -239,7 +233,7 @@ const createIterateOverAccessibleGraphFn = (
  * updates
  */
 const createOnVersionMapUpdatesFn = (
-    addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => boolean,
+    addAccessibleHashToCache: (SHA256Hash) => boolean,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     addHashToCollection: AddHashToCollection
 ) => (
@@ -250,17 +244,18 @@ const createOnVersionMapUpdatesFn = (
     const links: LinkedObjectsList = ObjectHelpers.findLinks(newObjectData.obj);
 
     addIdLinkHashes(
-        links.idReferences.map((idRef: ReferenceToIdObj): SHA256Hash => idRef.id)
+        links.idReferences.map((idRef: ReferenceToIdObj): SHA256Hash => idRef.idHash)
     );
 
     // TODO call iterator instead of adding to collection (use module chum-exporter-storage-monitor)
 
     addHashToCollection({
         hash: newObjectData.objHash,
-        idHash: newObjectData.idHash,
         obj: newObjectData.obj,
         links,
-        hashesForIdReferences: []
+        path: [],
+        hashesForIdReferences: [],
+        createdAtOrBefore: newObjectData.timestamp
     });
 };
 
@@ -400,7 +395,7 @@ const createOnNewAccessObjectFn = (
  * @param {boolean} keepRunning
  * @param {function(Error)} onError
  * @param {SHA256Hash} personIdUsedByRemote
- * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache The cache is used
+ * @param {function(SHA256Hash):boolean} addAccessibleHashToCache The cache is used
  * for access control for incoming requests
  * @param {AddHashToCollection} hashesCollectionAddHash
  * @param {Set<SHA256Hash>} idLinkHashes
@@ -412,7 +407,7 @@ const setupStorageMonitoring = (
     keepRunning: boolean,
     onError: (Error) => void,
     personIdUsedByRemote: SHA256Hash,
-    addAccessibleHashToCache: (hash: SHA256Hash, idHash?: SHA256Hash) => boolean,
+    addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
     hashesCollectionAddHash: AddHashToCollection,
     idLinkHashes: Set<SHA256Hash>,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
@@ -492,8 +487,8 @@ const setupStorageMonitoring = (
  * 3. Sending of "accessible objects" events based on what the first process finds
  *
  * @param {WebsocketPromisifierAPI} WebsocketObj
- * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache The cache is used
- * for access control for incoming requests
+ * @param {function(SHA256Hash):boolean} addAccessibleHashToCache The cache is used for access
+ * control for incoming requests
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @param {SHA256Hash} personIdUsedByRemote The remote instance used this Person ID hash for
  * authentication
@@ -508,12 +503,12 @@ const setupStorageMonitoring = (
  */
 module.exports.createFindAccessibleObjects = (
     WebsocketObj: WebsocketPromisifierAPI,
-    addAccessibleHashToCache: (hash: SHA256Hash, idHash?: SHA256Hash) => boolean,
+    addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     personIdUsedByRemote: SHA256Hash,
     exporterTracker: TrackingPromiseObj<void>,
     findObjectsTracker: TrackingPromiseObj<void>,
-    logError: (error: Error) => void,
+    logError: (error: Error) => void
 ) => async (
     createdAfter: number,
     idObjectsLatestOnly: boolean,

@@ -154,8 +154,7 @@ module.exports.createRequestFunctions = function (
 
         await Promise.all(
             [
-                ...links.unversionedReferences.map(ref => ref.hash),
-                ...links.versionedReferences.map(ref => ref.hash),
+                ...links.references.map(ref => ref.hash),
                 ...links.clobs,
                 ...links.blobs,
                 // Sent by the remote exporter: the concrete object hashes that ID references in
@@ -304,7 +303,7 @@ module.exports.createRequestFunctions = function (
      * remote exporter, on the importer side we only see the ID reference (ID hash) in the
      * object, but we have no way of knowing what the concrete object hashes are of the accessible
      * objects behind that ID hash.
-     * @returns {Promise.<ObjectCreation<*, *>>}
+     * @returns {Promise.<AnyObjectCreation>}
      */
     const sendGetObjectRequest = async function (
         hash: SHA256Hash,
@@ -351,7 +350,7 @@ module.exports.createRequestFunctions = function (
 
         try {
             // Once all referenced/linked sub-objects have been stored it is finally okay to store
-            // the object. The silly-looking "await" enables the try/catch for this promise.
+            // the object. The "await" enables the try/catch for this promise.
             return await WriteStorage.storeObject(obj);
         } catch (err) {
             err.stack += (new Error()).stack;
@@ -432,7 +431,7 @@ module.exports.createRequestFunctions = function (
         let response: mixed;
 
         try {
-            // The silly-looking "await" enables the try/catch for this promise
+            // The "await" enables the try/catch for this promise.
             response = await wsSend(
                 MESSAGE_TYPES.ACKNOWLEDGE,
                 list

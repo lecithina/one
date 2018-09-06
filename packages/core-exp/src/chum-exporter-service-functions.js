@@ -210,14 +210,17 @@ module.exports.createSendRecipeFn = (
  * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
  * in the BLOB object having been created right away on the receiving side.
  * @param {function(SHA256Hash):undefined} logSentBlob
- * @param {function(SHA256Hash):boolean} isAccessible
+ * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus Any boolean value
+ * means the hash is accessible and the boolean value shows whether the remote instance already
+ * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
+ * hash in the map of accessible objects.
  * @param {function(SHA256Hash)} addToUnacknowledgedList
  * @returns {function(SHA256Hash,?('base64'|'utf8')):Promise.<SimpleReadStream>} Returns an
  * asynchronous function that handles a Chum importer's request to send a BLOB as a stream
  */
 module.exports.createSendBlobFn = (
     logSentBlob: (hash: SHA256Hash) => void,
-    isAccessible: (hash: SHA256Hash) => boolean,
+    getAccessibleHashStatus: (hash: SHA256Hash) => Void<boolean>,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
 ) => async (
     data: mixed,
@@ -236,9 +239,16 @@ module.exports.createSendBlobFn = (
         );
     }
 
-    if (!isAccessible(hash)) {
-        // NOTE: The remote instance will not receive the concrete error message
-        throw new Error('Unauthorized');
+    const status: Void<boolean> = getAccessibleHashStatus(hash);
+
+    // NOTE: The remote instance will not receive the concrete error message(s)
+
+    if (status === undefined) {
+        throw new Error('Unauthorized, ' + hash);
+    }
+
+    if (status === true) {
+        throw new Error('This object was already sent previously, ' + hash);
     }
 
     let stream: SimpleReadStream;
@@ -271,17 +281,18 @@ module.exports.createSendBlobFn = (
  * performed. BLOBs (actual ones) don't have either and saving the incoming stream always ends
  * in the BLOB object having been created right away on the receiving side.
  * @param {function(SHA256Hash):undefined} logSentObject
- * @param {function(SHA256Hash):boolean} isAccessible
- * @param {function(SHA256Hash):?SHA256Hash} getIdHash
+ * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus Any boolean value
+ * means the hash is accessible and the boolean value shows whether the remote instance already
+ * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
+ * hash in the map of accessible objects.
  * @param {function(SHA256Hash)} addToUnacknowledgedList
  * @returns {function(SHA256Hash):Promise.<string>} Returns a function returns an asynchronous
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
  * microdata string of the ONE object identified by the given SHA-256 hash
  */
 module.exports.createSendObjectFn = (
-    logSentObject: (hash: SHA256Hash, id?: SHA256Hash) => void,
-    isAccessible: (hash: SHA256Hash) => boolean,
-    getIdHash: (hash: SHA256Hash) => Void<Null<SHA256Hash>>,
+    logSentObject: (hash: SHA256Hash) => void,
+    getAccessibleHashStatus: (hash: SHA256Hash) => Void<boolean>,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
 ) => async (
     data: mixed
@@ -291,17 +302,16 @@ module.exports.createSendObjectFn = (
     // RECEIVES NETWORK DATA
     const hash: SHA256Hash = TypeChecks.ensureHash(data);
 
-    if (!isAccessible(hash)) {
-        // NOTE: The remote instance will not receive the concrete error message
-        throw new Error('Unauthorized');
+    const status: Void<boolean> = getAccessibleHashStatus(hash);
+
+    // NOTE: The remote instance will not receive the concrete error message(s)
+
+    if (status === undefined) {
+        throw new Error('Unauthorized, ' + hash);
     }
 
-    // undefined if hash is of an unversioned object, null if the object has already been
-    // acknowledge by the importer - in which case we should not have to send it again (Error!)
-    const idHash: ?SHA256Hash = getIdHash(hash);
-
-    if (idHash === null) {
-        throw new Error('This object was already sent previously');
+    if (status === true) {
+        throw new Error('This object was already sent previously, ' + hash);
     }
 
     let microdata: string;
@@ -317,10 +327,7 @@ module.exports.createSendObjectFn = (
         throw new Error('Requested file is not a ONE microdata object');
     }
 
-    logSentObject(
-        hash,
-        idHash
-    );
+    logSentObject(hash);
 
     addToUnacknowledgedList(hash);
 

@@ -31,7 +31,9 @@ export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = (VersionedObjectC
  */
 type SubscriptionsTypes = Set<OneVersionedObjectTypeNames>;
 
+const CryptoHelpers = require('./system/crypto-helpers.js');
 const MessageBus = require('./message-bus.js').create('storage-versioned-objects');
+const MicrodataToIdHash = require('./microdata-to-id-hash.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
@@ -162,32 +164,34 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise<VersionedObjectCreation<T>> {
     if (!isObject(obj)) {
-        throw new TypeError('Parameter must be a (ONE) object, but is a ' + typeof obj);
+        throw new TypeError(
+            `Parameter must be an object but is "${typeof obj}", value: ${JSON.stringify(obj)}`
+        );
     }
 
     if (!ObjectRecipes.hasRecipe(obj.type)) {
         throw new TypeError(
-            'Parameter is not a known ONE object type: ' + JSON.stringify(obj)
+            `Object is not a known ONE object type: ${JSON.stringify(obj)}`
         );
     }
 
     if (!ObjectRecipes.isVersionedObjectType(obj.type)) {
         throw new TypeError(
-            `${obj.type} is not a versioned object type; Object: ${JSON.stringify(obj)}`
+            `${obj.type} is not a versioned object type: ${JSON.stringify(obj)}`
         );
     }
-
-    // Note #1: This is the ID hash of the object, not the hash of the object. They are equal if
-    // the object only contains properties marked in object-recipes.js as ID properties. The
-    // hash is available on the object if it was pre-computed.
-    // The version map that stores the hashes of all versions of this object is stored under this
-    // hash.
-    const objId: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
 
     // We have an extra variable to keep this outside the try/catch below because this
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
     // want to add anything in that case.
     const objMicrodata: string = ObjectToMicrodata.convert(obj);
+
+    // This is the ID hash of the object, not the hash of the object. The version map that
+    // stores the hashes of all versions of this object is stored using this hash as map name.
+    const objId: SHA256Hash = await CryptoHelpers.createCryptoHash(
+        // Flow type cast: We know we have a versioned object so we will not get undefined
+        ((MicrodataToIdHash.extractIdObject(objMicrodata): any): string)
+    );
 
     // THE MAIN STEP. If this object already exists the promise will be *rejected* with an
     // error, so subsequent "then()" steps chained to this one below are not executed. We don't
@@ -203,6 +207,13 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         err.stack += (new Error()).stack;
         throw err;
     }
+
+    // Optional, an optimization. If we don't put it into the cache and it is queried it would
+    // have to be loaded from storage and calculated. We assume that there is a significant
+    // probability that when we store a versioned object its ID hash will be needed very soon,
+    // for example to write reverse maps when shortly hereafter another object is written
+    // referencing this one.
+    StorageIdHashCache.setIdHash(objFileWriteResult.objHash, objId);
 
     let timestamp: Void<number>;
 
@@ -236,13 +247,6 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         status: objFileWriteResult.status,
         timestamp
     };
-
-    // Optional, an optimization. If we don't put it into the cache and it is queried it would
-    // have to be loaded from storage and calculated. We assume that there is a significant
-    // probability that when we store a versioned object its ID hash will be needed very soon,
-    // for example to write reverse maps when shortly hereafter another object is written
-    // referencing this one.
-    StorageIdHashCache.setIdHash(objFileWriteResult.objHash, objId);
 
     // 'StoredOneObjects' is a message bus channel which notifies apps of written objectResults.
     // The apps can then filter these objects, for action objects on which they want

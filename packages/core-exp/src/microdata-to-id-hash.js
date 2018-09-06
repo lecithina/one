@@ -18,9 +18,8 @@ import type {Void} from './type-checks.js';
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectRecipes = require('./object-recipes.js');
+const ObjectToMicrodata = require('./object-to-microdata.js');
 const StorageBase = require('./system/storage-base.js');
-
-const ID_OBJECT_ATTR = require('./object-to-microdata.js').ID_OBJECT_ATTR;
 
 /**
  * Find the end tag for a given opening span tag, skipping over any nested tags.
@@ -58,6 +57,7 @@ const findEndTag = function (html: string, position: number): number {
         // indexOf() returns -1 if it cannot find "<" after the last position.
         newPos = html.indexOf('<', newPos) + 1;
 
+        // TODO explain or change
         if (newPos === 0 || newPos === -1) {
             return -1;
         }
@@ -79,46 +79,78 @@ const findEndTag = function (html: string, position: number): number {
 const itempropStart = '<span itemprop="';
 
 /**
+ * This function takes a ONE object in microdata format, parses the type, and if it is a versioned
+ * object builds the ID object microdata by extracting the ID properties into a new string and
+ * adding the ID object attribute to the outer span.
+ *
  * Assumption (enforced in type-checks.js function `ensureRecipeRuleObj`): all ID properties are
  * on the top level, never inside nested objects. Reminder: nested objects are part of the
  * object, unlike included objects, which have their own recipe, and which even when included in
  * imploded form don't influence the ID object of the parent, since they cannot be ID properties
  * (disallowed through the mentioned type-checks.js function).
- * @private
  * @param {string} microdata The full microdata string
- * @param {number} startPos The starting position, which is after the opening outer span tag
- * with the object type information, which has already been parsed at this point
- * @param {Array.<RecipeRuleObj>} rules
- * @returns {string}
+ * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
+ * type or an array of expected type names which if not matched by the microdata leads to a
+ * (`TypeError`) when attempting to parse the microdata
+ * @returns {(undefined|string)} Returns the ONE object microdata string of the ID object or
+ * `undefined` if the object is not a versioned object and no ID object can be built
  */
-const extractIdObject = function (
+module.exports.extractIdObject = function <T: OneObjectTypes> (
     microdata: string,
-    startPos: number,
-    rules: Array<RecipeRuleObj>
-): string {
-    // Outer ONE object span tag with the type information, converted to the proper outer tag
-    // for an ID object with a special attribute (a ONE convention for ID objects, to make their
-    // hashes different from any actual object, even if it happens to have only the ID
-    // properties filled)
-    let idMicrodata = microdata.substring(0, startPos).replace('<span', '<span ' + ID_OBJECT_ATTR);
+    expectedType?: $ElementType<T, 'type'> | Array<$ElementType<T, 'type'>>
+): Void<string> {
+    // noinspection NestedConditionalExpressionJS
+    const {value: type, position: openingSpanEnd}: ValueAndPosition = MicrodataToObject.parseType(
+        microdata,
+        expectedType ?
+            new Set(Array.isArray(expectedType) ? expectedType : [expectedType]) :
+            null,
+        0
+    );
 
-    let tagPosition: number = startPos;
+    if (!ObjectRecipes.isVersionedObjectType(type)) {
+        return;
+    }
 
-    for (const rule: RecipeRuleObj of rules) {
+    const recipe: RecipeObj = ObjectRecipes.getRecipe(type);
+
+    // Outer ONE object span tag with the type information
+    let idMicrodata = microdata.substring(0, openingSpanEnd);
+
+    // Convert the outer span tag to the proper outer tag for an ID object with a special
+    // attribute (a ONE convention for ID objects, to make their hashes different from any
+    // actual object, even if it happens to have only the ID properties filled)
+    idMicrodata = idMicrodata.replace('<span', '<span ' + ObjectToMicrodata.ID_OBJECT_ATTR);
+
+    let tagPosition: number = openingSpanEnd;
+
+    for (const rule: RecipeRuleObj of recipe.rule) {
         // ID rules _must_ be present and their order is determined by the order in the rules
         // array. That means we can count of the search to always work if the microdata is a
         // valid ONE object.
         if (rule.isId === true) {
-            tagPosition = microdata.indexOf(itempropStart + rule.itemprop + '">', tagPosition);
+            // The match string ends at the itemprop name boundary because Reference and
+            // ReferenceToId objects can be ID properties, and they have a full outer span tag
+            // including "itemscope" and "itemtype".
+            const matchStr: string = itempropStart + rule.itemprop + '"';
+
+            tagPosition = microdata.indexOf(matchStr, tagPosition);
 
             if (tagPosition === -1) {
-                throw new Error(`Did not find ID property "${rule.itemprop}"`);
+                throw new Error(
+                    `Did not find ID property "${rule.itemprop}" in ${microdata}`
+                );
             }
 
-            const tagEndPosition: number = findEndTag(microdata, tagPosition + 1);
+            // We have to advance the starting position at least 1 character, past the "<" of the
+            // current tag, how far we go (without going past the end of the current tag!) is a
+            // matter of "micro-optimization".
+            const tagEndPosition: number = findEndTag(microdata, tagPosition + matchStr.length);
 
             if (tagEndPosition === -1) {
-                throw new Error(`Did not find end tag for ID property "${rule.itemprop}"`);
+                throw new Error(
+                    `Did not find end tag for ID property "${rule.itemprop}" in ${microdata}`
+                );
             }
 
             idMicrodata += microdata.substring(tagPosition, tagEndPosition);
@@ -129,6 +161,8 @@ const extractIdObject = function (
 
     return idMicrodata + '</span>';
 };
+
+const extractIdObject = module.exports.extractIdObject;
 
 /**
  * The function calculates the ID hash for a given hash. If the object is not a versioned
@@ -155,21 +189,11 @@ module.exports.getIdHash = async function <T: OneObjectTypes> (
 ): Promise<Void<SHA256Hash>> {
     const microdata: string = await StorageBase.readUTF8TextFile(hash);
 
-    // noinspection NestedConditionalExpressionJS
-    const {value: type, position}: ValueAndPosition = MicrodataToObject.parseType(
-        microdata,
-        expectedType ?
-            new Set(Array.isArray(expectedType) ? expectedType : [expectedType]) :
-            null,
-        0
-    );
+    const idObjectMicrodata: Void<string> = extractIdObject(microdata, expectedType);
 
-    if (!ObjectRecipes.isVersionedObjectType(type)) {
+    if (idObjectMicrodata === undefined) {
         return;
     }
-
-    const recipe: RecipeObj = ObjectRecipes.getRecipe(type);
-    const idObjectMicrodata: string = extractIdObject(microdata, position, recipe.rule);
 
     try {
         // The "await" enables the try/catch for this promise.

@@ -14,8 +14,7 @@ import type {
     ChumObj,
     ReferenceToIdObj,
     PersonObj,
-    ReferenceObj,
-    VersionedReferenceObj
+    ReferenceObj
 } from '../lib/core-types.js.flow';
 import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../lib/storage.js.flow';
 
@@ -138,12 +137,12 @@ describe('ChumSync Alice tests', () => {
 
         bobIdRef = {
             type: 'ReferenceToId',
-            id: bob.idHash
+            idHash: bob.idHash
         };
 
         aliceIdRef = {
             type: 'ReferenceToId',
-            id: alice.idHash
+            idHash: alice.idHash
         };
     });
 
@@ -269,8 +268,7 @@ describe('ChumSync Alice tests', () => {
         await grantAccess({
             object: {
                 type: 'Reference',
-                hash: testRes.objHash,
-                id: testRes.idHash
+                hash: testRes.objHash
             },
             person: [bobIdRef],
             group: [],
@@ -340,7 +338,7 @@ describe('ChumSync Alice tests', () => {
             await grantAccess({
                 id: {
                     type: 'ReferenceToId',
-                    id: testPersonObjResult.idHash
+                    idHash: testPersonObjResult.idHash
                 },
                 person: [bobIdRef],
                 group: [],
@@ -365,10 +363,16 @@ describe('ChumSync Alice tests', () => {
                     type: 'OneTest$Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [
-                        {type: 'ReferenceToId', id: person1Result.idHash}
+                        {
+                            type: 'ReferenceToId',
+                            idHash: person1Result.idHash
+                        }
                     ],
                     to: [
-                        {type: 'ReferenceToId', id: person1Result.idHash}
+                        {
+                            type: 'ReferenceToId',
+                            idHash: person1Result.idHash
+                        }
                     ],
                     cc: [],
                     date: 1438418318010,
@@ -385,7 +389,7 @@ describe('ChumSync Alice tests', () => {
             await sendToBob(FUNCTION.grantAccess, {
                 id: {
                     type: 'ReferenceToId',
-                    id: email1Result.idHash
+                    idHash: email1Result.idHash
                 },
                 person: [aliceIdRef],
                 group: [],
@@ -476,11 +480,11 @@ describe('ChumSync Alice tests', () => {
                     type: 'OneTest$Email',
                     messageID: 'dummy-123.123@dummy.com',
                     from: [
-                        {type: 'ReferenceToId', id: person1Result.idHash}
+                        {type: 'ReferenceToId', idHash: person1Result.idHash}
                     ],
                     to: [
-                        {type: 'ReferenceToId', id: person1Result.idHash},
-                        {type: 'ReferenceToId', id: person2Result.idHash}
+                        {type: 'ReferenceToId', idHash: person1Result.idHash},
+                        {type: 'ReferenceToId', idHash: person2Result.idHash}
                     ],
                     cc: [],
                     date: 1438418318011,
@@ -559,7 +563,7 @@ describe('ChumSync Alice tests', () => {
             await grantAccess({
                 id: {
                     type: 'ReferenceToId',
-                    id: testPersonObjResult.idHash
+                    idHash: testPersonObjResult.idHash
                 },
                 person: [bobIdRef],
                 group: [],

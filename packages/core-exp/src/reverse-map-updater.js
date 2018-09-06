@@ -71,9 +71,10 @@ const PromiseHelpers = require('./promise-helpers.js');
 
 /**
  * @private
- * @param {string} mapName The filename of the version map
- * @param {SHA256Hash} fromHash
- * @param {(SHA256Hash|SHA256Hash[])} toHash
+ * @param {string} mapName The filename of the reverse map
+ * @param {SHA256Hash} fromHash **From** the target of a reference (hash, or an ID hash if the
+ * object is a versioned object and the reference pointing to it is an ID reference)
+ * @param {(SHA256Hash|SHA256Hash[])} toHash **To** the object that contains the reference
  * @param {SHA256Hash} [toIdHash] If the referencing object is versioned we get its ID hash
  * too, and it will also be written to the reverse map. This hash represents the version map,
  * which is useful to check if this reference comes from the most current version of the object.
@@ -85,9 +86,9 @@ const serializedAppendEntry = async function (
     mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
-    toIdHash?: SHA256Hash
+    toIdHash?: SHA256Hash = ('': any)
 ): Promise<ObjectCreationStatus> {
-    const newEntry: string = fromHash + ',' + (toIdHash || '') + ',' + toHash + '\n';
+    const newEntry: string = fromHash + ',' + toIdHash + ',' + toHash + '\n';
 
     let mapContents: string = '';
 
@@ -106,8 +107,7 @@ const serializedAppendEntry = async function (
     }
 
     // We can ignore the result of the write operation: The status returned will always be
-    // "NEW" and the hash is fixed. Store with the original hash as name: Map object file
-    // names are derived from a fixed object and not from their changing microdata.
+    // "NEW" and the name is fixed anyway.
     try {
         await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
     } catch (err) {
@@ -119,10 +119,12 @@ const serializedAppendEntry = async function (
 };
 
 /**
- * Note: No duplicates: Every fromHash,toHash pair needs to exist only once.
- * @param {string} mapName The filename of the (system) map to append to
- * @param {SHA256Hash} fromHash New map entry: key
- * @param {SHA256Hash} toHash New map entry: value
+ * Note: There are no duplicate entries. Every entry needs to exist only once.
+ * @param {string} mapName The filename of the reverse map to append to. It is based on an ID
+ * hash if the map is for a versioned object, the concrete hash if it is for an unversioned object.
+ * @param {SHA256Hash} fromHash **From** the target of a reference (a hash, or an ID hash if the
+ * object is a versioned object and the reference pointing to it is an ID reference)
+ * @param {SHA256Hash} toHash **To** the object that contains the reference
  * @param {SHA256Hash} [toIdHash] If the referencing object is versioned we get its ID hash
  * too, and it will also be written to the reverse map. This hash represents the version map,
  * which is useful to check if this reference comes from the most current version of the object.
@@ -130,7 +132,7 @@ const serializedAppendEntry = async function (
  * Access and Group determine access, but only there most current version should be used.
  * @returns {Promise.<ObjectCreationStatus>} The returned status is
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
- * write (all key/value pairs to be added were already present in the map).
+ * write (the key/value pair to be added is already present in the map).
  */
 module.exports.createMapOrAppendEntry = function (
     mapName: string,
@@ -167,7 +169,7 @@ module.exports.createMapOrAppendEntry = function (
  * "to" hash.
  * @private
  * @param {string} mapName The filename of the version map
- * @param {(SHA256Hash|SHA256Hash[])} toHash
+ * @param {SHA256Hash} toHash **To** the object that contains the reference
  * @returns {Promise.<boolean>}
  */
 const serializedRemoveEntry = async function (
@@ -238,7 +240,7 @@ module.exports.removeEntry = function (mapName: string, toHash: SHA256Hash): Pro
         'Storage.write ReverseMap ' + mapName,
         async (): Promise<boolean> => {
             try {
-                // The silly-looking "await" enables the try/catch for this promise
+                // The "await" enables the try/catch for this promise.
                 return await serializedRemoveEntry(mapName, toHash);
             } catch (err) {
                 err.stack += (new Error()).stack;
