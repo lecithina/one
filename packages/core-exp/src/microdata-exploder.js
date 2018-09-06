@@ -161,12 +161,18 @@ const parseValue = async function (
             throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
         }
 
+        const value = MicrodataToObject.convertJsType(rule.valueType, valueStr, rule.parser);
+
+        // This _must_ be a string value or somebody managed to sneak an impossible recipe
+        // by our Recipe type check.
+        if (rule.regexp !== undefined && !rule.regexp.test(value)) {
+            throw new TypeError(
+                `Value "${value}" does not match RegExp ${rule.regexp.toString()}`
+            );
+        }
+
         return {
-            value: MicrodataToObject.convertJsType(
-                rule.valueType || 'string',
-                valueStr,
-                rule.parser
-            ),
+            value,
             position: position + startStrLen + valueStr.length + endStr.length
         };
     } else {

@@ -723,4 +723,38 @@ describe('Microdata to Object conversion tests', () => {
             item: []
         });
     });
+
+    it('should convert object with RegExp-checked string value', () => {
+        const microdata/*: string*/ = MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/OneTest$TypeTest">',
+                '<span itemprop="string">winfried</span>',
+                '<span itemprop="string"></span>',
+                '<span itemprop="string">WINFRied</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(microdata).to.deep.equal({
+            type: 'OneTest$TypeTest',
+            string: ['winfried', '', 'WINFRied']
+        });
+    });
+
+    it('should NOT convert object with irregular RegExp-checked string value', () => {
+        const improperValue = '1$äöü&%§$&%%&';
+        const convertFn = () => MicrodataToObject.convert([
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/OneTest$TypeTest">',
+                '<span itemprop="string">winfried</span>',
+                '<span itemprop="string">' + improperValue + '</span>',
+                '<span itemprop="string">WINFRied</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join(''));
+
+        expect(convertFn).to.throw(
+            TypeError, `Value "${improperValue}" does not match RegExp /^\\w*$/`
+        );
+    });
 });

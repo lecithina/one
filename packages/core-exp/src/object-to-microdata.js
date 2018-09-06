@@ -185,7 +185,11 @@ const isTypeCorrect = function (newVal: any, valueType?: ValueTypeStrings = 'str
         return true;
     }
 
-    if (valueType === 'function' && typeof newVal === 'function') {
+    if (valueType === 'function' && Object.prototype.toString.call(newVal) === '[object Function]') {
+        return true;
+    }
+
+    if (valueType === 'regexp' && Object.prototype.toString.call(newVal) === '[object RegExp]') {
         return true;
     }
 
@@ -241,6 +245,9 @@ const convertBasicType = function (rule: RecipeRuleObj, values: $ReadOnlyArray<a
                     // Note: We need a deterministic stringify that produces the exact same
                     // string for similar objects, regardless of object property insertion order.
                     newVal = SortedStringify.stringify(newVal);
+                } else if (rule.valueType === 'regexp') {
+                    // Regular expressions are objects but have an adequate toString() method
+                    newVal = newVal.toString();
                 } else {
                     throw new TypeError(
                         `Unexpected object as value for itemprop "${rule.itemprop}": ` +
@@ -265,11 +272,15 @@ const convertBasicType = function (rule: RecipeRuleObj, values: $ReadOnlyArray<a
                 !isHash(newVal)
             ) {
                 throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${newVal}"`);
-            } else {
-                // On the other hand, regex-checked hashes don't need to be escaped so we can
-                // limit this to "everything else".
-                newVal = escapeHtml(newVal);
             }
+
+            if (rule.regexp !== undefined && !rule.regexp.test(newVal)) {
+                throw new TypeError(
+                    `Property "${rule.itemprop}" value "${newVal}" does not match RegExp ${rule.regexp.toString()}`
+                );
+            }
+
+            newVal = escapeHtml(newVal);
 
             // Example: property "hash" in a Reference object should become a link
             // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
@@ -340,8 +351,8 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
             rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
         );
     } else {
-        // A single value of type string, number, boolean or object. The first three have a
-        // toString() method, objects have to be stringified.
+        // A single value of type string, number, boolean, regexp, or object. The first four
+        // have a usable toString() method, objects have to be stringified.
         return convertBasicType(rule, newVal);
     }
 };

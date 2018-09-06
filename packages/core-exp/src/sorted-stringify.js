@@ -125,6 +125,7 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             );
 
         case '[object Function]':
+        case '[object RegExp]':
             return obj.toString();
 
         case '[object Date]':
@@ -137,11 +138,11 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             return stringify([...obj], seenObjects);
 
         case '[object Undefined]':
-            // Same as JSON.stringify
+            // Same as JSON.stringify for compatibility
             return 'null';
 
         case '[object Symbol]':
-            // Same as JSON.stringify
+            // Same as JSON.stringify for compatibility
             return 'null';
 
         default:
