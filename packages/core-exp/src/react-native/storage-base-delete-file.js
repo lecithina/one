@@ -42,7 +42,7 @@ module.exports.deleteFile = async function (
     }
 
     try {
-        // The silly-looking "await" enables the try/catch for this promise
+        // The "await" enables the try/catch for this promise.
         return await RNFetchBlob.fs.unlink(SB.STORAGE_DIR[type] + '/' + filename);
     } catch (err) {
         const exists: boolean = await RNFetchBlob.fs.exists(

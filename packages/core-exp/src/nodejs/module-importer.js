@@ -37,7 +37,7 @@ module.exports.importJsModulesFromFs = async function (
     try {
         const files = await readDir(directory);
 
-        // The silly-looking "await" enables the try/catch for "Promise.all()"
+        // The "await" enables the try/catch for "Promise.all()"
         return await Promise.all(
             files
             .filter((filename: string): boolean => filename.endsWith('.js'))
