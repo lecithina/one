@@ -38,8 +38,8 @@
     <div class="container-overview">
     
         
-            <div class="description"><p><b>This module provides functions to other ONE core modules. It should not be used by
-applications.</b></p>
+            <div class="description"><p><strong>This module provides functions to other ONE core modules. It should not be used by
+applications.</strong></p>
 <p>VersionMaps are key/value maps of SHA-256 hashes. Entries are separated by ';' and key and
 value are separated by ','.</p>
 <p>VersionMaps are stored under the ID hash of the object whose versions they describe.</p>
@@ -119,7 +119,7 @@ includes the function arguments) creating the same object adds another entry to 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="version-map-updater.js.html">version-map-updater.js</a>, <a href="version-map-updater.js.html#line3">line 3</a>
+        <a href="version-map-updater.js.html">version-map-updater.js</a>, <a href="version-map-updater.js.html#line4">line 4</a>
     </li></ul></dd>
     
 
@@ -171,6 +171,83 @@ includes the function arguments) creating the same object adds another entry to 
     
 
     
+        <h3 class="subsection-title">Members</h3>
+
+        
+            
+<h4 class="name" id="~subscriptions"><span class="type-signature">(inner, constant) </span>subscriptions<span class="type-signature"> :Map.&lt;function(<a href="global.html#VersionedObjectCreation">VersionedObjectCreation</a>), (undefined|Set.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>)></span></h4>
+
+
+
+
+<div class="description">
+    <p>Each callback function comes with a different Set of ID hashes to monitor. The Sets are
+MUTABLE, the caller can change their contents at any time.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Map.&lt;function(<a href="global.html#VersionedObjectCreation">VersionedObjectCreation</a>), (undefined|Set.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>)></span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="version-map-updater.js.html">version-map-updater.js</a>, <a href="version-map-updater.js.html#line75">line 75</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+    
 
     
         <h3 class="subsection-title">Methods</h3>
@@ -181,7 +258,7 @@ includes the function arguments) creating the same object adds another entry to 
     
 
     
-    <h4 class="name" id=".createMapOrAppendEntry"><span class="type-signature">(static) </span>createMapOrAppendEntry<span class="signature">(mapName, planHash, objectHash, versionMapUpdatePolicy<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>>}</span></h4>
+    <h4 class="name" id=".createMapOrAppendEntry"><span class="type-signature">(static) </span>createMapOrAppendEntry<span class="signature">(idHash, planHash, objectHash, object, status, versionMapUpdatePolicy<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;number=>}</span></h4>
     
 
     
@@ -229,13 +306,13 @@ includes the function arguments) creating the same object adds another entry to 
 
         <tr>
             
-                <td class="name"><code>mapName</code></td>
+                <td class="name"><code>idHash</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">string</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -257,7 +334,8 @@ includes the function arguments) creating the same object adds another entry to 
                 </td>
             
 
-            <td class="description last"><p>The filename of the (system) map to append to</p></td>
+            <td class="description last"><p>The filename of the version map to append to, which should be an
+ID hash</p></td>
         </tr>
 
     
@@ -328,6 +406,76 @@ includes the function arguments) creating the same object adds another entry to 
             
 
             <td class="description last"><p>The hash of the object itself</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>object</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneVersionedObjectTypes">OneVersionedObjectTypes</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>The object for which we are updating the version map</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>status</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#FileCreationStatus">FileCreationStatus</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"></td>
         </tr>
 
     
@@ -407,7 +555,7 @@ includes the function arguments) creating the same object adds another entry to 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="version-map-updater.js.html">version-map-updater.js</a>, <a href="version-map-updater.js.html#line169">line 169</a>
+        <a href="version-map-updater.js.html">version-map-updater.js</a>, <a href="version-map-updater.js.html#line322">line 322</a>
     </li></ul></dd>
     
 
@@ -428,15 +576,43 @@ includes the function arguments) creating the same object adds another entry to 
 
 
 
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Throws a <code>TypeError</code> if any of the three required parameters are missing</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
 
 
 <h5>Returns:</h5>
 
         
 <div class="param-desc">
-    <p>The returned status is
-CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
-write (all key/value pairs to be added were already present in the map).</p>
+    <p>Returns the timestamp for the version map entry or undefined if
+no entry was added</p>
 </div>
 
 
@@ -447,7 +623,7 @@ write (all key/value pairs to be added were already present in the map).</p>
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;<a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a>></span>
+<span class="param-type">Promise.&lt;number=></span>
 
 
     </dd>
@@ -465,7 +641,7 @@ write (all key/value pairs to be added were already present in the map).</p>
     
 
     
-    <h4 class="name" id=".removeEntry"><span class="type-signature">(static) </span>removeEntry<span class="signature">(mapName, planHash, objectHash)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
+    <h4 class="name" id=".removeEntry"><span class="type-signature">(static) </span>removeEntry<span class="signature">(idHash, planHash, objectHash)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
     
 
     
@@ -514,13 +690,13 @@ the object that is about to be removed.</p>
 
         <tr>
             
-                <td class="name"><code>mapName</code></td>
+                <td class="name"><code>idHash</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">string</span>
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
 
 
             
@@ -530,7 +706,8 @@ the object that is about to be removed.</p>
 
             
 
-            <td class="description last"><p>The filename of the (system) map to append to</p></td>
+            <td class="description last"><p>The filename of the version map to remove the entry from, which
+should be an ID hash.</p></td>
         </tr>
 
     
@@ -617,7 +794,7 @@ the object that is about to be removed.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="version-map-updater.js.html">version-map-updater.js</a>, <a href="version-map-updater.js.html#line247">line 247</a>
+        <a href="version-map-updater.js.html">version-map-updater.js</a>, <a href="version-map-updater.js.html#line411">line 411</a>
     </li></ul></dd>
     
 
@@ -638,6 +815,62 @@ the object that is about to be removed.</p>
 
 
 
+<h5>Throws:</h5>
+<ul>
+        <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Throws a <code>TypeError</code> if any of the three required parameters are missing</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">TypeError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+</li>
+    
+        <li>
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Throws a <code>FileNotFoundError</code> if the version map does not exist</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">FileNotFoundError</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+</li>
+    </ul>
 
 
 <h5>Returns:</h5>
@@ -669,8 +902,514 @@ removed and with <code>false</code> if it could not be found and therefore not b
 
 
         
+            
+
     
 
+    
+    <h4 class="name" id=".subscribeToNewEntryEvents"><span class="type-signature">(static) </span>subscribeToNewEntryEvents<span class="signature">(onVersionMapUpdate, idHashes<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Note that version map updates may add an entry for an already existing object (hash), in this
+case the object-creation effect will be to make this hash the most current version but no new
+object was created, despite the version map update. You have to check the version map to find
+out if the object is new if you get a &quot;version map update&quot; event: If there is an entry for the
+object hash apart from the last one it is not a new object. The version map updater code does
+not do that because it would always have to read and search the entire version map for a
+feature that is normally not used/needed. Right now it only does that for version map update
+policy values that require it to, but the more common cases simply append to the version map
+file.</p>
+<p>In the <a href="global.html#VersionedObjectCreation">VersionedObjectCreation</a> object given to the callback function property
+<code>status</code> can be anything. Property <code>timestamp</code> will always be a number.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>onVersionMapUpdate</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>A callback function to invoke
+whenever one of the given version maps changes</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>idHashes</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Set.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Optional set of hashes of version maps for which updates
+should trigger the calling of the callback function. If this parameter is left out the
+callback will be called for every update. The subscriber can update the Set at any time,
+which is why we don't clone the contents but keep a reference to the Set object.
+If no <code>Set</code> is provided (parameter is left undefined) update events are triggered by new
+versions of any ID object.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="version-map-updater.js.html">version-map-updater.js</a>, <a href="version-map-updater.js.html#line82">line 82</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Throws an error when the function already is in the map of subscribed functions</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns nothing</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">undefined</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".unsubscribeFromNewEntryEvents"><span class="type-signature">(static) </span>unsubscribeFromNewEntryEvents<span class="signature">(onVersionMapUpdate)</span><span class="type-signature"> &rarr; {undefined}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>You must use the exact function that was used to subscribe in order to unsubscribe.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>onVersionMapUpdate</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A callback function that was</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="version-map-updater.js.html">version-map-updater.js</a>, <a href="version-map-updater.js.html#line119">line 119</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Throws an error when the function is not in the map of subscribed functions</p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type">Error</span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns nothing</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">undefined</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+    
+
+    
+        <h3 class="subsection-title">Type Definitions</h3>
+
+        
+                
+<h4 class="name" id="~StorageBase">StorageBase</h4>
+
+
+
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">undefined</span>
+|
+
+<span class="param-type">Set.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="version-map-updater.js.html">version-map-updater.js</a>, <a href="version-map-updater.js.html#line57">line 57</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
     
 
     
@@ -684,7 +1423,7 @@ removed and with <code>false</code> if it could not be found and therefore not b
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

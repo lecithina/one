@@ -45,14 +45,15 @@
  */
 
 import type {
-    IdReferenceObj,
+    ReferenceToIdObj,
+    OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    ReferenceObjUnion,
-    SHA256Hash
-} from './object-recipes';
-import type {SimpleWriteStream} from './storage-base-common';
+    ReferenceObj
+} from './core-types.js';
+import type {SimpleWriteStream} from './storage-base-common.js';
+import type {Void} from './type-checks.js';
 
 // ===========================================================================================
 // Files (UTF-8 text files in general, CLOBs, BLOBs)
@@ -150,7 +151,9 @@ export type ObjectCreationStatus = FileCreationStatus;
 export type UnversionedObjectCreation&lt;+T: OneUnversionedObjectTypes> = {|
     +obj: T,
     objHash: SHA256Hash,
-    status: ObjectCreationStatus
+    idHash?: void,
+    status: ObjectCreationStatus,
+    timestamp?: void
 |};
 
 
@@ -159,12 +162,12 @@ export type UnversionedObjectCreation&lt;+T: OneUnversionedObjectTypes> = {|
 // ===========================================================================================
 
 /**
- * The type returned by &lt;i>write&lt;/i> operation(s) for &lt;i>versioned&lt;/i> ONE objects. This is
+ * The type returned by *write* operation(s) for *versioned* ONE objects. This is
  * similar to {@link UnversionedObjectCreation} - except that
  *
  * - There is an additional `idHash` property which identifies all versions of a versioned
  *   object.
- * - There are additional properties to return the results of &lt;i>all&lt;/i> write operations
+ * - There are additional properties to return the results of *all* write operations
  *   performed when creating the versioned object, specifically version and reverse maps. These
  *   are then included in the PlanEnd object describing the object creation together with the
  *   Plan object. This way all write operations including the ones on the internal helper files
@@ -178,6 +181,11 @@ export type UnversionedObjectCreation&lt;+T: OneUnversionedObjectTypes> = {|
  * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
  * and also the filename.
  * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
+ * @property {number=} timestamp Creation date-time of the version-map entry for the object.
+ * This is not the creation date-time of the object! The timestamp is only provided if a version
+ * map entry was made. Version map entries can be made repeatedly for already existing objects
+ * to make an already existing object the most current version without creating it (since it
+ * already exists...)
  * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  */
@@ -185,7 +193,8 @@ export type VersionedObjectCreation&lt;+T: OneVersionedObjectTypes> = {|
     +obj: T,
     objHash: SHA256Hash,
     idHash: SHA256Hash,
-    status: ObjectCreationStatus
+    status: ObjectCreationStatus,
+    timestamp: Void&lt;number>
 |};
 
 /**
@@ -206,7 +215,7 @@ export type HashAndIdHash = {|
  * updated, the hash of the Plan that created it and the hash of the actual object. Using the
  * position index you can then ask for a particular version of the versioned ONE object.
  *
- * &lt;b>Note:&lt;/b> Plan hashes are not unique. Even complete pairs can be duplicated if the same
+ * **Note:** Plan hashes are not unique. Even complete pairs can be duplicated if the same
  * Plan creates the same object repeatedly and the version map update policy is to record all
  * those object creations even if the object already exists. Therefore, to select a version
  * either use the object hash itself or (for example with `getObjectByIdObj`) use the index
@@ -224,13 +233,13 @@ export type VersionMapEntry = {|
 |};
 
 /**
- * The union of versioned and unversioned creation result objects
+ * SHORTCUT: When we want to allow any valid object creation Flow would have us type this whole
+ * parent type plus the subtypes. This alias lets us save horizontal line width.
  * @global
- * @typedef {(UnversionedObjectCreation|VersionedObjectCreation)} ObjectCreation
+ * @typedef {(UnversionedObjectCreation|VersionedObjectCreation)} AnyObjectCreation
  */
-export type ObjectCreation&lt;+U: OneUnversionedObjectTypes, +V: OneVersionedObjectTypes> =
-    UnversionedObjectCreation&lt;U> |
-    VersionedObjectCreation&lt;V>;
+export type AnyObjectCreation = UnversionedObjectCreation&lt;OneUnversionedObjectTypes> |
+    VersionedObjectCreation&lt;OneVersionedObjectTypes>;
 
 
 // ===========================================================================================
@@ -302,10 +311,10 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * The version map in ONE can be interpreted by an application in either of two ways (but not
  * both simultaneously):
  *
- * - &lt;b>Versions in time&lt;/b> means there is exactly one "current" version and all others are
+ * - **Versions in time** means there is exactly one "current" version and all others are
  *   just "historic record".
  *
- * - &lt;b>Versions in space&lt;/b> means that all versions are equally valid (and current).
+ * - **Versions in space** means that all versions are equally valid (and current).
  *
  * Applications have to decide which of those two meanings they want for any one versioned ONE
  * object. You cannot have an object with versions in both time and space unless the application
@@ -357,7 +366,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *    valid (current) version of the object, and its hash is always found at the very last
  *    position in the version map.
  *
- *    This option looks at the &lt;i>value&lt;/i> in the key/value pair entry in the version map. It
+ *    This option looks at the *value* in the key/value pair entry in the version map. It
  *    checks if the object hash exists as a value in the very last position in the version map,
  *    regardless of the key (Plan hash).
  *
@@ -370,7 +379,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *    If we want every Plan object creation to be recorded we would not use any of these options
  *    (the default settings is that every single Plan execution leads to a new version map entry).
  *
- *    This option looks at the &lt;i>key&lt;/i> in the key/value pair entry in the version map.
+ *    This option looks at the *key* in the key/value pair entry in the version map.
  *    It checks if there is at least one entry for the current Plan pointing to the object. If
  *    the current Plan is run for the first time this will not be the case, but another Plan may
  *    have created the same object at some point. There also is the possibility that a Plan may
@@ -395,8 +404,8 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * Version map updates without any options are performed by using an `append` operation on
  * systems where it is available (node.js and react-native), i.e. no reading of the version map
  * file is required for an unconditional update. If you add an option to skip the version map
- * update except for the most basic one &lt;i>the costs in terms of I/O (and also CPU) will
- * increase&lt;/i> because we have to read the current version map and examine its contents.
+ * update except for the most basic one *the costs in terms of I/O (and also CPU) will
+ * increase* because we have to read the current version map and examine its contents.
  *
  * An even lower cost than an unconditional update is the first option though because we don't
  * need to look at the version map at all. We know if the object already exists after saving the
@@ -431,13 +440,14 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *
  * ...
  *
- * // This Plan creates a variable number of "Mailbox", "Email" and "Person" objects (the latter
+ * // This Plan creates a variable number of "OneTest$Mailbox", "Email" and "Person" objects (the
+ * latter
  * // for each email address in From/To/Cc headers of the emails)
  * const planResults = Storage.Plan.createManyObjects(
  *     {
  *         module: '@module/imap-mailbox-handler',
  *         versionMapPolicy: {
- *             Mailbox: Storage.VERSION_UPDATES.ALWAYS,
+ *             OneTest$Mailbox: Storage.VERSION_UPDATES.ALWAYS,
  *             Email: Storage.VERSION_UPDATES.NONE,
  *             Person: Storage.VERSION_UPDATES.NONE,
  *             '*': Storage.VERSION_UPDATES.NONE_IF_LATEST  // Fallback default
@@ -481,7 +491,7 @@ export type VersionMapUpdatePolicy = {
  * application knows what kind of asynchronous operation it started and how to stop it - and
  * what to do when it has been canceled.
  * @property {VersionMapUpdatePolicy} [versionMapPolicy] These options can be used to influence
- * how or if the version map is updated &lt;i>if the object already exists&lt;/i>. This option is
+ * how or if the version map is updated *if the object already exists*. This option is
  * provided as a Javascript object where the keys are ONE object type names or '*' for "any ONE
  * object type" and the value is a string describing the version map update policy for the
  * type. Make sure you read and understand {@link VersionMapUpdatePolicy|the detailed
@@ -505,22 +515,24 @@ export type SetAccessMode = 'replace' | 'add';
  * module. For an example see {@link module:access.createObjects|"Lib/access"}
  * @global
  * @typedef {Object} SetAccessParam
- * @property {ReferenceObjUnion} object A reference (unversioned, versioned or ID) to the object
- * for which access rights are set
+ * @property {ReferenceObj} [object] A reference to the unversioned or versioned object for which
+ * access rights are set
+ * @property {ReferenceToIdObj} [id] An ID reference to the ID object of a versioned object for
+ * which access rights are set *for all current and future versions*
  * @property {('replace'|'add')} mode If there already is an Access object, add to its list of
  * grant hashes or ignore its contents and let the new Access object exclusively use the data
  * from this new set-access request? The parameter is *mandatory* to force developers to add
  * this piece of information each time access is set. This is to prevent errors when the code
  * makes an assumption but during runtime the actual behavior depends on if there is a previous
  * Access object or not.
- * @property {Array.&lt;IdReferenceObj>} person An array of references to Person ID objects to whom
+ * @property {Array.&lt;ReferenceToIdObj>} person An array of references to Person ID objects to whom
  * access is granted. All versions of A reference Person ID object are granted access - versions
  * in space (Person) vs. versions in time (Group) access.
- * @property {Array.&lt;IdReferenceObj>} group An array of references to  Group ID objects to whom
+ * @property {Array.&lt;ReferenceToIdObj>} group An array of references to  Group ID objects to whom
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
  *
- * &lt;b>Note&lt;/b> that an empty array is allowed! This creates an Access objects without any grants,
+ * **Note** that an empty array is allowed! This creates an Access objects without any grants,
  * which revokes any grants set in the previous version of the Access object. While this
  * only seems to make sense when `mode` is "replace" there is no restriction on the `mode`
  * parameter in this case, maybe an application deliberately wants to create a new Access object
@@ -530,9 +542,10 @@ export type SetAccessMode = 'replace' | 'add';
  * the Plan's options).
  */
 export type SetAccessParam = {|
-    object: ReferenceObjUnion,
-    person: Array&lt;IdReferenceObj>,
-    group: Array&lt;IdReferenceObj>,
+    object?: ReferenceObj,
+    id?: ReferenceToIdObj,
+    person: Array&lt;ReferenceToIdObj>,
+    group: Array&lt;ReferenceToIdObj>,
     mode: SetAccessMode
 |};
 
@@ -544,13 +557,16 @@ export type SetAccessParam = {|
  * @global
  * @typedef {Object} WriteStorageApi
  * @property {Function} storeUTF8Clob `(str:string) => Promise&lt;FileCreation>`
- * @property {Function} createFileWriteStream `(encoding?:'base64') => SimpleWriteStream`
+ * @property {Function} createFileWriteStream `(encoding?:'base64'|'utf8') => SimpleWriteStream`
+ * @property {Function} storeNodeJSReadStream `(NodeJsReadStream) => Promise&lt;FileCreation>`
+ *   **AVAILABLE ONLY ON NODE.JS**
  * @property {Function} storeUnversionedObject
- * `(obj:OneObjectTypes) => Promise&lt;UnversionedObjectCreation>`
+ *   `(obj:OneObjectTypes) => Promise&lt;UnversionedObjectCreation>`
  * @property {Function} storeVersionedObject
- * `(
- *   obj:OneVersionedObjectTypes,options?:StoreVersionedObjectOptions
- * ) => Promise&lt;VersionedObjectCreation>`
+ *   `(obj:OneVersionedObjectTypes) => Promise&lt;VersionedObjectCreation>`
+ * @property {Function} storeObject `(obj:OneObjectTypes) => Promise&lt;ObjectCreation>` This
+ * function automatically detects whether the object is versioned or unversioned and selects
+ * either `storeUnversionedObject` or `storeVersionedObject`
  * @property {Function} createSingleObjectThroughSubPlan
  * `(planOptions:PlanOptions, ...args:Array) => Promise&lt;VersionedObjectCreation>`
  * @property {Function} createManyObjectsThroughSubPlan
@@ -558,28 +574,27 @@ export type SetAccessParam = {|
  */
 export type WriteStorageApi = {
     storeUTF8Clob: (str: string) => Promise&lt;FileCreation>,
-    createFileWriteStream: (encoding?: 'base64') => SimpleWriteStream,
-    storeUnversionedObject: &lt;T: OneUnversionedObjectTypes> (
-        obj: T
-    ) => Promise&lt;UnversionedObjectCreation&lt;T>>,
-    storeVersionedObject: &lt;T: OneVersionedObjectTypes> (
-        obj: T,
-        options?: VersionUpdatePolicyValues
-    ) => Promise&lt;VersionedObjectCreation&lt;T>>,
+    createFileWriteStream: (encoding?: 'base64' | 'utf8') => SimpleWriteStream,
+    storeNodeJSReadStream?: (readStream: Object) => Promise&lt;FileCreation>,
+    storeUnversionedObject: &lt;T: OneUnversionedObjectTypes> (obj: T) => Promise&lt;UnversionedObjectCreation&lt;T>>,
+    storeVersionedObject: &lt;T: OneVersionedObjectTypes> (obj: T) => Promise&lt;VersionedObjectCreation&lt;T>>,
+    storeObject: &lt;T: OneObjectTypes> (obj: T) => Promise&lt;AnyObjectCreation>,
     createSingleObjectThroughSubPlan: (
         planOptions: PlanOptions,
-        ...args: Array&lt;any>
+        ...args: $ReadOnlyArray&lt;any>
     ) => Promise&lt;VersionedObjectCreation&lt;any>>,
     createManyObjectsThroughSubPlan: (
         planOptions: PlanOptions,
-        ...args: Array&lt;any>
+        ...args: $ReadOnlyArray&lt;any>
     ) => Promise&lt;Array&lt;VersionedObjectCreation&lt;any>>>,
+    // TODO: Just a test
+    storeUnversionedObjects: &lt;T: OneUnversionedObjectTypes> (objs: $ReadOnlyArray&lt;T>) => Promise&lt;Array&lt;UnversionedObjectCreation&lt;T>>>
 };
 
 const ObjectHelpers = require('./object-helpers.js');
 
 // Those two belong together, the platform-independent code was put into a separate file to
-// avoid duplication. They import one another (circular dependency) which has no impact here.
+// avoid duplication.
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageBase = require('./system/storage-base.js');
 
@@ -600,31 +615,16 @@ const VersionMapQuery = require('./version-map-query.js');
 // Object creation is only allowed through Plans
 const StoragePlan = require('./storage-plan.js');
 
-const StorageAccess = require('./storage-access.js');
-
-
 // ===========================================================================================
 // (Recommended) PUBLIC STORAGE API
 // ===========================================================================================
 
 /**
- * A regular expression that can be used to verify that a given string looks like a cryptographic
- * hash string used to represent ONE objects. For SHA-256 it tests if there are 64 characters
- * and that each one of them is between 0-9 or a-f.
- *
- * The RegExp definition is &lt;code>^[0-9a-f]{64}$&lt;/code>
- *
- * @see {@link module:storage-base-common.CRYPTO_HASH_RE|storage-base-common.CRYPTO_HASH_RE}
- * @type {RegExp}
- */
-module.exports.CRYPTO_HASH_RE = StorageBaseCommon.CRYPTO_HASH_RE;
-
-/**
  * This structure provides meaningful names for a set of internal constants used to determine
  * the version map update policy when executing a Plan and creating versioned objects.
  * The meaning of these values {@link VersionMapUpdatePolicy|is explained under
- * `VersionMapUpdatePolicy`}. &lt;b>Always use the names (keys) on this structure, never use the
- * values themselves!&lt;/b>
+ * `VersionMapUpdatePolicy`}. **Always use the names (keys) on this structure, never use the
+ * values themselves!**
  * @global
  * @typedef {Object} VersionUpdatesEnum
  * @property {1} ALWAYS
@@ -645,10 +645,10 @@ module.exports.VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * (base don ID-object). The last state is used for versioned objects only. When a previous
  * version of the object exists, based on the ID-object, but the exact version of the object
  * does not, the object is created and added as a new version of the existing ID-object.
- * &lt;i>Note:&lt;/i> This is defined here and not in storage-unversioned-objects.js because then we
+ * *Note:* This is defined here and not in storage-unversioned-objects.js because then we
  * would have to import that file here, but since we already do it the other way around it's
- * easier to avoid a cyclic reference for such a minor thing, even though it works. &lt;b>Always
- * use the names (keys) on this structure, never use the values themselves!&lt;/b>
+ * easier to avoid a cyclic reference for such a minor thing, even though it works. **Always
+ * use the names (keys) on this structure, never use the values themselves!**
  * @global
  * @typedef {Object} ObjectCreationStatusEnum
  * @property {"new"} NEW There was not even a previous version of this object
@@ -687,7 +687,7 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise&lt;strin
         throw err;
     }
 
-    if (contents.startsWith('&lt;span itemscope itemtype="http://gecko.io/')) {
+    if (contents.startsWith(ObjectHelpers.MICRODATA_START)) {
         throw new TypeError(`File ${hash} seems to be ONE object microdata`);
     } else {
         return contents;
@@ -700,7 +700,7 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise&lt;strin
  * security feature - we simply check if the file starts with
  * `&lt;span itemscope itemtype="http://gecko.io/` - but meant with structuring code, to have a
  * function that returns ONE object microdata specifically. This is the opposite of function
- * {@link module:storage.getCLOB|`getCLOB`} which returns all text files &lt;i>but&lt;/i> ONE microdata.
+ * {@link module:storage.getCLOB|`getCLOB`} which returns all text files *but* ONE microdata.
  * @param {SHA256Hash} hash Hash of a ONE object in storage
  * @returns {Promise.&lt;string>} The microdata of the ONE object with the given hash
  */
@@ -714,7 +714,7 @@ module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise
         throw err;
     }
 
-    if (contents.startsWith('&lt;span itemscope itemtype="http://gecko.io/')) {
+    if (contents.startsWith(ObjectHelpers.MICRODATA_START)) {
         return contents;
     } else {
         throw new TypeError(`File ${hash} is not ONE object microdata`);
@@ -756,12 +756,6 @@ module.exports.getObjectByIdHash = StorageVersionedObjects.getObjectByIdHash;
 module.exports.getObjectByIdObj = StorageVersionedObjects.getObjectByIdObj;
 
 /**
- * @see {@link module:storage-versioned-objects.getHashAndIdHashByIdObj|storage-versioned-objects.getHashAndIdHashByIdObj}
- * @method
- */
-module.exports.getHashAndIdHashByIdObj = StorageVersionedObjects.getHashAndIdHashByIdObj;
-
-/**
  * @see {@link module:version-map-query.getNthObjHash|version-map-query.getNthObjHash}
  * @method
  */
@@ -790,7 +784,7 @@ module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
  * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
- * @returns {Promise.&lt;ListVersions[]>} A list of objects with the hashes of the Plans that
+ * @returns {Promise.&lt;VersionMapEntry[]>} A list of objects with the hashes of the Plans that
  * created them and the hash of the specific version of the object represented by the ID hash.
  * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
  * exist.
@@ -798,10 +792,10 @@ module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
 module.exports.listVersionsByIdObj = async function (
     obj: OneVersionedObjectTypes
 ): Promise&lt;Array&lt;VersionMapEntry>> {
-    const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+    const idHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
 
     try {
-        // The silly-looking "await" enables the try/catch for this promise
+        // The "await" enables the try/catch for this promise.
         return await VersionMapQuery.getAllEntries(idHash);
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -827,7 +821,7 @@ module.exports.createSingleObjectThroughPlan = StoragePlan.createSingleObject;
  * String constants for {@link SetAccessParam}'s `mode` parameter.
  * @type {{REPLACE: 'replace', ADD: 'add'}}
  */
-module.exports.SET_ACCESS_MODE = StorageAccess.SET_ACCESS_MODE;
+module.exports.SET_ACCESS_MODE = StorageBaseCommon.SET_ACCESS_MODE;
 </code></pre>
         </article>
     </section>
@@ -838,7 +832,7 @@ module.exports.SET_ACCESS_MODE = StorageAccess.SET_ACCESS_MODE;
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

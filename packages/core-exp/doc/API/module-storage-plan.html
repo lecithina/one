@@ -64,7 +64,7 @@
     
 
     
-    <h4 class="name" id=".calculatePlanEndHash"><span class="type-signature">(static) </span>calculatePlanEndHash<span class="signature">(planHash)</span><span class="type-signature"> &rarr; {<a href="global.html#SHA256Hash">SHA256Hash</a>}</span></h4>
+    <h4 class="name" id=".calculatePlanEndHash"><span class="type-signature">(static) </span>calculatePlanEndHash<span class="signature">(planHash)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>>}</span></h4>
     
 
     
@@ -171,7 +171,7 @@ the transaction is over.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-plan.js.html">storage-plan.js</a>, <a href="storage-plan.js.html#line86">line 86</a>
+        <a href="storage-plan.js.html">storage-plan.js</a>, <a href="storage-plan.js.html#line147">line 147</a>
     </li></ul></dd>
     
 
@@ -209,7 +209,7 @@ the transaction is over.</p>
     </dt>
     <dd>
         
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+<span class="param-type">Promise.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
 
 
     </dd>
@@ -227,7 +227,7 @@ the transaction is over.</p>
     
 
     
-    <h4 class="name" id=".createManyObjects"><span class="type-signature">(static) </span>createManyObjects<span class="signature">(planOptions, &hellip;args)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;<a href="global.html#ObjectCreation">ObjectCreation</a>>>}</span></h4>
+    <h4 class="name" id=".createManyObjects"><span class="type-signature">(static) </span>createManyObjects<span class="signature">(planOptions, &hellip;args)</span><span class="type-signature"> &rarr; {Promise.&lt;Array.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>>>}</span></h4>
     
 
     
@@ -256,7 +256,7 @@ running Plan is returned, or it was aborted before finishing, in which case we<u
 </ul>
 </li>
 </ul>
-<p><b>Important:</b> If the code might create different objects even for the exact same arguments
+<p><strong>Important:</strong> If the code might create different objects even for the exact same arguments
 because it is not a &quot;pure function&quot;, meaning its return value depends on more than just its
 arguments, additional &quot;dummy&quot; parameters must be added, even if they remain unused. This is
 to ensure a different Plan object is created. For example, if the code and the arguments say
@@ -414,7 +414,7 @@ code, since they are included in the Plan object they will lead to creation of a
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-plan.js.html">storage-plan.js</a>, <a href="storage-plan.js.html#line927">line 927</a>
+        <a href="storage-plan.js.html">storage-plan.js</a>, <a href="storage-plan.js.html#line1259">line 1259</a>
     </li></ul></dd>
     
 
@@ -453,7 +453,7 @@ of <a href="global.html#VersionedObjectCreation">VersionedObjectCreation</a> or 
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#ObjectCreation">ObjectCreation</a>>></span>
+<span class="param-type">Promise.&lt;Array.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>>></span>
 
 
     </dd>
@@ -471,7 +471,7 @@ of <a href="global.html#VersionedObjectCreation">VersionedObjectCreation</a> or 
     
 
     
-    <h4 class="name" id=".createSingleObject"><span class="type-signature">(static) </span>createSingleObject<span class="signature">(planOptions, &hellip;args)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#ObjectCreation">ObjectCreation</a>>}</span></h4>
+    <h4 class="name" id=".createSingleObject"><span class="type-signature">(static) </span>createSingleObject<span class="signature">(planOptions, &hellip;args)</span><span class="type-signature"> &rarr; {Promise.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>>}</span></h4>
     
 
     
@@ -632,7 +632,7 @@ code, since they are included in the Plan object they will lead to creation of a
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-plan.js.html">storage-plan.js</a>, <a href="storage-plan.js.html#line971">line 971</a>
+        <a href="storage-plan.js.html">storage-plan.js</a>, <a href="storage-plan.js.html#line1324">line 1324</a>
     </li></ul></dd>
     
 
@@ -678,7 +678,7 @@ code, since they are included in the Plan object they will lead to creation of a
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;<a href="global.html#ObjectCreation">ObjectCreation</a>></span>
+<span class="param-type">Promise.&lt;<a href="global.html#AnyObjectCreation">AnyObjectCreation</a>></span>
 
 
     </dd>
@@ -707,7 +707,7 @@ code, since they are included in the Plan object they will lead to creation of a
     <p>Compare the Plan results stored in two PlanEnd objects and throw an Error if there is a
 discrepancy. If the results match do nothing. This function is called when a Plan that
 already has a PlanEnd object is forced to be run again and to produce a new result.</p>
-<p><b>NOTE:</b> If this function throws an Error we have an uncertain storage state. The new
+<p><strong>NOTE:</strong> If this function throws an Error we have an uncertain storage state. The new
 results were written to storage but so were the previous ones. The PlanEnd object for the
 Plan still is the old one, the new one is prevented from being saved by the error.</p>
 </div>
@@ -825,7 +825,7 @@ Plan still is the old one, the new one is prevented from being saved by the erro
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-plan.js.html">storage-plan.js</a>, <a href="storage-plan.js.html#line349">line 349</a>
+        <a href="storage-plan.js.html">storage-plan.js</a>, <a href="storage-plan.js.html#line570">line 570</a>
     </li></ul></dd>
     
 
@@ -898,7 +898,7 @@ Plan still is the old one, the new one is prevented from being saved by the erro
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

@@ -42,7 +42,7 @@
 Javascript object representing the data. You can find examples in
 <code>&lt;PROJECT_HOME&gt;/test/microdata-to-object-test.js</code></p>
 <h2 id="main-export-function-convert-">Main export: Function ' convert'</h2>
-<p><b>The <code>convert</code> function is the main export of this module</b>, all other exports are for
+<p><strong>The <code>convert</code> function is the main export of this module</strong>, all other exports are for
 low-level performance optimizations that an application probably should not deal with.</p>
 <p>For example, this minimal Person object with just an email address is converted to the object
 below:</p>
@@ -89,16 +89,16 @@ to parse sections of microdata without doing a full conversion of the entire obj
 that exposing them via exports was an afterthought - quite deliberately. You notice this in
 the list of parameters that they require, which are optimized for the beginning-to-end
 one-step parsing of an entire microdata ONE object without copying strings.</p>
-<p>Each component function is always given the full microdata string <i>plus a position
-(number)</i>. Each function expects to find what it is told to look for at the exact position
+<p>Each component function is always given the full microdata string <em>plus a position
+(number)</em>. Each function expects to find what it is told to look for at the exact position
 that it was given! That means any outside function calling, for example, <code>parseValue</code> must
 first find the correct position on its own and only then call <code>parseValue</code>. This is not a
 disadvantage for performance, there is no way around searching through the microdata to find
 that location in any case, and you still bypass the full microdata-to-object converter which
 would parse every item up to that point.</p>
 <p>For example, this is how you could extract a single value in a long microdata object:</p>
-<p>The example uses a <code>KeyValueMap</code> object that could be defined using these rules</p>
-<p>a) KeyValueMap</p>
+<p>The example uses a <code>OneTest$KeyValueMap</code> object that could be defined using these rules</p>
+<p>a) OneTest$KeyValueMap</p>
 <pre class="prettyprint source lang-javascript"><code>[
    { type: 'RecipeRule', itemprop: 'name' },
    { type: 'RecipeRule', itemprop: 'keyJsType' },
@@ -106,39 +106,38 @@ would parse every item up to that point.</p>
    {
        type: 'RecipeRule',
        itemprop: 'item',
-       includedType: new Set(['KeyValueMapItem']),
-       sequenceMatters: true,
-       multiple: true
+       referenceTo: new Set(['OneTest$KeyValueMapItem']),
+       list: 'orderedByApp'
    }
-]</code></pre><p>b) KeyValueMapItem</p>
+]</code></pre><p>b) OneTest$KeyValueMapItem</p>
 <pre class="prettyprint source lang-javascript"><code>[
     {type: 'RecipeRule', itemprop: 'key'},
-    {type: 'RecipeRule', itemprop: 'value', multiple: true}
+    {type: 'RecipeRule', itemprop: 'value', list: 'orderedByONE'}
 ]</code></pre><pre class="prettyprint source lang-javascript"><code>const MicrodataToObject = require('One/lib/microdata-to-object.js');
 
 // The parser requires the recipes used to construct the ONE objects
 const ObjectRecipes = require('./object-recipes.js');
 
 // We need the rule that constructed the property we want - note that this is
-// part of the inner KeyValueMapItem object, not the outer KeyValueMap
-const ValueRule = ObjectRecipes.getRecipe('KeyValueMapItem').rule.find(
+// part of the inner OneTest$KeyValueMapItem object, not the outer OneTest$KeyValueMap
+const ValueRule = ObjectRecipes.getRecipe('OneTest$KeyValueMapItem').rule.find(
     rule => rule.itemprop === 'value'
 );
 
 const microdata =
-'&lt;span itemscope itemtype=&quot;http://gecko.io/KeyValueMap&quot;>',
+'&lt;span itemscope itemtype=&quot;http://gecko.io/OneTest$KeyValueMap&quot;>',
   '&lt;span itemprop=&quot;name&quot;>MyKey =&gt; RandomText&lt;/span>' +
   '&lt;span itemprop=&quot;keyJsType&quot;>number&lt;/span>' +
   '&lt;span itemprop=&quot;valueJsType&quot;>string&lt;/span>' +
-  '&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://gecko.io/KeyValueMapItem&quot;>' +
+  '&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://gecko.io/OneTest$KeyValueMapItem&quot;>' +
     '&lt;span itemprop=&quot;key&quot;>someKey1&lt;/span>' +
     '&lt;span itemprop=&quot;value&quot;>Foo text for key #1&lt;/span>' +
   '&lt;/span>' +
-  '&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://gecko.io/KeyValueMapItem&quot;>' +
+  '&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://gecko.io/OneTest$KeyValueMapItem&quot;>' +
     '&lt;span itemprop=&quot;key&quot;>someKey2&lt;/span>' +
     '&lt;span itemprop=&quot;value&quot;>Why are there so many bananas in the pool?&lt;/span>' +
   '&lt;/span>' +
-  '&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://gecko.io/KeyValueMapItem&quot;>' +
+  '&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://gecko.io/OneTest$KeyValueMapItem&quot;>' +
     '&lt;span itemprop=&quot;key&quot;>someKey3&lt;/span>' +
     '&lt;span itemprop=&quot;value&quot;>This man\'s name: Einstein&lt;/span>' +
   '&lt;/span>' +
@@ -220,7 +219,7 @@ console.log(value);</code></pre><p>Output:</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line3">line 3</a>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line4">line 4</a>
     </li></ul></dd>
     
 
@@ -285,7 +284,7 @@ console.log(value);</code></pre><p>Output:</p>
 <div class="description">
     <p>Convert the microdata representation of a ONE object to Javascript using the rules in
 object-recipes.js. An exception is thrown if there is a problem during the conversion.</p>
-<p>Parsing has been optimized to go through the microdata string only <i>once</i>. That means we
+<p>Parsing has been optimized to go through the microdata string only <em>once</em>. That means we
 will proceed only forward and never look ahead, for example look for an end-tag and then go
 back to parse what is in between.</p>
 <p>Another optimization is that the original HTML string is kept unaltered and no new strings
@@ -376,6 +375,9 @@ checks, if the code continues to run we know everything is fine.</p>
             
                 
 <span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+|
+
+<span class="param-type">Array.&lt;<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>></span>
 
 
             
@@ -395,8 +397,9 @@ checks, if the code continues to run we know everything is fine.</p>
 
             
 
-            <td class="description last"><p>An optional expected type which if not matched by the
-microdata leads to a failure (<code>TypeError</code>) to pass the object.</p></td>
+            <td class="description last"><p>An optional expected
+type or an array of expected type names which if not matched by the microdata leads to a
+(<code>TypeError</code>) when attempting to parse the microdata</p></td>
         </tr>
 
     
@@ -437,7 +440,7 @@ microdata leads to a failure (<code>TypeError</code>) to pass the object.</p></t
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line603">line 603</a>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line768">line 768</a>
     </li></ul></dd>
     
 
@@ -511,7 +514,7 @@ microdata leads to a failure (<code>TypeError</code>) to pass the object.</p></t
     
 
     
-    <h4 class="name" id=".convertJsType"><span class="type-signature">(static) </span>convertJsType<span class="signature">(type, value)</span><span class="type-signature"> &rarr; {*}</span></h4>
+    <h4 class="name" id=".convertJsType"><span class="type-signature">(static) </span>convertJsType<span class="signature">(type, value, parser<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {*}</span></h4>
     
 
     
@@ -549,6 +552,8 @@ individual object (see map object definitions in the recipes).</p>
         <th>Type</th>
 
         
+        <th>Attributes</th>
+        
 
         
 
@@ -567,12 +572,20 @@ individual object (see map object definitions in the recipes).</p>
             <td class="type">
             
                 
-<span class="param-type"><a href="global.html#JsTypeStringsType">JsTypeStringsType</a></span>
+<span class="param-type"><a href="global.html#ValueTypeStrings">ValueTypeStrings</a></span>
 
 
             
             </td>
 
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
             
 
             
@@ -597,11 +610,54 @@ individual object (see map object definitions in the recipes).</p>
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
 
             
 
             <td class="description last"><p>The value string extracted from the ONE microdata object before
 conversion to the target type</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>parser</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>When <code>valueType</code> is set to <code>object</code> it is possible to add
+a custom parser function that receives the JSON string for the value as its single argument.
+If no parser is specified in the recipe we use <code>json =&gt; JSON.parse(json)</code> by default.</p></td>
         </tr>
 
     
@@ -642,7 +698,7 @@ conversion to the target type</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line211">line 211</a>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line213">line 213</a>
     </li></ul></dd>
     
 
@@ -844,7 +900,7 @@ preceding the last character parsed (matched) by this function.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line344">line 344</a>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line406">line 406</a>
     </li></ul></dd>
     
 
@@ -872,7 +928,7 @@ preceding the last character parsed (matched) by this function.</p>
         
 <div class="param-desc">
     <p>The type of the value depends on the value of the optional
-rule.jsType property, which if not present is assumed to be &quot;string&quot;.</p>
+rule.valueType property, which if not present is assumed to be &quot;string&quot;.</p>
 </div>
 
 
@@ -1080,7 +1136,7 @@ object type from ONE object recipes</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line385">line 385</a>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line523">line 523</a>
     </li></ul></dd>
     
 
@@ -1171,7 +1227,7 @@ arrays. It tries to apply a rule from ObjectRecipes.getRecipe(type).rule to the 
 there either is no more HTML left or the remaining HTML does not fit the rule it is
 working on.</li>
 </ul>
-<p><b>Note</b> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
+<p><strong>Note</strong> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
 because it needs to be more flexible: It uses the recipe rule's <code>type</code> property which is a
 <code>Set</code> object.</p>
 </div>
@@ -1377,7 +1433,7 @@ of a higher-level object.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line532">line 532</a>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line686">line 686</a>
     </li></ul></dd>
     
 
@@ -1457,9 +1513,9 @@ string and optionally compares it to a given expected type, and advances the pos
 to the next character after the tag it was responsible for parsing.</p>
 <p>Example</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Person&quot;></code></pre><p>leads to a return value of</p>
-<pre class="prettyprint source lang-javascript"><code>{value: 'Person', position: 51}</code></pre><p><b>Note</b> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
+<pre class="prettyprint source lang-javascript"><code>{value: 'Person', position: 51}</code></pre><p><strong>Note</strong> that while <code>convert</code> takes a single string this function expects a <code>Set</code> object
 to make it more flexible to accommodate <code>parseObject</code>, which also uses a <code>Set</code> that it in
-turn receives from the recipe used to parse a <i>sub-</i>object.</p>
+turn receives from the recipe used to parse a <em>sub-</em>object.</p>
 </div>
 
 
@@ -1663,7 +1719,7 @@ of a higher-level object.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line446">line 446</a>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line586">line 586</a>
     </li></ul></dd>
     
 
@@ -1881,7 +1937,7 @@ If this function cannot find a match it simply returns no value and the starting
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line263">line 263</a>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line293">line 293</a>
     </li></ul></dd>
     
 
@@ -1924,7 +1980,7 @@ If this function cannot find a match it simply returns no value and the starting
         
 <div class="param-desc">
     <p>The type of the value depends on the value of the optional
-rule.jsType property, which if not present is assumed to be &quot;string&quot;.</p>
+rule.valueType property, which if not present is assumed to be &quot;string&quot;.</p>
 </div>
 
 
@@ -1963,7 +2019,7 @@ rule.jsType property, which if not present is assumed to be &quot;string&quot;.<
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

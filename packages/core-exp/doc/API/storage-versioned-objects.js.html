@@ -39,40 +39,43 @@
 
 import type {
     OneObjectTypes,
+    OneVersionedIdObjectTypes,
     OneVersionedObjectTypeNames,
-    OneVersionedObjectTypes,
-    SHA256Hash
-} from './object-recipes';
-import type {
-    FileCreation,
-    HashAndIdHash,
-    VersionedObjectCreation,
-    VersionUpdatePolicyValues
-} from './storage';
+    OneVersionedObjectTypes
+} from './core-types.js';
+import type {FileCreation, VersionedObjectCreation, VersionUpdatePolicyValues} from './storage.js';
+import type {Void} from './type-checks.js';
 
+/**
+ * This is the type of the callback function when you subscribe to "new versioned object" events
+ * using {@link module:storage-versioned-object|storage-versioned-object's} function
+ * `subscribeToNewObjectEvents`.
+ * @typedef {function(VersionedObjectCreation):?Promise.&lt;undefined>}
+ */
+export type NewVersionedObjectCb&lt;T: OneVersionedObjectTypes> = (VersionedObjectCreation&lt;T>) => Void&lt;Promise&lt;void>>;
+
+/**
+ * @typedef {undefined | Set.&lt;OneVersionedObjectTypeNames>}
+ */
+type SubscriptionsTypes = Set&lt;OneVersionedObjectTypeNames>;
+
+const CryptoHelpers = require('./system/crypto-helpers.js');
 const MessageBus = require('./message-bus.js').create('storage-versioned-objects');
+const MicrodataToIdHash = require('./microdata-to-id-hash.js');
+const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageReferencesHandler = require('./storage-references-handler.js');
-const VersionMapQuery = require('./version-map-query.js');
-const VersionMapUpdater = require('./version-map-updater.js');
 const ObjectHelpers = require('./object-helpers.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const ObjectRecipes = require('./object-recipes.js');
-const PromiseHelpers = require('./promise-helpers.js');
+const StorageIdHashCache = require('./storage-id-hash-cache.js');
 const TypeChecks = require('./type-checks.js');
+const VersionMapQuery = require('./version-map-query.js');
+const VersionMapUpdater = require('./version-map-updater.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;
-
-/**
- * Caching this imported property saves approximately half a femtosecond each time this property is
- * accessed /s
- * @private
- * @see {@link module:storage-base-common.CREATION_STATUS}
- * @type {ObjectCreationStatusEnum}
- */
-const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
 
 /**
  * Caching this imported property saves approximately half a femtosecond each time this property is
@@ -82,6 +85,74 @@ const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
  * @type {VersionUpdatesEnum}
  */
 const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
+
+/**
+ * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
+ * MUTABLE, the caller can change their contents at any time.
+ * @type {Map.&lt;function(VersionedObjectCreation),?Set.&lt;OneVersionedObjectTypeNames>>}
+ */
+const subscriptions: Map&lt;NewVersionedObjectCb&lt;any>, SubscriptionsTypes> = new Map();
+
+/**
+ * Subscribe to "new object" events. If you want to know about new versions (new version map
+ * entry) for objects that already exist subscribe to {@link module:version-map|version-map's}
+ * "on update" events which fire for existing objects too if there is a version map change
+ * (such as making an older version the current one again).
+ *
+ * In the {@link VersionedObjectCreation} object given to the callback function property `status`
+ * will always be "new". Property `timestamp` will always be a number since for new objects a
+ * version map entry always is created.
+ *
+ * @param {function(VersionedObjectCreation)} onNewObject A callback function to invoke whenever
+ * a new versioned object was created
+ * @param {Set.&lt;OneVersionedObjectTypeNames>} [types] An optional Set object with versioned ONE
+ * object types for which you want notifications
+ * @returns {undefined} Returns nothing
+ * @throws {Error} Throws an error when the function already is in the map of subscribed functions
+ */
+module.exports.subscribeToNewObjectEvents = function &lt;T: OneVersionedObjectTypes> (
+    onNewObject: NewVersionedObjectCb&lt;T>,
+    types?: SubscriptionsTypes = new Set()
+): void {
+    // Guard against accidental overrides of an existing subscription, if you really want to you
+    // have to be explicit
+    if (subscriptions.has(onNewObject)) {
+        throw Error('The given function is already subscribed, please unsubscribe first');
+    }
+
+    subscriptions.set(onNewObject, types);
+};
+
+/**
+ * You must use the exact function that was used to subscribe in order to unsubscribe.
+ * @param {function(VersionedObjectCreation)} onNewObject A callback function that was
+ * @returns {undefined} Returns nothing
+ * @throws {Error} Throws an error when the function is not in the map of subscribed functions
+ */
+module.exports.unsubscribeFromNewObjectEvents = function &lt;T: OneVersionedObjectTypes> (
+    onNewObject: NewVersionedObjectCb&lt;T>
+): void {
+    if (subscriptions.delete(onNewObject)) {
+        return;
+    }
+
+    throw Error('The given function is not subscribed');
+};
+
+/**
+ * @private
+ * @param {VersionedObjectCreation} o
+ * @returns {undefined} Returns nothing
+ */
+const informSubscribers = function (o: VersionedObjectCreation&lt;OneVersionedObjectTypes>): void {
+    // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
+    // b) the list can be updated by the subscriber at any time
+    for (const [fn, types]: [NewVersionedObjectCb&lt;OneVersionedObjectTypes>, SubscriptionsTypes] of subscriptions.entries()) {
+        if (types.size === 0 || types.has(o.obj.type)) {
+            fn(o);
+        }
+    }
+};
 
 /**
  * Object writing policy:
@@ -103,7 +174,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  *   4 Create a new version map.
  * END
  *
- * &lt;b>Note:&lt;/b> This function is "serialized" by its caller (Plan) createPlanResult.
+ * **Note:** This function is "serialized" by its caller (Plan) createPlanResult.
  *
  * @param {OneVersionedObjectTypes} obj A versioned ONE object
  * @param {SHA256Hash} planHash The hash of the Plan this object was created with. If a Plan
@@ -121,32 +192,36 @@ module.exports.storeVersionedObject = async function &lt;T: OneVersionedObjectTy
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise&lt;VersionedObjectCreation&lt;T>> {
     if (!isObject(obj)) {
-        throw new TypeError('Parameter must be a (ONE) object, but is a ' + typeof obj);
+        throw new TypeError(
+            `Parameter must be an object but is "${typeof obj}", value: ${JSON.stringify(obj)}`
+        );
     }
 
-    if (!ObjectRecipes.hasType(obj.type)) {
+    if (!ObjectRecipes.hasRecipe(obj.type)) {
         throw new TypeError(
-            'Parameter is not a known ONE object type: ' + JSON.stringify(obj)
+            `Object is not a known ONE object type: ${JSON.stringify(obj)}`
         );
     }
 
     if (!ObjectRecipes.isVersionedObjectType(obj.type)) {
-        throw new TypeError(`Object type "${obj.type}" is not versioned`);
+        throw new TypeError(
+            `${obj.type} is not a versioned object type: ${JSON.stringify(obj)}`
+        );
     }
-
-    // Note #1: This is the ID hash of the object, not the hash of the object. They are equal if
-    // the object only contains properties marked in object-recipes.js as ID properties. The
-    // hash is available on the object if it was pre-computed.
-    // The version map that stores the hashes of all versions of this object is stored under this
-    // hash.
-    const objId: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
 
     // We have an extra variable to keep this outside the try/catch below because this
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
     // want to add anything in that case.
     const objMicrodata: string = ObjectToMicrodata.convert(obj);
 
-    // THE MAIN STEP. If this object already exists the promise will be &lt;i>rejected&lt;/i> with an
+    // This is the ID hash of the object, not the hash of the object. The version map that
+    // stores the hashes of all versions of this object is stored using this hash as map name.
+    const objId: SHA256Hash = await CryptoHelpers.createCryptoHash(
+        // Flow type cast: We know we have a versioned object so we will not get undefined
+        ((MicrodataToIdHash.extractIdObject(objMicrodata): any): string)
+    );
+
+    // THE MAIN STEP. If this object already exists the promise will be *rejected* with an
     // error, so subsequent "then()" steps chained to this one below are not executed. We don't
     // check for existence of the object because we subscribe to the node.js philosophy of not
     // adding a useless I/O call when we get the exact same information when we try to write to
@@ -155,110 +230,77 @@ module.exports.storeVersionedObject = async function &lt;T: OneVersionedObjectTy
     let objFileWriteResult: FileCreation;
 
     try {
-        objFileWriteResult = await StorageBaseCommon.storeUTF8Clob(objMicrodata);
+        objFileWriteResult = await StorageBase.storeUTF8Clob(objMicrodata);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    // IMPORTANT: WE DELIBERATELY DON'T USE "await" on this promise object because we want all of
-    // these to run in parallel with the version map update instead of having that operation
-    // wait for the ReverseMap updates for no reasons (they are completely independent).
-    const reverseMapUpdatersPromises: Promise&lt;Array&lt;void>> =
-        StorageReferencesHandler.referenceObjectsHandler(
-            obj, objFileWriteResult, objId
-        );
+    // Optional, an optimization. If we don't put it into the cache and it is queried it would
+    // have to be loaded from storage and calculated. We assume that there is a significant
+    // probability that when we store a versioned object its ID hash will be needed very soon,
+    // for example to write reverse maps when shortly hereafter another object is written
+    // referencing this one.
+    StorageIdHashCache.setIdHash(objFileWriteResult.objHash, objId);
+
+    let timestamp: Void&lt;number>;
 
     try {
-        // Attempt to update the version map. If this succeeds we know the map and therefore
-        // previous version(s) of the object exist. The returned status is NEW or EXISTS depending
-        // on values were added or not.
-        await VersionMapUpdater.createMapOrAppendEntry(
-            objId,              // map filename
-            planHash,           // key
-            objFileWriteResult.objHash,  // value
-            // To ensure every object has at least one entry for its creation in the version map
-            // (otherwise we would not be able to find it using the ID object): Overwrite the
-            // version map policy and set to ALWAYS if the object is new
-            objFileWriteResult.status === CREATION_STATUS.NEW ?
-                VERSION_UPDATES.ALWAYS :
-                versionMapUpdatePolicy
-        );
+        // The reverse and version map updates can be run in parallel.
+        // noinspection JSConsecutiveCommasInArrayLiteral
+        [, timestamp] = await Promise.all([
+            StorageReferencesHandler.referenceObjectsHandler(obj, objFileWriteResult, objId),
 
-        // Now that the version map update is through we can await the reverse map updates that
-        // ran in parallel
-        await reverseMapUpdatersPromises;
+            // Attempt to update the version map. If this succeeds we know the map and therefore
+            // previous version(s) of the object exist. The returned status is NEW or EXISTS
+            // depending on values were added or not.
+            VersionMapUpdater.createMapOrAppendEntry(
+                objId,                       // map filename
+                planHash,                    // key
+                objFileWriteResult.objHash,  // value
+                obj,                         // for version map update subscribers
+                objFileWriteResult.status,   // 'NEW' or 'EXISTS'
+                versionMapUpdatePolicy
+            )
+        ]);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    // 'StoredOneObjects' is a message bus channel which notifies apps of written objects.
+    const objCreationResult: VersionedObjectCreation&lt;T> = {
+        obj,
+        objHash: objFileWriteResult.objHash,
+        idHash: objId,
+        status: objFileWriteResult.status,
+        timestamp
+    };
+
+    // 'StoredOneObjects' is a message bus channel which notifies apps of written objectResults.
     // The apps can then filter these objects, for action objects on which they want
     // to perform an action.
+    // We take the objCreationResult so that the app doesn't need to recalculate the hashes if it
+    // want's to use them for example as references or in getXYZ calls.
     // Example: a SwipeLeft action is stored to ONE and transferred via Chums. The Swipe app
     // of the Chum partner listens for SwipeLeft actions. If it detects one it checks if she
     // isn't the instance who wrote it in the first place and then executes it.
-    MessageBus.send('StoredOneObjects', obj);
+    MessageBus.send('StoredOneObjects', objCreationResult);
 
-    return {
-        obj,
-        idHash: objId,
-        objHash: objFileWriteResult.objHash,
-        status: objFileWriteResult.status
-    };
-};
-
-/**
- * 1 The object's id hash is the name of the fixed version map hash (=> objMapHash)
- * 2 Load the version map for the object using the ID-object hash (objMap)
- *
- * IF objMap:
- *
- * 3 Use ?planHash (optional) or simply get the last object hash (objId,?planHash => objHash)
- * 4 Get the object the hash points to and return it (objHash => obj)
- *
- * ELSE:
- *
- * 5 Reject the promise with StorageBase.FileNotFoundError
- *
- * @private
- * @param {SHA256Hash} idHash Hash of a ONE ID object (and name of the version map file)
- * @param {OneVersionedObjectTypeNames} type Any one of the type string constant from ONE object
- * recipes for a versioned object
- * @param {number} index A zero-based integer index (0, 1,...) in the version map from which the
- * object should be returned. If the index is &lt;i>negative&lt;/i> the count starts at the end of the
- * list of versions. For example, to get the latest entry you can use an index of -1, -2 for the
- * last but one, etc. If no index is provided the latest version will be returned, equivalent to
- * an index of -1.
- * @returns {Promise.&lt;OneVersionedObjectTypes>} The promise is rejected with
- * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
- * is of the wrong type.
- */
-const serializedFindVersionedObjByIdHash = async function &lt;T: OneVersionedObjectTypes> (
-    idHash: SHA256Hash,
-    type: OneVersionedObjectTypeNames,
-    index: number
-): Promise&lt;T> {
-    try {
-        const objHash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);
-
-        // The silly-looking "await" enables the try/catch for the promise
-        return await StorageUnversionedObjects.getObjectWithType(objHash, type);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+    if (objFileWriteResult.status === StorageBaseCommon.CREATION_STATUS.NEW) {
+        informSubscribers(objCreationResult);
     }
+
+    return objCreationResult;
 };
 
 /**
  * Returns the latest version of the object specified by the ID hash or the version specified by
  * the optional planHash parameter, or a rejected promise if there is no such object.
- * @param {SHA256Hash} objId Hash of a ONE ID object
+ * @param {SHA256Hash} idHash Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames} type Any one of the type string constant from ONE object
  * recipes for a versioned object
  * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
- * from which the object should be returned. If the index is &lt;i>negative&lt;/i> the count starts at
+ * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
@@ -267,19 +309,15 @@ const serializedFindVersionedObjByIdHash = async function &lt;T: OneVersionedObj
  * is of the wrong type.
  */
 module.exports.getObjectByIdHash = async function &lt;T: OneVersionedObjectTypes> (
-    objId: SHA256Hash,
-    type: $PropertyType&lt;T, 'type'>,
+    idHash: SHA256Hash,
+    type: $ElementType&lt;T, 'type'>,
     index?: number = -1
 ): Promise&lt;T> {
-    // There is exactly one storage module for the app so using a static string for the
-    // serialization ID works fine - we want ALL requests of the app to this function to be
-    // serialized.
     try {
-        // The silly-looking "await" enables the try/catch for this promise
-        return await PromiseHelpers.serializeWithType(
-            'Storage.versioned-objects',
-            (): Promise&lt;T> => serializedFindVersionedObjByIdHash(objId, type, index)
-        );
+        const objHash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);
+
+        // The "await" enables the try/catch for the promise
+        return await StorageUnversionedObjects.getObjectWithType(objHash, type);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -298,7 +336,7 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
  * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
- * from which the object should be returned. If the index is &lt;i>negative&lt;/i> the count starts at
+ * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
@@ -306,14 +344,14 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-module.exports.getObjectByIdObj = async function &lt;T: OneVersionedObjectTypes> (
+module.exports.getObjectByIdObj = async function &lt;T: OneVersionedObjectTypes | OneVersionedIdObjectTypes> (
     obj: T,
     index?: number = -1
 ): Promise&lt;T> {
-    const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
+    const idHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
 
     try {
-        // The silly-looking "await" enables the try/catch for the promise
+        // The "await" enables the try/catch for the promise
         return await getObjectByIdHash(idHash, obj.type, index);
     } catch (err) {
         err.stack += (new Error()).stack;
@@ -322,52 +360,15 @@ module.exports.getObjectByIdObj = async function &lt;T: OneVersionedObjectTypes>
 };
 
 /**
- * This function does what
- * {@link module:storage-versioned-objects.getObjectByIdObj|getObjectByIdObj} does without the
- * step of actually loading the object. Instead, the intermediate steps information is returned:
- * The ID hash of the given ID object as well as the hash of the concrete object, which if no
- * &lt;i>index&lt;/i> number is given specifying which version to pick will be the hash of the latest
- * version of the given ID object.
- * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
- * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
- * just ID properties, they will be ignored.
- * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
- * from which the object should be returned. If the index is &lt;i>negative&lt;/i> the count starts at
- * the end of the list of versions. For example, to get the latest entry you can use an index of
- * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
- * equivalent to an index of -1.
- * @returns {Promise.&lt;HashAndIdHash>} Returns hash and ID hash. The promise is rejected with
- * StorageBaseCommon.FileNotFoundError if the object does not exist.
- */
-module.exports.getHashAndIdHashByIdObj = async function (
-    obj: OneVersionedObjectTypes,
-    index?: number = -1
-): Promise&lt;HashAndIdHash> {
-    const idHash: SHA256Hash = ObjectHelpers.calculateIdHashOfObj(obj);
-
-    try {
-        const objHash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);
-
-        return {
-            hash: objHash,
-            idHash
-        };
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-};
-
-/**
  * This is a frontend to {@link module:storage-unversioned-objects.getObject|getObject} which
- * guarantees that the returned object is a &lt;i>versioned&lt;/i> ONE object. This is useful when a
+ * guarantees that the returned object is a *versioned* ONE object. This is useful when a
  * type system like Flow is used.
  *
- * &lt;b>Note:&lt;/b> If you know the concrete type of the object use {@link getObjectWithType}
+ * **Note:** If you know the concrete type of the object use {@link getObjectWithType}
  * instead! The use case for `getVersionedObjectByHash` is when you expect a versioned object
  * type in general, but not any specific type.
  * @param {SHA256Hash} hash A versioned ONE object hash
- * @returns {Promise.&lt;OneVersionedObjectTypes>} Resolves with a &lt;i>versioned&lt;/i> ONE object created
+ * @returns {Promise.&lt;OneVersionedObjectTypes>} Resolves with a *versioned* ONE object created
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
  * StorageBaseCommon.FileNotFoundError if the object does not exist.
  */
@@ -400,7 +401,7 @@ module.exports.getVersionedObjectByHash = async function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

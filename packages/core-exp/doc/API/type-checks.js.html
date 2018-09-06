@@ -37,10 +37,28 @@
  * @version 0.0.1
  */
 
-import type {RecipeObj, RecipeRuleObj, ReferenceObjUnion, SHA256Hash} from './object-recipes';
+import type {
+    OneObjectTypeNames,
+    RecipeObj,
+    RecipeRuleObj,
+    ReferenceObj, ReferenceToIdObj
+} from './core-types.js';
+
+/**
+ * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
+ * simply write `Void&lt;T>`. This is better than writing `?T` because that would include `null`.
+ * @typedef {undefined|*} Void
+ */
+export type Void&lt;T> = void | T;
+
+/**
+ * This is a shortcut type so that instead of having to write the lengthy `null | T` one can
+ * simply write `Null&lt;T>`. This is better than writing `?T` because that would include `undefined`.
+ * @typedef {null|*} Null
+ */
+export type Null&lt;T> = null | T;
 
 const ObjectRecipes = require('./object-recipes.js');
-
 const StorageBaseCommon = require('./storage-base-common.js');
 
 // THIS IS FOR FLOW to accept isHash() as type refinement function
@@ -55,17 +73,30 @@ const StorageBaseCommon = require('./storage-base-common.js');
 // is no need to include that there also is a RegEx check of the string.
 /*::
 declare function isObject(x: mixed): boolean %checks(typeof x === "object" &amp;&amp; x !== null);
+declare function isString(x: mixed): boolean %checks(typeof x === "string");
+declare function isNumber(x: mixed): boolean %checks(typeof x === "number");
+declare function isFunction(x: mixed): boolean %checks(typeof x === "function");
 declare function isHash(x: mixed): boolean %checks(typeof x === "string");
 declare function isReferenceObj(x: mixed): boolean %checks(
-    typeof x === 'object' &amp;&amp; x !== null &amp;&amp; x.type === 'Reference'
+    typeof x === 'object' &amp;&amp; x !== null &amp;&amp; x.type === 'Reference' &amp;&amp;
+    x.idHash === undefined &amp;&amp; typeof x.hash === 'string'
+);
+declare function isReferenceToIdObj(x: mixed): boolean %checks(
+    typeof x === 'object' &amp;&amp; x !== null &amp;&amp; x.type === 'ReferenceToId' &amp;&amp;
+    x.hash === undefined &amp;&amp; typeof x.idHash === 'string'
 );
 declare function isSimpleReadStream(x: mixed): boolean %checks (
     typeof x === 'object' &amp;&amp; x !== null &amp;&amp;
     typeof x.pause === 'function' &amp;&amp;
     typeof x.resume === 'function' &amp;&amp;
-    typeof x.close === 'function' &amp;&amp;
+    typeof x.cancel === 'function' &amp;&amp;
     x.promise instanceof Promise &amp;&amp;
     x.ondata === null
+);
+declare function isFileCreationResult(x: mixed): boolean %checks (
+    typeof x === 'object' &amp;&amp; x !== null &amp;&amp;
+    typeof x === "string" &amp;&amp;
+    (x.status === 'exists' || x.status === 'new')
 );
 */
 //
@@ -73,14 +104,72 @@ declare function isSimpleReadStream(x: mixed): boolean %checks (
 // not work.
 
 /**
+ * A regular expression that can be used to verify that a given string looks like a
+ * cryptographic hash string used to represent ONE objects. For SHA-256 it tests if there
+ * are 64 characters and that each one of them is between 0-9 or a-f.
+ * @type {RegExp}
+ */
+const CRYPTO_HASH_RE = new RegExp(`^[0-9a-f]{${64}}$`);
+
+/**
+ * An alternative to `Object.keys(o).length` that is more efficient. Running a test loop
+ * comparing the two showed less than half the time for the for-loop option. Also, Object.keys
+ * creates a temporary array.
+ * @private
+ * @param {Object} o
+ * @returns {number}
+ */
+const countProperties = function (o: Object): number {
+    let count: number = 0;
+
+    for (const prop in o) {
+        if (o.hasOwnProperty(prop)) {
+            count += 1;
+        }
+    }
+
+    return count;
+};
+
+/**
  * @param {*} thing
  * @returns {boolean}
  */
-function isObject (thing: mixed): boolean {
+function isObject (thing: mixed): boolean %checks {
     return typeof thing === 'object' &amp;&amp; thing !== null;
 }
 
 module.exports.isObject = isObject;
+
+/**
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isString (thing: mixed): boolean %checks {
+    return typeof thing === 'string';
+}
+
+module.exports.isString = isString;
+
+/**
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isNumber (thing: mixed): boolean %checks {
+    return typeof thing === 'number';
+}
+
+module.exports.isNumber = isNumber;
+
+/**
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isFunction (thing: mixed): boolean %checks {
+    return typeof thing === 'function';
+}
+
+module.exports.isFunction = isFunction;
 
 /**
  * ONE uses SHA-256 hashes in hexadecimal lowercase format to represent the contents of files.
@@ -115,8 +204,8 @@ module.exports.isObject = isObject;
  * @param {*} thing An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
-function isHash (thing: mixed): boolean {
-    return typeof thing === 'string' &amp;&amp; StorageBaseCommon.CRYPTO_HASH_RE.test(thing);
+function isHash (thing: mixed): boolean %checks {
+    return isString(thing) &amp;&amp; CRYPTO_HASH_RE.test(thing);
 }
 
 module.exports.isHash = isHash;
@@ -145,109 +234,139 @@ module.exports.ensureHash = function (value: mixed): SHA256Hash {
  * @param {*} thing Any value
  * @returns {boolean} True if the given value is a ONE Reference object
  */
-function isReferenceObject (thing: mixed): boolean {
+function isReferenceObject (thing: mixed): boolean %checks {
     return isObject(thing) &amp;&amp;
+        countProperties(thing) === 2 &amp;&amp;
         thing.type === 'Reference' &amp;&amp;
-        // At least one of "hash" or "id" must exist (no XOR: both are okay too). If "hash" or
-        // "id" exist they must be a SHA-256 hash.
-        (
-            (thing.hash !== undefined &amp;&amp; isHash(thing.hash)) ||
-            (thing.id !== undefined &amp;&amp; isHash(thing.id))
-        );
+        isHash(thing.hash);
 }
 
 module.exports.isReferenceObject = isReferenceObject;
 
 /**
- * The function returns the given value after making sure it is a ONE Reference object. It throws
- * a TypeError if this is not the case.
+ * This is a refinement of the `isReferenceObject` check that also checks that the `id` property
+ * but no `hash` property is present.
+ * @param {*} thing Any value
+ * @returns {boolean} True if the given value is a ONE ID Reference object
+ */
+function isReferenceToIdObject (thing: mixed): boolean %checks {
+    return isObject(thing) &amp;&amp;
+        countProperties(thing) === 2 &amp;&amp;
+        thing.type === 'ReferenceToId' &amp;&amp;
+        isHash(thing.idHash);
+}
+
+module.exports.isReferenceToIdObject = isReferenceToIdObject;
+
+/**
+ * The function returns the given value after making sure it is a ONE Reference object to a
+ * concrete versioned or unversioned object. It throws a TypeError if this is not the case.
  * @param {*} value
- * @returns {ReferenceObjUnion} Returns the ONE Reference object
+ * @returns {ReferenceObj} Returns the ONE Reference object
  * @throws {TypeError}
  */
-module.exports.ensureReferenceObject = function (value: mixed): ReferenceObjUnion {
+module.exports.ensureReferenceObject = function (value: mixed): ReferenceObj {
     if (isReferenceObject(value)) {
-        return ((value: any): ReferenceObjUnion);
+        return ((value: any): ReferenceObj);
     }
 
     throw new TypeError(`Value "${JSON.stringify(value)}" is not a ONE Reference object`);
 };
 
 /**
+ * The function returns the given value after making sure it is a ONE ID Reference object. It
+ * throws a TypeError if this is not the case.
+ * @param {*} value
+ * @returns {ReferenceToIdObj} Returns the ONE ID Reference object
+ * @throws {TypeError}
+ */
+module.exports.ensureReferenceToIdObject = function (value: mixed): ReferenceToIdObj {
+    if (isReferenceToIdObject(value)) {
+        return ((value: any): ReferenceToIdObj);
+    }
+
+    throw new TypeError(`Value "${JSON.stringify(value)}" is not a ONE ID Reference object`);
+};
+
+/**
  * @param {*} thing
  * @returns {boolean}
  */
-function isSimpleReadStream (thing: mixed): boolean {
+function isSimpleReadStream (thing: mixed): boolean %checks {
     return isObject(thing) &amp;&amp;
-        typeof thing.pause === 'function' &amp;&amp;
-        typeof thing.resume === 'function' &amp;&amp;
-        typeof thing.close === 'function' &amp;&amp;
+        isFunction(thing.pause) &amp;&amp;
+        isFunction(thing.resume) &amp;&amp;
+        isFunction(thing.cancel) &amp;&amp;
         thing.promise instanceof Promise &amp;&amp;
-        (thing.ondata === null || typeof thing.ondata === 'function');
+        (thing.encoding === undefined || thing.encoding === 'base64' || thing.encoding === 'utf8') &amp;&amp;
+        (thing.ondata === null || isFunction(thing.ondata));
 }
 
 module.exports.isSimpleReadStream = isSimpleReadStream;
 
+/**
+ * Checks for {@link FileCreation} objects. They are used to return the result of saving BLOBs
+ * and CLOBs to storage.
+ * @param {*} thing
+ * @returns {boolean}
+ */
+function isFileCreationResult (thing: mixed): boolean %checks {
+    return isObject(thing) &amp;&amp;
+        countProperties(thing) === 2 &amp;&amp;
+        isHash(thing.objHash) &amp;&amp;
+        isString(thing.status) &amp;&amp;
+        StorageBaseCommon.FILE_CREATION_STATUS_VALUES.has(thing.status);
+}
 
-// Set up a few constants for the checks of Recipe and RecipeRule objects
+module.exports.isFileCreationResult = isFileCreationResult;
 
-// TODO Find a better solution for circular module import
-// CIRCULAR MODULE IMPORTS: object-recipes imports this module too, so we cannot run code that
-// depends on exports from there at the top level.
 
-let KNOWN_RULE_PROPERTIES: Set&lt;string>;
-
-const setupIsRecipeRuleObjCache = function () {
-    const recipeRuleObj: ?RecipeObj = ObjectRecipes.getRecipe('RecipeRule');
-
-    // This check is for Flow. We (humans) know we hard-coded that recipe in object-recipes.js.
-    if (!recipeRuleObj) {
-        throw new Error('No "RecipeRule" recipe');
-    }
-
-    KNOWN_RULE_PROPERTIES = new Set([
-        'type',
-        ...recipeRuleObj.rule.map((o: RecipeRuleObj): string => o.itemprop)
-    ]);
-};
+// When using nested objects the rule with have a "rule" array property with sub-rules for the
+// nested object (not "included object" - that's a whole ONE object). When a property contains a
+// nested object instead of a value only those other rule properties make sense:
+const ALLOWED_WITH_NESTED_RULES: Set&lt;string> = new Set([
+    'type', 'itemprop', 'list', 'rule', 'optional'
+]);
 
 /**
  * @private
+ * @param {string} objType The type name of the Recipe the rule belongs to
  * @param {RecipeRuleObj} thing The particular rule to check
  * @param {number} [index=0] The position in the array of rules that is the entire recipe, used
  * to produce more useful error messages
+ * @param {boolean} [isNested]
  * @returns {RecipeRuleObj} Returns the RecipeRule ONE object
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
-    // Workaround, see CIRCULAR MODULE IMPORTS comment above
-    if (!KNOWN_RULE_PROPERTIES) {
-        setupIsRecipeRuleObjCache();
-    }
-
+function ensureRecipeRuleObj (
+    objType: string,
+    thing: mixed,
+    index: number,
+    isNested?: boolean = false
+): RecipeRuleObj {
     if (!isObject(thing)) {
         throw new TypeError(`Not an object but "${typeof thing}"`);
     }
 
     if (thing.type !== 'RecipeRule') {
-        throw new TypeError(`Not a "Recipe" object but "${String(thing.type)}"`);
+        throw new TypeError(`Not a "RecipeRule" object but "${String(thing.type)}"`);
+    }
+
+    if (isNested &amp;&amp; thing.isId !== undefined) {
+        throw new TypeError(`Rule #${index} "isId" is set but not allowed in a nested rule`);
     }
 
     // Make sure there are no additional properties that we don't know (and therefore would not
     // otherwise check)
     for (const prop: string of Object.keys(thing)) {
-        if (!KNOWN_RULE_PROPERTIES.has(prop)) {
+        if (!ObjectRecipes.KNOWN_RULE_PROPERTIES.has(prop)) {
             throw new TypeError(`Rule #${index} has an unknown property ${prop}`);
         }
     }
 
-    if (thing.type !== 'RecipeRule') {
-        throw new TypeError(`Rule #${index}: "type" must be set to "RecipeRule"`);
-    }
-
     // The only must-have property
-    if (typeof thing.itemprop !== 'string') {
+    if (!isString(thing.itemprop)) {
         throw new TypeError(
             `Rule #${index}: mandatory "itemprop" must be string but is ${typeof thing.itemprop}`
         );
@@ -260,14 +379,7 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         );
     }
 
-    for (const prop: string of [
-        'makeHref',
-        'isId',
-        'multiple',
-        'clobLink',
-        'blobLink',
-        'sequenceMatters'
-    ]) {
+    for (const prop: string of ['makeHref', 'isId', 'clobLink', 'blobLink', 'optional']) {
         if (thing[prop] !== undefined &amp;&amp; typeof thing[prop] !== 'boolean') {
             throw new TypeError(
                 `Rule #${index}: optional "${prop}" must be boolean but is ${typeof thing[prop]}`
@@ -275,8 +387,19 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         }
     }
 
+    // $FlowIssue - invalid complaint about thing.list not being "string" (who cares!)
+    if (thing.list !== undefined &amp;&amp; !ObjectRecipes.LIST_OPTIONS_VALUES.has(thing.list)) {
+        throw new TypeError(
+            '"list" must be one of undefined, ' + String([...ObjectRecipes.LIST_OPTIONS_VALUES]) +
+            ' but is ' + JSON.stringify(thing.list)
+        );
+    }
+
     // Flow forces me to be very specific and not rely on "truthy" values for booleans
-    if (thing.hashLink === true || thing.idLink === true) {
+    if (
+        (thing.hashLink === true &amp;&amp; objType !== 'Reference') ||
+        (thing.idLink === true &amp;&amp; objType !== 'ReferenceToId')
+    ) {
         throw new TypeError(
             '"hashLink" and/or "idLink" is used, but links to ONE objects - versioned or' +
             ' unversioned - must be done using the builtin "Reference" object type. Use a rule' +
@@ -284,8 +407,9 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
             '   {\n' +
             '       type: "RecipeRule",\n' +
             '       itemprop: "' + (thing.itemprop: any) + '"\n' +
-            '       includedType: new Set(["Reference", "*"])\n' +
-            '   }\n\n'
+            '       referenceTo: new Set(["*"])\n' +
+            '   }\n\n' +
+            'rule: ' + JSON.stringify(thing)
         );
     }
 
@@ -294,33 +418,96 @@ function ensureRecipeRuleObj (thing: mixed, index: number = 0): RecipeRuleObj {
         throw new TypeError('Only one of "clobLink" or "blobLink" can be true');
     }
 
-    if (
-        thing.includedType !== undefined &amp;&amp;
-        thing.includedType !== '*' &amp;&amp;
-        !(thing.includedType instanceof Set)
-    ) {
+    if (thing.referenceTo !== undefined &amp;&amp; !(thing.referenceTo instanceof Set)) {
         throw new TypeError(
-            `Rule #${index}: optional "includedType" must be a Set of type strings or "*"`
+            `Rule #${index}: optional "referenceTo" must be a Set of type strings or "*"`
         );
     }
 
-    if (thing.jsType !== undefined &amp;&amp; !ObjectRecipes.JS_TYPE_STRINGS.has((thing.jsType: any))) {
+    if (thing.idReferenceTo !== undefined &amp;&amp; !(thing.idReferenceTo instanceof Set)) {
         throw new TypeError(
-            `Rule #${index}: optional "jsType" must be one of ` +
-            `${[...ObjectRecipes.JS_TYPE_STRINGS].join(',')} but is ${String(thing.jsType)}`
+            `Rule #${index}: optional "idReferenceTo" must be a Set of type strings or "*"`
         );
     }
 
-    if (thing.jsType === 'object' &amp;&amp; thing.multiple === true) {
+    if (thing.referenceTo !== undefined &amp;&amp; thing.idReferenceTo !== undefined) {
         throw new TypeError(
-            `Rule #${index}: when "jsType" is "object" (i.e. JSON) also setting multiple=true ` +
+            `Rule #${index}: Only one of "referenceTo" and "idReferenceTo" can be specified`
+        );
+    }
+
+    if (thing.valueType !== undefined &amp;&amp; !ObjectRecipes.JS_TYPE_STRINGS.has((thing.valueType: any))) {
+        throw new TypeError(
+            `Rule #${index}: optional "valueType" must be one of ` +
+            `${[...ObjectRecipes.JS_TYPE_STRINGS].join(',')} but is ${String(thing.valueType)}`
+        );
+    }
+
+    if (thing.valueType === 'object' &amp;&amp; thing.list !== undefined) {
+        throw new TypeError(
+            `Rule #${index}: when "valueType" is "object" (i.e. JSON) also setting "list" ` +
             'is useless: You get the entire array stored anyway, just as a single value (JSON); ' +
             JSON.stringify(thing)
         );
     }
 
+    if (
+        thing.rule !== undefined &amp;&amp;
+        !(
+            Array.isArray(thing.rule) &amp;&amp;
+            thing.rule.length > 0 &amp;&amp;
+            thing.rule.every(
+                ((rule: mixed) => isObject(ensureRecipeRuleObj(objType, rule, index, true)))
+            )
+        )
+    ) {
+        throw new TypeError(
+            `Rule #${index}: optional "rule" must be non-empty array of RecipeRule objects;\n` +
+            '  Property "rule": ' + JSON.stringify(thing.rule)
+        );
+    }
+
+    if (
+        Array.isArray(thing.rule) &amp;&amp; thing.rule.length > 0 &amp;&amp;
+        !Object.keys(thing).every((prop: string): boolean => ALLOWED_WITH_NESTED_RULES.has(prop))
+    ) {
+        throw new TypeError(
+            `Rule #${index}: "rule" can only be combined with [${
+                [...ALLOWED_WITH_NESTED_RULES].join(', ')
+                }]; All keys: [${Object.keys(thing).join(', ')}]`
+        );
+    }
+
     return ((thing: any): RecipeRuleObj);
 }
+
+/**
+ * @private
+ * @param {string} name
+ * @param {Array.&lt;RecipeRuleObj>} rules
+ * @returns {undefined}
+ */
+const checkItempropsForDuplicates = function checkItemprops (
+    name: string,
+    rules: $ReadOnlyArray&lt;RecipeRuleObj>
+): void {
+    const seen: Set&lt;string> = new Set();
+
+    for (const rule: RecipeRuleObj of rules) {
+        if (seen.has(rule.itemprop)) {
+            throw new TypeError(
+                `itemprop name "${rule.itemprop}" found more than once in rules for "${name}"`
+            );
+        }
+
+        seen.add(rule.itemprop);
+
+        if (Array.isArray(rule.rule)) {
+            // Nested objects form independent namespaces
+            checkItempropsForDuplicates(name, rule.rule);
+        }
+    }
+};
 
 /**
  * @param {*} thing
@@ -337,17 +524,30 @@ module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
         throw new TypeError(`Not a "Recipe" object but "${String(thing.type)}"`);
     }
 
-    if (typeof thing.name !== 'string' || /[&lt;>\s]+/.test(thing.name)) {
+    // For Flow
+    const name: mixed = thing.name;
+
+    if (!isString(name) || name === '' || /[&lt;>\s]+/.test(name)) {
         // Very basic check: We only guard against HTML-breaking characters "&lt;", ">" and whitespace
-        throw new TypeError(`Type "${String(thing.name)}" must not contain &lt;, > or whitespace`);
+        throw new TypeError(
+            `Type "${String(name)}" must not be empty or contain &lt;, > or whitespace`
+        );
     }
 
     if (!Array.isArray(thing.rule)) {
-        throw new TypeError(`Recipe for "${thing.name}" must be array of RecipeRuleObj`);
+        throw new TypeError(`Recipe for "${name}" must be array of RecipeRuleObj`);
     }
 
-    // This throws an error if a check fails or does nothing if all seems well.
-    thing.rule.forEach(ensureRecipeRuleObj);
+    try {
+        // For Flow which assumes calling a function could mutate "thing"
+        const rules: Array&lt;RecipeRuleObj> = thing.rule.map(
+            (rule: mixed, index: number) => ensureRecipeRuleObj(name, rule, index)
+        );
+        checkItempropsForDuplicates(name, rules);
+    } catch (err) {
+        err.message += ';\n  Recipe: ' + JSON.stringify(thing);
+        throw err;
+    }
 
     return ((thing: any): RecipeObj);
 };
@@ -365,6 +565,23 @@ module.exports.ensureArrayOfSHA256Hash = function (thing: mixed): Array&lt;SHA25
 
     throw new TypeError('Expected Array&lt;{hash,boolean}>, got ' + JSON.stringify(thing));
 };
+
+/**
+ * This function aids the type checker (Flow) because it "converts" a string to a
+ * OneObjectTypeNames value.
+ * @param {string} type Any string
+ * @returns {OneObjectTypeNames} Returns the type string which now is guaranteed to be of type
+ * OneObjectTypeNames
+ * @throws {TypeError} Throw a TypeError if the given type string is not an identifier for a recipe
+ */
+module.exports.ensureValidObjectTypeName = function (type: string): OneObjectTypeNames {
+    if (ObjectRecipes.hasRecipe(type)) {
+        // Forced Flow type casting by going through "any"
+        return ((type: any): OneObjectTypeNames);
+    }
+
+    throw new TypeError(`Detected type "${type}" is not in recipes`);
+};
 </code></pre>
         </article>
     </section>
@@ -375,7 +592,7 @@ module.exports.ensureArrayOfSHA256Hash = function (thing: mixed): Array&lt;SHA25
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

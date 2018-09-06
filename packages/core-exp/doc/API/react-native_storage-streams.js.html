@@ -37,87 +37,106 @@
  * @version 0.0.1
  */
 
-import type {SHA256Hash} from '../object-recipes';
 import type {FileCreation} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import type {TrackingPromiseObj} from '../promise-helpers';
+import type {Null} from '../type-checks';
 
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
-const MessageBus = require('../message-bus.js').create('react-native/storage-streams');
+// const MessageBus = require('../message-bus.js').create('react-native/storage-streams');
 const PromiseHelpers = require('../promise-helpers.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
 
 /**
- * &lt;b>Note:&lt;/b> react-native-fetch-blob streams don't have any flow control: Once started, a new
+ * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
+ * function. When it exists and is true requests can are made for base64 streams when BLOBs are
+ * requested. The purpose is to save the React Native chum client, which likely is a mobile
+ * system, from doing expensive conversions, which if the other side is a server is better done
+ * on the sending side.
+ * @type {boolean}
+ */
+module.exports.USE_BASE64 = true;
+
+/**
+ * **Note:** react-native-fetch-blob streams don't have any flow control: Once started, a new
  * chunk of the given buffer size is read every given number of milliseconds. It only stops if
  * there is an error or when the file is completely read.
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
- * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based)
+ * @param {('base64'|'utf8')} [encoding] Use 'utf8' for streams of UTF-8 text files if you want
+ * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
+ * treated as "binary" and can be streamed as pure binary stream (ArrayBuffer, leave this
+ * parameter undefined), or as base64 encoded binary stream (the React Native platform does not
+ * support getting binary data across the native-to-Javascript bridge and requires all binary
+ * data to be base64 encoded).
+ *
+ * For BLOBSs:
+ * - 'base64': base64 encoded binary stream
+ * Actual binary data (buffers) are not supported by React Native's native-to-Javascript bridge.
+ *
+ * For ONE objects and CLOBs:
+ * - 'utf8': UTF-8 string stream of UTF-8 contents
+ *
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,
-    encoding?: 'base64'
+    encoding?: 'base64' | 'utf8'  // This platform has no true binary streams
 ): SimpleReadStream {
     // Thrown inside the promise because this could legitimately happen outside of development.
     if (hash === undefined) {
         throw new TypeError('No filename given');
     }
 
-    // In react-native-fetch-blob write stream object creation is asynchronous
-    // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
-    // RNFetchBlobReadStream
-    const rnfbStreamCreationPromise: Promise&lt;*> = RNFetchBlob.fs.readStream(
+    // The function throws an error if it gets no or a wrong encoding
+    const stream: typeof RNFetchBlob = RNFetchBlob.fs.readStream(
         StorageBase.STORAGE_DIR.objects + '/' + hash,
-        'base64',
+        encoding,
         // Fixed reading rate formula: BufferSize * (1000 / milliseconds)
-        // 256 kB * (1000/200) = 1,280 kB/s = 1,25 MB/s
-        262144,  // 256 kByte chunks
-        200  // Read chunk size data every ... milliseconds
+        // 64 kB * (1000/10) = 6,480 kB/s = 6,25 MB/s
+        // Stream can be paused via stream.pause() if rate is too high
+        65536,  // 64 kByte chunks
+        10      // Read chunk size data every ... milliseconds
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamPromise: TrackingPromiseObj&lt;void> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj&lt;void> = PromiseHelpers.createTrackingPromise();
 
-    // If the file is not found RNFB returns a rejected promise with code "ENOENT". Here we
-    // translate this to our stream's tracking promise to reject with our custom FileNotFoundError.
-    rnfbStreamCreationPromise
-    .catch((err: Error) => {
-        if (err.code === 'ENOENT') {
-            const fnfError = new StorageBaseCommon.FileNotFoundError(hash, 'blobs');
-            streamPromise.reject(fnfError);
-            throw fnfError;
-        }
+    // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
+    streamTracker.promise.catch(ignore => undefined);
 
+    stream.onError((err: ErrnoError) => {
         err.stack += (new Error()).stack;
-        streamPromise.reject(err);
-        throw err;
+
+        streamTracker.reject(
+            err.code === 'ENOENT' ?
+                new StorageBaseCommon.FileNotFoundError(hash, 'objects') :
+                err
+        );
     });
 
-    rnfbStreamCreationPromise.then(stream => {
-        stream.onError((err: Error) => {
-            err.stack += (new Error()).stack;
-            streamPromise.reject(err);
-        });
-
-        stream.onEnd(() => {
-            streamPromise.resolve();
-        });
+    stream.onEnd(() => {
+        streamTracker.resolve();
     });
 
     // This is a workaround: Since react-native-fetch-blob creates the WriteStream API object
     // only asynchronously but our own API function to get/set onData is synchronous we cannot
     // use the react-native-fetch-blob API object for storage, we actually have to store a
     // pointer to the callback ourselves, right here.
-    let onData: null | (data: string | Array&lt;number>) => void = null;
+    let onData: Null&lt;(data: string | Array&lt;number>) => void> = null;
 
     return Object.create(
         null,
         ({
+            encoding: {
+                enumerable: true,
+                configurable: false,
+                writable: false,
+                value: encoding
+            },
             // Flow issue https://github.com/facebook/flow/issues/4742 (":Object" is a workaround)
             ondata: ({
                 enumerable: true,
@@ -129,30 +148,19 @@ module.exports.createFileReadStream = function (
                 // event triggers "flow mode" in node.js streams, which means the underlying
                 // node.js ReadStream would send data but we don't have a callback to send the
                 // data to. That is why a setting of "null" also pauses the stream.
-                set: (fn: null | (data: string | Array&lt;number>) => void) => {
+                set: (fn: Null&lt;(data: string | Array&lt;number>) => void>) => {
                     if (typeof fn === 'function') {
                         onData = fn;
 
-                        // Workaround for react-native-fetch-blob's asynchronous creation of the
-                        // stream object. Since it is a stream the caller won't notice that the
-                        // setting takes place asynchronously - except if there should be a
-                        // runtime error, but that should not happen as part of normal runtime
-                        // operations
-                        rnfbStreamCreationPromise
-                        .then(stream => {
-                            // Removes any existing listeners: The higher-level context of how we
-                            // advertise "ondata" requires that there can only be one function, or
-                            // null.
-                            stream.onData(fn);
-                            // Now that there is a data callback it is safe to start the stream
-                            stream.open();
-                        });
+                        // Removes any existing listeners: The higher-level context of how we
+                        // advertise "ondata" requires that there can only be one function, or
+                        // null.
+                        stream.onData(fn);
+                        // Now that there is a data callback it is safe to start the stream
+                        stream.open();
                     } else {
                         onData = null;
-
-                        rnfbStreamCreationPromise
-                        .then(stream => stream.onData(null))
-                        .catch(ignore => undefined);
+                        stream.onData(null);
                     }
                 }
             }: Object),
@@ -161,10 +169,7 @@ module.exports.createFileReadStream = function (
                 configurable: false,
                 writable: false,
                 value: () => {
-                    MessageBus.send(
-                        'alert',
-                        'pause() called - not implemented in react-native-fetch-blob'
-                    );
+                    stream.pause();
                 }
             },
             resume: {
@@ -172,28 +177,22 @@ module.exports.createFileReadStream = function (
                 configurable: false,
                 writable: false,
                 value: () => {
-                    MessageBus.send(
-                        'alert',
-                        'resume() called - not implemented in react-native-fetch-blob'
-                    );
+                    stream.resume();
                 }
             },
-            close: {
+            cancel: {
                 enumerable: true,
                 configurable: false,
                 writable: false,
                 value: () => {
-                    MessageBus.send(
-                        'alert',
-                        'close() called - not implemented in react-native-fetch-blob'
-                    );
+                    stream.close();
                 }
             },
             promise: {
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise.promise
+                value: streamTracker.promise
             }
         }: Object)
     );
@@ -207,14 +206,16 @@ module.exports.createFileReadStream = function (
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
  *
- * @param {'base64'} [encoding] 'base64' or undefined for binary (buffer based). If undefined
- * on this particular platform "ascii" is used, which is an extremely inefficient type
- * Array&lt;number> that has to be constructed byte by byte. This is due to React Native not
- * supporting the transport of real buffers (areas of memory as-is) across the
- * Javascript-Android/iOS native bridge.
+ * @param {('base64'|'utf8')} encoding 'base64' for binary (buffer as input), 'utf8'
+ * for UTF-8 string streams. If undefined on this particular platform "ascii" is used, which is
+ * an extremely inefficient type Array&lt;number> that has to be constructed byte by byte. This is
+ * due to React Native not supporting the transport of real buffers (areas of memory as-is)
+ * across the Javascript-Android/iOS native bridge.
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWriteStream {
+module.exports.createFileWriteStream = function (
+    encoding?: 'base64' | 'utf8'  // This platform has no true binary streams
+): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
@@ -223,13 +224,13 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     // In react-native-fetch-blob write stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
-    const streamCreationPromise: Promise&lt;*> = RNFetchBlob.fs.writeStream(
+    const stream: typeof RNFetchBlob = RNFetchBlob.fs.writeStream(
         StorageBase.STORAGE_DIR.tmp + '/' + tmpFile,
-        encoding ? encoding : 'ascii'
+        encoding
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamPromise: TrackingPromiseObj&lt;FileCreation> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj&lt;FileCreation> = PromiseHelpers.createTrackingPromise();
 
     // This function may look a little strange - but that is because the platform-independent
     // behavior choice for the write method, based on node.js write stream behavior, was that
@@ -239,20 +240,19 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     // stream error handler is this write() operation.
     const writeFn = (data: string | Array&lt;number>): void => {
         // We have to return "undefined". We have to deal with the asynchronous errors in here.
-        streamCreationPromise
-        .then(stream => stream.write(data))
+        // The RNFB write() function throws an error if it gets the wrong encoding or chunk type
+        stream.write(data)
         .catch((err: Error) => {
             // Several catch() statements because we want the steps to run independent of
             // whether the others succeeded or not, and because we only report the primary error.
-            streamCreationPromise
-            .then(stream => stream.close())
+            stream.close()
             .catch(ignore => undefined)
             .then(() => RNFetchBlob.fs.unlink(StorageBase.STORAGE_DIR.tmp + '/' + tmpFile))
             .catch(ignore => undefined)
             .then(() => {
                 // Send the notifications only now after cleanup
                 err.stack += (new Error()).stack;
-                streamPromise.reject(err);
+                streamTracker.reject(err);
             });
         });
     };
@@ -260,12 +260,9 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
     const cancelFn = async (): Promise&lt;void> => {
         // Different points of view: For 3rd party listeners on the stream promise follow-up
         // errors don't matter, for them the cancellation of the stream itself is the error.
-        streamPromise.reject(new Error('Write stream was canceled'));
+        streamTracker.reject(new Error('Write stream was canceled'));
 
         try {
-            // In react-native-fetch-blob write stream object creation is asynchronous
-            const stream = await streamCreationPromise;
-
             // Orderly end: Just finish with whatever we got thus far and then remove the temporary
             // stream file
             await stream.close();
@@ -279,7 +276,6 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
 
     const endFn = async (): Promise&lt;FileCreation> => {
         try {
-            const stream = await streamCreationPromise;
             await stream.close();
 
             const hash: SHA256Hash = await RNFetchBlob.fs.hash(
@@ -310,13 +306,13 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
             };
 
             // Tell 3rd party listeners of the stream promise
-            streamPromise.resolve(result);
+            streamTracker.resolve(result);
 
             // Tell caller of end()
             return result;
         } catch (err) {
             err.stack += (new Error()).stack;
-            streamPromise.reject(err);
+            streamTracker.reject(err);
             throw err;
         }
     };
@@ -346,11 +342,23 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
                 enumerable: true,
                 configurable: false,
                 writable: false,
-                value: streamPromise.promise
+                value: streamTracker.promise
             }
         }: Object)
     );
 };
+
+/**
+ * **This method is available on node.js**
+ *
+ * This method stores streams in binary format. While this is a very low-level function it still
+ * belongs here and not into low-level storage module. Direct access to (potentially large)
+ * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
+ * should not be imported by apps.
+ * @param {stream$Readable} readStream
+ * @returns {Promise.&lt;FileCreation>} A promise with the result of the object creation
+ */
+module.exports.storeNodeJSReadStream = undefined;
 </code></pre>
         </article>
     </section>
@@ -361,7 +369,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64'): SimpleWri
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">
