@@ -10,11 +10,7 @@
  * @version 0.0.1
  */
 
-import type {
-    OneObjectTypeNamesAndBinaryAndUTF8,
-    UnversionedReferenceObj,
-    VersionedReferenceObj
-} from './core-types.js';
+import type {OneObjectTypeNamesAndBinaryAndUTF8, ReferenceObj} from './core-types.js';
 import type {Null} from './type-checks.js';
 
 /**
@@ -59,7 +55,7 @@ export type AccessibleObjectsRequestOptions = {|
  * The data is stored using an array instead of an object with named properties because the data
  * will be JSON.stringified and sent over a network, and repeating string literals for the property
  * names for every single item wastes space needlessly.
- * @typedef {Array.<SHA256Hash,OneObjectTypeNamesAndBinaryAndUTF8,null|Array<SHA256Hash>>>}
+ * @typedef {Array.<SHA256Hash,OneObjectTypeNamesAndBinaryAndUTF8,null|Array<SHA256Hash>>}
  *     AccessibleObjectsList
  */
 export type AccessibleObjectsList = [
@@ -102,7 +98,7 @@ export type AccessibleObjectsEventData = {|
  * @property {Array.<SHA256Hash>} hashes
  */
 export type ChumListOfTransfers = {|
-    objects: Array<UnversionedReferenceObj | VersionedReferenceObj>,
+    objects: Array<ReferenceObj>,
     hashes: Array<SHA256Hash>
 |};
 

@@ -46,6 +46,19 @@ const fn = async function (WriteStorage/*: WriteStorageApi*/) {
         ]
     });
 
+    // This object has an ID property that is a reference
+    const v2 = await WriteStorage.storeVersionedObject({
+        type: 'Instance',
+        name: 'Instance Name',
+        ownerId: {
+            type: 'ReferenceToId',
+            // $FlowExpectedError - yes this is SHA256Hash
+            idHash: '32d5c413d8513a9dbd2ea8e0fb07f16a2c82ae13ae52c441bf5a396867e34fd2'
+        },
+        recipe: [],
+        module: []
+    });
+
     const p1 = await WriteStorage.storeVersionedObject(
         {type: 'Person', email: 'Asomeone@somewhere.org'}
     );
@@ -83,7 +96,7 @@ const fn = async function (WriteStorage/*: WriteStorageApi*/) {
         value: 'Lorem ipsum...'
     });
 
-    return [v1, p1, p2, p3, r1, u1];
+    return [v1, v2, p1, p2, p3, r1, u1];
 };
 
 describe('Microdata to JSON conversion tests', () => {
@@ -122,17 +135,19 @@ describe('Microdata to JSON conversion tests', () => {
             const idHash3 = await MicrodataToIdHash.getIdHash(testObjs[2].objHash);
             const idHash4 = await MicrodataToIdHash.getIdHash(testObjs[3].objHash);
             const idHash5 = await MicrodataToIdHash.getIdHash(testObjs[4].objHash);
+            const idHash6 = await MicrodataToIdHash.getIdHash(testObjs[5].objHash);
 
             expect(idHash1).to.equal(testObjs[0].idHash);
             expect(idHash2).to.equal(testObjs[1].idHash);
             expect(idHash3).to.equal(testObjs[2].idHash);
             expect(idHash4).to.equal(testObjs[3].idHash);
             expect(idHash5).to.equal(testObjs[4].idHash);
+            expect(idHash6).to.equal(testObjs[5].idHash);
         }
     );
 
     it('should return undefined for unversioned objects', async () => {
-        const idHash1 = await MicrodataToIdHash.getIdHash(testObjs[5].objHash);
+        const idHash1 = await MicrodataToIdHash.getIdHash(testObjs[6].objHash);
         expect(idHash1).to.be.undefined;
     });
 

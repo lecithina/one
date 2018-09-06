@@ -10,14 +10,14 @@
  */
 
 import type {
+    ReferenceToIdObj,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypes,
     RecipeObj,
     RecipeRuleObj,
-    ReferenceObj,
-    ReferenceToIdObj
+    ReferenceObj
 } from './core-types.js';
 
 /**

@@ -289,7 +289,7 @@ module.exports.createAsyncErrorWrapper = (
     ...args: Array<mixed>
 ): Promise<Void<$Call<ExtractReturnType, T>>> => {
     try {
-        // The silly-looking "await" enables the try/catch for the promise
+        // The "await" enables the try/catch for the promise
         // Returns the function's result or "undefined" if rethrow is false
         return await fn(...args);
     } catch (err) {

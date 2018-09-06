@@ -26,16 +26,14 @@ const StorageTestInit = require('./_storage-helpers.js');
 
 const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     type: 'Reference',
-    hash: o.objHash,
-    // $FlowExpectedError - idHash can be undefined
-    id: o.idHash
+    hash: o.objHash
 });
 
 const createIdRefObj = (
     o/*: VersionedObjectCreation<OneVersionedObjectTypes>*/
 )/*: ReferenceToIdObj*/ => ({
     type: 'ReferenceToId',
-    id: o.idHash
+    idHash: o.idHash
 });
 
 // Shortcut to call the identity Plan module
@@ -206,14 +204,14 @@ describe('Microdata Imploder tests', () => {
             [
                 'from',
                 [
-                    {start: 114, end: 285, reference: createIdRefObj(person1)}
+                    {start: 114, end: 289, reference: createIdRefObj(person1)}
                 ]
             ],
             [
                 'to',
                 [
-                    {start: 285, end: 454, reference: createIdRefObj(person2)},
-                    {start: 454, end: 623, reference: createIdRefObj(person3)}
+                    {start: 289, end: 462, reference: createIdRefObj(person2)},
+                    {start: 462, end: 635, reference: createIdRefObj(person3)}
                 ]
             ]
         ]);
@@ -225,31 +223,31 @@ describe('Microdata Imploder tests', () => {
             [
                 'reference',
                 [
-                    {end: 440, reference: createRefObj(person1), start: 109},
-                    {end: 771, reference: createRefObj(person2), start: 440},
-                    {end: 1102, reference: createRefObj(person3), start: 771}
+                    {end: 349, reference: createRefObj(person1), start: 109},
+                    {end: 589, reference: createRefObj(person2), start: 349},
+                    {end: 829, reference: createRefObj(person3), start: 589}
                 ]
             ],
             [
                 'nestedReference1',
                 [
-                    {end: 1539, reference: createRefObj(person1), start: 1201},
-                    {end: 1877, reference: createRefObj(person2), start: 1539},
-                    {end: 2215, reference: createRefObj(person3), start: 1877},
-                    {end: 2659, reference: createRefObj(person1), start: 2321},
-                    {end: 2997, reference: createRefObj(person2), start: 2659},
-                    {end: 3335, reference: createRefObj(person3), start: 2997}
+                    {end: 1175, reference: createRefObj(person1), start: 928},
+                    {end: 1422, reference: createRefObj(person2), start: 1175},
+                    {end: 1669, reference: createRefObj(person3), start: 1422},
+                    {end: 2022, reference: createRefObj(person1), start: 1775},
+                    {end: 2269, reference: createRefObj(person2), start: 2022},
+                    {end: 2516, reference: createRefObj(person3), start: 2269}
                 ]
             ],
             [
                 'nestedReference2',
                 [
-                    {end: 3777, reference: createRefObj(person1), start: 3439},
-                    {end: 4115, reference: createRefObj(person2), start: 3777},
-                    {end: 4453, reference: createRefObj(person3), start: 4115},
-                    {end: 4895, reference: createRefObj(person1), start: 4557},
-                    {end: 5233, reference: createRefObj(person2), start: 4895},
-                    {end: 5571, reference: createRefObj(person3), start: 5233}
+                    {end: 2867, reference: createRefObj(person1), start: 2620},
+                    {end: 3114, reference: createRefObj(person2), start: 2867},
+                    {end: 3361, reference: createRefObj(person3), start: 3114},
+                    {end: 3712, reference: createRefObj(person1), start: 3465},
+                    {end: 3959, reference: createRefObj(person2), start: 3712},
+                    {end: 4206, reference: createRefObj(person3), start: 3959}
                 ]
             ]
         ]);

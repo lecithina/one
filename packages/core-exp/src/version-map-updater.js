@@ -351,7 +351,7 @@ module.exports.createMapOrAppendEntry = function (
         'Storage.write VersionMap ' + idHash,
         async (): Promise<Void<number>> => {
             try {
-                // The silly-looking "await" enables the try/catch for the promise
+                // The "await" enables the try/catch for the promise
                 return await serializedAppendEntry(
                     idHash, planHash, objectHash, object, status, versionMapUpdatePolicy
                 );
@@ -443,7 +443,7 @@ module.exports.removeEntry = function (
         'Storage.write VersionMap ' + idHash,
         async (): Promise<boolean> => {
             try {
-                // The silly-looking "await" enables the try/catch for the promise
+                // The "await" enables the try/catch for the promise
                 return await serializedRemoveEntry(idHash, planHash, objectHash);
             } catch (err) {
                 err.stack += (new Error()).stack;

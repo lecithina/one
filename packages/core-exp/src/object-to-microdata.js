@@ -133,16 +133,28 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
         // the order within arrays given to us we just sort here.
         objects.map((obj: OneObjectTypes): string => {
             if (
-                rule.referenceTo instanceof Set &&
-                // Test the type of imploded-representation objects replacing a "Reference"
-                // object: Either it is the "Reference" object itself, or one of the types it
-                // can point to.
-                obj.type !== 'Reference' &&
-                !rule.referenceTo.has('*') &&
-                !rule.referenceTo.has(obj.type)
+                (
+                    rule.referenceTo instanceof Set &&
+                    // Test the type of imploded-representation objects replacing a "Reference"
+                    // object: Either it is the "Reference" object itself, or one of the types it
+                    // can point to.
+                    obj.type !== 'Reference' &&
+                    !rule.referenceTo.has('*') &&
+                    !rule.referenceTo.has(obj.type)
+                ) ||
+                (
+                    rule.idReferenceTo instanceof Set &&
+                    // Test the type of imploded-representation objects replacing a "Reference"
+                    // object: Either it is the "Reference" object itself, or one of the types it
+                    // can point to.
+                    obj.type !== 'ReferenceToId' &&
+                    !rule.idReferenceTo.has('*') &&
+                    !rule.idReferenceTo.has((obj.type: any))
+                )
             ) {
                 throw new Error(
-                    'Reference type: expected "Reference" or ' + String(Array.from(rule.referenceTo)) +
+                    'Reference type: expected "Reference" or "ReferenceToI" or ' +
+                    String(Array.from(rule.referenceTo || rule.idReferenceTo || [])) +
                     ', got ' + obj.type + ' while converting included objects: ' +
                     JSON.stringify(objects)
                 );
@@ -287,7 +299,8 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         if (rule.isId === true || rule.optional !== true) {
             throw new Error(
-                `mandatory property "${rule.itemprop}" missing, rule: ` + JSON.stringify(rule)
+                `mandatory property "${rule.itemprop}" missing, rule: ` +
+                JSON.stringify(rule) + ';\nvalue: ' + JSON.stringify(val)
             );
         } else {
             return '';
@@ -371,6 +384,28 @@ const convertNestedObjects = function (
     );
 };
 
+const ID_OBJECT_ATTR = 'data-id-object="true"';
+
+/**
+ * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
+ * the beginning of the outer span tag to make ONE ID object microdata from mere ONE object
+ * data. The purpose of the (never written, purely virtual!) attribute is to make ID objects
+ * and ID hashes different from the hash of an ordinary ONE object that happens to have only
+ * the properties that also are ID properties, so that no (concrete) ONE object's SHA-256 is
+ * the same as its ID hash.
+ *
+ * Normal object:
+ *
+ *   `<span itemScope itemType="http://gecko.io/MyType">...</span>`
+ *
+ * ID object (purely virtual):
+ *
+ *   `<span data-id-object="true" itemScope itemType="http://gecko.io/MyType">...</span>`
+ *
+ * @type {string}
+ */
+module.exports.ID_OBJECT_ATTR = ID_OBJECT_ATTR;
+
 /**
  * Converts the data for one given ONE object type to microdata by iterating over all rules of
  * the object-type's rule-set for the given type. Note: This means that properties not mentioned
@@ -427,21 +462,17 @@ const convertObject = function (
         throw new TypeError(`Cannot make ID object from unversioned obj. ${JSON.stringify(obj)}`);
     }
 
-    return `<span${
+    return '<span' +
         // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
         // but an included object does have this attribute in its outer frame.
-        itemprop === '' ?
-            '' :
-            ` itemprop="${itemprop}"`
-        }${
+        (itemprop === '' ? '' : ` itemprop="${itemprop}"`) +
         // What (string) we use does not really matter, but when creating microdata for an ID
         // object we want a different result for the string compared to the microdata of an actual
         // versioned ONE object with only ID properties. The resulting SHA-256 hash now differs
         // from the one we get for that real object. This keeps ID objects (and hashes) "virtual".
-        makeIdObject ?
-            ' data-id-object="true"' :
-            ''
-        } itemscope itemtype="http://gecko.io/${obj.type}">${
+        (makeIdObject ? ' ' + ID_OBJECT_ATTR : '') +
+        ' itemscope itemtype="http://gecko.io/' + obj.type + '">' +
+
         // The string between the enclosing <span ....>...</span> tags with the actual data.
         // NOTE #1: Instead of iterating over the data we iterate (map) over the rules! This
         // means any properties present in the "data" object for which there is no rule is simply
@@ -451,8 +482,9 @@ const convertObject = function (
         // of microdata strings, leading to the same SHA256 hash for the same data.
         rules
         .map((rule: RecipeRuleObj): string => convertValue(rule, obj[rule.itemprop]))
-        .join('')
-        }</span>`;
+        .join('') +
+
+        '</span>';
 };
 
 /**

@@ -186,7 +186,7 @@ const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string)
 
     if (cached instanceof Promise) {
         try {
-            // The silly-looking "await" enables the try/catch for this promise
+            // The "await" enables the try/catch for this promise.
             return await cached;
         } catch (err) {
             err.stack += (new Error()).stack;
@@ -201,7 +201,7 @@ const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string)
     scriptLoaderCache.set(moduleIdHash, loaderPromise);
 
     try {
-        // The silly-looking "await" enables the try/catch for the loader promise. It is
+        // The "await" enables the try/catch for the loader promise. It is
         // important that we wait AFTER putting the loader promise into the cache.
         return await loaderPromise;
     } catch (err) {
@@ -238,7 +238,7 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
 
     if (cached instanceof Promise) {
         try {
-            // The silly-looking "await" enables the try/catch for this promise
+            // The "await" enables the try/catch for this promise.
             return await cached;
         } catch (err) {
             err.stack += (new Error()).stack;
@@ -439,7 +439,7 @@ module.exports.load = async function (name: string): Promise<LoadModule> {
     }
 
     try {
-        // The silly-looking "await" enables the try/catch for this promise
+        // The "await" enables the try/catch for this promise.
         return await PromiseHelpers.serializeWithType(
             'module-loader.load',
             (): Promise<LoadModule> => doTheWork(name)

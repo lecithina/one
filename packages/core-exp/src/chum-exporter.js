@@ -19,7 +19,7 @@ import type {Null, Void} from './type-checks.js';
  * @typedef {Object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj Websocket-promisifier API object
  * @property {function(SHA256Hash)} logRemotePersonIdHash Report ID hash used for authentication
- * @property {function(SHA256Hash,SHA256Hash=)} logSentObject Log ONE object transfers
+ * @property {function(SHA256Hash)} logSentObject Log ONE object transfers
  * @property {function(SHA256Hash)} logSentBlob Log BLOB transfers
  * @property {function(Error)} logError Log Errors
  * @property {boolean} localKeepRunningSetting Keep updating even after a full sync. is done
@@ -27,7 +27,7 @@ import type {Null, Void} from './type-checks.js';
 export type ChumExporterOptions = {|
     WebsocketObj: WebsocketPromisifierAPI,
     logRemotePersonIdHash: (SHA256Hash) => void,
-    logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
+    logSentObject: (hash: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     logError: (error: Error) => void,
     localKeepRunningSetting: boolean
@@ -36,7 +36,7 @@ export type ChumExporterOptions = {|
 /**
  * @typedef {Object} ExporterStats
  * @property {SHA256Hash=} remotePersonId The Person object ID hash used by the remote instance
- * for authentication
+ * for authentication. If the authentication was unsuccessful the value will remain undefined.
  * @property {Set.<SHA256Hash>} sentWaitingForImporterAck Collect hashes for files we sent and
  * when we get the importer's acknowledgement that they were successfully stored on the remote
  * instance remove them. This Set only contains hashes of objects actually requested by and sent
@@ -59,6 +59,7 @@ const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.
 const FunctionHelpers = require('./function-helpers.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter');
 const PromiseHelpers = require('./promise-helpers.js');
+const StorageIdHashCache = require('./storage-id-hash-cache.js');
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
@@ -70,7 +71,7 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  * @param {TrackingPromiseObj} options.authenticationTracker
  * @param {TrackingPromiseObj} options.findObjectsTracker
  * @param {ExporterStats} options.exporterStats
- * @param {function(SHA256Hash,SHA256Hash=)} options.logSentObject
+ * @param {function(SHA256Hash)} options.logSentObject
  * @param {function(SHA256Hash)} options.logSentBlob
  * @param {function(Error)} options.logError
  * @param {boolean} options.localKeepRunningSetting
@@ -94,7 +95,7 @@ const createOnAuthenticatedFn = ({
     authenticationTracker: TrackingPromiseObj<SHA256Hash>,
     findObjectsTracker: TrackingPromiseObj<void>,
     exporterStats: ExporterStats,
-    logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void,
+    logSentObject: (hash: SHA256Hash) => void,
     logSentBlob: (hash: SHA256Hash) => void,
     logError: (error: Error) => void,
     localKeepRunningSetting: boolean
@@ -106,41 +107,29 @@ const createOnAuthenticatedFn = ({
     // The remote instance gets only one chance to call the authentication service
     WebsocketObj.removeService(MESSAGE_TYPES.AUTHENTICATE);
 
-    // THREE IN ONE (multi-purpose data structure)
+    // TWO IN ONE (multi-purpose data structure)
     // Declared in this module because it is used by several functions (services). Keys are object
-    // hashes, values are ID hashes if the hash is for a versioned object, undefined if it is a
-    // hash of an unversioned object or a BLOB, and null when the remote instance acknowledged
-    // processing of this hash.
+    // hashes, values are boolean, i.e. true or false.
     // 1. The key alone is for the actual core function, to determine if a given has is accessible
-    // (Map's has(hash) function is used).
-    // 2. The ID hash as optional value is a lowest-cost trick to use the same data structure to
-    // also be able to lookup ID hashes for accessible versioned objects (Map's get(hash)
-    // function is used). This is used by service function sendObject which logs outbound
-    // transfers of ONE objects as "Reference" object links, which require an ID hash for
-    // versioned objects.
-    // 3. Double use the value: Setting it to "null" after acknowledgement by the remote instance
-    // is a hack but it's convenient, and it saves lots of space when the list of hashes becomes
-    // large compared to other methods to avoid duplicates.
-    const accessibleHashes: Map<SHA256Hash, Void<Null<SHA256Hash>>> = new Map();
+    //    (Map's has(hash) function is used).
+    // 2. The boolean value is set to false initially and indicates whether the remote instance
+    //    acknowledged processing this hash.
+    const accessibleHashes: Map<SHA256Hash, boolean> = new Map();
 
     // Returns a boolean indicating whether or not the hash was added
-    const addAccessible = (
-        hash: SHA256Hash,
-        idHash?: SHA256Hash
-    ): boolean => {
+    const addAccessible = (hash: SHA256Hash): boolean => {
         // Duplicates are possible because the object graph iterator only prevents duplicates
         // within each graph, but a new iterator is created for each Access[Mutable] object, and
         // the object graphs they point to may overlap
         if (accessibleHashes.has(hash)) {
             return false;  // Hash was not added
         } else {
-            accessibleHashes.set(hash, idHash);
+            accessibleHashes.set(hash, false);
             exporterStats.nrOfAccessible += 1;
             return true;  // Hash was added
         }
     };
-    const isAccessible = (hash: SHA256Hash): boolean => accessibleHashes.has(hash);
-    const getIdHash = (hash: SHA256Hash): Void<Null<SHA256Hash>> => accessibleHashes.get(hash);
+    const getAccessibleHashStatus = (hash: SHA256Hash): Void<boolean> => accessibleHashes.get(hash);
 
     const addUnacknowledged = (hash: SHA256Hash): void => {
         exporterStats.sentWaitingForImporterAck.add(hash);
@@ -167,8 +156,7 @@ const createOnAuthenticatedFn = ({
 
         hashesAcknowledgedByRemote.forEach((hash: SHA256Hash): void => {
             exporterStats.sentWaitingForImporterAck.delete(hash);
-            // The ID hash value is no longer needed, reuse the value to store the ACK
-            accessibleHashes.set(hash, null);
+            accessibleHashes.set(hash, true);
 
             exporterStats.nrOfAcknowledged += 1;
 
@@ -263,8 +251,7 @@ const createOnAuthenticatedFn = ({
             MESSAGE_TYPES.GET_OBJECT,
             ChumExporterServiceFunctions.createSendObjectFn(
                 logSentObject,
-                isAccessible,
-                getIdHash,
+                getAccessibleHashStatus,
                 addUnacknowledged
             )
         ],
@@ -272,7 +259,7 @@ const createOnAuthenticatedFn = ({
             MESSAGE_TYPES.GET_BLOB,
             ChumExporterServiceFunctions.createSendBlobFn(
                 logSentBlob,
-                isAccessible,
+                getAccessibleHashStatus,
                 addUnacknowledged
             )
         ],

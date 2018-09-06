@@ -10,13 +10,13 @@
  * @version 0.0.1
  */
 
-import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage.js';
+import type {VersionedObjectCreation, WriteStorageApi} from './storage.js';
 import type {
     InstanceObj,
     ModuleObj,
     PersonObj,
     RecipeObj,
-    VersionedReferenceObj
+    ReferenceObj
 } from './core-types.js';
 
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
@@ -45,7 +45,7 @@ module.exports.createObjects = async function (
     ownerId: PersonObj,
     recipes: $ReadOnlyArray<RecipeObj> = [],
     modules: $ReadOnlyArray<ModuleObj> = []
-): Promise<Array<ObjectCreation<empty, InstanceObj | ModuleObj | RecipeObj | PersonObj>>> {
+): Promise<Array<VersionedObjectCreation<InstanceObj | ModuleObj | RecipeObj | PersonObj>>> {
     const ownerIdHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(ownerId);
 
     // This is an array for convenience at the end, there will be zero or one elements and it
@@ -77,7 +77,7 @@ module.exports.createObjects = async function (
         name: instanceName,
         ownerId: {
             type: 'ReferenceToId',
-            id: ownerIdHash
+            idHash: ownerIdHash
         },
         recipe: [],
         module: []
@@ -106,16 +106,16 @@ module.exports.createObjects = async function (
     }
 
     // For FLow, which assumes the object could be changed by any function that is called
-    const recipeConstRef: Array<VersionedReferenceObj> = newInstanceObj.recipe;
-    const moduleConstRef: Array<VersionedReferenceObj> = newInstanceObj.module;
+    const recipeConstRef: Array<ReferenceObj> = newInstanceObj.recipe;
+    const moduleConstRef: Array<ReferenceObj> = newInstanceObj.module;
 
     // Create caches used to remove duplicates, when newly added modules or recipes have already
     // been registered previously
     const existingRecipeObjHashes: Set<SHA256Hash> = new Set(
-        recipeConstRef.map((ref: VersionedReferenceObj): SHA256Hash => ref.hash)
+        recipeConstRef.map((ref: ReferenceObj): SHA256Hash => ref.hash)
     );
     const existingModuleObjHashes: Set<SHA256Hash> = new Set(
-        moduleConstRef.map((ref: VersionedReferenceObj): SHA256Hash => ref.hash)
+        moduleConstRef.map((ref: ReferenceObj): SHA256Hash => ref.hash)
     );
 
     let recipeCreation: Array<VersionedObjectCreation<RecipeObj>>;
@@ -153,8 +153,7 @@ module.exports.createObjects = async function (
         )
         .map((result: VersionedObjectCreation<RecipeObj>) => ({
             type: 'Reference',
-            hash: result.objHash,
-            id: result.idHash
+            hash: result.objHash
         }))
     );
 
@@ -165,8 +164,7 @@ module.exports.createObjects = async function (
         )
         .map((result: VersionedObjectCreation<ModuleObj>) => ({
             type: 'Reference',
-            hash: result.objHash,
-            id: result.idHash
+            hash: result.objHash
         }))
     );
 

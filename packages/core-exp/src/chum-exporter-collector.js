@@ -64,11 +64,10 @@ const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
  * The iterator(s) iterating over the accessible object graphs linked from Access[Mutable]
  * objects are stopped by waiting for the asynchronous collector callback functions that they
  * call for each visited node (ONE object) in the graph. They are resumed when the size of the
- * Map<SHA256Hash, ?SHA256Hash> storing the hashes and (if applicable) ID hashes of collected
- * accessible hashes falls below this amount of entries. This map is grown by collecting
- * accessible hashes and it is reduced each time the remote instance sends an acknowledgement
- * message with an Array<SHA256Hash> of hashes it processed (it does not need them or it
- * downloaded them from us).
+ * Map<SHA256Hash, boolean> storing the hashes and status of collected accessible hashes falls
+ * below this amount of entries. This map is grown by collecting accessible hashes and it is
+ * reduced each time the remote instance sends an acknowledgement message with an
+ * Array<SHA256Hash> of hashes it processed (it does not need them or it downloaded them from us).
  * @type {number}
  */
 const RESUME_THRESHOLD = 50;
@@ -187,7 +186,7 @@ const createWaitForRemoteToCatchUpFn = (
  * @param {function(number,*):Promise<*>} wsSend Websocket promisifier API send function created
  * by {@link module:websocket-promisifier|websocket-promisifier}
  * @param {function(Error)} onSendError
- * @param {function(SHA256Hash,SHA256Hash=):boolean} addAccessibleHashToCache
+ * @param {function(SHA256Hash):boolean} addAccessibleHashToCache
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
  * @param {number} maxNotificationDelay
  * @param {TrackingPromiseObj} exporterTracker The exporter tracker promise is used to cancel
@@ -198,7 +197,7 @@ const createWaitForRemoteToCatchUpFn = (
 module.exports.create = function (
     wsSend: (type: number, ...args: $ReadOnlyArray<mixed>) => Promise<mixed>,
     onSendError: (Error) => void,
-    addAccessibleHashToCache: (SHA256Hash, Void<SHA256Hash>) => boolean,
+    addAccessibleHashToCache: (SHA256Hash) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
     maxNotificationDelay: number,
     exporterTracker: TrackingPromiseObj<void>
@@ -261,7 +260,7 @@ module.exports.create = function (
     // Messages for "accessible objects" are sent through a throttled function after a maximum
     // delay of maxNotificationDelay.
     const addHash: AddHashToCollection = (data: IteratorCbParam): void => {
-        const wasAdded: boolean = addAccessibleHashToCache(data.hash, data.idHash);
+        const wasAdded: boolean = addAccessibleHashToCache(data.hash);
 
         if (!wasAdded) {
             // Duplicate: This hash was already reported earlier

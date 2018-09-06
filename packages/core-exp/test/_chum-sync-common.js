@@ -8,7 +8,7 @@ import type {
     ChumObj, PersonObj, AccessObj, ReferenceToIdObj, ReferenceObj
 } from '../lib/core-types.js.flow';
 import type {
-    ObjectCreation, SetAccessMode, SetAccessParam, VersionedObjectCreation
+    SetAccessMode, SetAccessParam, VersionedObjectCreation
 } from '../lib/storage.js.flow';
 import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test.js';
  */

@@ -60,7 +60,7 @@
  */
 
 import type {VersionedObjectCreation, WriteStorageApi} from './storage.js';
-import type {ChumObj, UnversionedReferenceObj, VersionedReferenceObj} from './core-types.js';
+import type {ChumObj, ReferenceObj} from './core-types.js';
 import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier.js';
 import type {ExporterStats} from './chum-exporter.js';
 
@@ -112,25 +112,23 @@ const WebsocketPromisifier = require('./websocket-promisifier.js');
 
 /**
  * Creates a function that lets importer and exporter and their submodules log received and sent
- * ONE objects directly to the prepared Chum object. There only are versioned and unversioned
- * references since ID references in objects cause the transfer of the actual object versions.
- * They need to be added as "Reference" object links in order to get reverse maps written from
- * the linked objects to the Chum object.
+ * ONE objects directly to the prepared Chum object. There only are regular references since ID
+ * references in objects cause the transfer of the actual object versions. The transfers need to be
+ * added as "Reference" links in order to get reverse maps written from the linked objects back to
+ * the Chum object.
  * @private
- * @param {Array.<UnversionedReferenceObj|VersionedReferenceObj>} objects
- * @returns {function(SHA256Hash,SHA256Hash=)}
+ * @param {Array.<ReferenceObj>} objects
+ * @returns {function(SHA256Hash)}
  */
 const createLogSentObjectFn = (
-    objects: Array<UnversionedReferenceObj | VersionedReferenceObj>
+    objects: Array<ReferenceObj>
 ) => (
-    hash: SHA256Hash,
-    id?: SHA256Hash
+    hash: SHA256Hash
 ): void => {
-    objects.push(({
+    objects.push({
         type: 'Reference',
-        hash,
-        id
-    }: any));
+        hash
+    });
 };
 
 /**
@@ -362,7 +360,7 @@ module.exports.createObjects = async function (
 
         chumEnded = true;
 
-        // The silly-looking "await" enables the try/catch for the promise
+        // The "await" enables the try/catch for the promise
         return await WriteStorage.storeVersionedObject(chumObj);
     } catch (err) {
         err.stack += (new Error()).stack;

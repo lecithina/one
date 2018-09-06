@@ -52,9 +52,7 @@ module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectT
     }
 
     try {
-        await StorageReferencesHandler.referenceObjectsHandler(
-            obj, objFileWriteResult
-        );
+        await StorageReferencesHandler.referenceObjectsHandler(obj, objFileWriteResult);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

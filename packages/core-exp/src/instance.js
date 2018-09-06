@@ -14,9 +14,9 @@ import type {
     OneObjectTypeNames,
     PersonObj,
     RecipeObj,
-    VersionedReferenceObj
+    ReferenceObj
 } from './core-types.js';
-import type {ObjectCreation, VersionedObjectCreation, WriteStorageApi} from './storage.js';
+import type {VersionedObjectCreation, WriteStorageApi} from './storage.js';
 import type {Null, Void} from './type-checks.js';
 
 const MessageBus = require('./message-bus.js').create('instance');
@@ -100,7 +100,7 @@ module.exports.init = async function ({
         name: instanceName,
         ownerId: {
             type: 'ReferenceToId',
-            id: await ObjectHelpers.calculateIdHashOfObj(OwnerId)
+            idHash: await ObjectHelpers.calculateIdHashOfObj(OwnerId)
         }
     });
 
@@ -141,7 +141,7 @@ module.exports.init = async function ({
     // Load all registered recipes so that the instance from here on understands ONE objects of
     // those types
     await Promise.all(
-        (Instance.recipe || []).map(async (ref: VersionedReferenceObj): Promise<void> =>
+        (Instance.recipe || []).map(async (ref: ReferenceObj): Promise<void> =>
             ObjectRecipes.temporarilyAddRecipeToRuntime(
                 await StorageUnversionedObjects.getObjectWithType(ref.hash, 'Recipe')
             )
@@ -229,7 +229,7 @@ module.exports.init = async function ({
 module.exports.registerRecipes = async function (
     recipes: $ReadOnlyArray<RecipeObj>,
     WriteAPI?: WriteStorageApi
-): Promise<Array<ObjectCreation<empty, InstanceObj | RecipeObj | PersonObj>>> {
+): Promise<Array<VersionedObjectCreation<InstanceObj | RecipeObj | PersonObj>>> {
     if (!Instance || !Instance.recipe) {
         throw new Error('Initialize instance first');
     }
@@ -250,7 +250,7 @@ module.exports.registerRecipes = async function (
         StoragePlan.createManyObjects;
 
     try {
-        // The silly-looking "await" enables the try/catch for this promise
+        // The "await" enables the try/catch for this promise.
         return (
             // Flow type cast - createManyObjects() returns "any"
             (await planFn(
@@ -261,7 +261,7 @@ module.exports.registerRecipes = async function (
                 Instance.name,
                 OwnerId,
                 recipes
-            ): any): Array<ObjectCreation<empty, InstanceObj | RecipeObj | PersonObj>>
+            ): any): Array<VersionedObjectCreation<InstanceObj | RecipeObj | PersonObj>>
         );
     } catch (err) {
         err.stack += (new Error()).stack;

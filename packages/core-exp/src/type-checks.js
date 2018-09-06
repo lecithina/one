@@ -84,6 +84,26 @@ declare function isFileCreationResult(x: mixed): boolean %checks (
 const CRYPTO_HASH_RE = new RegExp(`^[0-9a-f]{${64}}$`);
 
 /**
+ * An alternative to `Object.keys(o).length` that is more efficient. Running a test loop
+ * comparing the two showed less than half the time for the for-loop option. Also, Object.keys
+ * creates a temporary array.
+ * @private
+ * @param {Object} o
+ * @returns {number}
+ */
+const countProperties = function (o: Object): number {
+    let count: number = 0;
+
+    for (const prop in o) {
+        if (o.hasOwnProperty(prop)) {
+            count += 1;
+        }
+    }
+
+    return count;
+};
+
+/**
  * @param {*} thing
  * @returns {boolean}
  */
@@ -188,7 +208,7 @@ module.exports.ensureHash = function (value: mixed): SHA256Hash {
  */
 function isReferenceObject (thing: mixed): boolean %checks {
     return isObject(thing) &&
-        Object.keys(thing).length === 2 &&
+        countProperties(thing) === 2 &&
         thing.type === 'Reference' &&
         isHash(thing.hash);
 }
@@ -203,7 +223,7 @@ module.exports.isReferenceObject = isReferenceObject;
  */
 function isReferenceToIdObject (thing: mixed): boolean %checks {
     return isObject(thing) &&
-        Object.keys(thing).length === 2 &&
+        countProperties(thing) === 2 &&
         thing.type === 'ReferenceToId' &&
         isHash(thing.idHash);
 }
@@ -264,7 +284,7 @@ module.exports.isSimpleReadStream = isSimpleReadStream;
  */
 function isFileCreationResult (thing: mixed): boolean %checks {
     return isObject(thing) &&
-        Object.keys(thing).length === 2 &&
+        countProperties(thing) === 2 &&
         isHash(thing.objHash) &&
         isString(thing.status) &&
         StorageBaseCommon.FILE_CREATION_STATUS_VALUES.has(thing.status);
@@ -282,6 +302,7 @@ const ALLOWED_WITH_NESTED_RULES: Set<string> = new Set([
 
 /**
  * @private
+ * @param {string} objType The type name of the Recipe the rule belongs to
  * @param {RecipeRuleObj} thing The particular rule to check
  * @param {number} [index=0] The position in the array of rules that is the entire recipe, used
  * to produce more useful error messages
@@ -291,6 +312,7 @@ const ALLOWED_WITH_NESTED_RULES: Set<string> = new Set([
  * (incomplete) tests detect
  */
 function ensureRecipeRuleObj (
+    objType: string,
     thing: mixed,
     index: number,
     isNested?: boolean = false
@@ -337,16 +359,6 @@ function ensureRecipeRuleObj (
         }
     }
 
-    if (
-        thing.isId === true &&
-        (thing.referenceTo !== undefined || thing.idReferenceTo !== undefined)
-    ) {
-        throw new TypeError(
-            `Rule #${index} "isId" cannot be set when 'referenceTo' or 'idReferenceTo' are also set`
-        );
-    }
-
-
     // $FlowIssue - invalid complaint about thing.list not being "string" (who cares!)
     if (thing.list !== undefined && !ObjectRecipes.LIST_OPTIONS_VALUES.has(thing.list)) {
         throw new TypeError(
@@ -356,7 +368,10 @@ function ensureRecipeRuleObj (
     }
 
     // Flow forces me to be very specific and not rely on "truthy" values for booleans
-    if (thing.hashLink === true || thing.idLink === true) {
+    if (
+        (thing.hashLink === true && objType !== 'Reference') ||
+        (thing.idLink === true && objType !== 'ReferenceToId')
+    ) {
         throw new TypeError(
             '"hashLink" and/or "idLink" is used, but links to ONE objects - versioned or' +
             ' unversioned - must be done using the builtin "Reference" object type. Use a rule' +
@@ -365,7 +380,8 @@ function ensureRecipeRuleObj (
             '       type: "RecipeRule",\n' +
             '       itemprop: "' + (thing.itemprop: any) + '"\n' +
             '       referenceTo: new Set(["*"])\n' +
-            '   }\n\n'
+            '   }\n\n' +
+            'rule: ' + JSON.stringify(thing)
         );
     }
 
@@ -412,7 +428,9 @@ function ensureRecipeRuleObj (
         !(
             Array.isArray(thing.rule) &&
             thing.rule.length > 0 &&
-            thing.rule.every(((rule: mixed) => isObject(ensureRecipeRuleObj(rule, index, true))))
+            thing.rule.every(
+                ((rule: mixed) => isObject(ensureRecipeRuleObj(objType, rule, index, true)))
+            )
         )
     ) {
         throw new TypeError(
@@ -495,7 +513,7 @@ module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
     try {
         // For Flow which assumes calling a function could mutate "thing"
         const rules: Array<RecipeRuleObj> = thing.rule.map(
-            (rule: mixed, index: number) => ensureRecipeRuleObj(rule, index)
+            (rule: mixed, index: number) => ensureRecipeRuleObj(name, rule, index)
         );
         checkItempropsForDuplicates(name, rules);
     } catch (err) {

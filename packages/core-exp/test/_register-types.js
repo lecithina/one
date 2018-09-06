@@ -523,12 +523,14 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'start',
-                valueType: 'number'
+                valueType: 'number',
+                optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'date',
-                valueType: 'number'
+                valueType: 'number',
+                optional: true
             },
             {
                 type: 'RecipeRule',
