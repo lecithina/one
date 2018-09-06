@@ -41,10 +41,13 @@
             <div class="description"><p>ONE objects in storage form a directed graph. When ID object links are used they may form
 cycles, without ID links cycles are not possible (one would have to calculate the SHA-256
 hashes of objects directly or indirectly pointing at one another).</p>
-<p>This module implements a general ONE object object graph iterator. It takes the hash of a
-concrete ONE object and then iterates over every single reachable node in the graph using a DEPTH
+<p>This module implements a general ONE object graph iterator. It takes the hash of a concrete
+ONE object and then iterates over every single reachable node in the graph using a DEPTH
 FIRST strategy to avoid too much parallelism (too many open paths, potentially too much
-memory usage). It calls the given callback function for each ONE object node that it visits.</p></div>
+memory usage). It calls the given callback function for each ONE object node that it visits.</p>
+<p>It only descends if the linked file is a ONE object, it does not descend for links to BLOBs.
+We know those always are leave nodes though and those links are made available with the
+current object.</p></div>
         
 
         
@@ -109,7 +112,7 @@ memory usage). It calls the given callback function for each ONE object node tha
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line3">line 3</a>
+        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line4">line 4</a>
     </li></ul></dd>
     
 
@@ -171,7 +174,7 @@ memory usage). It calls the given callback function for each ONE object node tha
     
 
     
-    <h4 class="name" id=".iterate"><span class="type-signature">(static) </span>iterate<span class="signature">(options)</span><span class="type-signature"> &rarr; {Promise.&lt;undefined>}</span></h4>
+    <h4 class="name" id=".iterate"><span class="type-signature">(static) </span>iterate<span class="signature">(hash, cb, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
     
 
     
@@ -188,10 +191,10 @@ it went all the way down and visited all nodes on the linked object does it visi
 link in the current object.</p>
 </li>
 <li><p>Direction either is top-down (default) or bottom-up.
-Top down: The algorithm calls the given callback function for each node <b>before</b> it
+Top down: The algorithm calls the given callback function for each node <strong>before</strong> it
 visits any linked nodes. That means the callback function is first called for parent nodes,
 and then for the children (descending into the graph).
-Bottom up: The algorithm only calls the given callback function for each node <b>after</b> it
+Bottom up: The algorithm only calls the given callback function for each node <strong>after</strong> it
 has visited all its linked nodes. That means the callback function is called for leaf nodes
 first, then for its parents.</p>
 </li>
@@ -236,53 +239,9 @@ iterator promise to reject with that error.</p>
         <th>Type</th>
 
         
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>options</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Object</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>An object with options</p>
-                <h6>Properties</h6>
-                
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
         <th>Attributes</th>
         
 
-        
-        <th>Default</th>
         
 
         <th class="last">Description</th>
@@ -317,58 +276,15 @@ iterator promise to reject with that error.</p>
             
 
             
-                <td class="default">
-                
-                </td>
-            
 
-            <td class="description last"><p>Hash of the ONE object to be used as the starting point
-(root node)</p></td>
+            <td class="description last"></td>
         </tr>
 
     
 
         <tr>
             
-                <td class="name"><code>idHash</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                </td>
-            
-
-            <td class="description last"><p>ID hash of the ONE object to be used as the starting point
-(root node), if it is a versioned object.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>fn</code></td>
+                <td class="name"><code>cb</code></td>
             
 
             <td class="type">
@@ -391,10 +307,6 @@ iterator promise to reject with that error.</p>
             
 
             
-                <td class="default">
-                
-                </td>
-            
 
             <td class="description last"><p>Callback function called for each ONE object node. It receives the ONE object and an object
 with lists of hash links found in the object as arguments. If the callback function returns a
@@ -412,7 +324,7 @@ ignored.</p></td>
             <td class="type">
             
                 
-<span class="param-type">Object</span>
+<span class="param-type">ObjectGraphIteratorOptions</span>
 
 
             
@@ -431,98 +343,8 @@ ignored.</p></td>
             
 
             
-                <td class="default">
-                
-                </td>
-            
 
-            <td class="description last"><p>An optional object with options</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>topDown</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                    true
-                
-                </td>
-            
-
-            <td class="description last"><p>The iteration direction: top-down (default) or bottom up</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>idObjectsLatestOnly</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                    false
-                
-                </td>
-            
-
-            <td class="description last"><p>How to treat ID object links: If <code>true</code>
-only the latest version of the linked object is visited, if <code>false</code> all versions are visited.</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-            </td>
+            <td class="description last"></td>
         </tr>
 
     
@@ -563,7 +385,7 @@ only the latest version of the linked object is visited, if <code>false</code> a
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line207">line 207</a>
+        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line313">line 313</a>
     </li></ul></dd>
     
 
@@ -589,6 +411,13 @@ only the latest version of the linked object is visited, if <code>false</code> a
 <h5>Returns:</h5>
 
         
+<div class="param-desc">
+    <p>Returns a promise that resolves when the iteration is over. It
+resolves with <code>true</code> when the iteration completed, i.e. all objects in the graph were
+visited. It resolves with <code>false</code> if the iterator was stopped by the callback using a
+<code>StopIterator</code> error.</p>
+</div>
+
 
 
 <dl>
@@ -597,7 +426,245 @@ only the latest version of the linked object is visited, if <code>false</code> a
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;undefined></span>
+<span class="param-type">Promise.&lt;boolean></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".iterateAllVersionsOfIdObject"><span class="type-signature">(static) </span>iterateAllVersionsOfIdObject<span class="signature">(idHash, cb, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;boolean>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Same as iterate but it takes an ID hash instead of a hash and calls the iterator for
+each version of the ID object.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>idHash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>cb</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Callback function called for each ONE object node. It receives the ONE object and an object
+with lists of hash links found in the object as arguments. If the callback function returns a
+promise the iteration waits until the promise resolves before proceeding. Return values are
+ignored.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">ObjectGraphIteratorOptions</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line394">line 394</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns a promise that resolves when the iteration is over. It
+resolves with <code>true</code> when the iteration completed, i.e. all objects in the graph were
+visited. It resolves with <code>false</code> if the iterator was stopped by the callback using a
+<code>StopIterator</code> error.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;boolean></span>
 
 
     </dd>
@@ -693,38 +760,7 @@ to call for each object receives an object of this type as its parameter.</p>
 
             
 
-            <td class="description last"></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>idHash</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"></td>
+            <td class="description last"><p>The hash of the current object</p></td>
         </tr>
 
     
@@ -753,7 +789,7 @@ to call for each object receives an object of this type as its parameter.</p>
 
             
 
-            <td class="description last"></td>
+            <td class="description last"><p>The current object</p></td>
         </tr>
 
     
@@ -782,7 +818,106 @@ to call for each object receives an object of this type as its parameter.</p>
 
             
 
-            <td class="description last"></td>
+            <td class="description last"><p>All links in the current object including links to BLOBs and
+CLOBs in <code>links.hashes</code></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>path</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The path through the graph taken by the iterator to get
+to this object, starting with the root object hash the iterator was started from</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>hashesForIdReferences</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>When called from walkIdReference() this
+is the list of concrete object hashes used for the ID reference</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>createdAtOrBefore</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Creation timestamp of either the object itself (only if
+it is a version of an ID object link), or of a parent object that was either the root object
+or an object that we got through following an ID object link. The exact creation time of an
+object is not important, only that we can set an upper limit on a root object of a partial
+graph, which includes concrete versions of ID object links, each forming their own partial
+graph with respect to the creation date. All objects linked through their actual always are
+older than their parent, since the linked objects have to be created to get a hash to use in
+a parent. The timestamp can then be used to select object created before or after a cutoff date.</p></td>
         </tr>
 
     
@@ -821,7 +956,7 @@ to call for each object receives an object of this type as its parameter.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line32">line 32</a>
+        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line31">line 31</a>
     </li></ul></dd>
     
 
@@ -839,7 +974,7 @@ to call for each object receives an object of this type as its parameter.</p>
 
             
                 
-<h4 class="name" id="~IteratorOptions">IteratorOptions</h4>
+<h4 class="name" id="~ObjectGraphIteratorOptions">ObjectGraphIteratorOptions</h4>
 
 
 
@@ -889,95 +1024,6 @@ function.</p>
     </thead>
 
     <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>hash</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Hash of the root object</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>idHash</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>ID hash of the root object, if versioned</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>fn</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Callback called for each object</p></td>
-        </tr>
-
     
 
         <tr>
@@ -1041,6 +1087,47 @@ function.</p>
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>rootCreationTimestamp</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>If a creation timestamp is known it can be given
+to the iterator, which will pass it through to the callback function. Any versioned object
+has a creation timestamp in its version map. The iterator automatically uses those when it
+iterates over ID references. The timestamp's purpose is <strong>not</strong> to accurately show the
+creation time of each object, but to set an upper bound: No object in a graph linked by
+hashes can be newer than the root object. ID references violate this rule, that is why the
+iterator gets a new timestamp for each version when it iterates over those. All other
+objects, those linked by (non-ID) references, use the timestamp of the root(-most) object!
+<strong>Note:</strong> This parameter should <strong>not</strong> be set when using iterateAllVersionsOfIdObject
+because when iterating over an ID object the iterator automatically uses each version's
+timestamp.</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -1076,7 +1163,7 @@ function.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line20">line 20</a>
+        <a href="object-graph-iterator.js.html">object-graph-iterator.js</a>, <a href="object-graph-iterator.js.html#line61">line 61</a>
     </li></ul></dd>
     
 
@@ -1106,7 +1193,7 @@ function.</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

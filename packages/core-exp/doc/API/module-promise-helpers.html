@@ -64,7 +64,7 @@
     
 
     
-    <h4 class="name" id=".createTrackingPromise"><span class="type-signature">(static) </span>createTrackingPromise<span class="signature">()</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    <h4 class="name" id=".createTrackingPromise"><span class="type-signature">(static) </span>createTrackingPromise<span class="signature">()</span><span class="type-signature"> &rarr; {TrackingPromiseObj}</span></h4>
     
 
     
@@ -83,7 +83,7 @@ party that only wants to know when the stream ends but does not care what happen
 stream.</p>
 <p>While we could expose the details of the stream, the &quot;error&quot; event and the &quot;finish&quot; (or
 &quot;end&quot;) events, for example, we find it much more convenient and also a nice abstraction
-across more than just streams to use this <i>tracking promise</i> device.</p>
+across more than just streams to use this <em>tracking promise</em> device.</p>
 <p>Errors reported through the tracking promise also may not be the actual errors but a generic
 one, after all, code using the tracking promise is not involved in any details.</p>
 <p>The procedure to create a tracking promise is bloody: The visceral functions usually hidden
@@ -106,7 +106,7 @@ result (success value, error) without controlling the process (in which case the
 no choice) may prefer a promise.</p>
 </li>
 </ul>
-<h2 id="when-i-not-i-to-use-a-tracking-promise-">When <i>not</i> to use a tracking promise:</h2>
+<h2 id="when-not-to-use-a-tracking-promise-">When <em>not</em> to use a tracking promise:</h2>
 <ul>
 <li><p>The code that wants to use a tracking promise is actually directly responsible for the
 asynchronous process. In that case it should use the actual constructs (e.g. events).</p>
@@ -165,7 +165,7 @@ function, now calls the resolve or the reject callback of the promise.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line412">line 412</a>
+        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line361">line 361</a>
     </li></ul></dd>
     
 
@@ -191,6 +191,11 @@ function, now calls the resolve or the reject callback of the promise.</p>
 <h5>Returns:</h5>
 
         
+<div class="param-desc">
+    <p>Returns an object with the tracking promise and its <code>resolve</code>
+and <code>reject</code> methods</p>
+</div>
+
 
 
 <dl>
@@ -199,7 +204,7 @@ function, now calls the resolve or the reject callback of the promise.</p>
     </dt>
     <dd>
         
-<span class="param-type">Object</span>
+<span class="param-type">TrackingPromiseObj</span>
 
 
     </dd>
@@ -452,7 +457,7 @@ resolves or the maximum number of retries is reached.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line289">line 289</a>
+        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line306">line 306</a>
     </li></ul></dd>
     
 
@@ -516,14 +521,14 @@ resolves or the maximum number of retries is reached.</p>
 
 
 <div class="description">
-    <p>Make sure the given functions are executed <b>sequentially</b>. The &quot;type&quot; argument means we
+    <p>Make sure the given functions are executed <strong>sequentially</strong>. The &quot;type&quot; argument means we
 can add functions later, even much later and from a completely different location in the
 code. The purpose may be to coordinate access to a shared external resource without having to
 know which part of the code uses it.
 We remember the chain we build for that given type string. If there is more than one function
 in the argument list we serialize them in the specified order.
-<i>Note:</i> If any promise in the chain is rejected (directly or by throwing an error)
-<i>subsequent functions are not impacted and will still be run</i>! The serializer's function
+<em>Note:</em> If any promise in the chain is rejected (directly or by throwing an error)
+<em>subsequent functions are not impacted and will still be run</em>! The serializer's function
 merely is to ensure that none of the given functions are ever being executed at the same time.</p>
 </div>
 
@@ -621,8 +626,8 @@ other ones we may already have serialized previously under the given <code>type<
             
 
             <td class="description last"><p>Functions that return promises or values, in the latter case
-the values are wrapped in a promise to be serializable. <b>That means synchronous functions will
-become asynchronous.</b></p></td>
+the values are wrapped in a promise to be serializable. <strong>That means synchronous functions will
+become asynchronous.</strong></p></td>
         </tr>
 
     
@@ -663,7 +668,7 @@ become asynchronous.</b></p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line224">line 224</a>
+        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line225">line 225</a>
     </li></ul></dd>
     
 
@@ -728,7 +733,7 @@ become asynchronous.</b></p></td>
 
 
 <div class="description">
-    <p>Unlike Promise.all() settle() returns an array of <b>all</b> values - resolved or rejected.
+    <p>Unlike Promise.all() settle() returns an array of <strong>all</strong> values - resolved or rejected.
 This means if the return value is used in a promise chain it will never return a rejected
 promise, always an array of values. What those values are depends on what the individual
 promises it received resolved with. The function waits until all promises it was given have
@@ -825,7 +830,7 @@ resolved or rejected.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line264">line 264</a>
+        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line274">line 274</a>
     </li></ul></dd>
     
 
@@ -852,7 +857,7 @@ resolved or rejected.</p>
 
         
 <div class="param-desc">
-    <p><b>This promise always resolves</b> no matter the results
+    <p><strong>This promise always resolves</strong> no matter the results
 of the given promises. It returns resolved as well as rejected promise values as plain values.
 Rejected promises contribute whatever value they were rejected with - which ideally is an Error
 object.</p>
@@ -900,7 +905,7 @@ promise a program won't end as long as there are timers still running - so if yo
 long-running timeout your app will be running for at least that long, even if it is actually
 finished a split second later. Canceling the timer prevents that problem with negligible
 effort and no other side-effects.</p>
-<p><b>IMPORTANT:</b> A timeout does not cancel the function that created the promise! It merely
+<p><strong>IMPORTANT:</strong> A timeout does not cancel the function that created the promise! It merely
 returns the rejection from the timeout instead of waiting for the result of the original promise.</p>
 </div>
 
@@ -1090,7 +1095,7 @@ promise will be returned right away and no timeout will be run to race against t
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line61">line 61</a>
+        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line53">line 53</a>
     </li></ul></dd>
     
 
@@ -1295,7 +1300,7 @@ in a chain to pass through a value to the next promise function.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line33">line 33</a>
+        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line34">line 34</a>
     </li></ul></dd>
     
 
@@ -1355,8 +1360,7 @@ in a chain to pass through a value to the next promise function.</p></td>
 
 
 <div class="description">
-    <p>A &quot;naked&quot; promise that has no function body but is instead controlled from the outside,
-because we also provide references to those normally internal promise resolution functions.</p>
+    <p>See createTrackingPromise</p>
 </div>
 
 
@@ -1407,7 +1411,7 @@ because we also provide references to those normally internal promise resolution
             <td class="type">
             
                 
-<span class="param-type">Promise</span>
+<span class="param-type">Promise.&lt;*></span>
 
 
             
@@ -1417,7 +1421,7 @@ because we also provide references to those normally internal promise resolution
 
             
 
-            <td class="description last"><p><i>Note: The promise also provides a <code>finally</code> method</i></p></td>
+            <td class="description last"><p>The tracking promise</p></td>
         </tr>
 
     
@@ -1440,7 +1444,7 @@ because we also provide references to those normally internal promise resolution
 
             
 
-            <td class="description last"><p>The <code>resolve</code> method of the promise</p></td>
+            <td class="description last"><p>The method that resolves the tracking promise</p></td>
         </tr>
 
     
@@ -1463,7 +1467,7 @@ because we also provide references to those normally internal promise resolution
 
             
 
-            <td class="description last"><p>The <code>reject</code> method of the promise</p></td>
+            <td class="description last"><p>The method that rejects the tracking promise</p></td>
         </tr>
 
     
@@ -1502,7 +1506,7 @@ because we also provide references to those normally internal promise resolution
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line11">line 11</a>
+        <a href="promise-helpers.js.html">promise-helpers.js</a>, <a href="promise-helpers.js.html#line14">line 14</a>
     </li></ul></dd>
     
 
@@ -1532,7 +1536,7 @@ because we also provide references to those normally internal promise resolution
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

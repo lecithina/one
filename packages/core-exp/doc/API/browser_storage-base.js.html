@@ -84,14 +84,15 @@
  *
  * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
+ * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
-import type {ObjectCreationStatus} from '../storage';
-import type {StorageDirTypes} from '../storage-base-common';
-import type {SHA256Hash} from '../object-recipes';
+import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
+import type {StorageDirTypes} from '../storage-base-common.js';
+import type {FileCreation, ObjectCreationStatus, UnversionedObjectCreation} from '../storage.js';
+import type {Null} from '../type-checks.js';
 
 /*
  * NOTE ABOUT ERRORS
@@ -104,83 +105,123 @@ import type {SHA256Hash} from '../object-recipes';
  * platform-independent.
  */
 
-const SBC = require('../storage-base-common.js');
-
+const CryptoHelpers = require('./crypto-helpers.js');
+const ObjectHelpers = require('../object-helpers.js');
+const ObjectToMicrodata = require('../object-to-microdata.js');
+const Platforms = require('../platforms.js');
+const StorageBaseCommon = require('../storage-base-common.js');
 const TypeChecks = require('../type-checks.js');
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
+const BINARY = require('../object-recipes.js').BINARY;
+
+type DBObject = {|
+    database: Null&lt;IDBDatabase>,
+    name: string
+|};
+
+module.exports.db = {
+    database: null,
+    name: 'ONE'
+};
 
 // For the delete() function in ./storage-base-delete.js and for the browser test runner
 // (an open IndexedDB database needs to be closed before it can be deleted after running a test).
 // The values are the same as for the local variables dbGlobal and dbNameGlobal.
-module.exports.db = {
-    database: null,
-    name: undefined
+const db: DBObject = module.exports.db;
+
+/**
+ * @returns {IDBDatabase} Returns the database instance
+ * @throws {Error} Throws an error if the database has not yet been initialized
+ */
+module.exports.getDbInstance = function (): IDBDatabase {
+    if (db.database === null) {
+        throw new Error('DB not initialized');
+    }
+
+    return db.database;
 };
 
-let dbGlobal: IDBDatabase;
-let dbNameGlobal: string;
+const getDbInstance = module.exports.getDbInstance;
 
-// TODO: Storage updates for separate spaces for objects, version maps, reverse maps
-
-// objects tmp ReverseMap VersionMap
+/**
+ * Platform-specific string constant, here: storage-base-common:PLATFORMS.BROWSER
+ * @type {string}
+ */
+module.exports.platform = Platforms.PLATFORMS.BROWSER;
 
 /**
  * @param {SHA256Hash} instanceIdHash
+ * @param {boolean} [createIfMissing= false]
  * @param {string} [name='OneDB')]
  * @returns {Promise.&lt;undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
 module.exports.init = function (
     instanceIdHash: SHA256Hash,
-    name: string = 'OneDB'
+    createIfMissing?: boolean = false,
+    name?: string = 'OneDB'
 ): Promise&lt;void> {
     return new Promise((resolve, reject): void => {
-        if (!isHash(instanceIdHash)) {
+        if (!TypeChecks.isHash(instanceIdHash)) {
             throw new TypeError('The first parameter is not an Instance ID hash');
         }
 
+        // This init() call is a re-initialization of the instance: First close the old database
+        if (db.database !== null) {
+            db.database.close();
+        }
+
         // Remember throughout the lifetime of this module instance.
-        dbNameGlobal = name;
+        db.name = name;
 
-        module.exports.db.name = name;
-
-        const request: IDBOpenDBRequest = window.indexedDB.open(dbNameGlobal, 1);
+        const request: IDBOpenDBRequest = window.indexedDB.open(db.name, 1);
 
         request.onerror = (): void => reject(request.error);
 
         request.onblocked = (): void => reject(
-            new Error(`Upgrade of database "${dbNameGlobal}" blocked by open connections`)
+            new Error(`Upgrade of database "${db.name}" blocked by open connections`)
         );
 
-        // Create the ObjectStore. If the event handler exits successfully, the success-handler
+        // Create the ObjectStores. If the event handler exits successfully, the success-handler
         // of the "open database" request will then be triggered.
         // See https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB
         // Section "Creating or updating the version of the database"
         request.onupgradeneeded = (event: IDBVersionChangeEvent): void => {
-            const db: IDBDatabase = request.result;
+            const database: IDBDatabase = request.result;
+
+            // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
+            database.onerror = () => reject(
+                new Error(`Error opening database "${database.name}"`)
+            );
+            database.onabort = () => reject(
+                new Error(`Opening of database "${database.name}" aborted`)
+            );
+
+            // $FlowIssue - no entry for "onclose" in interface IDBDatabase
+            database.onclose = event => undefined;
+
+            database.onversionchange = (event: IDBVersionChangeEvent) => {
+                if (event.newVersion === null) {
+                    db.database = null;
+                }
+            };
 
             // Now store is available to be populated
             // Unused because the onsuccess handler is automatically called.
             // request.transaction.oncomplete = event => {};
-
-            if (!db.objectStoreNames.contains(dbNameGlobal)) {
-                // We don't have keys (or structured data), nor indexes, so we do not need the
-                // IDBObjectStore object returned by the function. See
-                // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/createObjectStore#Example
-                // const objectStore: IDBObjectStore =
-                db.createObjectStore(dbNameGlobal);
+            for (const type: string of ['objects', 'tmp', 'version-maps', 'reverse-maps']) {
+                if (!database.objectStoreNames.contains(type)) {
+                    // We don't have keys (or structured data), nor indexes, so we do not need the
+                    // IDBObjectStore object returned by the function. See
+                    // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/createObjectStore#Example
+                    // const objectStore: IDBObjectStore =
+                    database.createObjectStore(type);
+                }
             }
         };
 
         request.onsuccess = (): void => {
-            dbGlobal = request.result;
-
-            module.exports.db.database = request.result;
-
-            dbGlobal.onerror = () => reject(new Error(`Error in database "${dbNameGlobal}"`));
-
+            db.database = request.result;
             resolve();
         };
     });
@@ -205,11 +246,11 @@ module.exports.readUTF8TextFile = function (
             throw new TypeError('No filename given');
         }
 
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+        const transaction: IDBTransaction = getDbInstance().transaction(type);
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
         const request: IDBRequest = objectStore.get(filename);
 
         request.onerror = (): void => reject(request.error);
@@ -221,11 +262,13 @@ module.exports.readUTF8TextFile = function (
         // We should not have any "undefined" values for any key in the database.
         request.onsuccess = (): void => {
             if (request.result === undefined) {
-                reject(new SBC.FileNotFoundError(filename, type));
-            } else {
+                reject(new StorageBaseCommon.FileNotFoundError(filename, type));
+            } else if (typeof request.result === 'string') {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
                 resolve(request.result);
+            } else {
+                reject(new Error('Requested file is not a string, filename: ' + filename));
             }
         };
     });
@@ -234,12 +277,12 @@ module.exports.readUTF8TextFile = function (
 const readUTF8TextFile = module.exports.readUTF8TextFile;
 
 /**
- * &lt;b>Note that existing files will not be overwritten!&lt;/b> That is because this function is
+ * **Note that existing files will not be overwritten!** That is because this function is
  * made for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
  *
- * &lt;b>This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!&lt;/b>
+ * **This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!**
  *
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR[type]
@@ -265,16 +308,16 @@ module.exports.writeUTF8TextFile = function (
             throw new TypeError('No filename given');
         }
 
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal, 'readwrite');
+        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => resolve(SBC.CREATION_STATUS.NEW);
+        transaction.oncomplete = (): void => resolve(StorageBaseCommon.CREATION_STATUS.NEW);
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
 
         // From (green box just ABOVE) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
         //   "If put() is used, any existing record with the key will be replaced. If add() is
@@ -290,7 +333,7 @@ module.exports.writeUTF8TextFile = function (
                 // Key already exists in the object store.
                 event.preventDefault();
                 event.stopPropagation();
-                resolve(SBC.CREATION_STATUS.EXISTS);
+                resolve(StorageBaseCommon.CREATION_STATUS.EXISTS);
             } else {
                 reject(request.error);
             }
@@ -301,13 +344,18 @@ module.exports.writeUTF8TextFile = function (
     });
 };
 
+const writeUTF8TextFile = module.exports.writeUTF8TextFile;
+
 /**
- * &lt;b>Note that existing files will be overwritten!&lt;/b> That is because this function is made
+ * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
+ * of Plan rollback.
+ *
+ * **Note that existing files will be overwritten!** That is because this function is made
  * for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
  *
- * &lt;b>This function MUST be called from a "serialized" parent function that limits access to
- * the given filename to one function (promise) at a time!&lt;/b>
+ * **This function MUST be called from a "serialized" parent function that limits access to
+ * the given filename to one function (promise) at a time!**
  *
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR[type]
@@ -322,11 +370,53 @@ module.exports.writeUTF8SystemMapFile = function (
     filename: string,
     type: 'version-maps' | 'reverse-maps'
 ): Promise&lt;ObjectCreationStatus> {
-    return Promise.reject(new Error('dummy'));
+    return new Promise((resolve, reject): void => {
+        // Errors created inside the promise because this could legitimately happen in production.
+        if (contents === undefined) {
+            throw new TypeError('No contents given');
+        }
+
+        if (filename === undefined) {
+            throw new TypeError('No filename given');
+        }
+
+        if (type !== 'reverse-maps' &amp;&amp; type !== 'version-maps') {
+            throw new TypeError(
+                `Appending to files only supported for VersionMap and ReverseMap (found ${type})`
+            );
+        }
+
+        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
+
+        // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
+        // may not be on the disk yet. At this point the browser told the OS to write the data
+        // but there is no guarantee it actually happened.
+        transaction.oncomplete = (): void => resolve(StorageBaseCommon.CREATION_STATUS.NEW);
+
+        transaction.onerror = (): void => reject(transaction.error);
+
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
+
+        // From (green box just ABOVE) https://w3c.github.io/IndexedDB/#dom-idbobjectstore-put
+        //   "If put() is used, any existing record with the key will be replaced. If add() is
+        //    used, and if a record with the key already exists the request will fail, with
+        //    request’s error set to a "ConstraintError" DOMException.
+        //    If successful, request’s result will be the record's key."
+        const request: IDBRequest = objectStore.put(contents, filename);
+
+        // We report success from "oncomplete" of the transaction, but we can report failure
+        // from the request event.
+        request.onerror = (event: Event): void => {
+            reject(request.error);
+        };
+
+        // Unused, because the write is not final yet, only when the transaction is complete.
+        // request.onsuccess = () => undefined;
+    });
 };
 
 /**
- * &lt;b>This function is reserved for system internal version-map and reverse-map files.&lt;/b> All other
+ * **This function is reserved for system internal version-map and reverse-map files.** All other
  * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
  * hash of their contents.
  * @param {string} contents The string to append
@@ -359,16 +449,16 @@ module.exports.appendUTF8SystemMapFile = function (
         }
 
         // Transaction for a read followed by a write operation
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal, 'readwrite');
+        const transaction: IDBTransaction = getDbInstance().transaction(type, 'readwrite');
 
         transaction.onerror = (): void => reject(transaction.error);
 
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => resolve(SBC.CREATION_STATUS.NEW);
+        transaction.oncomplete = (): void => resolve(StorageBaseCommon.CREATION_STATUS.NEW);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
 
         // If "filename" does not exist:
         // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
@@ -427,6 +517,8 @@ module.exports.getNCharacters = async function (
     return value.substr(position, length);
 };
 
+const getNCharacters = module.exports.getNCharacters;
+
 /**
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
@@ -442,11 +534,11 @@ module.exports.exists = function (
             throw new TypeError('No filename given');
         }
 
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+        const transaction: IDBTransaction = getDbInstance().transaction(type);
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore(type);
         const request: IDBRequest = objectStore.count(filename);
 
         request.onerror = (): void => reject(request.error);
@@ -463,11 +555,11 @@ module.exports.exists = function (
  */
 module.exports.listAllObjectHashes = function (): Promise&lt;SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+        const transaction: IDBTransaction = getDbInstance().transaction('objects');
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore('objects');
         const request: IDBRequest = objectStore.getAllKeys();
 
         request.onerror = (): void => reject(request.error);
@@ -484,11 +576,11 @@ module.exports.listAllObjectHashes = function (): Promise&lt;SHA256Hash[]> {
  */
 module.exports.listAllIdHashes = function (): Promise&lt;SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+        const transaction: IDBTransaction = getDbInstance().transaction('version-maps');
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore('version-maps');
         const request: IDBRequest = objectStore.getAllKeys();
 
         request.onerror = (): void => reject(request.error);
@@ -505,11 +597,11 @@ module.exports.listAllIdHashes = function (): Promise&lt;SHA256Hash[]> {
  */
 module.exports.listAllReverseMapNames = function (): Promise&lt;string[]> {
     return new Promise((resolve, reject): void => {
-        const transaction: IDBTransaction = dbGlobal.transaction(dbNameGlobal);
+        const transaction: IDBTransaction = getDbInstance().transaction('reverse-maps');
 
         transaction.onerror = (): void => reject(transaction.error);
 
-        const objectStore: IDBObjectStore = transaction.objectStore(dbNameGlobal);
+        const objectStore: IDBObjectStore = transaction.objectStore('reverse-maps');
         const request: IDBRequest = objectStore.getAllKeys();
 
         request.onerror = (): void => reject(request.error);
@@ -518,6 +610,147 @@ module.exports.listAllReverseMapNames = function (): Promise&lt;string[]> {
         // for the transaction's "oncomplete" handler.
         request.onsuccess = (): void => resolve(request.result);
     });
+};
+
+/**
+ * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
+ * object it simply returns "BINARY".
+ * @param {SHA256Hash} hash Hash identifying a ONE object in storage
+ * @returns {Promise.&lt;OneObjectTypeNamesAndBinary>} The type string of the given object
+ * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
+ * identifier for a recipe (that we know about)
+ */
+module.exports.getFileType = async function (
+    hash: SHA256Hash
+): Promise&lt;OneObjectTypeNamesAndBinary> {
+    let firstChars: string;
+
+    try {
+        firstChars = await getNCharacters(hash);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    if (firstChars.startsWith(ObjectHelpers.MICRODATA_START)) {
+        return ObjectHelpers.getTypeFromMicrodata(firstChars);
+    }
+
+    return BINARY;
+};
+
+/**
+ * The string will be stored under the name resulting from calculation of a crypto-hash over the
+ * string.
+ *
+ * This function is safe to be used in multi-step asynchronous writing operations: It only
+ * writes to files using their contents' SHA-256 as filename. That means even if, as part
+ * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
+ * possible to lose anything.
+ * @param {string} str A UTF-8 string
+ * @returns {Promise.&lt;FileCreation>} A promise with the result of the object creation.
+ */
+module.exports.storeUTF8Clob = async function (str: string): Promise&lt;FileCreation> {
+    if (str === undefined || str.length === 0) {
+        throw new TypeError('String undefined or it has zero length');
+    }
+
+    // The name for the microdata object is the crypto-hash over its text representation
+    const objHash: SHA256Hash = await CryptoHelpers.createCryptoHash(str);
+
+    let status: ObjectCreationStatus;
+
+    try {
+        status = await writeUTF8TextFile(str, objHash);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    return {
+        objHash,
+        status
+    };
+};
+
+/**
+ * Three items as triple in an array structure: `[OneUnversionedObjectTypes, string, SHA256Hash]`
+ *
+ * This type is used to send data from the outer storeUnversionedObjects function which can use
+ * promises to the inner one which had to be created because IndexedDB operations have to be
+ * translated into a promise result.
+ * @typedef {Array}
+ */
+type StoreObjTriple&lt;T: OneUnversionedObjectTypes> = [T, string, SHA256Hash];
+
+const storeObjs = function &lt;T: OneUnversionedObjectTypes> (
+    data: Array&lt;[T, string, SHA256Hash]>
+): Promise&lt;Array&lt;UnversionedObjectCreation&lt;T>>> {
+    return new Promise((resolve, reject): void => {
+        const results: Array&lt;UnversionedObjectCreation&lt;T>> = [];
+        const transaction: IDBTransaction = getDbInstance().transaction('objects', 'readwrite');
+        const objectStore: IDBObjectStore = transaction.objectStore('objects');
+
+        transaction.oncomplete = (): void => resolve(results);
+        transaction.onerror = (): void => reject(transaction.error);
+
+        data.forEach(([obj, microdata, hash]: StoreObjTriple&lt;T>, index: number) => {
+            const request: IDBRequest = objectStore.add(microdata, hash);
+
+            request.onerror = (event: Event): void => {
+                if (request.error.name === 'ConstraintError') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    results[index] = {
+                        obj,
+                        objHash: hash,
+                        status: StorageBaseCommon.CREATION_STATUS.EXISTS
+                    };
+                } else {
+                    reject(new Error(request.error));
+                }
+            };
+
+            request.onsuccess = () => {
+                results[index] = {
+                    obj,
+                    objHash: hash,
+                    status: StorageBaseCommon.CREATION_STATUS.NEW
+                };
+            };
+        });
+    });
+};
+
+/**
+ * **TESTING ONLY**
+ *
+ * **No reverse map updates**
+ *
+ * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
+ * @param {Array.&lt;OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
+ * form.
+ * @returns {Promise.&lt;Array.&lt;UnversionedObjectCreation>>} A promise with the result of the object
+ * creation.
+ */
+module.exports.storeUnversionedObjects = async function &lt;T: OneUnversionedObjectTypes> (
+    objs: $ReadOnlyArray&lt;T>
+): Promise&lt;Array&lt;UnversionedObjectCreation&lt;T>>> {
+    return storeObjs(
+        await Promise.all(
+            objs.map(
+                async (obj: T): Promise&lt;StoreObjTriple&lt;T>> => {
+                    const microdata: string = ObjectToMicrodata.convert(obj);
+
+                    return [
+                        obj,
+                        microdata,
+                        await CryptoHelpers.createCryptoHash(microdata)
+                    ];
+                }
+            )
+        )
+    );
 };
 </code></pre>
         </article>
@@ -529,7 +762,7 @@ module.exports.listAllReverseMapNames = function (): Promise&lt;string[]> {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

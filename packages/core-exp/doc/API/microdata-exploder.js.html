@@ -29,244 +29,502 @@
             <pre class="prettyprint source linenums"><code>// @flow
 'use strict';
 
+/*************************************************************************************************
+ *
+ * THIS MODULE IS ALMOST EXACTLY THE SAME AS microdata-to-object.js
+ *
+ * Main difference: all functions are asynchronous, and this is why I did not try to extract a
+ * common core. As they are written right now they are pretty clear, if I try to handle both
+ * synchronous and synchronous cases, or try to extract the tiny part that remains common, it
+ * becomes a mess.
+ *
+ * Other differences:
+ * - parseObject() replaces all included objects with a reference object (ID, versioned or
+ *   unversioned reference depending on rule.referenceTo or rule.idReferenceTo) after saving
+ *   them as separate object
+ * - "WriteStorage" is passed through to all functions. Only parseObject() needs it but it is
+ *   called from another function and calls another function which calls that other function...
+ *   in order to keep the code as similar as possible to microdata-to-object I simply pass it
+ *   through rather than doing something more fancy since it requires the smallest code changes.
+ *
+ * So, no "DRI" until somebody can figure out a better way - *that doesn't create less readable
+ * code*.
+ *
+ *
+ * SPEED INEFFICIENCY
+ *
+ * Also, to keep the code as much the same as possible to the one in microdata-to-object to not
+ * make it harder to find common ground, we keep the sequential processing. Otherwise we could
+ * change the parsing to go ahead after spawning an asynchronous task and then end up having
+ * several of them running in parallel, e.g. while parsing an array of values. That was useless
+ * and undesirable in the purely synchronous parser because it does not save anything there, but
+ * here we have to wait for included objects to be saved that could benefit from parallelization.
+ *
+ *************************************************************************************************/
+
+/* eslint-disable no-await-in-loop */
+
 /**
  * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
+ * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
-/**
- * @private
- * @typedef {Object} MicrodataExploderSection
- * @property {Promise.&lt;string>} exploded Promise that resolves with an exploded microdata string
- * @property {number} start Start position of a section within the microdata string
- * @property {number} end End position of the section
- */
+import type {
+    OneObjectTypeNames,
+    RecipeRuleObj,
+    ReferenceObj,
+    ReferenceToIdObj
+} from './core-types.js';
+import type {ValueAndPosition} from './microdata-to-object.js';
+import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
+import type {Null} from './type-checks.js';
 
-import type {OneObjectTypeNames, OneObjectTypes, SHA256Hash} from './object-recipes';
-
-type MicrodataExploderSection = {
-    exploded: Promise&lt;string>,
-    start: number,
-    end: number
-};
 
 const MicrodataToObject = require('./microdata-to-object.js');
-const StorageBase = require('./system/storage-base.js');
+const ObjectRecipes = require('./object-recipes.js');
+const TypeChecks = require('./type-checks.js');
 
-const ObjectRecipes = require('./object-recipes');
-
-/**
- * Helper function for expectSubtype to find the end tag for an embedded ONE object. ONE
- * objects are flat - unless we include one inside the other. If so we recurse into the included
- * object. This function helps determine which part of the HTML string belongs to the included
- * object, and which parts is "the rest" to continue parsing in the current loop and with the
- * current type rule-set.
- * @param {string} html The HTML string to search
- * @param {number} position Start searching at this position
- * @returns {number} The start position of the endStr or -1 if not found
- */
-const findEndTag = function (html: string, position: number): number {
-    // Our policy: Keep the function parameters immutable
-    let newPos: number = position;
-
-    // We start after the &lt;span> at position 0 which we already know to be there
-    let openTagsCount: number = 1;
-
-    // Stop when the matching closing span tag has been found that together with the opening one
-    // encloses other tags inside of it; alternatively, stop if we get to the end of the string
-    // without having found such a tag, meaning this is an invalid microdata object.
-    while (openTagsCount > 0) {
-        // Look for the next HTML tag - opening or closing, starting from the last position.
-        // indexOf() returns -1 if it cannot find "&lt;" after the last position.
-        newPos = html.indexOf('&lt;', newPos) + 1;
-
-        if (newPos === 0) {
-            return -1;
-        }
-
-        // Opening or closing?
-        if (html.charAt(newPos) === '/') {
-            // This is a closing tag &lt;/span>
-            openTagsCount -= 1;
-        } else {
-            // This is an opening tag &lt;span...>. The more open tags we encounter the more
-            // closing ones we need to find - plus one to close the opening tag.
-            openTagsCount += 1;
-        }
-    }
-
-    // Return the position just at the START of the closing tag, NOT at the end. Reason: We want
-    // to cut the string between the opening and closing tag - without those enclosing tags.
-    return newPos - 1;
-};
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isHash = TypeChecks.isHash;
 
 /**
- * Takes microdata and returns microdata:
- * Receives a ONE microdata object that includes instead of references other ONE microdata
- * objects. It creates a new string for each included ONE microdata object, calculates that
- * microdata string's crypto-hash, and then replaces the included objects each with a reference,
- * using the hash. It returns an object with the crypto-hashes as the key to the ONE microdata
- * object the hash is for.
- * @param {string} microdata A ONE microdata object that includes other ONE objects
- * @returns {Promise.&lt;string>} Resolves with the "exploded" ONE microdata parent object
- * derived from the input microdata
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @returns {ValueAndPosition} The type of the value depends on the value of the optional
+ * rule.valueType property, which if not present is assumed to be "string".
+ * @throws {Error}
  */
-const explodeMicrodata = async function (microdata: string): Promise&lt;string> {
-    if (microdata === undefined) {
-        throw new TypeError('No microdata found to run explode()');
-    }
+const parseValue = async function (
+    WriteStorage: WriteStorageApi,
+    html: string,
+    position: number,
+    rule: RecipeRuleObj
+): Promise&lt;ValueAndPosition> {
+    let startStr: string,
+        endStr: string,
+        startStrLen: number;
 
-    // 1 - Skipping the enclosing &lt;span itemscope itemtype="http://gecko.io/Reference"> and
-    //     &lt;/span> tags
-    // 2 - Search for tags of the form
-    //     &lt;span itemprop="[NAME]" itemscope itemtype="http://gecko.io/Reference">
-    // 3 - Remember the starting position
-    // 4 - Look for the matching end tag &lt;/span>
-    // 5 - Extract the entire string in between, including start and end tag
-    // 6 - Call MicroDataToObject.convert() ONLY TO VERIFY that the string is a valid ONE
-    //     microdata object (the actual result of the conversion is thrown away)
-    // 7 - If valid, call explode() on the object FOR RECURSION, so that any even lower level
-    //     included objects are extracted as well
-    // 8 - In place of the string in the original microdata, insert a reference using the
-    //     crypto-hash received after storing the included object
-    // 9 - Store the new version of the original microdata
-
-    // Our policy: Keep the function parameter immutable
-    let newMicrodata: string = microdata;
-
-    // To collect asynchronous operations that store included objects and return the hash of
-    // the stored object and the start/end positions of the sections that are to be replaced
-    // by a reference. Defined in the outer scope because this is needed a few steps further
-    // down the promise chain and in this case I think it is clearer this way compared to pushing
-    // this value down through the chain until it is actually used.
-    const sections: MicrodataExploderSection[] = [];
-
-    // &lt;span itemprop="[NAME]"...
-    const startStr: string = ' itemscope itemtype="http://gecko.io/';  // ...[TYPE]">
-
-    // 1 - Skip to the type information of the opening enclosing tag
-    // &lt;span itemscope itemtype="http://gecko.io/[TYPE]">. Skip the opening tag by starting
-    // the search not before the first ">" - the closing character of the enclosing tag. We
-    // are only interested in itemscope type tags _inside_ the enclosing &lt;span>s.
-    let position: number = newMicrodata.indexOf(startStr, newMicrodata.indexOf('>'));
-
-    // 2 - Iterate over the string until no more included objects can be found. For every
-    // one we do find, extract the object and process it.
-    while (position > 0) {
-        // First, find the type information, starting at the very end of startStr and ending
-        // when the two closing characters of the tag are reached.
-        const type: OneObjectTypeNames = (newMicrodata.substring(
-            position + startStr.length,
-            // Search for "> _after_ the starting position just above
-            newMicrodata.indexOf('">', position + startStr.length)
-        ): any);
-
-        // If type is "Reference" there is no included object. Also reject any type string
-        // that does ot occur in the recipes - this prevents errors caused by this code
-        // simply assuming but not checking that this is a valid ONE object or even HTML.
-        if (ObjectRecipes.hasType(type) &amp;&amp; type !== 'Reference') {
-            // This function returns the position of the _start_ of the end tag, because it
-            // only looks for "&lt;/" and does not care what the actual tag is. So we simply
-            // add the length of "span>" at the end.
-            const end = findEndTag(newMicrodata, position) + '&lt;/span>'.length;
-
-            // Collect the promises for all included objects extracted from the microdata.
-            // This is recursive - it waits for objects included on lower levels. Include
-            // the start and end position of the section in the original microdata string.
-            sections.push({
-                // We didn't start with "&lt;span" to skip the itemprop="[NAME]", which we
-                // don't want in the saved object since it's from the outer object.
-                exploded: explodeMicrodata('&lt;span' + newMicrodata.substring(position, end)),
-                start: position,
-                end: end
-            });
-        }
-
-        // Advance to the next included object, if there is one
-        position = newMicrodata.indexOf(startStr, position + 1);
-    }
-
-    // Wait for all asynchronous writes of extracted objects to finish. If there are no
-    // writers it resolves (to an empty array) right away. This writes lower
-    // "sub-sub....-sub" level objects, but not the objects extracted on the top level.
-    // Those lower level extracted objects are written in a deeper recursion level in the
-    // 2nd step written here below, because the first Promise.all resolves with an empty
-    // array if no deeper recursion level is found.
-    let microdataArray: string[];
-
-    try {
-        microdataArray = await Promise.all(
-            sections.map((section: MicrodataExploderSection) => section.exploded)
+    if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
+        // An included object.
+        const {value, position: newPosition}: ValueAndPosition = await parseObject(
+            WriteStorage,
+            html,
+            MicrodataToObject.getReferencableTypeNames(rule),
+            position,
+            rule
         );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
+
+        return {
+            value,
+            position: newPosition
+        };
     }
 
-    const microdataAsObjects = microdataArray.map((str: string) => MicrodataToObject.convert(str));
+    if (Array.isArray(rule.rule)) {
+        // An included object.
+        const {value, position: newPosition}: ValueAndPosition = await parseNestedData(
+            WriteStorage,
+            html,
+            rule.rule,
+            position,
+            rule.itemprop
+        );
 
-    // Sanity check: is this a valid ONE object? See if we can convert it to a JS object - that
-    // conversion is the most rigorous check. This step is unnecessary if the input can be
-    // guaranteed to be a valid ONE microdata string. In all other cases this prevents us from
-    // writing a broken string.
-    if (microdataAsObjects.some((o: ?OneObjectTypes): boolean => o === null)) {
-        throw new Error('Invalid microdata');
+        return {
+            value,
+            position: newPosition
+        };
     }
 
-    // Store the strings only if ALL of them are valid ONE microdata. Wait for the
-    // extracted ONE objects to be written, which gives us the hashes to reference
-    // in the next step.
+    // A simple value. An exception is, for example, the value of property "hash" in an included
+    // "Reference" sub-object, which uses a link tag with an href attribute. Examples:
+    // a) simple value &lt;span itemprop="name">${value}&lt;/span>
+    // b) reference value &lt;a itemprop="hash" href="${hash}">${hash}&lt;/a>
+    // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+    if (rule.makeHref === true) {
+        startStr = `&lt;a itemprop="${rule.itemprop}" href="`;  // ..."> (64 + 2 characters)
+        endStr = '&lt;/a>';
+        startStrLen = startStr.length + 66;  // + {hash}"> = 64 + 2
+    } else {
+        startStr = `&lt;span itemprop="${rule.itemprop}">`;
+        endStr = '&lt;/span>';
+        startStrLen = startStr.length;
+    }
 
-    // Replace the sections by replacing FROM THE END (reverse): this way the start/end position
-    // information stored in "sections" remains valid. "hashes" matches the "sections" array in
-    // each position
-    sections  // Array of MicrodataExploderSection
-    .reverse()
-    .forEach((o: MicrodataExploderSection, index: number): void => {
-        // OVERRIDE the microdata string - it's okay, it's the same string, only "exploded" from
-        // the end, step by step.
-        // THIS CHANGES THE (OUTER) FUNCTION PARAMETER, which some programmers may find
-        // offensive. However, since it's a primitive type there is no side-effect
-        // visible outside this function so I decided it's okay. My choice: Do I add an
-        // additional (string) variable, or do I add this explanation (I don't accept
-        // doing neither)? Well, I chose.
-        newMicrodata = newMicrodata.substring(0, o.start) +
-            // NOTE: The match string starts _after_ &lt;span itemprop="..."
-            ' itemscope itemtype="http://gecko.io/Reference">' +
-            `&lt;a itemprop="hash" href="${'TODO'}">${'TODO'}&lt;/a>` +
-            '&lt;/span>' +
-            microdata.substring(o.end);
-    });
+    if (html.startsWith(startStr, position)) {
+        // Flow forces me to be very specific and not rely on "truthy" values for booleans
+        const isHashLink: boolean =
+            rule.hashLink === true ||
+            rule.idLink === true ||
+            rule.clobLink === true ||
+            rule.blobLink === true;
 
-    // If there were no included objects in the microdata the original string is returned.
-    return newMicrodata;
+        const valueStart: number = position + startStrLen;
+
+        const valueEnd: number = isHashLink ?
+            // We expect a hash of fixed string length. The regex-check below ensures the values
+            // correctness.
+            valueStart + 64 :
+            // Find the end tag (&lt;/a> or &lt;/span>), but only match the "&lt;" because we might miss
+            // errors in the HTML (an unescaped "&lt;").
+            html.indexOf('&lt;', valueStart);
+
+        // Slice between the end of the opening tag and the beginning of the closing tag.
+        // Example: &lt;span itemprop="name">My Name&lt;/span> => returns "My Name"
+        const valueStr: string = html.slice(valueStart, valueEnd);
+
+        if (isHashLink &amp;&amp; !isHash(valueStr)) {
+            throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
+        }
+
+        if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
+            // This function does not throw an exception if it cannot find anything at all, but
+            // if it finds the start string then it is clear there must be the appropriate end tag.
+            throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
+        }
+
+        return {
+            value: MicrodataToObject.convertJsType(
+                rule.valueType || 'string',
+                valueStr,
+                rule.parser
+            ),
+            position: position + startStrLen + valueStr.length + endStr.length
+        };
+    } else {
+        return {
+            value: undefined,
+            position
+        };
+    }
 };
 
 /**
- * Takes a hash and returns an array of hashes:
- * Reads a ONE microdata file identified by its crypto-hash and then calls explode().
- * It writes the resulting ONE microdata object to storage and return just its crypto-hash.
- * @param {SHA256Hash} hash A crypto-hash of a ONE microdata file
- * @returns {Promise.&lt;OneObjectType>} Resolves with a hash of the ONE microdata object created
- * from the one identified by the hash received at the start. Same as the input has if no ONE
- * objects are included in that object.
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @returns {ValueAndPosition} The type of the value depends on the value of the optional
+ * rule.valueType property, which if not present is assumed to be "string".
  */
-exports.explode = async function (hash: SHA256Hash): Promise&lt;OneObjectTypes> {
-    let microdata: string;
-    let exploded: string;
+const parseArrayOfValues = async function (
+    WriteStorage: WriteStorageApi,
+    html: string,
+    position: number,
+    rule: RecipeRuleObj
+): Promise&lt;ValueAndPosition> {
+    let newPosition: number = position;
+    let value: any;
+
+    const values = [];
+
+    // An old-fashioned loop to reduce even tiny overhead.
+    do {
+        ({value, position: newPosition} = await parseValue(WriteStorage, html, newPosition, rule));
+
+        if (value !== undefined) {
+            values.push(value);
+        }
+    } while (value !== undefined);
+
+    return {
+        value: values.length === 0 &amp;&amp; rule.optional === true ? undefined : values,
+        position: newPosition
+    };
+};
+
+/**
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * object type from ONE object recipes
+ * @param {string} itemprop
+ * @returns {ValueAndPosition}
+ * @throws {Error}
+ */
+const parseNestedData = async function (
+    WriteStorage: WriteStorageApi,
+    html: string,
+    rules: $ReadOnlyArray&lt;RecipeRuleObj>,
+    position: number,
+    itemprop: string
+): Promise&lt;ValueAndPosition> {
+    // The type is the last word in the URL value of attribute "itemtype":
+    // &lt;span itemscope itemtype="http://gecko.io/[TYPE]">...&lt;/span>
+    const startStr: string = `&lt;span itemprop="${itemprop}">`;
+
+    if (!html.startsWith(startStr, position)) {
+        // We expect an included nested object. Not finding an object is okay, since all
+        // properties are optional (we don't check the mandatory ID-properties because a) we
+        // assume such an object can't be written, and b) we return what we find and leave
+        // judgment to the caller; be strict when writing data but be lenient when reading).
+        return {
+            value: undefined,
+            position
+        };
+    }
+
+    // The nested object to add the parsed data to
+    const obj = {};
+
+    let newPosition: number = position + startStr.length;
+    let value: any;
+
+    // An old-fashioned loop to reduce overhead.
+    for (const rule: RecipeRuleObj of rules) {
+        // If there is no data for a rule "undefined" is returned and the position pointer
+        // remains unchanged. We ignore missing values.
+        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        ({value, position: newPosition} = rule.list === undefined ?
+            // Returns one value (string|number|boolean|Object)
+            await parseValue(WriteStorage, html, newPosition, rule) :
+            // Returns array of (string|number|boolean|Object)
+            await parseArrayOfValues(WriteStorage, html, newPosition, rule));
+
+        // Note: Right here we could check if mandatory properties like ID-properties are
+        // missing. At the moment we simply return what is in the microdata string, as long as
+        // it is well-formed.
+        if (value === undefined) {
+            if (rule.optional !== true) {
+                throw new Error(
+                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                );
+            }
+        } else {
+            obj[rule.itemprop] = value;
+        }
+    }
+
+    // When the data parsing is done we should find the end-tag next and nothing else.
+    const endStr: string = '&lt;/span>';
+
+    if (!html.startsWith(endStr, newPosition)) {
+        throw new Error(
+            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
+        );
+    }
+
+    newPosition += endStr.length;
+
+    return {
+        value: obj,
+        position: newPosition
+    };
+};
+
+/**
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {OneObjectTypeNames} type The type was already found by the caller. This function
+ * expects it so that it can insert it into the returned object before any data properties so
+ * that in the iteration order of Javascript objects implicitly set (for non-numerical
+ * properties) through insertion order it gets the first spot. This is for human readers of raw
+ * data output, the code does not care.
+ * @param {string} html The full original HTML string
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * object type from ONE object recipes
+ * @returns {ValueAndPosition}
+ * @throws {Error}
+ */
+const parseData = async function (
+    WriteStorage: WriteStorageApi,
+    type: OneObjectTypeNames,
+    html: string,
+    position: number,
+    rules: $ReadOnlyArray&lt;RecipeRuleObj>
+): Promise&lt;ValueAndPosition> {
+    // The ONE object to add the parsed data to, pre-filled with the "type"property.
+    const obj = {type};
+
+    let newPosition: number = position;
+    let value: any;
+
+    // An old-fashioned loop to reduce overhead.
+    for (const rule: RecipeRuleObj of rules) {
+        // If there is no data for a rule "undefined" is returned and the position pointer
+        // remains unchanged. We ignore missing values.
+        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+        ({value, position: newPosition} = rule.list === undefined ?
+            // Returns one value (string|number|boolean|Object)
+            await parseValue(WriteStorage, html, newPosition, rule) :
+            // Returns array of (string|number|boolean|Object)
+            await parseArrayOfValues(WriteStorage, html, newPosition, rule));
+
+        // Note: Right here we could check if mandatory properties like ID-properties are
+        // missing. At the moment we simply return what is in the microdata string, as long as
+        // it is well-formed.
+        if (value === undefined) {
+            if (rule.optional !== true) {
+                throw new Error(
+                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                );
+            }
+        } else {
+            obj[rule.itemprop] = value;
+        }
+    }
+
+    return {
+        value: obj,
+        position: newPosition
+    };
+};
+
+/**
+ * @private
+ * @param {WriteStorageApi} WriteStorage
+ * @param {string} html The full original HTML string
+ * @param {null|Set.&lt;OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * we should accept any ONE object type that we have a recipe for. For included sub-objects this
+ * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
+ * @param {number} position The position within the HTML where this function should start
+ * @param {RecipeRuleObj} [rule] Included objects have a rule associated with the `itemprop`
+ * property they are assigned to.
+ * @returns {ValueAndPosition}
+ * @throws {Error}
+ */
+const parseObject = async function (
+    WriteStorage: WriteStorageApi,
+    html: string,
+    expectedType: Null&lt;Set&lt;OneObjectTypeNames | '*'>>,
+    position: number,
+    rule?: RecipeRuleObj
+): Promise&lt;ValueAndPosition> {
+    const {value: type, position: dataPosition}: ValueAndPosition = MicrodataToObject.parseType(
+        html, expectedType, position, rule === undefined ? undefined : rule.itemprop
+    );
+
+    // This happens when there is an array of included objects and the array ends, and a new
+    // itemprop starts. Returning undefined and the original starting position tells the caller
+    // to advance to the next item because all array items have been collected.
+    if (type === undefined &amp;&amp; dataPosition === position) {
+        return {
+            value: undefined,
+            position
+        };
+    }
+
+    // We get the data-object of the ONE object and the position in the HTML microdata string
+    // immediately after the last character of the last data item.
+    const {value: obj, position: newPosition}: ValueAndPosition = await parseData(
+        WriteStorage,
+        // "type" is sent so that it can be inserted right away to be at #1 position in the
+        // "order" of properties (when iterating) defined by insertion order.
+        type,
+        html,
+        // New position: Immediately after the end of the outer span tag with the type, which
+        // surrounds the actual data span tags.
+        dataPosition,
+        ObjectRecipes.getRecipe(type).rule
+    );
+
+    // When the data parsing is done we should find the end-tag next and nothing else.
+    const endStr: string = '&lt;/span>';
+
+    if (!html.startsWith(endStr, newPosition)) {
+        throw new Error(
+            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
+        );
+    }
+
+    // The main object does not belong to an "itemprop" property because it does not have a
+    // parent object, but all inner objects do.
+    if (rule === undefined) {
+        return {
+            value: obj,
+            // New position: Immediately after the closing &lt;/span> of the (sub?-)object we just
+            // finished parsing.
+            position: newPosition + endStr.length
+        };
+    }
+
+    // All inner objects are stored and then replaced by a reference object pointing to their
+    // representation in storage.
+    const result: AnyObjectCreation = await WriteStorage.storeObject(obj);
+
+    let ref: ReferenceObj | ReferenceToIdObj;
+
+    if (rule.referenceTo instanceof Set) {
+        ref = {
+            type: 'Reference',
+            hash: result.objHash
+        };
+    } else if (rule.idReferenceTo instanceof Set) {
+        if (result.idHash === undefined) {
+            throw new Error(`Expected a versioned object, got ${obj.type}`);
+        }
+
+        ref = {
+            type: 'ReferenceToId',
+            idHash: result.idHash
+        };
+    }
+
+    return {
+        value: ref,
+        // New position: Immediately after the closing &lt;/span> of the (sub?-)object we just
+        // finished parsing.
+        position: newPosition + endStr.length
+    };
+};
+
+/**
+ * @param {WriteStorageApi} WriteStorage Since this function writes to storage it needs to be
+ * called from a module that is run through a {@link module:storage-plan|Plan}. The
+ * `createObjects` function of that Plan module receives a {@link WriteStorageApi} object with
+ * functions that allow writes to ONE storage.
+ * @param {string} html One object in HTML (MicroData) representation
+ * @param {(OneObjectTypeNames|Array&lt;OneObjectTypeNames>)} [expectedType] An optional expected
+ * type or an array of expected type names which if not matched by the microdata leads to a
+ * (`TypeError`) when attempting to parse the microdata
+ * @returns {AnyObjectCreation} Returns the result of storing the exploded object. All inner
+ * objects were stored separately and replaced by Reference objects.
+ * @throws {(Error|TypeError)}
+ */
+module.exports.explode = async function (
+    WriteStorage: WriteStorageApi,
+    html: string,
+    expectedType?: OneObjectTypeNames | Array&lt;OneObjectTypeNames>
+): Promise&lt;AnyObjectCreation> {
+    if (html === undefined) {
+        throw new TypeError('Mandatory string parameter (HTML) missing');
+    }
+
+    // noinspection NestedConditionalExpressionJS
+    const {value: obj, position}: ValueAndPosition = await parseObject(
+        WriteStorage,
+        html,
+        expectedType ?
+            new Set(Array.isArray(expectedType) ? expectedType : [expectedType]) :
+            null,
+        0
+    );
+
+    // The final step: If there is even a single character left that was not visited thus far
+    // the string is not valid ONE microdata. This might be a newline added by an editor
+    // automatically for whatever reason, but this would make the SHA-256 hash that the given
+    // type and data are expected to have invalid.
+    if (obj === undefined || position &lt; html.length) {
+        throw new Error(`Failed to parse ${html.length - position} characters`);
+    }
 
     try {
-        microdata = await StorageBase.readUTF8TextFile(hash);
-        exploded = await explodeMicrodata(microdata);
+        // The "await" enables the try/catch for the promise
+        return await WriteStorage.storeObject(obj);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
-
-    return MicrodataToObject.convert(exploded);
 };
 </code></pre>
         </article>
@@ -278,7 +536,7 @@ exports.explode = async function (hash: SHA256Hash): Promise&lt;OneObjectTypes> 
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

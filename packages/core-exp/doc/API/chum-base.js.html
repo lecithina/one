@@ -34,23 +34,19 @@
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @author Maximilian Wisgickl &lt;wisgicklma@gmail.com>
  * @copyright REFINIO GmbH &amp; Maximilian Wisgickl 2017
- * @license MIT License
+ * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
-import type {
-    OneObjectTypeNamesAndBinary,
-    SHA256Hash,
-    UnversionedReferenceObj,
-    VersionedReferenceObj
-} from './object-recipes';
+import type {OneObjectTypeNamesAndBinaryAndUTF8, ReferenceObj} from './core-types.js';
+import type {Null} from './type-checks.js';
 
 /**
  * Options object for Chum importer function
  * {@link module:chum-base.sendAccessibleObjectsEventsRequest|sendAccessibleObjectsEventsRequest}
  * @global
  * @typedef {Object} AccessibleObjectsRequestOptions
- * @property {number} [since] Numeric millisecond timestamp (since 1/1/1970) to only list
+ * @property {number} [createdAfter] Numeric millisecond timestamp (since 1/1/1970) to only list
  * accessible objects created later than this
  * @property {boolean} [idObjectsLatestOnly=false] How to treat ID object links: If `true` only the
  * latest version of the linked object is visited, if `false` all versions are visited.
@@ -58,40 +54,62 @@ import type {
  * websocket connection and the Chum exchange remain active, informing the Chum importer of any
  * newly created objects that it has access to (may overlap with the initial list of accessible
  * objects depending on millisecond timing - but the Chum importer has double-download prevention)
+ * @property {number} maxNotificationDelay When `keepRunning` is true and the full
+ * synchronization is over, what should be the maximum delay between new accessible objects
+ * being created and notification events sent to us? The remote instance is going to collect all
+ * new accessible hashes and only sends them after waiting this amount of milliseconds. If there
+ * are a lot of new hashes, exceeding a hard-coded threshold, it sends them right away though.
+ * If you require fast notifications about rare new-accessible-object events you can set the
+ * delay low (**1 ms is the minimum**), if it is not urgent you can set the delay higher and let
+ * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
+ * seconds, because it will make less and less of a difference very quickly with increasing values.
  */
 export type AccessibleObjectsRequestOptions = {|
-    since?: number,
+    createdAfter?: number,
     idObjectsLatestOnly?: boolean,
-    keepRunning?: boolean
+    keepRunning?: boolean,
+    maxNotificationDelay?: number
 |};
 
 /**
- * An array of these objects is the "list" property of AccessibleObjectsEventData, which in this
- * module is detached from the full event data object and handed around.
- * @typedef {Object} HashAndType
- * @property {SHA256Hash} hash SHA-256 hash
- * @property {string} type ONE object type name string of "BINARY"
+ * An array of these objects is the "list" property of AccessibleObjectsEventData.
+ * A triplet `[SHA256Hash, OneObjectTypeNamesAndBinaryAndUTF8, Array&lt;SHA256Hash>]` of object
+ * hash, object type and a list of hashes from the resolution of ID links - if the object has
+ * any. Those hashes are direct dependencies of the object which the importer could not
+ * determine on its own because it has no way to know how ID references resolve into versioned
+ * object hashes on the exporter's side. If the object has no ID references the third item is
+ * an empty array. If the object is of type CLOB or BLOB it is `null`.
+ *
+ * The data is stored using an array instead of an object with named properties because the data
+ * will be JSON.stringified and sent over a network, and repeating string literals for the property
+ * names for every single item wastes space needlessly.
+ * @typedef {Array.&lt;SHA256Hash,OneObjectTypeNamesAndBinaryAndUTF8,null|Array&lt;SHA256Hash>>}
+ *     AccessibleObjectsList
  */
-export type HashAndType = {hash: SHA256Hash, type: OneObjectTypeNamesAndBinary};
+export type AccessibleObjectsList = [
+    SHA256Hash,
+    OneObjectTypeNamesAndBinaryAndUTF8,
+    Null&lt;Array&lt;SHA256Hash>>
+    ];
 
 /**
  * @global
  * @typedef {Object} AccessibleObjectsEventData
- * @property {boolean} done Initially false, turns to true with the last list of accessible
- * hashes that were found through the initial search for accessible objects. When `keepRunning`
- * is `true` for the connection and the exporter keeps watching for objects that become
- * accessible to the logged-in person the flag remains set to `true`, indicating that each batch
- * could be the last one.
- * @property {Array.&lt;HashAndType>} list Array of hash and type string pairs. Type can be any ONE
- * object type name or "BIN" for all other types of files. This type is used by the
+ * @property {Array.&lt;AccessibleObjectsList>} list Array of hash and type string pairs. Type can be
+ *     any ONE object type name or "BIN" for all other types of files. This type is used by the
  * {@link module:chum-exporter|chum-exporter} to send events about accessible objects to the
  * connected ONE instance's {@link module:chum-importer|chum-importer}. The importer uses the
  * type information to select the right method to request the hash: ONE objects are transferred
  * as microdata strings, everything else (type "BINARY") as a binary stream.
+ * @property {number} timestamp When a timestamp is sent it indicates that the hashes of all
+ * accessible objects created up to this point in time have been sent. If the importer manages
+ * to process all those hashes (obtain them or find that it already has the file) it can use the
+ * timestamp as parameter for the next synchronization to tell the remote exporter to only send
+ * hashes created after the given time.
  */
 export type AccessibleObjectsEventData = {|
-    done: boolean,
-    list: Array&lt;HashAndType>
+    list: $ReadOnlyArray&lt;AccessibleObjectsList>,
+    timestamp?: number
 |};
 
 /**
@@ -108,7 +126,7 @@ export type AccessibleObjectsEventData = {|
  * @property {Array.&lt;SHA256Hash>} hashes
  */
 export type ChumListOfTransfers = {|
-    objects: Array&lt;UnversionedReferenceObj | VersionedReferenceObj>,
+    objects: Array&lt;ReferenceObj>,
     hashes: Array&lt;SHA256Hash>
 |};
 
@@ -166,7 +184,7 @@ module.exports.MESSAGE_TYPES = MESSAGE_TYPES;
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

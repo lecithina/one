@@ -29,8 +29,10 @@
             <pre class="prettyprint source linenums"><code>// @flow
 'use strict';
 
-import type {FileCreation, WriteStorageApi} from './storage';
-import type {SimpleWriteStream} from './storage-base-common';
+import type {FileCreation, WriteStorageApi} from './storage.js';
+import type {SimpleWriteStream} from './storage-base-common.js';
+import type {Null, Void} from './type-checks.js';
+import type {MsgResponseObject} from './websocket-promisifier.js';
 
 /**
  * Handles incoming WebSocket messages received in response to requests sent by us.
@@ -38,7 +40,7 @@ import type {SimpleWriteStream} from './storage-base-common';
  * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
- * @license MIT License
+ * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
@@ -64,7 +66,7 @@ export type BinaryMessageHandler = (chunk: ArrayBuffer) => void;
  * (data or error), which is used to resolve (or reject) the promise for the given responseId
  * (a.k.a request ID when we sent it).
  */
-export type ObjectMessageHandler = (msg: Object) => void;
+export type MessageResponseHandler = (msg: MsgResponseObject) => void;
 
 const MessageBus = require('./message-bus.js').create('websocket-request-handler');
 
@@ -73,7 +75,7 @@ const MessageBus = require('./message-bus.js').create('websocket-request-handler
  * @param {Map.&lt;number,Array.&lt;Function>>} requests Map: Request ID => [resolve,reject]
  * function for the promise for the given request
  * @param {WebSocket} ws WebSocket for the connection the handler functions are to be for
- * @returns {{binaryMsgHandler:Function,jsonMsgHandler:Function,cancelWriteStreams:Function}}
+ * @returns {{binaryMsgHandler:Function,jsonMsgHandler:Function,onWsClose:Function}}
  * Returns an object with two message handler functions and a helper function to cancel all open
  * write streams for this connection
  */
@@ -83,8 +85,8 @@ module.exports.createHandlers = function (
     ws: WebSocket
 ): {
     binaryResponseMsgHandler: BinaryMessageHandler,
-    jsonResponseMsgHandler: ObjectMessageHandler,
-    cancelWriteStreams: () => void
+    jsonResponseMsgHandler: MessageResponseHandler,
+    cancelWriteStreamsOnWsClose: () => void
 } {
     // Binary messages always are (are should be) responses to requests we sent (instead of
     // requests we receive). The request ID is expected to be encoded as a 64 bit Javascript
@@ -95,26 +97,34 @@ module.exports.createHandlers = function (
     // (non-binary, JSON-encoded) message arrives for the same request ID telling us that we
     // received all chunks (websocket messages arrive here in-order, regardless of network
     // order) we can end the write stream and remove the entry from the Map.
-    const streams: Map&lt;number, SimpleWriteStream> = new Map();
+    // NULL: The special value null is used to mark streams that caused an error.
+    const streams: Map&lt;number, Null&lt;SimpleWriteStream>> = new Map();
 
     /**
      * Creates a write stream and saves it in the Map of active write streams.
      * @param {number} responseId The responseId (and therefore the requestId) the stream belongs to
-     * @param {'base64'} [encoding] 'base64' for base64 encoded string streams, leave out for real
-     * binary streams
+     * @param {('base64'|'utf8')} [encoding] 'utf8' for text file streams or 'base64' for base64
+     * encoded string streams, `undefined` for binary streams
      * @returns {SimpleWriteStream}
      */
     const createAndRegisterWriteStream = (
         responseId: number,
-        encoding?: 'base64'
+        encoding?: 'base64' | 'utf8'
     ): SimpleWriteStream => {
         const stream: SimpleWriteStream = WriteStorage.createFileWriteStream(encoding);
+
+        if (streams.get(responseId) !== undefined) {
+            // This should be impossible, but since the impossible could always happen...
+            throw new Error('Write stream already exists for request #' + responseId);
+        }
 
         streams.set(responseId, stream);
 
         stream.promise.catch((err: Error): void => {
             // The write stream automatically cancels itself when an error occurs
-            streams.delete(responseId);
+            // NO DELETION: There may still be chunks of this stream on their way so we cannot
+            // simply remove the entry
+            streams.set(responseId, null);
 
             // This is special and needs special handling by the other party too: This message is
             // neither a request nor a response to one. We send it so that the other party knows
@@ -123,11 +133,13 @@ module.exports.createHandlers = function (
             // stream.
             // This message will be received and interpreted by the websocket-request-handler
             // module's request handler function.
-            ws.send({
-                // By common consent: this special message type uses "requestId"
-                requestId: responseId,
-                error: 'Error writing received chunk to file stream'
-            });
+            ws.send(
+                JSON.stringify({
+                    // By common consent: this special message type uses "requestId"
+                    requestId: responseId,
+                    error: 'Error writing received chunk to file stream'
+                })
+            );
         });
 
         return stream;
@@ -140,19 +152,18 @@ module.exports.createHandlers = function (
      */
     const binaryResponseMsgHandler = (chunk: ArrayBuffer): void => {
         // The binary chunk consists of 8 bytes "number" and the rest is the actual data
-
-        // Get the responseId stored in the first 8 bytes of the chunk which is the requestId this
-        // stream belongs to
         const responseId: number = new Float64Array(chunk, 0, 1)[0];
 
-        let stream: ?SimpleWriteStream = streams.get(responseId);
+        let stream: Void&lt;Null&lt;SimpleWriteStream>> = streams.get(responseId);
 
-        if (!stream) {
+        if (stream === undefined) {
             stream = createAndRegisterWriteStream(responseId);
         }
 
-        // Write the actual data to the stream
-        stream.write(chunk.slice(8));
+        // Ignore the message if this is a stream that caused an error
+        if (stream !== null) {
+            stream.write(chunk.slice(8));
+        }
     };
 
     /**
@@ -160,7 +171,7 @@ module.exports.createHandlers = function (
      * WebSocket
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
-    const jsonResponseMsgHandler = (msg: Object): void => {
+    const jsonResponseMsgHandler = (msg: MsgResponseObject): void => {
         const responseId: number = msg.responseId;
 
         const [resolve, reject] = requests.get(responseId) || [];
@@ -173,33 +184,34 @@ module.exports.createHandlers = function (
 
         // A chunk of a string-based base64 stream (binary chunks are handled by the binary handler)
         if (typeof msg.chunk === 'string') {
-            let stream: ?SimpleWriteStream = streams.get(responseId);
+            // For Flow, to solidify the type refinement
+            const chunk = msg.chunk;
+
+            let stream: Void&lt;Null&lt;SimpleWriteStream>> = streams.get(responseId);
 
             if (!stream) {
-                // ASSUMPTION: Our string-based streams are supposed to be base64 encoded
-                stream = createAndRegisterWriteStream(responseId, 'base64');
+                stream = createAndRegisterWriteStream(responseId, msg.encoding);
             }
 
+            stream.promise.catch((err: Error): void => reject(err));
+
             // Write the data to the stream
-            stream.write(msg.chunk);
+            stream.write(chunk);
 
             // Prevent removal of the responseId from the list of open requests - this stream is
             // not yet finished!
             return;
         } else if (msg.chunk === null) {
             // Signals the end of BOTH binary or string-based streams
-            const stream: ?SimpleWriteStream = streams.get(responseId);
+            const stream: Void&lt;Null&lt;SimpleWriteStream>> = streams.get(responseId);
 
-            if (stream) {
-                streams.delete(responseId);
+            streams.delete(responseId);
 
-                // Handle the promise completely - there is nobody to return it to
+            if (stream !== undefined &amp;&amp; stream !== null) {
+                // With catch(): Handle the promise completely - there is nobody to return it to.
                 stream
                 .end()
-                .then((o: FileCreation) => resolve({
-                    objHash: o.objHash,
-                    status: o.status
-                }))
+                .then(resolve)
                 .catch((err: Error) => {
                     // At this point informing the other party would be futile - for them the
                     // stream request was already over when they sent this last message
@@ -208,6 +220,26 @@ module.exports.createHandlers = function (
                 });
             }
         } else if (msg.error !== undefined) {  // eslint-disable-line no-negated-condition
+            // Signals the end of BOTH binary or string-based streams
+            const stream: Void&lt;Null&lt;SimpleWriteStream>> = streams.get(responseId);
+
+            if (stream !== undefined &amp;&amp; stream !== null) {
+                streams.delete(responseId);
+
+                // With catch(): Handle the promise completely - there is nobody to return it to.
+                stream
+                .cancel()
+                .then(() => {
+                    reject(new Error('Remote ReadStream failed'));
+                })
+                .catch((err: Error) => {
+                    // At this point informing the other party would be futile - for them the
+                    // stream request was already over when they sent this last message
+                    err.stack += (new Error()).stack;
+                    reject(err);
+                });
+            }
+
             // This will only be a generic message most of the time - the remote instance will not
             // reveal most errors apart from telling us that there was one.
             reject(new Error(msg.error));
@@ -226,16 +258,23 @@ module.exports.createHandlers = function (
      * Cancels all open write-streams for the given WebSocket.
      * @returns {undefined}
      */
-    const cancelWriteStreams = function (): void {
-        streams.forEach(
-            (stream: SimpleWriteStream) => stream.cancel()
-        );
+    const cancelWriteStreamsOnWsClose = function (): void {
+        streams
+        .forEach((stream: Null&lt;SimpleWriteStream>, requestId: number) => {
+            if (stream !== null) {
+                stream.cancel();
+                // Not needed because the socket was closed, but let's do it anyway because it's
+                // the clean thing to do and after some now unforeseen code changes elsewhere later
+                // this may be needed
+                streams.set(requestId, null);
+            }
+        });
     };
 
     return {
         binaryResponseMsgHandler,
         jsonResponseMsgHandler,
-        cancelWriteStreams
+        cancelWriteStreamsOnWsClose
     };
 };
 </code></pre>
@@ -248,7 +287,7 @@ module.exports.createHandlers = function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

@@ -37,6 +37,10 @@
  * @version 0.0.1
  */
 
+const Platforms = require('./platforms.js');
+const StorageBase = require('./system/storage-base.js');
+const TypeChecks = require('./type-checks.js');
+
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
  * except for the way to find the object keys, Object.keys() vs. Reflect.ownKeys())
@@ -52,16 +56,22 @@ const buildObjString = (obj: Object, keys: Array&lt;string>, seenObjects: Set&lt
     let jsonStr = '{';
 
     for (let i = 0; i &lt; keys.length; i++) {
-        if (obj[keys[i]] !== undefined) {
+        // Compatibility with JSON.stringify: object properties that are undefined or point to a
+        // symbol are excluded
+        if (
+            obj[keys[i]] !== undefined &amp;&amp;
+            // $FlowIssue - https://github.com/facebook/flow/issues/1015 ("symbol")
+            typeof obj[keys[i]] !== 'symbol'
+        ) {
+            if (i > 0) {
+                jsonStr += ',';
+            }
+
             jsonStr += '"' + keys[i] + '":' + stringify(
                 obj[keys[i]],
                 // Each call needs an independent copy of "seenObjects"
                 new Set([...seenObjects])
             );
-
-            if (i &lt; keys.length - 1) {
-                jsonStr += ',';
-            }
         }
     }
 
@@ -92,68 +102,79 @@ const stringify = function (obj: any, seenObjects: Set&lt;Object>): string {
 
     switch (Object.prototype.toString.call(obj)) {
 
-        case '[object Array]':
+        case '[object Array]': {
             jsonStr = '[';
 
             // NOTE: Before converting to a more "fancy" loop make a performance comparison
             for (let i = 0; i &lt; obj.length; i++) {
-                jsonStr += obj[i] === undefined ?
-                    'null' :
-                    // Each call needs an independent copy of "seenObjects"
-                    stringify(obj[i], new Set([...seenObjects]));
+                // Each call needs an independent copy of "seenObjects"
+                jsonStr += stringify(obj[i], new Set([...seenObjects]));
 
                 if (i &lt; obj.length - 1) {
                     jsonStr += ',';
                 }
             }
 
-            jsonStr += ']';
-            break;
+            return jsonStr + ']';
+        }
 
         case '[object Object]': {
-            jsonStr = buildObjString(obj, Object.keys(obj), seenObjects);
-            break;
+            // HACK/WORKAROUND for React Native bug
+            // https://github.com/facebook/react-native/issues/19594
+            if (
+                StorageBase.platform === Platforms.PLATFORMS.REACT_NATIVE &amp;&amp;
+                (obj instanceof Set || obj instanceof Map)
+            ) {
+                return stringify([...obj], seenObjects);
+            }
+
+            return TypeChecks.isFunction(obj.toJSON) ?
+                stringify(obj.toJSON(), seenObjects) :
+                buildObjString(obj, Object.keys(obj), seenObjects);
         }
 
-        case '[object Error]': {
-            jsonStr = buildObjString(obj, Reflect.ownKeys(obj), seenObjects);
-            break;
-        }
+        case '[object Error]':
+            // About the "keys" (2nd parameter):
+            // Make sure "name", "message" and "stack" are in the array because during testing
+            // Firefox did not have "stack" and the name (e.g. "TypeError" was missing too; also
+            // make sure they are in the array of properties only once, that's why we go through
+            // a Set object conversion and back to an array
+            return buildObjString(
+                obj,
+                [
+                    ...new Set([
+                        // Guaranteed to be included on any platform:
+                        'name', 'message', 'stack',
+                        // Any additional Error object properties
+                        ...Reflect.ownKeys(obj)
+                    ])
+                ],
+                seenObjects
+            );
 
-        case '[object Null]':
-            jsonStr = 'null';
-            break;
-
-        case '[object Number]':
-            jsonStr = obj.toString();
-            break;
-
-        case '[object Boolean]':
-            jsonStr = obj ? 'true' : 'false';
-            break;
+        case '[object Function]':
+            return obj.toString();
 
         case '[object Date]':
-            jsonStr = '"' + obj.toJSON() + '"';
-            break;
+            return '"' + obj.toJSON() + '"';
 
         case '[object Set]':
-            jsonStr = stringify([...obj], seenObjects);
-            break;
+            return stringify([...obj], seenObjects);
 
         case '[object Map]':
-            jsonStr = stringify([...obj], seenObjects);
-            break;
+            return stringify([...obj], seenObjects);
 
         case '[object Undefined]':
-            // jsonStr remains undefined, but no .toString() error from the default below
-            break;
+            // Same as JSON.stringify
+            return 'null';
+
+        case '[object Symbol]':
+            // Same as JSON.stringify
+            return 'null';
 
         default:
-            jsonStr = JSON.stringify(obj);
-            break;
+            return JSON.stringify(obj);
     }
-
-    return jsonStr;
 };
 
 /**
@@ -161,20 +182,15 @@ const stringify = function (obj: any, seenObjects: Set&lt;Object>): string {
  * same data. It also handles Map and Set objects for which the native method returns an empty
  * object "{}" by converting them to arrays.
  *
- * Circle detection is not implemented, you simply get a "`RangeError: Maximum call stack size
- * exceeded`" exception. Reasons for not adding extra code for circle detection:
+ * ## Features:
  *
- * - This is an error that should be caught during development (testing!) Why add code that will
- *   *always* be run for something that should never happen, and if it does there is no graceful
- *    exit possible anyway?
- * - An error is an error. You get an exception in this function either way, and everybody will
- *   know immediately that the "stack size exceeded" is mostly likely to be caused by a circular
- *   object structure. Additional code would not add much useful information but its costs would be
- *   there always. The only "advantage" would be that you get an error a few microseconds
- *   sooner, before the stack is used up, only to crash anyway.
- *
- * Determinism is achieved by sorting object keys instead of using the natural Javascript
- * iteration sequence determined by property insertion order.
+ * - Circle detection
+ * - Determinism is achieved by sorting object keys instead of using the natural Javascript
+ *   iteration sequence determined by property insertion order.
+ * - Supports everything native `JSON.stringify` does
+ * - In addition stringifies functions, `Map` and `Set` objects, `Error` objects. To recreate the
+ *   original objects a _reviver_ function fill be needed for `JSON.parse` for these non-standard
+ *   objects.
  *
  * ## Performance
  *
@@ -186,10 +202,17 @@ const stringify = function (obj: any, seenObjects: Set&lt;Object>): string {
  * - Package {@link https://github.com/substack/json-stable-stringify} took more than twice as
  *   long.
  *
+ * See {@link https://abdulapopoola.com/2017/02/27/what-you-didnt-know-about-json-stringify/}
+ * for information about some of the idiosyncrasies of JSON conversion in JavaScript.
  * @param {*} obj A value or an object.
  * @returns {string} Returns a JSON string
  */
 module.exports.stringify = function (obj: any): string {
+    // Same behavior as JSON.stringify
+    if (obj === undefined) {
+        return obj;
+    }
+
     // Use an inner function to hide the internal circle detection array parameter
     return stringify(obj, new Set());
 };
@@ -203,7 +226,7 @@ module.exports.stringify = function (obj: any): string {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">

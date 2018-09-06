@@ -34,10 +34,14 @@
  * cycles, without ID links cycles are not possible (one would have to calculate the SHA-256
  * hashes of objects directly or indirectly pointing at one another).
  *
- * This module implements a general ONE object object graph iterator. It takes the hash of a
- * concrete ONE object and then iterates over every single reachable node in the graph using a DEPTH
+ * This module implements a general ONE object graph iterator. It takes the hash of a concrete
+ * ONE object and then iterates over every single reachable node in the graph using a DEPTH
  * FIRST strategy to avoid too much parallelism (too many open paths, potentially too much
  * memory usage). It calls the given callback function for each ONE object node that it visits.
+ *
+ * It only descends if the linked file is a ONE object, it does not descend for links to BLOBs.
+ * We know those always are leave nodes though and those links are made available with the
+ * current object.
  *
  * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
@@ -46,53 +50,70 @@
  * @version 0.0.1
  */
 
-import type {
-    IdReferenceObj,
-    OneObjectTypes,
-    SHA256Hash,
-    UnversionedReferenceObj,
-    VersionedReferenceObj
-} from './object-recipes';
-import type {LinkedObjectsList} from './object-helpers';
-import type {VersionMapEntry} from './storage';
-
-/**
- * The options object parameter of the {@link module:object-graph-iterator.iterate|iterate}
- * function.
- * @typedef {Object} IteratorOptions
- * @property {SHA256Hash} hash Hash of the root object
- * @property {SHA256Hash} [idHash] ID hash of the root object, if versioned
- * @property {function(IteratorCbParam)} fn Callback called for each object
- * @property {boolean} [topDown] Invoke callback for root nodes first, or for leave nodes?
- * @property {boolean} [idObjectsLatestOnly] ID object references: Follow latest version or all?
- */
-export type IteratorOptions = {|
-    hash: SHA256Hash,
-    idHash: ?SHA256Hash,
-    fn: (IteratorCbParam) => void | Promise&lt;void>,
-    topDown?: boolean,
-    idObjectsLatestOnly?: boolean
-|};
+import type {ReferenceToIdObj, OneObjectTypes, ReferenceObj} from './core-types.js';
+import type {LinkedObjectsList} from './object-helpers.js';
+import type {VersionMapEntry} from './storage.js';
+import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
+import type {Void} from './type-checks.js';
 
 /**
  * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}
  * to call for each object receives an object of this type as its parameter.
  * @typedef {Object} IteratorCbParam
- * @property {SHA256Hash} hash
- * @property {SHA256Hash} [idHash]
- * @property {OneObjectTypes} obj
- * @property {LinkedObjectsList} links
+ * @property {SHA256Hash} hash The hash of the current object
+ * @property {OneObjectTypes} obj The current object
+ * @property {LinkedObjectsList} links All links in the current object including links to BLOBs and
+ * CLOBs in `links.hashes`
+ * @property {Array.&lt;SHA256Hash>} path The path through the graph taken by the iterator to get
+ * to this object, starting with the root object hash the iterator was started from
+ * @property {Array.&lt;SHA256Hash>} hashesForIdReferences When called from walkIdReference() this
+ * is the list of concrete object hashes used for the ID reference
+ * @property {number} [createdAtOrBefore] Creation timestamp of either the object itself (only if
+ * it is a version of an ID object link), or of a parent object that was either the root object
+ * or an object that we got through following an ID object link. The exact creation time of an
+ * object is not important, only that we can set an upper limit on a root object of a partial
+ * graph, which includes concrete versions of ID object links, each forming their own partial
+ * graph with respect to the creation date. All objects linked through their actual always are
+ * older than their parent, since the linked objects have to be created to get a hash to use in
+ * a parent. The timestamp can then be used to select object created before or after a cutoff date.
  */
 export type IteratorCbParam = {|
     hash: SHA256Hash,
-    idHash: ?SHA256Hash,
     obj: OneObjectTypes,
-    links: LinkedObjectsList
+    links: LinkedObjectsList,
+    path: Array&lt;SHA256Hash>,
+    hashesForIdReferences: Array&lt;SHA256Hash>,
+    createdAtOrBefore?: number
 |};
 
+/**
+ * The options object parameter of the {@link module:object-graph-iterator.iterate|iterate}
+ * function.
+ * @typedef {Object} ObjectGraphIteratorOptions
+ * @property {boolean} [topDown] Invoke callback for root nodes first, or for leave nodes?
+ * @property {boolean} [idObjectsLatestOnly] ID object references: Follow latest version or all?
+ * @property {number} [rootCreationTimestamp] If a creation timestamp is known it can be given
+ * to the iterator, which will pass it through to the callback function. Any versioned object
+ * has a creation timestamp in its version map. The iterator automatically uses those when it
+ * iterates over ID references. The timestamp's purpose is **not** to accurately show the
+ * creation time of each object, but to set an upper bound: No object in a graph linked by
+ * hashes can be newer than the root object. ID references violate this rule, that is why the
+ * iterator gets a new timestamp for each version when it iterates over those. All other
+ * objects, those linked by (non-ID) references, use the timestamp of the root(-most) object!
+ * **Note:** This parameter should **not** be set when using {@link iterateAllVersionsOfIdObject}
+ * because when iterating over an ID object the iterator automatically uses each version's
+ * timestamp.
+ */
+export type ObjectGraphIteratorOptions = {
+    topDown?: boolean,
+    idObjectsLatestOnly?: boolean,
+    rootCreationTimestamp?: number
+};
+
+const FunctionHelpers = require('./function-helpers.js');
+const ObjectHelpers = require('./object-helpers.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const VersionMapQuery = require('./version-map-query.js');
-const ObjectHelpers = require('./object-helpers.js');
 
 /**
  * Callback functions given to the iterator can throw this specific
@@ -112,28 +133,123 @@ class StopIterator extends Error {
 module.exports.StopIterator = StopIterator;
 
 /**
+ * An ID hash stands for 1...n concrete objects. When iterating over the graph we need to
+ * transform ID object links to their individual members. This function finds the member objects
+ * behind the given ID object hashes by querying the version map for each ID hash.
+ *
+ * An ID object also disrupts a fundamental property of our hash-link based directed graphs:
+ *
+ * Normally it is not possible to write a new linked object after the linking parent object has
+ * been written. While you can calculate hashes manually and not write an object to storage this
+ * is highly discouraged. Since you need to have all the data at that point in any case it makes
+ * no sense not to write the object right away, before you store the parent linking to it, since
+ * you could end up with an inconsistent or broken object graph for no gain at all (again, you
+ * already have all the data or you could not calculate the hash of the microdata string).
+ *
+ * ID object links however make it possible to link to *future objects*, new versions belonging
+ * to the ID object.
+ *
+ * Normally we can therefore assume the creation timestamp of the root object is the latest
+ * date-time of any object in the graph. However, when we encounter an ID object link this
+ * assumption may break since it is only true for versions of the linked ID object written prior
+ * to the linking parent object. That is why when we encounter an ID link we start a new
+ * iteration with a new `createdAt` timestamp of what now is the new root of the graph hanging
+ * on the concrete version. We do this for all versions of the ID object.
+ *
+ * @private
+ * @param {Array&lt;SHA256Hash>} idHashes
+ * @param {boolean} idObjectsLatestOnly
+ * @returns {Promise.&lt;Array.&lt;HashAndIdHashAndTimestamp>>} Returns an object with hash, ID hash
+ * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
+ * true`, otherwise there may be many hashes for each ID hash.
+ */
+const getHashesForIdHashes = async function (
+    idHashes: $ReadOnlyArray&lt;SHA256Hash>,
+    idObjectsLatestOnly?: boolean = false
+): Promise&lt;Array&lt;HashAndIdHashAndTimestamp>> {
+    return idObjectsLatestOnly ?
+
+        // 1:1 mapping per ID Reference (only latest version is used)
+        Promise.all(
+            idHashes.map(async (idHash: SHA256Hash): Promise&lt;HashAndIdHashAndTimestamp> => {
+                const entry: VersionMapEntry = await VersionMapQuery.getNthEntry(idHash);
+
+                return {
+                    hash: entry.objHash,
+                    idHash,
+                    timestamp: entry.timestamp
+                };
+            })
+        )
+
+        :
+
+        // 1:n mapping per ID Reference (all versions are used)
+        FunctionHelpers.flat(
+            (await Promise.all(
+                idHashes.map(async (idHash: SHA256Hash): Promise&lt;Array&lt;HashAndIdHashAndTimestamp>> => {
+                    const entries: Array&lt;VersionMapEntry> = await VersionMapQuery.getAllEntries(
+                        idHash
+                    );
+
+                    return entries.map((entry: VersionMapEntry): HashAndIdHashAndTimestamp => ({
+                        hash: entry.objHash,
+                        idHash,
+                        timestamp: entry.timestamp
+                    }));
+                })
+            ))
+        );
+};
+
+/**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
  * @private
- * @param {IteratorOptions} options
+ * @param {SHA256Hash} hash
+ * @param {Array.&lt;SHA256Hash>} path
+ * @param {function(IteratorCbParam)} cb Callback called for each object
+ * @param {ObjectGraphIteratorOptions} options
  * @param {Set.&lt;SHA256Hash>} seenHashes Internal parameter to avoid duplicates
- * @returns {Promise.&lt;undefined>} Returns a promise that resolves when the iteration is over
+ * @returns {Promise.&lt;boolean>} Returns a promise that resolves when the iteration is over. It
+ * resolves with `true` when the iteration completed, i.e. all objects in the graph were
+ * visited. It resolves with `false` if the iterator was stopped by the callback using a
+ * `StopIterator` error.
  */
 const walk = async function (
+    hash: SHA256Hash,
+    path: Array&lt;SHA256Hash>,
+    cb: (IteratorCbParam) => Void&lt;Promise&lt;void>>,
     {
-        hash,
-        idHash,
-        fn,
-        topDown = true,
-        idObjectsLatestOnly = false
-    }: IteratorOptions,
+        idObjectsLatestOnly = false,
+        topDown = false,
+        rootCreationTimestamp
+    }: ObjectGraphIteratorOptions = {},
     seenHashes: Set&lt;SHA256Hash>
 ): Promise&lt;void> {
-    // Every node is iterated over only once no matter how often it is linked
+    // This should only ever be possible at iteration start, but we place it in the recursive
+    // function just in case there is anything weird in the data.
+    if (hash === undefined) {
+        throw new TypeError('"hash" must not be undefined');
+    }
+
+    // Every node is iterated over only once no matter how often it appears in the graph
     if (seenHashes.has(hash)) {
         return;
     }
 
+    // The destructuring was only done to set defaults when anything is missing. If a timestamp
+    // is provided we ignore it, we use the version map's object creation timestamp for each
+    // version. We already include the undefined timestamp property as we always do, for
+    // readability, consistency ("always"!), and - when this matters - JS runtime optimization.
+    const options: ObjectGraphIteratorOptions = {
+        topDown,
+        idObjectsLatestOnly,
+        rootCreationTimestamp
+    };
+
     seenHashes.add(hash);
+
+    path.push(hash);
 
     let obj: OneObjectTypes;
 
@@ -146,80 +262,79 @@ const walk = async function (
 
     const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
 
-    let hashesFromIdHash: Array&lt;VersionMapEntry>;
-
-    try {
-        hashesFromIdHash = idObjectsLatestOnly ?
-
-            // Array&lt;TimestampAndHash>
-            await Promise.all(
-                links.idReferences.map((ref: IdReferenceObj): Promise&lt;VersionMapEntry> =>
-                    VersionMapQuery.getNthEntry(ref.id)
-                )
-            ) :
-
-            // Array&lt;Array&lt;SHA256Hash>>
-            (await Promise.all(
-                links.idReferences.map((ref: IdReferenceObj): Promise&lt;Array&lt;VersionMapEntry>> =>
-                    VersionMapQuery.getAllEntries(ref.id)
-                )
-            ))
-            // Flatten: Array&lt;VersionMapEntry>
-            .reduce((prev, curr) => prev.concat(curr), []);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    const objHashes: Array&lt;[SHA256Hash, ?SHA256Hash]> = [
-        ...links.unversionedReferences.map((ref: UnversionedReferenceObj) => [ref.hash, undefined]),
-        ...links.versionedReferences.map((ref: VersionedReferenceObj) => [ref.hash, ref.id]),
-        ...hashesFromIdHash.map((o: VersionMapEntry) => [o.objHash, undefined])
+    const objHashes: Array&lt;SHA256Hash> = [
+        ...links.references.map((ref: ReferenceObj): SHA256Hash => ref.hash)
     ];
 
     try {
-        // Parent before children
+        // ID links need to be resolved into concrete object links before we begin and not just
+        // when we iterate over those objects, because the `topDown === true` callback wants
+        // to pass this information on.
+        const hashesForIdReferences: Array&lt;HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
+            links.idReferences.map((o: ReferenceToIdObj): SHA256Hash => o.idHash),
+            idObjectsLatestOnly
+        );
+
+        // Parent before children (top down)
         if (topDown) {
-            await fn({
+            cb({
                 hash,
-                idHash,
                 obj,
-                links
+                links,
+                path,
+                createdAtOrBefore: rootCreationTimestamp,
+                hashesForIdReferences: hashesForIdReferences.map(
+                    (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
+                )
             });
         }
 
         // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
         // we follow a single path to a single leaf node to the end before exploring the next path.
-        for (const [childHash, childIdHash]: [SHA256Hash, ?SHA256Hash] of objHashes) {
+        for (const childHash: SHA256Hash of objHashes) {
             // eslint-disable-next-line no-await-in-loop
             await walk(
-                {
-                    hash: childHash,
-                    idHash: childIdHash,
-                    fn,
-                    topDown,
-                    idObjectsLatestOnly
-                },
+                childHash,
+                [...path],  // A copy!
+                cb,
+                options,
+                seenHashes
+            );
+        }
+
+        // If the object has any ID links:
+        for (const {hash: childHash, timestamp}: HashAndIdHashAndTimestamp of hashesForIdReferences) {
+            // ID reference special: We have a timestamp for the current (sub-graph root-) object,
+            // since it can be newer than the "global" root object.
+            options.rootCreationTimestamp = timestamp;
+
+            // Sequentially - not in parallel
+            // eslint-disable-next-line no-await-in-loop
+            await walk(
+                childHash,
+                [...path],  // A copy!
+                cb,
+                options,
                 seenHashes
             );
         }
 
         // Parent after children (bottom up)
         if (!topDown) {
-            await fn({
+            await cb({
                 hash,
-                idHash,
                 obj,
-                links
+                links,
+                path,
+                createdAtOrBefore: rootCreationTimestamp,
+                hashesForIdReferences: hashesForIdReferences.map(
+                    (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
+                )
             });
         }
     } catch (err) {
-        // If the callback function throws this particular error the iterator just stops, but
-        // the overall promise status remains a success.
-        if (err.name !== 'StopIterator') {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+        err.stack += (new Error()).stack;
+        throw err;
     }
 };
 
@@ -233,10 +348,10 @@ const walk = async function (
  *   link in the current object.
  *
  * - Direction either is top-down (default) or bottom-up.
- *   Top down: The algorithm calls the given callback function for each node &lt;b>before&lt;/b> it
+ *   Top down: The algorithm calls the given callback function for each node **before** it
  *   visits any linked nodes. That means the callback function is first called for parent nodes,
  *   and then for the children (descending into the graph).
- *   Bottom up: The algorithm only calls the given callback function for each node &lt;b>after&lt;/b> it
+ *   Bottom up: The algorithm only calls the given callback function for each node **after** it
  *   has visited all its linked nodes. That means the callback function is called for leaf nodes
  *   first, then for its parents.
  *
@@ -258,26 +373,126 @@ const walk = async function (
  * {@link StopIterator} error from within the callback function. Any other error causes the
  * iterator promise to reject with that error.
  *
- * @param {Object} options An object with options
- * @param {SHA256Hash} options.hash Hash of the ONE object to be used as the starting point
- * (root node)
- * @param {SHA256Hash} [options.idHash] ID hash of the ONE object to be used as the starting point
- * (root node), if it is a versioned object.
- * @param {function(OneObjectTypes,LinkedObjectsList):undefined|Promise.&lt;undefined>} options.fn
+ * @param {SHA256Hash} hash
+ * @param {function(IteratorCbParam):undefined|Promise.&lt;undefined>} cb
  * Callback function called for each ONE object node. It receives the ONE object and an object
  * with lists of hash links found in the object as arguments. If the callback function returns a
  * promise the iteration waits until the promise resolves before proceeding. Return values are
  * ignored.
- * @param {Object} [options.options] An optional object with options
- * @param {boolean} [options.topDown=true] The iteration direction: top-down (default) or bottom up
- * @param {boolean} [options.idObjectsLatestOnly=false] How to treat ID object links: If `true`
- * only the latest version of the linked object is visited, if `false` all versions are visited.
- * @returns {Promise.&lt;undefined>}
+ * @param {ObjectGraphIteratorOptions} [options]
+ * @returns {Promise.&lt;boolean>} Returns a promise that resolves when the iteration is over. It
+ * resolves with `true` when the iteration completed, i.e. all objects in the graph were
+ * visited. It resolves with `false` if the iterator was stopped by the callback using a
+ * `StopIterator` error.
  */
-module.exports.iterate = function (options: IteratorOptions): Promise&lt;void> {
-    // Using a function frontend has the purpose of hiding the internal parameters Set of seen
-    // hashes and the root object flag used for recursion
-    return walk(options, new Set());
+module.exports.iterate = async function (
+    hash: SHA256Hash,
+    cb: (IteratorCbParam) => Void&lt;Promise&lt;void>>,
+    {
+        idObjectsLatestOnly = false,
+        topDown = false,
+        rootCreationTimestamp
+    }: ObjectGraphIteratorOptions = {}
+): Promise&lt;boolean> {
+    // The destructuring was only done to set defaults when anything is missing
+    const options: ObjectGraphIteratorOptions = {
+        idObjectsLatestOnly,
+        topDown,
+        rootCreationTimestamp
+    };
+
+    const seenHashes: Set&lt;SHA256Hash> = new Set();
+
+    try {
+        await walk(hash, [], cb, options, seenHashes);
+    } catch (err) {
+        // If the callback function throws this particular error the iterator just stops, but
+        // the overall promise status remains a success.
+        if (err.name === 'StopIterator') {
+            return false;
+        } else {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    }
+
+    return true;
+};
+
+/**
+ * Same as {@link iterate} but it takes an ID hash instead of a hash and calls the iterator for
+ * each version of the ID object.
+ * @param {SHA256Hash} idHash
+ * @param {function(IteratorCbParam):undefined|Promise.&lt;undefined>} cb
+ * Callback function called for each ONE object node. It receives the ONE object and an object
+ * with lists of hash links found in the object as arguments. If the callback function returns a
+ * promise the iteration waits until the promise resolves before proceeding. Return values are
+ * ignored.
+ * @param {ObjectGraphIteratorOptions} [options]
+ * @returns {Promise.&lt;boolean>} Returns a promise that resolves when the iteration is over. It
+ * resolves with `true` when the iteration completed, i.e. all objects in the graph were
+ * visited. It resolves with `false` if the iterator was stopped by the callback using a
+ * `StopIterator` error.
+ */
+module.exports.iterateAllVersionsOfIdObject = async function (
+    idHash: SHA256Hash,
+    cb: (IteratorCbParam) => Void&lt;Promise&lt;void>>,
+    {
+        idObjectsLatestOnly = false,
+        topDown = false
+    }: ObjectGraphIteratorOptions = {}
+): Promise&lt;boolean> {
+    // The destructuring was only done to set defaults when anything is missing. If a timestamp
+    // is provided we ignore it, we use the version map's object creation timestamp for each
+    // version. We already include the undefined timestamp property as we always do, for
+    // readability, consistency ("always"!), and - when this matters - JS runtime optimization.
+    const options: ObjectGraphIteratorOptions = {
+        idObjectsLatestOnly,
+        topDown,
+        rootCreationTimestamp: undefined
+    };
+
+    const seenHashes: Set&lt;SHA256Hash> = new Set();
+
+    try {
+        const hashesForIdReferences: Array&lt;HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
+            [idHash],
+            idObjectsLatestOnly
+        );
+
+        // IMPORTANT (actually - not sure of it is, we just do it this way: Sequentially -
+        // not in parallel, that's why we don't use Promise.all() combined with .map().
+        // The sequence of calls to the callback function should be more or less predictable
+        // (the more tree-like the graph the easier it is to predict bottom-up or top-down
+        // movement). While it would be possible to parallelize walking through the
+        // sub-graphs of which the respective versioned object is a root the callback would
+        // be called for objects in each sub-graph in more or less random order. By forcing
+        // serialization we get a predictable order following the sequence of versions, from
+        // oldest to newest.
+        for (const {hash: childHash, timestamp}: HashAndIdHashAndTimestamp of hashesForIdReferences) {
+            options.rootCreationTimestamp = timestamp;
+
+            // eslint-disable-next-line no-await-in-loop
+            await walk(
+                childHash,
+                [],
+                cb,
+                options,
+                seenHashes
+            );
+        }
+    } catch (err) {
+        // If the callback function throws this particular error the iterator just stops, but
+        // the overall promise status remains a success.
+        if (err.name === 'StopIterator') {
+            return false;
+        } else {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    }
+
+    return true;
 };
 </code></pre>
         </article>
@@ -289,7 +504,7 @@ module.exports.iterate = function (options: IteratorOptions): Promise&lt;void> {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-event-functions.html">chum-exporter-event-functions</a></li><li><a href="module-chum-exporter-iterator.html">chum-exporter-iterator</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-access.html">storage-access</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
 </nav>
 
 <br class="clear">
