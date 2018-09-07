@@ -155,7 +155,7 @@ const processOneFile = async oneFile/*: string*/ => {
         const path = oneFile.split('/');
 
         if (path.length === 2) {
-            // [ 'src', 'storage-plan-rollback.js' ]
+            // [ 'src', 'plan-rollback.js' ]
             await processOneJsFile('.', path[1]);
         } else if (path.length === 3) {
             if (path[1] === 'tools') {

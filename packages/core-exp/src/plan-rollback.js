@@ -11,10 +11,10 @@
 
 import type {OneObjectTypeNames, PlanEndObj, ObjectCreationResult} from './core-types.js';
 import type {ReverseMapEntry} from './reverse-map-updater.js';
-import type {WritersResults} from './storage-plan.js';
+import type {WritersResults} from './plan.js';
 
 
-const MessageBus = require('./message-bus.js').create('storage-plan-rollback');
+const MessageBus = require('./message-bus.js').create('plan-rollback');
 // const PromiseHelpers = require('./promise-helpers.js');
 // const VersionMapQuery = require('./version-map-query.js');
 const ReverseMapQuery = require('./reverse-map-query.js');
@@ -25,7 +25,7 @@ const ReverseMapQuery = require('./reverse-map-query.js');
 // const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 // const StorageVersionedObjects = require('./storage-versioned-objects.js');
 // const StorageReferencesHandler = require('./storage-references-handler.js');
-// const StoragePlan = require('./storage-plan.js');
+// const Plan = require('./plan.js');
 const ObjectRecipes = require('./object-recipes.js');
 
 /**
@@ -175,7 +175,7 @@ module.exports.rollback = async function (
     //
     //     // ...and the corresponding PlanEnd file if it exists (aborted Plans don't have one).
     //     await StorageBaseDeleteFile.deleteFile(
-    //         await StoragePlan.calculatePlanEndHash(planHash)
+    //         await Plan.calculatePlanEndHash(planHash)
     //     );
     // } catch (err) {
     //     err.stack += (new Error()).stack;
@@ -251,11 +251,11 @@ module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Pro
     //
     // try {
     //     planEndObj = await StorageUnversionedObjects.getObjectWithType(
-    //         await StoragePlan.calculatePlanEndHash(planHash), 'PlanEnd'
+    //         await Plan.calculatePlanEndHash(planHash), 'PlanEnd'
     //     );
     //
     //     // This call can now use exactly the same API as the one for aborted Plans from the
-    // function // that runs Plans in storage-plan.  // The "await" enables the
+    // function // that runs Plans in plan.  // The "await" enables the
     // try/catch for this promise return await rollback( planHash, { versionedObjs:
     // planEndObj.objectVersioned, unversionedObjs: planEndObj.objectUnversioned || [], clobs:
     // planEndObj.clob || [], blobs: planEndObj.blob || [], subPlans: (planEndObj.child ||

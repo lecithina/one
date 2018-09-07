@@ -32,7 +32,7 @@ export type StorageObjectsOverview = {
 const PromiseHelpers = require('./promise-helpers.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const StoragePlan = require('./storage-plan.js');
+const Plan = require('./plan.js');
 
 /**
  * Checks the entire storage for aborted Plans (Plan object exists but no PlanEnd object). If a
@@ -107,7 +107,7 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
                 // the PlanEnd objects by reading and sending them through the parser and also
                 // checking the type string
                 StorageUnversionedObjects.getObjectWithType(
-                    await StoragePlan.calculatePlanEndHash(planHash),
+                    await Plan.calculatePlanEndHash(planHash),
                     'PlanEnd'
                 )
         )

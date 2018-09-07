@@ -27,7 +27,7 @@ const MicrodataExploder = require('../lib/microdata-exploder.js');
 const ObjectHelpers = require('../lib/object-helpers.js');
 const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
-const StoragePlan = require('../lib/storage-plan.js');
+const Plan = require('../lib/plan.js');
 
 const sortedStringify = require('../lib/sorted-stringify.js').stringify;
 
@@ -193,7 +193,7 @@ describe('Microdata Exploder tests', () => {
         };
 
         expectedPlanObjHash = await ObjectHelpers.calculateHashOfObj(expectedPlanObj);
-        expectedPlanEndObjHash = await StoragePlan.calculatePlanEndHash(expectedPlanObjHash);
+        expectedPlanEndObjHash = await Plan.calculatePlanEndHash(expectedPlanObjHash);
 
         const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
 
@@ -227,7 +227,7 @@ describe('Microdata Exploder tests', () => {
         };
 
         expectedPlanObjHash = await ObjectHelpers.calculateHashOfObj(expectedPlanObj);
-        expectedPlanEndObjHash = await StoragePlan.calculatePlanEndHash(expectedPlanObjHash);
+        expectedPlanEndObjHash = await Plan.calculatePlanEndHash(expectedPlanObjHash);
 
         const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
 

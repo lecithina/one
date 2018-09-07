@@ -11,9 +11,6 @@
 
 import type {LoadModule} from './module-loader.js';
 import type {
-    OneObjectTypes,
-    OneUnversionedObjectTypes,
-    OneVersionedObjectTypes,
     PlanEndObj,
     PlanObj,
     ObjectCreationResult,
@@ -26,11 +23,8 @@ import type {
     ObjectCreationStatus,
     PlanOptions,
     UnversionedObjectCreation,
-    VersionedObjectCreation,
-    VersionMapUpdatePolicy,
     WriteStorageApi
 } from './storage.js';
-import type {SimpleWriteStream} from './storage-base-common.js';
 import type {Null, Void} from './type-checks.js';
 
 /**
@@ -41,45 +35,26 @@ import type {Null, Void} from './type-checks.js';
  * @property {PlanEndObj} planEnd A PlanEnd object
  * @property {Array.<AnyObjectCreation>} results
  */
-type PlanResult = {|
+export type PlanResult = {|
     planEnd: PlanEndObj,
     results: Array<AnyObjectCreation>
 |};
 
 /**
  * @private
- * @typedef {Object} WritersPromises
+ * @typedef {Object} PlanWritersPromises
  * @property {Array.<Promise.<AnyObjectCreation>>} objects
  * @property {Array.<Promise.<Array.<AnyObjectCreation>>>} objectsBulk
  * @property {Array.<Promise.<FileCreation>>} clobs
  * @property {Array.<Promise.<FileCreation>>} blobs
  * @property {Array.<Promise.<PlanResult>>} subPlans
  */
-type WritersPromises = {|
+export type PlanWritersPromises = {|
     objects: Array<Promise<AnyObjectCreation>>,
     objectsBulk: Array<Promise<Array<AnyObjectCreation>>>,
     clobs: Array<Promise<FileCreation>>,
     blobs: Array<Promise<FileCreation>>,
     subPlans: Array<Promise<PlanResult>>
-|};
-
-/**
- * A type used in compareTwoPlanEndResults() to build two objects with the results of the
- * previous and of the re-run plan with all arrays ordered, to be able to compare the two.
- * @private
- * @typedef {Object} OrderedPlanEndProperties
- * @params {Array.<SHA256Hash>} child
- * @params {Array.<ObjectCreationResult>} object
- * @params {Array.<FileCreation>} clob
- * @params {Array.<FileCreation>} blob
- * @params {Array.<SHA256Hash>} returns
- */
-type OrderedPlanEndProperties = {|
-    child: Array<SHA256Hash>,
-    object: Array<ObjectCreationResult>,
-    clob: Array<FileCreation>,
-    blob: Array<FileCreation>,
-    returns: Array<SHA256Hash>
 |};
 
 /**
@@ -100,34 +75,25 @@ export type WritersResults = {|
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
-const MessageBus = require('./message-bus.js').create('storage-plan');
+const MessageBus = require('./message-bus.js').create('plan');
 const ModuleLoader = require('./module-loader.js');
 const StorageBase = require('./system/storage-base.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const PromiseHelpers = require('./promise-helpers.js');
 const StorageBaseCommon = require('./storage-base-common.js');
-const StorageStreams = require('./system/storage-streams.js');
+const PlanStorageApi = require('./plan-storage-api.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const StoragePlanRollback = require('./storage-plan-rollback.js');
+const PlanCompareTwoResults = require('./plan-compare-two-results.js');
+const PlanExistingResult = require('./plan-existing-results.js');
+const PlanRollback = require('./plan-rollback.js');
 const StorageReferencesHandler = require('./storage-references-handler.js');
 const TypeChecks = require('./type-checks.js');
-const VersionMapUpdater = require('./version-map-updater.js');
 
 const SortedStringify = require('./sorted-stringify.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;
-
-/**
- * Caching this imported property saves approximately half a femtosecond each time this property is
- * accessed /s
- * @private
- * @see {@link module:storage-base-common.VERSION_UPDATES}
- * @type {VersionUpdatesEnum}
- */
-const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 
 // The "unfinished Plan" detection in createObjectsWithPlan() (when there already is a Plan
 // object but no PlanEnd object) cannot tell whether the Plan is still running (the same Plan
@@ -168,536 +134,6 @@ module.exports.calculatePlanEndHash = function (planHash: SHA256Hash): Promise<S
 const calculatePlanEndHash = module.exports.calculatePlanEndHash;
 
 /**
- * From the previous results of a Plan stored in the PlanEnd object this function recreates the
- * original {@link UnversionedObjectCreation} object originally returned by the Plan
- * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
- * object creation results.
- * @private
- * @param {ObjectCreationResult} previousResult The previous result with a reference to
- * the object instead of the object itself
- * @returns {Promise.<UnversionedObjectCreation>}
- */
-const createPreviousUnversionedObjectCreation = async (
-    previousResult: ObjectCreationResult
-): Promise<UnversionedObjectCreation<OneUnversionedObjectTypes>> => {
-    let obj: OneUnversionedObjectTypes;
-
-    try {
-        // FLow type cast: We presume without check that this is an unversioned object, because
-        // we got the hash from the list of unversioned results in the PlanEnd object
-        obj = (
-            ((
-                await StorageUnversionedObjects.getObject(previousResult.reference.hash)
-            ): any): OneUnversionedObjectTypes
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    return {
-        obj,
-        objHash: previousResult.reference.hash,
-        // DIFFERENT: The object (obviously) already exists this time around
-        status: StorageBaseCommon.CREATION_STATUS.EXISTS
-    };
-};
-
-/**
- * From the previous results of a Plan stored in the PlanEnd object this function recreates the
- * original {@link VersionedObjectCreation} object originally returned by the Plan
- * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
- * object creation results.
- * This function does that for versioned objects. Since versioned objects have a version map and
- * since running a previous Plan should probably have consequences for "versions in time",
- * usually to make the respective object the most current version, here we also update the
- * {@link VersionMapObj|VersionMap}.
- * @private
- * @param {ObjectCreationResult} previousResult The previous result with a reference to
- * the object instead of the object itself
- * @param {PlanEndObj} planEndObj
- * @param {VersionMapUpdatePolicy} versionMapPolicy
- * @returns {Promise.<VersionedObjectCreation>}
- */
-const createPreviousVersionedObjectCreation = async (
-    previousResult: ObjectCreationResult,
-    planEndObj: PlanEndObj,
-    versionMapPolicy: VersionMapUpdatePolicy
-): Promise<VersionedObjectCreation<OneVersionedObjectTypes>> => {
-    if (previousResult.idHash === undefined) {
-        throw new Error(
-            'Expecting a versioned object result, but there is no ID hash in previous ' +
-            'Plan result' + JSON.stringify(previousResult)
-        );
-    }
-
-    // For Flow, which assumes the "previousResult" object could be mutated by the functions we
-    // call below
-    const prevIdHash: SHA256Hash = previousResult.idHash;
-
-    let obj: OneVersionedObjectTypes;
-
-    let timestamp: Void<number> = previousResult.timestamp;
-
-    try {
-        // FLow type cast: We presume without check that this is an unversioned object, because
-        // we got the hash from the list of unversioned results in the PlanEnd object
-        obj = (
-            ((
-                await StorageVersionedObjects.getVersionedObjectByHash(previousResult.reference.hash)
-            ): any): OneVersionedObjectTypes
-        );
-
-        // Returning previous Plan results should still update the version map - depending on
-        // the given version map policy (default is to always update it).
-        const newTimestamp: Void<number> = await VersionMapUpdater.createMapOrAppendEntry(
-            prevIdHash,
-            planEndObj.plan,
-            previousResult.reference.hash,
-            obj,   // for version map update subscribers
-            StorageBaseCommon.CREATION_STATUS.EXISTS,
-            (
-                versionMapPolicy[ObjectRecipes.ensureVersionedObjectTypeName(previousResult.type)] ||
-                versionMapPolicy['*'] ||
-                VERSION_UPDATES.ALWAYS
-            )
-        );
-
-        // Depending on the versionMapPolicy there may not be a new version map entry, in that
-        // case we use the previous timestamp. If we add a new version map entry we use the new
-        // timestamp though and don't use the stored value from the original object creation.
-        timestamp = newTimestamp === undefined ?
-            timestamp :
-            newTimestamp;
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    return {
-        obj,
-        objHash: previousResult.reference.hash,
-        idHash: prevIdHash,
-        // DIFFERENT: The object (obviously) already exists this time around
-        status: StorageBaseCommon.CREATION_STATUS.EXISTS,
-        timestamp
-    };
-};
-
-/**
- * WE ALREADY HAVE THIS PLAN'S RESULT(S):
- * This function is used by createObjectsWithPlan() when it is found the same Plan has already been
- * executed at some point and we already have its results. It retrieves objects from storage
- * based on concrete object hashes (and not ID-object hashes), and since objects don't change
- * once written this does not need to be serialized, meaning it does not matter if write
- * operations occur in the middle of that function (it contains several asynchronous steps).
- *
- * The ONE object creation results returned to the caller by the previous Plan are stored in a
- * different format and have to be transformed back into object creation result objects.
- * @private
- * @param {PlanOptions} planOptions
- * @param {PlanEndObj} previousPlanEndObj
- * @returns {Promise.<PlanResult>} Resolves with the results of the Plan as an array of
- * VersionedObjectCreation objects plus the PlanEnd object.
- */
-const getExistingPlanResult = async function (
-    {
-        module: moduleName,
-        versionMapPolicy = {}
-    }: PlanOptions,
-    previousPlanEndObj: PlanEndObj
-): Promise<PlanResult> {
-    let results: Array<AnyObjectCreation>;
-
-    const previousResults: Array<ObjectCreationResult> = previousPlanEndObj.object;
-
-    try {
-        results = await Promise.all(
-            previousPlanEndObj.returns.map(
-                (hash: SHA256Hash): Promise<AnyObjectCreation> => {
-                    const previousResult: Void<ObjectCreationResult> = previousResults.find(
-                        (r: ObjectCreationResult) => r.reference.hash === hash
-                    );
-
-                    if (previousResult) {
-                        // Transform stored previous result into the appropriate format
-                        return ObjectRecipes.isVersionedObjectType(previousResult.type) ?
-                            // The 2nd and 3rd parameter are used to also update the version map
-                            // if the policy says that it should be updated.
-                            createPreviousVersionedObjectCreation(
-                                previousResult, previousPlanEndObj, versionMapPolicy
-                            ) :
-                            createPreviousUnversionedObjectCreation(previousResult);
-                    }
-
-                    throw new Error(
-                        `While recreating the result of Plan ${previousPlanEndObj.plan}: ` +
-                        `Hash ${hash} not found in the results of the previous PlanEnd object`
-                    );
-                }
-            )
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    return {
-        planEnd: previousPlanEndObj,
-        results
-    };
-};
-
-/**
- * Helper function for createPlanResult() that creates a per-Plan write-storage API object for
- * ONE object creating modules to use.
- * @private
- * @param {PlanOptions} planOptions
- * @param {WritersPromises} writers
- * @param {SHA256Hash} planHash The hash of the Plan creating the objects
- * @returns {WriteStorageApi} A write storage API object with functions to write ONE objects
- * as part of a Plan
- */
-const createPlanStorageApiObj = function (
-    {
-        versionMapPolicy = {}
-    }: PlanOptions,
-    writers: WritersPromises,
-    planHash: SHA256Hash
-): WriteStorageApi {
-    const storeUnversionedObject = async function <T: OneUnversionedObjectTypes> (
-        obj: T
-    ): Promise<UnversionedObjectCreation<T>> {
-        // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
-        // outside-facing API method does NOT allow the specification of a filename! This
-        // is a feature reserved for writing certain internal ONE objects like system maps
-        // or PlanEnd objects that are stored under a fixed hash different from the one of
-        // their actual content.
-        const writerPromise: Promise<UnversionedObjectCreation<T>> =
-            StorageUnversionedObjects.storeUnversionedObject(obj);
-
-        writers.objects.push(writerPromise);
-
-        try {
-            // The "await" enables the try/catch for this promise.
-            return await writerPromise;
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    };
-
-    const storeUnversionedObjects = async function <T: OneUnversionedObjectTypes> (
-        objs: $ReadOnlyArray<T>
-    ): Promise<Array<UnversionedObjectCreation<T>>> {
-        // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
-        // outside-facing API method does NOT allow the specification of a filename! This
-        // is a feature reserved for writing certain internal ONE objects like system maps
-        // or PlanEnd objects that are stored under a fixed hash different from the one of
-        // their actual content.
-        const writerPromise: Promise<Array<UnversionedObjectCreation<T>>> =
-            StorageBase.storeUnversionedObjects(objs);
-
-        writers.objectsBulk.push(((writerPromise: any): Promise<Array<AnyObjectCreation>>));
-
-        try {
-            // The "await" enables the try/catch for this promise.
-            return await writerPromise;
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    };
-
-    const storeVersionedObject = async function <T: OneVersionedObjectTypes> (
-        obj: T
-    ): Promise<VersionedObjectCreation<T>> {
-        const writerPromise: Promise<VersionedObjectCreation<T>> = StorageVersionedObjects.storeVersionedObject(
-            obj,
-            planHash,
-            // If undefined defaults to always updating the version map
-            versionMapPolicy[obj.type] || versionMapPolicy['*']
-        );
-
-        writers.objects.push(writerPromise);
-
-        try {
-            // The "await" enables the try/catch for this promise.
-            return await writerPromise;
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    };
-
-    return {
-        storeUTF8Clob: async function (str: string): Promise<FileCreation> {
-            const writerPromise: Promise<FileCreation> = StorageBase.storeUTF8Clob(str);
-
-            writers.clobs.push(writerPromise);
-
-            try {
-                // The "await" enables the try/catch for this promise.
-                return await writerPromise;
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-        },
-        createFileWriteStream: function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
-            const stream: SimpleWriteStream = StorageStreams.createFileWriteStream(encoding);
-
-            writers.blobs.push(stream.promise);
-
-            return stream;
-        },
-        storeNodeJSReadStream: typeof StorageStreams.storeNodeJSReadStream === 'function' ?
-            function (readStream: Object): Promise<FileCreation> {
-                // $FlowIssue - Flow ignores the type check because it is outside this function
-                const stream: Promise<FileCreation> = StorageStreams.storeNodeJSReadStream(
-                    readStream
-                );
-
-                writers.blobs.push(stream);
-
-                return stream;
-            } :
-            undefined,
-        storeUnversionedObject,
-        storeUnversionedObjects,
-        storeVersionedObject,
-        storeObject: function <T: OneObjectTypes> (obj: T): Promise<AnyObjectCreation> {
-            return ObjectRecipes.isVersionedObjectType(obj.type) ?
-                storeVersionedObject((obj: any)) :
-                storeUnversionedObject((obj: any));
-        },
-        createSingleObjectThroughSubPlan: async function (
-            planOptions: PlanOptions,
-            ...args: $ReadOnlyArray<any>
-        ): Promise<any> {
-            const plan: Promise<PlanResult> = callPlan(planOptions, args);
-
-            writers.subPlans.push(plan);
-
-            let planResult: PlanResult;
-
-            try {
-                planResult = await plan;
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-
-            if (planResult.results.length === 1) {
-                return planResult.results[0];
-            } else {
-                throw Error(
-                    `The Plan returned ${planResult.results.length} objects instead of 1`
-                );
-            }
-        },
-        createManyObjectsThroughSubPlan: async function (
-            planOptions: PlanOptions,
-            ...args: $ReadOnlyArray<any>
-        ): Promise<Array<any>> {
-            const plan: Promise<PlanResult> = callPlan(planOptions, args);
-
-            writers.subPlans.push(plan);
-
-            let planResult: PlanResult;
-
-            try {
-                planResult = await plan;
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-
-            return planResult.results;
-        }
-    };
-};
-
-/**
- * Callback function for use with `Array.prototype.sort()`:
- *
- * 1. Return greater than 0 if a is greater than b
- * 2. Return 0 if a equals b
- * 3. Return less than 0 if a is less than b
- *
- * The array of Reference objects that points to the versioned objects created by the Plan needs
- * to be put into a predictable order. _How_ we sort does not matter as long as the result is
- * consistent. We simply create one big string from the properties. Property "idHash" of
- * {@link ObjectCreationResult} can be left out because it depends on "hash" anyway.
- * @private
- * @param {ObjectCreationResult} resA
- * @param {ObjectCreationResult} resB
- * @returns {number}
- */
-const objectCreationResultCompare = function (
-    resA: ObjectCreationResult,
-    resB: ObjectCreationResult
-): number {
-    return (
-        resA.reference.hash +
-        resA.type +
-        resA.status +
-        (resA.timestamp === undefined ? '' : resA.timestamp)
-    )
-    .localeCompare(
-        resB.reference.hash +
-        resB.type +
-        resB.status +
-        (resB.timestamp === undefined ? '' : resB.timestamp)
-    );
-};
-
-/**
- * Same as {@link objectCreationResultCompare} but for {@link PlanEnd} object properties `clob`
- * and `blob`, which are {@link FileCreation} objects.
- * @private
- * @param {FileCreation} resA
- * @param {FileCreation} resB
- * @returns {number}
- */
-const fileCreationResultCompare = function (
-    resA: FileCreation,
-    resB: FileCreation
-): number {
-    return (resA.objHash + resA.status).localeCompare(resB.objHash + resB.status);
-};
-
-/**
- * Compare the Plan results stored in two PlanEnd objects and throw an Error if there is a
- * discrepancy. If the results match do nothing. This function is called when a Plan that
- * already has a PlanEnd object is forced to be run again and to produce a new result.
- *
- * **NOTE:** If this function throws an Error we have an uncertain storage state. The new
- * results were written to storage but so were the previous ones. The PlanEnd object for the
- * Plan still is the old one, the new one is prevented from being saved by the error.
- *
- * @param {PlanEndObj} prevObj The existing PlanEnd object
- * @param {PlanEndObj} newObj The newly created (and not yet stored) PlanEnd object
- * @throws {Error} Throws an error if the Plan results stored in the two PlanEnd objects differ
- */
-const compareTwoPlanEndResults = function (prevObj: PlanEndObj, newObj: PlanEndObj): void {
-    // To be able to compare the previous and the new results we need both sets of results to be
-    // in a predictable order. All these arrays may be in a random order determined by asynchronous
-    // timing.The only exception is "returns" which we assume to be an ordered array. All other
-    // arrays in PlanEnd hat record which Objects were created are intended only for logging so
-    // there is no need to assume any particular order. The Plan intercepts the asynchronous
-    // object creation calls in the order they are made, which may be arbitrary depending on the
-    // code executed by the Plan if an object creation is itself the consequence of asynchronous
-    // operations.
-
-    // Note: Array.from() clones the array, sort() then sorts in-place (mutating the cloned array)
-
-    const prevPropsOrdered: OrderedPlanEndProperties = {
-        // "child" can be simplified because there only is a single property "hash"
-        child: Array.from(prevObj.child).map((ref: ReferenceObj): SHA256Hash => ref.hash).sort(),
-        object: Array.from(prevObj.object).sort(objectCreationResultCompare),
-        clob: Array.from(prevObj.clob).sort(fileCreationResultCompare),
-        blob: Array.from(prevObj.blob).sort(fileCreationResultCompare),
-        returns: prevObj.returns  // No sorting - we use the Plan module's order
-    };
-
-    const newPropsOrdered: OrderedPlanEndProperties = {
-        child: Array.from(newObj.child).map((ref: ReferenceObj): SHA256Hash => ref.hash).sort(),
-        object: Array.from(newObj.object).sort(objectCreationResultCompare),
-        clob: Array.from(newObj.clob).sort(fileCreationResultCompare),
-        blob: Array.from(newObj.blob).sort(fileCreationResultCompare),
-        returns: newObj.returns  // No sorting - we use the Plan module's order
-    };
-
-    const throwError = (msg: string): void => {
-        throw new Error(
-            `Previous PlanEnd object different from new results for Plan ${prevObj.plan}\n\n` +
-            msg +
-            `\n\nOld: ${JSON.stringify(prevObj, null, 4)},` +
-            `\n\nNew: ${JSON.stringify(newObj, null, 4)}`
-        );
-    };
-
-    // Array length check
-    ['child', 'object', 'clob', 'blob', 'returns']
-    .forEach((prop: string): void => {
-        if (newPropsOrdered[prop].length !== prevPropsOrdered[prop].length) {
-            throwError(`Nr. of items in "${prop}" differs`);
-        }
-    });
-
-    // Compare the actual values. Except for "returns" which we assume to be ordered the arrays may
-    // or may not be (ordered) and that's okay. We have to order them in order to be able to
-    // compare them.
-
-    prevPropsOrdered.child.forEach(
-        (hash: SHA256Hash, index: number): void => {
-            if (hash !== newPropsOrdered.child[index]) {
-                throwError(
-                    '"[object]" item differs\n' +
-                    'Previous: ' + JSON.stringify(hash, null, 4) + '\n' +
-                    'New: ' + JSON.stringify(newPropsOrdered.child[index], null, 4)
-                );
-            }
-        }
-    );
-
-    prevPropsOrdered.object.forEach(
-        (prevObjCreationResult: ObjectCreationResult, index: number): void => {
-            if (
-                // ref.object.hash !== newPropsOrdered[prop][index].object.hash ||
-                // ref.objType !== newPropsOrdered[prop][index].objType ||
-                // // "id" undefined would actually be okay for this purpose but not for Flow
-                // (ref.object.id || '') !== (newPropsOrdered[prop][index].object.id || '')
-                prevObjCreationResult.reference.hash !== newPropsOrdered.object[index].reference.hash ||
-                prevObjCreationResult.type !== newPropsOrdered.object[index].type ||
-                prevObjCreationResult.idHash !== newPropsOrdered.object[index].idHash
-            ) {
-                throwError(
-                    '"[object]" item differs\n' +
-                    'Previous: ' + JSON.stringify(prevObjCreationResult, null, 4) + '\n' +
-                    'New: ' + JSON.stringify(newPropsOrdered.child[index], null, 4)
-                );
-            }
-        }
-    );
-
-    // Simple and direct: these properties are SHA-256 hashes
-    ['clob', 'blob'].forEach(
-        (prop: string) => {
-            prevPropsOrdered[prop].forEach(
-                (prevFileCreation: FileCreation, index: number): void => {
-                    if (
-                        (prevFileCreation.objHash !== newObj[prop].objHash) ||
-                        (prevFileCreation.status !== newObj[prop].status)
-                    ) {
-                        throwError(
-                            `"${prop}" differs\n` +
-                            'Previous: ' + prevObj[prop] + '\n' +
-                            'New: ' + newObj[prop]
-                        );
-                    }
-                }
-            );
-        }
-    );
-
-    // This array is assumed to be ordered!
-    // The returned values from the return - VersionedObjectCreation structures - are stored as
-    // an array of VersionedObjectCreation objects
-    prevObj.returns.forEach(
-        (returnedHash: SHA256Hash, index: number): void => {
-            if (returnedHash !== newObj.returns[index]) {
-                throwError('"returns" differs\n' +
-                    'Previous: ' + JSON.stringify(prevObj.returns) + '\n' +
-                    'New: ' + JSON.stringify(newObj.returns)
-                );
-            }
-        }
-    );
-};
-
-/**
  * The promises of the various types of storage write functions intercepted by the Plan and
  * started by the Plan module/function need to be awaited and transformed into the ONE objects
  * used to store those results in the PlanEnd object.
@@ -708,10 +144,10 @@ const compareTwoPlanEndResults = function (prevObj: PlanEndObj, newObj: PlanEndO
  * - when a Plan finished and the PlanEnd object is created.
  *
  * @private
- * @param {WritersPromises} writers
+ * @param {PlanWritersPromises} writers
  * @returns {WritersResults}
  */
-const collectWriterResults = async function (writers: WritersPromises): Promise<WritersResults> {
+const collectWriterResults = async function (writers: PlanWritersPromises): Promise<WritersResults> {
     try {
         // NOTE #1: The map().filter() combination is for Flow, which can only understand
         // filter(Boolean) as an existence check but nothing else
@@ -720,7 +156,6 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
         // NOTE #2: Since we don't handle the errors (we are a 3rd party only listening in to the
         // object creation) we can turn them into null (Flow won't even allow "false")
         return {
-
             objects: (await PromiseHelpers.settleParallel(writers.objects))
             .map((o: Error | AnyObjectCreation): Null<ObjectCreationResult> =>
                 o instanceof Error ?
@@ -746,7 +181,7 @@ const collectWriterResults = async function (writers: WritersPromises): Promise<
             .map((o: Error | Array<AnyObjectCreation>): Null<Array<ObjectCreationResult>> =>
                 o instanceof Error ?
                     null :
-                    o.map((s) => ({
+                    o.map((s: AnyObjectCreation): ObjectCreationResult => ({
                         // We want a "Reference" ONE object in here so that reverse maps from the
                         // referenced objects back to the referencing PlanEnd object (where these
                         // values are used) is created. This makes it easy to answer the question
@@ -821,7 +256,7 @@ const createPlanResult = async function (
 ): Promise<PlanResult> {
     // Containers to collect all promises for the respective object type writers created by the
     // module. To be used when creating the PlanEnd object at the end of the Plan.
-    const writers: WritersPromises = {
+    const writers: PlanWritersPromises = {
         objects: [],
         objectsBulk: [],
         clobs: [],
@@ -831,8 +266,8 @@ const createPlanResult = async function (
 
     // Function given to the module which it can use to store objects. It lets us keep track of all
     // object creation actions of the module.
-    const writeStorageApi: WriteStorageApi = createPlanStorageApiObj(
-        planOptions, writers, planHash
+    const writeStorageApi: WriteStorageApi = PlanStorageApi.create(
+        planOptions, writers, planHash, callPlan
     );
 
     // Synchronous, modules are be pre-loaded. This happened below at the beginning of
@@ -878,14 +313,14 @@ const createPlanResult = async function (
         // the writers will all have finished and we don't miss anything that needs to be
         // considered in the rolling back of the Plan.
 
-        // The await only is for synchronization, right here we don't care about the result
+        // The "await" only is for synchronization, right here we don't care about the result
         try {
             await objectCreatingPromise;
         } catch (ignore) {
             // ...
         }
 
-        await StoragePlanRollback.rollback(
+        await PlanRollback.rollback(
             planHash,
             await collectWriterResults(writers)
         );
@@ -967,7 +402,7 @@ const createPlanResult = async function (
         // NOTE that if an Error is thrown it prevents the new PlanEnd object from being saved
         // (What would we do with the old one? There is no good answer, the developer messed up
         // and has to sort this out, code can't.)
-        compareTwoPlanEndResults(previousPlanEndObj, planEndObj);
+        PlanCompareTwoResults.compare(previousPlanEndObj, planEndObj);
     }
 
     // Keep this synchronous call out of the try/catch for the asynchronous function calls
@@ -1154,7 +589,7 @@ const createObjectsWithPlan = async function (
                     planOptions, storePlan.objHash, planStartTime, args, planEndObj
                 ) :
 
-                await getExistingPlanResult(planOptions, planEndObj);
+                await PlanExistingResult.getPreviousResult(planOptions, planEndObj);
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;
@@ -1323,10 +758,10 @@ module.exports.createManyObjects = async function (
 
 /**
  * This function is a frontend for
- * {@link module:storage-plan.createManyObjects|createManyObjects}
+ * {@link module:plan.createManyObjects|createManyObjects}
  * which checks that there really is exactly one {@link VersionedObjectCreation} and returns
  * that object. For a full description
- * @see {@link module:storage-plan.createManyObjects|createManyObjects}
+ * @see {@link module:plan.createManyObjects|createManyObjects}
  * @param {PlanOptions} planOptions
  * @param {...*} args Arguments for the createObjects() function of the module. NOTE: The arguments
  * are JSON.stringified, and the string identifies the Plan object. This has two implications:

@@ -26,7 +26,7 @@ const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const StorageBaseCommon = require('./storage-base-common.js');
-const StoragePlan = require('./storage-plan.js');
+const Plan = require('./plan.js');
 
 // GLOBAL INSTANCE VARIABLES
 // The Instance object representing the running instance. There can be only one.
@@ -127,7 +127,7 @@ module.exports.init = async function ({
         // Destructuring assignment to "Instance". The Instance object is the first one in the
         // result array - that's how "instance-updater" behaves.
         [{obj: Instance}] = (
-            (await StoragePlan.createManyObjects(
+            (await Plan.createManyObjects(
                 {
                     module: 'lib/instance-updater',
                     versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE_IF_LATEST}
@@ -247,7 +247,7 @@ module.exports.registerRecipes = async function (
     // programmer provides this parameter. We have to believe what we are told.
     const planFn = typeof WriteAPI === 'object' ?
         WriteAPI.createManyObjectsThroughSubPlan :
-        StoragePlan.createManyObjects;
+        Plan.createManyObjects;
 
     try {
         // The "await" enables the try/catch for this promise.

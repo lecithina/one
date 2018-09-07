@@ -4,7 +4,7 @@
 /**
  * The module-loader is used internally whenever you create a Plan. The Plan creation function
  * receives a module name (string) and loads that module and its direct and indirect
- * dependencies. The storage-plan module delegates this job to the module-loader.
+ * dependencies. The plan module delegates this job to the module-loader.
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
@@ -70,7 +70,7 @@ const loadedModulesExports: Map<string, Object | Function> = new Map();
  * The function is given to dynamically created ONE modules (loaded from ONE storage below) to
  * be used as their require() function.
  *
- * It is also used by storage-plan.js to get the exports of the module given to the
+ * It is also used by plan.js to get the exports of the module given to the
  * Plan-creating function so that it can call its createObjects() method.
  *
  * This is called when modules use <code>require('module-name');</code> to (synchronously) load
