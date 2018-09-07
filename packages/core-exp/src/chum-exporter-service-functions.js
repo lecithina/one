@@ -25,7 +25,7 @@
 
 import type {PersonObj} from './core-types.js';
 import type {SimpleReadStream} from './storage-base-common.js';
-import type {Null, Void} from './type-checks.js';
+import type {Void} from './type-checks.js';
 
 const MessageBus = require('./message-bus.js').create('chum-exporter-service-functions');
 const ObjectUtils = require('./util/object.js');
