@@ -20,7 +20,7 @@ const promisify = require('util').promisify;
 const readFile = promisify(fs.readFile);
 const readDir = promisify(fs.readdir);
 
-const StoragePlan = require('../storage-plan.js');
+const Plan = require('../plan.js');
 
 /**
  * Look at the JS files in the given directory, or under ../modules/ of none is given, and
@@ -46,7 +46,7 @@ module.exports.importJsModulesFromFs = async function (
                     const code = await readFile(path.join(directory, filename), 'utf8');
 
                     // Async. error stacktrace creation is handled by the outer function
-                    return StoragePlan.createSingleObject(
+                    return Plan.createSingleObject(
                         {
                             module: 'lib/module-importer'
                         },

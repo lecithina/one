@@ -585,7 +585,7 @@ const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const VersionMapQuery = require('./version-map-query.js');
 
 // Object creation is only allowed through Plans
-const StoragePlan = require('./storage-plan.js');
+const Plan = require('./plan.js');
 
 // ===========================================================================================
 // (Recommended) PUBLIC STORAGE API
@@ -778,16 +778,16 @@ module.exports.listVersionsByIdObj = async function (
 // Create versioned objects with a Plan
 
 /**
- * @see {@link module:storage-plan.createManyObjects|storage-plan.createManyObjects}
+ * @see {@link module:plan.createManyObjects|plan.createManyObjects}
  * @method
  */
-module.exports.createManyObjectsThroughPlan = StoragePlan.createManyObjects;
+module.exports.createManyObjectsThroughPlan = Plan.createManyObjects;
 
 /**
- * @see {@link module:storage-plan.createSingleObject|storage-plan.createSingleObject}
+ * @see {@link module:plan.createSingleObject|plan.createSingleObject}
  * @method
  */
-module.exports.createSingleObjectThroughPlan = StoragePlan.createSingleObject;
+module.exports.createSingleObjectThroughPlan = Plan.createSingleObject;
 
 /**
  * String constants for {@link SetAccessParam}'s `mode` parameter.
