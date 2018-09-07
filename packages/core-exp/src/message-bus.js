@@ -36,10 +36,10 @@ export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
  * @typedef {Object} MessageBusObj
  * @property {string} id The ID used on the message bus to identify messages sent through this
  * MessageBus object.
- * @property {Function} on Register a callback for a given type of message
- * @property {Function} once Like `on` but the callback is removed after it is called
- * @property {Function} remove Remove the given callback function
- * @property {Function} send Send a message
+ * @property {function(string,MessageHandlerCB)} on Register a callback for a given type of message
+ * @property {function(string,MessageHandlerCB)} once Like `on` but the callback is removed after it is called
+ * @property {function(string,MessageHandlerCB)} remove Remove the given callback function
+ * @property {function(string,...*>)} send Send a message
  */
 export type MessageBusObj = {
     id: string,
