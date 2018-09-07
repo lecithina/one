@@ -15,7 +15,7 @@ import type {WritersResults} from './plan.js';
 
 
 const MessageBus = require('./message-bus.js').create('plan-rollback');
-// const PromiseHelpers = require('./promise-helpers.js');
+// const PromiseUtils = require('./promise.js');
 // const VersionMapQuery = require('./version-map-query.js');
 const ReverseMapQuery = require('./reverse-map-query.js');
 // const ReverseMapUpdater = require('./reverse-map-updater.js');
@@ -57,10 +57,10 @@ const createAllReverseMapNamesHash = function (hash: string): Array<string> {
 //     // "settleParallel" because there may be unknown types for which we don't know the recipes,
 //     // which is okay because we only care about Plan/PlanEnd objects but they cause a rejected
 //     // promise.
-//     const types: (OneObjectTypeNamesAndBinary | Error)[] = await PromiseHelpers.settleParallel(
+//     const types: (OneObjectTypeNamesAndBinary | Error)[] = await PromiseUtils.settleParallel(
 //         // We assume it's okay to start a huge amount of I/O requests in parallel, that the
 //         // OS is going to make sense of it. If it's not okay just wrap getFileType in
-//         // PromiseHelpers.serializeWithType(
+//         // PromiseUtils.serializeWithType(
 //         //   'getFileType', () => StorageBaseCommon.getFileType(hash)
 //         // )
 //         allHashes.map((hash: SHA256Hash): Promise<OneObjectTypeNamesAndBinary> =>

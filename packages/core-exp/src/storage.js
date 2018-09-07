@@ -563,7 +563,7 @@ export type WriteStorageApi = {
     storeUnversionedObjects: <T: OneUnversionedObjectTypes> (objs: $ReadOnlyArray<T>) => Promise<Array<UnversionedObjectCreation<T>>>
 };
 
-const ObjectHelpers = require('./object-helpers.js');
+const ObjectUtils = require('./util/object.js');
 
 // Those two belong together, the platform-independent code was put into a separate file to
 // avoid duplication.
@@ -659,7 +659,7 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> 
         throw err;
     }
 
-    if (contents.startsWith(ObjectHelpers.MICRODATA_START)) {
+    if (contents.startsWith(ObjectUtils.MICRODATA_START)) {
         throw new TypeError(`File ${hash} seems to be ONE object microdata`);
     } else {
         return contents;
@@ -686,7 +686,7 @@ module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise
         throw err;
     }
 
-    if (contents.startsWith(ObjectHelpers.MICRODATA_START)) {
+    if (contents.startsWith(ObjectUtils.MICRODATA_START)) {
         return contents;
     } else {
         throw new TypeError(`File ${hash} is not ONE object microdata`);
@@ -764,7 +764,7 @@ module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
 module.exports.listVersionsByIdObj = async function (
     obj: OneVersionedObjectTypes
 ): Promise<Array<VersionMapEntry>> {
-    const idHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
+    const idHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(obj);
 
     try {
         // The "await" enables the try/catch for this promise.

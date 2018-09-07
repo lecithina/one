@@ -4,7 +4,7 @@
 const expect = require('chai').expect;
 
 const MicrodataToJSON = require('../lib/microdata-to-json.js');
-const ObjectHelpers = require('../lib/object-helpers.js');
+const ObjectUtils = require('../lib/util/object.js');
 
 const TestTypes = require('./_register-types.js');
 
@@ -248,19 +248,19 @@ describe('Microdata to JSON conversion tests', () => {
         const host = 'imap.gmail.com';
         const user = 'foo.bar@gmail.com';
 
-        const imapAcctIdHash = await ObjectHelpers.calculateIdHashOfObj({
+        const imapAcctIdHash = await ObjectUtils.calculateIdHashOfObj({
             type: 'OneTest$ImapAccount',
             host,
             user
         });
 
-        const inboxIdHash = await ObjectHelpers.calculateIdHashOfObj({
+        const inboxIdHash = await ObjectUtils.calculateIdHashOfObj({
             type: 'OneTest$Mailbox',
             account: imapAcctIdHash,
             name: 'INBOX'
         });
 
-        const sentIdHash = await ObjectHelpers.calculateIdHashOfObj({
+        const sentIdHash = await ObjectUtils.calculateIdHashOfObj({
             type: 'OneTest$Mailbox',
             account: imapAcctIdHash,
             name: 'Sent'

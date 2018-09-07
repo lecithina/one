@@ -4,7 +4,7 @@
 const chai = require('chai');
 const expect = chai.expect;
 
-const clone = require('../lib/clone-object.js').clone;
+const clone = require('../lib/util/clone-object.js').clone;
 
 const sparseArray = [];
 sparseArray[5] = 10;

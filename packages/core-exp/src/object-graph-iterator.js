@@ -23,7 +23,7 @@
  */
 
 import type {ReferenceToIdObj, OneObjectTypes, ReferenceObj} from './core-types.js';
-import type {LinkedObjectsList} from './object-helpers.js';
+import type {LinkedObjectsList} from './util/object.js';
 import type {VersionMapEntry} from './storage.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {Void} from './type-checks.js';
@@ -82,8 +82,8 @@ export type ObjectGraphIteratorOptions = {
     rootCreationTimestamp?: number
 };
 
-const FunctionHelpers = require('./function-helpers.js');
-const ObjectHelpers = require('./object-helpers.js');
+const FunctionUtils = require('./util/function.js');
+const ObjectUtils = require('./util/object.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const VersionMapQuery = require('./version-map-query.js');
 
@@ -157,7 +157,7 @@ const getHashesForIdHashes = async function (
         :
 
         // 1:n mapping per ID Reference (all versions are used)
-        FunctionHelpers.flat(
+        FunctionUtils.flat(
             (await Promise.all(
                 idHashes.map(async (idHash: SHA256Hash): Promise<Array<HashAndIdHashAndTimestamp>> => {
                     const entries: Array<VersionMapEntry> = await VersionMapQuery.getAllEntries(
@@ -232,7 +232,7 @@ const walk = async function (
         throw err;
     }
 
-    const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
+    const links: LinkedObjectsList = ObjectUtils.findLinks(obj);
 
     const objHashes: Array<SHA256Hash> = [
         ...links.references.map((ref: ReferenceObj): SHA256Hash => ref.hash)

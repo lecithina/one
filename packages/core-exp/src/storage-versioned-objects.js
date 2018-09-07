@@ -38,7 +38,7 @@ const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageReferencesHandler = require('./storage-references-handler.js');
-const ObjectHelpers = require('./object-helpers.js');
+const ObjectUtils = require('./util/object.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageIdHashCache = require('./storage-id-hash-cache.js');
@@ -320,7 +320,7 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes | O
     obj: T,
     index?: number = -1
 ): Promise<T> {
-    const idHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(obj);
+    const idHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(obj);
 
     try {
         // The "await" enables the try/catch for the promise

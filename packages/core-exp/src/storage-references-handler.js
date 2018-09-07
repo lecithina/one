@@ -16,13 +16,13 @@ import type {
     OneObjectTypeNames
 } from './core-types.js';
 import type {FileCreation} from './storage.js';
-import type {LinkedObjectsList} from './object-helpers.js';
+import type {LinkedObjectsList} from './util/object.js';
 import type {Void} from './type-checks.js';
 
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageIdHashCache = require('./storage-id-hash-cache.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');
-const ObjectHelpers = require('./object-helpers.js');
+const ObjectUtils = require('./util/object.js');
 
 /**
  * Reverse map names for
@@ -107,7 +107,7 @@ module.exports.referenceObjectsHandler = async function (
     //   - If the reference is "Reference" to a concrete version we have to get an ID hash for
     //     the given hash from the global ID hash cache
 
-    const allLinks: LinkedObjectsList = ObjectHelpers.findLinks(obj);
+    const allLinks: LinkedObjectsList = ObjectUtils.findLinks(obj);
 
     // Constant: current object `obj`
     //

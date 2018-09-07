@@ -31,7 +31,7 @@ import type {Null} from '../type-checks.js';
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
 const CryptoHelpers = require('./crypto-helpers.js');
-const ObjectHelpers = require('../object-helpers.js');
+const ObjectUtils = require('../util/object.js');
 const Platforms = require('../platforms.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 const TypeChecks = require('../type-checks.js');
@@ -431,8 +431,8 @@ module.exports.getFileType = async function (
         throw err;
     }
 
-    if (firstChars.startsWith(ObjectHelpers.MICRODATA_START)) {
-        return ObjectHelpers.getTypeFromMicrodata(firstChars);
+    if (firstChars.startsWith(ObjectUtils.MICRODATA_START)) {
+        return ObjectUtils.getTypeFromMicrodata(firstChars);
     }
 
     return BINARY;

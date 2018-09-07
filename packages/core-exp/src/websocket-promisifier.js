@@ -12,7 +12,7 @@
 import type {MessageRequestHandler} from './websocket-request-handler.js';
 import type {BinaryMessageHandler, MessageResponseHandler} from './websocket-response-handler.js';
 import type {WriteStorageApi} from './storage.js';
-import type {TrackingPromiseObj} from './promise-helpers.js';
+import type {TrackingPromiseObj} from './util/promise.js';
 import type {Null, Void} from './type-checks.js';
 
 /**
@@ -147,8 +147,8 @@ class WebsocketError extends Error {
 }
 
 const MessageBus = require('./message-bus.js').create('websocket-promisifier');
-const PromiseHelpers = require('./promise-helpers.js');
-const ObjectHelpers = require('./object-helpers.js');
+const PromiseUtils = require('./util/promise.js');
+const ObjectUtils = require('./util/object.js');
 const TypeChecks = require('./type-checks.js');
 const WSFactory = require('./system/websocket.js');
 const WSRequestHandler = require('./websocket-request-handler.js');
@@ -337,14 +337,14 @@ module.exports.create = function (
         requestsReceivedTotal: 0
     };
 
-    const pubStats: $ReadOnly<WebsocketStatistics> = ObjectHelpers.createReadonlyTrackingObj(
+    const pubStats: $ReadOnly<WebsocketStatistics> = ObjectUtils.createReadonlyTrackingObj(
         statistics
     );
 
     // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
     // only. The one created here is for the entire websocket connection. The creation of
-    // passive "tracking promises" is explained at PromiseHelpers.createTrackingPromise
-    const wsTracker: TrackingPromiseObj<WebsocketStatistics> = PromiseHelpers.createTrackingPromise();
+    // passive "tracking promises" is explained at PromiseUtils.createTrackingPromise
+    const wsTracker: TrackingPromiseObj<WebsocketStatistics> = PromiseUtils.createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     wsTracker.promise.catch(ignore => undefined);

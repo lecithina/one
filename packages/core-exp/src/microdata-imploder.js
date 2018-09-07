@@ -13,7 +13,7 @@
 
 import type {ReferenceObj, ReferenceToIdObj} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
-import type {ArrayValueMap} from './function-helpers.js';
+import type {ArrayValueMap} from './util/function.js';
 
 /**
  * Type of the values returned by module {@link module:microdata-imploder|microdata-imploder's}
@@ -43,9 +43,9 @@ type ImploderSectionWithMicrodata = {|
     microdata: string
 |};
 
-const FunctionHelpers = require('./function-helpers.js');
+const FunctionUtils = require('./util/function.js');
 const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectHelpers = require('./object-helpers.js');
+const ObjectUtils = require('./util/object.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const StorageBase = require('./system/storage-base.js');
@@ -81,7 +81,7 @@ const SEARCH_STR_LENGTH: number = SEARCH_STR.length;
 module.exports.findAllReferenceHashes = function (
     microdata: string
 ): ArrayValueMap<string, ImploderSectionWithReference> {
-    const returns: ArrayValueMap<string, ImploderSectionWithReference> = FunctionHelpers.createArrayValueMap();
+    const returns: ArrayValueMap<string, ImploderSectionWithReference> = FunctionUtils.createArrayValueMap();
 
     // Character search position within "microdata".
     let position: number = 0;
@@ -237,7 +237,7 @@ const implodeMicrodata = async function (
     microdata: string,
     idReferenceCallback: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
 ): Promise<string> {
-    if (!isString(microdata) || !microdata.startsWith(ObjectHelpers.MICRODATA_START)) {
+    if (!isString(microdata) || !microdata.startsWith(ObjectUtils.MICRODATA_START)) {
         throw new Error('The given parameter does not contain a ONE object');
     }
 

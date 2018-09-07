@@ -29,7 +29,7 @@ const path = require('path');
 
 const CryptoHelpers = require('./crypto-helpers.js');
 // const MicrodataToObject = require('../microdata-to-object.js');
-// const ObjectHelpers = require('../object-helpers.js');
+// const ObjectUtils = require('../util/object.js');
 // const ObjectRecipes = require('../object-recipes.js');
 // const ObjectToMicrodata = require('../object-to-microdata.js');
 const Platforms = require('../platforms.js');
@@ -38,7 +38,7 @@ const StorageBaseCommon = require('../storage-base-common.js');
 // const VersionMapUpdater = require('../version-map-updater.js');
 
 const TypeChecks = require('../type-checks.js');
-const ObjectHelpers = require('../object-helpers.js');
+const ObjectUtils = require('../util/object.js');
 
 const BINARY = require('../object-recipes.js').BINARY;
 
@@ -557,8 +557,8 @@ module.exports.getFileType = async function (
         throw err;
     }
 
-    if (firstChars.startsWith(ObjectHelpers.MICRODATA_START)) {
-        return ObjectHelpers.getTypeFromMicrodata(firstChars);
+    if (firstChars.startsWith(ObjectUtils.MICRODATA_START)) {
+        return ObjectUtils.getTypeFromMicrodata(firstChars);
     }
 
     return BINARY;

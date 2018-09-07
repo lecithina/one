@@ -15,10 +15,10 @@ const expect = require('chai').expect;
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const Instance = require('../lib/instance.js');
-const ObjectHelpers = require('../lib/object-helpers.js');
+const ObjectUtils = require('../lib/util/object.js');
 const ObjectRecipes = require('../lib/object-recipes.js');
 const ObjectToMicrodata = require('../lib/object-to-microdata.js');
-const PromiseHelpers = require('../lib/promise-helpers.js');
+const PromiseUtils = require('../lib/util/promise.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 const StorageBase = require('../lib/system/storage-base.js');
 const Storage = require('../lib/storage.js');
@@ -38,8 +38,8 @@ describe('Storage base test', () => {
         };
 
         // 4 objects for Person (includes Plan, PlanEnd, and version map)
-        const ownerIdHash = await ObjectHelpers.calculateIdHashOfObj(owner);
-        const ownerHash = await ObjectHelpers.calculateHashOfObj(owner);
+        const ownerIdHash = await ObjectUtils.calculateIdHashOfObj(owner);
+        const ownerHash = await ObjectUtils.calculateHashOfObj(owner);
 
         const instance = {
             type: 'Instance',
@@ -53,8 +53,8 @@ describe('Storage base test', () => {
         };
 
         // 4 objects for Instance (includes Plan, PlanEnd, and version map)
-        const instanceIdHash = await ObjectHelpers.calculateIdHashOfObj(instance);
-        const instanceHash = await ObjectHelpers.calculateHashOfObj(instance);
+        const instanceIdHash = await ObjectUtils.calculateIdHashOfObj(instance);
+        const instanceHash = await ObjectUtils.calculateHashOfObj(instance);
 
         const planHash = await CryptoHelpers.createCryptoHash(
             '<span itemscope itemtype="http://gecko.io/Plan">' +
@@ -364,7 +364,7 @@ describe('Storage base test', () => {
         await Promise.all(
             testObjects.map(obj =>
                 // Without serialization the order would be random because it depends on I/O.
-                PromiseHelpers.serializeWithType(
+                PromiseUtils.serializeWithType(
                     'storage-test',
                     () => Storage.createSingleObjectThroughPlan({module: 'lib/identity'}, obj)
                 )

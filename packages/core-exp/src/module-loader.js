@@ -43,10 +43,10 @@ export type LoadModule = {|
 |};
 
 const MessageBus = require('./message-bus.js').create('module-loader');
-const ObjectHelpers = require('./object-helpers.js');
+const ObjectUtils = require('./util/object.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const PromiseHelpers = require('./promise-helpers.js');
+const PromiseUtils = require('./util/promise.js');
 const SystemModuleLoader = require('./system/module-loader.js');
 const VersionMapQuery = require('./version-map-query.js');
 
@@ -298,7 +298,7 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
             let moduleObj: ModuleObj;
             let dependencies: LoadModule[];
 
-            const moduleIdHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj({
+            const moduleIdHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj({
                 type: 'Module',
                 name: nameWithoutJsEnding
             });
@@ -440,7 +440,7 @@ module.exports.load = async function (name: string): Promise<LoadModule> {
 
     try {
         // The "await" enables the try/catch for this promise.
-        return await PromiseHelpers.serializeWithType(
+        return await PromiseUtils.serializeWithType(
             'module-loader.load',
             (): Promise<LoadModule> => doTheWork(name)
         );

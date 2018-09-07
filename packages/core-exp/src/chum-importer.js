@@ -14,13 +14,13 @@ import type {WriteStorageApi} from './storage.js';
 import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
-import type {TrackingPromiseObj} from './promise-helpers.js';
+import type {TrackingPromiseObj} from './util/promise.js';
 
 const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
 const Instance = require('./instance.js');
-const FunctionHelpers = require('./function-helpers.js');
+const FunctionUtils = require('./util/function.js');
 const MessageBus = require('./message-bus.js').create('chum-importer');
-const PromiseHelpers = require('./promise-helpers.js');
+const PromiseUtils = require('./util/promise.js');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBase = require('./system/storage-base.js');
 const TypeChecks = require('./type-checks.js');
@@ -201,7 +201,7 @@ module.exports.create = async function ({
     //   #1: Loss of connection ends the importer (connection error state does not matter)
     //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
     //   #3: Any (importer) error ends the importer
-    const importerTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+    const importerTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
 
     // The remote instance sends a timestamp when it is sure to have sent all hashes created
     // before that time, and when keepRunning is enabled it may send more over time. Here we
@@ -262,7 +262,7 @@ module.exports.create = async function ({
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const detachedFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
+    const detachedFnErrorWrapper: (Function) => Function = FunctionUtils.createAsyncErrorWrapper(
         onDecoupledProcessingError, false  // rethrow=false
     );
 
@@ -290,7 +290,7 @@ module.exports.create = async function ({
             // creates a response websocket message to the event-sending remote instance,
             // resolving its event promise. Our processing should be decoupled from the event.
             setTimeout(
-                PromiseHelpers.serializeWithType,
+                PromiseUtils.serializeWithType,
                 0,
                 // Using a fixed string serializes across all connections, if there is more
                 // than one. That's probably desirable depending on the impact of system and

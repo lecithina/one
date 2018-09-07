@@ -2,12 +2,12 @@
 'use strict';
 
 /*::
-import type {LruMapObj} from '../lib/lru-map.js.flow';
+import type {LruMapObj} from '../lib/util/lru-map.js.flow';
  */
 
 const expect = require('chai').expect;
 
-const LruMap = require('../lib/lru-map.js');
+const LruMap = require('../lib/util/lru-map.js');
 
 describe('LRU Map tests', () => {
     it('should create an LRU map and set and get items', () => {

@@ -5,7 +5,7 @@ const StorageBase = require('../lib/nodejs/storage-base.js');
 const StorageRawFiles = require('../lib/nodejs/storage-streams.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
-const PromiseHelpers = require('../lib/promise-helpers.js');
+const PromiseHelpers = require('../lib/util/promise.js');
 
 const innerAppendWithChecks = async function (
     hash, key, value, {

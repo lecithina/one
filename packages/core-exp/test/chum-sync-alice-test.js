@@ -43,13 +43,13 @@ const CommunicationServer = require('../tools/communication-server.js');
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-alice');
-const PromiseHelpers = require('../lib/promise-helpers.js');
+const PromiseUtils = require('../lib/util/promise.js');
 const Storage = require('../lib/storage.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const StorageBase = require('../lib/system/storage-base.js');
 const StorageStreams = require('../lib/system/storage-streams.js');
 const StorageHelpers = require('./_storage-helpers.js');
-// const ObjectHelpers = require('../lib/object-helpers.js');
+// const ObjectUtils = require('../lib/object.js');
 const Instance = require('../lib/instance.js');
 
 const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE;
@@ -215,7 +215,7 @@ describe('ChumSync Alice tests', () => {
             // eslint-disable-next-line no-invalid-this
             this.timeout(10000);
 
-            const bobPromise = PromiseHelpers.wait(1742)
+            const bobPromise = PromiseUtils.wait(1742)
             .then(() => sendToBob(FUNCTION.emptyChum))
             .catch(err => MessageBus.send('error', err));
 
@@ -438,7 +438,7 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
             // Give the chum sync some time to find and transfer the testObj
             // ##################################################################################
-            await PromiseHelpers.wait(1000);
+            await PromiseUtils.wait(1000);
 
             const result1/*: boolean*/ = await sendToBob(
                 FUNCTION.checkExistence, testPersonObjResult.objHash
@@ -495,7 +495,7 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
             // Give the chum sync some time to find and transfer the altVersionObjRes
             // ##################################################################################
-            await PromiseHelpers.wait(1000);
+            await PromiseUtils.wait(1000);
 
             const result2/*: boolean*/ = await sendToBob(
                 FUNCTION.checkExistence, altVersionObjRes.objHash
@@ -621,7 +621,7 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
             // Give the chum sync some time to find and transfer the testObj
             // ##################################################################################
-            await PromiseHelpers.wait(1000);
+            await PromiseUtils.wait(1000);
 
             const result1/*: boolean*/ = await sendToBob(
                 FUNCTION.checkExistence, testPersonObjResult.objHash
@@ -749,7 +749,7 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
             // Give the chum sync some time to find and transfer the altVersionObjRes
             // ##################################################################################
-            await PromiseHelpers.wait(5000);
+            await PromiseUtils.wait(5000);
 
             const result2/*: boolean*/ = await sendToBob(
                 FUNCTION.checkExistence, clobAttachmentRes.objHash
@@ -846,7 +846,7 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
             // Give the chum sync some time to finish the initial full sync
             // ##################################################################################
-            await PromiseHelpers.wait(1000);
+            await PromiseUtils.wait(1000);
 
             // Write any object to Storage
             const testObjResult/*: VersionedObjectCreation<PersonObj>*/ = await
@@ -866,7 +866,7 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
             // Give the chum sync some time to find and transfer the testObj which it shouldn't.
             // ##################################################################################
-            await PromiseHelpers.wait(1000);
+            await PromiseUtils.wait(1000);
 
             const result1 = await sendToBob(FUNCTION.checkExistence, testObjResult.objHash);
 

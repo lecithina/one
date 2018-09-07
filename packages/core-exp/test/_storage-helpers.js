@@ -10,7 +10,7 @@ import type {InstanceObj} from '../lib/core-types.js.flow';
 const Instance = require('../lib/instance.js');
 const StorageBase = require('../lib/system/storage-base.js');
 const Storage = require('../lib/storage.js');
-const PromiseHelpers = require('../lib/promise-helpers.js');
+const PromiseUtils = require('../lib/util/promise.js');
 
 const TestTypes = require('./_register-types.js');
 
@@ -112,7 +112,7 @@ module.exports.deleteTestDB = isBrowser ?
 
         Instance.close();
 
-        return PromiseHelpers.retry(
+        return PromiseUtils.retry(
             () => deleteDirectory(dir).catch(err => {
                 if (err.code !== 'ENOENT') {
                     return Promise.reject(err);

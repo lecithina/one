@@ -165,10 +165,10 @@ module.exports.isFunction = isFunction;
  * ## Flow static type refinements
  *
  * If you use Flow static types (recommended) you cannot use call syntax like
- * `ObjectHelpers.isHash(thing)`. You have to include
+ * `ObjectUtils.isHash(thing)`. You have to include
  *
  * ```javascript
- * const isHash = ObjectHelpers.isHash;
+ * const isHash = ObjectUtils.isHash;
  * ```
  *
  * With this in place Flow accepts the function as a type refinement for "string"

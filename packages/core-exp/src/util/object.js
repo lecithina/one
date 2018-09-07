@@ -18,7 +18,7 @@ import type {
     RecipeObj,
     RecipeRuleObj,
     ReferenceObj
-} from './core-types.js';
+} from '../core-types.js';
 
 /**
  * This type is for an object that lists the collected links of one or more ONE objects,
@@ -27,7 +27,7 @@ import type {
  *
  * The way this type is used the lists may include all or only a subset of the links found in a ONE
  * object. All links are present in the lists returned by
- * {@link module:object-helpers.findLinks|`findLinks`}, the Chum-sync modules using this type list
+ * {@link module:object.findLinks|`findLinks`}, the Chum-sync modules using this type list
  * only those links that had to be transferred from the remote instance.
  * @global
  * @typedef {Object} LinkedObjectsList
@@ -43,10 +43,10 @@ export type LinkedObjectsList = {|
     clobs: Array<SHA256Hash>
 |};
 
-const CryptoHelpers = require('./system/crypto-helpers.js');
-const ObjectRecipes = require('./object-recipes.js');
-const ObjectToMicrodata = require('./object-to-microdata.js');
-const TypeChecks = require('./type-checks.js');
+const CryptoHelpers = require('../system/crypto-helpers.js');
+const ObjectRecipes = require('../object-recipes.js');
+const ObjectToMicrodata = require('../object-to-microdata.js');
+const TypeChecks = require('../type-checks.js');
 
 const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
 

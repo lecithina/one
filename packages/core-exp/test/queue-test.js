@@ -3,7 +3,7 @@
 
 const expect = require('chai').expect;
 
-const Queue = require('../lib/queue.js');
+const Queue = require('../lib/util/queue.js');
 
 describe('Queue tests', () => {
     it('should create a queue and queue and dequeue items', () => {

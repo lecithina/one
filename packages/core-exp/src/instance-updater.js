@@ -20,7 +20,7 @@ import type {
 } from './core-types.js';
 
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const ObjectHelpers = require('./object-helpers.js');
+const ObjectUtils = require('./util/object.js');
 const TypeChecks = require('./type-checks.js');
 
 /**
@@ -46,7 +46,7 @@ module.exports.createObjects = async function (
     recipes: $ReadOnlyArray<RecipeObj> = [],
     modules: $ReadOnlyArray<ModuleObj> = []
 ): Promise<Array<VersionedObjectCreation<InstanceObj | ModuleObj | RecipeObj | PersonObj>>> {
-    const ownerIdHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj(ownerId);
+    const ownerIdHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(ownerId);
 
     // This is an array for convenience at the end, there will be zero or one elements and it
     // will be much easier to have an empty array than no value

@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {Void} from './type-checks.js';
+import type {Void} from '../type-checks.js';
 
 /**
  * See {@link createTrackingPromise}
@@ -24,8 +24,8 @@ export type TrackingPromiseObj<T> = {|
     reject: (error: Error) => void
 |};
 
-const MessageBus = require('./message-bus.js').create('promise-helpers');
-const TypeChecks = require('./type-checks.js');
+const MessageBus = require('../message-bus.js').create('util/promise');
+const TypeChecks = require('../type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isFunction = TypeChecks.isFunction;

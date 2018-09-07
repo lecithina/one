@@ -67,7 +67,7 @@ export type ReverseMapEntry = {|
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
-const PromiseHelpers = require('./promise-helpers.js');
+const PromiseUtils = require('./util/promise.js');
 
 /**
  * @private
@@ -146,7 +146,7 @@ module.exports.createMapOrAppendEntry = function (
         );
     }
 
-    return PromiseHelpers.serializeWithType(
+    return PromiseUtils.serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
         // there were two createMapOrAppendEntry() calls one might load the file, then the
@@ -231,7 +231,7 @@ module.exports.removeEntry = function (mapName: string, toHash: SHA256Hash): Pro
         );
     }
 
-    return PromiseHelpers.serializeWithType(
+    return PromiseUtils.serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,

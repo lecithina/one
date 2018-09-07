@@ -14,7 +14,7 @@ import type {
 import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test.js';
  */
 
-const ObjectHelpers = require('../lib/object-helpers.js');
+const ObjectUtils = require('../lib/util/object.js');
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-bob');
 const Storage = require('../lib/storage.js');
 const StorageHelpers = require('./_storage-helpers.js');
@@ -78,7 +78,7 @@ const emptyChum = async ()/*: Promise<VersionedObjectCreation<ChumObj>>*/ => {
         chumName: 'MochaTest',
         localInstanceName: Conf.bob.instance.name,
         remoteInstanceName: Conf.alice.instance.name,
-        personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
+        personIdForAuthAtRemote: await ObjectUtils.calculateIdHashOfObj(Conf.bob.person),
         secretForAuthAtRemote: Conf.bob.person.secret,
         getStopFunction: ignore => undefined,
         keepRunning: false
@@ -110,7 +110,7 @@ const onGoingChum = async ()/*: Promise<VersionedObjectCreation<ChumObj>>*/ => {
             chumName: 'MochaTest',
             localInstanceName: Conf.bob.instance.name,
             remoteInstanceName: Conf.alice.instance.name,
-            personIdForAuthAtRemote: await ObjectHelpers.calculateIdHashOfObj(Conf.bob.person),
+            personIdForAuthAtRemote: await ObjectUtils.calculateIdHashOfObj(Conf.bob.person),
             secretForAuthAtRemote: Conf.bob.person.secret,
             getStopFunction: ignore => undefined,
             keepRunning: true,

@@ -5,7 +5,7 @@
 
 const expect = require('chai').expect;
 
-const PromiseHelpers = require('../lib/promise-helpers.js');
+const PromiseUtils = require('../lib/util/promise.js');
 
 describe('Promise helpers tests', () => {
     // Function is currently unused.
@@ -14,14 +14,14 @@ describe('Promise helpers tests', () => {
     //     const promises = [
     //         // anyPromise() is a kind of race(), only that it ignores rejected promises. So the
     //         // fastest resolving promise will win.
-    //         PromiseHelpers.wait(2).then(() => Promise.reject(Error('fuzz'))),
-    //         PromiseHelpers.wait(4, 20),
-    //         PromiseHelpers.wait(3).then(() => Promise.reject(Error('foo'))),
-    //         PromiseHelpers.wait(6).then(() => Promise.reject(Error('bar'))),
-    //         PromiseHelpers.wait(9, 50)
+    //         PromiseUtils.wait(2).then(() => Promise.reject(Error('fuzz'))),
+    //         PromiseUtils.wait(4, 20),
+    //         PromiseUtils.wait(3).then(() => Promise.reject(Error('foo'))),
+    //         PromiseUtils.wait(6).then(() => Promise.reject(Error('bar'))),
+    //         PromiseUtils.wait(9, 50)
     //     ];
     //
-    //     return expect(PromiseHelpers.anyPromise(promises)).to.eventually.equal(20);
+    //     return expect(PromiseUtils.anyPromise(promises)).to.eventually.equal(20);
     // });
 
     it('should timeout a promise that takes too long to produce a result', async () => {
@@ -37,20 +37,20 @@ describe('Promise helpers tests', () => {
 
         // NO TIMEOUT - PASS THE PROMISE THROUGH
 
-        result = await PromiseHelpers.timeout(undefined, makeDelayedResolvingPromise());
+        result = await PromiseUtils.timeout(undefined, makeDelayedResolvingPromise());
         expect(result).to.equal(42);
 
-        result = await PromiseHelpers.timeout(undefined, makeDelayedRejectingPromise())
+        result = await PromiseUtils.timeout(undefined, makeDelayedRejectingPromise())
         .catch(err => ({isError: err instanceof Error, msg: err.message}));
         expect(result).to.deep.equal({isError: true, msg: 'Aborted'});
 
         // TIMEOUT
 
-        result = await PromiseHelpers.timeout(1, makeDelayedResolvingPromise(), 'TXT')
+        result = await PromiseUtils.timeout(1, makeDelayedResolvingPromise(), 'TXT')
         .catch(err => ({isError: err instanceof Error, msg: err.message}));
         expect(result).to.deep.equal({isError: true, msg: 'Timeout: TXT'});
 
-        result = await PromiseHelpers.timeout(1, makeDelayedRejectingPromise(), 'MSG')
+        result = await PromiseUtils.timeout(1, makeDelayedRejectingPromise(), 'MSG')
         .catch(err => ({isError: err instanceof Error, msg: err.message}));
         expect(result).to.deep.equal({isError: true, msg: 'Timeout: MSG'});
     });
@@ -64,21 +64,21 @@ describe('Promise helpers tests', () => {
         // noinspection IncrementDecrementResultUsedJS
         const functions = [
             // The one with the longest delay should run first.
-            () => PromiseHelpers.wait(9, 0).then(() => counter++),
-            () => PromiseHelpers.wait(5, 0).then(() => counter++),
-            () => PromiseHelpers.wait(3, 0).then(() => counter++),
-            () => PromiseHelpers.wait(8, 0).then(() => counter++),
+            () => PromiseUtils.wait(9, 0).then(() => counter++),
+            () => PromiseUtils.wait(5, 0).then(() => counter++),
+            () => PromiseUtils.wait(3, 0).then(() => counter++),
+            () => PromiseUtils.wait(8, 0).then(() => counter++),
             // Check that a rejected promise does not interrupt the chain. Promise-errors will
             // be converted to normal return values in serialized functions!
-            () => PromiseHelpers.wait(2).then(() => Promise.reject(Error('foo2'))),
-            () => PromiseHelpers.wait(1, 0).then(() => counter++),
-            () => PromiseHelpers.wait(6, 0).then(() => counter++)
+            () => PromiseUtils.wait(2).then(() => Promise.reject(Error('foo2'))),
+            () => PromiseUtils.wait(1, 0).then(() => counter++),
+            () => PromiseUtils.wait(6, 0).then(() => counter++)
         ];
 
         // Add the functions to the sequencer one by one and simultaneously collect the
         // resulting promises.
         const promises = functions.map(
-            fn => PromiseHelpers.serializeWithType('testType', fn)
+            fn => PromiseUtils.serializeWithType('testType', fn)
         );
 
         return Promise.all([
@@ -99,17 +99,17 @@ describe('Promise helpers tests', () => {
         const err3 = new TypeError('foo x');
 
         const promises = [
-            PromiseHelpers.wait(9, 1),
-            PromiseHelpers.wait(3, 2),
-            PromiseHelpers.wait(6, 3),
-            PromiseHelpers.wait(9).then(() => Promise.reject(err1)),
+            PromiseUtils.wait(9, 1),
+            PromiseUtils.wait(3, 2),
+            PromiseUtils.wait(6, 3),
+            PromiseUtils.wait(9).then(() => Promise.reject(err1)),
             Promise.reject(err2),
-            PromiseHelpers.wait(9).then(() => Promise.resolve(7)),
-            PromiseHelpers.wait(9).then(() => Promise.reject(err3))
+            PromiseUtils.wait(9).then(() => Promise.resolve(7)),
+            PromiseUtils.wait(9).then(() => Promise.reject(err3))
         ];
 
         return expect(
-            await PromiseHelpers.settleParallel(promises)
+            await PromiseUtils.settleParallel(promises)
         ).to.deep.equal(
             [1, 2, 3, err1, err2, 7, err3]
         );
@@ -121,7 +121,7 @@ describe('Promise helpers tests', () => {
         const fn = () => Promise.reject(new Error());
 
         return expect(
-            await PromiseHelpers.retry(fn, retryOpts).catch(err => err) instanceof Error
+            await PromiseUtils.retry(fn, retryOpts).catch(err => err) instanceof Error
         ).to.equal(true);
     });
 
@@ -133,11 +133,11 @@ describe('Promise helpers tests', () => {
             return count++ === 3 ? Promise.resolve(42) : Promise.reject(Error('foo'));
         };
 
-        return expect(await PromiseHelpers.retry(fn, retryOpts)).to.equal(42);
+        return expect(await PromiseUtils.retry(fn, retryOpts)).to.equal(42);
     });
 
     it('should create a tracking-promise', async () => {
-        const p1 = PromiseHelpers.createTrackingPromise();
+        const p1 = PromiseUtils.createTrackingPromise();
 
         expect(p1.promise).to.be.an.instanceof(Promise);
         expect(p1.promise.then).to.be.an.instanceof(Function);
@@ -165,7 +165,7 @@ describe('Promise helpers tests', () => {
             expect(err.message).to.equal('foo');
         }
 
-        const p2 = PromiseHelpers.createTrackingPromise();
+        const p2 = PromiseUtils.createTrackingPromise();
         p2.resolve(42);
         expect(await p2.promise).to.equal(42);
     });

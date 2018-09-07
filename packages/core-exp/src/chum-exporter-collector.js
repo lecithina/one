@@ -9,12 +9,12 @@
  * @version 0.0.1
  */
 
-import type {ThrottledFunction} from './function-helpers.js';
+import type {ThrottledFunction} from './util/function.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
 import type {Void} from './type-checks.js';
 import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects.js';
-import type {TrackingPromiseObj} from './promise-helpers.js';
+import type {TrackingPromiseObj} from './util/promise.js';
 
 type AccessibleObjectsEventFn = (AccessibleObjectsEventData) => Promise<void>;
 
@@ -49,8 +49,8 @@ export type HashesCollectionApi = {|
     sendNow: (Void<number>) => Promise<void>
 |};
 
-const FunctionHelpers = require('./function-helpers.js');
-const PromiseHelpers = require('./promise-helpers.js');
+const FunctionUtils = require('./util/function.js');
+const PromiseUtils = require('./util/promise.js');
 
 const BINARY = require('./object-recipes.js').BINARY;
 const UTF8 = require('./object-recipes.js').UTF8;
@@ -169,7 +169,7 @@ const createWaitForRemoteToCatchUpFn = (
             return Promise.resolve();
         }
 
-        const p = PromiseHelpers.createTrackingPromise();
+        const p = PromiseUtils.createTrackingPromise();
         promises.push(p);
         return p.promise;
     };
@@ -239,7 +239,7 @@ module.exports.create = function (
         });
     };
 
-    const {cancel: cancelThrottled, throttled: sendThrottled}: ThrottledFunction = FunctionHelpers.throttleWithFixedDelay(
+    const {cancel: cancelThrottled, throttled: sendThrottled}: ThrottledFunction = FunctionUtils.throttleWithFixedDelay(
         sendNow,
         maxNotificationDelay,
         onSendError

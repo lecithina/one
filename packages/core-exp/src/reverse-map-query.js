@@ -62,7 +62,7 @@
 import type {ReverseMapEntry} from './reverse-map-updater';
 import type {VersionMapEntry} from './storage';
 import type {Void} from './type-checks';
-import type {ArrayValueMap} from './function-helpers';
+import type {ArrayValueMap} from './util/function';
 
 /**
  * A concrete version hash of a versioned object identified by an ID hash, and the timestamp of
@@ -78,7 +78,7 @@ export type HashAndIdHashAndTimestamp = {|
     timestamp: number
 |};
 
-const FunctionHelpers = require('./function-helpers.js');
+const FunctionUtils = require('./util/function.js');
 const StorageBase = require('./system/storage-base.js');
 const VersionMapQuery = require('./version-map-query.js');
 
@@ -312,7 +312,7 @@ module.exports.getAllEntries = async function (
         throw err;
     }
 
-    const from1HashToNTargets: ArrayValueMap<SHA256Hash, ReverseMapEntry> = FunctionHelpers.createArrayValueMap();
+    const from1HashToNTargets: ArrayValueMap<SHA256Hash, ReverseMapEntry> = FunctionUtils.createArrayValueMap();
 
     mapData
     .slice(0, -1)  // Remove the final newline character
