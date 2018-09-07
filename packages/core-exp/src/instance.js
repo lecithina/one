@@ -21,7 +21,7 @@ import type {Null, Void} from './type-checks.js';
 
 const MessageBus = require('./message-bus.js').create('instance');
 const ObjectRecipes = require('./object-recipes.js');
-const ObjectHelpers = require('./object-helpers.js');
+const ObjectUtils = require('./util/object.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
@@ -95,12 +95,12 @@ module.exports.init = async function ({
     // especially given that instance-updater doesn't do the calculation itself but it happens
     // implicitly further down the call stack when it tries to load already existing owner and
     // instance objects.
-    const instanceIdHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj({
+    const instanceIdHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj({
         type: 'Instance',
         name: instanceName,
         ownerId: {
             type: 'ReferenceToId',
-            idHash: await ObjectHelpers.calculateIdHashOfObj(OwnerId)
+            idHash: await ObjectUtils.calculateIdHashOfObj(OwnerId)
         }
     });
 

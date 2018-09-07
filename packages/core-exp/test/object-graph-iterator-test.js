@@ -10,11 +10,11 @@ const chai = require('chai');
 const expect = chai.expect;
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const ObjectHelpers = require('../lib/object-helpers.js');
+const ObjectUtils = require('../lib/util/object.js');
 const Storage = require('../lib/storage.js');
 const ObjectGraphIterator = require('../lib/object-graph-iterator.js');
 
-const clone = require('../lib/clone-object.js').clone;
+const clone = require('../lib/util/clone-object.js').clone;
 
 const StorageTestInit = require('./_storage-helpers.js');
 
@@ -109,7 +109,7 @@ const createTestObjects = async function (WriteStorage) {
     o11.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o111)
+            hash: await ObjectUtils.calculateHashOfObj(o111)
         }
     ];
     o11.idRef = [
@@ -117,7 +117,7 @@ const createTestObjects = async function (WriteStorage) {
         {
             type: 'ReferenceToId',
             // o1 is not yet defined, let's do it manually - we just need the ID hash
-            idHash: await ObjectHelpers.calculateIdHashOfObj({
+            idHash: await ObjectUtils.calculateIdHashOfObj({
                 type: 'OneTest$VersionedReferenceTest',
                 name: 'o1'
             })
@@ -134,11 +134,11 @@ const createTestObjects = async function (WriteStorage) {
     o1.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o11)
+            hash: await ObjectUtils.calculateHashOfObj(o11)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o12)
+            hash: await ObjectUtils.calculateHashOfObj(o12)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o1));
@@ -151,7 +151,7 @@ const createTestObjects = async function (WriteStorage) {
     o21111.idRef = [
         {
             type: 'ReferenceToId',
-            idHash: await ObjectHelpers.calculateIdHashOfObj(o1)
+            idHash: await ObjectUtils.calculateIdHashOfObj(o1)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o21111));
@@ -161,14 +161,14 @@ const createTestObjects = async function (WriteStorage) {
     o2111.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o21111)
+            hash: await ObjectUtils.calculateHashOfObj(o21111)
         }
     ];
     o2111.idRef = [
         // ID hash LOOP (to self)
         {
             type: 'ReferenceToId',
-            idHash: await ObjectHelpers.calculateIdHashOfObj(o2111)
+            idHash: await ObjectUtils.calculateIdHashOfObj(o2111)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o2111));
@@ -178,7 +178,7 @@ const createTestObjects = async function (WriteStorage) {
     o211.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o2111)
+            hash: await ObjectUtils.calculateHashOfObj(o2111)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o211));
@@ -188,7 +188,7 @@ const createTestObjects = async function (WriteStorage) {
     o21.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o211)
+            hash: await ObjectUtils.calculateHashOfObj(o211)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o21));
@@ -202,7 +202,7 @@ const createTestObjects = async function (WriteStorage) {
     o23.idRef = [
         {
             type: 'ReferenceToId',
-            idHash: await ObjectHelpers.calculateIdHashOfObj(o21111)
+            idHash: await ObjectUtils.calculateIdHashOfObj(o21111)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o23));
@@ -212,13 +212,13 @@ const createTestObjects = async function (WriteStorage) {
     o24.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o1)
+            hash: await ObjectUtils.calculateHashOfObj(o1)
         }
     ];
     o24.idRef = [
         {
             type: 'ReferenceToId',
-            idHash: await ObjectHelpers.calculateIdHashOfObj(o1)
+            idHash: await ObjectUtils.calculateIdHashOfObj(o1)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o24));
@@ -228,19 +228,19 @@ const createTestObjects = async function (WriteStorage) {
     o2.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o21)
+            hash: await ObjectUtils.calculateHashOfObj(o21)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o22)
+            hash: await ObjectUtils.calculateHashOfObj(o22)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o23)
+            hash: await ObjectUtils.calculateHashOfObj(o23)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o24)
+            hash: await ObjectUtils.calculateHashOfObj(o24)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o2));
@@ -268,15 +268,15 @@ const createTestObjects = async function (WriteStorage) {
     o311v1.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3113SemiOrphan)
+            hash: await ObjectUtils.calculateHashOfObj(o3113SemiOrphan)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3111)
+            hash: await ObjectUtils.calculateHashOfObj(o3111)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3112)
+            hash: await ObjectUtils.calculateHashOfObj(o3112)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o311v1));
@@ -286,11 +286,11 @@ const createTestObjects = async function (WriteStorage) {
     o311v2.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3111)
+            hash: await ObjectUtils.calculateHashOfObj(o3111)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3112)
+            hash: await ObjectUtils.calculateHashOfObj(o3112)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o311v2));
@@ -304,17 +304,17 @@ const createTestObjects = async function (WriteStorage) {
     o31.versionedRef = [
         {
             type: 'ReferenceToId',
-            idHash: await ObjectHelpers.calculateIdHashOfObj(o2111)
+            idHash: await ObjectUtils.calculateIdHashOfObj(o2111)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o312)
+            hash: await ObjectUtils.calculateHashOfObj(o312)
         }
     ];
     o31.idRef = [
         {
             type: 'ReferenceToId',
-            idHash: await ObjectHelpers.calculateIdHashOfObj(o311v1)
+            idHash: await ObjectUtils.calculateIdHashOfObj(o311v1)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o31));
@@ -324,7 +324,7 @@ const createTestObjects = async function (WriteStorage) {
     o3.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o31)
+            hash: await ObjectUtils.calculateHashOfObj(o31)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(o3));
@@ -337,15 +337,15 @@ const createTestObjects = async function (WriteStorage) {
     root.versionedRef = [
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o1)
+            hash: await ObjectUtils.calculateHashOfObj(o1)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o2)
+            hash: await ObjectUtils.calculateHashOfObj(o2)
         },
         {
             type: 'Reference',
-            hash: await ObjectHelpers.calculateHashOfObj(o3)
+            hash: await ObjectUtils.calculateHashOfObj(o3)
         }
     ];
     writes.push(WriteStorage.storeVersionedObject(root));
@@ -369,8 +369,8 @@ describe('Object graph iterator test', () => {
 
     it('Should create test object graph', async () => {
         const moduleCode = '"use strict;"\n' +
-            'const clone = require(\'lib/clone-object.js\').clone;\n' +
-            'const ObjectHelpers = require(\'lib/object-helpers.js\');\n' +
+            'const clone = require(\'lib/util/clone-object.js\').clone;\n' +
+            'const ObjectUtils = require(\'lib/util/object.js\');\n' +
             'module.exports.createObjects = ' +
             await createTestObjects.toString();
 
@@ -379,7 +379,7 @@ describe('Object graph iterator test', () => {
         );
         expect(result.obj.type).to.equal('Module');
         expect(result.obj.name).to.equal('@module/CreateTestObjects');
-        expect(result.obj.requires).to.deep.equal(['lib/clone-object.js', 'lib/object-helpers.js']);
+        expect(result.obj.requires).to.deep.equal(['lib/util/clone-object.js', 'lib/util/object.js']);
         expect(result.obj.code).to.equal(
             await CryptoHelpers.createCryptoHash(moduleCode)
         );
@@ -412,7 +412,7 @@ describe('Object graph iterator test', () => {
     });
 
     it('Should ignore duplicates and use all versions of versioned objects', async () => {
-        const rootIdHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj({
+        const rootIdHash/*: SHA256Hash*/ = await ObjectUtils.calculateIdHashOfObj({
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
         });
@@ -527,7 +527,7 @@ describe('Object graph iterator test', () => {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
         };
-        const rootIdHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj(idObj);
+        const rootIdHash/*: SHA256Hash*/ = await ObjectUtils.calculateIdHashOfObj(idObj);
         const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
 
         const seqBottomUp = [];
@@ -628,7 +628,7 @@ describe('Object graph iterator test', () => {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
         };
-        const rootIdHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj(idObj);
+        const rootIdHash/*: SHA256Hash*/ = await ObjectUtils.calculateIdHashOfObj(idObj);
         const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
 
         const seqBottomUp = [];
@@ -682,7 +682,7 @@ describe('Object graph iterator test', () => {
                 type: 'OneTest$VersionedReferenceTest',
                 name: 'root'
             };
-            const rootIdHash/*: SHA256Hash*/ = await ObjectHelpers.calculateIdHashOfObj(idObj);
+            const rootIdHash/*: SHA256Hash*/ = await ObjectUtils.calculateIdHashOfObj(idObj);
             const rootHash/*: SHA256Hash*/ = await Storage.getHashByIdHash(rootIdHash);
 
             const seqBottomUp = [];

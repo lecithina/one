@@ -28,7 +28,7 @@ import type {SimpleReadStream} from './storage-base-common.js';
 import type {Null, Void} from './type-checks.js';
 
 const MessageBus = require('./message-bus.js').create('chum-exporter-service-functions');
-const ObjectHelpers = require('./object-helpers.js');
+const ObjectUtils = require('./util/object.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageStreams = require('./system/storage-streams.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
@@ -47,7 +47,7 @@ const isObject = TypeChecks.isObject;
  * for all exceptions the error message actually sent to the other instance is replaced by a
  * generic one, but on our side we log the real error (message-bus "log" service).
  * @param {function():undefined} onAuthenticated Can be callback or a
- * {@link module:promise-helpers.createTrackingPromise|tracking-promise's} `resolve` function
+ * {@link module:promise.createTrackingPromise|tracking-promise's} `resolve` function
  * @returns {function(SHA256Hash,SHA256Hash):Promise.<undefined>} Returns a function to handle
  * authentication of the remote Chum importer
  */
@@ -179,7 +179,7 @@ module.exports.createSendRecipeFn = (
 
     // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
 
-    const recipeIdHash: SHA256Hash = await ObjectHelpers.calculateIdHashOfObj({
+    const recipeIdHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj({
         type: 'Recipe',
         name: type
     });
@@ -323,7 +323,7 @@ module.exports.createSendObjectFn = (
         throw err;
     }
 
-    if (!microdata.startsWith(ObjectHelpers.MICRODATA_START)) {
+    if (!microdata.startsWith(ObjectUtils.MICRODATA_START)) {
         throw new Error('Requested file is not a ONE microdata object');
     }
 

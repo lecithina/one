@@ -10,7 +10,7 @@ const expect = require('chai').expect;
 
 const Storage = require('../lib/storage.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const ObjectHelpers = require('../lib/object-helpers.js');
+const ObjectUtils = require('../lib/util/object.js');
 const FindAccessObjects = require('../lib/find-access-objects.js');
 const TypeChecks = require('../lib/type-checks.js');
 
@@ -82,13 +82,13 @@ describe('Find accessible objects test', () => {
                 from: [
                     {
                         type: 'ReferenceToId',
-                        idHash: await ObjectHelpers.calculateIdHashOfObj(person1)
+                        idHash: await ObjectUtils.calculateIdHashOfObj(person1)
                     }
                 ],
                 to: [
                     {
                         type: 'ReferenceToId',
-                        idHash: await ObjectHelpers.calculateIdHashOfObj(person2)
+                        idHash: await ObjectUtils.calculateIdHashOfObj(person2)
                     }
                 ],
                 subject: 'Holladiyo Didudeldei #1',
@@ -108,7 +108,7 @@ describe('Find accessible objects test', () => {
                 from: [
                     {
                         type: 'ReferenceToId',
-                        idHash: await ObjectHelpers.calculateIdHashOfObj(person1)
+                        idHash: await ObjectUtils.calculateIdHashOfObj(person1)
                     }
                 ],
                 subject: 'Holladiyo Didudeldei #2',
@@ -128,7 +128,7 @@ describe('Find accessible objects test', () => {
                 from: [
                     {
                         type: 'ReferenceToId',
-                        idHash: await ObjectHelpers.calculateIdHashOfObj(person2)
+                        idHash: await ObjectUtils.calculateIdHashOfObj(person2)
                     }
                 ],
                 subject: 'Holladiyo Didudeldei #3',
@@ -142,20 +142,20 @@ describe('Find accessible objects test', () => {
                 ]
             };
 
-            person1Hash = await ObjectHelpers.calculateHashOfObj(person1);
-            person1IdHash = await ObjectHelpers.calculateIdHashOfObj(person1);
-            person2Hash = await ObjectHelpers.calculateHashOfObj(person2);
-            person2IdHash = await ObjectHelpers.calculateIdHashOfObj(person2);
-            person3Hash = await ObjectHelpers.calculateHashOfObj(person3);
-            person3IdHash = await ObjectHelpers.calculateIdHashOfObj(person3);
+            person1Hash = await ObjectUtils.calculateHashOfObj(person1);
+            person1IdHash = await ObjectUtils.calculateIdHashOfObj(person1);
+            person2Hash = await ObjectUtils.calculateHashOfObj(person2);
+            person2IdHash = await ObjectUtils.calculateIdHashOfObj(person2);
+            person3Hash = await ObjectUtils.calculateHashOfObj(person3);
+            person3IdHash = await ObjectUtils.calculateIdHashOfObj(person3);
 
-            email1Hash = await ObjectHelpers.calculateHashOfObj(email1);
-            email1IdHash = await ObjectHelpers.calculateIdHashOfObj(email1);
-            email2Hash = await ObjectHelpers.calculateHashOfObj(email2);
-            email2IdHash = await ObjectHelpers.calculateIdHashOfObj(email2);
-            email3Hash = await ObjectHelpers.calculateHashOfObj(email3);
-            email3IdHash = await ObjectHelpers.calculateIdHashOfObj(email3);
-            unversionedObjHash = await ObjectHelpers.calculateHashOfObj(unversionedObj);
+            email1Hash = await ObjectUtils.calculateHashOfObj(email1);
+            email1IdHash = await ObjectUtils.calculateIdHashOfObj(email1);
+            email2Hash = await ObjectUtils.calculateHashOfObj(email2);
+            email2IdHash = await ObjectUtils.calculateIdHashOfObj(email2);
+            email3Hash = await ObjectUtils.calculateHashOfObj(email3);
+            email3IdHash = await ObjectUtils.calculateIdHashOfObj(email3);
+            unversionedObjHash = await ObjectUtils.calculateHashOfObj(unversionedObj);
 
             await Storage.createManyObjectsThroughPlan(
                 {
@@ -487,12 +487,12 @@ describe('Find accessible objects test', () => {
         )
         .to.deep.equal(
             [
-                await ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
-                await ObjectHelpers.calculateIdHashOfObj(email1Access),
-                await ObjectHelpers.calculateHashOfObj(email2Access) + ',' +
-                await ObjectHelpers.calculateIdHashOfObj(email2Access),
-                await ObjectHelpers.calculateHashOfObj(refObjAccess) + ',' +
-                await ObjectHelpers.calculateIdHashOfObj(refObjAccess)
+                await ObjectUtils.calculateHashOfObj(email1Access) + ',' +
+                await ObjectUtils.calculateIdHashOfObj(email1Access),
+                await ObjectUtils.calculateHashOfObj(email2Access) + ',' +
+                await ObjectUtils.calculateIdHashOfObj(email2Access),
+                await ObjectUtils.calculateHashOfObj(refObjAccess) + ',' +
+                await ObjectUtils.calculateIdHashOfObj(refObjAccess)
             ].sort()
         );
 
@@ -506,12 +506,12 @@ describe('Find accessible objects test', () => {
             accessibleHashes2.map(({hash, idHash}) => hash + ',' + idHash).sort()
         ).to.deep.equal(
             [
-                await ObjectHelpers.calculateHashOfObj(email3Access) + ',' +
-                await ObjectHelpers.calculateIdHashOfObj(email3Access),
-                await ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
-                await ObjectHelpers.calculateIdHashOfObj(email1Access),
-                await ObjectHelpers.calculateHashOfObj(unversionedObjAccess) + ',' +
-                await ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess)
+                await ObjectUtils.calculateHashOfObj(email3Access) + ',' +
+                await ObjectUtils.calculateIdHashOfObj(email3Access),
+                await ObjectUtils.calculateHashOfObj(email1Access) + ',' +
+                await ObjectUtils.calculateIdHashOfObj(email1Access),
+                await ObjectUtils.calculateHashOfObj(unversionedObjAccess) + ',' +
+                await ObjectUtils.calculateIdHashOfObj(unversionedObjAccess)
             ].sort()
         );
 
@@ -544,8 +544,8 @@ describe('Find accessible objects test', () => {
 
         expect(typeof groupResult.timestamp).to.equal('number');
         expect(groupResult).to.deep.equal({
-            objHash: await ObjectHelpers.calculateHashOfObj(group),
-            idHash: await ObjectHelpers.calculateIdHashOfObj(group),
+            objHash: await ObjectUtils.calculateHashOfObj(group),
+            idHash: await ObjectUtils.calculateIdHashOfObj(group),
             obj: group,
             status: 'new',
             timestamp: groupResult.timestamp
@@ -603,8 +603,8 @@ describe('Find accessible objects test', () => {
         expect(typeof accessResult.timestamp).to.equal('number');
         expect(accessResult).to.deep.equal({
             obj: expectedAccessObj,
-            objHash: await ObjectHelpers.calculateHashOfObj(expectedAccessObj),
-            idHash: await ObjectHelpers.calculateIdHashOfObj(expectedAccessObj),
+            objHash: await ObjectUtils.calculateHashOfObj(expectedAccessObj),
+            idHash: await ObjectUtils.calculateIdHashOfObj(expectedAccessObj),
             status: 'new',
             timestamp: accessResult.timestamp
         });
@@ -628,7 +628,7 @@ describe('Find accessible objects test', () => {
             group: [
                 {
                     type: 'ReferenceToId',
-                    idHash: await ObjectHelpers.calculateIdHashOfObj({
+                    idHash: await ObjectUtils.calculateIdHashOfObj({
                         type: 'Group',
                         name: 'TestGroup1',
                         personId: [
@@ -676,12 +676,12 @@ describe('Find accessible objects test', () => {
             accessibleHashes.map(({hash, idHash}) => hash + ',' + idHash).sort()
         ).to.deep.equal(
             [
-                await ObjectHelpers.calculateHashOfObj(email3Access) + ',' +
-                await ObjectHelpers.calculateIdHashOfObj(email3Access),
-                await ObjectHelpers.calculateHashOfObj(unversionedObjAccess) + ',' +
-                await ObjectHelpers.calculateIdHashOfObj(unversionedObjAccess),
-                await ObjectHelpers.calculateHashOfObj(email1Access) + ',' +
-                await ObjectHelpers.calculateIdHashOfObj(email1Access)
+                await ObjectUtils.calculateHashOfObj(email3Access) + ',' +
+                await ObjectUtils.calculateIdHashOfObj(email3Access),
+                await ObjectUtils.calculateHashOfObj(unversionedObjAccess) + ',' +
+                await ObjectUtils.calculateIdHashOfObj(unversionedObjAccess),
+                await ObjectUtils.calculateHashOfObj(email1Access) + ',' +
+                await ObjectUtils.calculateIdHashOfObj(email1Access)
             ].sort()
         );
 

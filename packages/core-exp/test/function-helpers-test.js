@@ -4,29 +4,29 @@
 /* eslint-disable no-console, no-await-in-loop */
 
 /*::
-import type {ThrottledFunction} from '../lib/function-helpers.js.flow';
+import type {ThrottledFunction} from '../lib/util/function.js.flow';
  */
 
 const chai = require('chai');
 const expect = chai.expect;
 
-const FunctionHelpers = require('../lib/function-helpers.js');
+const FunctionUtils = require('../lib/util/function.js');
 
-const wait = require('../lib/promise-helpers.js').wait;
+const wait = require('../lib/util/promise.js').wait;
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Function helpers tests', () => {
     it('Should flatten arrays (depth=1)', () => {
         expect(
-            FunctionHelpers.flat([1, 2, 3, [1, 2, 3, 4, 5], 6, 7, [1, 2, 3], 8, 9])
+            FunctionUtils.flat([1, 2, 3, [1, 2, 3, 4, 5], 6, 7, [1, 2, 3], 8, 9])
         ).to.deep.equal([1, 2, 3, 1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 8, 9]);
 
         expect(
-            FunctionHelpers.flat([1, 2, 3, [1, 2, 3, 4, 5, [1, 2, 3]], 6, 7, [1, 2, 3], 8, 9])
+            FunctionUtils.flat([1, 2, 3, [1, 2, 3, 4, 5, [1, 2, 3]], 6, 7, [1, 2, 3], 8, 9])
         ).to.deep.equal([1, 2, 3, 1, 2, 3, 4, 5, [1, 2, 3], 6, 7, 1, 2, 3, 8, 9]);
 
         expect(
-            FunctionHelpers.flat([123, [1, 2, 5, [1, [1, 2, 3], 2, 3]], 6, 7, [1, 2, 3], 8, 9], 10)
+            FunctionUtils.flat([123, [1, 2, 5, [1, [1, 2, 3], 2, 3]], 6, 7, [1, 2, 3], 8, 9], 10)
         ).to.deep.equal([123, 1, 2, 5, 1, 1, 2, 3, 2, 3, 6, 7, 1, 2, 3, 8, 9]);
 
         // Test plus performance test/demo (depth=1)
@@ -55,7 +55,7 @@ describe('Function helpers tests', () => {
         for (let m = 0; m < N.length; m++) {
             // const tag = testArrays[m].length + ' elements';
             // console.time(tag);
-            expect(FunctionHelpers.flat(testArrays[m]).length).to.equal(lengths[m]);
+            expect(FunctionUtils.flat(testArrays[m]).length).to.equal(lengths[m]);
             // console.timeEnd(tag);
         }
     });
@@ -76,7 +76,7 @@ describe('Function helpers tests', () => {
             throw new TypeError('Boo!');
         };
 
-        const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onError, true);
+        const errorWrapper = FunctionUtils.createAsyncErrorWrapper(onError, true);
         const wrappedFunc = errorWrapper(func);
 
         expect(await wrappedFunc(5)).to.equal(5);
@@ -117,7 +117,7 @@ describe('Function helpers tests', () => {
             throw new TypeError('Boo!');
         };
 
-        const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onError);
+        const errorWrapper = FunctionUtils.createAsyncErrorWrapper(onError);
         const wrappedFunc = errorWrapper(func);
 
         expect(await wrappedFunc(5)).to.equal(5);
@@ -142,8 +142,8 @@ describe('Function helpers tests', () => {
         const randomFunc = id => Math.round(Math.random() * 1000);
         const getTime = () => Date.now();
 
-        const memoizedRandomFunc/*: typeof randomFunc*/ = FunctionHelpers.memoize(randomFunc);
-        const memoizedGetTimeFunc/*: typeof getTime*/ = FunctionHelpers.memoize(getTime);
+        const memoizedRandomFunc/*: typeof randomFunc*/ = FunctionUtils.memoize(randomFunc);
+        const memoizedGetTimeFunc/*: typeof getTime*/ = FunctionUtils.memoize(getTime);
 
         const firstRunVal = memoizedRandomFunc(1);
         const firstRunTime = memoizedGetTimeFunc();
@@ -171,7 +171,7 @@ describe('Function helpers tests', () => {
 
         const DELAY = 50;
 
-        const {throttled}/*: ThrottledFunction*/ = FunctionHelpers.throttleWithFixedDelay(
+        const {throttled}/*: ThrottledFunction*/ = FunctionUtils.throttleWithFixedDelay(
             testFn,
             DELAY
         );
@@ -200,7 +200,7 @@ describe('Function helpers tests', () => {
 
         const DELAY = 50;
 
-        const {cancel, throttled}/*: ThrottledFunction*/ = FunctionHelpers.throttleWithFixedDelay(
+        const {cancel, throttled}/*: ThrottledFunction*/ = FunctionUtils.throttleWithFixedDelay(
             testFn,
             DELAY
         );
@@ -228,7 +228,7 @@ describe('Function helpers tests', () => {
             error = err;
         };
 
-        const {throttled}/*: ThrottledFunction*/ = FunctionHelpers.throttleWithFixedDelay(
+        const {throttled}/*: ThrottledFunction*/ = FunctionUtils.throttleWithFixedDelay(
             testFn,
             DELAY,
             onError
@@ -257,7 +257,7 @@ describe('Function helpers tests', () => {
             error = err;
         };
 
-        const {throttled}/*: ThrottledFunction*/ = FunctionHelpers.throttleWithFixedDelay(
+        const {throttled}/*: ThrottledFunction*/ = FunctionUtils.throttleWithFixedDelay(
             testFn,
             DELAY,
             onError

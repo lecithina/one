@@ -8,7 +8,7 @@ const sinon = require('sinon');
 const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const MicrodataToObject = require('../lib/microdata-to-object.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const ObjectHelpers = require('../lib/object-helpers.js');
+const ObjectUtils = require('../lib/util/object.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 
 const TestTypes = require('./_register-types.js');
@@ -125,14 +125,14 @@ describe('Object helpers tests', () => {
     it(
         'calculateIdHashOfObj should create ID obj. different from one with only ID properties',
         async () => {
-            expect(await ObjectHelpers.calculateIdHashOfObj(obj)).to.not.equal(
-                await ObjectHelpers.calculateHashOfObj(obj)
+            expect(await ObjectUtils.calculateIdHashOfObj(obj)).to.not.equal(
+                await ObjectUtils.calculateHashOfObj(obj)
             );
         }
     );
 
     it('calculateObjIdHash should create object ID', async () => {
-        expect(await ObjectHelpers.calculateIdHashOfObj(obj)).to.equal(
+        expect(await ObjectUtils.calculateIdHashOfObj(obj)).to.equal(
             // ID hash
             await CryptoHelpers.createCryptoHash(
                 ObjectToMicrodata.convert(obj, true)
@@ -148,7 +148,7 @@ describe('Object helpers tests', () => {
     // It has an ID reference
     it('should find all links in a OneTest$ReferenceTest object', () => {
         expect(
-            ObjectHelpers.findLinks(refTestObj)
+            ObjectUtils.findLinks(refTestObj)
         )
         .to.deep.equal({
             references: [
@@ -194,7 +194,7 @@ describe('Object helpers tests', () => {
     // Test nested object
     it('should find all links in a PlanEnd object', () => {
         expect(
-            ObjectHelpers.findLinks({
+            ObjectUtils.findLinks({
                 type: 'PlanEnd',
                 // $FlowExpectedError - does not see that this is SHA256Hash type
                 plan: '4e74b2dded6687e3095b9963c6b831952ac177fabddbbb820c3f55e5b9c0aa29',
@@ -283,7 +283,7 @@ describe('Object helpers tests', () => {
     it('should extract Reference objects from OneTest$Email object', async () => {
         const obj = await StorageUnversionedObjects.getObject(testMicrodataHash);
 
-        const allLinks = ObjectHelpers.findLinks(obj);
+        const allLinks = ObjectUtils.findLinks(obj);
 
         expect(
             allLinks.idReferences
@@ -313,7 +313,7 @@ describe('Object helpers tests', () => {
             s: Symbol.for('test')
         };
 
-        const trackingObj = ObjectHelpers.createReadonlyTrackingObj(obj);
+        const trackingObj = ObjectUtils.createReadonlyTrackingObj(obj);
 
         const readFn = key => () => trackingObj[key];
 
@@ -355,7 +355,7 @@ describe('Object helpers tests', () => {
         obj.s = Symbol.for('test');
 
         // Access to all properties including object references (DANGER - mutable)
-        const trackingObjWithReferences = ObjectHelpers.createReadonlyTrackingObj(obj, true);
+        const trackingObjWithReferences = ObjectUtils.createReadonlyTrackingObj(obj, true);
 
         expect(trackingObjWithReferences).to.deep.equal(obj);
         obj.a = 123;

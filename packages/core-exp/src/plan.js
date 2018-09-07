@@ -80,7 +80,7 @@ const ModuleLoader = require('./module-loader.js');
 const StorageBase = require('./system/storage-base.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
-const PromiseHelpers = require('./promise-helpers.js');
+const PromiseUtils = require('./util/promise.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const PlanStorageApi = require('./plan-storage-api.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
@@ -156,7 +156,7 @@ const collectWriterResults = async function (writers: PlanWritersPromises): Prom
         // NOTE #2: Since we don't handle the errors (we are a 3rd party only listening in to the
         // object creation) we can turn them into null (Flow won't even allow "false")
         return {
-            objects: (await PromiseHelpers.settleParallel(writers.objects))
+            objects: (await PromiseUtils.settleParallel(writers.objects))
             .map((o: Error | AnyObjectCreation): Null<ObjectCreationResult> =>
                 o instanceof Error ?
                     null :
@@ -177,7 +177,7 @@ const collectWriterResults = async function (writers: PlanWritersPromises): Prom
             )
             .filter(Boolean),
 
-            objectsBulk: (await PromiseHelpers.settleParallel(writers.objectsBulk))
+            objectsBulk: (await PromiseUtils.settleParallel(writers.objectsBulk))
             .map((o: Error | Array<AnyObjectCreation>): Null<Array<ObjectCreationResult>> =>
                 o instanceof Error ?
                     null :
@@ -198,11 +198,11 @@ const collectWriterResults = async function (writers: PlanWritersPromises): Prom
             )
             .filter(Boolean),
 
-            clobs: (await PromiseHelpers.settleParallel(writers.clobs))
+            clobs: (await PromiseUtils.settleParallel(writers.clobs))
             .map((o: Error | FileCreation): Null<FileCreation> => o instanceof Error ? null : o)
             .filter(Boolean),
 
-            blobs: (await PromiseHelpers.settleParallel(writers.blobs))
+            blobs: (await PromiseUtils.settleParallel(writers.blobs))
             .map((o: Error | FileCreation): Null<FileCreation> => o instanceof Error ? null : o)
             .filter(Boolean),
 
@@ -210,7 +210,7 @@ const collectWriterResults = async function (writers: PlanWritersPromises): Prom
             // object with the collected results in storage. That's why all we need is the Plan
             // hash, anything else can be obtained from the Plan and PlanEnd object of the
             // respective sub-Plan. Plan-rollback can simply use recursion.
-            subPlans: (await PromiseHelpers.settleParallel(writers.subPlans))
+            subPlans: (await PromiseUtils.settleParallel(writers.subPlans))
             .map((o: Error | PlanResult): Null<SHA256Hash> => o instanceof Error ? null : o.planEnd.plan)
             .filter(Boolean)
         };
@@ -295,7 +295,7 @@ const createPlanResult = async function (
     // NOTE: A timeout does not cancel the object creating function! It merely returns the
     // rejection from the timeout instead of waiting for the result of the original promise.
     try {
-        returnedObjResults = await PromiseHelpers.timeout(
+        returnedObjResults = await PromiseUtils.timeout(
             planOptions.timeout,
             objectCreatingPromise,
             `Plan ${planHash} (module ${planOptions.module}) timed out`

@@ -42,7 +42,7 @@ const FUNCTION = require('../test/_chum-sync-common.js').FUNCTION;
 const CommunicationServer = require('../tools/communication-server.js');
 
 const MessageBus = require('../lib/message-bus.js').create('test:chum-sync-alice');
-const PromiseHelpers = require('../lib/promise-helpers.js');
+const PromiseHelpers = require('../lib/util/promise.js');
 const Storage = require('../lib/storage.js');
 const StorageBaseCommon = require('../lib/storage-base-common.js');
 const StorageHelpers = require('../test/_storage-helpers.js');

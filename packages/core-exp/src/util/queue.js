@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {Null} from './type-checks.js';
+import type {Null} from '../type-checks.js';
 
 /**
  * A simple general queue implementation using a doubly linked list which accepts any data, as long

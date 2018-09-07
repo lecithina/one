@@ -15,14 +15,14 @@ import type {
     SimpleReadStream,
     SimpleWriteStream
 } from '../storage-base-common.js';
-import type {TrackingPromiseObj} from '../promise-helpers.js';
+import type {TrackingPromiseObj} from '../util/promise.js';
 import type {Null} from '../type-checks.js';
 
 const base64js = require('base64-js');
 
 const CryptoHelpers = require('./crypto-helpers.js');
 // const MessageBus = require('../message-bus.js').create('browser/storage-streams');
-const PromiseHelpers = require('../promise-helpers.js');
+const PromiseUtils = require('../util/promise.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
 const TypeChecks = require('../type-checks.js');
@@ -143,7 +143,7 @@ module.exports.createFileReadStream = function (
     }
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
@@ -291,7 +291,7 @@ const concatenateBuffersAndClearArray = function (buffers: Array<ArrayBuffer>): 
  */
 module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<FileCreation> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<FileCreation> = PromiseUtils.createTrackingPromise();
 
     // Since we have no underlying system stream object we have to keep track of the stream's
     // state right here on this level

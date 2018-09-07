@@ -30,7 +30,7 @@ const commServerModule = '../tools/communication-server.js';
 const CommunicationServer = isBrowser ? undefined : require(commServerModule);
 
 // const MessageBus = require('../lib/message-bus.js');
-const PromiseHelpers = require('../lib/promise-helpers.js');
+const PromiseUtils = require('../lib/util/promise.js');
 const Storage = require('../lib/storage.js');
 const StorageStreams = require('../lib/system/storage-streams.js');
 const WSPromisifier = require('../lib/websocket-promisifier.js');
@@ -119,7 +119,7 @@ describe('WebSocket promisifier and Streams tests', () => {
     };
 
     const doNothing = async ()/*: Promise<void>*/ => {
-        await PromiseHelpers.wait(10);
+        await PromiseUtils.wait(10);
     };
 
     const commServerUrl = 'ws://127.0.0.1:8000/';

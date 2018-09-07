@@ -169,7 +169,7 @@ const extractIdObject = module.exports.extractIdObject;
  * object, which means it does not have an ID hash, a `TypeError` is thrown.
  *
  * This function uses the microdata string and does not any object conversions. The
- * object-helpers.js functions work on Javascript objects, this low-level function bypasses the
+ * util/object.js functions work on Javascript objects, this low-level function bypasses the
  * overhead.
  *
  * **Note:** This method performs no validity checks on the microdata. It presumes that the

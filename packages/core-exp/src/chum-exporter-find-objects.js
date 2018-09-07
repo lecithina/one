@@ -15,7 +15,7 @@ import type {
     HashesCollectionApi
 } from './chum-exporter-collector.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
-import type {TrackingPromiseObj} from './promise-helpers.js';
+import type {TrackingPromiseObj} from './util/promise.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {
     AccessObj,
@@ -25,7 +25,7 @@ import type {
     OneVersionedObjectTypes
 } from './core-types.js';
 import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
-import type {LinkedObjectsList} from './object-helpers.js';
+import type {LinkedObjectsList} from './util/object.js';
 import type {VersionedObjectCreation} from './storage.js';
 import type {NewVersionedObjectCb} from './storage-versioned-objects.js';
 import type {NewVersionMapEntryCb} from './version-map-updater.js';
@@ -60,10 +60,10 @@ type ProcessAccessObjsDataFn = ($ReadOnlyArray<HashAndIdHashAndTimestamp>) => Pr
 
 const ChumExporterCollector = require('./chum-exporter-collector.js');
 const FindAccessObjects = require('./find-access-objects.js');
-const FunctionHelpers = require('./function-helpers.js');
+const FunctionUtils = require('./util/function.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-find-objects');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
-const ObjectHelpers = require('./object-helpers.js');
+const ObjectUtils = require('./util/object.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const VersionMapUpdater = require('./version-map-updater.js');
@@ -241,7 +241,7 @@ const createOnVersionMapUpdatesFn = (
 ): void => {
     MessageBus.send('log', 'onVersionMapUpdatesFn: ' + JSON.stringify(newObjectData));
 
-    const links: LinkedObjectsList = ObjectHelpers.findLinks(newObjectData.obj);
+    const links: LinkedObjectsList = ObjectUtils.findLinks(newObjectData.obj);
 
     addIdLinkHashes(
         links.idReferences.map((idRef: ReferenceToIdObj): SHA256Hash => idRef.idHash)
@@ -418,7 +418,7 @@ const setupStorageMonitoring = (
         return () => undefined;
     }
 
-    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onError);
+    const errorWrapper = FunctionUtils.createAsyncErrorWrapper(onError);
 
     // While we are connected any new objects created by this instance that are accessible to
     // the remote instance trigger a notification sent to the other instance, which can then

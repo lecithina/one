@@ -11,14 +11,14 @@
 
 import type {FileCreation, ObjectCreationStatus} from '../storage.js';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
-import type {TrackingPromiseObj} from '../promise-helpers.js';
+import type {TrackingPromiseObj} from '../util/promise.js';
 import type {Null} from '../type-checks.js';
 
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
-const PromiseHelpers = require('../promise-helpers.js');
+const PromiseUtils = require('../util/promise.js');
 const StorageBase = require('./storage-base.js');
 const StorageBaseDeleteFile = require('./storage-base-delete-file.js');
 const StorageBaseCommon = require('../storage-base-common.js');
@@ -131,7 +131,7 @@ module.exports.createFileReadStream = function (
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
@@ -274,7 +274,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<FileCreation> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<FileCreation> = PromiseUtils.createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
@@ -474,7 +474,7 @@ module.exports.storeNodeJSReadStream = function (
             const hash: SHA256Hash = ((cryptoHashObj.digest('hex'): any): SHA256Hash);
 
             // I saw EPERM errors on MS Windows when the storage area was a directory that is being
-            // synced by a background process. Wrapping the operation in PromiseHelpers.retry()
+            // synced by a background process. Wrapping the operation in PromiseUtils.retry()
             // helped.
             moveFromTempToObjectSpace(tmpFile, hash)
             .then((status: ObjectCreationStatus) => resolve({

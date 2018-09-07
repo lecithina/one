@@ -10,7 +10,7 @@
  */
 
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-import type {TrackingPromiseObj} from './promise-helpers.js';
+import type {TrackingPromiseObj} from './util/promise.js';
 import type {Null, Void} from './type-checks.js';
 
 /**
@@ -56,9 +56,9 @@ export type ExporterStats = {|
 const ChumBase = require('./chum-base.js');
 const ChumExporterFindObjects = require('./chum-exporter-find-objects.js');
 const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
-const FunctionHelpers = require('./function-helpers.js');
+const FunctionUtils = require('./util/function.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter');
-const PromiseHelpers = require('./promise-helpers.js');
+const PromiseUtils = require('./util/promise.js');
 const StorageIdHashCache = require('./storage-id-hash-cache.js');
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
@@ -200,7 +200,7 @@ const createOnAuthenticatedFn = ({
     // are invoked by the remote instance through the websocket-promisifier connection. The
     // actual caller only gets a generic error message, the place where the error must be
     // handled is here, however.
-    const serviceFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
+    const serviceFnErrorWrapper: (Function) => Function = FunctionUtils.createAsyncErrorWrapper(
         onServiceError, true  // rethrow=true to rethrow the intercepted error
     );
 
@@ -214,7 +214,7 @@ const createOnAuthenticatedFn = ({
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const iteratorErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
+    const iteratorErrorWrapper: (Function) => Function = FunctionUtils.createAsyncErrorWrapper(
         onIteratorError, false  // rethrow=false
     );
 
@@ -337,11 +337,11 @@ module.exports.create = async function (
 
     // Used to wait for the end condition of the exporter. All stop conditions for the importer
     // are realized through this promise.
-    const exporterTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+    const exporterTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
 
     // Tracks the results of the authentication service function called by the remote instance.
     // The authentication either ends in failure or with an authenticated Person ID hash.
-    const authenticationTracker: TrackingPromiseObj<SHA256Hash> = PromiseHelpers.createTrackingPromise();
+    const authenticationTracker: TrackingPromiseObj<SHA256Hash> = PromiseUtils.createTrackingPromise();
 
     // End conditions #1 or #4 - Authentication errors are exporter errors
     authenticationTracker.promise.catch((err: Error): void => {
@@ -353,7 +353,7 @@ module.exports.create = async function (
     // graph iterator with a promise (fits better into our async/await based code than
     // callbacks). The function starts another decoupled function for sending "accessible
     // objects" events to the remote instance, its errors are reported here too.
-    const findObjectsTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+    const findObjectsTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
 
     // End condition #4 - The iterator errors are exporter errors
     findObjectsTracker.promise.catch((err: Error): void => {
@@ -365,7 +365,7 @@ module.exports.create = async function (
     // are invoked by the remote instance through the websocket-promisifier connection. The
     // actual caller only gets a generic error message, the place where the error must be
     // handled is here, however.
-    const authServiceFnErrorWrapper: (Function) => Function = FunctionHelpers.createAsyncErrorWrapper(
+    const authServiceFnErrorWrapper: (Function) => Function = FunctionUtils.createAsyncErrorWrapper(
         authenticationTracker.reject, true  // rethrow=true to rethrow the intercepted error
     );
 

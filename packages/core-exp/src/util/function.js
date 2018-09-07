@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {Void} from './type-checks.js';
+import type {Void} from '../type-checks.js';
 
 /*
  * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
@@ -21,7 +21,7 @@ export type ExtractReturnType = <V>(() => V) => V;
 
 /**
  * An API object interface created  by
- * {@link module:function-helpers.createArrayValueMap|function-helpers.createArrayValueMap}
+ * {@link module:function.createArrayValueMap|function.createArrayValueMap}
  * to a Map object whose values are arrays of entries. Provides a function to add individual
  * entries.
  * @global
@@ -54,7 +54,7 @@ export type ThrottledFunction = {|
     throttled: () => void
 |};
 
-const TypeChecks = require('./type-checks.js');
+const TypeChecks = require('../type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isFunction = TypeChecks.isFunction;
@@ -234,7 +234,7 @@ module.exports.flat = function <T, X> (arr: Array<Array<T> | X>, depth?: number 
  *
  *    ```js
  *    // Create a wrapper and an error callback function one time
- *    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(
+ *    const errorWrapper = FunctionUtils.createAsyncErrorWrapper(
  *        error => console.log(error)
  *    );
  *    ```

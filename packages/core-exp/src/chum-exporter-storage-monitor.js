@@ -74,7 +74,7 @@ type ProcessNewObjVersionsFn = (VersionedObjectCreation<OneVersionedObjectTypes>
 type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
 const FindAccessObjects = require('./find-access-objects.js');
-const FunctionHelpers = require('./function-helpers.js');
+const FunctionUtils = require('./util/function.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-find-objects');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
@@ -302,7 +302,7 @@ module.exports.init = (
         return () => undefined;
     }
 
-    const errorWrapper = FunctionHelpers.createAsyncErrorWrapper(onError);
+    const errorWrapper = FunctionUtils.createAsyncErrorWrapper(onError);
 
     // While we are connected any new objects created by this instance that are accessible to
     // the remote instance trigger a notification sent to the other instance, which can then

@@ -29,7 +29,7 @@ export type StorageObjectsOverview = {
     }
 };
 
-const PromiseHelpers = require('./promise-helpers.js');
+const PromiseUtils = require('./util/promise.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const Plan = require('./plan.js');
@@ -53,10 +53,10 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
     // which is okay because we only care about Plan/PlanEnd objects but they cause a rejected
     // promise.
     // NO try/catch BECAUSE settleParallel() NEVER REJECTS
-    const types: Array<OneObjectTypeNamesAndBinary | Error> = await PromiseHelpers.settleParallel(
+    const types: Array<OneObjectTypeNamesAndBinary | Error> = await PromiseUtils.settleParallel(
         // We assume it's okay to start a huge amount of I/O requests in parallel, that the
         // OS is going to make sense of it. If it's not okay just wrap getFileType in
-        // PromiseHelpers.serializeWithType(
+        // PromiseUtils.serializeWithType(
         //   'getFileType', () => StorageBaseCommon.getFileType(hash)
         // )
         allHashes.map((hash: SHA256Hash): Promise<OneObjectTypeNamesAndBinary> =>
@@ -100,7 +100,7 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
     // Find all PlanEnd objects for the Plans. "settleParallel" is a MUST since missing PlanEnd
     // objects (causing rejected promises) is exactly what we are looking for.
     // NO try/catch BECAUSE settleParallel() NEVER REJECTS
-    const planEndObjects: Array<PlanEndObj | Error> = await PromiseHelpers.settleParallel(
+    const planEndObjects: Array<PlanEndObj | Error> = await PromiseUtils.settleParallel(
         planHashes.map(
             async (planHash: SHA256Hash) =>
                 // Not using StorageBase.exists(planHash) to additionally check the validity of

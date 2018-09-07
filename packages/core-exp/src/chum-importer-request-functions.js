@@ -10,8 +10,8 @@
  */
 
 import type {OneObjectTypes, RecipeObj} from './core-types.js';
-import type {LinkedObjectsList} from './object-helpers.js';
-import type {TrackingPromiseObj} from './promise-helpers.js';
+import type {LinkedObjectsList} from './util/object.js';
+import type {TrackingPromiseObj} from './util/promise.js';
 import type {
     AnyObjectCreation,
     FileCreation,
@@ -43,9 +43,9 @@ export type ImporterRequestFunctions = {|
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectHelpers = require('./object-helpers.js');
+const ObjectUtils = require('./util/object.js');
 const ObjectRecipes = require('./object-recipes.js');
-const PromiseHelpers = require('./promise-helpers.js');
+const PromiseUtils = require('./util/promise.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageStreams = require('./system/storage-streams.js');
 const TypeChecks = require('./type-checks.js');
@@ -113,7 +113,7 @@ module.exports.createRequestFunctions = function (
     const createWaitingPromise = (
         hash: SHA256Hash
     ): TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> => {
-        const p: TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> = PromiseHelpers.createTrackingPromise();
+        const p: TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation>> = PromiseUtils.createTrackingPromise();
         awaitedTransfers.set(hash, p);
         return p;
     };
@@ -150,7 +150,7 @@ module.exports.createRequestFunctions = function (
         // store the current object, in order to guarantee that the tree below this object
         // exists locally. ID references get special treatment though, since we cannot determine
         // the concrete object hashes.
-        const links: LinkedObjectsList = ObjectHelpers.findLinks(obj);
+        const links: LinkedObjectsList = ObjectUtils.findLinks(obj);
 
         await Promise.all(
             [

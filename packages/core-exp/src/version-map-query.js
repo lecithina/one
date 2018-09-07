@@ -30,7 +30,7 @@
 
 import type {VersionMapEntry} from './storage.js';
 
-const PromiseHelpers = require('./promise-helpers.js');
+const PromiseUtils = require('./util/promise.js');
 const StorageBase = require('./system/storage-base.js');
 
 const ensureHash = require('./type-checks.js').ensureHash;
@@ -100,7 +100,7 @@ const getNthLineSerialized = function (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<string> {
-    return PromiseHelpers.serializeWithType(
+    return PromiseUtils.serializeWithType(
         'Storage.write VersionMap ' + idHash,
         async (): Promise<string> => {
             try {
@@ -198,7 +198,7 @@ const getAllEntriesFn = async function (
 module.exports.getAllEntries = function (
     idHash: SHA256Hash
 ): Promise<Array<VersionMapEntry>> {
-    return PromiseHelpers.serializeWithType(
+    return PromiseUtils.serializeWithType(
         'Storage.write VersionMap ' + idHash,
         async (): Promise<Array<VersionMapEntry>> => {
             try {

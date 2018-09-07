@@ -11,7 +11,7 @@
  * @version 0.0.1
  */
 
-const TypeChecks = require('./type-checks.js');
+const TypeChecks = require('../type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;

@@ -36,10 +36,10 @@
  * @version 0.0.1
  */
 
-import type {LruMapObj} from './lru-map.js';
+import type {LruMapObj} from './util/lru-map.js';
 import type {Void} from './type-checks.js';
 
-const LruMap = require('./lru-map.js');
+const LruMap = require('./util/lru-map.js');
 const MicrodataToIdHash = require('./microdata-to-id-hash.js');
 
 const ID_HASH_CACHE_MAX_SIZE = 2000;

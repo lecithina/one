@@ -115,6 +115,8 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
         destination = path.join(folder, file);
     } else if (folder === '.') {
         destination = path.join('lib', file);
+    } else if (folder === path.join('.', 'util')) {
+        destination = path.join('lib', 'util', file);
     } else {  // 'browser', 'nodejs', 'react-native'
         destination = path.join('lib', 'system', file);
     }
@@ -150,6 +152,7 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
 const processOneFile = async oneFile/*: string*/ => {
     await mkDirExistOkay(path.join(__dirname, 'lib'));
     await mkDirExistOkay(path.join(__dirname, 'lib', 'system'));
+    await mkDirExistOkay(path.join(__dirname, 'lib', 'util'));
 
     if (oneFile.startsWith('src/')) {
         const path = oneFile.split('/');
@@ -170,19 +173,27 @@ const processOneFile = async oneFile/*: string*/ => {
 };
 
 const processAllFiles = async () => {
-    const files = await readDir(path.join(__dirname, 'src'));
+    const filesSrc = await readDir(path.join(__dirname, 'src'));
+    const utilFiles = await readDir(path.join(__dirname, 'src', 'util'));
     const toolFiles = await readDir(path.join(__dirname, 'src', 'tools'));
 
     await deleteDirectory(path.join(__dirname, 'lib'));
     await deleteDirectory(path.join(__dirname, 'tools'));
 
     await mkDirExistOkay(path.join(__dirname, 'lib'));
+    await mkDirExistOkay(path.join(__dirname, 'lib', 'util'));
     await mkDirExistOkay(path.join(__dirname, 'tools'));
 
     await Promise.all(
-        files
+        filesSrc
         .filter(file => file.endsWith('.js'))
         .map(file => processOneJsFile('.', file))
+    );
+
+    await Promise.all(
+        utilFiles
+        .filter(file => file.endsWith('.js'))
+        .map(file => processOneJsFile(path.join('.', 'util'), file))
     );
 
     await Promise.all(

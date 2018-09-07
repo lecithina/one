@@ -61,7 +61,7 @@ type SubscriptionsIdHashes = Set<SHA256Hash>;
 
 const StorageBase = require('./system/storage-base.js');
 const StorageBaseCommon = require('./storage-base-common.js');
-const PromiseHelpers = require('./promise-helpers.js');
+const PromiseUtils = require('./util/promise.js');
 
 /**
  * Caching this imported property saves approximately half a femtosecond each time this property is
@@ -342,7 +342,7 @@ module.exports.createMapOrAppendEntry = function (
 ): Promise<Void<number>> {
     checkHashParameters(idHash, planHash, objectHash);
 
-    return PromiseHelpers.serializeWithType(
+    return PromiseUtils.serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,
@@ -434,7 +434,7 @@ module.exports.removeEntry = function (
 ): Promise<boolean> {
     checkHashParameters(idHash, planHash, objectHash);
 
-    return PromiseHelpers.serializeWithType(
+    return PromiseUtils.serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,

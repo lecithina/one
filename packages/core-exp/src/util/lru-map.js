@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {Void} from './type-checks.js';
+import type {Void} from '../type-checks.js';
 
 /**
  * Implementation of an LRU collection with a given maximum size. Internally it uses a `Map`

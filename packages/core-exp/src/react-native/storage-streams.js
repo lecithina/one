@@ -11,13 +11,13 @@
 
 import type {FileCreation} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
-import type {TrackingPromiseObj} from '../promise-helpers';
+import type {TrackingPromiseObj} from '../util/promise';
 import type {Null} from '../type-checks';
 
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
 // const MessageBus = require('../message-bus.js').create('react-native/storage-streams');
-const PromiseHelpers = require('../promise-helpers.js');
+const PromiseUtils = require('../util/promise.js');
 const StorageBaseCommon = require('../storage-base-common.js');
 const StorageBase = require('./storage-base.js');
 
@@ -75,7 +75,7 @@ module.exports.createFileReadStream = function (
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<void> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
@@ -202,7 +202,7 @@ module.exports.createFileWriteStream = function (
     );
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<FileCreation> = PromiseHelpers.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<FileCreation> = PromiseUtils.createTrackingPromise();
 
     // This function may look a little strange - but that is because the platform-independent
     // behavior choice for the write method, based on node.js write stream behavior, was that

@@ -24,7 +24,7 @@ const expect = chai.expect;
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const MicrodataExploder = require('../lib/microdata-exploder.js');
-const ObjectHelpers = require('../lib/object-helpers.js');
+const ObjectUtils = require('../lib/util/object.js');
 const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
 const Plan = require('../lib/plan.js');
@@ -192,7 +192,7 @@ describe('Microdata Exploder tests', () => {
             namedDependency: ['lib/microdata-exploder', 'lib/object-to-microdata']
         };
 
-        expectedPlanObjHash = await ObjectHelpers.calculateHashOfObj(expectedPlanObj);
+        expectedPlanObjHash = await ObjectUtils.calculateHashOfObj(expectedPlanObj);
         expectedPlanEndObjHash = await Plan.calculatePlanEndHash(expectedPlanObjHash);
 
         const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
@@ -226,7 +226,7 @@ describe('Microdata Exploder tests', () => {
             namedDependency: ['lib/microdata-exploder', 'lib/object-to-microdata']
         };
 
-        expectedPlanObjHash = await ObjectHelpers.calculateHashOfObj(expectedPlanObj);
+        expectedPlanObjHash = await ObjectUtils.calculateHashOfObj(expectedPlanObj);
         expectedPlanEndObjHash = await Plan.calculatePlanEndHash(expectedPlanObjHash);
 
         const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
