@@ -49,7 +49,7 @@ const StorageTestInit = require('./_storage-helpers.js');
  *
  *   o3 => o31
  *   o31 => o312, o2111 (ID), o311 (ID)
- *   o311[0] => o3111, o3112, o3113-semiOrphan
+ *   o311[0] => o3113-semiOrphan, o3111, o3112
  *   o311[1] => o3111, o3112
  *   o312 => -
  *   o3111 => -
