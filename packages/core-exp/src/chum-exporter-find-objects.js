@@ -132,7 +132,7 @@ const createIteratorObjectFn = (
     // accessible to the remote instance if keepRunning=true we have to inform the remote
     // instance when new versions are created.
     addIdLinkHashes(
-        objectData.links.idReferences.map((idRef: ReferenceToIdObj): SHA256Hash => idRef.idHash)
+        objectData.links.idReferences
     );
 
     // #2

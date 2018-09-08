@@ -432,7 +432,7 @@ describe('Object graph iterator test', () => {
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
                 // create loops back to a higher level object.
-                for (const h of links.references.map(ref => ref.hash)) {
+                for (const h of links.references) {
                     expect(
                         seqBottomUp.findIndex(item => item[0] === h)
                     ).to.be.above(-1);

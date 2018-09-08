@@ -22,7 +22,7 @@
  * @version 0.0.1
  */
 
-import type {ReferenceToIdObj, OneObjectTypes, ReferenceObj} from './core-types.js';
+import type {OneObjectTypes} from './core-types.js';
 import type {LinkedObjectsList} from './util/object.js';
 import type {VersionMapEntry} from './storage.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
@@ -234,16 +234,14 @@ const walk = async function (
 
     const links: LinkedObjectsList = ObjectUtils.findLinks(obj);
 
-    const objHashes: Array<SHA256Hash> = [
-        ...links.references.map((ref: ReferenceObj): SHA256Hash => ref.hash)
-    ];
+    const objHashes: Array<SHA256Hash> = [...links.references];
 
     try {
         // ID links need to be resolved into concrete object links before we begin and not just
         // when we iterate over those objects, because the `topDown === true` callback wants
         // to pass this information on.
         const hashesForIdReferences: Array<HashAndIdHashAndTimestamp> = await getHashesForIdHashes(
-            links.idReferences.map((o: ReferenceToIdObj): SHA256Hash => o.idHash),
+            links.idReferences,
             idObjectsLatestOnly
         );
 

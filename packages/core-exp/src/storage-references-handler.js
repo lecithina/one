@@ -9,12 +9,7 @@
  * @version 0.0.1
  */
 
-import type {
-    ReferenceToIdObj,
-    OneObjectTypes,
-    ReferenceObj,
-    OneObjectTypeNames
-} from './core-types.js';
+import type {OneObjectTypes} from './core-types.js';
 import type {FileCreation} from './storage.js';
 import type {LinkedObjectsList} from './util/object.js';
 import type {Void} from './type-checks.js';
@@ -23,33 +18,6 @@ const StorageBaseCommon = require('./storage-base-common.js');
 const StorageIdHashCache = require('./storage-id-hash-cache.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');
 const ObjectUtils = require('./util/object.js');
-
-/**
- * Reverse map names for
- * 1) Unversioned objects are based on the hash of the object
- * 2) Versioned objects are based on the ID hash of the object
- * @private
- * @param {OneObjectTypeNames} type
- * @param {(ReferenceObj | ReferenceToIdObj)} refObj
- * @returns {Promise.<string>} A promise resolving with the reverse map name string
- */
-const createReverseMapName = async function (
-    type: OneObjectTypeNames,
-    refObj: ReferenceObj | ReferenceToIdObj
-): Promise<string> {
-    if (refObj.type === 'ReferenceToId') {
-        return refObj.idHash + '.I.to.' + type;
-    }
-
-    const idHash: Void<SHA256Hash> = await StorageIdHashCache.getIdHash(refObj.hash);
-
-    if (idHash === undefined) {
-        return refObj.hash + '.H.to.' + type;
-    }
-
-    return idHash + '.I.to.' + type;
-
-};
 
 /**
  * Helper for `storeUnversionedObject()` and `storeVersionedObject()` that takes care of creating
@@ -114,12 +82,15 @@ module.exports.referenceObjectsHandler = async function (
     // Do for each Reference object:
     //     Update the reverse map belonging to the referenced object by adding an entry
     //     that points back to the current object
-    const reverseIndexWriterPromises: Promise<Array<void>> = Promise.all(
-        [...allLinks.references, ...allLinks.idReferences]
-        .map(async (refObj: ReferenceObj | ReferenceToIdObj): Promise<void> => {
+    const reverseIndexReferenceWriterPromises: Array<Promise<void>> =
+        allLinks.references.map(async (hash: SHA256Hash): Promise<void> => {
             // A reverse map belongs to the referenced object. Reverse maps of versioned objects
             // are for all versions and their names are therefore based on the ID hash.
-            const mapName: string = await createReverseMapName(obj.type, refObj);
+            const idHash: Void<SHA256Hash> = await StorageIdHashCache.getIdHash(hash);
+
+            const mapName: string = idHash === undefined ?
+                hash + '.H.to.' + obj.type :
+                idHash + '.I.to.' + obj.type;
 
             try {
                 // Ignore the returned ObjectCreationStatus value
@@ -127,7 +98,7 @@ module.exports.referenceObjectsHandler = async function (
                     // #1: Map name depends on the reference target
                     mapName,
                     // #2: (Back) from hash - target of the reference (normal or ID reference)
-                    refObj.type === 'Reference' ? refObj.hash : refObj.idHash,
+                    hash,
                     // #3: (Back) to hash - the new object that contains the reference
                     writeResult.objHash,
                     // #4: (Back) to ID hash, if the #3 referencing object is versioned
@@ -137,13 +108,39 @@ module.exports.referenceObjectsHandler = async function (
                 err.stack += (new Error()).stack;
                 throw err;
             }
-        })
-    );
+        });
+
+    const reverseIndexIdReferenceWriterPromises: Array<Promise<void>> =
+        allLinks.idReferences.map(async (hash: SHA256Hash): Promise<void> => {
+            // A reverse map belongs to the referenced object. Reverse maps of versioned objects
+            // are for all versions and their names are therefore based on the ID hash.
+            const mapName: string = hash + '.I.to.' + obj.type;
+
+            try {
+                // Ignore the returned ObjectCreationStatus value
+                await ReverseMapUpdater.createMapOrAppendEntry(
+                    // #1: Map name depends on the reference target
+                    mapName,
+                    // #2: (Back) from hash - target of the reference (normal or ID reference)
+                    hash,
+                    // #3: (Back) to hash - the new object that contains the reference
+                    writeResult.objHash,
+                    // #4: (Back) to ID hash, if the #3 referencing object is versioned
+                    objIdHash
+                );
+            } catch (err) {
+                err.stack += (new Error()).stack;
+                throw err;
+            }
+        });
 
     // Synchronous process of cresting the promises deliberately kept out of this try/catch.
     try {
         // The "await" enables the try/catch for this promise.
-        await reverseIndexWriterPromises;
+        await Promise.all([
+            ...reverseIndexReferenceWriterPromises,
+            ...reverseIndexIdReferenceWriterPromises
+        ]);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;

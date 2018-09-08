@@ -154,7 +154,7 @@ module.exports.createRequestFunctions = function (
 
         await Promise.all(
             [
-                ...links.references.map(ref => ref.hash),
+                ...links.references,
                 ...links.clobs,
                 ...links.blobs,
                 // Sent by the remote exporter: the concrete object hashes that ID references in

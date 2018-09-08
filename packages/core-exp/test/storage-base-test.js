@@ -38,7 +38,7 @@ describe('Storage base test', () => {
         };
 
         // 4 objects for Person (includes Plan, PlanEnd, and version map)
-        const ownerIdHash = await ObjectUtils.calculateIdHashOfObj(owner);
+        const ownerIdHash/*: SHA256Hash*/ = await ObjectUtils.calculateIdHashOfObj(owner);
         const ownerHash = await ObjectUtils.calculateHashOfObj(owner);
 
         const instance = {
