@@ -63,6 +63,7 @@ import type {ValueTypeStrings, OneObjectTypes, RecipeRuleObj} from './core-types
  * "RecipeRuleObj".
  */
 
+const CoreTypes = require('./core-types.js');
 const ObjectRecipes = require('./object-recipes.js');
 const TypeChecks = require('./type-checks.js');
 
@@ -165,7 +166,7 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
             // tag.
             return convertObject(obj, rule.itemprop);
         }),
-        rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
+        rule.list !== CoreTypes.ORDERED_BY.APP
     );
 };
 
@@ -288,7 +289,7 @@ const convertBasicType = function (rule: RecipeRuleObj, values: $ReadOnlyArray<a
                 `<a itemprop="${rule.itemprop}" href="${newVal}">${newVal}</a>` :
                 `<span itemprop="${rule.itemprop}">${newVal}</span>`;
         }),
-        rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
+        rule.list !== CoreTypes.ORDERED_BY.APP
     );
 };
 
@@ -348,7 +349,7 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
             newVal,
             rule.itemprop,
             rule.rule,
-            rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
+            rule.list !== CoreTypes.ORDERED_BY.APP
         );
     } else {
         // A single value of type string, number, boolean, regexp, or object. The first four

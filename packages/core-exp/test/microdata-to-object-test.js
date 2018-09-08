@@ -3,10 +3,9 @@
 
 const expect = require('chai').expect;
 
+const CoreTypes = require('../lib/core-types.js');
 const MicrodataToObject = require('../lib/microdata-to-object.js');
 const ObjectUtils = require('../lib/util/object.js');
-
-const LIST_OPTIONS = require('../lib/object-recipes.js').LIST_OPTIONS;
 
 const TestTypes = require('./_register-types.js');
 
@@ -590,7 +589,7 @@ describe('Microdata to Object conversion tests', () => {
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop3</span>',
-                    '<span itemprop="list">' + LIST_OPTIONS.ORDERED_BY_APP + '</span>',
+                    '<span itemprop="list">' + CoreTypes.ORDERED_BY.APP + '</span>',
                 '</span>',
                 '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
                     '<span itemprop="itemprop">prop4</span>',
@@ -640,7 +639,7 @@ describe('Microdata to Object conversion tests', () => {
                 {
                     type: 'RecipeRule',
                     itemprop: 'prop3',
-                    list: LIST_OPTIONS.ORDERED_BY_APP
+                    list: CoreTypes.ORDERED_BY.APP
                 },
                 {
                     type: 'RecipeRule',

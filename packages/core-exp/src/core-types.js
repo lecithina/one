@@ -1019,15 +1019,32 @@ export type ReferenceToIdObj = {|
     idHash: SHA256Hash
 |};
 
-// These constants are defined here to avoid a circular module import: module object-recipes.js
-// imports the RECIPES Map and is the place where the enum is (and should be) defined that
-// uses and exports these string constants.
-const ORDERED_BY_ONE = 'orderedByONE';
-const ORDERED_BY_APP = 'orderedByApp';
+/**
+ * The allowed values for {@link RecipeRuleObj|RecipeRule's} property `list` for list properties
+ * (i.e. more than one value for the given `itemprop`). Leave the property undefined if the
+ * value is not a list but a single value.
+ *
+ * Background/reason: The same elements but a different order will produce a different SHA-256
+ * hash of the content! Here is when you tell one that this is what is intended or not.
+ *
+ * - `ORDERED_BY.ONE`: When converting an array of values to microdata the result will be
+ * alphabetically ordered to impose a reproducible order, in order to guarantee that the same
+ * unordered "bag" of data produces the exact same microdata and the exact same SHA-256 hash.
+ * This means that an array of the exact same elements in different order is going to lead to a
+ * microdata representation that is always the same. IT also means that when reading the ONE
+ * object back from storage the order will be whatever the alphabetical sorting of the microdata
+ * elements produced, which may be different from the original order when the data was saved.
+ *
+ * - `ORDERED_BY.APP`: When converting the array of values the order is left as-is. This means
+ * that an array of the exact same elements in different order is going to lead to a microdata
+ * representation that is different, which leads to a different SHA-256 hash.
+ */
+module.exports.ORDERED_BY = {
+    ONE: 'orderedByONE',
+    APP: 'orderedByApp'
+};
 
-module.exports.ORDERED_BY_ONE = ORDERED_BY_ONE;
-
-module.exports.ORDERED_BY_APP = ORDERED_BY_APP;
+const ORDERED_BY = module.exports.ORDERED_BY;
 
 /**
  * Declare the private ONE storage for RECIPES. They describe how objects are built and are used
@@ -1063,7 +1080,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'person',
                 idReferenceTo: new Set(['Person']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             },
             {
                 type: 'RecipeRule',
@@ -1073,7 +1090,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'group',
                 idReferenceTo: new Set(['Group']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             }
         ]
     },
@@ -1097,7 +1114,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'person',
                 idReferenceTo: new Set(['Person']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             },
             {
                 type: 'RecipeRule',
@@ -1107,7 +1124,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'group',
                 idReferenceTo: new Set(['Group']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             }
         ]
     },
@@ -1130,7 +1147,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'person',
                 idReferenceTo: new Set(['Person']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             },
             {
                 type: 'RecipeRule',
@@ -1140,7 +1157,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'group',
                 idReferenceTo: new Set(['Group']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             }
         ]
     },
@@ -1162,7 +1179,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="instance">instance name</span>
                 itemprop: 'instance',
                 isId: true,
-                list: ORDERED_BY_APP  // always 2
+                list: ORDERED_BY.APP  // always 2
             },
             {
                 type: 'RecipeRule',
@@ -1171,7 +1188,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="person">personHash</span>
                 itemprop: 'person',
                 isId: true,
-                list: ORDERED_BY_APP  // always 2
+                list: ORDERED_BY.APP  // always 2
             },
             {
                 type: 'RecipeRule',
@@ -1192,7 +1209,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'AtoBObjects',
                 referenceTo: new Set(['*']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             },
             {
                 type: 'RecipeRule',
@@ -1202,7 +1219,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'BtoAObjects',
                 referenceTo: new Set(['*']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             },
             // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
             {
@@ -1211,7 +1228,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="AtoBOther">hash</span>
                 itemprop: 'AtoBOther',
                 blobLink: true,
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             },
             {
                 type: 'RecipeRule',
@@ -1219,7 +1236,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="BtoAOther">hash</span>
                 itemprop: 'BtoAOther',
                 blobLink: true,
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             },
             {
                 type: 'RecipeRule',
@@ -1267,7 +1284,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'personId',
                 idReferenceTo: new Set(['Person']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             }
         ]
     },
@@ -1301,7 +1318,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'recipe',
                 referenceTo: new Set(['Recipe']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             },
             {
                 type: 'RecipeRule',
@@ -1311,7 +1328,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // </span>
                 itemprop: 'module',
                 referenceTo: new Set(['Module']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             }
         ]
     },
@@ -1339,7 +1356,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="provides">types provided by the Module</span>
                 // list of type recipes (from this file or future alternatives)
                 itemprop: 'provides',
-                list: ORDERED_BY_ONE,
+                list: ORDERED_BY.ONE,
                 optional: true
             },
             {
@@ -1347,7 +1364,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // <span itemprop="requires">types required by the Module</span>
                 // list of type recipes (from this file or future alternatives)
                 itemprop: 'requires',
-                list: ORDERED_BY_ONE,
+                list: ORDERED_BY.ONE,
                 optional: true
             },
             {
@@ -1412,7 +1429,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // modules stored in ONE storage itself.
                 itemprop: 'moduleDependency',
                 referenceTo: new Set(['Module']),
-                list: ORDERED_BY_ONE,
+                list: ORDERED_BY.ONE,
                 optional: true
             },
             {
@@ -1421,7 +1438,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // modules e.g. npm packages but also core ONE library modules.
                 // <span itemprop="namedDependency">${string}</span>
                 itemprop: 'namedDependency',
-                list: ORDERED_BY_ONE,
+                list: ORDERED_BY.ONE,
                 optional: true
             }
         ]
@@ -1469,14 +1486,14 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // The hash of Plan objects created by plan (above).
                 itemprop: 'child',
                 referenceTo: new Set(['Plan']),
-                list: ORDERED_BY_ONE
+                list: ORDERED_BY.ONE
             },
             {
                 type: 'RecipeRule',
                 // The results of the Plan in the form of the creation results of all  objects
                 // created by that Plan.
                 itemprop: 'object',
-                list: ORDERED_BY_ONE,
+                list: ORDERED_BY.ONE,
                 rule: [
                     {
                         type: 'RecipeRule',
@@ -1522,7 +1539,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // The results of the Plan in the form of the creation results of all CLOBs created
                 // by that Plan.
                 itemprop: 'clob',
-                list: ORDERED_BY_ONE,
+                list: ORDERED_BY.ONE,
                 rule: [
                     {
                         type: 'RecipeRule',
@@ -1545,7 +1562,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // The results of the Plan in the form of the creation results of all BLOBs created
                 // by that Plan.
                 itemprop: 'blob',
-                list: ORDERED_BY_ONE,
+                list: ORDERED_BY.ONE,
                 rule: [
                     {
                         type: 'RecipeRule',
@@ -1579,7 +1596,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // We assume that the order matters and preserve the original order of the returns.
                 // <span itemprop="returns">${hash}</span>
                 itemprop: 'returns',
-                list: ORDERED_BY_APP
+                list: ORDERED_BY.APP
             }
         ]
     },
@@ -1598,7 +1615,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 type: 'RecipeRule',
                 itemprop: 'rule',
                 referenceTo: new Set(['RecipeRule']),
-                list: ORDERED_BY_APP
+                list: ORDERED_BY.APP
             }
         ]
     },
@@ -1706,7 +1723,7 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // For nested objects
                 itemprop: 'rule',
                 referenceTo: new Set(['RecipeRule']),
-                list: ORDERED_BY_APP,
+                list: ORDERED_BY.APP,
                 optional: true
             },
             {
