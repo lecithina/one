@@ -11,7 +11,7 @@
 
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {TrackingPromiseObj} from './util/promise.js';
-import type {Null, Void} from './type-checks.js';
+import type {Void} from './type-checks.js';
 
 /**
  * The {@link module:chum-exporter.create|Chum exporter module's create function} accepts a single
@@ -59,7 +59,6 @@ const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.
 const FunctionUtils = require('./util/function.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter');
 const PromiseUtils = require('./util/promise.js');
-const StorageIdHashCache = require('./storage-id-hash-cache.js');
 
 const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
 
