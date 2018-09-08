@@ -1,6 +1,19 @@
 // @flow
 'use strict';
 
+/**
+ * This module defines the core ONE object types. It has the Flow type definitions as well as
+ * the recipes.
+ *
+ * **The module deliberately does not import any other module.** This ensures that
+ *
+ * @module
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
 import type {FileCreation, ObjectCreationStatus} from './storage.js';
 import type {WebsocketStatistics} from './websocket-promisifier.js';
 import type {Void} from './type-checks.js';
@@ -1740,4 +1753,11 @@ const RECIPES: Map<string, RecipeObj> = new Map([
     // bit easier than a full array search.
 ].map((recipe: RecipeObj) => [recipe.name, recipe]));
 
+// Indirect export instead of assigning to the export right away so that a Flow type can be set
+// on RECIPES, which is not possible when assigning to a property on "exports".
+
+/**
+ * The core ONE object recipes in a Map of name => recipe.
+ * @type {Map<string, RecipeObj>}
+ */
 module.exports.RECIPES = RECIPES;
