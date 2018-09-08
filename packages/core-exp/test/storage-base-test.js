@@ -4,7 +4,11 @@
 /* eslint-disable no-console, arrow-parens, no-await-in-loop */
 
 /*::
-import type {VersionedObjectCreation,UnversionedObjectCreation} from '../lib/storage.js.flow';
+import type {
+  AnyObjectCreation, FileCreation, VersionedObjectCreation, UnversionedObjectCreation,
+  WriteStorageApi
+} from '../lib/storage.js.flow';
+import type {SimpleWriteStream} from '../lib/storage-base-common.js.flow';
 import type {InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObj} from '../lib/core-types.js.flow';
  */
 
@@ -211,51 +215,113 @@ describe('Storage base test', () => {
         ]);
     });
 
-    const unversionedTestObject/*: PlanObj*/ = {
-        type: 'Plan',
-        parameters: '[42,1,23,"foo"]',
-        moduleName: 'MyModule',
-        moduleHash: {
-            type: 'Reference',
-            // TODO file must exist
-            hash: ('aa4125d04ba362790f5bf1b60115ab4a664891d7f67223445360f56e28c23122'/*: any*/)
-        },
-        moduleDependency: [],
-        namedDependency: []
+    // STUB FUNCTION - in real code the module is expected to contain the code that obtains the
+    // microdata in the first place - otherwise we could have made the exploder into a Plan module
+    // if we wanted to allow it to be called to do nothing but explode an object. The Plan should
+    // encapsulate ALL code though, including the code that lead to the object.
+    const objectCreationModule = async function (
+        WriteStorage/*: WriteStorageApi*/
+    )/*: Promise<Array<AnyObjectCreation>>*/ {
+        const blobStream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
+
+        blobStream.promise.catch(err => console.log(err));
+
+        for (let i = 0; i < 16; i++) {
+            const uint8Array = new Uint8Array(64 * 1002);  // ca. 1 MB - but not exactly
+
+            for (let i = 0; i < uint8Array.byteLength; i++) {
+                uint8Array[i] = Math.floor(Math.random() * 255) + 1;
+            }
+
+            blobStream.write(uint8Array.buffer);
+        }
+
+        const blobResult/*: FileCreation*/ = await blobStream.end();
+
+        const unversionedResult = await WriteStorage.storeUnversionedObject({
+            type: 'OneTest$KeyValueMap',
+            name: 'test 1 Obj',
+            keyJsType: 'number',
+            valueJsType: 'string',
+            item: [
+                {
+                    type: 'OneTest$KeyValueMapItem',
+                    key: 42,
+                    value: ['The answer to everything']
+                }
+            ]
+        });
+
+        const person1Result = await WriteStorage.storeVersionedObject({
+            type: 'Person',
+            email: 'winfried@mail.com'
+        });
+
+        const person2Result = await WriteStorage.storeVersionedObject({
+            type: 'Person',
+            email: 'manfred@nowhere.org'
+        });
+
+        const versionedResult = await WriteStorage.storeVersionedObject({
+            type: 'OneTest$Email',
+            messageID: 'dummy-123.123@dummy.com',
+            from: [
+                {
+                    type: 'ReferenceToId',
+                    idHash: person1Result.idHash
+                }
+            ],
+            to: [
+                {
+                    type: 'ReferenceToId',
+                    idHash: person1Result.idHash
+                },
+                {
+                    type: 'ReferenceToId',
+                    idHash: person2Result.idHash
+                }
+            ],
+            subject: 'Zwei Anhänge',
+            date: 1438418318001,
+            attachment: [blobResult.objHash]
+        });
+
+
+        return Promise.all([
+            unversionedResult, versionedResult
+        ]);
     };
 
-    // it('should store an unversioned object (INTERNAL API)', async () => {
-    //     const unversionedTestObjectHash = await CryptoHelpers.createCryptoHash(
-    //         ObjectToMicrodata.convert(unversionedTestObject)
-    //     );
-    //
-    //     expect(
-    //         await StorageUnversionedObjects.storeUnversionedObject(unversionedTestObject)
-    //         .then(o => o.objHash)
-    //     ).to.equal(unversionedTestObjectHash);
-    // });
+    it('should store various objects', async () => {
+        // CREATE TEST MODULE
+        const moduleCode = '"use strict;"\n' +
+            // 'const MicrodataExploder = require(\'lib/microdata-exploder.js\');\n' +
+            // 'const ObjectToMicrodata = require(\'lib/object-to-microdata.js\');;\n' +
+            'module.exports.createObjects = ' +
+            await objectCreationModule.toString();
 
-    // it('should read the microdata from the unversioned object it just stored', async () => {
-    //     const unversionedTestObjectHash = await CryptoHelpers.createCryptoHash(
-    //         ObjectToMicrodata.convert(unversionedTestObject)
-    //     );
-    //
-    //     expect(
-    //         await Storage.getObjectAsMicrodata(unversionedTestObjectHash)
-    //     ).to.equal(
-    //         /*eslint-disable indent*/ // @formatter:off
-    //         '<span itemscope itemtype="http://gecko.io/Plan">' +
-    //             '<span itemprop="parameters">[42,1,23,"foo"]</span>' +
-    //             '<span itemprop="moduleName">MyModule</span>' +
-    //             '<span itemprop="moduleHash" itemscope itemtype="http://gecko.io/Reference">' +
-    //                 '<a itemprop="hash" href="aa4125d04ba362790f5bf1b60115ab4a664891d7f67223445360f56e28c23122">' +
-    //                     'aa4125d04ba362790f5bf1b60115ab4a664891d7f67223445360f56e28c23122' +
-    //                 '</a>' +
-    //             '</span>' +
-    //         '</span>'
-    //         /*eslint-enabled indent*/ // @formatter:on
-    //     );
-    // });
+        const codeCreationResult = await StorageTestInit.createCodeModule(
+            'CreateVariousObjects', moduleCode
+        );
+        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.name).to.equal('@module/CreateVariousObjects');
+        expect(codeCreationResult.obj.requires).to.deep.equal([]);
+        expect(codeCreationResult.obj.code).to.equal(
+            await CryptoHelpers.createCryptoHash(moduleCode)
+        );
+
+        // EXECUTE TEST MODULE
+        const planResults/*: Array<AnyObjectCreation>*/ = await Storage.createManyObjectsThroughPlan(
+            {
+                module: '@module/CreateVariousObjects',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            }
+        );
+
+        // console.log(planResults);
+
+        expect(planResults.length).to.equal(2);
+    });
 
     // it('should FAIL to store a versioned object unversioned (INTERNAL API)', async () => {
     //     expect(
