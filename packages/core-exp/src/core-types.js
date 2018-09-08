@@ -1596,7 +1596,9 @@ const RECIPES: Map<string, RecipeObj> = new Map([
                 // We assume that the order matters and preserve the original order of the returns.
                 // <span itemprop="returns">${hash}</span>
                 itemprop: 'returns',
-                list: ORDERED_BY.APP
+                list: ORDERED_BY.APP,
+                // Our type "SHA256Hash"
+                regexp: /^[0-9a-f]{64}$/
             }
         ]
     },
