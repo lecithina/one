@@ -41,7 +41,6 @@ const fn = async function (WriteStorage) {
         name: 'Demo Map',
         keyJsType: 'string',
         valueJsType: 'string',
-        valuesAreArrays: false,
         item: [
             {
                 type: 'OneTest$KeyValueMapItem',
@@ -237,7 +236,6 @@ describe('Storage reverse map test', () => {
                 /*eslint-disable indent*/ // @formatter:off
                 '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">' +
                     '<span itemprop="name">Demo Map</span>' +
-                    '<span itemprop="valuesAreArrays">false</span>' +
                     '<span itemprop="keyJsType">string</span>' +
                     '<span itemprop="valueJsType">string</span>' +
                     '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
@@ -392,11 +390,11 @@ describe('Storage reverse map test', () => {
                     '<span itemprop="endTime">' + actualPlanEndObj.endTime + '</span>' +
                     '<span itemprop="object">' +
                         '<span itemprop="reference" itemscope itemtype="http://gecko.io/Reference">' +
-                            '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
-                                expectedKeyValueMapObjHash +
+                            '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
+                                expectedReferenceTestObjHash +
                             '</a>' +
                         '</span>' +
-                        '<span itemprop="type">OneTest$KeyValueMap</span>' +
+                        '<span itemprop="type">OneTest$ReferenceTest</span>' +
                         '<span itemprop="status">new</span>' +
                     '</span>' +
                     '<span itemprop="object">' +
@@ -416,11 +414,11 @@ describe('Storage reverse map test', () => {
                     '</span>' +
                     '<span itemprop="object">' +
                         '<span itemprop="reference" itemscope itemtype="http://gecko.io/Reference">' +
-                            '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
-                                expectedReferenceTestObjHash +
+                            '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
+                                expectedKeyValueMapObjHash +
                             '</a>' +
                         '</span>' +
-                        '<span itemprop="type">OneTest$ReferenceTest</span>' +
+                        '<span itemprop="type">OneTest$KeyValueMap</span>' +
                         '<span itemprop="status">new</span>' +
                     '</span>' +
                     '<span itemprop="returns">' + expectedPersonObjHash + '</span>' +
