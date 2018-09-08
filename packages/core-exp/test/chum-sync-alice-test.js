@@ -518,10 +518,22 @@ describe('ChumSync Alice tests', () => {
 
             try {
                 const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
-                expect(alice.obj.errors.length).to.equal(0);
-                expect(bob.obj.errors.length).to.equal(0);
+
+                if (alice.obj.errors.length > 0) {
+                    console.log('ALICE ERRORS:');
+                    alice.obj.errors.forEach(err => console.log(err));
+                }
+
+                if (bob.obj.errors.length > 0) {
+                    console.log('BOB ERRORS:');
+                    bob.obj.errors.forEach(err => console.log(err));
+                }
+
                 // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
                 // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+
+                expect(alice.obj.errors.length).to.equal(0);
+                expect(bob.obj.errors.length).to.equal(0);
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false, err).to.be.true;
