@@ -85,6 +85,15 @@ declare function isFileCreationResult(x: mixed): boolean %checks (
 const CRYPTO_HASH_RE = new RegExp(`^[0-9a-f]{${64}}$`);
 
 /**
+ * For easier and faster access for type checks, the values of core-types module's export
+ * {@link ORDERED_BY}
+ * @type {Set.<string>>}
+ */
+const LIST_OPTIONS_VALUES: Set<string> = new Set(
+    ((Object.values(CoreTypes.ORDERED_BY): any): Array<string>)
+);
+
+/**
  * An alternative to `Object.keys(o).length` that is more efficient. Running a test loop
  * comparing the two showed less than half the time for the for-loop option. Also, Object.keys
  * creates a temporary array.
@@ -376,9 +385,9 @@ function ensureRecipeRuleObj (
     }
 
     // $FlowIssue - invalid complaint about thing.list not being "string" (who cares!)
-    if (thing.list !== undefined && !ObjectRecipes.LIST_OPTIONS_VALUES.has(thing.list)) {
+    if (thing.list !== undefined && !LIST_OPTIONS_VALUES.has(thing.list)) {
         throw new TypeError(
-            '"list" must be one of undefined, ' + String([...ObjectRecipes.LIST_OPTIONS_VALUES]) +
+            '"list" must be one of undefined, ' + String([...LIST_OPTIONS_VALUES]) +
             ' but is ' + JSON.stringify(thing.list)
         );
     }

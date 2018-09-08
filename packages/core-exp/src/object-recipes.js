@@ -53,12 +53,6 @@ module.exports.BINARY = 'BINARY';
  */
 module.exports.UTF8 = 'UTF8';
 
-const LIST_OPTIONS_VALUES: Set<string> = new Set(
-    ((Object.values(module.exports.LIST_OPTIONS): any): Array<string>)
-);
-
-module.exports.LIST_OPTIONS_VALUES = LIST_OPTIONS_VALUES;
-
 // Make a note of which recipes belong to the core of ONE. Those are not allowed to be deleted.
 const CORE_TYPES: Set<string> = new Set(RECIPES.keys());
 
