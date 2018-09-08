@@ -7,9 +7,8 @@
 import type {RecipeObj, RecipeRuleObj} from '../lib/core-types.js.flow';
  */
 
+const CoreTypes = require('../lib/core-types.js');
 const ObjectRecipes = require('../lib/object-recipes.js');
-
-const LIST_OPTIONS = ObjectRecipes.LIST_OPTIONS;
 
 const RECIPES/*: Array<RecipeObj>*/ = [
     {
@@ -37,7 +36,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'item',
                 referenceTo: new Set(['OneTest$KeyValueMapItem']),
-                list: LIST_OPTIONS.ORDERED_BY_APP
+                list: CoreTypes.ORDERED_BY.APP
             }
         ]
     },
@@ -52,7 +51,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'value',
-                list: LIST_OPTIONS.ORDERED_BY_ONE
+                list: CoreTypes.ORDERED_BY.ONE
             }
         ]
     },
@@ -67,7 +66,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 type: 'RecipeRule',
                 itemprop: 'item',
-                list: LIST_OPTIONS.ORDERED_BY_APP,
+                list: CoreTypes.ORDERED_BY.APP,
                 rule: [
                     {
                         type: 'RecipeRule',
@@ -76,7 +75,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                     {
                         type: 'RecipeRule',
                         itemprop: 'value',
-                        list: LIST_OPTIONS.ORDERED_BY_ONE
+                        list: CoreTypes.ORDERED_BY.ONE
                     }
                 ]
             }
@@ -95,13 +94,13 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'reference',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'preorderedReferenceItem',
-                list: LIST_OPTIONS.ORDERED_BY_APP,
+                list: CoreTypes.ORDERED_BY.APP,
                 optional: true,
                 rule: [
                     // Tests having the same itemprop name more than once in a nested object,
@@ -114,14 +113,14 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                         type: 'RecipeRule',
                         itemprop: 'nestedReference1',
                         referenceTo: new Set(['*']),
-                        list: LIST_OPTIONS.ORDERED_BY_ONE
+                        list: CoreTypes.ORDERED_BY.ONE
                     }
                 ]
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'unorderedReferenceItem',
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true,
                 rule: [
                     {
@@ -132,7 +131,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                         type: 'RecipeRule',
                         itemprop: 'nestedReference2',
                         referenceTo: new Set(['*']),
-                        list: LIST_OPTIONS.ORDERED_BY_ONE
+                        list: CoreTypes.ORDERED_BY.ONE
                     }
                 ]
             }
@@ -147,21 +146,21 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 itemprop: 'string',
                 valueType: 'string',
                 regexp: /^\w*$/,
-                list: LIST_OPTIONS.ORDERED_BY_APP,
+                list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'boolean',
                 valueType: 'boolean',
-                list: LIST_OPTIONS.ORDERED_BY_APP,
+                list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'number',
                 valueType: 'number',
-                list: LIST_OPTIONS.ORDERED_BY_APP,
+                list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             },
             {
@@ -204,21 +203,21 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 itemprop: 'from',
                 idReferenceTo: new Set(['Person']),
                 // It is indeed possible for an email to have more than one From address.
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'to',
                 idReferenceTo: new Set(['Person']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'cc',
                 idReferenceTo: new Set(['Person']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
@@ -248,7 +247,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'attachment',
                 blobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
@@ -352,7 +351,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'mailbox',
                 idReferenceTo: new Set(['OneTest$Mailbox']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             }
         ]
@@ -386,7 +385,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'email',
                 referenceTo: new Set(['OneTest$Email']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             }
         ]
@@ -399,35 +398,35 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'versionedRef',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'unversionedRef',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'idRef',
                 idReferenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'clob',
                 clobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'blob',
                 blobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             }
         ]
@@ -445,35 +444,35 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'versionedRef',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'unversionedRef',
                 referenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'idRef',
                 idReferenceTo: new Set(['*']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'clob',
                 clobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             },
             {
                 type: 'RecipeRule',
                 itemprop: 'blob',
                 blobLink: true,
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             }
         ]
@@ -491,7 +490,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
                 type: 'RecipeRule',
                 itemprop: 'child',
                 referenceTo: new Set(['OneTest$Matryoschka']),
-                list: LIST_OPTIONS.ORDERED_BY_ONE,
+                list: CoreTypes.ORDERED_BY.ONE,
                 optional: true
             }
         ]

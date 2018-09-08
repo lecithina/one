@@ -53,41 +53,6 @@ module.exports.BINARY = 'BINARY';
  */
 module.exports.UTF8 = 'UTF8';
 
-/**
- * The allowed values for {@link RecipeRuleObj|RecipeRule's} property `list` for list properties
- * (i.e. more than one value for the given `itemprop`). Leave the property undefined if the
- * value is not a list but a single value.
- *
- * Background/reason: The same elements but a different order will produce a different SHA-256
- * hash of the content! Here is when you tell one that this is what is intended or not.
- *
- * - `ORDERED_BY_ONE`: When converting an array of values to microdata the result will be
- * alphabetically ordered to impose a reproducible order, in order to guarantee that the same
- * unordered "bag" of data produces the exact same microdata and the exact same SHA-256 hash.
- * This means that an array of the exact same elements in different order is going to lead to a
- * microdata representation that is always the same. IT also means that when reading the ONE
- * object back from storage the order will be whatever the alphabetical sorting of the microdata
- * elements produced, which may be different from the original order when the data was saved.
- *
- * - `ORDERED_BY_APP`: When converting the array of values the order is left as-is. This means
- * that an array of the exact same elements in different order is going to lead to a microdata
- * representation that is different, which leads to a different SHA-256 hash.
- *
- * @type {Object}
- * @property {'orderedByONE'} ORDERED_BY_ONE A string constant for arrays of values without a
- * guaranteed order which will be sorted by ONE when converting to the microdata representation.
- * Use this when the list is a **bag of values** and its order does not matter, so that the
- * exact same data in a different order still is the same data.
- * @property {'orderedByApp'} ORDERED_BY_APP A string constant for arrays of values with an
- * order controlled and guaranteed by the application. Use this when the list has is ordered in
- * a way that matters to the application, so that the exact same data but in a different order
- * is different data.
- */
-module.exports.LIST_OPTIONS = {
-    ORDERED_BY_ONE: CoreTypes.ORDERED_BY_ONE,
-    ORDERED_BY_APP: CoreTypes.ORDERED_BY_APP
-};
-
 const LIST_OPTIONS_VALUES: Set<string> = new Set(
     ((Object.values(module.exports.LIST_OPTIONS): any): Array<string>)
 );

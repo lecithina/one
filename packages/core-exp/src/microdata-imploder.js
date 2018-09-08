@@ -43,6 +43,7 @@ type ImploderSectionWithMicrodata = {|
     microdata: string
 |};
 
+const CoreTypes = require('./core-types.js');
 const FunctionUtils = require('./util/function.js');
 const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectUtils = require('./util/object.js');
@@ -217,7 +218,7 @@ const createMapFn = (
             await Promise.all(
                 values.map((v: ImploderSectionWithReference) => getFile(itemprop, v.reference))
             ),
-            rule.list !== ObjectRecipes.LIST_OPTIONS.ORDERED_BY_APP
+            rule.list !== CoreTypes.ORDERED_BY.APP
         )
     };
 };
