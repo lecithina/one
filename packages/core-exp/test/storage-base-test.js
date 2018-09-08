@@ -295,8 +295,6 @@ describe('Storage base test', () => {
     it('should store various objects', async () => {
         // CREATE TEST MODULE
         const moduleCode = '"use strict;"\n' +
-            // 'const MicrodataExploder = require(\'lib/microdata-exploder.js\');\n' +
-            // 'const ObjectToMicrodata = require(\'lib/object-to-microdata.js\');;\n' +
             'module.exports.createObjects = ' +
             await objectCreationModule.toString();
 
@@ -323,17 +321,94 @@ describe('Storage base test', () => {
         expect(planResults.length).to.equal(2);
     });
 
-    // it('should FAIL to store a versioned object unversioned (INTERNAL API)', async () => {
-    //     expect(
-    //         // $FlowExpectedError - This is a versioned object, deliberately
-    //         await StorageUnversionedObjects.storeUnversionedObject({
-    //             type: 'Person',
-    //             email: 'dummy-123.123@dummy.com'
-    //         })
-    //         .catch(err => ({isTypeError: err instanceof TypeError, message: err.message}))
-    //     )
-    //     .to.deep.equal({isTypeError: true, message: 'Object type "Person" is versioned'});
-    // });
+    it('should FAIL to store a versioned object unversioned', async () => {
+        // CREATE TEST MODULE
+        const objectCreationFAILModule = function (
+            WriteStorage/*: WriteStorageApi*/
+        )/*: Promise<AnyObjectCreation>*/ {
+            // $FlowExpectedError - that's the point!
+            return WriteStorage.storeUnversionedObject({
+                type: 'Person',
+                email: 'winfried@mail.com'
+            });
+        };
+
+        const moduleCode = '"use strict;"\n' +
+            'module.exports.createObjects = ' +
+            await objectCreationFAILModule.toString();
+
+        const codeCreationResult = await StorageTestInit.createCodeModule(
+            'FAILtoCreateVersionedObject', moduleCode
+        );
+        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.name).to.equal('@module/FAILtoCreateVersionedObject');
+        expect(codeCreationResult.obj.requires).to.deep.equal([]);
+        expect(codeCreationResult.obj.code).to.equal(
+            await CryptoHelpers.createCryptoHash(moduleCode)
+        );
+
+        // EXECUTE TEST MODULE
+        try {
+            await Storage.createSingleObjectThroughPlan(
+                {
+                    module: '@module/FAILtoCreateVersionedObject',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+                }
+            );
+        } catch (err) {
+            expect(err).to.be.instanceof(TypeError);
+            expect(err.message).to.include('Object type "Person" is versioned');
+        }
+    });
+
+    it('should FAIL to store an unversioned object versioned', async () => {
+        // CREATE TEST MODULE
+        const objectCreationFAILModule = function (
+            WriteStorage/*: WriteStorageApi*/
+        )/*: Promise<AnyObjectCreation>*/ {
+            // $FlowExpectedError - that's the point!
+            return WriteStorage.storeVersionedObject({
+                type: 'OneTest$KeyValueMap',
+                name: 'test 1 Obj',
+                keyJsType: 'number',
+                valueJsType: 'string',
+                item: [
+                    {
+                        type: 'OneTest$KeyValueMapItem',
+                        key: 42,
+                        value: ['The answer to everything']
+                    }
+                ]
+            });
+        };
+
+        const moduleCode = '"use strict;"\n' +
+            'module.exports.createObjects = ' +
+            await objectCreationFAILModule.toString();
+
+        const codeCreationResult = await StorageTestInit.createCodeModule(
+            'FAILtoCreateUnversionedObject', moduleCode
+        );
+        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.name).to.equal('@module/FAILtoCreateUnversionedObject');
+        expect(codeCreationResult.obj.requires).to.deep.equal([]);
+        expect(codeCreationResult.obj.code).to.equal(
+            await CryptoHelpers.createCryptoHash(moduleCode)
+        );
+
+        // EXECUTE TEST MODULE
+        try {
+            await Storage.createSingleObjectThroughPlan(
+                {
+                    module: '@module/FAILtoCreateUnversionedObject',
+                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+                }
+            );
+        } catch (err) {
+            expect(err).to.be.instanceof(TypeError);
+            expect(err.message).to.include('OneTest$KeyValueMap is not a versioned object type');
+        }
+    });
 
     const planEndObj = {
         type: 'PlanEnd',
