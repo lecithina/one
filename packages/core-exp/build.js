@@ -155,18 +155,22 @@ const processOneFile = async oneFile/*: string*/ => {
     await mkDirExistOkay(path.join(__dirname, 'lib', 'util'));
 
     if (oneFile.startsWith('src/')) {
-        const path = oneFile.split('/');
+        const filePath = oneFile.split('/');
 
-        if (path.length === 2) {
+        if (filePath.length === 2) {
             // [ 'src', 'plan-rollback.js' ]
-            await processOneJsFile('.', path[1]);
-        } else if (path.length === 3) {
-            if (path[1] === 'tools') {
+            await processOneJsFile('.', filePath[1]);
+        } else if (filePath.length === 3) {
+            if (filePath[1] === 'util') {
+                // [ 'src', 'util', 'function.js' ]
+                console.log(1, path.join('.', filePath[1]), filePath[2]);
+                await processOneJsFile(path.join('.', filePath[1]), filePath[2]);
+            } else if (filePath[1] === 'tools') {
                 // [ 'src', 'tools', 'storage-statistics.js' ]
-                await processOneJsFile(path[1], path[2]);
+                await processOneJsFile(filePath[1], filePath[2]);
             } else {
                 // [ 'src', 'nodejs', 'storage-base.js' ]
-                await processOneJsFile(system, path[2]);
+                await processOneJsFile(system, filePath[2]);
             }
         }
     }
