@@ -10,14 +10,12 @@
  */
 
 import type {
-    ReferenceToIdObj,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedIdObjectTypes,
     OneVersionedObjectTypes,
     RecipeObj,
-    RecipeRuleObj,
-    ReferenceObj
+    RecipeRuleObj
 } from '../core-types.js';
 
 /**
@@ -31,14 +29,14 @@ import type {
  * only those links that had to be transferred from the remote instance.
  * @global
  * @typedef {Object} LinkedObjectsList
- * @property {Array.<ReferenceObj>} references Array of Reference objects
- * @property {Array.<ReferenceToIdObj>} idReferences Array of Reference objects
+ * @property {Array.<SHA256Hash>} references Array of Reference objects
+ * @property {Array.<SHA256Hash>} idReferences Array of Reference objects
  * @property {Array.<SHA256Hash>} blobs Array of SHA-256 hashes of binary files
  * @property {Array.<SHA256Hash>} clobs Array of SHA-256 hashes of UTF-8 text files
  */
 export type LinkedObjectsList = {|
-    references: Array<ReferenceObj>,
-    idReferences: Array<ReferenceToIdObj>,
+    references: Array<SHA256Hash>,
+    idReferences: Array<SHA256Hash>,
     blobs: Array<SHA256Hash>,
     clobs: Array<SHA256Hash>
 |};
@@ -86,39 +84,44 @@ module.exports.calculateIdHashOfObj = function (
 };
 
 /**
+ * Belongs to export findLinks()
+ *
+ * Called when encountering an included object while iterating a ONE object to find all its
+ * links (References, ID References, and hash links (CLOBs, BLOBs). Usually that is a `Reference`
+ * or an `IdReference` object, unless we are dealing with an "imploded object" where references
+ * have been replaced with the actual objects.
  * @private
  * @param {OneObjectTypes} subObj
- * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER)
+ * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {Promise.<undefined>}
  */
-const searchIncludedOneObj = (
-    subObj: OneObjectTypes,
+const findLinksInIncludedOneObj = (
+    subObj: $ReadOnly<OneObjectTypes>,
     linkLists: LinkedObjectsList
 ): void => {
     if (subObj.type === 'ReferenceToId') {
-        linkLists.idReferences.push(subObj);
+        linkLists.idReferences.push(subObj.idHash);
     } else if (subObj.type === 'Reference') {
-        linkLists.references.push(subObj);
+        linkLists.references.push(subObj.hash);
     } else {
-        // An included object that may contain its own links: Recursion.
-        const lists: LinkedObjectsList = findLinks(subObj);
-
-        // The result belongs to the current object since this object is part of it.
-        Object.keys(linkLists).forEach(
-            (prop: string) => linkLists[prop].push(...lists[prop])
-        );
+        // RECURSION: An included object that may contain its own links. If we get here it means
+        // we are dealing with an *imploded object*.
+        // "linkLists" passed through for efficiency.
+        findLinks2(subObj, linkLists);
     }
 };
 
 /**
+ * Belongs to export findLinks()
+ *
  * @private
  * @param {OneObjectTypes} obj
  * @param {Array.<RecipeRuleObj>} rules
- * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER)
+ * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {undefined}
  */
-const applyRules = function (
-    obj: OneObjectTypes,
+const iterateObjectUsingRecipe = function (
+    obj: $ReadOnly<OneObjectTypes>,
     rules: $ReadOnlyArray<RecipeRuleObj>,
     linkLists: LinkedObjectsList
 ): void {
@@ -131,23 +134,24 @@ const applyRules = function (
                 // Flow forces us to be very specific and not rely on "truthy" values for
                 // booleans that could also be undefined for "false"
                 if (rule.list === undefined) {
-                    searchIncludedOneObj(obj[rule.itemprop], linkLists);
+                    findLinksInIncludedOneObj(obj[rule.itemprop], linkLists);
                 } else {
-                    obj[rule.itemprop].forEach(
-                        (obj: OneObjectTypes): void => searchIncludedOneObj(obj, linkLists)
-                    );
+                    for (const o: OneObjectTypes of obj[rule.itemprop]) {
+                        findLinksInIncludedOneObj(o, linkLists);
+                    }
                 }
             } else if (Array.isArray(rule.rule)) {
                 // A nested object level
                 if (rule.list === undefined) {
-                    applyRules(obj[rule.itemprop], rule.rule, linkLists);
+                    iterateObjectUsingRecipe(obj[rule.itemprop], rule.rule, linkLists);
                 } else {
                     // For Flow, which assumes mutability of the "rule" object in conjunction
                     // with function calls
                     const rules: Array<RecipeRuleObj> = rule.rule;
-                    obj[rule.itemprop].forEach(
-                        (o: OneObjectTypes): void => applyRules(o, rules, linkLists)
-                    );
+
+                    for (const o: OneObjectTypes of obj[rule.itemprop]) {
+                        iterateObjectUsingRecipe(o, rules, linkLists);
+                    }
                 }
             } else if (rule.blobLink === true) {
                 if (rule.list === undefined) {
@@ -167,30 +171,44 @@ const applyRules = function (
 };
 
 /**
- * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned
- * ONE objects, to ID objects (all versions of a versioned object), or to CLOB/BLOB files.
+ * The inner function is used to hide the second (mutable in-out) parameter.
+ * @private
  * @param {OneObjectTypes} obj A ONE object
- * @returns {LinkedObjectsList} An object pointing to arrays of Reference objects and of SHA-256
- * hashes
+ * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER) for efficiency
+ * @returns {LinkedObjectsList}
  */
-module.exports.findLinks = function (
-    obj: OneObjectTypes
+const findLinks2 = function (
+    obj: $ReadOnly<OneObjectTypes>,
+    linkLists: LinkedObjectsList
 ): LinkedObjectsList {
-    const linkLists: LinkedObjectsList = {
-        references: [],
-        idReferences: [],
-        blobs: [],
-        clobs: []
-    };
-
     const recipe: RecipeObj = ObjectRecipes.getRecipe(obj.type);
 
-    applyRules(obj, recipe.rule, linkLists);
+    iterateObjectUsingRecipe(obj, recipe.rule, linkLists);
 
     return linkLists;
 };
 
-const findLinks = module.exports.findLinks;
+/**
+ * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned
+ * ONE objects, to ID objects (all versions of a versioned object), or to CLOB/BLOB files. The
+ * object is traversed using the order of the array of rules of the {@link RecipeObj|Recipe},
+ * i.e. it is deterministic and independent of things like insertion order of the properties,
+ * which is usually used when iterating over a Javascript object.
+ * @param {OneObjectTypes} obj A ONE object
+ * @returns {LinkedObjectsList} An object pointing to arrays of Reference objects and of SHA-256
+ * hashes
+ */
+module.exports.findLinks = function (obj: $ReadOnly<OneObjectTypes>): LinkedObjectsList {
+    return findLinks2(
+        obj,
+        {
+            references: [],
+            idReferences: [],
+            blobs: [],
+            clobs: []
+        }
+    );
+};
 
 /**
  * @param {string} microdata
