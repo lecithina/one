@@ -10,7 +10,7 @@ const TestTypes = require('./_register-types.js');
 // const ObjectRecipes = require('../lib/object-recipes.js');
 const TypeChecks = require('../lib/type-checks.js');
 
-describe('Recipes tests', () => {
+describe('Object Recipes tests', () => {
     it('should type-check the core recipes', () => {
         for (const [, recipe]: [string, RecipeObj] of CoreTypes.RECIPES.entries()) {
             // Throws an error if the recipe has a problem

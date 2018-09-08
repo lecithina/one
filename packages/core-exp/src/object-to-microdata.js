@@ -514,7 +514,10 @@ const convertObject = function (
  * @returns {string} Microdata representation of the object
  * @throws {(Error|TypeError)} Throws a `TypeError` if the mandatory object parameter is missing
  */
-module.exports.convert = function (obj: OneObjectTypes, makeIdObject?: boolean = false): string {
+module.exports.convert = function (
+    obj: OneObjectTypes,
+    makeIdObject?: boolean = false
+): string {
     if (typeof obj !== 'object') {
         throw new TypeError('Parameter must be an object');
     }
