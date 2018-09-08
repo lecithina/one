@@ -255,7 +255,6 @@ describe('Object to Microdata conversion tests', () => {
         const microdataFn = () => ObjectToMicrodata.convert({
             type: 'OneTest$KeyValueMap',
             name: 'foo bar',
-            valuesAreArrays: false,
             keyJsType: 'string',
             valueJsType: 'string',
             item: [
@@ -367,7 +366,6 @@ describe('Object to Microdata conversion tests', () => {
                 type: 'OneTest$KeyValueMap',
                 object: 'ownerObjectHash',
                 name: 'Person => OneTest$Email',
-                valuesAreArrays: true,
                 item: [
                     {
                         type: 'OneTest$KeyValueMapItem',
@@ -415,7 +413,6 @@ describe('Object to Microdata conversion tests', () => {
         const microdata = ObjectToMicrodata.convert({
             type: 'OneTest$KeyValueMap',
             name: 'Person => OneTest$Email',
-            valuesAreArrays: true,
             keyJsType: 'string',
             valueJsType: 'string',
             item: [
@@ -458,7 +455,6 @@ describe('Object to Microdata conversion tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
-                '<span itemprop="valuesAreArrays">true</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
                 '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">',

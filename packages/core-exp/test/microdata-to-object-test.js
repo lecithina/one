@@ -401,7 +401,6 @@ describe('Microdata to Object conversion tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
-                '<span itemprop="valuesAreArrays">true</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
                 '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">',
@@ -434,7 +433,6 @@ describe('Microdata to Object conversion tests', () => {
         expect(obj).to.deep.equal({
             type: 'OneTest$KeyValueMap',
             name: 'Person => OneTest$Email',
-            valuesAreArrays: true,
             keyJsType: 'string',
             valueJsType: 'string',
             item: [
@@ -479,7 +477,6 @@ describe('Microdata to Object conversion tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
-                '<span itemprop="valuesAreArrays">true</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
                 '<span itemprop="item" itemscope itemtype="http://gecko.io/Person">',

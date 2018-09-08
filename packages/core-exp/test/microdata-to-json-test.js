@@ -315,7 +315,6 @@ describe('Microdata to JSON conversion tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
-                '<span itemprop="valuesAreArrays">true</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
                 '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">',
@@ -348,7 +347,6 @@ describe('Microdata to JSON conversion tests', () => {
         expect(json).to.equal(JSON.stringify({
             type: 'OneTest$KeyValueMap',
             name: 'Person => OneTest$Email',
-            valuesAreArrays: true,
             keyJsType: 'string',
             valueJsType: 'string',
             item: [

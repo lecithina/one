@@ -21,11 +21,6 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             },
             {
                 type: 'RecipeRule',
-                itemprop: 'valuesAreArrays',
-                valueType: 'boolean'
-            },
-            {
-                type: 'RecipeRule',
                 itemprop: 'keyJsType'
             },
             {
