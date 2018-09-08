@@ -108,7 +108,10 @@ module.exports.unsubscribeFromNewObjectEvents = function <T: OneVersionedObjectT
         return;
     }
 
-    throw Error('The given function is not subscribed');
+    throw Error(
+        'The given function is not subscribed for new versioned object events.' +
+        ' Function: ' + onNewObject.toString()
+    );
 };
 
 /**

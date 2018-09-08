@@ -110,7 +110,10 @@ module.exports.subscribeToNewEntryEvents = function <T: OneVersionedObjectTypes>
     // Guard against accidental overrides of an existing subscription, if you really want to you
     // have to be explicit
     if (subscriptions.has(onVersionMapUpdate)) {
-        throw Error('The given function is already subscribed, please unsubscribe first');
+        throw Error(
+            'The given function is already subscribed, please unsubscribe first, function: ' +
+            onVersionMapUpdate.toString()
+        );
     }
 
     subscriptions.set(onVersionMapUpdate, idHashes);
@@ -129,7 +132,10 @@ module.exports.unsubscribeFromNewEntryEvents = function <T: OneVersionedObjectTy
         return;
     }
 
-    throw Error('The given function is not subscribed');
+    throw Error(
+        'The given function is not subscribed for version map updates.' +
+        ' Function: ' + onVersionMapUpdate.toString()
+    );
 };
 
 /**
