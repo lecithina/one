@@ -448,9 +448,12 @@ function ensureRecipeRuleObj (
         );
     }
 
-    if (thing.regexp !== undefined && thing.valueType !== 'string') {
+    if (
+        thing.regexp !== undefined &&
+        thing.valueType !== undefined && thing.valueType !== 'string'
+    ) {
         throw new TypeError(
-            `Rule #${index}: "regexp" can only be used on properties with string values` +
+            `Rule #${index}: "regexp" can only be used on properties with string values ` +
             JSON.stringify(thing)
         );
     }
