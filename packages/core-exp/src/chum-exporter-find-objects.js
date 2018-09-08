@@ -9,26 +9,12 @@
  * @version 0.0.1
  */
 
-import type {
-    AddHashToCollection,
-    AddHashToCollectionAndWait,
-    HashesCollectionApi
-} from './chum-exporter-collector.js';
+import type {AddHashToCollectionAndWait, HashesCollectionApi} from './chum-exporter-collector.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-import type {
-    AccessObj,
-    GroupObj,
-    IdAccessObj,
-    ReferenceToIdObj,
-    OneVersionedObjectTypes
-} from './core-types.js';
+import type {AccessObj, IdAccessObj} from './core-types.js';
 import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
-import type {LinkedObjectsList} from './util/object.js';
-import type {VersionedObjectCreation} from './storage.js';
-import type {NewVersionedObjectCb} from './storage-versioned-objects.js';
-import type {NewVersionMapEntryCb} from './version-map-updater.js';
 
 /**
  * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
@@ -59,14 +45,11 @@ type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise<boolean>;
 type ProcessAccessObjsDataFn = ($ReadOnlyArray<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
 const ChumExporterCollector = require('./chum-exporter-collector.js');
+const ChumExporterStorageMonitor = require('./chum-exporter-storage-monitor.js');
 const FindAccessObjects = require('./find-access-objects.js');
-const FunctionUtils = require('./util/function.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-find-objects');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
-const ObjectUtils = require('./util/object.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const VersionMapUpdater = require('./version-map-updater.js');
 const TypeChecks = require('./type-checks.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
@@ -223,44 +206,6 @@ const createIterateOverAccessibleGraphFn = (
 
 /**
  * @private
- * @param {function(SHA256Hash):boolean} addAccessibleHashToCache The cache used by
- * the service functions to find out if a requested hash (file) is accessible to the remote
- * instance, and to get the ID hash for the hash if it is a versioned object (for logging)
- * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
- * update events
- * @param {function(*)} addHashToCollection
- * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
- * updates
- */
-const createOnVersionMapUpdatesFn = (
-    addAccessibleHashToCache: (SHA256Hash) => boolean,
-    addIdLinkHashes: (Array<SHA256Hash>) => void,
-    addHashToCollection: AddHashToCollection
-) => (
-    newObjectData: VersionedObjectCreation<OneVersionedObjectTypes>
-): void => {
-    MessageBus.send('log', 'onVersionMapUpdatesFn: ' + JSON.stringify(newObjectData));
-
-    const links: LinkedObjectsList = ObjectUtils.findLinks(newObjectData.obj);
-
-    addIdLinkHashes(
-        links.idReferences.map((idRef: ReferenceToIdObj): SHA256Hash => idRef.idHash)
-    );
-
-    // TODO call iterator instead of adding to collection (use module chum-exporter-storage-monitor)
-
-    addHashToCollection({
-        hash: newObjectData.objHash,
-        obj: newObjectData.obj,
-        links,
-        path: [],
-        hashesForIdReferences: [],
-        createdAtOrBefore: newObjectData.timestamp
-    });
-};
-
-/**
- * @private
  * @param {HashesCollectorFn} onIteratorObject
  * @param {number} createdAfter
  * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
@@ -307,169 +252,6 @@ const createProcessAccessObjDataFn = (
     }
 
     return iteratorsCompleted;
-};
-
-/**
- * @private
- * @param {SHA256Hash} personIdUsedByRemote
- * @param {ProcessAccessObjsDataFn} processAccessObjData
- * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
- * updates
- */
-const createOnNewGroupObjectFn = (
-    personIdUsedByRemote: SHA256Hash,
-    processAccessObjData: ProcessAccessObjsDataFn
-) => async (
-    newObjectData: VersionedObjectCreation<GroupObj>
-): Promise<void> => {
-    MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newObjectData));
-
-    if (newObjectData.obj.personId !== personIdUsedByRemote) {
-        return;
-    }
-
-    try {
-        const accessObjectData: Array<HashAndIdHashAndTimestamp> = await FindAccessObjects.findForGroup(
-            newObjectData.idHash
-        );
-
-        await processAccessObjData(accessObjectData);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-};
-
-/**
- * @private
- * @param {SHA256Hash} personIdUsedByRemote
- * @param {ProcessAccessObjsDataFn} processAccessObjData
- * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
- * updates
- */
-const createOnNewAccessObjectFn = (
-    personIdUsedByRemote: SHA256Hash,
-    processAccessObjData: ProcessAccessObjsDataFn
-) => async (
-    newObjectData: VersionedObjectCreation<AccessObj | IdAccessObj>
-): Promise<void> => {
-    try {
-        const isForPerson: boolean = await FindAccessObjects.isAccessObjectForPerson(
-            personIdUsedByRemote,
-            newObjectData.obj
-        );
-
-        if (!isForPerson) {
-            return;
-        }
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    MessageBus.send(
-        'log', 'onNewAccessObjectFn (for logged-in person ID): ' + JSON.stringify(newObjectData)
-    );
-
-    // For Flow, and just in case
-    if (newObjectData.timestamp === undefined) {
-        throw new Error('timestamp is undefined');
-    }
-
-    try {
-        await processAccessObjData([
-            {
-                hash: newObjectData.objHash,
-                idHash: newObjectData.idHash,
-                timestamp: newObjectData.timestamp
-            }
-        ]);
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-};
-
-/**
- * @private
- * @param {boolean} keepRunning
- * @param {function(Error)} onError
- * @param {SHA256Hash} personIdUsedByRemote
- * @param {function(SHA256Hash):boolean} addAccessibleHashToCache The cache is used
- * for access control for incoming requests
- * @param {AddHashToCollection} hashesCollectionAddHash
- * @param {Set<SHA256Hash>} idLinkHashes
- * @param {function(Array<SHA256Hash>)} addIdLinkHashes
- * @param {ProcessAccessObjsDataFn} processAccessObjData
- * @returns {function()} Returns a function that stops the storage monitoring
- */
-const setupStorageMonitoring = (
-    keepRunning: boolean,
-    onError: (Error) => void,
-    personIdUsedByRemote: SHA256Hash,
-    addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
-    hashesCollectionAddHash: AddHashToCollection,
-    idLinkHashes: Set<SHA256Hash>,
-    addIdLinkHashes: (Array<SHA256Hash>) => void,
-    processAccessObjData: ProcessAccessObjsDataFn
-): () => void => {
-    if (!keepRunning) {
-        // Nothing to do => nothing to undo
-        return () => undefined;
-    }
-
-    const errorWrapper = FunctionUtils.createAsyncErrorWrapper(onError);
-
-    // While we are connected any new objects created by this instance that are accessible to
-    // the remote instance trigger a notification sent to the other instance, which can then
-    // decide to download the new object(s).
-    // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
-    // objects are still running we may already receive updates. They will just be added to the
-    // hashes collection mixed with those coming from the iterator(s).
-    // These functions must not throw an error or reject their promise since that would end up
-    // in the wrong context and not in this one right here, hence the wrapper.
-    const onVersionMapUpdate: NewVersionMapEntryCb<OneVersionedObjectTypes> = errorWrapper(
-        createOnVersionMapUpdatesFn(
-            addAccessibleHashToCache,
-            addIdLinkHashes,
-            hashesCollectionAddHash
-        )
-    );
-    const onNewGroupObject: NewVersionedObjectCb<GroupObj> = errorWrapper(
-        createOnNewGroupObjectFn(
-            personIdUsedByRemote,
-            processAccessObjData
-        )
-    );
-    const onNewAccessObject: NewVersionedObjectCb<AccessObj | IdAccessObj> = errorWrapper(
-        createOnNewAccessObjectFn(
-            personIdUsedByRemote,
-            processAccessObjData
-        )
-    );
-
-    // Version map updates of ID hashes of ID object links in any accessible object, each
-    // new entry is a new "accessible object" which needs to be sent to the remote instance
-    VersionMapUpdater.subscribeToNewEntryEvents(onVersionMapUpdate, idLinkHashes);
-
-    // Creation of new Group objects that include the Person ID used by the remote instance
-    StorageVersionedObjects.subscribeToNewObjectEvents(
-        onNewGroupObject,
-        new Set(['Group'])
-    );
-
-    // Creation of new Access[Mutable] objects that include the Person ID used by the
-    // remote instance, or a Group ID that includes that Person ID
-    StorageVersionedObjects.subscribeToNewObjectEvents(
-        onNewAccessObject,
-        new Set(['Access', 'AccessMutable', 'IdAccess'])
-    );
-
-    return (): void => {
-        VersionMapUpdater.unsubscribeFromNewEntryEvents(onVersionMapUpdate);
-        StorageVersionedObjects.unsubscribeFromNewObjectEvents(onNewGroupObject);
-        StorageVersionedObjects.unsubscribeFromNewObjectEvents(onNewAccessObject);
-    };
 };
 
 /**
@@ -553,7 +335,6 @@ module.exports.createFindAccessibleObjects = (
 
     const onError = (err: Error): void => {
         stopIterator = true;
-        unsubscribeMonitorFunctions();
         // This also rejects the exporterTracker promise (in the parent module)
         findObjectsTracker.reject(err);
         logError(err);
@@ -591,7 +372,7 @@ module.exports.createFindAccessibleObjects = (
         idObjectsLatestOnly
     );
 
-    const unsubscribeMonitorFunctions: () => void = setupStorageMonitoring(
+    const unsubscribeMonitorFunctions: () => void = ChumExporterStorageMonitor.init(
         keepRunning,
         onError,
         personIdUsedByRemote,
@@ -599,7 +380,9 @@ module.exports.createFindAccessibleObjects = (
         hashesCollection.addHash,
         idLinkHashes,
         addIdLinkHashes,
-        processAccessObjData
+        processAccessObjData,
+        onIteratorObject,
+        idObjectsLatestOnly
     );
 
     // STEP #2

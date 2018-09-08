@@ -77,19 +77,21 @@ const FindAccessObjects = require('./find-access-objects.js');
 const FunctionUtils = require('./util/function.js');
 const MessageBus = require('./message-bus.js').create('chum-exporter-find-objects');
 const ObjectGraphIterator = require('./object-graph-iterator.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const VersionMapUpdater = require('./version-map-updater.js');
 
 /**
- * Gets one Access[Mutable] object and then calls the object-graph-iterator to collect the
- * hashes of the objects made accessible by being reachable from the Access object.
- * The creation timestamp of the Access object sets the upper bound creation timestamp for all
- * reachable objects, unless the iterator encounters ID object references. If a cutoff
- * "createdAfter" timestamp is given the creation dates of all objects iterated over (or the
- * Access object's creation timestamp for all objects not derived from an ID object link) is
- * compared with that cutoff timestamp, and only objects newer than that timestamp are send to
- * the collector callback function.
+ * This function is similar to `createIterateOverAccessibleGraphFn()` in the parent module of the
+ * current module `chum.exporter-find-objects()`.
+ *
+ * When the remote importer has access to an ID object it has access to all future versions. The
+ * initial synchronization sends all versions available at the time. This function created here
+ * is called whenever a new version of the accessible ID object is created while the ONE
+ * instances remain connected. The new object may have links to other objects that by definition
+ * also are accessible to the remote instance, so we have to call the object-graph-iterator.
+ * Unlike the initial synchronization, where the root object always is an Access (or IdAccess
+ * or AccessMutable) object here we may get any kind of object. Also different is that we always
+ * start with a concrete object, never with an ID object (IdAccess object).
  * @private
  * @param {HashesCollectorFn} collector
  * @param {number} createdAfter
@@ -101,7 +103,7 @@ const VersionMapUpdater = require('./version-map-updater.js');
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
  * the iterator was stopped by the callback using a `StopIterator` error.
  */
-const createIterateOverAccessibleGraphFn = (
+const createIterateOverNewObjectVersionFn = (
     collector: HashesCollectorFn,
     createdAfter: number,
     addIdLinkHashes: (Array<SHA256Hash>) => void,
@@ -109,18 +111,6 @@ const createIterateOverAccessibleGraphFn = (
 ): GraphIteratorFn => async (
     {hash, timestamp}: HashAndTimestamp
 ): Promise<boolean> => {
-    // Reason for not loading the Access object:
-    // 1) The object graph iterator should not traverse it because it is not meant for the remote
-    // instance,
-    // 2) if we filtered in the iterator's callback function we might catch Access[Mutable]
-    // objects further down the graph. I cannot think of a reason why it may be a valid use case
-    // for a ONE object to link to an Access[Mutable] object, but neither do I want to create a
-    // restriction that would be unexpected. Taking the root Access[Mutable] object out even
-    // before the iteration starts solves that problem.
-    const accessObj: AccessObj | IdAccessObj = await StorageUnversionedObjects.getObjectWithType(
-        hash, ['Access', 'AccessMutable', 'IdAccess']
-    );
-
     const options: ObjectGraphIteratorOptions = {
         createdAfter,
         // IMPORTANT - leave nodes first. This means that the remote importer that asks for
@@ -138,23 +128,13 @@ const createIterateOverAccessibleGraphFn = (
         rootCreationTimestamp: timestamp
     };
 
-    // Access is given to an ID object (all versions - including future ones!). The ID hash will
-    // be monitored for new objects during the lifetime of the Chum exchange.
-    if (accessObj.type === 'IdAccess') {
-        addIdLinkHashes([accessObj.id.idHash]);
-
-        return ObjectGraphIterator.iterateAllVersionsOfIdObject(
-            accessObj.id.idHash,
-            collector,
-            options
-        );
+    try {
+        // The "await" enables the try/catch for the promise
+        return await ObjectGraphIterator.iterate(hash, collector, options);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
     }
-
-    return ObjectGraphIterator.iterate(
-        accessObj.object.hash,
-        collector,
-        options
-    );
 };
 
 /**
@@ -175,7 +155,7 @@ const createOnVersionMapUpdatesFn = (
 ): Promise<boolean> => {
     MessageBus.send('log', 'onVersionMapUpdatesFn: ' + JSON.stringify(newObjectData));
 
-    const iterateOverAccessibleGraph: GraphIteratorFn = createIterateOverAccessibleGraphFn(
+    const iterateOverAccessibleGraph: GraphIteratorFn = createIterateOverNewObjectVersionFn(
         onIteratorObject,
         Date.now() - 1,
         addIdLinkHashes,
@@ -199,17 +179,17 @@ const createOnNewGroupObjectFn = (
     personIdUsedByRemote: SHA256Hash,
     processAccessObjData: ProcessAccessObjsDataFn
 ) => async (
-    newGroupObjectData: VersionedObjectCreation<GroupObj>
+    newObjectData: VersionedObjectCreation<GroupObj>
 ): Promise<void> => {
-    MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newGroupObjectData));
+    MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newObjectData));
 
-    if (newGroupObjectData.obj.personId !== personIdUsedByRemote) {
+    if (newObjectData.obj.personId !== personIdUsedByRemote) {
         return;
     }
 
     try {
         const accessObjectData: Array<HashAndIdHashAndTimestamp> = await FindAccessObjects.findForGroup(
-            newGroupObjectData.idHash
+            newObjectData.idHash
         );
 
         await processAccessObjData(accessObjectData);
@@ -230,12 +210,12 @@ const createOnNewAccessObjectFn = (
     personIdUsedByRemote: SHA256Hash,
     processAccessObjData: ProcessAccessObjsDataFn
 ) => async (
-    newAccessObjectData: VersionedObjectCreation<AccessObj>
+    newObjectData: VersionedObjectCreation<AccessObj | IdAccessObj>
 ): Promise<void> => {
     try {
         const isForPerson: boolean = await FindAccessObjects.isAccessObjectForPerson(
             personIdUsedByRemote,
-            newAccessObjectData.obj
+            newObjectData.obj
         );
 
         if (!isForPerson) {
@@ -247,21 +227,20 @@ const createOnNewAccessObjectFn = (
     }
 
     MessageBus.send(
-        'log',
-        'onNewAccessObjectFn (for logged-in person ID): ' + JSON.stringify(newAccessObjectData)
+        'log', 'onNewAccessObjectFn (for logged-in person ID): ' + JSON.stringify(newObjectData)
     );
 
     // For Flow, and just in case
-    if (newAccessObjectData.timestamp === undefined) {
+    if (newObjectData.timestamp === undefined) {
         throw new Error('timestamp is undefined');
     }
 
     try {
         await processAccessObjData([
             {
-                hash: newAccessObjectData.objHash,
-                idHash: newAccessObjectData.idHash,
-                timestamp: newAccessObjectData.timestamp
+                hash: newObjectData.objHash,
+                idHash: newObjectData.idHash,
+                timestamp: newObjectData.timestamp
             }
         ]);
     } catch (err) {
@@ -348,7 +327,7 @@ module.exports.init = (
     // remote instance, or a Group ID that includes that Person ID
     StorageVersionedObjects.subscribeToNewObjectEvents(
         onNewAccessObject,
-        new Set(['Access', 'AccessMutable'])
+        new Set(['Access', 'AccessMutable', 'IdAccess'])
     );
 
     return (): void => {
