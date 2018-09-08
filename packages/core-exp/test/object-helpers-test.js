@@ -1,6 +1,10 @@
 // @flow
 'use strict';
 
+/*::
+import type {LinkedObjectsList} from '../lib/util/object.js.flow';
+ */
+
 const expect = require('chai').expect;
 
 const sinon = require('sinon');
@@ -152,32 +156,14 @@ describe('Object helpers tests', () => {
         )
         .to.deep.equal({
             references: [
-                {
-                    'type': 'Reference',
-                    'hash': '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
-                },
-                {
-                    'type': 'Reference',
-                    'hash': '63458d0ffd052c2dae1283a86f443be67ffc55544382d4c5cc28946c5725d0d1'
-                },
-                {
-                    'type': 'Reference',
-                    'hash': 'b434d5c0b11d867a54a14d50e3ec476e3e806d4b133f1a96deed518af853b784'
-                },
-                {
-                    'type': 'Reference',
-                    'hash': '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
-                }
+                '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
+                '63458d0ffd052c2dae1283a86f443be67ffc55544382d4c5cc28946c5725d0d1',
+                'b434d5c0b11d867a54a14d50e3ec476e3e806d4b133f1a96deed518af853b784',
+                '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
             ],
             idReferences: [
-                {
-                    'type': 'ReferenceToId',
-                    'idHash': '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3'
-                },
-                {
-                    'type': 'ReferenceToId',
-                    'idHash': '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45'
-                }
+                '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3',
+                '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45'
             ],
             blobs: [
                 '4a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803',
@@ -255,18 +241,9 @@ describe('Object helpers tests', () => {
         )
         .to.deep.equal({
             references: [
-                {
-                    type: 'Reference',
-                    hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
-                },
-                {
-                    type: 'Reference',
-                    hash: '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
-                },
-                {
-                    type: 'Reference',
-                    hash: 'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
-                }
+                '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
+                '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e',
+                'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
             ],
             idReferences: [],
             blobs: [
@@ -289,18 +266,9 @@ describe('Object helpers tests', () => {
             allLinks.idReferences
         )
         .to.deep.equal([
-            {
-                type: 'ReferenceToId',
-                idHash: '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-            },
-            {
-                type: 'ReferenceToId',
-                idHash: '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-            },
-            {
-                type: 'ReferenceToId',
-                idHash: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-            }
+            '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+            '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+            '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
         ]);
     });
 
