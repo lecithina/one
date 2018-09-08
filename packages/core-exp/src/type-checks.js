@@ -30,6 +30,7 @@ export type Void<T> = void | T;
  */
 export type Null<T> = null | T;
 
+const CoreTypes = require('./core-types.js');
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 
@@ -300,6 +301,21 @@ const ALLOWED_WITH_NESTED_RULES: Set<string> = new Set([
     'type', 'itemprop', 'list', 'rule', 'optional'
 ]);
 
+
+const recipeRuleObj: Void<RecipeObj> = CoreTypes.RECIPES.get('RecipeRule');
+
+// This check is for Flow. We (humans) know we hard-coded that recipe in core-types.js
+if (!recipeRuleObj) {
+    throw new Error('No "RecipeRule" recipe');
+}
+
+// Flow issue https://github.com/facebook/flow/issues/6428
+// Indirect assignment to exports via helper variable as workaround
+const KNOWN_RULE_PROPERTIES: Set<string> = new Set([
+    'type',
+    ...recipeRuleObj.rule.map((o: RecipeRuleObj): string => o.itemprop)
+]);
+
 /**
  * @private
  * @param {string} objType The type name of the Recipe the rule belongs to
@@ -332,7 +348,7 @@ function ensureRecipeRuleObj (
     // Make sure there are no additional properties that we don't know (and therefore would not
     // otherwise check)
     for (const prop: string of Object.keys(thing)) {
-        if (!ObjectRecipes.KNOWN_RULE_PROPERTIES.has(prop)) {
+        if (!KNOWN_RULE_PROPERTIES.has(prop)) {
             throw new TypeError(`Rule #${index} has an unknown property ${prop}`);
         }
     }

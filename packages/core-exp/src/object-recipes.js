@@ -269,7 +269,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  */
 module.exports.temporarilyAddRecipeToRuntime = function (uncheckedRecipe: RecipeObj): void {
     // Throws a TypeError if it is not a valid Recipe object
-    const recipe = TypeChecks.ensureRecipeObj(uncheckedRecipe);
+    const recipe: RecipeObj = TypeChecks.ensureRecipeObj(uncheckedRecipe);
 
     if (RECIPES.has(recipe.name)) {
         throw new Error(`A recipe for type "${recipe.name}" already exists`);
@@ -358,25 +358,3 @@ module.exports.getKnownTypes = function (): Array<OneObjectTypeNames> {
     // errors. However, here we want to be specific, so we apply a type-cast.
     return ((Array.from(RECIPES.keys()): any): Array<OneObjectTypeNames>);
 };
-
-const recipeRuleObj: Void<RecipeObj> = RECIPES.get('RecipeRule');
-
-// This check is for Flow. We (humans) know we hard-coded that recipe in core-types.js
-if (!recipeRuleObj) {
-    throw new Error('No "RecipeRule" recipe');
-}
-
-// Flow issue https://github.com/facebook/flow/issues/6428
-// Indirect assignment to exports via helper variable as workaround
-const KNOWN_RULE_PROPERTIES: Set<string> = new Set([
-    'type',
-    ...recipeRuleObj.rule.map((o: RecipeRuleObj): string => o.itemprop)
-]);
-
-/**
- * Used in module type-checks to check correctness of {@link RecipeRuleObj|RecipeRule} objects
- * describing properties of ONE objects. This is a Set object with the names of all properties a
- * ONE object recipe rule can have.
- * @type {Set.<string>}
- */
-module.exports.KNOWN_RULE_PROPERTIES = KNOWN_RULE_PROPERTIES;
