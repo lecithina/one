@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-import type {FileCreation, WriteStorageApi} from './storage.js';
+import type {WriteStorageApi} from './storage.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
 import type {Null, Void} from './type-checks.js';
 import type {MsgResponseObject} from './websocket-promisifier.js';
