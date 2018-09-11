@@ -116,22 +116,31 @@ type OneTest$VersionedReferenceTestObj = {
     blob?: Array<SHA256Hash>
 };
 
-type OneTest$MatryoschkaObj = {
-    type: 'OneTest$Matryoschka'
-};
+type OneTest$MatryoschkaObj = {|
+    type: 'OneTest$Matryoschka',
+    name?: string,
+    child?: Array<{type: 'ReferenceObj', hash: SHA256Hash} | OneTest$MatryoschkaObj>
+|};
 
-type OneTest$TestVersionedObj = {
-    type: 'OneTest$TestVersioned'
-};
+type OneTest$TestVersionedObj = {|
+    type: 'OneTest$TestVersioned',
+    id: Array<string>,
+    data: Array<string>
+|};
 
-type OneTest$TestUnversionedObj = {
-    type: 'OneTest$TestUnversioned'
-};
+type OneTest$TestUnversionedObj = {|
+    type: 'OneTest$TestUnversioned',
+    data: Array<string>
+|};
 
-type OneTest$ClobAttachmentObj = {
-    type: 'OneTest$ClobAttachment'
-};
+type OneTest$ClobAttachmentObj = {|
+    type: 'OneTest$ClobAttachment',
+    dataType: string,
+    data: SHA256Hash
+|};
 
-type OneTest$BlobAttachmentObj = {
-    type: 'OneTest$BlobAttachment'
-};
+type OneTest$BlobAttachmentObj = {|
+    type: 'OneTest$BlobAttachment',
+    dataType: string,
+    data: SHA256Hash
+|};

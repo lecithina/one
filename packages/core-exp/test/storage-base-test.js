@@ -1069,9 +1069,8 @@ module.exports.createObjects = function (WriteStorage, name) {
             for (let i = 0; i < objsPromises.length; i++) {
                 objsPromises[i] = WriteStorage.storeUnversionedObject({
                     type: 'OneTest$TestUnversioned',
-                    start: Math.random() * 1.0e6,
-                    date: Date.now(),
-                    value: 'Getting it to work with higher values\n' +
+                    value: [
+                        'Getting it to work with higher values\n' +
                         'Although most common Unicode values can be represented with one 16-bit' +
                         ' number (as expected early on during JavaScript standardization) and' +
                         ' fromCharCode() can be used to return a single character for the most' +
@@ -1082,6 +1081,7 @@ module.exports.createObjects = function (WriteStorage, name) {
                         ' to form a single character, String.fromCodePoint() (part of the ES2015' +
                         ' standard) can be used to return such a pair and thus adequately' +
                         ' represent these higher valued characters.'
+                    ]
                 });
             }
 
@@ -1129,9 +1129,8 @@ module.exports.createObjects = function (WriteStorage, name) {
             for (let i = 0; i < objs.length; i++) {
                 objs[i] = {
                     type: 'OneTest$TestUnversioned',
-                    start: Math.random() * 1.0e6,
-                    date: Date.now(),
-                    value: 'Getting it to work with higher values\n' +
+                    value: [
+                        'Getting it to work with higher values\n' +
                         'Although most common Unicode values can be represented with one 16-bit' +
                         ' number (as expected early on during JavaScript standardization) and' +
                         ' fromCharCode() can be used to return a single character for the most' +
@@ -1142,6 +1141,7 @@ module.exports.createObjects = function (WriteStorage, name) {
                         ' to form a single character, String.fromCodePoint() (part of the ES2015' +
                         ' standard) can be used to return such a pair and thus adequately' +
                         ' represent these higher valued characters.'
+                    ]
                 };
             }
 
