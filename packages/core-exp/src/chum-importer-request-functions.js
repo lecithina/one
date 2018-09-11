@@ -43,7 +43,7 @@ export type ImporterRequestFunctions = {|
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
 const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectUtils = require('./util/object.js');
+const ObjectFindLinks = require('./util/object-find-links.js');
 const ObjectRecipes = require('./object-recipes.js');
 const PromiseUtils = require('./util/promise.js');
 const StorageBase = require('./system/storage-base.js');
@@ -150,7 +150,7 @@ module.exports.createRequestFunctions = function (
         // store the current object, in order to guarantee that the tree below this object
         // exists locally. ID references get special treatment though, since we cannot determine
         // the concrete object hashes.
-        const links: LinkedObjectsList = ObjectUtils.findLinks(obj);
+        const links: LinkedObjectsList = ObjectFindLinks.findLinkedHashesInObject(obj);
 
         await Promise.all(
             [

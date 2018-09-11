@@ -17,7 +17,7 @@ import type {Void} from './type-checks.js';
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageIdHashCache = require('./storage-id-hash-cache.js');
 const ReverseMapUpdater = require('./reverse-map-updater.js');
-const ObjectUtils = require('./util/object.js');
+const ObjectFindLinks = require('./util/object-find-links.js');
 
 /**
  * Helper for `storeUnversionedObject()` and `storeVersionedObject()` that takes care of creating
@@ -75,7 +75,7 @@ module.exports.referenceObjectsHandler = async function (
     //   - If the reference is "Reference" to a concrete version we have to get an ID hash for
     //     the given hash from the global ID hash cache
 
-    const allLinks: LinkedObjectsList = ObjectUtils.findLinks(obj);
+    const allLinks: LinkedObjectsList = ObjectFindLinks.findLinkedHashesInObject(obj);
 
     // Constant: current object `obj`
     //
