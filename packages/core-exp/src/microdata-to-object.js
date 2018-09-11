@@ -327,7 +327,8 @@ module.exports.parseValue = function (
         startStrLen: number;
 
     if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
-        // An included object.
+        // An included object: This is its own ONE object. Normally it is a Reference or
+        // ReferenceToId object, but in imploded microdata this is the referenced object itself.
         const {value, position: newPosition}: ValueAndPosition = parseObject(
             html,
             getReferencableTypeNames(rule),
@@ -342,7 +343,7 @@ module.exports.parseValue = function (
     }
 
     if (Array.isArray(rule.rule)) {
-        // An included object.
+        // A nested object (no "itemscope" and no "itemtype") that is part of the current object.
         const {value, position: newPosition}: ValueAndPosition = parseNestedData(
             html,
             rule.rule,
