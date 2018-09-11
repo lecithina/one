@@ -22,14 +22,14 @@
     "ws": "*"
   },
   "devDependencies": {
-    "@babel/core": "^7.0.0",
-    "@babel/preset-env": "^7.0.0",
-    "@babel/preset-flow": "^7.0.0",
+    "@babel/core": "*",
+    "@babel/preset-env": "*",
+    "@babel/preset-flow": "*",
     "chai": "*",
     "flow-remove-types": "*",
     "jsdoc": "*",
     "jsdoc-babel": "*",
     "jsdoc-strip-async-await": "*",
-    "sinon": "^6.2.0"
+    "sinon": "*"
   }
 }
