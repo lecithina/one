@@ -2,7 +2,7 @@
 'use strict';
 
 /*::
-import type {LinkedObjectsList} from '../lib/util/object.js.flow';
+import type {LinkedObjectsList} from '../lib/util/object-find-links.js.flow';
  */
 
 const expect = require('chai').expect;

@@ -10,7 +10,7 @@
  */
 
 import type {OneObjectTypes, RecipeObj} from './core-types.js';
-import type {LinkedObjectsList} from './util/object.js';
+import type {LinkedObjectsList} from './util/object-find-links.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 import type {
     AnyObjectCreation,

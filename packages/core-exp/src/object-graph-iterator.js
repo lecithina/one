@@ -23,10 +23,10 @@
  */
 
 import type {OneObjectTypes} from './core-types.js';
-import type {LinkedObjectsList} from './util/object.js';
 import type {VersionMapEntry} from './storage.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {Void} from './type-checks.js';
+import type {LinkedObjectsList} from './util/object-find-links.js';
 
 /**
  * The callback function given to the {@link module:object-graph-iterator|object-graph-iterator}
