@@ -122,7 +122,9 @@ module.exports.extractIdObject = function <T: OneObjectTypes> (
     // actual object, even if it happens to have only the ID properties filled)
     idMicrodata = idMicrodata.replace('<span', '<span ' + ObjectToMicrodata.ID_OBJECT_ATTR);
 
-    let tagPosition: number = openingSpanEnd;
+    let firstTagPosition: number = openingSpanEnd;
+    // If the property is an array there can be more than one span tag for the same itemprop
+    let lastTagPosition: number = openingSpanEnd;
 
     for (const rule: RecipeRuleObj of recipe.rule) {
         // ID rules _must_ be present and their order is determined by the order in the rules
@@ -134,18 +136,22 @@ module.exports.extractIdObject = function <T: OneObjectTypes> (
             // including "itemscope" and "itemtype".
             const matchStr: string = itempropStart + rule.itemprop + '"';
 
-            tagPosition = microdata.indexOf(matchStr, tagPosition);
+            firstTagPosition = microdata.indexOf(matchStr, firstTagPosition);
 
-            if (tagPosition === -1) {
+            if (firstTagPosition === -1) {
                 throw new Error(
                     `Did not find ID property "${rule.itemprop}" in ${microdata}`
                 );
             }
 
+            lastTagPosition = rule.list === undefined ?
+                firstTagPosition :
+                microdata.lastIndexOf(matchStr);
+
             // We have to advance the starting position at least 1 character, past the "<" of the
             // current tag, how far we go (without going past the end of the current tag!) is a
             // matter of "micro-optimization".
-            const tagEndPosition: number = findEndTag(microdata, tagPosition + matchStr.length);
+            const tagEndPosition: number = findEndTag(microdata, lastTagPosition + matchStr.length);
 
             if (tagEndPosition === -1) {
                 throw new Error(
@@ -153,9 +159,9 @@ module.exports.extractIdObject = function <T: OneObjectTypes> (
                 );
             }
 
-            idMicrodata += microdata.substring(tagPosition, tagEndPosition);
+            idMicrodata += microdata.substring(firstTagPosition, tagEndPosition);
 
-            tagPosition = tagEndPosition;
+            firstTagPosition = tagEndPosition;
         }
     }
 
