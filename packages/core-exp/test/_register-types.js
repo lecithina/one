@@ -496,18 +496,15 @@ const RECIPES/*: Array<RecipeObj>*/ = [
         rule: [
             {
                 type: 'RecipeRule',
-                itemprop: 'start',
-                valueType: 'number',
-                isId: true
+                itemprop: 'id',
+                isId: true,
+                // To be able to test a versioned type where an ID property is an array
+                list: CoreTypes.ORDERED_BY.ONE
             },
             {
                 type: 'RecipeRule',
-                itemprop: 'date',
-                valueType: 'number'
-            },
-            {
-                type: 'RecipeRule',
-                itemprop: 'value'
+                itemprop: 'data',
+                list: CoreTypes.ORDERED_BY.ONE
             }
         ]
     },
@@ -517,19 +514,8 @@ const RECIPES/*: Array<RecipeObj>*/ = [
         rule: [
             {
                 type: 'RecipeRule',
-                itemprop: 'start',
-                valueType: 'number',
-                optional: true
-            },
-            {
-                type: 'RecipeRule',
-                itemprop: 'date',
-                valueType: 'number',
-                optional: true
-            },
-            {
-                type: 'RecipeRule',
-                itemprop: 'value'
+                itemprop: 'data',
+                list: CoreTypes.ORDERED_BY.ONE
             }
         ]
     },
