@@ -58,8 +58,10 @@ module.exports.calculateIdHashOfObj = function (
 };
 
 /**
+ * This function extracts the ONE object type name string from the "itemtype" attribute of the
+ * span tag surrounding ONE object data in its microdata HTML string representation.
  * @param {string} microdata
- * @returns {Promise.<OneObjectTypeNames>} The type string of the given object
+ * @returns {OneObjectTypeNames} The type string of the given object
  */
 module.exports.getTypeFromMicrodata = function (microdata: string): OneObjectTypeNames {
     // Extracts the TYPE string from the opening span tag:
