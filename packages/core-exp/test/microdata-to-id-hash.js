@@ -1,6 +1,8 @@
 // @flow
 'use strict';
 
+/* eslint-disable no-await-in-loop */
+
 /*::
 import type {IteratorCbParam} from '../lib/object-graph-iterator.js.flow';
 import type {Null} from '../lib/type-checks.js.flow';
@@ -11,6 +13,7 @@ const expect = require('chai').expect;
 
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const MicrodataToIdHash = require('../lib/microdata-to-id-hash.js');
+const ObjectUtils = require('../lib/util/object.js');
 const Storage = require('../lib/storage.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
@@ -59,6 +62,13 @@ const fn = async function (WriteStorage/*: WriteStorageApi*/) {
         module: []
     });
 
+    // Tests an id property that is an array
+    const v3 = await WriteStorage.storeVersionedObject({
+        type: 'OneTest$TestVersioned',
+        id: ['id item 1', 'id item 2', 'id item 3'],
+        data: ['item 1', 'item 2', 'item 3']
+    });
+
     const p1 = await WriteStorage.storeVersionedObject(
         {type: 'Person', email: 'Asomeone@somewhere.org'}
     );
@@ -91,12 +101,10 @@ const fn = async function (WriteStorage/*: WriteStorageApi*/) {
 
     const u1 = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$TestUnversioned',
-        start: 0,
-        date: 42,
-        value: 'Lorem ipsum...'
+        data: ['Lorem ipsum...']
     });
 
-    return [v1, v2, p1, p2, p3, r1, u1];
+    return [v1, v2, v3, p1, p2, p3, r1, u1];
 };
 
 describe('Microdata to JSON conversion tests', () => {
@@ -130,24 +138,24 @@ describe('Microdata to JSON conversion tests', () => {
     it(
         'should convert object microdata to ID representation and calculate the ID hash',
         async () => {
-            const idHash1 = await MicrodataToIdHash.getIdHash(testObjs[0].objHash);
-            const idHash2 = await MicrodataToIdHash.getIdHash(testObjs[1].objHash);
-            const idHash3 = await MicrodataToIdHash.getIdHash(testObjs[2].objHash);
-            const idHash4 = await MicrodataToIdHash.getIdHash(testObjs[3].objHash);
-            const idHash5 = await MicrodataToIdHash.getIdHash(testObjs[4].objHash);
-            const idHash6 = await MicrodataToIdHash.getIdHash(testObjs[5].objHash);
+            const idHashOrig = [];
+            const idHashToTest = [];
 
-            expect(idHash1).to.equal(testObjs[0].idHash);
-            expect(idHash2).to.equal(testObjs[1].idHash);
-            expect(idHash3).to.equal(testObjs[2].idHash);
-            expect(idHash4).to.equal(testObjs[3].idHash);
-            expect(idHash5).to.equal(testObjs[4].idHash);
-            expect(idHash6).to.equal(testObjs[5].idHash);
+            for (let i = 0; i < 7; i++) {
+                // This does not use the microdata-to-id-hash module, but converts to ID-microdata
+                // directly from the Javascript object
+                idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj);
+
+                // These are the hashes from the tested module
+                idHashToTest[i] = await MicrodataToIdHash.getIdHash(testObjs[i].objHash);
+            }
+
+            expect(idHashToTest).to.deep.equal(idHashOrig);
         }
     );
 
     it('should return undefined for unversioned objects', async () => {
-        const idHash1 = await MicrodataToIdHash.getIdHash(testObjs[6].objHash);
+        const idHash1 = await MicrodataToIdHash.getIdHash(testObjs[7].objHash);
         expect(idHash1).to.be.undefined;
     });
 
