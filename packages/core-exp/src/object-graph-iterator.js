@@ -83,7 +83,7 @@ export type ObjectGraphIteratorOptions = {
 };
 
 const FunctionUtils = require('./util/function.js');
-const ObjectUtils = require('./util/object.js');
+const ObjectFindLinks = require('./util/object-find-links.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const VersionMapQuery = require('./version-map-query.js');
 
@@ -232,7 +232,7 @@ const walk = async function (
         throw err;
     }
 
-    const links: LinkedObjectsList = ObjectUtils.findLinks(obj);
+    const links: LinkedObjectsList = ObjectFindLinks.findLinkedHashesInObject(obj);
 
     const objHashes: Array<SHA256Hash> = [...links.references];
 
