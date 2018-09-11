@@ -11,8 +11,8 @@
 
 import type {OneObjectTypes} from './core-types.js';
 import type {FileCreation} from './storage.js';
-import type {LinkedObjectsList} from './util/object.js';
 import type {Void} from './type-checks.js';
+import type {LinkedObjectsList} from './util/object-find-links.js';
 
 const StorageBaseCommon = require('./storage-base-common.js');
 const StorageIdHashCache = require('./storage-id-hash-cache.js');
