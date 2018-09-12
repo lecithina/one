@@ -23,6 +23,19 @@ import type {
     WriteStorageApi
 } from './storage.js';
 
+/**
+ * This is a helper object to return two items from the function that creates the write API
+ * object for every Plan.
+ * @typdef {Object} PlanStorageApiAndWriters
+ * @property {WriteStorageApi} api The storage API with write methods
+ * @property {PlanWritersPromises} writers All collected storage writer promises created by the
+ * Plan module using the write API object
+ */
+export type PlanStorageApiAndWriters = {|
+    api: WriteStorageApi,
+    writers: PlanWritersPromises
+|};
+
 const ObjectRecipes = require('./object-recipes.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageStreams = require('./system/storage-streams.js');
@@ -33,20 +46,27 @@ const StorageVersionedObjects = require('./storage-versioned-objects.js');
  * Helper function for the plan module's internal function `createPlanResult()` that creates a
  * per-Plan write-storage API object for ONE object creating modules to use.
  * @param {PlanOptions} planOptions
- * @param {PlanWritersPromises} writers
  * @param {SHA256Hash} planHash The hash of the Plan creating the objects
  * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} callPlan
- * @returns {WriteStorageApi} A write storage API object with functions to write ONE objects
- * as part of a Plan
+ * @returns {PlanStorageApiAndWriters} A {@link PlanStorageApiAndWriters} object
  */
 module.exports.create = function (
     {
         versionMapPolicy = {}
     }: PlanOptions,
-    writers: PlanWritersPromises,
     planHash: SHA256Hash,
     callPlan: (PlanOptions, $ReadOnlyArray<any>) => Promise<PlanResult>
-): WriteStorageApi {
+): PlanStorageApiAndWriters {
+    // Containers to collect all promises for the respective object type writers created by the
+    // module. To be used when creating the PlanEnd object at the end of the Plan.
+    const writers: PlanWritersPromises = {
+        objects: [],
+        objectsBulk: [],
+        clobs: [],
+        blobs: [],
+        subPlans: []
+    };
+
     const storeUnversionedObject = async function <T: OneUnversionedObjectTypes> (
         obj: T
     ): Promise<UnversionedObjectCreation<T>> {
@@ -112,7 +132,7 @@ module.exports.create = function (
         }
     };
 
-    return {
+    const api: WriteStorageApi = {
         storeUTF8Clob: async function (str: string): Promise<FileCreation> {
             const writerPromise: Promise<FileCreation> = StorageBase.storeUTF8Clob(str);
 
@@ -197,5 +217,10 @@ module.exports.create = function (
 
             return planResult.results;
         }
+    };
+
+    return {
+        api,
+        writers
     };
 };
