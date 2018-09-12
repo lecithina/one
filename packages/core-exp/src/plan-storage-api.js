@@ -58,7 +58,7 @@ module.exports.create = function (
         const writerPromise: Promise<UnversionedObjectCreation<T>> =
             StorageUnversionedObjects.storeUnversionedObject(obj);
 
-        writers.objects.push(writerPromise);
+        writers.objects.push(((writerPromise: any): Promise<AnyObjectCreation>));
 
         try {
             // The "await" enables the try/catch for this promise.
