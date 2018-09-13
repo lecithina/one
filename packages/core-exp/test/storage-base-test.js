@@ -9,7 +9,9 @@ import type {
   WriteStorageApi
 } from '../lib/storage.js.flow';
 import type {SimpleWriteStream} from '../lib/storage-base-common.js.flow';
-import type {InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObj} from '../lib/core-types.js.flow';
+import type {
+  InstanceObj,PersonObj,PlanObj,RecipeObj,ReferenceObj
+} from '../lib/core-types.js.flow';
  */
 
 const expect = require('chai').expect;
@@ -245,7 +247,6 @@ describe('Storage base test', () => {
             valueJsType: 'string',
             item: [
                 {
-                    type: 'OneTest$KeyValueMapItem',
                     key: 42,
                     value: ['The answer to everything']
                 }
@@ -374,7 +375,6 @@ describe('Storage base test', () => {
                 valueJsType: 'string',
                 item: [
                     {
-                        type: 'OneTest$KeyValueMapItem',
                         key: 42,
                         value: ['The answer to everything']
                     }
@@ -412,7 +412,7 @@ describe('Storage base test', () => {
 
     const planEndObj = {
         type: 'PlanEnd',
-        plan: 'PLAN-HASH',
+        plan: 'afafafafaccacacfafafdadaafafafafaccacac1afafafafaccacacfafafdada',
         startTime: 1495478035283,
         endTime: 1495478035323,
         // child: [],
@@ -911,50 +911,48 @@ module.exports.createObjects = function (WriteStorage, name) {
         }
     );
 
-    const moduleCodeForCrashingPlan = '"use strict;"\nmodule.exports.createObjects = ' +
-        (async function (WriteStorage) {
-            const fromPersonResult = await WriteStorage.storeVersionedObject({
-                type: 'Person',
-                email: 'from@plan.com',
-                name: 'Mr. From'
-            });
-
-            const toPersonResult = await WriteStorage.storeVersionedObject({
-                type: 'Person',
-                email: 'to@plan.com',
-                name: 'Mr. To'
-            });
-
-            /* ignore result */
-            await WriteStorage.storeVersionedObject({
-                type: 'OneTest$Email',
-                messageID: 'xyz123.123@plan.com',
-                from: [
-                    {
-                        type: 'Reference',
-                        hash: fromPersonResult.objHash
-                    }
-                ],
-                to: [
-                    {
-                        type: 'Reference',
-                        hash: toPersonResult.objHash
-                    }
-                ],
-                subject: 'Rollback Plan',
-                date: 1438418318001
-                // BLOB
-                // rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
-                // CLOB
-                // text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-            });
-
-            return Promise.reject(new Error('CRASH'));
-        }).toString();
-
-    it.skip(
+    it(
         'should rollback a Plan that crashes after creating versioned objects',
         async () => {
+            const moduleCodeForCrashingPlan = '"use strict;"\nmodule.exports.createObjects = ' +
+                (async function (WriteStorage) {
+                    const fromPersonResult/*: VersionedObjectCreation<PersonObj>*/ =
+                        await WriteStorage.storeVersionedObject({
+                            type: 'Person',
+                            email: 'from@plan.com',
+                            name: 'Mr. From'
+                        });
+
+                    const toPersonResult/*: VersionedObjectCreation<PersonObj>*/ =
+                        await WriteStorage.storeVersionedObject({
+                            type: 'Person',
+                            email: 'to@plan.com',
+                            name: 'Mr. To'
+                        });
+
+                    /* ignore result */
+                    await WriteStorage.storeVersionedObject({
+                        type: 'OneTest$Email',
+                        messageID: 'xyz123.123@plan.com',
+                        from: [
+                            {
+                                type: 'ReferenceToId',
+                                idHash: fromPersonResult.idHash
+                            }
+                        ],
+                        to: [
+                            {
+                                type: 'ReferenceToId',
+                                idHash: toPersonResult.idHash
+                            }
+                        ],
+                        subject: 'Rollback Plan',
+                        date: 1438418318001
+                    });
+
+                    return Promise.reject(new Error('CRASH'));
+                }).toString();
+
             const result = await StorageTestInit.createCodeModule(
                 'CrashingPlan', moduleCodeForCrashingPlan
             );
@@ -977,10 +975,9 @@ module.exports.createObjects = function (WriteStorage, name) {
                 }
             );
 
-            const filesBeforePlan = new Set([
-                ...await StorageBase.listAllObjectHashes(),
-                ...await StorageBase.listAllIdHashes()
-            ]);
+            const filesBeforePlan = new Set(await StorageBase.listAllObjectHashes());
+            const versionMapsBeforePlan = new Set(await StorageBase.listAllIdHashes());
+            const reverseMapsBeforePlan = new Set(await StorageBase.listAllReverseMapNames());
 
             // Creates
             // - 2 Person objects
@@ -998,22 +995,19 @@ module.exports.createObjects = function (WriteStorage, name) {
             expect(failure.isError).to.equal(true);
             expect(failure.message).to.equal('CRASH');
 
-            const filesAfterPlan = new Set([
-                ...await StorageBase.listAllObjectHashes(),
-                ...await StorageBase.listAllIdHashes()
-            ]);
+            const filesAfterPlan = new Set(await StorageBase.listAllObjectHashes());
+            const versionMapsAfterPlan = new Set(await StorageBase.listAllIdHashes());
+            const reverseMapsAfterPlan = new Set(await StorageBase.listAllReverseMapNames());
 
             // Find the difference
             filesBeforePlan.forEach(file => filesAfterPlan.delete(file));
-
-            // filesAfterPlan.forEach(async (file) =>
-            //     console.log(
-            //         file, '\n', await StorageBase.readUTF8TextFile(file), '\n\n'
-            //     )
-            // );
+            versionMapsBeforePlan.forEach(file => versionMapsAfterPlan.delete(file));
+            reverseMapsBeforePlan.forEach(file => reverseMapsAfterPlan.delete(file));
 
             // TODO: bring down to 0 by rolling back all versioned object related writes
-            expect(filesAfterPlan.size).to.equal(8);
+            expect(filesAfterPlan.size).to.equal(3);
+            expect(versionMapsAfterPlan.size).to.equal(2);
+            expect(reverseMapsAfterPlan.size).to.equal(3);
         }
     );
 
