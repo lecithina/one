@@ -21,11 +21,11 @@ const ReverseMapQuery = require('./reverse-map-query.js');
 // const ReverseMapUpdater = require('./reverse-map-updater.js');
 // const StorageBaseCommon = require('./storage-base-common.js');
 // const StorageBase = require('./system/storage-base.js');
-// const StorageBaseDeleteFile = require('./system/storage-base-delete-file.js');
+const StorageBaseDeleteFile = require('./system/storage-base-delete-file.js');
 // const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 // const StorageVersionedObjects = require('./storage-versioned-objects.js');
 // const StorageReferencesHandler = require('./storage-references-handler.js');
-// const Plan = require('./plan.js');
+const Plan = require('./plan.js');
 const ObjectRecipes = require('./object-recipes.js');
 
 /**
@@ -163,25 +163,26 @@ module.exports.rollback = async function (
     planHash: SHA256Hash,
     writersResults: WritersResults
 ): Promise<void> {
-    MessageBus.send('log', 'ROLLBACK ' + planHash + ' (Rollback functionality disabled, W.I.P.)');
+    const planEndHash: SHA256Hash = await Plan.calculatePlanEndHash(planHash);
 
-    // // We don't look at the returns of any of the following specific rollback/delete functions
-    // // because there is nothing we can do anyway - this already _is_ an error handling method.
-    // // If something goes wrong there we get an exception and that is just as it should be.
-    //
-    // try {
-    //     // At the very least remove the Plan file...
-    //     await StorageBaseDeleteFile.deleteFile(planHash);
-    //
-    //     // ...and the corresponding PlanEnd file if it exists (aborted Plans don't have one).
-    //     await StorageBaseDeleteFile.deleteFile(
-    //         await Plan.calculatePlanEndHash(planHash)
-    //     );
-    // } catch (err) {
-    //     err.stack += (new Error()).stack;
-    //     throw err;
-    // }
-    //
+    MessageBus.send('log', `ROLLBACK: Delete Plan ${planHash} and PlanEnd ${planEndHash}`);
+
+    // We don't look at the returns of any of the following specific rollback/delete functions
+    // because there is nothing we can do anyway - this already _is_ an error handling method.
+    // If something goes wrong there we get an exception and that is just as it should be.
+
+    try {
+        // At the very least remove the Plan file and the corresponding PlanEnd file if it
+        // exists (aborted Plans don't have one).
+        await Promise.all([
+            StorageBaseDeleteFile.deleteFile(planHash),
+            StorageBaseDeleteFile.deleteFile(planEndHash)
+        ]);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
     // // Versioned objects can be rolled back easily because through their ReverseMaps we know if
     // // they are referenced from somewhere else. THE OBJECTS MAY POINT TO EACH OTHER! The objects
     // // that we want to remove may hold references to other objects we want to remove. Since we
