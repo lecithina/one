@@ -40,7 +40,7 @@ const innerAppendWithChecks = async function (
     const valueString = '<span itemprop="value">' + value + '</span>';
 
     const newEntry =
-        '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
+        '<span itemprop="item">' +
         keyString + valueString +
         '</span>\n';
 
@@ -96,7 +96,7 @@ module.exports.appendWithChecks = function (hash, key, value, options) {
 
 const innerAppendWithoutChecks = async function (hash, key, value) {
     await appendUTF8File(
-        '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
+        '<span itemprop="item">' +
         '<span itemprop="key">' + key + '</span>' +
         '<span itemprop="value">' + value + '</span>' +
         '</span>\n',
