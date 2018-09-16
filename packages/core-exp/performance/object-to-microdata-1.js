@@ -58,16 +58,16 @@
  * mandatory.
  *
  * RULE MEANINGS: See object-recipes.js, in particular the definition of the JSDoc type
- * "RecipeRuleObj".
+ * "RecipeRule".
  */
 
 
 
-const sortedStringify = require('../lib/sorted-stringify.js').stringify;
+const sortedStringify = require('../lib/util/sorted-stringify.js').stringify;
 
 /**
  * @private
- * @type {Object.<string, RecipeRuleObj[]>}
+ * @type {Object.<string, RecipeRule[]>}
  */
 const ObjectRecipes = require('../lib/object-recipes.js');
 
@@ -111,7 +111,7 @@ const maybeSort = function (array          , sequenceMatters           = false) 
  * included objects) or in rule.references (for imploded reference objects) to microdata. Test
  * each value if it violates the types specified in the rule.
  * @private
- * @param {RecipeRuleObj} rule
+ * @param {RecipeRule} rule
  * @param {OneObjectTypes[]} objects
  * @returns {string} microdata (HTML)
  * @throws {Error}
@@ -154,7 +154,7 @@ const convertIncludedObject = function (rule               , objects            
  * Convert basic types - i.e. everything other than included ONE objects - to microdata. If a
  * value is an object make sure the rule expects one.
  * @private
- * @param {RecipeRuleObj} rule
+ * @param {RecipeRule} rule
  * @param {Array.<(string|number|object)>} values
  * @returns {string} microdata (HTML)
  * @throws {Error}
@@ -187,7 +187,7 @@ const convertBasicType = function (rule               , values            )     
 
 /**
  * @private
- * @param {RecipeRuleObj} rule Link to the recipe to use (defined in this module above)
+ * @param {RecipeRule} rule Link to the recipe to use (defined in this module above)
  * @param {Array.<(string|number|object|OneObjectTypes)>} value
  * @returns {string}
  * @throws {Error}

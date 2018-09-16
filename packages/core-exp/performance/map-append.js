@@ -70,7 +70,7 @@ const newMapContent =
     '<span itemprop="valuesAreArrays">false</span>' +
     '<span itemprop="keyJsType">string</span>' +
     '<span itemprop="valueJsType">string</span>' +
-    '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
+    '<span itemprop="item">' +
     '<span itemprop="key">FirstKey</span>' +
     '<span itemprop="value">FirstValue</span>';
 

@@ -29,7 +29,7 @@ const innerAppendWithChecks = async function (
     const valueString = '<span itemprop="value">' + value + '</span>';
 
     const newEntry =
-        '<span itemprop="item" itemscope itemtype="http://gecko.io/KeyValueMapItem">' +
+        '<span itemprop="item">' +
         keyString + valueString +
         '</span>\n';
 

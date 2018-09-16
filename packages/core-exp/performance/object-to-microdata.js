@@ -50,7 +50,6 @@ const o1 = {
         valuesAreArrays: 'true',
         item: [
             {
-                type: 'KeyValueMapItem',
                 data: {
                     key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                     value: [
@@ -65,7 +64,6 @@ const o1 = {
                 }
             },
             {
-                type: 'KeyValueMapItem',
                 data: {
                     key: '1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                     value: [
@@ -86,7 +84,6 @@ const o2 = {
     valuesAreArrays: 'true',
     item: [
         {
-            type: 'KeyValueMapItem',
             key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
             value: [
                 '2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
@@ -99,7 +96,6 @@ const o2 = {
             ]
         },
         {
-            type: 'KeyValueMapItem',
             key: '1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
             value: [
                 '3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
