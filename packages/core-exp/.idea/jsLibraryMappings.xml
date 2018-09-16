@@ -4,7 +4,7 @@
     <file url="file://$PROJECT_DIR$/performance" libraries="{Node.js Core, One}" />
     <file url="file://$PROJECT_DIR$/src/browser" libraries="{HTML, One}" />
     <file url="file://$PROJECT_DIR$/src/nodejs" libraries="{Node.js Core, One}" />
-    <file url="file://$PROJECT_DIR$/src/tools" libraries="{HTML, Node.js Core, One}" />
+    <file url="file://$PROJECT_DIR$/src/tools" libraries="{Node.js Core, One}" />
     <file url="file://$PROJECT_DIR$/test" libraries="{@types/mocha, HTML, One}" />
     <file url="PROJECT" libraries="{One}" />
   </component>
