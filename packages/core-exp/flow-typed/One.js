@@ -20,7 +20,6 @@ declare opaque type SHA256Hash: string;
 
 declare type AppUnversionedObjectTypeNames =
     'OneTest$KeyValueMap'
-    | 'OneTest$KeyValueMapItem'
     | 'OneTest$NestedKeyValueMap'
     | 'OneTest$NestedReferenceTest'
     | 'OneTest$TypeTest'
@@ -32,7 +31,6 @@ declare type AppUnversionedObjectTypeNames =
 
 declare type AppUnversionedObjectTypes =
     OneTest$KeyValueMapObj
-    | OneTest$KeyValueMapItemObj
     | OneTest$NestedKeyValueMapObj
     | OneTest$NestedReferenceTestObj
     | OneTest$TypeTestObj
@@ -46,6 +44,7 @@ declare type AppVersionedObjectTypeNames =
     'OneTest$ImapAccount'
     | 'OneTest$Mailbox'
     | 'OneTest$Email'
+    | 'OneTest$IdPropIsReference'
     | 'OneTest$VersionedReferenceTest'
     | 'OneTest$TestVersioned';
 
@@ -53,6 +52,7 @@ declare type AppVersionedObjectTypes =
     OneTest$ImapAccountObj
     | OneTest$MailboxObj
     | OneTest$EmailObj
+    | OneTest$IdPropIsReference
     | OneTest$VersionedReferenceTestObj
     | OneTest$TestVersionedObj;
 
@@ -72,10 +72,6 @@ declare type AppVersionedIdObjectTypes = AppVersionedObjectTypes;
 
 type OneTest$KeyValueMapObj = {
     type: 'OneTest$KeyValueMap'
-};
-
-type OneTest$KeyValueMapItemObj = {
-    type: 'OneTest$KeyValueMapItem'
 };
 
 type OneTest$NestedKeyValueMapObj = {
@@ -109,9 +105,9 @@ type OneTest$ReferenceTestObj = {
 type OneTest$VersionedReferenceTestObj = {
     type: 'OneTest$VersionedReferenceTest',
     name: string,
-    versionedRef?: Array<Object>,
-    unversionedRef?: Array<Object>,
-    idRef?: Array<Object>,
+    versionedRef?: Array<{type: 'Reference', hash: SHA256Hash}>,
+    unversionedRef?: Array<{type: 'Reference', hash: SHA256Hash}>,
+    idRef?: Array<{type:'ReferenceToId', idHash: SHA256Hash}>,
     clob?: Array<SHA256Hash>,
     blob?: Array<SHA256Hash>
 };
@@ -119,7 +115,13 @@ type OneTest$VersionedReferenceTestObj = {
 type OneTest$MatryoschkaObj = {|
     type: 'OneTest$Matryoschka',
     name?: string,
-    child?: Array<{type: 'ReferenceObj', hash: SHA256Hash} | OneTest$MatryoschkaObj>
+    child?: Array<{type: 'Reference', hash: SHA256Hash} | OneTest$MatryoschkaObj>
+|};
+
+type OneTest$IdPropIsReference = {|
+    type: 'OneTest$IdPropIsReference',
+    id: Array<Object>,
+    data: Array<string>
 |};
 
 type OneTest$TestVersionedObj = {|
