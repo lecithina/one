@@ -69,7 +69,7 @@ const createSHA256ofArrayBuffer = async function (buf: ArrayBuffer): Promise<SHA
  * other even by accident.
  *
  * @param {string} filename
- * @returns {Promise.<string|ArrayBuffer>}
+ * @returns {Promise<string|ArrayBuffer>}
  */
 const readStringOrBuffer = function (filename: string): Promise<string | ArrayBuffer> {
     return new Promise((resolve, reject): void => {
@@ -251,7 +251,7 @@ module.exports.createFileReadStream = function (
 };
 
 /**
- * @param {Array.<ArrayBuffer>} buffers MUTATED: The array is emptied to allow garbage
+ * @param {Array<ArrayBuffer>} buffers MUTATED: The array is emptied to allow garbage
  * collection (if the runtime wants to), so that the contents does not occupy RAM twice when all is
  * done
  * @returns {ArrayBuffer}
@@ -415,7 +415,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
         streamEnded = true;
 
         const result: FileCreation = {
-            objHash: hash,
+            hash,
             status
         };
 
@@ -463,6 +463,6 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
  * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
  * should not be imported by apps.
  * @param {stream$Readable} readStream
- * @returns {Promise.<FileCreation>} A promise with the result of the object creation
+ * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */
 module.exports.storeNodeJSReadStream = undefined;

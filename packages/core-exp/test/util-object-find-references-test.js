@@ -7,7 +7,7 @@ const sinon = require('sinon');
 
 const MicrodataToObject = require('../lib/microdata-to-object.js');
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
-const ObjectFindReferences = require('../lib/util/object-find-references.js');
+const ObjectFindReferences = require('../lib/util/object-find-links.js');
 const StorageUnversionedObjects = require('../lib/storage-unversioned-objects.js');
 
 const TestTypes = require('./_register-types.js');
@@ -178,21 +178,21 @@ describe('Object helpers tests', () => {
                 ],
                 clob: [
                     {
-                        objHash: '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b',
+                        hash: '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b',
                         status: 'new'
                     }
                 ],
                 blob: [
                     {
-                        objHash: '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
+                        hash: '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
                         status: 'new'
                     },
                     {
-                        objHash: '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
+                        hash: '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
                         status: 'new'
                     },
                     {
-                        objHash: '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
+                        hash: '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
                         status: 'new'
                     }
                 ],

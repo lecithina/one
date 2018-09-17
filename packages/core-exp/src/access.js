@@ -22,7 +22,7 @@ import type {Void} from './type-checks.js';
 
 /**
  * Pair of arrays of ID object references `[Array<ReferenceToIdObj>, Array<ReferenceToIdObj>]`
- * @typedef {Array.<Array<ReferenceToIdObj>>} PersonAndGroupIdRefs
+ * @typedef {Array<Array<ReferenceToIdObj>>} PersonAndGroupIdRefs
  */
 type PersonAndGroupIdRefs = [Array<ReferenceToIdObj>, Array<ReferenceToIdObj>];
 
@@ -50,7 +50,7 @@ const stopIteratorIfIdLinkFound = function ({links, obj}: IteratorCbParam): void
 /**
  * @private
  * @param accessRequest
- * @returns {Array.<Array.<ReferenceToIdObj>>} Returns a pair of Array<ReferenceToIdObj> for
+ * @returns {Array<Array<ReferenceToIdObj>>} Returns a pair of Array<ReferenceToIdObj> for
  * person and group, defaulting to an empty array if they are missing from the given input
  * parameters
  * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
@@ -118,7 +118,7 @@ const checkParams = function (accessRequest: SetAccessParam): PersonAndGroupIdRe
  * tree mutable compared to its current state.
  * @private
  * @param {ReferenceObj} object
- * @returns {Promise.<boolean>}
+ * @returns {Promise<boolean>}
  */
 const graphHasIdLinks = async function (object: ReferenceObj): Promise<boolean> {
     try {
@@ -147,7 +147,7 @@ const graphHasIdLinks = async function (object: ReferenceObj): Promise<boolean> 
  * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {SetAccessParam} accessRequest
- * @returns {Promise.<VersionedObjectCreation>}
+ * @returns {Promise<VersionedObjectCreation>}
  * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
  */
 const setAccessForOneObject = async function (
@@ -259,9 +259,9 @@ const setAccessForOneObject = async function (
  *     ]
  * );
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
- * @param {Array.<SetAccessParam>} accessRequests An array of object/person-references Reference
+ * @param {Array<SetAccessParam>} accessRequests An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.
- * @returns {Promise.<Array.<VersionedObjectCreation>>} Returns the result of writing the Access
+ * @returns {Promise<Array<VersionedObjectCreation>>} Returns the result of writing the Access
  * object.
  */
 module.exports.createObjects = async function (

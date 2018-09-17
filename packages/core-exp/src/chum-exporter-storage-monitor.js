@@ -18,7 +18,7 @@ import type {VersionedObjectCreation} from './storage.js';
 import type {NewVersionMapEntryCb} from './version-map-updater.js';
 
 /**
- * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
+ * @typedef {function():Promise<undefined>} WaitForRemoteToCatchUpFn
  */
 export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 
@@ -46,7 +46,7 @@ export type FindAccessibleObjectsFn = (
  * objects starting from reference object links in {@link AccessObj|Access[Mutable]} objects.
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
  * not collect created before a cutoff timestamp sent by the remote instance.
- * @typedef {function(IteratorCbParam=):Promise.<undefined>} HashesCollectorFn
+ * @typedef {function(IteratorCbParam=):Promise<undefined>} HashesCollectorFn
  */
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
@@ -64,12 +64,12 @@ export type HashAndTimestamp = {|
 type GraphIteratorFn = (HashAndTimestamp) => Promise<boolean>;
 
 /**
- * @typedef {function(Array.<HashAndIdHashAndTimestamp>):Promise.<boolean>} ProcessNewObjVersionsFn
+ * @typedef {function(Array<HashAndIdHashAndTimestamp>):Promise<boolean>} ProcessNewObjVersionsFn
  */
 type ProcessNewObjVersionsFn = (VersionedObjectCreation<OneVersionedObjectTypes>) => Promise<boolean>;
 
 /**
- * @typedef {function(Array.<HashAndIdHashAndTimestamp>):Promise.<boolean>} ProcessAccessObjsDataFn
+ * @typedef {function(Array<HashAndIdHashAndTimestamp>):Promise<boolean>} ProcessAccessObjsDataFn
  */
 type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
@@ -95,7 +95,7 @@ const VersionMapUpdater = require('./version-map-updater.js');
  * @private
  * @param {HashesCollectorFn} collector
  * @param {number} createdAfter
- * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
+ * @param {function(Array<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
  * update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
@@ -140,7 +140,7 @@ const createIterateOverNewObjectVersionFn = (
 /**
  * @private
  * @param {HashesCollectorFn} onIteratorObject
- * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
+ * @param {function(Array<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
  * update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
@@ -163,7 +163,7 @@ const createOnVersionMapUpdatesFn = (
     );
 
     return iterateOverAccessibleGraph({
-        hash: newObjectData.objHash,
+        hash: newObjectData.hash,
         timestamp: newObjectData.timestamp === undefined ? Date.now() : newObjectData.timestamp
     });
 };
@@ -238,7 +238,7 @@ const createOnNewAccessObjectFn = (
     try {
         await processAccessObjData([
             {
-                hash: newObjectData.objHash,
+                hash: newObjectData.hash,
                 idHash: newObjectData.idHash,
                 timestamp: newObjectData.timestamp
             }

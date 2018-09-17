@@ -33,9 +33,9 @@ const TypeChecks = require('./type-checks.js');
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {string} instanceName A name given to the instance by the user
  * @param {PersonObj} ownerId The ID Person object of the instance owner
- * @param {Array.<RecipeObj>} [recipes=[]]
- * @param {Array.<ModuleObj>} [modules=[]]
- * @returns {Promise.<Array.<ObjectCreation>>} Returns the result of creating the Instance
+ * @param {Array<RecipeObj>} [recipes=[]]
+ * @param {Array<ModuleObj>} [modules=[]]
+ * @returns {Promise<Array<ObjectCreation>>} Returns the result of creating the Instance
  * object and, if provided Recipe and Module objects. The Instance object creation result always
  * is in the first position.
  */
@@ -149,22 +149,22 @@ module.exports.createObjects = async function (
     recipeConstRef.push(
         ...recipeCreation
         .filter((result: VersionedObjectCreation<RecipeObj>) =>
-            !existingRecipeObjHashes.has(result.objHash)
+            !existingRecipeObjHashes.has(result.hash)
         )
         .map((result: VersionedObjectCreation<RecipeObj>) => ({
             type: 'Reference',
-            hash: result.objHash
+            hash: result.hash
         }))
     );
 
     moduleConstRef.push(
         ...moduleCreation
         .filter((result: VersionedObjectCreation<ModuleObj>) =>
-            !existingModuleObjHashes.has(result.objHash)
+            !existingModuleObjHashes.has(result.hash)
         )
         .map((result: VersionedObjectCreation<ModuleObj>) => ({
             type: 'Reference',
-            hash: result.objHash
+            hash: result.hash
         }))
     );
 

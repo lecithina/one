@@ -25,17 +25,17 @@ const expect = chai.expect;
 const CryptoHelpers = require('../lib/system/crypto-helpers.js');
 const MicrodataExploder = require('../lib/microdata-exploder.js');
 const ObjectUtils = require('../lib/util/object.js');
-const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
-const Plan = require('../lib/plan.js');
 
-const sortedStringify = require('../lib/sorted-stringify.js').stringify;
+const calculatePlanEndHash = require('../lib/plan-PlanEnd-hash.js').calculatePlanEndHash;
+
+const sortedStringify = require('../lib/util/sorted-stringify.js').stringify;
 
 const StorageTestInit = require('./_storage-helpers.js');
 
 const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     type: 'Reference',
-    hash: o.objHash
+    hash: o.hash
 });
 
 const createIdRefObj = (
@@ -55,18 +55,53 @@ const identity = {
 // microdata in the first place - otherwise we could have made the exploder into a Plan module
 // if we wanted to allow it to be called to do nothing but explode an object. The Plan should
 // encapsulate ALL code though, including the code that lead to the object.
-const explode = function (WriteStorage, microdataOrObj/*: string | OneObjectTypes*/) {
-    const m/*: string*/ = typeof microdataOrObj === 'string' ?
-        microdataOrObj :
-        ObjectToMicrodata.convert(microdataOrObj);
-
-    return MicrodataExploder.explode(WriteStorage, m);
+const explode = function (WriteStorage, microdata/*: string*/) {
+    return MicrodataExploder.explode(WriteStorage, microdata);
 };
+
+const emailImploded =
+    /*eslint-disable indent*/ // @formatter:off
+    '<span itemscope itemtype="http://gecko.io/OneTest$Email">' +
+        '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
+        '<span itemprop="from" itemscope itemtype="http://gecko.io/Person">' +
+            '<span itemprop="email">A_someone@somewhere.org</span>' +
+        '</span>' +
+        '<span itemprop="to" itemscope itemtype="http://gecko.io/Person">' +
+            '<span itemprop="email">B_someother@someother.com</span>' +
+        '</span>' +
+        '<span itemprop="to" itemscope itemtype="http://gecko.io/Person">' +
+            '<span itemprop="email">C_yetanother@somewhereelse.com</span>' +
+        '</span>' +
+        '<span itemprop="date">1438418318011</span>' +
+        '<span itemprop="subject">' +
+            'SUBJECT' +
+        '</span>' +
+    '</span>';
+    /*eslint-enabled indent*/ // @formatter:on
+
+const naschaImploded =
+    /*eslint-disable indent*/ // @formatter:off
+    '<span itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+        '<span itemprop="name">Nascha</span>' +
+        '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+            '<span itemprop="name">Tascha</span>' +
+            '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                '<span itemprop="name">Sascha</span>' +
+                '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                    '<span itemprop="name">Mascha</span>' +
+                '</span>' +
+                '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                    '<span itemprop="name">Wascha</span>' +
+                '</span>' +
+            '</span>' +
+        '</span>' +
+    '</span>';
+    /*eslint-enabled indent*/ // @formatter:on
 
 describe('Microdata Exploder tests', () => {
     let person1, person2, person3,
-        email, emailImploded,
-        nascha, naschaImploded,
+        email, // emailImploded,
+        nascha, // naschaImploded,
         mascha, wascha, sascha, tascha,
         codeCreationResult,
         expectedPlanObjHash,
@@ -76,80 +111,80 @@ describe('Microdata Exploder tests', () => {
     // to storage. Replace the replacement with the original in after().
     // eslint-disable-next-line no-console
     before(async () => {
-        try {
-            await StorageTestInit.init();
+        await StorageTestInit.init();
 
-            [person1, person2, person3] = await Storage.createManyObjectsThroughPlan(
-                identity,
-                // "A", "B", "C" as first letter is to set the alphabetic order when used in list
-                // properties ordered by ONE after conversion to microdata
-                {type: 'Person', email: 'A_someone@somewhere.org'},
-                {type: 'Person', email: 'B_someother@someother.com'},
-                {type: 'Person', email: 'C_yetanother@somewhereelse.com'}
-            );
+        [person1, person2, person3] = await Storage.createManyObjectsThroughPlan(
+            identity,
+            // "A", "B", "C" as first letter is to set the alphabetic order when used in list
+            // properties ordered by ONE after conversion to microdata
+            {type: 'Person', email: 'A_someone@somewhere.org'},
+            {type: 'Person', email: 'B_someother@someother.com'},
+            {type: 'Person', email: 'C_yetanother@somewhereelse.com'}
+        );
 
-            [email, emailImploded] = await Storage.createManyObjectsThroughPlan(
-                identity,
-                {
-                    type: 'OneTest$Email',
-                    messageID: 'dummy-123.123@dummy.com',
-                    from: [createIdRefObj(person1)],
-                    to: [createIdRefObj(person1), createIdRefObj(person2), createIdRefObj(person3)],
-                    date: 1438418318011,
-                    subject: 'SUBJECT'
-                },
-                {
-                    type: 'OneTest$Email',
-                    messageID: 'dummy-123.123@dummy.com',
-                    from: [person1.obj],
-                    to: [person1.obj, person2.obj, person3.obj],
-                    date: 1438418318011,
-                    subject: 'SUBJECT'
-                }
-            );
+        [email] = await Storage.createManyObjectsThroughPlan(
+            identity,
+            {
+                type: 'OneTest$Email',
+                messageID: 'dummy-123.123@dummy.com',
+                from: [createIdRefObj(person1)],
+                to: [createIdRefObj(person2), createIdRefObj(person3)],
+                date: 1438418318011,
+                subject: 'SUBJECT'
+            }
+            // {
+            //     type: 'OneTest$Email',
+            //     messageID: 'dummy-123.123@dummy.com',
+            //     from: [person1.obj],
+            //     to: [person1.obj, person2.obj, person3.obj],
+            //     date: 1438418318011,
+            //     subject: 'SUBJECT'
+            // }
+        );
 
-            [mascha, wascha] = await Storage.createManyObjectsThroughPlan(
-                identity,
-                {type: 'OneTest$Matryoschka', name: 'Mascha', child: []},
-                {type: 'OneTest$Matryoschka', name: 'Wascha', child: []}
-            );
+        [mascha, wascha] = await Storage.createManyObjectsThroughPlan(
+            identity,
+            {type: 'OneTest$Matryoschka', name: 'Mascha', child: []},
+            {type: 'OneTest$Matryoschka', name: 'Wascha', child: []}
+        );
 
-            [sascha] = await Storage.createManyObjectsThroughPlan(identity, {
+        [sascha] = await Storage.createManyObjectsThroughPlan(identity, {
+            type: 'OneTest$Matryoschka',
+            name: 'Sascha',
+            child: [createRefObj(mascha), createRefObj(wascha)]
+        });
+
+        [tascha] = await Storage.createManyObjectsThroughPlan(identity, {
+            type: 'OneTest$Matryoschka',
+            name: 'Tascha',
+            child: [createRefObj(sascha)]
+        });
+
+        [nascha] = await Storage.createManyObjectsThroughPlan(
+            identity,
+            {
                 type: 'OneTest$Matryoschka',
-                name: 'Sascha',
-                child: [createRefObj(mascha), createRefObj(wascha)]
-            });
-
-            [tascha] = await Storage.createManyObjectsThroughPlan(identity, {
-                type: 'OneTest$Matryoschka',
-                name: 'Tascha',
-                child: [createRefObj(sascha)]
-            });
-
-            [nascha, naschaImploded] = await Storage.createManyObjectsThroughPlan(
-                identity,
-                {type: 'OneTest$Matryoschka', name: 'Nascha', child: [createRefObj(tascha)]},
-                {
-                    type: 'OneTest$Matryoschka',
-                    name: 'Nascha',
-                    child: [
-                        {
-                            type: 'OneTest$Matryoschka',
-                            name: 'Tascha',
-                            child: [
-                                {
-                                    type: 'OneTest$Matryoschka',
-                                    name: 'Sascha',
-                                    child: [mascha.obj, wascha.obj]
-                                }
-                            ]
-                        }
-                    ]
-                }
-            );
-        } catch (err) {
-            console.log('Error during test initialization\n', err);
-        }
+                name: 'Nascha',
+                child: [createRefObj(tascha)]
+            }
+            // {
+            //     type: 'OneTest$Matryoschka',
+            //     name: 'Nascha',
+            //     child: [
+            //         {
+            //             type: 'OneTest$Matryoschka',
+            //             name: 'Tascha',
+            //             child: [
+            //                 {
+            //                     type: 'OneTest$Matryoschka',
+            //                     name: 'Sascha',
+            //                     child: [mascha.obj, wascha.obj]
+            //                 }
+            //             ]
+            //         }
+            //     ]
+            // }
+        );
 
         const moduleCode = '"use strict;"\n' +
             'const MicrodataExploder = require(\'lib/microdata-exploder.js\');\n' +
@@ -176,28 +211,28 @@ describe('Microdata Exploder tests', () => {
                     module: '@module/ExplodeObj',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
                 },
-                ObjectToMicrodata.convert(emailImploded.obj)
+                emailImploded
             );
 
         expect(planResults.obj).to.deep.equal(email.obj);
 
         const expectedPlanObj = {
             type: 'Plan',
-            parameters: sortedStringify([ObjectToMicrodata.convert(emailImploded.obj)]),
+            parameters: sortedStringify([emailImploded]),
             moduleName: '@module/ExplodeObj',
             moduleHash: {
                 type: 'Reference',
-                hash: codeCreationResult.objHash
+                hash: codeCreationResult.hash
             },
             namedDependency: ['lib/microdata-exploder', 'lib/object-to-microdata']
         };
 
         expectedPlanObjHash = await ObjectUtils.calculateHashOfObj(expectedPlanObj);
-        expectedPlanEndObjHash = await Plan.calculatePlanEndHash(expectedPlanObjHash);
+        expectedPlanEndObjHash = await calculatePlanEndHash(expectedPlanObjHash);
 
         const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
 
-        expect(planEnd.object.length).to.equal(5);
+        expect(planEnd.object.length).to.equal(4);
         expect(planEnd.clob.length).to.equal(0);
         expect(planEnd.blob.length).to.equal(0);
 
@@ -210,24 +245,24 @@ describe('Microdata Exploder tests', () => {
                 module: '@module/ExplodeObj',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
             },
-            ObjectToMicrodata.convert(naschaImploded.obj)
+            naschaImploded
         );
 
         expect(planResults.obj).to.deep.equal(nascha.obj);
 
         const expectedPlanObj = {
             type: 'Plan',
-            parameters: sortedStringify([ObjectToMicrodata.convert(naschaImploded.obj)]),
+            parameters: sortedStringify([naschaImploded]),
             moduleName: '@module/ExplodeObj',
             moduleHash: {
                 type: 'Reference',
-                hash: codeCreationResult.objHash
+                hash: codeCreationResult.hash
             },
             namedDependency: ['lib/microdata-exploder', 'lib/object-to-microdata']
         };
 
         expectedPlanObjHash = await ObjectUtils.calculateHashOfObj(expectedPlanObj);
-        expectedPlanEndObjHash = await Plan.calculatePlanEndHash(expectedPlanObjHash);
+        expectedPlanEndObjHash = await calculatePlanEndHash(expectedPlanObjHash);
 
         const planEnd = await Storage.getObjectWithType(expectedPlanEndObjHash, 'PlanEnd');
 

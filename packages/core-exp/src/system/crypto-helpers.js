@@ -14,7 +14,7 @@
  * implementation depends on the platform. This function is asynchronous because the hash
  * function of the crypto API implemented in browsers is asynchronous.
  * @param {string} s The input string
- * @returns {Promise.<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
+ * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
 module.exports.createCryptoHash = function (s: string): Promise<SHA256Hash> {

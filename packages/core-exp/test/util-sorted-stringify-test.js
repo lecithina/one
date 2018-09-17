@@ -5,7 +5,7 @@
 
 const expect = require('chai').expect;
 
-const sortedStringify = require('../lib/sorted-stringify.js').stringify;
+const sortedStringify = require('../lib/util/sorted-stringify.js').stringify;
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Sorted-stringify tests', () => {

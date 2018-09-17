@@ -49,7 +49,7 @@ const LINE_LENGTH = 147;
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
- * @returns {Promise.<string>} Returns the n-th entry (line) in the version map. THERE ARE NO
+ * @returns {Promise<string>} Returns the n-th entry (line) in the version map. THERE ARE NO
  * SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
 const getNthLine = async function (
@@ -93,7 +93,7 @@ const getNthLine = async function (
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
- * @returns {Promise.<string>} Returns the n-th entry (line) in the version map. THERE ARE NO
+ * @returns {Promise<string>} Returns the n-th entry (line) in the version map. THERE ARE NO
  * SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
 const getNthLineSerialized = function (
@@ -121,7 +121,7 @@ const getNthLineSerialized = function (
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
- * @returns {Promise.<SHA256Hash>} Returns the SHA-256 object hash stored for the given index
+ * @returns {Promise<SHA256Hash>} Returns the SHA-256 object hash stored for the given index
  */
 module.exports.getNthHash = async function (
     idHash: SHA256Hash,
@@ -142,7 +142,7 @@ module.exports.getNthHash = async function (
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
- * @returns {Promise.<VersionMapEntry>} Returns a VersionMapEntry object
+ * @returns {Promise<VersionMapEntry>} Returns a VersionMapEntry object
  */
 module.exports.getNthEntry = async function (
     idHash: SHA256Hash,
@@ -154,7 +154,7 @@ module.exports.getNthEntry = async function (
     return {
         timestamp: +entry.substr(0, 16),
         planHash: ensureHash(entry.substr(17, 64)),
-        objHash: ensureHash(entry.substr(82, 64))
+        hash: ensureHash(entry.substr(82, 64))
     };
 };
 
@@ -162,7 +162,7 @@ module.exports.getNthEntry = async function (
  * Reads the version map with the given ID hash
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @returns {Promise.<Array.<VersionMapEntry>>} Returns an array VersionMapEntry objects
+ * @returns {Promise<Array<VersionMapEntry>>} Returns an array VersionMapEntry objects
  */
 const getAllEntriesFn = async function (
     idHash: SHA256Hash
@@ -182,10 +182,10 @@ const getAllEntriesFn = async function (
     .slice(0, -1)  // Remove the final newline character
     .split('\n')
     .map((line: string) => line.split(','))  // Exactly three items per line
-    .map(([timestamp, planHash, objHash]): VersionMapEntry => ({
+    .map(([timestamp, planHash, hash]): VersionMapEntry => ({
         timestamp: +timestamp,
         planHash: ensureHash(planHash),
-        objHash: ensureHash(objHash)
+        hash: ensureHash(hash)
     }));  // timestamp: number
 };
 
@@ -193,7 +193,7 @@ const getAllEntriesFn = async function (
  * Reads the version map with the given ID hash
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
- * @returns {Promise.<Array.<VersionMapEntry>>} Returns an array VersionMapEntry objects
+ * @returns {Promise<Array<VersionMapEntry>>} Returns an array VersionMapEntry objects
  */
 module.exports.getAllEntries = function (
     idHash: SHA256Hash

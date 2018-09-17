@@ -12,6 +12,7 @@
 import type {RecipeObj} from './core-types.js';
 import type {WriteStorageApi} from './storage.js';
 import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
+import type {Void} from './type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
 import type {TrackingPromiseObj} from './util/promise.js';
@@ -77,7 +78,7 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
  * @param {function(SHA256Hash=):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
  * @param {function(RecipeObj):undefined} onNewRecipe
- * @returns {function(AccessibleObjectsEventData):Promise.<undefined>} Returns a function that
+ * @returns {function(AccessibleObjectsEventData):Promise<undefined>} Returns a function that
  * returns a promise that never rejects
  */
 const createProcessHashesFn = (
@@ -97,34 +98,34 @@ const createProcessHashesFn = (
     // Results not needed because they are logged a) into the Chum object, b) by the Plan
     await Promise.all(
         list.map(
-            async ([hash, type, idRefDependencies]: AccessibleObjectsList): Promise<mixed> => {
-                if (await StorageBase.exists(hash)) {
+            async ([objHash, type, idRefDependencies]: AccessibleObjectsList): Promise<mixed> => {
+                if (await StorageBase.exists(objHash)) {
                     return;
                 }
 
                 if (type === BINARY) {
-                    const {objHash} = await RequestFunctions.getBLOB(hash);
-                    onBlobSaved(objHash);
+                    const {hash} = await RequestFunctions.getBLOB(objHash);
+                    onBlobSaved(hash);
                     return;
                 }
 
                 if (type === UTF8) {
-                    const {objHash} = await RequestFunctions.getCLOB(hash);
-                    onBlobSaved(objHash);
+                    const {hash} = await RequestFunctions.getCLOB(objHash);
+                    onBlobSaved(hash);
                     return;
                 }
 
                 if (!ObjectRecipes.hasRecipe(type)) {
-                    const {obj, objHash} = await RequestFunctions.getRecipe(type);
-                    onObjectSaved(objHash);
+                    const {obj, hash} = await RequestFunctions.getRecipe(type);
+                    onObjectSaved(hash);
                     onNewRecipe(obj);
                 }
 
                 // "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
                 // ensures null is only allowed when type is BINARY or UTF8
                 // $FlowExpectedError
-                const {objHash} = await RequestFunctions.getObject(hash, idRefDependencies);
-                onObjectSaved(objHash);
+                const {hash} = await RequestFunctions.getObject(objHash, idRefDependencies);
+                onObjectSaved(hash);
             }
         )
     );
@@ -166,7 +167,7 @@ const createProcessHashesFn = (
  * @param {boolean} [options.idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
  * property of the same name
  * @param {number} maxNotificationDelay
- * @returns {Promise.<number>} Returns the time on the remote instance as milliseconds since
+ * @returns {Promise<number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
 module.exports.create = async function ({
@@ -311,6 +312,10 @@ module.exports.create = async function ({
         maxNotificationDelay
     });
 
+    let importerError: Void<Error>;
+
+    importerTracker.promise.catch((err: Error) => undefined);
+
     // This tracking promise lets us wait for one of the end conditions
     try {
         await Promise.race([
@@ -326,21 +331,11 @@ module.exports.create = async function ({
         // log only one error if both fail
         logError(err);
 
-        // ERROR PATH for registering Recipe objects with Instance object
-        // Make sure the recipes are registered whether there is an error or not - cannot use
-        // the finally clause to do it because then an error here would overwrite the original
-        // error, if there is one. Here we only log it without re-throw, the outer error is more
-        // important since an error storing the recipes maybe secondary to the earlier one.
-        try {
-            await Instance.registerRecipes(newRecipes, WriteStorage);
-        } catch (registerRecipesError) {
-            registerRecipesError.stack += (new Error()).stack;
-            logError(registerRecipesError);
-        }
-
         // We still make this a rejected promise because the parent decides whether or not to
-        // write a Chum object based on what it knows from **both** importer and exporter
-        throw err;
+        // write a Chum object based on what it knows from **both** importer and exporter.
+        // HOWEVER, we don't want to throw the error yet because whatever recipes we got should
+        // be saved first.
+        importerError = err;
     } finally {
         // Cleanup: Disable the event handler. This should not be necessary, but just in case there
         // is an error somewhere and we continue to get accessible-objects events when we no longer
@@ -350,7 +345,6 @@ module.exports.create = async function ({
         WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
     }
 
-    // HAPPY PATH for registering Recipe objects with Instance object
     try {
         await Instance.registerRecipes(newRecipes, WriteStorage);
     } catch (err) {
@@ -365,9 +359,12 @@ module.exports.create = async function ({
         throw err;
     }
 
-    MessageBus.send(
-        'log', 'END OF IMPORTER, timestamp: ' + remoteTimestamp
-    );
+    if (importerError instanceof Error) {
+        // Received new recipes have been saved, now we can raise the error.
+        throw importerError;
+    }
+
+    MessageBus.send('log', 'END OF IMPORTER, timestamp: ' + remoteTimestamp);
 
     return remoteTimestamp;
 };

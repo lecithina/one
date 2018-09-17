@@ -259,15 +259,15 @@ describe('Object to Microdata conversion tests', () => {
             valueJsType: 'string',
             item: [
                 {
-                    // Wrong type: The rule for "OneTest$KeyValueMap" says this must be a
-                    // "OneTest$KeyValueMapItem" object.
+                    // Wrong type: The rule for "OneTest$KeyValueMap" says this must be a nested
+                    // object (no "type", just an object that belongs to the KeyValueMap type).
                     type: 'Person',
                     email: 'me@there.com'
                 }
             ]
         });
 
-        expect(microdataFn).to.throw();
+        expect(microdataFn).to.throw(Error, 'Mandatory property "key" missing; Rule:');
     });
 
     it('should FAIL to convert invalid object with unexpected included type to microdata', () => {
@@ -281,12 +281,12 @@ describe('Object to Microdata conversion tests', () => {
             }
         });
 
-        expect(microdataFn).to.throw(Error);
+        expect(microdataFn).to.throw(Error, 'Value for itemprop "name" should be type "string"');
     });
 
-    it('should convert imploded object with generic reference regardless of reference type', () => {
+    it('should not convert imploded object', () => {
         // $FlowFixMe - Imploded objects don't yet have Flow support
-        const microdata = ObjectToMicrodata.convert({
+        const microdataFn = () => ObjectToMicrodata.convert({
             type: 'Access',
             object: {
                 type: 'OneTest$Email',
@@ -303,47 +303,7 @@ describe('Object to Microdata conversion tests', () => {
             group: []
         });
 
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Access">',
-                '<span itemprop="object" itemscope itemtype="http://gecko.io/OneTest$Email">',
-                    '<span itemprop="messageID">3Mai1</span>',
-                    '<span itemprop="subject">Betreff</span>',
-                    '<span itemprop="rawEmail">' +
-                        '5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c' +
-                    '</span>',
-                '</span>',
-                '<span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">',
-                    '<span itemprop="idHash">' +
-                        '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222' +
-                    '</span>',
-                '</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
-    });
-
-    it('should convert imploded object with correct reference type', () => {
-        // $FlowFixMe - Imploded objects don't yet have Flow support
-        const microdata = ObjectToMicrodata.convert({
-            type: 'Access',
-            object: {
-                type: 'Person',
-                email: 'michael@onehq.net'
-            },
-            person: [],
-            group: []
-        });
-
-        expect(microdata).to.equal([
-            /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Access">',
-                '<span itemprop="object" itemscope itemtype="http://gecko.io/Person">',
-                    '<span itemprop="email">michael@onehq.net</span>',
-                '</span>',
-            '</span>'
-            /*eslint-enabled indent*/ // @formatter:on
-        ].join(''));
+        expect(microdataFn).to.throw(TypeError, 'Expected "Reference", got "OneTest$Email"');
     });
 
     it('should FAIL to convert imploded object with incorrect reference type', () => {
@@ -358,7 +318,7 @@ describe('Object to Microdata conversion tests', () => {
             }
         });
 
-        expect(microdataFn).to.throw();
+        expect(microdataFn).to.throw(TypeError, 'Type "Grant" not found in recipes');
     });
 
     it('should FAIL to convert to ID object if the object is not versioned', () => {
@@ -368,7 +328,6 @@ describe('Object to Microdata conversion tests', () => {
                 name: 'Person => OneTest$Email',
                 item: [
                     {
-                        type: 'OneTest$KeyValueMapItem',
                         key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                         value: [
                             '3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
@@ -391,7 +350,7 @@ describe('Object to Microdata conversion tests', () => {
             name: 'Some Name'
         });
 
-        expect(microdataFn).to.throw(Error, 'mandatory property "email" missing');
+        expect(microdataFn).to.throw(Error, 'Mandatory property "email" missing');
     });
 
     it('should FAIL to convert object with an array on a single-value-property to microdata',
@@ -406,7 +365,11 @@ describe('Object to Microdata conversion tests', () => {
                 ]
             });
 
-            expect(microdataFn).to.throw(Error, 'property "name" should be a single value');
+            expect(microdataFn).to.throw(
+                Error,
+                'Property "name" should not be array; Rule:' +
+                ' {"itemprop":"name","optional":true}'
+            );
         });
 
     it('should convert (a recursive) key-value map object to key-value map microdata', () => {
@@ -417,7 +380,6 @@ describe('Object to Microdata conversion tests', () => {
             valueJsType: 'string',
             item: [
                 {
-                    type: 'OneTest$KeyValueMapItem',
                     key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                     value: [
                         '2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
@@ -430,7 +392,6 @@ describe('Object to Microdata conversion tests', () => {
                     ]
                 },
                 {
-                    type: 'OneTest$KeyValueMapItem',
                     key: '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                     value: [
                         '55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
@@ -440,7 +401,6 @@ describe('Object to Microdata conversion tests', () => {
                     ]
                 },
                 {
-                    type: 'OneTest$KeyValueMapItem',
                     key: '5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                     value: [
                         '25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
@@ -457,7 +417,7 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
-                '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">',
+                '<span itemprop="item">',
                     '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
@@ -467,14 +427,14 @@ describe('Object to Microdata conversion tests', () => {
                     '<span itemprop="value">3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                 '</span>',
-                '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">',
+                '<span itemprop="item">',
                     '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                 '</span>',
-                '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">',
+                '<span itemprop="item">',
                     '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
                     '<span itemprop="value">2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
@@ -500,33 +460,27 @@ describe('Object to Microdata conversion tests', () => {
                 // blobLink: boolean,  // BLOB file link (plain hash)
                 // valueType: ValueTypeStrings
                 {
-                    type: 'RecipeRule',
                     itemprop: 'prop1'
                 },
                 {
-                    type: 'RecipeRule',
                     itemprop: 'prop2',
                     isId: true,
                     makeHref: true
                 },
                 {
-                    type: 'RecipeRule',
                     itemprop: 'prop3',
                     list: CoreTypes.ORDERED_BY.APP
                 },
                 {
-                    type: 'RecipeRule',
                     itemprop: 'prop4',
                     valueType: 'object',
                     parser: json => new Map(JSON.parse(json))
                 },
                 {
-                    type: 'RecipeRule',
                     itemprop: 'prop5',
                     referenceTo: new Set(['OneTest$Email', 'OneTest$Mailbox'])
                 },
                 {
-                    type: 'RecipeRule',
                     itemprop: 'prop6',
                     blobLink: true
                 }
@@ -537,28 +491,28 @@ describe('Object to Microdata conversion tests', () => {
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://gecko.io/Recipe">',
                 '<span itemprop="name">Demo</span>',
-                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop1</span>',
                 '</span>',
-                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop2</span>',
                     '<span itemprop="makeHref">true</span>',
                     '<span itemprop="isId">true</span>',
                 '</span>',
-                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop3</span>',
                     '<span itemprop="list">' + CoreTypes.ORDERED_BY.APP + '</span>',
                 '</span>',
-                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop4</span>',
                     '<span itemprop="valueType">object</span>',
                     '<span itemprop="parser">json =&gt; new Map(JSON.parse(json))</span>',
                 '</span>',
-                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop5</span>',
                     '<span itemprop="referenceTo">["OneTest$Email","OneTest$Mailbox"]</span>',
                 '</span>',
-                '<span itemprop="rule" itemscope itemtype="http://gecko.io/RecipeRule">',
+                '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop6</span>',
                     '<span itemprop="blobLink">true</span>',
                 '</span>',

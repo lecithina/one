@@ -17,7 +17,7 @@ import type {AccessObj, IdAccessObj} from './core-types.js';
 import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
 
 /**
- * @typedef {function():Promise.<undefined>} WaitForRemoteToCatchUpFn
+ * @typedef {function():Promise<undefined>} WaitForRemoteToCatchUpFn
  */
 export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 
@@ -27,7 +27,7 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
  * objects starting from reference object links in {@link AccessObj|Access[Mutable]} objects.
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
  * not collect created before a cutoff timestamp sent by the remote instance.
- * @typedef {function(IteratorCbParam=):Promise.<undefined>} HashesCollectorFn
+ * @typedef {function(IteratorCbParam=):Promise<undefined>} HashesCollectorFn
  */
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
@@ -40,7 +40,7 @@ type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise<boolean>;
 
 /**
- * @typedef {function(Array.<HashAndIdHashAndTimestamp>):Promise.<boolean>} ProcessAccessObjsDataFn
+ * @typedef {function(Array<HashAndIdHashAndTimestamp>):Promise<boolean>} ProcessAccessObjsDataFn
  */
 type ProcessAccessObjsDataFn = ($ReadOnlyArray<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
@@ -149,7 +149,7 @@ const createIteratorObjectFn = (
  * @private
  * @param {HashesCollectorFn} collector
  * @param {number} createdAfter
- * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
+ * @param {function(Array<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
  * update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
@@ -208,7 +208,7 @@ const createIterateOverAccessibleGraphFn = (
  * @private
  * @param {HashesCollectorFn} onIteratorObject
  * @param {number} createdAfter
- * @param {function(Array.<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
+ * @param {function(Array<SHA256Hash>)} addIdLinkHashes The cache used to subscribe to version map
  * update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the

@@ -14,7 +14,7 @@ import type {Void} from '../type-checks.js';
 /**
  * See {@link createTrackingPromise}
  * @typedef {Object} TrackingPromiseObj
- * @property {Promise.<*>} promise The tracking promise
+ * @property {Promise<*>} promise The tracking promise
  * @property {function(*)} resolve The method that resolves the tracking promise
  * @property {function(Error)} reject The method that rejects the tracking promise
  */
@@ -40,7 +40,7 @@ const isObject = TypeChecks.isObject;
  * @param {number} delay Delay in milliseconds before the returned promise resolves
  * @param {*} [passThroughArg] Pass-through argument to resolve with, can be used to insert "wait()"
  * in a chain to pass through a value to the next promise function.
- * @returns {Promise.<*>}
+ * @returns {Promise<*>}
  */
 module.exports.wait = function <T> (delay: number, passThroughArg: T): Promise<T> {
     return new Promise((resolve): void => {
@@ -108,7 +108,7 @@ module.exports.timeout = async function <T> (
  * operations.
  * @param {Promise[]} promises An array of promises only one of which needs to succeed for overall
  * success.
- * @returns {Promise.<*>} Returns a promise that resolves with the result of the first resolving
+ * @returns {Promise<*>} Returns a promise that resolves with the result of the first resolving
  * promise, or rejects once all of them have rejected. In the rejected case the individual
  * rejections remain hidden, we instead return our own generic reject reason.
  */
@@ -157,7 +157,7 @@ module.exports.timeout = async function <T> (
  * @private
  * @param {...Function} functions Functions that return promises or values, in the latter case
  * the values are wrapped in a promise.
- * @returns {Promise.<*>} Returns the last promise added to the chain. Anything attached via
+ * @returns {Promise<*>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after everything in the chain
  * has been executed.
  */
@@ -218,7 +218,7 @@ const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>
  * Store a promise for a given type (string). All promises of the same type are chained to the
  * previous one.
  * @private
- * @type {Map.<string, Promise>}
+ * @type {Map<string, Promise>}
  */
 const promiseTypes: Map<string, Promise<any>> = new Map();
 
@@ -237,7 +237,7 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  * @param {...Function} functions Functions that return promises or values, in the latter case
  * the values are wrapped in a promise to be serializable. **That means synchronous functions will
  * become asynchronous.**
- * @returns {Promise.<*>} Returns the last promise added to the chain. Anything attached via
+ * @returns {Promise<*>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after the chain is completed.
  */
 module.exports.serializeWithType = async function <T> (
@@ -278,7 +278,7 @@ module.exports.serializeWithType = async function <T> (
  * promises it received resolved with. The function waits until all promises it was given have
  * resolved or rejected.
  * @param {Promise[]} promises An array of Promise objects
- * @returns {Promise.<Array.<(*|Error)>>} **This promise always resolves** no matter the results
+ * @returns {Promise<Array<(*|Error)>>} **This promise always resolves** no matter the results
  * of the given promises. It returns resolved as well as rejected promise values as plain values.
  * Rejected promises contribute whatever value they were rejected with - which ideally is an Error
  * object.
@@ -310,7 +310,7 @@ module.exports.settleParallel = function <T> (promises: Promise<T>[]): Promise<A
  * @param {number} [delay=600] Delay between retries in milliseconds
  * @param {number} [retries=3] How many times to retry
  * @param {number} [delayMultiplier=2] The delay is multiplied by this number at each attempt
- * @returns {Promise.<*>} Resolves with whatever the given function fn returns
+ * @returns {Promise<*>} Resolves with whatever the given function fn returns
  */
 module.exports.retry = async function <T> (
     fn: (...args: any) => Promise<T>,

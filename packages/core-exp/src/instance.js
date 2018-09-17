@@ -58,7 +58,7 @@ module.exports.getInstanceName = () => Instance === null ? 'n/a' : Instance.name
  * where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
  * database, if this is not set a default of "OneDB" is used. This option is unused on mobile
  * (react-native).
- * @returns {Promise.<InstanceObj>} Returns the Instance object
+ * @returns {Promise<InstanceObj>} Returns the Instance object
  */
 module.exports.init = async function ({
     email,
@@ -152,7 +152,7 @@ module.exports.init = async function ({
 };
 
 /**
- * Adds a recipe consisting of an array of objects of type RecipeRuleObj for the given type
+ * Adds a recipe consisting of an array of objects of type RecipeRule for the given type
  * string. The recipe's rules are checked for the property names and the corresponding types but
  * no further: For example, if you forget "itemprop" (mandatory, a string) in a rule, or if you
  * have the wrong type of item on a rule property a TypeError is thrown. However, for "type" and
@@ -161,7 +161,7 @@ module.exports.init = async function ({
  * range of conceivable problems.
  *
  * A recipe for a ONE object type consists of arrays of objects describing the data properties.
- * Allowed rule properties are explained in {@link RecipeRuleObj}, short summary:
+ * Allowed rule properties are explained in {@link RecipeRule}, short summary:
  *
  * Mandatory:
  *
@@ -218,12 +218,12 @@ module.exports.init = async function ({
  *   <span itemprop="uidEmailBlobMap">...[JSON]...</span>
  * </span>
  * ```
- * @param {Array.<RecipeObj>} recipes Array of {@link RecipeObj|ONE "Recipe" objects} to add to the
+ * @param {Array<RecipeObj>} recipes Array of {@link RecipeObj|ONE "Recipe" objects} to add to the
  * currently active instance **permanently**
  * @param {WriteStorageApi} [WriteAPI] Optional storage API object with write
  * functions, supplied when the calling code is executed from a Plan and wants the Instance
  * object update to appear in that Plan. If not present the function executes its own Plan
- * @returns {Array.<ObjectCreation>} Returns the result of creating the new Instance object
+ * @returns {Array<ObjectCreation>} Returns the result of creating the new Instance object
  * and the new Recipe objects
  */
 module.exports.registerRecipes = async function (

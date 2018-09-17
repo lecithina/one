@@ -26,7 +26,7 @@ import type {StorageDirTypes} from '../storage-base-common.js';
  *
  * @param {string} filename The filename to be deleted
  * @param {StorageDirTypes} [type='objects')]
- * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`.
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
 module.exports.deleteFile = function (

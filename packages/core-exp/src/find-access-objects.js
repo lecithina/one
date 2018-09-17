@@ -25,7 +25,7 @@ const isHash = require('./type-checks.js').isHash;
  * Access object.
  * @param {SHA256Hash} personIdHash
  * @param {(AccessObj|IdAccessObj)} accessObj
- * @returns {Promise.<boolean>} Returns `true` if the given Access object grants access to the
+ * @returns {Promise<boolean>} Returns `true` if the given Access object grants access to the
  * given Person ID, `false` otherwise
  */
 module.exports.isAccessObjectForPerson = async function (
@@ -54,7 +54,7 @@ module.exports.isAccessObjectForPerson = async function (
  * {@link AccessObj|Access[Mutable] objects} granting access to that group (and through it to
  * its members). It only uses the most current version of the group object.
  * @param {SHA256Hash} groupIdHash
- * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timestamp}`
+ * @returns {Promise<Array<HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timestamp}`
  * objects
  */
 module.exports.findForGroup = async function (
@@ -87,7 +87,7 @@ const findForGroup = module.exports.findForGroup;
  * ID object links. The timestamp is not used for access objects of type 'AccessMutable', since
  * we don't know if a new version was created later than `timestamp` for any ID object link in
  * the graph.
- * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timestamp}`
+ * @returns {Promise<Array<HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timestamp}`
  * objects
  */
 module.exports.findForPerson = async function (

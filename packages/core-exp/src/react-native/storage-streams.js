@@ -271,7 +271,7 @@ module.exports.createFileWriteStream = function (
             }
 
             const result: FileCreation = {
-                objHash: hash,
+                hash,
                 status: exists ?
                     StorageBaseCommon.CREATION_STATUS.EXISTS :
                     StorageBaseCommon.CREATION_STATUS.NEW
@@ -328,6 +328,6 @@ module.exports.createFileWriteStream = function (
  * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
  * should not be imported by apps.
  * @param {stream$Readable} readStream
- * @returns {Promise.<FileCreation>} A promise with the result of the object creation
+ * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */
 module.exports.storeNodeJSReadStream = undefined;

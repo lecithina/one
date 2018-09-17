@@ -48,7 +48,7 @@ const isObject = TypeChecks.isObject;
  * generic one, but on our side we log the real error (message-bus "log" service).
  * @param {function():undefined} onAuthenticated Can be callback or a
  * {@link module:promise.createTrackingPromise|tracking-promise's} `resolve` function
- * @returns {function(SHA256Hash,SHA256Hash):Promise.<undefined>} Returns a function to handle
+ * @returns {function(SHA256Hash,SHA256Hash):Promise<undefined>} Returns a function to handle
  * authentication of the remote Chum importer
  */
 module.exports.createAuthenticateFn = (
@@ -215,7 +215,7 @@ module.exports.createSendRecipeFn = (
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
  * hash in the map of accessible objects.
  * @param {function(SHA256Hash)} addToUnacknowledgedList
- * @returns {function(SHA256Hash,?('base64'|'utf8')):Promise.<SimpleReadStream>} Returns an
+ * @returns {function(SHA256Hash,?('base64'|'utf8')):Promise<SimpleReadStream>} Returns an
  * asynchronous function that handles a Chum importer's request to send a BLOB as a stream
  */
 module.exports.createSendBlobFn = (
@@ -286,7 +286,7 @@ module.exports.createSendBlobFn = (
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
  * hash in the map of accessible objects.
  * @param {function(SHA256Hash)} addToUnacknowledgedList
- * @returns {function(SHA256Hash):Promise.<string>} Returns a function returns an asynchronous
+ * @returns {function(SHA256Hash):Promise<string>} Returns a function returns an asynchronous
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
  * microdata string of the ONE object identified by the given SHA-256 hash
  */
@@ -350,8 +350,8 @@ module.exports.createSendObjectFn = (
  * size of that list by removing entries that are no longer needed. Once a hash has been
  * acknowledged by the remote Chum importer we expect it to not issue another request for that
  * hash, so whether the remote instance transferred the file or not does not matter.
- * @param {function(Array.<SHA256Hash>)} onAcknowledgeMsg
- * @returns {function(Array.<SHA256Hash>)} Returns a function that handles ACKNOWLEDGE requests
+ * @param {function(Array<SHA256Hash>)} onAcknowledgeMsg
+ * @returns {function(Array<SHA256Hash>)} Returns a function that handles ACKNOWLEDGE requests
  */
 module.exports.createAcknowledgeFn = (
     onAcknowledgeMsg: (Array<SHA256Hash>) => void

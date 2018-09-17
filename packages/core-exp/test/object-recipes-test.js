@@ -1,18 +1,24 @@
 // @flow
 'use strict';
 
-import type {RecipeObj} from '../src/core-types.js';
+/*::
+import type {RecipeObj} from '../lib/core-types.js.flow';
+ */
 
 const expect = require('chai').expect;
 
 const CoreTypes = require('../lib/core-types.js');
+const ObjectToMicrodata = require('../lib/object-to-microdata.js');
+const MicrodataToObject = require('../lib/microdata-to-object.js');
 const TestTypes = require('./_register-types.js');
 // const ObjectRecipes = require('../lib/object-recipes.js');
 const TypeChecks = require('../lib/type-checks.js');
 
+const stringify = require('../lib/util/sorted-stringify.js').stringify;
+
 describe('Object Recipes tests', () => {
     it('should type-check the core recipes', () => {
-        for (const [, recipe]: [string, RecipeObj] of CoreTypes.RECIPES.entries()) {
+        for (const recipe/*: RecipeObj*/ of CoreTypes.CORE_RECIPES) {
             // Throws an error if the recipe has a problem
             TypeChecks.ensureRecipeObj(recipe);
         }
@@ -21,11 +27,27 @@ describe('Object Recipes tests', () => {
     });
 
     it('should type-check the test recipes', () => {
-        for (const recipe: RecipeObj of TestTypes.RECIPES) {
+        for (const recipe/*: RecipeObj*/ of TestTypes.RECIPES) {
             // Throws an error if the recipe has a problem
             TypeChecks.ensureRecipeObj(recipe);
         }
 
         expect(true).to.be.true;
+    });
+
+    it('should conver the core recipes to microdata and back', () => {
+        for (const recipe/*: RecipeObj*/ of CoreTypes.CORE_RECIPES) {
+            const microdata/*: string*/ = ObjectToMicrodata.convert(recipe);
+            const obj/*: RecipeObj*/ = MicrodataToObject.convert(microdata);
+            expect(stringify(obj)).to.equal(stringify(recipe));
+        }
+    });
+
+    it('should convert the test recipes to microdata and back', () => {
+        for (const recipe/*: RecipeObj*/ of TestTypes.RECIPES) {
+            const microdata/*: string*/ = ObjectToMicrodata.convert(recipe);
+            const obj/*: RecipeObj*/ = MicrodataToObject.convert(microdata);
+            expect(stringify(obj)).to.equal(stringify(recipe));
+        }
     });
 });

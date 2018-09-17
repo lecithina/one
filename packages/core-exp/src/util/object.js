@@ -17,8 +17,8 @@ import type {
 } from '../core-types.js';
 
 const CryptoHelpers = require('../system/crypto-helpers.js');
+const ObjectRecipes = require('../object-recipes.js');
 const ObjectToMicrodata = require('../object-to-microdata.js');
-const TypeChecks = require('../type-checks.js');
 
 const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
 
@@ -30,7 +30,7 @@ module.exports.MICRODATA_START = MICRODATA_START;
  * @param {OneObjectTypes} obj
  * @param {boolean} [makeIdObject] If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash.
- * @returns {Promise.<SHA256Hash>}
+ * @returns {Promise<SHA256Hash>}
  */
 module.exports.calculateHashOfObj = function (
     obj: OneObjectTypes,
@@ -49,7 +49,7 @@ const calculateHashOfObj = module.exports.calculateHashOfObj;
  * type of ONE object), converts that into a microdata string, and then calculates the
  * crypto-hash of that string.
  * @param {OneVersionedObjectTypes} obj A versioned ONE object
- * @returns {Promise.<SHA256Hash>} ID hash of the given versioned ONE object
+ * @returns {Promise<SHA256Hash>} ID hash of the given versioned ONE object
  */
 module.exports.calculateIdHashOfObj = function (
     obj: OneVersionedObjectTypes | OneVersionedIdObjectTypes
@@ -66,12 +66,17 @@ module.exports.calculateIdHashOfObj = function (
 module.exports.getTypeFromMicrodata = function (microdata: string): OneObjectTypeNames {
     // Extracts the TYPE string from the opening span tag:
     // <span itemscope itemtype="http://gecko.io/TYPE">
-    return TypeChecks.ensureValidObjectTypeName(
-        microdata.slice(
-            MICRODATA_START.length,  // from
-            microdata.indexOf('">', MICRODATA_START.length)  // to
-        )
+    const type: string = microdata.slice(
+        MICRODATA_START.length,  // from
+        microdata.indexOf('">', MICRODATA_START.length)  // to
     );
+
+    if (ObjectRecipes.hasRecipe(type)) {
+        // Forced Flow type casting by going through "any"
+        return ((type: any): OneObjectTypeNames);
+    }
+
+    throw new TypeError(`Detected type "${type}" is not in recipes`);
 };
 
 /**
@@ -79,7 +84,7 @@ module.exports.getTypeFromMicrodata = function (microdata: string): OneObjectTyp
  * those values is sufficient to protect them from being mutated.
  * @private
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures}
- * @type {Set.<string>}
+ * @type {Set<string>}
  */
 const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
 

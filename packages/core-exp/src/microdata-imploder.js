@@ -74,7 +74,7 @@ const SEARCH_STR_LENGTH: number = SEARCH_STR.length;
  * the positions of the first and last character of the Reference object's microdata inside the
  * string as well as the Javascript object representation of the Reference object.
  * @param {string} microdata
- * @returns {Map<string, Array.<ImploderSectionWithReference>>} Returns a Map with "itemprop"
+ * @returns {Map<string, Array<ImploderSectionWithReference>>} Returns a Map with "itemprop"
  *     strings as key and arrays of {@link ImploderSectionWithReference} objects as values - one
  *     for each Reference object it finds after applying the optional "properties" (inclusive)
  *     filter
@@ -143,12 +143,12 @@ const findAllReferenceHashes = module.exports.findAllReferenceHashes;
  * caller does not specify their own ID reference resolution callback we use this function and
  * get the hash of the latest version of the object.
  * @param {SHA256Hash} idHash
- * @returns {Promise.<SHA256Hash>}
+ * @returns {Promise<SHA256Hash>}
  */
 const defaultReferenceToIdCallback = async function (idHash: SHA256Hash): Promise<SHA256Hash> {
     try {
-        const {objHash} = await VersionMapQuery.getNthEntry(idHash);
-        return objHash;
+        const {hash} = await VersionMapQuery.getNthEntry(idHash);
+        return hash;
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -161,7 +161,7 @@ const defaultReferenceToIdCallback = async function (idHash: SHA256Hash): Promis
  * top-level span tag in preparation of insertion of this object to take the place of the
  * reference object in the parent object.
  * @param {Function(SHA256Hash):SHA256Hash} idReferenceCallback
- * @returns {function(string,ReferenceObj):Promise.<null|string>}
+ * @returns {function(string,ReferenceObj):Promise<null|string>}
  */
 const createGetFile = (
     idReferenceCallback: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
@@ -232,7 +232,7 @@ const createMapFn = (
  * implode() is based on receiving and returning a hash this recursible part is its own function.
  * @param {string} microdata ONE microdata object
  * @param {Function(SHA256Hash):SHA256Hash} idReferenceCallback
- * @returns {Promise.<string>} Resolves with the imploded ONE microdata object
+ * @returns {Promise<string>} Resolves with the imploded ONE microdata object
  */
 const implodeMicrodata = async function (
     microdata: string,
@@ -283,7 +283,7 @@ const implodeMicrodata = async function (
  * @param {SHA256Hash} hash SHA-256 hash of a ONE microdata object in storage
  * @param {Function(SHA256Hash):SHA256Hash} [idReferenceCallback]
  * Promise<SHA256Hash>
- * @returns {Promise.<string>} Resolves with the imploded ONE object as a microdata string. It will
+ * @returns {Promise<string>} Resolves with the imploded ONE object as a microdata string. It will
  * be the same as the input object's microdata if no ONE objects are referenced in that object or if
  * the options filtered out the existing references.
  */

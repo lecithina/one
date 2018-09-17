@@ -82,7 +82,7 @@ const listObjectsFn = async function (): Promise<{status: number, body: string}>
 /**
  * The webserver listens on the given port for connections from a browser.
  * @param {number} port The local port to listen on for connections from the client
- * @returns {Promise.<undefined>}
+ * @returns {Promise<undefined>}
  */
 module.exports.runWebServer = function (port: number): Promise<void> {
     return new Promise((resolve, reject) => {

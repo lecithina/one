@@ -104,23 +104,23 @@ type paramsT = {
  * the client should supply the ID (hash) and the password for the user it is connecting as. The
  * Chum server is going to locate all objects that that user (ID) has been granted access to.
  * @param {number} [port=8000] The local port to listen on for connections from the client
- * @returns {Promise.<undefined>} Returns a promise that resolves when the server is closed.
+ * @returns {Promise<undefined>} Returns a promise that resolves when the server is closed.
  */
 module.exports.runJSONServer = function (
     port: number = 8000
 ): Promise<void> {
     /**
-     * @param {SHA256Hash} objHash
-     * @returns {Promise.<{status:number, body:string}>} The returned promise never rejects, instead
+     * @param {SHA256Hash} hash
+     * @returns {Promise<{status:number, body:string}>} The returned promise never rejects, instead
      * it resolves with an appropriate HTTP error code.
      */
     const getObjectFn = async function (
-        objHash: SHA256Hash
+        hash: SHA256Hash
     ): Promise<{status: number, body: string | fs.ReadStream}> {
         let type: OneObjectTypeNamesAndBinary;
 
         try {
-            type = await StorageBase.getFileType(objHash);
+            type = await StorageBase.getFileType(hash);
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;
@@ -131,14 +131,14 @@ module.exports.runJSONServer = function (
                 status: STATUS_CODES.OK,
                 type: CONTENT_TYPES.BIN,
                 body: fs.createReadStream(
-                    pathJoin(StorageBase.STORAGE_DIR.objects, objHash)
+                    pathJoin(StorageBase.STORAGE_DIR.objects, hash)
                 )
             };
         } else {
             let microdata: string;
 
             try {
-                microdata = await StorageBase.readUTF8TextFile(objHash);
+                microdata = await StorageBase.readUTF8TextFile(hash);
             } catch (err) {
                 err.stack += (new Error()).stack;
                 throw err;

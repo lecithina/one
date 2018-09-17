@@ -23,13 +23,13 @@ import type {Void} from './type-checks.js';
 
 /**
  * @typedef {Object} ImporterRequestFunctions
- * @property {function(AccessibleObjectsRequestOptions):Promise.<undefined>}
+ * @property {function(AccessibleObjectsRequestOptions):Promise<undefined>}
  *   sendAccessibleObjectsEventsRequest
- * @property {function(Array.<SHA256Hash>):Promise.<undefined>} sendAcknowledgement
- * @property {function(SHA256Hash,SHA256Hash):Promise.<undefined>} sendAuthenticationRequest
- * @property {function(string):Promise.<VersionedObjectCreation>} getRecipe
- * @property {function(SHA256Hash,?'base64'):Promise.<FileCreation>} getBLOB
- * @property {function(SHA256Hash):Promise.<ObjectCreation>} getObject
+ * @property {function(Array<SHA256Hash>):Promise<undefined>} sendAcknowledgement
+ * @property {function(SHA256Hash,SHA256Hash):Promise<undefined>} sendAuthenticationRequest
+ * @property {function(string):Promise<VersionedObjectCreation>} getRecipe
+ * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} getBLOB
+ * @property {function(SHA256Hash):Promise<ObjectCreation>} getObject
  */
 export type ImporterRequestFunctions = {|
     sendAccessibleObjectsEventsRequest: (Void<AccessibleObjectsRequestOptions>) => Promise<void>,
@@ -74,8 +74,8 @@ module.exports.createRequestFunctions = function (
 
     /**
      * @private
-     * @param {function(SHA256Hash,*):Promise.<AnyObjectCreation|FileCreation>} fn
-     * @returns {function(SHA256Hash,*):Promise.<AnyObjectCreation|FileCreation>}
+     * @param {function(SHA256Hash,*):Promise<AnyObjectCreation|FileCreation>} fn
+     * @returns {function(SHA256Hash,*):Promise<AnyObjectCreation|FileCreation>}
      */
     const memoizeTransfer = <T: (SHA256Hash, any) => Promise<AnyObjectCreation | FileCreation>> (fn: T): T => {
         return (
@@ -108,7 +108,7 @@ module.exports.createRequestFunctions = function (
      * retrieve it from the remote exporter been made yet. It is resolved when that request is made.
      * @private
      * @param {SHA256Hash} hash
-     * @returns {TrackingPromiseObj.<Promise.<AnyObjectCreation|FileCreation>>}
+     * @returns {TrackingPromiseObj<Promise<AnyObjectCreation|FileCreation>>}
      */
     const createWaitingPromise = (
         hash: SHA256Hash
@@ -139,8 +139,8 @@ module.exports.createRequestFunctions = function (
      *
      * @private
      * @param {OneObjectTypes} obj
-     * @param {Array.<SHA256Hash>} hashesForIdReferences
-     * @returns {Promise.<undefined>}
+     * @param {Array<SHA256Hash>} hashesForIdReferences
+     * @returns {Promise<undefined>}
      */
     const waitForDependencies = async (
         obj: OneObjectTypes,
@@ -192,7 +192,7 @@ module.exports.createRequestFunctions = function (
      * The Chum importer identifies itself to the Chum exporter.
      * @param {SHA256Hash} personIdHash
      * @param {SHA256Hash} personPasswordHash
-     * @returns {Promise.<boolean>}
+     * @returns {Promise<boolean>}
      */
     const sendAuthenticationRequest = async function (
         personIdHash: SHA256Hash,
@@ -223,7 +223,7 @@ module.exports.createRequestFunctions = function (
     /**
      * Request an array of hashes of all ONE objects accessible to us on the other system.
      * @param {AccessibleObjectsRequestOptions} [options]
-     * @returns {Promise.<undefined>} The current time on the remote instance as milliseconds since
+     * @returns {Promise<undefined>} The current time on the remote instance as milliseconds since
      * 1/1/1970 timestamp.
      */
     const sendAccessibleObjectsEventsRequest = async function (
@@ -249,7 +249,7 @@ module.exports.createRequestFunctions = function (
     /**
      * Get a ONE "Recipe" object for a ONE object type that this instance does not yet know.
      * @param {string} type Name of a ONE object type not yet known to this instance
-     * @returns {Promise.<VersionedObjectCreation>}
+     * @returns {Promise<VersionedObjectCreation>}
      */
     const sendGetRecipeRequest = async function (
         type: string
@@ -277,10 +277,10 @@ module.exports.createRequestFunctions = function (
         // need to add any additional "if"-checks.
         const recipeObj: RecipeObj = MicrodataToObject.convert(microdata, 'Recipe');
 
-        // The recipes won't be added to the instance until the end of the Chum.
         // TODO Recipes should be instance-registered right away to avoid problems when the app
-        // crashes between downloading objects of new types and registering those new recipes at
-        // the end of the chum.
+        //   crashes between downloading objects of new types and registering those new recipes at
+        //   the end of the chum.
+        // The recipes won't be added to the instance until the end of the Chum.
         ObjectRecipes.temporarilyAddRecipeToRuntime(recipeObj);
 
         try {
@@ -298,12 +298,12 @@ module.exports.createRequestFunctions = function (
      * been received and saved, and apps waiting for certain objects to be saved can be sure
      * that the complete subtree for which the current object is the root is available.
      * @param {SHA256Hash} hash
-     * @param {Array.<SHA256Hash>} hashesForIdReferences Hashes of versioned objects accessible
+     * @param {Array<SHA256Hash>} hashesForIdReferences Hashes of versioned objects accessible
      * through ID references in the object this function downloads. They were sent by the
      * remote exporter, on the importer side we only see the ID reference (ID hash) in the
      * object, but we have no way of knowing what the concrete object hashes are of the accessible
      * objects behind that ID hash.
-     * @returns {Promise.<AnyObjectCreation>}
+     * @returns {Promise<AnyObjectCreation>}
      */
     const sendGetObjectRequest = async function (
         hash: SHA256Hash,
@@ -362,7 +362,7 @@ module.exports.createRequestFunctions = function (
      * Request a BLOB file by hash.
      * @param {SHA256Hash} hash
      * @param {boolean} [clob=false]
-     * @returns {Promise.<FileCreation>}
+     * @returns {Promise<FileCreation>}
      */
     const sendGetBlobRequest = async function (
         hash: SHA256Hash,
@@ -400,10 +400,10 @@ module.exports.createRequestFunctions = function (
             );
         }
 
-        if (blobResult.objHash !== hash) {
+        if (blobResult.hash !== hash) {
             // TODO: remove file?
             throw new Error(
-                `Blob hash mismatch, expected: ${hash}, actual: ${blobResult.objHash}`
+                `Blob hash mismatch, expected: ${hash}, actual: ${blobResult.hash}`
             );
         }
 
@@ -415,7 +415,7 @@ module.exports.createRequestFunctions = function (
     /**
      * Request a CLOB (UTF-8) file by hash.
      * @param {SHA256Hash} hash
-     * @returns {Promise.<FileCreation>}
+     * @returns {Promise<FileCreation>}
      */
     const sendGetClobRequest = function (hash: SHA256Hash): Promise<FileCreation> {
         return sendGetBlobRequest(hash, true);
@@ -424,8 +424,8 @@ module.exports.createRequestFunctions = function (
     /**
      * After they have been fully written to disk by the Chum importer use this function to
      * acknowledge receipt of ONE objects and BLOBs to the Chum exporter.
-     * @param {Array.<SHA256Hash>} list
-     * @returns {Promise.<void>}
+     * @param {Array<SHA256Hash>} list
+     * @returns {Promise<void>}
      */
     const sendAcknowledgement = async function (list: Array<SHA256Hash>): Promise<void> {
         let response: mixed;

@@ -11,7 +11,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypes, RecipeObj, RecipeRuleObj} from './core-types.js';
+import type {OneObjectTypes, RecipeObj, RecipeRule} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {Void} from './type-checks.js';
 
@@ -20,6 +20,34 @@ const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectRecipes = require('./object-recipes.js');
 const ObjectToMicrodata = require('./object-to-microdata.js');
 const StorageBase = require('./system/storage-base.js');
+
+const itempropStart = '<span itemprop="';
+
+// const includedObjectAttr = '" itemscope itemtype="http://gecko.io/';
+// const includedObjectAttrLength = includedObjectAttr.length;
+//
+// /**
+//  * TODO Enable in "development" build, remove from "production" build
+//  * @private
+//  * @param {string} section A section of microdata with an ID property <span> that is either a)
+//  * an included object (should be a reference) or b) a nested object
+//  * @param {RecipeRule} rule
+//  * @returns {Array<string>} Returns an array of `itemprop` strings
+//  */
+// const ensureReferenceTypes = function (
+//     section: string,
+//     rule: RecipeRule
+// ): void {
+//     let match: number;
+//
+//     // noinspection AssignmentResultUsedJS
+//     while ((match = section.indexOf(includedObjectAttr)) !== -1) {
+//         if (section.substr(match + includedObjectAttrLength)) {
+//
+//         }
+//     }
+//
+// };
 
 /**
  * Find the end tag for a given opening span tag, skipping over any nested tags.
@@ -76,8 +104,6 @@ const findEndTag = function (html: string, position: number): number {
     return newPos + 6;  // '/span>'.length (the loop already advanced past the "<")
 };
 
-const itempropStart = '<span itemprop="';
-
 /**
  * This function takes a ONE object in microdata format, parses the type, and if it is a versioned
  * object builds the ID object microdata by extracting the ID properties into a new string and
@@ -126,25 +152,30 @@ module.exports.extractIdObject = function <T: OneObjectTypes> (
     // If the property is an array there can be more than one span tag for the same itemprop
     let lastTagPosition: number = openingSpanEnd;
 
-    for (const rule: RecipeRuleObj of recipe.rule) {
+    // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
+    const rulesLength: number = recipe.rule.length;
+
+    for (let i = 0; i < rulesLength; i++) {
+        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(recipe.rule[i]);
+
         // ID rules _must_ be present and their order is determined by the order in the rules
         // array. That means we can count of the search to always work if the microdata is a
         // valid ONE object.
-        if (rule.isId === true) {
+        if (actualRule.isId === true) {
             // The match string ends at the itemprop name boundary because Reference and
             // ReferenceToId objects can be ID properties, and they have a full outer span tag
             // including "itemscope" and "itemtype".
-            const matchStr: string = itempropStart + rule.itemprop + '"';
+            const matchStr: string = itempropStart + actualRule.itemprop + '"';
 
             firstTagPosition = microdata.indexOf(matchStr, firstTagPosition);
 
             if (firstTagPosition === -1) {
                 throw new Error(
-                    `Did not find ID property "${rule.itemprop}" in ${microdata}`
+                    `Did not find ID property "${actualRule.itemprop}" in ${microdata}`
                 );
             }
 
-            lastTagPosition = rule.list === undefined ?
+            lastTagPosition = actualRule.list === undefined ?
                 firstTagPosition :
                 microdata.lastIndexOf(matchStr);
 
@@ -155,11 +186,26 @@ module.exports.extractIdObject = function <T: OneObjectTypes> (
 
             if (tagEndPosition === -1) {
                 throw new Error(
-                    `Did not find end tag for ID property "${rule.itemprop}" in ${microdata}`
+                    `Did not find end tag for ID property "${actualRule.itemprop}" in ${microdata}`
                 );
             }
 
-            idMicrodata += microdata.substring(firstTagPosition, tagEndPosition);
+            const idTagSection: string = microdata.substring(firstTagPosition, tagEndPosition);
+
+            // In the just identified ID property string section:
+            // Make sure that any included objects are "Reference" of "ReferenceToId" and
+            // nothing else - using a primitive but fast(er) algorithm that presumes that the
+            // microdata is correct.
+            // TODO Enable in "development" build, remove from "production" build
+            // if (
+            //     actualRule.referenceTo !== undefined ||
+            //     actualRule.idReferenceTo !== undefined ||
+            //     actualRule.rule !== undefined
+            // ) {
+            //     ensureReferenceTypes(idTagSection, actualRule);
+            // }
+
+            idMicrodata += idTagSection;
 
             firstTagPosition = tagEndPosition;
         }

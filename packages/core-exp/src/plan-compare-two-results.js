@@ -17,11 +17,11 @@ import type {FileCreation} from './storage.js';
  * previous and of the re-run plan with all arrays ordered, to be able to compare the two.
  * @private
  * @typedef {Object} OrderedPlanEndProperties
- * @params {Array.<SHA256Hash>} child
- * @params {Array.<ObjectCreationResult>} object
- * @params {Array.<FileCreation>} clob
- * @params {Array.<FileCreation>} blob
- * @params {Array.<SHA256Hash>} returns
+ * @params {Array<SHA256Hash>} child
+ * @params {Array<ObjectCreationResult>} object
+ * @params {Array<FileCreation>} clob
+ * @params {Array<FileCreation>} blob
+ * @params {Array<SHA256Hash>} returns
  */
 type OrderedPlanEndProperties = {|
     child: Array<SHA256Hash>,
@@ -77,7 +77,7 @@ const fileCreationResultCompare = function (
     resA: FileCreation,
     resB: FileCreation
 ): number {
-    return (resA.objHash + resA.status).localeCompare(resB.objHash + resB.status);
+    return (resA.hash + resA.status).localeCompare(resB.hash + resB.status);
 };
 
 /**
@@ -181,7 +181,7 @@ module.exports.compare = function (prevObj: PlanEndObj, newObj: PlanEndObj): voi
             prevPropsOrdered[prop].forEach(
                 (prevFileCreation: FileCreation, index: number): void => {
                     if (
-                        (prevFileCreation.objHash !== newObj[prop].objHash) ||
+                        (prevFileCreation.hash !== newObj[prop].hash) ||
                         (prevFileCreation.status !== newObj[prop].status)
                     ) {
                         throwError(

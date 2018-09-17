@@ -72,6 +72,6 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
  * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
  * should not be imported by apps.
  * @param {stream$Readable} readStream
- * @returns {Promise.<FileCreation>} A promise with the result of the object creation
+ * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */
 module.exports.storeNodeJSReadStream = undefined;

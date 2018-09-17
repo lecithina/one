@@ -53,7 +53,7 @@ const isObject = TypeChecks.isObject;
  * }
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {...OneObjectType} objects One or more ONE objects
- * @returns {Promise.<Array<ObjectCreation>>}
+ * @returns {Promise<Array<ObjectCreation>>}
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApi,

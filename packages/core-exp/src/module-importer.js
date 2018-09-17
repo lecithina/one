@@ -111,10 +111,11 @@ const REQUIRE_PLATFORM_REGEXP: RegExp = new RegExp(/require\s*\(\s*["']([^"']+)[
  * 3) `./name`, `./name.js` for other dynamic modules
  * @private
  * @param {string} jsModuleCode Javascript source code for a module
- * @returns {string[]} Returns an array of strings with names of modules imported by this module
+ * @returns {Array<string>} Returns an array of strings with names of modules imported by
+ * this module
  */
-const extractRequires = function (jsModuleCode: string): string[] {
-    const results: string[] = [];
+const extractRequires = function (jsModuleCode: string): Array<string> {
+    const results: Array<string> = [];
 
     let match: Null<RegExp$matchResult>;
 
@@ -138,7 +139,7 @@ const extractRequires = function (jsModuleCode: string): string[] {
  * to import it). **It should create a namespace component path!**
  * @param {string} [options.version="1.0"] Version of the module
  * @param {string} options.code The entire Javascript code of the new module object (ready to run)
- * @returns {Promise.<VersionedObjectCreation>}
+ * @returns {Promise<VersionedObjectCreation>}
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApi,
@@ -166,7 +167,7 @@ module.exports.createObjects = async function (
 
     // ...Still, if the exact same code already exists, log it, for now.
     if (clobResult.status === StorageBaseCommon.CREATION_STATUS.EXISTS) {
-        MessageBus.send('log', `Code CLOB ${clobResult.objHash} already exists`);
+        MessageBus.send('log', `Code CLOB ${clobResult.hash} already exists`);
     }
 
     const module: ModuleObj = {
@@ -186,7 +187,7 @@ module.exports.createObjects = async function (
         provides: [],
         requires: extractRequires(code),
         version,
-        code: clobResult.objHash
+        code: clobResult.hash
     };
 
     // Note: Nothing is written if the object already exists and is the latest version of this

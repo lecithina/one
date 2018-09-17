@@ -29,7 +29,7 @@ const Plan = require('../plan.js');
  * the new one. That means when this function is run repeatedly without any code changes in the
  * JS files no new Module objects and/or entries in the version-map are created.
  * @param {string} [directory='modules']
- * @returns {Promise.<VersionedObjectCreation[]>}
+ * @returns {Promise<VersionedObjectCreation[]>}
  */
 module.exports.importJsModulesFromFs = async function (
     directory: string = 'modules'
