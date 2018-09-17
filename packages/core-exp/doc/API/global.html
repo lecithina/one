@@ -94,85 +94,6 @@
     
 
     
-        <h3 class="subsection-title">Members</h3>
-
-        
-            
-<h4 class="name" id="JS_TYPE_STRINGS"><span class="type-signature"></span>JS_TYPE_STRINGS<span class="type-signature"> :Set.&lt;<a href="global.html#ValueTypeStrings">ValueTypeStrings</a>></span></h4>
-
-
-
-
-<div class="description">
-    <p>The Javascript types supported in ONE object values. These type strings are used in ONE object
-recipes to describe values. ONE automatically converts from and to these values when writing
-or reading a ONE object microdata representation.
-Set object containing the values &quot;string&quot; | &quot;boolean&quot; | &quot;number&quot; | &quot;object&quot; | &quot;function&quot;</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Set.&lt;<a href="global.html#ValueTypeStrings">ValueTypeStrings</a>></span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-recipes.js.html">object-recipes.js</a>, <a href="object-recipes.js.html#line118">line 118</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-        
-    
 
     
 
@@ -594,158 +515,6 @@ seconds, because it will make less and less of a difference very quickly with in
 
             
                 
-<h4 class="name" id="AccessIdObj">AccessIdObj</h4>
-
-
-
-
-<div class="description">
-    <p>The ID object for the <a href="global.html#AccessObj">Access object</a> with only the ID properties</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">'Access'</span>
-|
-
-<span class="param-type">'AccessMutable'</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Fixed string 'Access' or 'AccessMutable'
-depending on if the directed graph of ONE objects it points to contains any ID object links.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>object</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#ReferenceObj">ReferenceObj</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A versioned or unversioned reference object link to a
-concrete versioned or unversioned object that the access rights are being set for.</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line203">line 203</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
 <h4 class="name" id="AccessObj">AccessObj</h4>
 
 
@@ -992,7 +761,7 @@ the latest version</em> of a group is granted access!</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line138">line 138</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line152">line 152</a>
     </li></ul></dd>
     
 
@@ -1093,7 +862,7 @@ parent type plus the subtypes. This alias lets us save horizontal line width.</p
 
 <div class="description">
     <p>An API object interface created  by
-<a href="module-function-helpers.html#.createArrayValueMap">function-helpers.createArrayValueMap</a>
+function.createArrayValueMap
 to a Map object whose values are arrays of entries. Provides a function to add individual
 entries.</p>
 </div>
@@ -1267,202 +1036,7 @@ available through a promise too</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="function-helpers.js.html">function-helpers.js</a>, <a href="function-helpers.js.html#line22">line 22</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
-<h4 class="name" id="ChumIdObj">ChumIdObj</h4>
-
-
-
-
-<div class="description">
-    <p>The ID object for the <a href="global.html#ChumObj">Chum object</a> with only the ID properties</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">'Chum'</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Fixed string 'Chum'</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>name</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>instance</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;string></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A pair of instance names</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>person</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A pair of Person ID hashes. The first one is the one the
-local instance (owner of the Chum object) used for authentication to the remote instance, the
-second one is the one the remote instance used to do the same for the local instance.</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line310">line 310</a>
+        <a href="util_function.js.html">util/function.js</a>, <a href="util_function.js.html#line22">line 22</a>
     </li></ul></dd>
     
 
@@ -2092,7 +1666,7 @@ optional and &quot;FYI&quot;. The main fields are the other transfers-recording 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line252">line 252</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line266">line 266</a>
     </li></ul></dd>
     
 
@@ -2676,7 +2250,7 @@ seconds, because it will make less and less of a difference very quickly with in
 
         <tr>
             
-                <td class="name"><code>objHash</code></td>
+                <td class="name"><code>hash</code></td>
             
 
             <td class="type">
@@ -2845,153 +2419,6 @@ export of</p>
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
         <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line34">line 34</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
-<h4 class="name" id="GroupIdObj">GroupIdObj</h4>
-
-
-
-
-<div class="description">
-    <p>The ID object for the <a href="global.html#GroupObj">Group object</a> with only the ID properties</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">'Group'</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Fixed string 'Group'</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>name</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line377">line 377</a>
     </li></ul></dd>
     
 
@@ -3186,7 +2613,7 @@ export of</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line327">line 327</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line341">line 341</a>
     </li></ul></dd>
     
 
@@ -3334,155 +2761,6 @@ export of</p>
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
         <a href="storage.js.html">storage.js</a>, <a href="storage.js.html#line172">line 172</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
-<h4 class="name" id="IdAccessIdObj">IdAccessIdObj</h4>
-
-
-
-
-<div class="description">
-    <p>The ID object for the <a href="global.html#IdAccessObj">IdAccess object</a> with only the ID properties</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">'IdAccess'</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Fixed string 'IdAccess'
-depending on if the directed graph of ONE objects it points to contains any ID object links.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>id</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A reference to all versions of an ID object that the access
-rights are being set for.</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line239">line 239</a>
     </li></ul></dd>
     
 
@@ -3712,177 +2990,7 @@ the latest version</em> of a group is granted access!</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line216">line 216</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
-<h4 class="name" id="InstanceIdObj">InstanceIdObj</h4>
-
-
-
-
-<div class="description">
-    <p>The ID object for the <a href="global.html#InstanceObj">Instance object</a> with only the ID properties</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">'Instance'</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Fixed string 'Instance'</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>name</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>The name of the instance chosen by the user</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>ownerId</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>An ID reference to all versions of a Person object</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line443">line 443</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line230">line 230</a>
     </li></ul></dd>
     
 
@@ -4161,7 +3269,7 @@ much of their respective data.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line388">line 388</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line402">line 402</a>
     </li></ul></dd>
     
 
@@ -4190,7 +3298,7 @@ separated into ONE object references (versioned, unversioned or ID-references) a
 CLOB links (only a hash, links to files that are not ONE microdata objects).</p>
 <p>The way this type is used the lists may include all or only a subset of the links found in a ONE
 object. All links are present in the lists returned by
-<a href="module-object-helpers.html#.findLinks"><code>findLinks</code></a>, the Chum-sync modules using this type list
+<code>findLinkedHashesInObject</code>, the Chum-sync modules using this type list
 only those links that had to be transferred from the remote instance.</p>
 </div>
 
@@ -4242,7 +3350,7 @@ only those links that had to be transferred from the remote instance.</p>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceObj">ReferenceObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
 
 
             
@@ -4265,7 +3373,7 @@ only those links that had to be transferred from the remote instance.</p>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ReferenceToIdObj">ReferenceToIdObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#SHA256Hash">SHA256Hash</a>></span>
 
 
             
@@ -4360,7 +3468,7 @@ only those links that had to be transferred from the remote instance.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-helpers.js.html">object-helpers.js</a>, <a href="object-helpers.js.html#line23">line 23</a>
+        <a href="util_object-find-links.js.html">util/object-find-links.js</a>, <a href="util_object-find-links.js.html#line14">line 14</a>
     </li></ul></dd>
     
 
@@ -4580,8 +3688,8 @@ versioned Module objects in ONE storage.</p></td>
 
             
 
-            <td class="description last"><p>Similar as <code>moduleDependencies</code> but for code for which
-we don't have a hash because it does not come from ONE storage.</p></td>
+            <td class="description last"><p>Similar as <code>moduleDependencies</code> but for code for
+which we don't have a hash because it does not come from ONE storage.</p></td>
         </tr>
 
     
@@ -4816,7 +3924,7 @@ Map iterator there will always be the least recently used item.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="lru-map.js.html">lru-map.js</a>, <a href="lru-map.js.html#line14">line 14</a>
+        <a href="util_lru-map.js.html">util/lru-map.js</a>, <a href="util_lru-map.js.html#line14">line 14</a>
     </li></ul></dd>
     
 
@@ -5037,7 +4145,7 @@ MessageBus object.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line25">line 25</a>
+        <a href="message-bus.js.html">message-bus.js</a>, <a href="message-bus.js.html#line26">line 26</a>
     </li></ul></dd>
     
 
@@ -5210,153 +4318,6 @@ response to a request we sent</p></td>
 </dl>
 
     
-
-
-
-
-
-            
-                
-<h4 class="name" id="ModuleIdObj">ModuleIdObj</h4>
-
-
-
-
-<div class="description">
-    <p>The ID object for the <a href="global.html#ModuleObj">Module object</a> with only the ID properties</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">'Module'</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Fixed string 'Module'</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>name</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>The name of the module</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line506">line 506</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
 
 
 
@@ -5652,7 +4613,7 @@ or import calls from its code</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line456">line 456</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line470">line 470</a>
     </li></ul></dd>
     
 
@@ -6119,296 +5080,6 @@ is the encoding of the string chunk</p></td>
 
             
                 
-<h4 class="name" id="ObjectCreationResult">ObjectCreationResult</h4>
-
-
-
-
-<div class="description">
-    <p><strong>This is not a ONE object</strong> but part of <a href="global.html#PlanEndObj">PlanEnd</a> objects. The objects are
-created individually and only later added to a <a href="global.html#PlanEndObj">PlanEnd</a> object, which is
-why there is this separate type instead of adding this object to the
-<a href="global.html#PlanEndObj">PlanEnd</a> type.</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-        <th>Attributes</th>
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">'ObjectCreationResult'</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>reference</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#ReferenceObj">ReferenceObj</a></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Instead of the actual object as in
-<a href="global.html#VersionedObjectCreation">VersionedObjectCreation</a> here we have a versioned object reference with the hash
-and the ID hash</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Since we don't have the actual object as in
-<a href="global.html#VersionedObjectCreation">VersionedObjectCreation</a> where the type is available on the <code>type</code> property the ONE
-object type name of the created object is stored in this property</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>status</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#ObjectCreationStatus">ObjectCreationStatus</a></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>The object is completely new (no previous
-version either), a new version was created, or the exact same version already existed</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>idHash</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>The ID hash if it is a versioned object</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>timestamp</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">number</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                </td>
-            
-
-            
-
-            <td class="description last"><p>Timestamp of the version map entry, if this is data for a
-versioned object</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line620">line 620</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
 <h4 class="name" id="ObjectCreationStatus">ObjectCreationStatus</h4>
 
 
@@ -6714,7 +5385,7 @@ use the names (keys) on this structure, never use the values themselves!</strong
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line75">line 75</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line88">line 88</a>
     </li></ul></dd>
     
 
@@ -6793,7 +5464,7 @@ and (UTF8) CLOBs.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line85">line 85</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line98">line 98</a>
     </li></ul></dd>
     
 
@@ -6875,7 +5546,7 @@ binary file is &quot;UTF8&quot;.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line96">line 96</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line109">line 109</a>
     </li></ul></dd>
     
 
@@ -6952,7 +5623,7 @@ binary file is &quot;UTF8&quot;.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line107">line 107</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line120">line 120</a>
     </li></ul></dd>
     
 
@@ -6993,9 +5664,6 @@ The &quot;type&quot; property strings, not the Flow types.</p>
 |
 
 <span class="param-type">"PlanEnd"</span>
-|
-
-<span class="param-type">"RecipeRule"</span>
 |
 
 <span class="param-type">"Reference"</span>
@@ -7040,7 +5708,7 @@ The &quot;type&quot; property strings, not the Flow types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line17">line 17</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line30">line 30</a>
     </li></ul></dd>
     
 
@@ -7078,9 +5746,6 @@ Applications add their own additional types.</p>
 |
 
 <span class="param-type"><a href="global.html#PlanEndObj">PlanEndObj</a></span>
-|
-
-<span class="param-type"><a href="global.html#RecipeRuleObj">RecipeRuleObj</a></span>
 |
 
 <span class="param-type"><a href="global.html#ReferenceObj">ReferenceObj</a></span>
@@ -7128,7 +5793,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line28">line 28</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line41">line 41</a>
     </li></ul></dd>
     
 
@@ -7162,25 +5827,25 @@ Applications add their own additional types.</p>
     <ul>
         <li>
             
-<span class="param-type"><a href="global.html#AccessIdObj">AccessIdObj</a></span>
+<span class="param-type">AccessIdObj</span>
 |
 
-<span class="param-type"><a href="global.html#ChumIdObj">ChumIdObj</a></span>
+<span class="param-type">ChumIdObj</span>
 |
 
-<span class="param-type"><a href="global.html#GroupIdObj">GroupIdObj</a></span>
+<span class="param-type">GroupIdObj</span>
 |
 
-<span class="param-type"><a href="global.html#InstanceIdObj">InstanceIdObj</a></span>
+<span class="param-type">InstanceIdObj</span>
 |
 
-<span class="param-type"><a href="global.html#ModuleIdObj">ModuleIdObj</a></span>
+<span class="param-type">ModuleIdObj</span>
 |
 
-<span class="param-type"><a href="global.html#PersonIdObj">PersonIdObj</a></span>
+<span class="param-type">PersonIdObj</span>
 |
 
-<span class="param-type"><a href="global.html#RecipeIdObj">RecipeIdObj</a></span>
+<span class="param-type">RecipeIdObj</span>
 
 
         </li>
@@ -7219,7 +5884,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line64">line 64</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line77">line 77</a>
     </li></ul></dd>
     
 
@@ -7315,7 +5980,7 @@ because Flow only understands string literal comparisons for disjoint union type
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line39">line 39</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line52">line 52</a>
     </li></ul></dd>
     
 
@@ -7409,154 +6074,7 @@ Applications add their own additional types.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line52">line 52</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
-<h4 class="name" id="PersonIdObj">PersonIdObj</h4>
-
-
-
-
-<div class="description">
-    <p>The ID object for the <a href="global.html#PersonObj">Person object</a> with only the ID properties</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">'Person'</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Fixed string 'Person'</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>email</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>The email address of the person</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line553">line 553</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line65">line 65</a>
     </li></ul></dd>
     
 
@@ -7790,7 +6308,7 @@ versions of the same Person object</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line517">line 517</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line531">line 531</a>
     </li></ul></dd>
     
 
@@ -7854,11 +6372,11 @@ before the transaction starts, and PlanEnd after the transaction is over.</p>
     &lt;span itemprop=&quot;status&quot;>exists&lt;/span>
   &lt;/span>
   &lt;span itemprop=&quot;clob&quot;>
-    &lt;span itemprop=&quot;objHash&quot;>${hash}&lt;/span>
+    &lt;span itemprop=&quot;hash&quot;>${hash}&lt;/span>
     &lt;span itemprop=&quot;status&quot;>new&lt;/span>
   &lt;/span>
   &lt;span itemprop=&quot;clob&quot;>
-    &lt;span itemprop=&quot;objHash&quot;>${hash}&lt;/span>
+    &lt;span itemprop=&quot;hash&quot;>${hash}&lt;/span>
     &lt;span itemprop=&quot;status&quot;>new&lt;/span>
   &lt;/span>
   &lt;span itemprop=&quot;returns&quot;>${hash}&lt;/span>
@@ -8063,7 +6581,7 @@ this Plan.</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#ObjectCreationResult">ObjectCreationResult</a>></span>
+<span class="param-type">Array.&lt;ObjectCreationResult></span>
 
 
             
@@ -8079,7 +6597,7 @@ this Plan.</p></td>
 
             
 
-            <td class="description last"><p>Array of <a href="global.html#ObjectCreationResult">ObjectCreationResult</a> objects
+            <td class="description last"><p>Array of ObjectCreationResult objects
 pointing to all objects created by this Plan.</p></td>
         </tr>
 
@@ -8220,7 +6738,7 @@ ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).</p></
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line650">line 650</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line664">line 664</a>
     </li></ul></dd>
     
 
@@ -8485,8 +7003,8 @@ the Plan module</p></td>
 
             
 
-            <td class="description last"><p>Module dependencies not loaded from ONE storage, such as
-node.js or <code>npm</code> modules</p></td>
+            <td class="description last"><p>Module dependencies not loaded from ONE storage,
+such as node.js or <code>npm</code> modules</p></td>
         </tr>
 
     
@@ -8525,7 +7043,7 @@ node.js or <code>npm</code> modules</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line564">line 564</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line578">line 578</a>
     </li></ul></dd>
     
 
@@ -8800,153 +7318,6 @@ type. Make sure you read and understand <a href="global.html#VersionMapUpdatePol
 
             
                 
-<h4 class="name" id="RecipeIdObj">RecipeIdObj</h4>
-
-
-
-
-<div class="description">
-    <p>The ID object for the <a href="global.html#RecipeObj">Recipe object</a> with only the ID properties</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">Object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">'Recipe'</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Fixed string 'Recipe'</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>name</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>The type-name of the recipe</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line814">line 814</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
 <h4 class="name" id="RecipeObj">RecipeObj</h4>
 
 
@@ -8963,23 +7334,20 @@ written microdata representation).</p>
     version: 1,
     rule: [
         {
-            type: 'RecipeRule',
             itemprop: property1-name
             isId: true
             valueType: 'number'
         },
         {
-            type: 'RecipeRule',
-            itemprop: property2-name
+            itemprop: property2-name,
+            regexp: /^[\w]*+$/
         },
         {
-            type: 'RecipeRule',
             itemprop: property3-name
             valueType: 'object',
             parser: json => new Map(JSON.parse(json))
         },
         {
-            type: 'RecipeRule',
             itemprop: property4-name
             referenceTo: new Set(['*'])
         }
@@ -8987,19 +7355,19 @@ written microdata representation).</p>
 };</code></pre><p>HTML microdata representation:</p>
 <pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/Recipe&quot;>
   &lt;span itemprop=&quot;name&quot;>${ONE-object-type-name}&lt;/span>
-  &lt;span itemscope itemtype=&quot;http://gecko.io/RecipeRule&quot;>
+  &lt;span itemprop=&quot;rule&quot;>
     &lt;span itemprop=&quot;itemprop&quot;>${property1-name}&lt;/span>
     &lt;span itemprop=&quot;isId&quot;>true&lt;/span>
     &lt;span itemprop=&quot;valueType&quot;>number&lt;/span>
   &lt;/span>
-  &lt;span itemscope itemtype=&quot;http://gecko.io/RecipeRule&quot;>
+  &lt;span itemprop=&quot;rule&quot;>
     &lt;span itemprop=&quot;itemprop&quot;>${property2-name}&lt;/span>
   &lt;/span>
-  &lt;span itemscope itemtype=&quot;http://gecko.io/RecipeRule&quot;>
+  &lt;span itemprop=&quot;rule&quot;>
     &lt;span itemprop=&quot;itemprop&quot;>${property3-name}&lt;/span>
     &lt;span itemprop=&quot;valueType&quot;>Map&lt;/span>
   &lt;/span>
-  &lt;span itemscope itemtype=&quot;http://gecko.io/RecipeRule&quot;>
+  &lt;span itemprop=&quot;rule&quot;>
     &lt;span itemprop=&quot;itemprop&quot;>${property4-name}&lt;/span>
     &lt;span itemprop=&quot;referenceTo&quot;>['*']&lt;/span>
   &lt;/span>
@@ -9100,7 +7468,7 @@ written microdata representation).</p>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#RecipeRuleObj">RecipeRuleObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#RecipeRule">RecipeRule</a>></span>
 
 
             
@@ -9149,7 +7517,7 @@ written microdata representation).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line740">line 740</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line754">line 754</a>
     </li></ul></dd>
     
 
@@ -9167,14 +7535,17 @@ written microdata representation).</p>
 
             
                 
-<h4 class="name" id="RecipeRuleObj">RecipeRuleObj</h4>
+<h4 class="name" id="RecipeRule">RecipeRule</h4>
 
 
 
 
 <div class="description">
-    <p>NOTE: If this type is updated don't forget to also update function checkRecipeRuleObj() in</p>
-<p><PROJECT_HOME>/src/object-recipes.js</p>
+    <p>This object is part of Recipe but has an extra type because the rule objects  appear
+on their own in parts of the code, where those rules are given to functions to process parts
+of ONE objects.</p>
+<p>NOTE: If this type is updated don't forget to also update function <code>ensureRecipeRule()</code> in</p>
+<p><PROJECT_HOME>/src/type-checks.js</p>
 </div>
 
 
@@ -9219,39 +7590,6 @@ written microdata representation).</p>
     </thead>
 
     <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>type</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">'RecipeRule'</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                </td>
-            
-
-            <td class="description last"></td>
-        </tr>
-
     
 
         <tr>
@@ -9435,8 +7773,8 @@ reference points to an ID hash.</p></td>
                 </td>
             
 
-            <td class="description last"><p>Whether this is an ID field for this type. If not
-present &quot;false&quot; is assumed.</p></td>
+            <td class="description last"><p>Whether this is an ID field for this type. If not present
+&quot;false&quot; is assumed.</p></td>
         </tr>
 
     
@@ -9476,7 +7814,7 @@ present &quot;false&quot; is assumed.</p></td>
 
             <td class="description last"><p>If missing the rule describes a single
 value. If set the rule describes a list of items represented by an Array object in Javascript.
-See <a href="module-object-recipes.html#.LIST_OPTIONS">LIST_OPTIONS</a> for details.
+See LIST_OPTIONS for details.
 <strong>NOTE:</strong> Use the exported <code>LIST_OPTIONS</code> object from the <code>object-recipes</code> module and not
 static strings, because the actual values could change!</p></td>
         </tr>
@@ -9704,6 +8042,45 @@ add a parser function that gets the JSON string and returns the desired revived 
 
         <tr>
             
+                <td class="name"><code>regexp</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">RegExp</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>When the property type is <code>string</code> (default), this optional
+parameter allows to specify a regular expression to check the string against. The check will
+be performed when storing a ONE object in Javascript object format, specifically, when the
+object is converted to microdata. This includes objects transferred via Chum exchanges with
+other ONE instances, where each received object is converted and checked against its recipe.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
                 <td class="name"><code>optional</code></td>
             
 
@@ -9746,7 +8123,7 @@ may be left out.</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;<a href="global.html#RecipeRuleObj">RecipeRuleObj</a>></span>
+<span class="param-type">Array.&lt;<a href="global.html#RecipeRule">RecipeRule</a>></span>
 
 
             
@@ -9768,24 +8145,104 @@ may be left out.</p></td>
                 </td>
             
 
-            <td class="description last"><p>An array of <a href="global.html#RecipeRuleObj">RecipeRule</a> rules
-for a nested data property. It works just like including a full ONE object on a <code>referenceTo</code>
-enabled property but without using an actual ONE object, only the data.</p>
+            <td class="description last"><p>An array of <a href="global.html#RecipeRule">RecipeRule</a> rules for a nested data
+property. It works just like including a full ONE object on a <code>referenceTo</code> enabled property
+but without using an actual ONE object, only the data.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>name</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Optional name for this rule. This can be used for recursion, by
+linking to a named rule. This can be done by linking to a named parent rule from within a
+nested object array of rules.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>inheritFromNamedRule</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>Optional link to a named rule. The current rule <em>inherits</em>
+all properties of the linked rule and can override them or add to them with its own properties.
+<strong>Note: It is only possible to link to rules in the same recipe.</strong> Forward-links to rules at
+higher positions in the rules array are allowed. Linked rules can be used to define recursive
+nested structures. <strong>Note:</strong> We only support single inheritance (one level). It is not
+possible to have both &quot;<code>name</code>&quot; and &quot;<code>inheritFromNamedRule</code>&quot; in the same rule because a rule
+that inherits may not be inherited from by another rule.</p>
 <h3 id="example">Example</h3>
 <p>Javascript representation:</p>
 <pre class="prettyprint source lang-javascript"><code>const obj = {
-    type: 'RecipeRule',
     itemprop: propertyValue,
     isId: true,
     list: 'array',
     valueType: 'number'
 };</code></pre><p>HTML microdata representation:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://gecko.io/RecipeRule&quot;>
-  &lt;span itemprop=&quot;itemprop&quot;>${propertyValue}&lt;/span>
-  &lt;span itemprop=&quot;isId&quot;>true&lt;/span>
-  &lt;span itemprop=&quot;list&quot;>orderedByONE&lt;/span>
-  &lt;span itemprop=&quot;valueType&quot;>number&lt;/span>
-&lt;/span></code></pre></td>
+<pre class="prettyprint source lang-html"><code>// Part of a &quot;Recipe&quot; object: Array of RecipeRule in property &quot;rule&quot;
+...
+  &lt;span itemprop=&quot;rule&quot;>
+    &lt;span itemprop=&quot;itemprop&quot;>${propertyValue}&lt;/span>
+    &lt;span itemprop=&quot;isId&quot;>true&lt;/span>
+    &lt;span itemprop=&quot;list&quot;>orderedByONE&lt;/span>
+    &lt;span itemprop=&quot;valueType&quot;>number&lt;/span>
+  &lt;/span>
+...</code></pre></td>
         </tr>
 
     
@@ -9824,7 +8281,7 @@ enabled property but without using an actual ONE object, only the data.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line825">line 825</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line836">line 836</a>
     </li></ul></dd>
     
 
@@ -9985,7 +8442,7 @@ possible ONE cannot recognize that the respective property is holding a link.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line918">line 918</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line952">line 952</a>
     </li></ul></dd>
     
 
@@ -10151,7 +8608,7 @@ object are stored under a hash dependent on the ID hash.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line956">line 956</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line990">line 990</a>
     </li></ul></dd>
     
 
@@ -10765,7 +9222,7 @@ meaning: This variable or parameter isn't just any string, it's a crypto-hash.</
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line8">line 8</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line21">line 21</a>
     </li></ul></dd>
     
 
@@ -11029,7 +9486,7 @@ as it is a single item. Note that none of the API functions need to be bound (th
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="queue.js.html">queue.js</a>, <a href="queue.js.html#line14">line 14</a>
+        <a href="util_queue.js.html">util/queue.js</a>, <a href="util_queue.js.html#line14">line 14</a>
     </li></ul></dd>
     
 
@@ -11800,7 +10257,7 @@ chain also needs access to the object and not just the result of storing it.</p>
 
         <tr>
             
-                <td class="name"><code>objHash</code></td>
+                <td class="name"><code>hash</code></td>
             
 
             <td class="type">
@@ -12041,7 +10498,7 @@ microdata string it advanced.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line177">line 177</a>
+        <a href="microdata-to-object.js.html">microdata-to-object.js</a>, <a href="microdata-to-object.js.html#line172">line 172</a>
     </li></ul></dd>
     
 
@@ -12070,6 +10527,7 @@ microdata string it advanced.</p>
 <li>string  (default)</li>
 <li>boolean</li>
 <li>number</li>
+<li>regexp (A regular Expression object)</li>
 <li>object (includes arrays; option to specify a parser function for JSON.parse)</li>
 <li>function (Javascript code)</li>
 </ul>
@@ -12092,6 +10550,9 @@ information. By default everything remains a string.</p>
 |
 
 <span class="param-type">"number"</span>
+|
+
+<span class="param-type">'regexp'</span>
 |
 
 <span class="param-type">"object"</span>
@@ -12136,7 +10597,7 @@ information. By default everything remains a string.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line118">line 118</a>
+        <a href="core-types.js.html">core-types.js</a>, <a href="core-types.js.html#line131">line 131</a>
     </li></ul></dd>
     
 
@@ -12248,7 +10709,7 @@ set for ONE objects representable as Javascript objects.</p></td>
 
         <tr>
             
-                <td class="name"><code>objHash</code></td>
+                <td class="name"><code>hash</code></td>
             
 
             <td class="type">
@@ -12527,7 +10988,7 @@ position in the version map with 0 denoting the very first object version.</p>
 
         <tr>
             
-                <td class="name"><code>objHash</code></td>
+                <td class="name"><code>hash</code></td>
             
 
             <td class="type">
@@ -13873,7 +12334,7 @@ either <code>storeUnversionedObject</code> or <code>storeVersionedObject</code><
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-clone-object.html">clone-object</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-function-helpers.html">function-helpers</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-lru-map.html">lru-map</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-helpers.html">object-helpers</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-promise-helpers.html">promise-helpers</a></li><li><a href="module-queue.html">queue</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-sorted-stringify.html">sorted-stringify</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-plan.html">storage-plan</a></li><li><a href="module-storage-plan-rollback.html">storage-plan-rollback</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3>Global</h3><ul><li><a href="global.html#JS_TYPE_STRINGS">JS_TYPE_STRINGS</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-compare-two-results.html">plan-compare-two-results</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
