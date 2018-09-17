@@ -26,13 +26,13 @@ export type AddHashToCollection = (IteratorCbParam) => void;
 
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
- * @typedef {function(IteratorCbParam):Promise.<undefined>}
+ * @typedef {function(IteratorCbParam):Promise<undefined>}
  */
 export type AddHashToCollectionAndWait = (IteratorCbParam) => Promise<void>;
 
 /**
  * @typedef {Object} HashesCollectionApi
- * @property {Set.<Promise.<*>>} activeSendPromises Promises for all "accessible objects" websocket
+ * @property {Set<Promise<*>>} activeSendPromises Promises for all "accessible objects" websocket
  * event messages we sent and which have not yet been fulfilled. The promises' return types do
  * not matter because only the promises themselves are used for synchronization, their
  * fulfillment values are not used.
@@ -77,9 +77,9 @@ const RESUME_THRESHOLD = 50;
  * @private
  * @param {function(number,*):Promise<*>} wsSend Websocket promisifier API send function created
  * by {@link module:websocket-promisifier|websocket-promisifier}
- * @param {Set.<Promise.<*>>} activeSendPromises Set of all currently active
+ * @param {Set<Promise<*>>} activeSendPromises Set of all currently active
  * (unresolved) "sendAccessibleObjectsEvent" promises
- * @returns {function(Array.<AccessibleObjectsList>,boolean=):Promise.<undefined>} Returns a function that
+ * @returns {function(Array<AccessibleObjectsList>,boolean=):Promise<undefined>} Returns a function that
  * sends an ACCESSIBLE_OBJECTS_EVENT message
  */
 const createSendAccessibleObjectsEventFn = (

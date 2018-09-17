@@ -26,11 +26,11 @@ export type ExtractReturnType = <V>(() => V) => V;
  * entries.
  * @global
  * @typedef {Object} ArrayValueMap
- * @property {Map<*,Array.<*>>} mapObj The Map object
+ * @property {Map<*,Array<*>>} mapObj The Map object
  * @property {function(*,*)} add Add a new entry for a key
  * @property {function(function(*,*)):Map} map Create a new Map with the same keys by applying the
  * given callback function to each value in the map
- * @property {function(function(*,*):Promise.<*>):Promise.<Map>} asyncMap Same as the `map`
+ * @property {function(function(*,*):Promise<*>):Promise<Map>} asyncMap Same as the `map`
  * function but for callback functions that return a promise, and the new Map object is
  * available through a promise too
  */
@@ -66,7 +66,7 @@ const isFunction = TypeChecks.isFunction;
  * supplied to be used instead of the one on the `Map` object itself. It also provides a "`map`"
  * function that creates a new `Map` object by applying a given callback function to each array
  * value. This can be used to condense the array to a single value, for example.
- * @param {Map.<*,Array.<*>>} [mapObj] An existing Map object can be provided, if not a new one
+ * @param {Map<*,Array<*>>} [mapObj] An existing Map object can be provided, if not a new one
  * is created
  * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API object
  */
@@ -118,10 +118,10 @@ module.exports.createArrayValueMap = function <K, V> (
  * arrays but was slightly slower than this loop for on Chrome and Firefox for all tested array
  * sizes.
  *
- * @param {Array.<*>} arr
+ * @param {Array<*>} arr
  * @param {number} depth
  * @param {number} [currentDepth=0]
- * @returns {Array.<*>}
+ * @returns {Array<*>}
  */
 const flatten = function <T, X> (
     arr: Array<Array<T> | X>,
@@ -148,9 +148,9 @@ const flatten = function <T, X> (
 /**
  * Flatten an array that contains values and arrays. Default behavior is to flatten a single
  * level deep.
- * @param {Array.<*>} arr
+ * @param {Array<*>} arr
  * @param {number} [depth=1]
- * @returns {Array.<*>} Returns a new array that is the flattened version of the input array
+ * @returns {Array<*>} Returns a new array that is the flattened version of the input array
  */
 module.exports.flat = function <T, X> (arr: Array<Array<T> | X>, depth?: number = 1): Array<T | X> {
     // https://tc39.github.io/proposal-flatMap/
@@ -275,7 +275,7 @@ module.exports.flat = function <T, X> (arr: Array<Array<T> | X>, depth?: number 
  *
  * @param {function(Error)} onError Callback function to receive the error object
  * @param {boolean} [rethrow=false] Should the error be rethrown after the interception?
- * @returns {function(Function):function(*):Promise.<*>} Returns a function that takes a
+ * @returns {function(Function):function(*):Promise<*>} Returns a function that takes a
  * function (synchronous or asynchronous) as argument, which is then wrapped by a try/catch. The
  * wrapped function returns the return value of the function it wraps **or `undefined`** in case
  * of an error, unless `rethrow` is `true`.

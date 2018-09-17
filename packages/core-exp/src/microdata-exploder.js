@@ -46,7 +46,7 @@
 
 import type {
     OneObjectTypeNames,
-    RecipeRuleObj,
+    RecipeRule,
     ReferenceObj,
     ReferenceToIdObj
 } from './core-types.js';
@@ -67,7 +67,8 @@ const isHash = TypeChecks.isHash;
  * @param {WriteStorageApi} WriteStorage
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @param {RecipeRule} rule A rule **with inheritance already resolved** (property
+ * `inheritFromNamedRule`)
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
@@ -76,18 +77,20 @@ const parseValue = async function (
     WriteStorage: WriteStorageApi,
     html: string,
     position: number,
-    rule: RecipeRuleObj
+    rule: RecipeRule
 ): Promise<ValueAndPosition> {
-    let startStr: string,
-        endStr: string,
-        startStrLen: number;
-
     if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
         // An included object.
         const {value, position: newPosition}: ValueAndPosition = await parseObject(
             WriteStorage,
             html,
-            MicrodataToObject.getReferencableTypeNames(rule),
+            new Set(
+                rule.referenceTo instanceof Set ?
+                    ['Reference', ...rule.referenceTo] :
+                    // Type cast to "any": Flow does not understand that because of the if() above
+                    // we know for sure that idReferenceTo is a Set
+                    ['ReferenceToId', ...(rule.idReferenceTo: any)]
+            ),
             position,
             rule
         );
@@ -113,6 +116,10 @@ const parseValue = async function (
             position: newPosition
         };
     }
+
+    let startStr: string,
+        endStr: string,
+        startStrLen: number;
 
     // A simple value. An exception is, for example, the value of property "hash" in an included
     // "Reference" sub-object, which uses a link tag with an href attribute. Examples:
@@ -165,7 +172,14 @@ const parseValue = async function (
 
         // This _must_ be a string value or somebody managed to sneak an impossible recipe
         // by our Recipe type check.
-        if (rule.regexp !== undefined && !rule.regexp.test(value)) {
+        if (
+            rule.regexp !== undefined &&
+            (
+                // Skip RegExp test if the value is optional and undefined
+                (value === undefined && rule.optional === true) ||
+                !rule.regexp.test(value)
+            )
+        ) {
             throw new TypeError(
                 `Value "${value}" does not match RegExp ${rule.regexp.toString()}`
             );
@@ -188,7 +202,8 @@ const parseValue = async function (
  * @param {WriteStorageApi} WriteStorage
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @param {RecipeRule} rule A rule **with inheritance already resolved** (property
+ * `inheritFromNamedRule`)
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
@@ -196,7 +211,7 @@ const parseArrayOfValues = async function (
     WriteStorage: WriteStorageApi,
     html: string,
     position: number,
-    rule: RecipeRuleObj
+    rule: RecipeRule
 ): Promise<ValueAndPosition> {
     let newPosition: number = position;
     let value: any;
@@ -223,7 +238,7 @@ const parseArrayOfValues = async function (
  * @param {WriteStorageApi} WriteStorage
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @param {string} itemprop
  * @returns {ValueAndPosition}
@@ -232,7 +247,7 @@ const parseArrayOfValues = async function (
 const parseNestedData = async function (
     WriteStorage: WriteStorageApi,
     html: string,
-    rules: $ReadOnlyArray<RecipeRuleObj>,
+    rules: $ReadOnlyArray<RecipeRule>,
     position: number,
     itemprop: string
 ): Promise<ValueAndPosition> {
@@ -257,28 +272,32 @@ const parseNestedData = async function (
     let newPosition: number = position + startStr.length;
     let value: any;
 
-    // An old-fashioned loop to reduce overhead.
-    for (const rule: RecipeRuleObj of rules) {
+    // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
+    const rulesLength: number = rules.length;
+
+    for (let i = 0; i < rulesLength; i++) {
+        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        ({value, position: newPosition} = rule.list === undefined ?
+        ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
-            await parseValue(WriteStorage, html, newPosition, rule) :
+            await parseValue(WriteStorage, html, newPosition, actualRule) :
             // Returns array of (string|number|boolean|Object)
-            await parseArrayOfValues(WriteStorage, html, newPosition, rule));
+            await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
 
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
         // it is well-formed.
         if (value === undefined) {
-            if (rule.optional !== true) {
+            if (actualRule.optional !== true) {
                 throw new Error(
-                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                    `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
                 );
             }
         } else {
-            obj[rule.itemprop] = value;
+            obj[actualRule.itemprop] = value;
         }
     }
 
@@ -309,7 +328,7 @@ const parseNestedData = async function (
  * data output, the code does not care.
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -319,7 +338,7 @@ const parseData = async function (
     type: OneObjectTypeNames,
     html: string,
     position: number,
-    rules: $ReadOnlyArray<RecipeRuleObj>
+    rules: $ReadOnlyArray<RecipeRule>
 ): Promise<ValueAndPosition> {
     // The ONE object to add the parsed data to, pre-filled with the "type"property.
     const obj = {type};
@@ -327,28 +346,32 @@ const parseData = async function (
     let newPosition: number = position;
     let value: any;
 
-    // An old-fashioned loop to reduce overhead.
-    for (const rule: RecipeRuleObj of rules) {
+    // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
+    const rulesLength: number = rules.length;
+
+    for (let i = 0; i < rulesLength; i++) {
+        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        ({value, position: newPosition} = rule.list === undefined ?
+        ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
-            await parseValue(WriteStorage, html, newPosition, rule) :
+            await parseValue(WriteStorage, html, newPosition, actualRule) :
             // Returns array of (string|number|boolean|Object)
-            await parseArrayOfValues(WriteStorage, html, newPosition, rule));
+            await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
 
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
         // it is well-formed.
         if (value === undefined) {
-            if (rule.optional !== true) {
+            if (actualRule.optional !== true) {
                 throw new Error(
-                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                    `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
                 );
             }
         } else {
-            obj[rule.itemprop] = value;
+            obj[actualRule.itemprop] = value;
         }
     }
 
@@ -362,12 +385,15 @@ const parseData = async function (
  * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {string} html The full original HTML string
- * @param {null|Set.<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * @param {null|Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj} [rule] Included objects have a rule associated with the `itemprop`
- * property they are assigned to.
+ * @param {RecipeRule} [rule] Included objects have a rule associated with the `itemprop`
+ * property they are assigned to. The rule **should have inheritance already resolved** (property
+ * `inheritFromNamedRule`), which should be the case because this parameter is only used by the
+ * calling function parseValue() which has passes its `rule` parameter through, which has the
+ * same restriction/expectation.
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
@@ -376,7 +402,7 @@ const parseObject = async function (
     html: string,
     expectedType: Null<Set<OneObjectTypeNames | '*'>>,
     position: number,
-    rule?: RecipeRuleObj
+    rule?: RecipeRule
 ): Promise<ValueAndPosition> {
     const {value: type, position: dataPosition}: ValueAndPosition = MicrodataToObject.parseType(
         html, expectedType, position, rule === undefined ? undefined : rule.itemprop
@@ -435,7 +461,7 @@ const parseObject = async function (
     if (rule.referenceTo instanceof Set) {
         ref = {
             type: 'Reference',
-            hash: result.objHash
+            hash: result.hash
         };
     } else if (rule.idReferenceTo instanceof Set) {
         if (result.idHash === undefined) {

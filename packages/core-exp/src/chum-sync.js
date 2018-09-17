@@ -117,7 +117,7 @@ const WebsocketPromisifier = require('./websocket-promisifier.js');
  * added as "Reference" links in order to get reverse maps written from the linked objects back to
  * the Chum object.
  * @private
- * @param {Array.<ReferenceObj>} objects
+ * @param {Array<ReferenceObj>} objects
  * @returns {function(SHA256Hash)}
  */
 const createLogSentObjectFn = (
@@ -135,7 +135,7 @@ const createLogSentObjectFn = (
  * Creates a function that lets importer and exporter and their submodules log received and sent
  * BLOBs directly to the prepared Chum object.
  * @private
- * @param {Array.<SHA256Hash>} hashes
+ * @param {Array<SHA256Hash>} hashes
  * @returns {function(SHA256Hash)}
  */
 const createLogSentBlobFn = (
@@ -168,7 +168,7 @@ const nrOfTotalLoggedTransfers = (chumObj: ChumObj): number => {
  * a new Chum object with a log of what was exchanged.
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {ChumSyncOptions} options
- * @returns {Promise.<VersionedObjectCreation>} Resolves with the result of storing the new Chum
+ * @returns {Promise<VersionedObjectCreation>} Resolves with the result of storing the new Chum
  * object.
  */
 module.exports.createObjects = async function (
@@ -318,6 +318,9 @@ module.exports.createObjects = async function (
         chumObj.highestRemoteTimestamp = highestRemoteTimestamp;
         chumObj.unacknowledged = exporterStats.sentWaitingForImporterAck;
     } catch (err) {
+        // For callbacks called after this point by still running asynchronous code
+        chumEnded = true;
+
         // POLICY DECISION
         // If nothing was transferred yet we don't bother writing a Chum object. As soon as
         // something was transferred we have to log it though, i.e. we write a Chum object and

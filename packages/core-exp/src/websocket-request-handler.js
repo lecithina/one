@@ -65,7 +65,7 @@ const STREAM_HIGH_WATER_MARK = 262144;
  * websocket that requires sending a read stream response to the other party, either as utf8
  * or base64 encoded string chunks or as binary chunks.
  * @param {WebSocket} ws MUTATED! (i.e. used)
- * @param {Map.<number,SimpleReadStream>} streams MUTATED! Entries are added and removed.
+ * @param {Map<number,SimpleReadStream>} streams MUTATED! Entries are added and removed.
  * @returns {function(Object,SimpleReadStream)} Returns a handler for SimpleReadStream results.
  */
 const createReadStreamHandler = (

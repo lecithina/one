@@ -50,12 +50,12 @@ import type {OneVersionedObjectTypes} from './core-types.js';
  * This is the type of the callback function when you subscribe to "new version map entry" events
  * using {@link module:version-map-updater|version-map-updater's} function
  * `subscribeToNewEntryEvents`.
- * @typedef {function(VersionedObjectCreation):?Promise.<undefined>}
+ * @typedef {function(VersionedObjectCreation):?Promise<undefined>}
  */
 export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = (VersionedObjectCreation<T>) => Void<Promise<void>>;
 
 /**
- * @typedef {undefined | Set.<SHA256Hash>}
+ * @typedef {undefined | Set<SHA256Hash>}
  */
 type SubscriptionsIdHashes = Set<SHA256Hash>;
 
@@ -75,7 +75,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
  * MUTABLE, the caller can change their contents at any time.
- * @type {Map.<function(VersionedObjectCreation), undefined | Set.<SHA256Hash>>}
+ * @type {Map<function(VersionedObjectCreation), undefined | Set<SHA256Hash>>}
  */
 const subscriptions: Map<NewVersionMapEntryCb<any>, Void<SubscriptionsIdHashes>> = new Map();
 
@@ -94,7 +94,7 @@ const subscriptions: Map<NewVersionMapEntryCb<any>, Void<SubscriptionsIdHashes>>
  * `status` can be anything. Property `timestamp` will always be a number.
  * @param {function(VersionedObjectCreation)} onVersionMapUpdate A callback function to invoke
  * whenever one of the given version maps changes
- * @param {Set.<SHA256Hash>} [idHashes] Optional set of hashes of version maps for which updates
+ * @param {Set<SHA256Hash>} [idHashes] Optional set of hashes of version maps for which updates
  * should trigger the calling of the callback function. If this parameter is left out the
  * callback will be called for every update. The subscriber can update the Set at any time,
  * which is why we don't clone the contents but keep a reference to the Set object.
@@ -191,7 +191,7 @@ const checkHashParameters = function (
  * @param {OneVersionedObjectTypes} object
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} versionMapUpdatePolicy
- * @returns {Promise.<number=>} Returns the timestamp for the version map entry or undefined if
+ * @returns {Promise<number=>} Returns the timestamp for the version map entry or undefined if
  * no entry was added
  */
 const serializedAppendEntry = async function (
@@ -242,7 +242,7 @@ const serializedAppendEntry = async function (
 
         informSubscribers({
             obj: object,
-            objHash: objectHash,
+            hash: objectHash,
             idHash,
             status,
             timestamp: timestampNumeric
@@ -310,7 +310,7 @@ const serializedAppendEntry = async function (
 
     informSubscribers({
         obj: object,
-        objHash: objectHash,
+        hash: objectHash,
         idHash,
         status,
         timestamp: timestampNumeric
@@ -328,7 +328,7 @@ const serializedAppendEntry = async function (
  * @param {OneVersionedObjectTypes} object The object for which we are updating the version map
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
- * @returns {Promise.<number=>} Returns the timestamp for the version map entry or undefined if
+ * @returns {Promise<number=>} Returns the timestamp for the version map entry or undefined if
  * no entry was added
  * @throws {TypeError} Throws a `TypeError` if any of the three required parameters are missing
  */
@@ -368,7 +368,7 @@ module.exports.createMapOrAppendEntry = function (
  * @param {SHA256Hash} idHash The filename of the version map
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
- * @returns {Promise.<boolean>}
+ * @returns {Promise<boolean>}
  */
 const serializedRemoveEntry = async function (
     idHash: SHA256Hash,
@@ -422,7 +422,7 @@ const serializedRemoveEntry = async function (
  * should be an ID hash.
  * @param {SHA256Hash} planHash A key already converted to a string.
  * @param {SHA256Hash} objectHash A value already converted to a string.
- * @returns {Promise.<boolean>} A promise that resolves with `true` if the given entry was
+ * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  * @throws {TypeError} Throws a `TypeError` if any of the three required parameters are missing
  * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the version map does not exist

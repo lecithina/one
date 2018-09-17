@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {ValueTypeStrings, RecipeRuleObj} from './core-types.js';
+import type {ValueTypeStrings, RecipeRule} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 
 const ObjectRecipes = require('./object-recipes.js');
@@ -60,20 +60,16 @@ const wrapStringValuesInQuotes = function (
  * If this function cannot find a match it simply returns no value and the starting position.
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @param {RecipeRule} rule A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
  */
-module.exports.parseValue = function (
+const parseValue = function (
     html: string,
     position: number,
-    rule: RecipeRuleObj
+    rule: RecipeRule
 ): ValueAndPosition {
-    let startStr: string,
-        endStr: string,
-        startStrLen: number;
-
     if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
         // An included object.
         const {value, position: newPosition}: ValueAndPosition = parseObject(
@@ -102,6 +98,10 @@ module.exports.parseValue = function (
             position: newPosition
         };
     }
+
+    let startStr: string,
+        endStr: string,
+        startStrLen: number;
 
     // A simple value. The exception is the value of a property "hash" in an included
     // "Reference" sub-object, which uses a link tag with an href attribute.
@@ -147,8 +147,6 @@ module.exports.parseValue = function (
     }
 };
 
-const parseValue = module.exports.parseValue;
-
 /**
  * This function starts parsing the given HTML string at the given position for a span tag with
  * the given "itemprop" (name). It extracts the value and then matches the closing span tag. The
@@ -157,14 +155,14 @@ const parseValue = module.exports.parseValue;
  * @private
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @param {RecipeRule} rule A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
 const parseArray = function (
     html: string,
     position: number,
-    rule: RecipeRuleObj
+    rule: RecipeRule
 ): ValueAndPosition {
     let newPosition: number = position;
     let value: any;
@@ -195,7 +193,7 @@ const parseArray = function (
  * @private
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @param {string} itemprop
  * @returns {ValueAndPosition}
@@ -203,7 +201,7 @@ const parseArray = function (
  */
 const parseNestedData = function (
     html: string,
-    rules: $ReadOnlyArray<RecipeRuleObj>,
+    rules: $ReadOnlyArray<RecipeRule>,
     position: number,
     itemprop: string
 ): ValueAndPosition {
@@ -229,28 +227,32 @@ const parseNestedData = function (
     let newPosition: number = position + startStr.length;
     let value: any;
 
-    // An old-fashioned loop to reduce overhead.
-    for (const rule: RecipeRuleObj of rules) {
+    // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
+    const rulesLength: number = rules.length;
+
+    for (let i = 0; i < rulesLength; i++) {
+        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        ({value, position: newPosition} = rule.list === undefined ?
+        ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
-            parseValue(html, newPosition, rule) :
+            parseValue(html, newPosition, actualRule) :
             // Returns array of (string|number|boolean|Object)
-            parseArray(html, newPosition, rule));
+            parseArray(html, newPosition, actualRule));
 
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
         // it is well-formed.
         if (value === undefined) {
-            if (rule.optional !== true) {
+            if (actualRule.optional !== true) {
                 throw new Error(
-                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                    `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
                 );
             }
         } else {
-            dataJSON += (dataJSON === '' ? '' : ',') + '"' + rule.itemprop + '":' + value;
+            dataJSON += (dataJSON === '' ? '' : ',') + '"' + actualRule.itemprop + '":' + value;
         }
     }
 
@@ -279,7 +281,7 @@ const parseNestedData = function (
  * expected itemprop name).
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -287,7 +289,7 @@ const parseNestedData = function (
 module.exports.parseData = function (
     html: string,
     position: number,
-    rules: $ReadOnlyArray<RecipeRuleObj>
+    rules: $ReadOnlyArray<RecipeRule>
 ): ValueAndPosition {
     // The object that hangs at the "data" property of a "OneObject" object, holding the actual
     // values, here in JSON format.
@@ -297,27 +299,29 @@ module.exports.parseData = function (
     let value: any;
 
     // An old-fashioned loop to reduce overhead.
-    for (const rule: RecipeRuleObj of rules) {
+    for (const rule: RecipeRule of rules) {
+        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rule);
+
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        ({value, position: newPosition} = rule.list === undefined ?
+        ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
-            parseValue(html, newPosition, rule) :
+            parseValue(html, newPosition, actualRule) :
             // Returns array of (string|number|boolean|Object)
-            parseArray(html, newPosition, rule));
+            parseArray(html, newPosition, actualRule));
 
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
         // it is well-formed.
         if (value === undefined) {
-            if (rule.optional !== true) {
+            if (actualRule.optional !== true) {
                 throw new Error(
-                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                    `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
                 );
             }
         } else {
-            dataJSON += (dataJSON === '' ? '' : ',') + '"' + rule.itemprop + '":' + value;
+            dataJSON += (dataJSON === '' ? '' : ',') + '"' + actualRule.itemprop + '":' + value;
         }
     }
 

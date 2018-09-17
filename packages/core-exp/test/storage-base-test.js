@@ -94,10 +94,10 @@ describe('Storage base test', () => {
         const ownerObjVersionMap = await VersionMapQuery.getAllEntries(ownerIdHash);
         const instanceObjVersionMap = await VersionMapQuery.getAllEntries(instanceIdHash);
         const ownerObj = await Storage.getObjectWithType(
-            ownerObjVersionMap[0].objHash, 'Person'
+            ownerObjVersionMap[0].hash, 'Person'
         );
         const instanceObj = await Storage.getObjectWithType(
-            instanceObjVersionMap[0].objHash, 'Instance'
+            instanceObjVersionMap[0].hash, 'Instance'
         );
 
         const planObj = await Storage.getObjectWithType(planHash, 'Plan');
@@ -109,10 +109,10 @@ describe('Storage base test', () => {
         expect(typeof instanceTimestamp).to.equal('number');
 
         expect(ownerObjVersionMap).to.deep.equal([
-            {timestamp: ownerTimestamp, planHash, objHash: ownerHash}
+            {timestamp: ownerTimestamp, planHash, hash: ownerHash}
         ]);
         expect(instanceObjVersionMap).to.deep.equal([
-            {timestamp: instanceTimestamp, planHash, objHash: instanceHash}
+            {timestamp: instanceTimestamp, planHash, hash: instanceHash}
         ]);
 
         expect(ownerObj).to.deep.equal({
@@ -148,7 +148,7 @@ describe('Storage base test', () => {
                 {
                     reference: {
                         type: 'Reference',
-                        hash: ownerObjVersionMap[0].objHash
+                        hash: ownerObjVersionMap[0].hash
                     },
                     type: 'Person',
                     status: 'new',
@@ -158,7 +158,7 @@ describe('Storage base test', () => {
                 {
                     reference: {
                         type: 'Reference',
-                        hash: instanceObjVersionMap[0].objHash
+                        hash: instanceObjVersionMap[0].hash
                     },
                     type: 'Instance',
                     status: 'new',
@@ -170,8 +170,8 @@ describe('Storage base test', () => {
             child: [],
             clob: [],
             returns: [
-                instanceObjVersionMap[0].objHash,
-                ownerObjVersionMap[0].objHash
+                instanceObjVersionMap[0].hash,
+                ownerObjVersionMap[0].hash
             ]
         });
         // VersionMap and PlanEnd objects are FIXED HASH, so the unpredictable PlanEnd
@@ -284,7 +284,7 @@ describe('Storage base test', () => {
             ],
             subject: 'Zwei Anhänge',
             date: 1438418318001,
-            attachment: [blobResult.objHash]
+            attachment: [blobResult.hash]
         });
 
 
@@ -581,13 +581,13 @@ describe('Storage base test', () => {
 
         // ...but those entries should all be the exact same key (Plan hash) and value (object hash)
         // Take the first key/value pair and then use it to compare with all the others
-        const {/* timestamp, */ planHash, objHash} = versions.shift();
+        const {/* timestamp, */ planHash, hash} = versions.shift();
 
         // noinspection BadExpressionStatementJS
         expect(
             versions.reduce(
-                (prev, {timestamp, planHash: planHash2, objHash: objHash2}) =>
-                    planHash2 === planHash && objHash2 === objHash,
+                (prev, {timestamp, planHash: planHash2, hash: hash2}) =>
+                    planHash2 === planHash && hash2 === hash,
                 true
             )
         ).to.be.true;
@@ -623,8 +623,8 @@ describe('Storage base test', () => {
             const versions = await Storage.listVersionsByIdObj(obj1);
 
             expect(versions.length).to.equal(2);
-            expect(versions[0].objHash).to.equal(obj1Result.objHash);
-            expect(versions[1].objHash).to.equal(obj2Result.objHash);
+            expect(versions[0].hash).to.equal(obj1Result.hash);
+            expect(versions[1].hash).to.equal(obj2Result.hash);
         }
     );
 
@@ -655,8 +655,8 @@ describe('Storage base test', () => {
         // Check the precondition
         versions = await Storage.listVersionsByIdObj(obj1);
         expect(versions.length).to.equal(2);
-        expect(versions[0].objHash).to.equal(obj1Result.objHash);
-        expect(versions[1].objHash).to.equal(obj2Result.objHash);
+        expect(versions[0].hash).to.equal(obj1Result.hash);
+        expect(versions[1].hash).to.equal(obj2Result.hash);
 
         // Should NOT create a new entry
         await Storage.createSingleObjectThroughPlan({
@@ -665,8 +665,8 @@ describe('Storage base test', () => {
         }, obj1);
         versions = await Storage.listVersionsByIdObj(obj1);
         expect(versions.length).to.equal(2);
-        expect(versions[0].objHash).to.equal(obj1Result.objHash);
-        expect(versions[1].objHash).to.equal(obj2Result.objHash);
+        expect(versions[0].hash).to.equal(obj1Result.hash);
+        expect(versions[1].hash).to.equal(obj2Result.hash);
 
         // Should NOT create a new entry
         await Storage.createSingleObjectThroughPlan({
@@ -675,8 +675,8 @@ describe('Storage base test', () => {
         }, obj2);
         versions = await Storage.listVersionsByIdObj(obj1);
         expect(versions.length).to.equal(2);
-        expect(versions[0].objHash).to.equal(obj1Result.objHash);
-        expect(versions[1].objHash).to.equal(obj2Result.objHash);
+        expect(versions[0].hash).to.equal(obj1Result.hash);
+        expect(versions[1].hash).to.equal(obj2Result.hash);
 
         // Should create a new entry
         await Storage.createSingleObjectThroughPlan({
@@ -685,9 +685,9 @@ describe('Storage base test', () => {
         }, obj1);
         versions = await Storage.listVersionsByIdObj(obj1);
         expect(versions.length).to.equal(3);
-        expect(versions[0].objHash).to.equal(obj1Result.objHash);
-        expect(versions[1].objHash).to.equal(obj2Result.objHash);
-        expect(versions[2].objHash).to.equal(obj1Result.objHash);
+        expect(versions[0].hash).to.equal(obj1Result.hash);
+        expect(versions[1].hash).to.equal(obj2Result.hash);
+        expect(versions[2].hash).to.equal(obj1Result.hash);
 
         // Should NOT create a new entry
         await Storage.createSingleObjectThroughPlan({
@@ -696,9 +696,9 @@ describe('Storage base test', () => {
         }, obj1);
         versions = await Storage.listVersionsByIdObj(obj1);
         expect(versions.length).to.equal(3);
-        expect(versions[0].objHash).to.equal(obj1Result.objHash);
-        expect(versions[1].objHash).to.equal(obj2Result.objHash);
-        expect(versions[2].objHash).to.equal(obj1Result.objHash);
+        expect(versions[0].hash).to.equal(obj1Result.hash);
+        expect(versions[1].hash).to.equal(obj2Result.hash);
+        expect(versions[2].hash).to.equal(obj1Result.hash);
 
         // Should NOT create a new entry
         await Storage.createSingleObjectThroughPlan({
@@ -707,9 +707,9 @@ describe('Storage base test', () => {
         }, obj2);
         versions = await Storage.listVersionsByIdObj(obj1);
         expect(versions.length).to.equal(3);
-        expect(versions[0].objHash).to.equal(obj1Result.objHash);
-        expect(versions[1].objHash).to.equal(obj2Result.objHash);
-        expect(versions[2].objHash).to.equal(obj1Result.objHash);
+        expect(versions[0].hash).to.equal(obj1Result.hash);
+        expect(versions[1].hash).to.equal(obj2Result.hash);
+        expect(versions[2].hash).to.equal(obj1Result.hash);
 
         // Should NOT create a new entry
         await Storage.createSingleObjectThroughPlan({
@@ -718,9 +718,9 @@ describe('Storage base test', () => {
         }, obj1);
         versions = await Storage.listVersionsByIdObj(obj1);
         expect(versions.length).to.equal(3);
-        expect(versions[0].objHash).to.equal(obj1Result.objHash);
-        expect(versions[1].objHash).to.equal(obj2Result.objHash);
-        expect(versions[2].objHash).to.equal(obj1Result.objHash);
+        expect(versions[0].hash).to.equal(obj1Result.hash);
+        expect(versions[1].hash).to.equal(obj2Result.hash);
+        expect(versions[2].hash).to.equal(obj1Result.hash);
 
         // Should create a new entry
         await Storage.createSingleObjectThroughPlan({
@@ -729,10 +729,10 @@ describe('Storage base test', () => {
         }, obj2);
         versions = await Storage.listVersionsByIdObj(obj1);
         expect(versions.length).to.equal(4);
-        expect(versions[0].objHash).to.equal(obj1Result.objHash);
-        expect(versions[1].objHash).to.equal(obj2Result.objHash);
-        expect(versions[2].objHash).to.equal(obj1Result.objHash);
-        expect(versions[3].objHash).to.equal(obj2Result.objHash);
+        expect(versions[0].hash).to.equal(obj1Result.hash);
+        expect(versions[1].hash).to.equal(obj2Result.hash);
+        expect(versions[2].hash).to.equal(obj1Result.hash);
+        expect(versions[3].hash).to.equal(obj2Result.hash);
     });
 
     const moduleCodeForRandomPersonObj = `
@@ -785,7 +785,7 @@ module.exports.createObjects = function (WriteStorage, name) {
             // Check the precondition
             versions = await Storage.listVersionsByIdObj(obj1);
             expect(versions.length).to.equal(1);
-            expect(versions[0].objHash).to.equal(objResult.objHash);
+            expect(versions[0].hash).to.equal(objResult.hash);
 
             // TEST 1
             objResult = await Storage.createSingleObjectThroughPlan(
@@ -797,8 +797,8 @@ module.exports.createObjects = function (WriteStorage, name) {
             );
             versions = await Storage.listVersionsByIdObj(obj1);
             expect(versions.length).to.equal(2);
-            expect(versions[0].objHash).to.equal(objResult.objHash);
-            expect(versions[1].objHash).to.equal(objResult.objHash);
+            expect(versions[0].hash).to.equal(objResult.hash);
+            expect(versions[1].hash).to.equal(objResult.hash);
 
             // TEST 2
             objResult = await Storage.createSingleObjectThroughPlan(
@@ -810,8 +810,8 @@ module.exports.createObjects = function (WriteStorage, name) {
             );
             versions = await Storage.listVersionsByIdObj(obj1);
             expect(versions.length).to.equal(2);
-            expect(versions[0].objHash).to.equal(objResult.objHash);
-            expect(versions[1].objHash).to.equal(objResult.objHash);
+            expect(versions[0].hash).to.equal(objResult.hash);
+            expect(versions[1].hash).to.equal(objResult.hash);
 
             // TEST 3
             objResult = await Storage.createSingleObjectThroughPlan(
@@ -823,9 +823,9 @@ module.exports.createObjects = function (WriteStorage, name) {
             );
             versions = await Storage.listVersionsByIdObj(obj1);
             expect(versions.length).to.equal(3);
-            expect(versions[0].objHash).to.equal(objResult.objHash);
-            expect(versions[1].objHash).to.equal(objResult.objHash);
-            expect(versions[2].objHash).to.equal(objResult.objHash);
+            expect(versions[0].hash).to.equal(objResult.hash);
+            expect(versions[1].hash).to.equal(objResult.hash);
+            expect(versions[2].hash).to.equal(objResult.hash);
 
             // TEST 4
             await Storage.createManyObjectsThroughPlan(
@@ -837,9 +837,9 @@ module.exports.createObjects = function (WriteStorage, name) {
             );
             versions = await Storage.listVersionsByIdObj(obj1);
             expect(versions.length).to.equal(3);
-            expect(versions[0].objHash).to.equal(objResult.objHash);
-            expect(versions[1].objHash).to.equal(objResult.objHash);
-            expect(versions[2].objHash).to.equal(objResult.objHash);
+            expect(versions[0].hash).to.equal(objResult.hash);
+            expect(versions[1].hash).to.equal(objResult.hash);
+            expect(versions[2].hash).to.equal(objResult.hash);
 
             // Prepare for failures: Load a code module that stores a random Person object each
             // time it is called.

@@ -23,7 +23,7 @@ const ObjectRecipes = require('./object-recipes.js');
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
  * @see {@link module:storage-base-common.storeUTF8Clob|storage-base-common.storeUTF8Clob}
  * @param {OneObjectTypes} obj A ONE object in Javascript object form.
- * @returns {Promise.<UnversionedObjectCreation>} A promise with the result of the object
+ * @returns {Promise<UnversionedObjectCreation>} A promise with the result of the object
  * creation.
  */
 module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectTypes> (
@@ -60,7 +60,7 @@ module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectT
 
     const objCreationResult: UnversionedObjectCreation<T> = {
         obj,
-        objHash: objFileWriteResult.objHash,
+        hash: objFileWriteResult.hash,
         status: objFileWriteResult.status
     };
 
@@ -81,7 +81,7 @@ module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectT
  * Reads the microdata string of a ONE object from storage and converts it to a Javascript
  * representation.
  * @param {SHA256Hash} hash A filename
- * @returns {Promise.<OneObjectTypes>} Resolves with a ONE object created from the contents of the
+ * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected with
  * StorageBaseCommon.FileNotFoundError if the object does not exist.
  */
@@ -113,7 +113,7 @@ module.exports.getObject = async function (hash: SHA256Hash): Promise<OneObjectT
  * @param {SHA256Hash} hash A filename
  * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} type Any one of the type string
  * constant from ONE object recipes for any ONE object, or an array of those names
- * @returns {Promise.<OneObjectTypes>} Resolves with a ONE object created from the contents of the
+ * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected with
  * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
  * is of the wrong type.

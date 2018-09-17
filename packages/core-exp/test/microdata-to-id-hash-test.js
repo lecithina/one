@@ -19,16 +19,6 @@ const Storage = require('../lib/storage.js');
 const StorageTestInit = require('./_storage-helpers.js');
 
 const fn = async function (WriteStorage/*: WriteStorageApi*/) {
-    // THE FIRST OBJECT  is an imploded object (the test relies on this position)
-    const imploded = await WriteStorage.storeVersionedObject({
-        type: 'OneTest$Email',
-        messageID: 'dummy-123.123@dummy.com',
-        from: [{type: 'Person', email: 'Asomeone@somewhere.org'}],
-        to: [{type: 'Person', email: 'Bsomeother@someother.com'}],
-        subject: 'Imploded dummy email',
-        date: 1438424218122
-    });
-
     const p1 = await WriteStorage.storeVersionedObject(
         {type: 'Person', email: 'Asomeone@somewhere.org'}
     );
@@ -87,15 +77,15 @@ const fn = async function (WriteStorage/*: WriteStorageApi*/) {
             versionedRef: [
                 {
                     type: 'Reference',
-                    hash: p1.objHash
+                    hash: p1.hash
                 },
                 {
                     type: 'Reference',
-                    hash: p2.objHash
+                    hash: p2.hash
                 },
                 {
                     type: 'Reference',
-                    hash: p3.objHash
+                    hash: p3.hash
                 }
             ]
         }
@@ -107,10 +97,10 @@ const fn = async function (WriteStorage/*: WriteStorageApi*/) {
         data: ['Lorem ipsum...']
     });
 
-    return [imploded, p1, p2, p3, v1, v2, v3, r1, u1];
+    return [p1, p2, p3, v1, v2, v3, r1, u1];
 };
 
-describe('Microdata to JSON conversion tests', () => {
+describe('Microdata to ID-hash tests', () => {
     let testObjs;
 
     before(async () => {
@@ -150,7 +140,7 @@ describe('Microdata to JSON conversion tests', () => {
                 idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj);
 
                 // These are the hashes from the tested module
-                idHashToTest[i] = await MicrodataToIdHash.getIdHash(testObjs[i].objHash);
+                idHashToTest[i] = await MicrodataToIdHash.getIdHash(testObjs[i].hash);
             }
 
             expect(idHashToTest).to.deep.equal(idHashOrig);
@@ -158,14 +148,69 @@ describe('Microdata to JSON conversion tests', () => {
     );
 
     it('should return undefined for unversioned objects', async () => {
-        const idHash1 = await MicrodataToIdHash.getIdHash(testObjs[testObjs.length - 1].objHash);
+        const idHash1 = await MicrodataToIdHash.getIdHash(testObjs[testObjs.length - 1].hash);
         expect(idHash1).to.be.undefined;
     });
 
-    it('should throw an error when used on imploded objects', async () => {
+    // TODO Enable in "development" build, remove from "production" build
+    it.skip('should throw an error when used on imploded objects', async () => {
+        const imploded = [
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/OneTest$IdPropIsReference">',
+                // 1st ID property: must be ReferenceToId
+                '<span itemprop="id1" itemscope itemtype="http://gecko.io/Person">',
+                    '<span itemprop="email">Asomeone@somewhere.org</span>',
+                '</span>',
+                // 2nd ID property: okay
+                '<span itemprop="id2">',
+                    '<span itemprop="inner" itemscope itemtype="http://gecko.io/Reference">',
+                        '<span itemprop="hash">',
+                            'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
+                        '</span>',
+                    '</span>',
+                '</span>',
+                '<span itemprop="data">Random data</span>',
+                '<span itemprop="data">More random data</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join('');
+
         // The last test object is an unversioned one
         try {
-            await MicrodataToIdHash.getIdHash(testObjs[testObjs.length - 1].objHash);
+            await MicrodataToIdHash.extractIdObject(imploded);
+            expect(false, 'Function should have thrown an error').to.be.true;
+        } catch (error) {
+            expect(error, error).to.be.instanceof(TypeError);
+            expect(error.message).to.equal('Boo!');
+        }
+    });
+
+    // TODO Enable in "development" build, remove from "production" build
+    it.skip('should throw an error when used on imploded objects with nested ID property', async () => {
+        const imploded = [
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/OneTest$IdPropIsReference">',
+                // 1st ID property: okay
+                '<span itemprop="id1" itemscope itemtype="http://gecko.io/Reference">',
+                    '<span itemprop="hash">',
+                        'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
+                    '</span>',
+                '</span>',
+                // 2nd ID property: nested inner property must be ReferenceToId
+                '<span itemprop="id2">',
+                    '<span itemprop="inner" itemscope itemtype="http://gecko.io/Person">',
+                        '<span itemprop="email">Asomeone@somewhere.org</span>',
+                    '</span>',
+                '</span>',
+                '<span itemprop="data">Random data</span>',
+                '<span itemprop="data">More random data</span>',
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        ].join('');
+
+        // The last test object is an unversioned one
+        try {
+            await MicrodataToIdHash.extractIdObject(imploded);
             expect(false, 'Function should have thrown an error').to.be.true;
         } catch (error) {
             expect(error, error).to.be.instanceof(TypeError);

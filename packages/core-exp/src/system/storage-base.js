@@ -14,15 +14,6 @@ import type {FileCreation, ObjectCreationStatus, UnversionedObjectCreation} from
 import type {StorageDirTypes} from '../storage-base-common.js';
 
 /**
- * Platform-specific string constant, one of 'rn' (React Native), 'browser', 'node' (node.js)
- * The value of this constant will be one of
- * {@link module:storage-base-common:PLATFORMS|storage-base-common:PLATFORMS}. Import that enum
- * and use its keys rather than string constants!
- * @type {string}
- */
-module.exports.platform = undefined;
-
-/**
  * The arguments are different depending on the concrete platform. React Native and node.js want
  * a directory (string), for example, the browser wants a name of an IndexedDB database.
  * @param {SHA256Hash} instanceIdHash
@@ -30,7 +21,7 @@ module.exports.platform = undefined;
  * created, including all directories. If `false` and the instance does not exist the promise is
  * rejected with an error.
  * @param {...*} optionalArgs
- * @returns {Promise.<undefined>}
+ * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
 module.exports.init = function (
@@ -44,7 +35,7 @@ module.exports.init = function (
 /**
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
- * @returns {Promise.<string>}
+ * @returns {Promise<string>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
@@ -66,7 +57,7 @@ module.exports.readUTF8TextFile = function (
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR[type]
  * @param {StorageDirTypes} [type='objects']
- * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
@@ -94,7 +85,7 @@ module.exports.writeUTF8TextFile = function (
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR[type]
  * @param {('version-maps' | 'reverse-maps')} type
- * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
@@ -114,7 +105,7 @@ module.exports.writeUTF8SystemMapFile = function (
  * @param {string} contents
  * @param {string} filename Plain filename without directory
  * @param {('reverse-maps'|'version-maps')} type
- * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type
+ * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
@@ -135,7 +126,7 @@ module.exports.appendUTF8SystemMapFile = function (
  * @param {string} filename
  * @param {number} [position=0]
  * @param {number} [length=100]
- * @returns {Promise.<string>} Returns length characters of the contents of the given file.
+ * @returns {Promise<string>} Returns length characters of the contents of the given file.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
@@ -150,7 +141,7 @@ module.exports.getNCharacters = function (
 /**
  * @param {string} filename With full path
  * @param {StorageDirTypes} [type='objects']
- * @returns {Promise.<boolean>}
+ * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
 module.exports.exists = function (
@@ -161,23 +152,23 @@ module.exports.exists = function (
 };
 
 /**
- * @returns {Promise.<SHA256Hash[]>}
+ * @returns {Promise<SHA256Hash[]>}
  */
 module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
     return Promise.reject(new Error('dummy'));
 };
 
 /**
- * @returns {Promise.<SHA256Hash[]>}
+ * @returns {Promise<SHA256Hash[]>}
  */
 module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
     return Promise.reject(new Error('dummy'));
 };
 
 /**
- * @returns {Promise.<string[]>}
+ * @returns {Promise<Array<string>>}
  */
-module.exports.listAllReverseMapNames = function (): Promise<string[]> {
+module.exports.listAllReverseMapNames = function (): Promise<Array<string>> {
     return Promise.reject(new Error('dummy'));
 };
 
@@ -186,7 +177,7 @@ module.exports.listAllReverseMapNames = function (): Promise<string[]> {
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
  * @param {SHA256Hash} hash Hash identifying a ONE object in storage
- * @returns {Promise.<OneObjectTypeNamesAndBinary>} The type string of the given object
+ * @returns {Promise<OneObjectTypeNamesAndBinary>} The type string of the given object
  * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
  * identifier for a recipe (that we know about)
  */
@@ -203,7 +194,7 @@ module.exports.getFileType = function (hash: SHA256Hash): Promise<OneObjectTypeN
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
  * @param {string} str A UTF-8 string
- * @returns {Promise.<FileCreation>} A promise with the result of the object creation.
+ * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
 module.exports.storeUTF8Clob = function (str: string): Promise<FileCreation> {
     return Promise.reject(new Error('dummy'));
@@ -216,9 +207,9 @@ module.exports.storeUTF8Clob = function (str: string): Promise<FileCreation> {
  * **No reverse map updates**
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
- * @param {Array.<OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
+ * @param {Array<OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
  * form.
- * @returns {Promise.<Array.<UnversionedObjectCreation>>} A promise with the result of the object
+ * @returns {Promise<Array<UnversionedObjectCreation>>} A promise with the result of the object
  * creation.
  */
 module.exports.storeUnversionedObjects = function <T: OneUnversionedObjectTypes> (

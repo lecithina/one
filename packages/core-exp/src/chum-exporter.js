@@ -37,7 +37,7 @@ export type ChumExporterOptions = {|
  * @typedef {Object} ExporterStats
  * @property {SHA256Hash=} remotePersonId The Person object ID hash used by the remote instance
  * for authentication. If the authentication was unsuccessful the value will remain undefined.
- * @property {Set.<SHA256Hash>} sentWaitingForImporterAck Collect hashes for files we sent and
+ * @property {Set<SHA256Hash>} sentWaitingForImporterAck Collect hashes for files we sent and
  * when we get the importer's acknowledgement that they were successfully stored on the remote
  * instance remove them. This Set only contains hashes of objects actually requested by and sent
  * to the remote instance.
@@ -310,7 +310,7 @@ const createOnAuthenticatedFn = ({
  *    decoupled function decoupled from the one described above.
  *
  * @param {ChumExporterOptions} options
- * @returns {Promise.<Set.<SHA256Hash>>} Returns a promise that resolves with a Set object
+ * @returns {Promise<Set<SHA256Hash>>} Returns a promise that resolves with a Set object
  * containing the hashes of objects we sent but did not receive an acknowledgement for, so we
  * don't know if the recipient was able to successfully add them to their storage, as well as
  * the Person ID hash they used for authentication

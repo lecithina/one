@@ -29,10 +29,10 @@ import type {Void} from './type-checks.js';
  * @property {string} name The loaded module's name
  * @property {SHA256Hash} [hash] The loaded module's ONE object hash
  * @property {SHA256Hash} [idHash] The loaded module's ONE object ID hash
- * @property {Array.<HashAndIdHash>} moduleDependencies An array of all dependencies loaded from
+ * @property {Array<HashAndIdHash>} moduleDependencies An array of all dependencies loaded from
  * versioned Module objects in ONE storage.
- * @property {string[]} namedDependencies Similar as `moduleDependencies` but for code for which
- * we don't have a hash because it does not come from ONE storage.
+ * @property {Array<string>} namedDependencies Similar as `moduleDependencies` but for code for
+ * which we don't have a hash because it does not come from ONE storage.
  */
 export type LoadModule = {|
     name: string,
@@ -121,7 +121,7 @@ const requireModule = module.exports.requireModule;
  * to those modules from that cache.
  * @param {SHA256Hash} moduleIdHash
  * @param {string} moduleName
- * @returns {Promise.<undefined>}
+ * @returns {Promise<undefined>}
  */
 const loadAndCompile = async (moduleIdHash: SHA256Hash, moduleName: string): Promise<void> => {
     const code: string = await StorageBase.readUTF8TextFile(moduleIdHash);
@@ -179,7 +179,7 @@ const loadAndCompile = async (moduleIdHash: SHA256Hash, moduleName: string): Pro
  * @private
  * @param {SHA256Hash} moduleIdHash
  * @param {string} moduleName
- * @returns {Promise.<undefined>}
+ * @returns {Promise<undefined>}
  */
 const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string): Promise<void> {
     const cached: Void<Promise<void>> = scriptLoaderCache.get(moduleIdHash);
@@ -226,7 +226,7 @@ const loadedModulesHashes: Map<string, LoadModule> = new Map();
  * "require" will be a synchronous step.
  * @private
  * @param {string} name A module name **WITHOUT ".js" ENDING**
- * @returns {Promise.<LoadModule>} The function resolves with the names of non-ONE-object
+ * @returns {Promise<LoadModule>} The function resolves with the names of non-ONE-object
  * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
  * and its hash if it was a versioned ONE module.
  */
@@ -256,7 +256,7 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
         namedDependencies: []
     };
 
-    const path: string[] = nameWithoutJsEnding.split('/');  // Here still with the name...
+    const path: Array<string> = nameWithoutJsEnding.split('/');  // Here still with the name...
 
     const moduleName: string = path.pop();   // ...which is taken off here.
 
@@ -429,7 +429,7 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
  * called asynchronously *before* a module is actually being used. The actual import through
  * "require" will be a synchronous step.
  * @param {string} name The name of the module run through the Plan
- * @returns {Promise.<LoadModule>} The function resolves with the names of non-ONE-object
+ * @returns {Promise<LoadModule>} The function resolves with the names of non-ONE-object
  * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
  * and its hash if it was a versioned ONE module.
  */

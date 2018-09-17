@@ -40,7 +40,7 @@ module.exports.USE_BASE64 = undefined;
  * @private
  * @param {string} oldName Old filename
  * @param {string} newName New filename
- * @returns {Promise.<ObjectCreationStatus>} A promise resolving with the enum-type creation
+ * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type creation
  * status string (new, exists)
  */
 const moveFromTempToObjectSpace = function (
@@ -357,7 +357,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
                 moveFromTempToObjectSpace(tmpFile, hash)
                 .then((status: ObjectCreationStatus) => {
                     const result: FileCreation = {
-                        objHash: hash,
+                        hash,
                         status
                     };
 
@@ -440,7 +440,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
  * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
  * should not be imported by apps.
  * @param {stream$Readable} readStream
- * @returns {Promise.<FileCreation>} A promise with the result of the object creation
+ * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */
 module.exports.storeNodeJSReadStream = function (
     readStream: stream$Readable
@@ -478,7 +478,7 @@ module.exports.storeNodeJSReadStream = function (
             // helped.
             moveFromTempToObjectSpace(tmpFile, hash)
             .then((status: ObjectCreationStatus) => resolve({
-                objHash: hash,
+                hash,
                 status
             }))
             .catch(reject);

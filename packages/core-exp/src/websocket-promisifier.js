@@ -54,8 +54,8 @@ export type WebsocketStatistics = {|
  * Note that none of the API functions need to be bound (they don't use `this`).
  * @global
  * @typedef {Object} WebsocketPromisifierAPI
- * @property {Promise.<{code:number,reason:string}>} promise Promise tracking the websocket state
- * @property {function(string,string,number=):Promise.<undefined>} connect Params: URL, group name
+ * @property {Promise<{code:number,reason:string}>} promise Promise tracking the websocket state
+ * @property {function(string,string,number=):Promise<undefined>} connect Params: URL, group name
  * @property {function(number,...*)} send 1st param: Service ID, rest: params for service function
  * @property {function()} close Initiate connection shutdown, results are in `promise`
  * @property {WebsocketStatistics} stats Read-only access to sent/received bytes statistics
@@ -113,7 +113,7 @@ export type MsgResponseObject = {|
  * @property {number} requestId Request property The ID is increased by 1 for each new request
  * @property {number} type Request property The type is used to select the service function on
  * the side receiving the request, whose result is then sent as response
- * @property {Array.<*>} [args] Request property Arguments for the request service function on
+ * @property {Array<*>} [args] Request property Arguments for the request service function on
  * the remote side
  */
 export type MsgRequestObject = {|

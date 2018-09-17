@@ -120,7 +120,8 @@ type OneTest$MatryoschkaObj = {|
 
 type OneTest$IdPropIsReference = {|
     type: 'OneTest$IdPropIsReference',
-    id: Array<Object>,
+    id1: Array<{type: 'Reference', hash: SHA256Hash} | {type: 'Person', email: string}>,
+    id2: Array<{inner: {type: 'Reference', hash: SHA256Hash} | {type: 'Person', email: string}}>,
     data: Array<string>
 |};
 

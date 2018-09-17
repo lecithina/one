@@ -48,7 +48,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * @private
  * @param {ObjectCreationResult} previousResult The previous result with a reference to
  * the object instead of the object itself
- * @returns {Promise.<UnversionedObjectCreation>}
+ * @returns {Promise<UnversionedObjectCreation>}
  */
 const createPreviousUnversionedObjectCreation = async (
     previousResult: ObjectCreationResult
@@ -70,7 +70,7 @@ const createPreviousUnversionedObjectCreation = async (
 
     return {
         obj,
-        objHash: previousResult.reference.hash,
+        hash: previousResult.reference.hash,
         // DIFFERENT: The object (obviously) already exists this time around
         status: StorageBaseCommon.CREATION_STATUS.EXISTS
     };
@@ -90,7 +90,7 @@ const createPreviousUnversionedObjectCreation = async (
  * the object instead of the object itself
  * @param {PlanEndObj} planEndObj
  * @param {VersionMapUpdatePolicy} versionMapPolicy
- * @returns {Promise.<VersionedObjectCreation>}
+ * @returns {Promise<VersionedObjectCreation>}
  */
 const createPreviousVersionedObjectCreation = async (
     previousResult: ObjectCreationResult,
@@ -149,7 +149,7 @@ const createPreviousVersionedObjectCreation = async (
 
     return {
         obj,
-        objHash: previousResult.reference.hash,
+        hash: previousResult.reference.hash,
         idHash: prevIdHash,
         // DIFFERENT: The object (obviously) already exists this time around
         status: StorageBaseCommon.CREATION_STATUS.EXISTS,
@@ -170,7 +170,7 @@ const createPreviousVersionedObjectCreation = async (
  * @private
  * @param {PlanOptions} planOptions
  * @param {PlanEndObj} previousPlanEndObj
- * @returns {Promise.<PlanResult>} Resolves with the results of the Plan as an array of
+ * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectCreation objects plus the PlanEnd object.
  */
 module.exports.getPreviousResult = async function (

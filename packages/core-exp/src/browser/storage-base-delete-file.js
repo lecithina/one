@@ -21,7 +21,7 @@ const getDbInstance = require('./storage-base.js').getDbInstance;
  *
  * @param {string} filename The key to be deleted from the database
  * @param {StorageDirTypes} [type='objects')]
- * @returns {Promise.<undefined>} Returns a promise that resolves with `undefined`.
+ * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
  * @throws {TypeError} Throws a `TypeError` if no filename is given of the IndexedDB database
  * has not yet been initialized
  */

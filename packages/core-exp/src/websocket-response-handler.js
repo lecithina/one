@@ -44,7 +44,7 @@ const MessageBus = require('./message-bus.js').create('websocket-request-handler
 
 /**
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
- * @param {Map.<number,Array.<Function>>} requests Map: Request ID => [resolve,reject]
+ * @param {Map<number,Array<Function>>} requests Map: Request ID => [resolve,reject]
  * function for the promise for the given request
  * @param {WebSocket} ws WebSocket for the connection the handler functions are to be for
  * @returns {{binaryMsgHandler:Function,jsonMsgHandler:Function,onWsClose:Function}}

@@ -15,11 +15,12 @@
  * @version 0.0.1
  */
 
-/**
- * Callback function definition for message bus event handlers
- */
 import type {Void} from './type-checks.js';
 
+/**
+ * Callback function definition for message bus event handlers
+ * @typedef {function(string,...*)}
+ */
 export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
 
 /**
@@ -39,7 +40,7 @@ export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
  * @property {function(string,MessageHandlerCB)} on Register a callback for a given type of message
  * @property {function(string,MessageHandlerCB)} once Like `on` but the callback is removed after it is called
  * @property {function(string,MessageHandlerCB)} remove Remove the given callback function
- * @property {function(string,...*>)} send Send a message
+ * @property {function(string,...*)} send Send a message
  */
 export type MessageBusObj = {
     id: string,
@@ -197,7 +198,7 @@ const send = function (src: string, type: string, ...messages: Array<mixed>): vo
  * which Promises do very well and automatically.
  * @param {string} type type of request - by convention ends with "-request"
  * @param {...*} [args] Arguments to add to the request
- * @returns {Promise.<*>}
+ * @returns {Promise<*>}
  */
 /*
  const request = function (type: string): Promise<any> {

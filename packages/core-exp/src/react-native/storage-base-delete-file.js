@@ -30,7 +30,7 @@ const SB = require('./storage-base.js');
  *
  * @param {string} filename Plain filename without directory
  * @param {StorageDirTypes} [type='objects')]
- * @returns {Promise.<undefined>} A promise resolving with `undefined`
+ * @returns {Promise<undefined>} A promise resolving with `undefined`
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
 module.exports.deleteFile = async function (

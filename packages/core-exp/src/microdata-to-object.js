@@ -38,18 +38,16 @@
  * When parsing microdata the primary thing the parser looks at actually is not the microdata
  * string - it is the rules in {@link module:object-recipes.js|object-recipes.js}. For example,
  * the rules for the `Person` object above could look like in the example below. Rules are
- * described in {@link RecipeRuleObj}.
+ * described in {@link RecipeRule}.
  *
  * ```javascript
  * Person: [
  *   {
- *     type: 'RecipeRule',
  *     // <span itemprop="email">foo@bar.com</span>
  *     itemprop: 'email',
  *     isId: true
  *   },
  *   {
- *     type: 'RecipeRule',
  *     // <span itemprop="name">Foo Bar</span>
  *     itemprop: 'name'
  *   }
@@ -85,28 +83,24 @@
  *
  * The example uses a `OneTest$KeyValueMap` object that could be defined using these rules
  *
- * a) OneTest$KeyValueMap
- *
  * ```javascript
  * [
- *    { type: 'RecipeRule', itemprop: 'name' },
- *    { type: 'RecipeRule', itemprop: 'keyJsType' },
- *    { type: 'RecipeRule', itemprop: 'valueJsType' },
+ *    { itemprop: 'name' },
+ *    { itemprop: 'keyJsType' },
+ *    { itemprop: 'valueJsType' },
  *    {
- *        type: 'RecipeRule',
  *        itemprop: 'item',
- *        referenceTo: new Set(['OneTest$KeyValueMapItem']),
+ *        rule: [
+ *          {
+ *            itemprop: 'key'
+ *          },
+ *          {
+ *            itemprop: 'value',
+ *            list: CoreTypes.ORDERED_BY.ONE
+ *          }
+ *        ],
  *        list: 'orderedByApp'
  *    }
- * ]
- * ```
- *
- * b) OneTest$KeyValueMapItem
- *
- * ```javascript
- * [
- *     {type: 'RecipeRule', itemprop: 'key'},
- *     {type: 'RecipeRule', itemprop: 'value', list: 'orderedByONE'}
  * ]
  * ```
  *
@@ -116,26 +110,27 @@
  * // The parser requires the recipes used to construct the ONE objects
  * const ObjectRecipes = require('./object-recipes.js');
  *
- * // We need the rule that constructed the property we want - note that this is
- * // part of the inner OneTest$KeyValueMapItem object, not the outer OneTest$KeyValueMap
- * const ValueRule = ObjectRecipes.getRecipe('OneTest$KeyValueMapItem').rule.find(
- *     rule => rule.itemprop === 'value'
- * );
+ * // We need the rule that constructed the property we want - note that this is part of the
+ * // nested "item" object in the OneTest$KeyValueMap recipe OneTest$KeyValueMap, defined above
+ * const ValueRule = {
+ *   itemprop: 'value',
+ *   list: CoreTypes.ORDERED_BY.ONE
+ * };
  *
  * const microdata =
  * '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">',
  *   '<span itemprop="name">MyKey =&gt; RandomText</span>' +
  *   '<span itemprop="keyJsType">number</span>' +
  *   '<span itemprop="valueJsType">string</span>' +
- *   '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
+ *   '<span itemprop="item">' +
  *     '<span itemprop="key">someKey1</span>' +
  *     '<span itemprop="value">Foo text for key #1</span>' +
  *   '</span>' +
- *   '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
+ *   '<span itemprop="item">' +
  *     '<span itemprop="key">someKey2</span>' +
  *     '<span itemprop="value">Why are there so many bananas in the pool?</span>' +
  *   '</span>' +
- *   '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
+ *   '<span itemprop="item">' +
  *     '<span itemprop="key">someKey3</span>' +
  *     '<span itemprop="value">This man\'s name: Einstein</span>' +
  *   '</span>' +
@@ -169,7 +164,7 @@ import type {
     ValueTypeStrings,
     OneObjectTypeNames,
     OneObjectTypes,
-    RecipeRuleObj
+    RecipeRule
 } from './core-types.js';
 import type {Null} from './type-checks.js';
 
@@ -280,31 +275,6 @@ module.exports.convertJsType = function (
 const convertJsType = module.exports.convertJsType;
 
 /**
- * If a rule for a given `itemprop` makes it a property with a Reference object (or the actual
- * object when imploded), return a Set of the ONE object type names that are allowed.
- * @private
- * @param {RecipeRuleObj} rule
- * @returns {Set.<OneObjectTypeNames | '*'>}
- */
-module.exports.getReferencableTypeNames = function (rule: RecipeRuleObj): Set<OneObjectTypeNames | '*'> {
-    if (rule.referenceTo instanceof Set) {
-        // A reference to the object, or the included type itself (imploded)
-        return new Set(['Reference', ...rule.referenceTo]);
-    }
-
-    if (rule.idReferenceTo instanceof Set) {
-        // A reference to the ID object, or the included type itself (imploded, one specific
-        // version was chosen when it was included)
-        return new Set(['ReferenceToId', ...rule.idReferenceTo]);
-    }
-
-    // For Flow, should be made impossible because the caller already did the check
-    throw new TypeError(`Property "${rule.itemprop}" is not a reference rule`);
-};
-
-const getReferencableTypeNames = module.exports.getReferencableTypeNames;
-
-/**
  * This function starts parsing the given HTML string at the given position for a span tag with
  * the given "itemprop" (name). It extracts the value and then matches the closing span tag. The
  * value is returned, together with the position counter advanced to the character immediately
@@ -312,7 +282,7 @@ const getReferencableTypeNames = module.exports.getReferencableTypeNames;
  * If this function cannot find a match it simply returns no value and the starting position.
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @param {RecipeRule} rule A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
@@ -320,18 +290,18 @@ const getReferencableTypeNames = module.exports.getReferencableTypeNames;
 module.exports.parseValue = function (
     html: string,
     position: number,
-    rule: RecipeRuleObj
+    rule: RecipeRule
 ): ValueAndPosition {
-    let startStr: string,
-        endStr: string,
-        startStrLen: number;
+    // const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rule);
 
     if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
         // An included object: This is its own ONE object. Normally it is a Reference or
         // ReferenceToId object, but in imploded microdata this is the referenced object itself.
         const {value, position: newPosition}: ValueAndPosition = parseObject(
             html,
-            getReferencableTypeNames(rule),
+            new Set([
+                rule.referenceTo instanceof Set ? 'Reference' : 'ReferenceToId'
+            ]),
             position,
             rule.itemprop
         );
@@ -356,6 +326,10 @@ module.exports.parseValue = function (
             position: newPosition
         };
     }
+
+    let startStr: string,
+        endStr: string,
+        startStrLen: number;
 
     // A simple value. An exception is, for example, the value of property "hash" in an included
     // "Reference" sub-object, which uses a link tag with an href attribute. Examples:
@@ -408,7 +382,14 @@ module.exports.parseValue = function (
 
         // This _must_ be a string value or somebody managed to sneak an impossible recipe
         // by our Recipe type check.
-        if (rule.regexp !== undefined && !rule.regexp.test(value)) {
+        if (
+            rule.regexp !== undefined &&
+            (
+                // Skip RegExp test if the value is optional and undefined
+                (value === undefined && rule.optional === true) ||
+                !rule.regexp.test(value)
+            )
+        ) {
             throw new TypeError(
                 `Value "${value}" does not match RegExp ${rule.regexp.toString()}`
             );
@@ -435,14 +416,14 @@ const parseValue = module.exports.parseValue;
  * preceding the last character parsed (matched) by this function.
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj} rule A rule object from ONE object recipes
+ * @param {RecipeRule} rule A rule object from ONE object recipes
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
 module.exports.parseArrayOfValues = function (
     html: string,
     position: number,
-    rule: RecipeRuleObj
+    rule: RecipeRule
 ): ValueAndPosition {
     let newPosition: number = position;
     let value: any;
@@ -470,7 +451,7 @@ const parseArray = module.exports.parseArrayOfValues;
  * @private
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @param {string} itemprop
  * @returns {ValueAndPosition}
@@ -478,7 +459,7 @@ const parseArray = module.exports.parseArrayOfValues;
  */
 const parseNestedData = function (
     html: string,
-    rules: $ReadOnlyArray<RecipeRuleObj>,
+    rules: $ReadOnlyArray<RecipeRule>,
     position: number,
     itemprop: string
 ): ValueAndPosition {
@@ -503,28 +484,32 @@ const parseNestedData = function (
     let newPosition: number = position + startStr.length;
     let value: any;
 
-    // An old-fashioned loop to reduce overhead.
-    for (const rule: RecipeRuleObj of rules) {
+    // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
+    const rulesLength: number = rules.length;
+
+    for (let i = 0; i < rulesLength; i++) {
+        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        ({value, position: newPosition} = rule.list === undefined ?
+        ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
-            parseValue(html, newPosition, rule) :
+            parseValue(html, newPosition, actualRule) :
             // Returns array of (string|number|boolean|Object)
-            parseArray(html, newPosition, rule));
+            parseArray(html, newPosition, actualRule));
 
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
         // it is well-formed.
         if (value === undefined) {
-            if (rule.optional !== true) {
+            if (actualRule.optional !== true) {
                 throw new Error(
-                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                    `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
                 );
             }
         } else {
-            obj[rule.itemprop] = value;
+            obj[actualRule.itemprop] = value;
         }
     }
 
@@ -558,7 +543,7 @@ const parseNestedData = function (
  * data output, the code does not care.
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
- * @param {RecipeRuleObj[]} rules An array of rules corresponding to all rules for a given ONE
+ * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
  * @returns {ValueAndPosition}
  * @throws {Error}
@@ -567,7 +552,7 @@ module.exports.parseData = function (
     type: OneObjectTypeNames,
     html: string,
     position: number,
-    rules: $ReadOnlyArray<RecipeRuleObj>
+    rules: $ReadOnlyArray<RecipeRule>
 ): ValueAndPosition {
     // The ONE object to add the parsed data to, pre-filled with the "type"property.
     const obj = {type};
@@ -575,28 +560,32 @@ module.exports.parseData = function (
     let newPosition: number = position;
     let value: any;
 
-    // An old-fashioned loop to reduce overhead.
-    for (const rule: RecipeRuleObj of rules) {
+    // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
+    const rulesLength: number = rules.length;
+
+    for (let i = 0; i < rulesLength; i++) {
+        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        ({value, position: newPosition} = rule.list === undefined ?
+        ({value, position: newPosition} = actualRule.list === undefined ?
             // Returns one value (string|number|boolean|Object)
-            parseValue(html, newPosition, rule) :
+            parseValue(html, newPosition, actualRule) :
             // Returns array of (string|number|boolean|Object)
-            parseArray(html, newPosition, rule));
+            parseArray(html, newPosition, actualRule));
 
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
         // it is well-formed.
         if (value === undefined) {
-            if (rule.optional !== true) {
+            if (actualRule.optional !== true) {
                 throw new Error(
-                    `Value for property "${rule.itemprop}" is missing but "optional" flag is not set`
+                    `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
                 );
             }
         } else {
-            obj[rule.itemprop] = value;
+            obj[actualRule.itemprop] = value;
         }
     }
 
@@ -626,7 +615,7 @@ const parseData = module.exports.parseData;
  * to make it more flexible to accommodate `parseObject`, which also uses a `Set` that it in
  * turn receives from the recipe used to parse a *sub-*object.
  * @param {string} html The full original HTML string
- * @param {null|Set.<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * @param {null|Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start
@@ -729,7 +718,7 @@ const parseType = module.exports.parseType;
  * because it needs to be more flexible: It uses the recipe rule's `type` property which is a
  * `Set` object.
  * @param {string} html The full original HTML string
- * @param {null|Set.<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * @param {null|Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start

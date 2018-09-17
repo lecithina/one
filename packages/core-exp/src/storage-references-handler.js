@@ -43,7 +43,7 @@ const ObjectFindLinks = require('./util/object-find-links.js');
  * comes from the most current version of the object. This in turn is needed for access checks,
  * for example, where the versioned object types Access and Group determine access, but only
  * there most current version should be used.
- * @returns {Promise.<undefined>}
+ * @returns {Promise<undefined>}
  */
 module.exports.referenceObjectsHandler = async function (
     obj: OneObjectTypes,
@@ -100,7 +100,7 @@ module.exports.referenceObjectsHandler = async function (
                     // #2: (Back) from hash - target of the reference (normal or ID reference)
                     hash,
                     // #3: (Back) to hash - the new object that contains the reference
-                    writeResult.objHash,
+                    writeResult.hash,
                     // #4: (Back) to ID hash, if the #3 referencing object is versioned
                     objIdHash
                 );
@@ -124,7 +124,7 @@ module.exports.referenceObjectsHandler = async function (
                     // #2: (Back) from hash - target of the reference (normal or ID reference)
                     hash,
                     // #3: (Back) to hash - the new object that contains the reference
-                    writeResult.objHash,
+                    writeResult.hash,
                     // #4: (Back) to ID hash, if the #3 referencing object is versioned
                     objIdHash
                 );

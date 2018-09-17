@@ -9,17 +9,16 @@
  * @version 0.0.1
  */
 
-const Platforms = require('./platforms.js');
-const StorageBase = require('./system/storage-base.js');
-const TypeChecks = require('./type-checks.js');
+const PLATFORMS = require('../platforms.js').PLATFORMS;
+const platform = require('../system/platform.js').platform;
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
  * except for the way to find the object keys, Object.keys() vs. Reflect.ownKeys())
  * @private
  * @param {Object} obj
- * @param {Array.<string>} keys MUTATED (sorted in place)
- * @param {Set.<Object>} seenObjects
+ * @param {Array<string>} keys MUTATED (sorted in place)
+ * @param {Set<Object>} seenObjects
  * @returns {string}
  */
 const buildObjString = (obj: Object, keys: Array<string>, seenObjects: Set<Object>): string => {
@@ -56,7 +55,7 @@ const buildObjString = (obj: Object, keys: Array<string>, seenObjects: Set<Objec
  * Inner stringify function: The "seenObjects" parameter is not visible in the public function.
  * @private
  * @param {*} obj A value or an object.
- * @param {Set.<Object>} seenObjects
+ * @param {Set<Object>} seenObjects
  * @returns {string} Returns a JSON string
  */
 const stringify = function (obj: any, seenObjects: Set<Object>): string {
@@ -94,13 +93,13 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             // HACK/WORKAROUND for React Native bug
             // https://github.com/facebook/react-native/issues/19594
             if (
-                StorageBase.platform === Platforms.PLATFORMS.REACT_NATIVE &&
+                platform === PLATFORMS.REACT_NATIVE &&
                 (obj instanceof Set || obj instanceof Map)
             ) {
                 return stringify([...obj], seenObjects);
             }
 
-            return TypeChecks.isFunction(obj.toJSON) ?
+            return typeof obj.toJSON === 'function' ?
                 stringify(obj.toJSON(), seenObjects) :
                 buildObjString(obj, Object.keys(obj), seenObjects);
         }

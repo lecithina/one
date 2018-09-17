@@ -13,7 +13,7 @@ const WebSocketServer = require('ws').Server;
  * Keys are the names of the communication groups and values are their respective members'
  * WebSocket objects.
  * @private
- * @type {Map.<string, Set.<WebSocket>>}
+ * @type {Map<string, Set<WebSocket>>}
  */
 const Groups: Map<string, Set<WebSocket>> = new Map();
 
@@ -61,8 +61,8 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): Void<string> {
 
     if (currentMembers.size === 2) {
         // TODO long term security fixes
-        // - Authenticate new clients through the group owner (the 1st client)
-        // - Group opening client can set size restriction in its group-creating message
+        //  - Authenticate new clients through the group owner (the 1st client)
+        //  - Group opening client can set size restriction in its group-creating message
         return ws.close(4001, 'Group is already full');
     }
 

@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypes, RecipeObj, RecipeRuleObj} from '../core-types.js';
+import type {OneObjectTypes, RecipeObj, RecipeRule} from '../core-types.js';
 
 /**
  * This type is for an object that lists the collected links of one or more ONE objects,
@@ -22,10 +22,10 @@ import type {OneObjectTypes, RecipeObj, RecipeRuleObj} from '../core-types.js';
  * only those links that had to be transferred from the remote instance.
  * @global
  * @typedef {Object} LinkedObjectsList
- * @property {Array.<SHA256Hash>} references Array of Reference objects
- * @property {Array.<SHA256Hash>} idReferences Array of Reference objects
- * @property {Array.<SHA256Hash>} blobs Array of SHA-256 hashes of binary files
- * @property {Array.<SHA256Hash>} clobs Array of SHA-256 hashes of UTF-8 text files
+ * @property {Array<SHA256Hash>} references Array of Reference objects
+ * @property {Array<SHA256Hash>} idReferences Array of Reference objects
+ * @property {Array<SHA256Hash>} blobs Array of SHA-256 hashes of binary files
+ * @property {Array<SHA256Hash>} clobs Array of SHA-256 hashes of UTF-8 text files
  */
 export type LinkedObjectsList = {|
     references: Array<SHA256Hash>,
@@ -50,7 +50,7 @@ module.exports.MICRODATA_START = MICRODATA_START;
  * @private
  * @param {OneObjectTypes} subObj
  * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER) for efficiency
- * @returns {Promise.<undefined>}
+ * @returns {Promise<undefined>}
  */
 const findLinksInIncludedOneObj = (
     subObj: $ReadOnly<OneObjectTypes>,
@@ -73,54 +73,58 @@ const findLinksInIncludedOneObj = (
  *
  * @private
  * @param {OneObjectTypes} obj
- * @param {Array.<RecipeRuleObj>} rules
+ * @param {Array<RecipeRule>} rules
  * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {undefined}
  */
 const iterateObjectUsingRecipe = function (
     obj: $ReadOnly<OneObjectTypes>,
-    rules: $ReadOnlyArray<RecipeRuleObj>,
+    rules: $ReadOnlyArray<RecipeRule>,
     linkLists: LinkedObjectsList
 ): void {
+    const rulesLength: number = rules.length;
+
     // Only success is reported from within this loop, failure just falls through.
-    for (const rule: RecipeRuleObj of rules) {
+    for (let i = 0; i < rulesLength; i++) {
+        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+
         // If the expected property actually has a value in the given object:
-        if (obj[rule.itemprop] !== undefined) {
+        if (obj[actualRule.itemprop] !== undefined) {
             // A ONE object, either directly included or a Reference object pointing to it.
-            if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
+            if (actualRule.referenceTo instanceof Set || actualRule.idReferenceTo instanceof Set) {
                 // Flow forces us to be very specific and not rely on "truthy" values for
                 // booleans that could also be undefined for "false"
-                if (rule.list === undefined) {
-                    findLinksInIncludedOneObj(obj[rule.itemprop], linkLists);
+                if (actualRule.list === undefined) {
+                    findLinksInIncludedOneObj(obj[actualRule.itemprop], linkLists);
                 } else {
-                    for (const o: OneObjectTypes of obj[rule.itemprop]) {
+                    for (const o: OneObjectTypes of obj[actualRule.itemprop]) {
                         findLinksInIncludedOneObj(o, linkLists);
                     }
                 }
-            } else if (Array.isArray(rule.rule)) {
+            } else if (Array.isArray(actualRule.rule)) {
                 // A nested object level
-                if (rule.list === undefined) {
-                    iterateObjectUsingRecipe(obj[rule.itemprop], rule.rule, linkLists);
+                if (actualRule.list === undefined) {
+                    iterateObjectUsingRecipe(obj[actualRule.itemprop], actualRule.rule, linkLists);
                 } else {
                     // For Flow, which assumes mutability of the "rule" object in conjunction
                     // with function calls
-                    const rules: Array<RecipeRuleObj> = rule.rule;
+                    const rules: Array<RecipeRule> = actualRule.rule;
 
-                    for (const o: OneObjectTypes of obj[rule.itemprop]) {
+                    for (const o: OneObjectTypes of obj[actualRule.itemprop]) {
                         iterateObjectUsingRecipe(o, rules, linkLists);
                     }
                 }
-            } else if (rule.blobLink === true) {
-                if (rule.list === undefined) {
-                    linkLists.blobs.push(obj[rule.itemprop]);
+            } else if (actualRule.blobLink === true) {
+                if (actualRule.list === undefined) {
+                    linkLists.blobs.push(obj[actualRule.itemprop]);
                 } else {
-                    linkLists.blobs.push(...obj[rule.itemprop]);
+                    linkLists.blobs.push(...obj[actualRule.itemprop]);
                 }
-            } else if (rule.clobLink === true) {
-                if (rule.list === undefined) {
-                    linkLists.clobs.push(obj[rule.itemprop]);
+            } else if (actualRule.clobLink === true) {
+                if (actualRule.list === undefined) {
+                    linkLists.clobs.push(obj[actualRule.itemprop]);
                 } else {
-                    linkLists.clobs.push(...obj[rule.itemprop]);
+                    linkLists.clobs.push(...obj[actualRule.itemprop]);
                 }
             }
         }

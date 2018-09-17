@@ -17,7 +17,7 @@ import type {
 
 /**
  * @global
- * @typedef {Object.<OneObjectTypeNames, number>} StorageObjectsOverview
+ * @typedef {Object<OneObjectTypeNames, number>} StorageObjectsOverview
  * @property {number} nrFiles
  * @property {Array<SHA256Hash>} nrUnfinishedPlans
  */
@@ -32,12 +32,13 @@ export type StorageObjectsOverview = {
 const PromiseUtils = require('./util/promise.js');
 const StorageBase = require('./system/storage-base.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const Plan = require('./plan.js');
+
+const calculatePlanEndHash = require('./plan-PlanEnd-hash.js').calculatePlanEndHash;
 
 /**
  * Checks the entire storage for aborted Plans (Plan object exists but no PlanEnd object). If a
  * Plan hash is given only that Plan is checked.
- * @returns {Promise.<Array.<SHA256Hash>>}
+ * @returns {Promise<Array<SHA256Hash>>}
  */
 module.exports.storageObjectsOverview = async function (): Promise<StorageObjectsOverview> {
     let allHashes: SHA256Hash[];
@@ -107,7 +108,7 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
                 // the PlanEnd objects by reading and sending them through the parser and also
                 // checking the type string
                 StorageUnversionedObjects.getObjectWithType(
-                    await Plan.calculatePlanEndHash(planHash),
+                    await calculatePlanEndHash(planHash),
                     'PlanEnd'
                 )
         )

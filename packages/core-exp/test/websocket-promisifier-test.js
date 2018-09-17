@@ -89,8 +89,8 @@ receptive fields are required.
 
         return WriteStorage.storeUnversionedObject({
             type: 'OneTest$ReferenceTest',
-            clob: [clobResult.objHash],
-            blob: [blobResult.objHash]
+            clob: [clobResult.hash],
+            blob: [blobResult.hash]
         });
     }
 ).toString();
@@ -255,7 +255,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             'utf8'
         );
         expect(result).to.deep.equal({
-            'objHash': fileCreationResult.obj.clob[0],
+            'hash': fileCreationResult.obj.clob[0],
             'status': 'exists'
         });
     });
@@ -267,7 +267,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         );
 
         expect(result).to.deep.equal({
-            'objHash': fileCreationResult.obj.blob[0],
+            'hash': fileCreationResult.obj.blob[0],
             'status': 'exists'
         });
     });
@@ -279,7 +279,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             'base64'
         );
         expect(result).to.deep.equal({
-            'objHash': fileCreationResult.obj.blob[0],
+            'hash': fileCreationResult.obj.blob[0],
             'status': 'exists'
         });
     });
@@ -326,7 +326,7 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         fileStreamResults.forEach(result =>
             expect(result).to.deep.equal({
-                'objHash': fileCreationResult.obj.blob[0],
+                'hash': fileCreationResult.obj.blob[0],
                 'status': 'exists'
             })
         );

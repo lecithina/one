@@ -99,7 +99,7 @@ const ensureHash = require('./type-checks.js').ensureHash;
  * and a `TypeError` is thrown if the pattern does not fit.
  *
  * @param {string} mapName The filename of the reverse map
- * @returns {Promise.<Array.<Array.<SHA256Hash>>>} Returns an array of pairs of hashes and ID
+ * @returns {Promise<Array<Array<SHA256Hash>>>} Returns an array of pairs of hashes and ID
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
  * reverse map is for. If the map file does not exist an empty array is returned.
  */
@@ -152,10 +152,10 @@ const getAllValues = module.exports.getAllValues;
  * This function only works for reverse maps pointing to versioned objects, since it reads the
  * version maps.
  * @private
- * @param {Array.<ReverseMapEntry>} values The raw values of a reverse map (hash and ID hash pairs)
+ * @param {Array<ReverseMapEntry>} values The raw values of a reverse map (hash and ID hash pairs)
  * @param {number} [createdAfter] Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
- * @returns {Array.<HashAndIdHashAndTimestamp>} Array of triples hash, ID hash and a creation
+ * @returns {Array<HashAndIdHashAndTimestamp>} Array of triples hash, ID hash and a creation
  * timestamp. Both the hashes as well as the ID hashes will be unique by themselves, because
  * there will be only and exactly one concrete object hash for any given ID hash.
  */
@@ -199,16 +199,16 @@ const filterNonCurrentLinks = async function (
         const rawResults: Array<Void<HashAndIdHashAndTimestamp>> = await Promise.all(
             [...idHashesMap.keys()]
             .map(async (idHash: SHA256Hash): Promise<Void<HashAndIdHashAndTimestamp>> => {
-                const {timestamp, objHash}: VersionMapEntry = await VersionMapQuery.getNthEntry(
+                const {timestamp, hash}: VersionMapEntry = await VersionMapQuery.getNthEntry(
                     idHash
                 );
 
                 if (typeof createdAfter !== 'number' || timestamp > createdAfter) {
                     const hashesSet: Void<Set<SHA256Hash>> = idHashesMap.get(idHash);
 
-                    if (hashesSet instanceof Set && hashesSet.has(objHash)) {
+                    if (hashesSet instanceof Set && hashesSet.has(hash)) {
                         return {
-                            hash: objHash,
+                            hash,
                             idHash,
                             timestamp
                         };
@@ -252,7 +252,7 @@ const filterNonCurrentLinks = async function (
  * @param {string} mapName The filename of the reverse map
  * @param {number} [createdAfter] Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
- * @returns {Promise.<Array.<HashAndIdHashAndTimestamp>>} Returns an array of pairs of hashes and
+ * @returns {Promise<Array<HashAndIdHashAndTimestamp>>} Returns an array of pairs of hashes and
  * ID hashes of versioned objects referencing the object(s) the reverse map is for. Note that this
  * function guarantees that there always are ID hashes, since it throws a `TypeError` if invoked
  * for unversioned object type reverse maps.
@@ -287,7 +287,7 @@ module.exports.getAllValuesLinkingMostCurrent = async function (
  * and a `TypeError` is thrown if the pattern does not fit.
  *
  * @param {string} mapName The filename of the reverse map to be loaded
- * @returns {Promise.<Map.<SHA256Hash, Array.<Array.<SHA256Hash>>>>} Returns a Map object where the
+ * @returns {Promise<Map<SHA256Hash, Array<Array<SHA256Hash>>>>} Returns a Map object where the
  * keys are object hashes of all object versions the given map is for (exactly one for the reverse
  * map for an unversioned object). The values are arrays of pairs of hashes and ID hashes
  * (undefined for unversioned object hashes) referencing the object the given reverse map is for.

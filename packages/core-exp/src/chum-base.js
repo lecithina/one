@@ -55,7 +55,7 @@ export type AccessibleObjectsRequestOptions = {|
  * The data is stored using an array instead of an object with named properties because the data
  * will be JSON.stringified and sent over a network, and repeating string literals for the property
  * names for every single item wastes space needlessly.
- * @typedef {Array.<SHA256Hash,OneObjectTypeNamesAndBinaryAndUTF8,null|Array<SHA256Hash>>}
+ * @typedef {Array<SHA256Hash,OneObjectTypeNamesAndBinaryAndUTF8,null|Array<SHA256Hash>>}
  *     AccessibleObjectsList
  */
 export type AccessibleObjectsList = [
@@ -67,7 +67,7 @@ export type AccessibleObjectsList = [
 /**
  * @global
  * @typedef {Object} AccessibleObjectsEventData
- * @property {Array.<AccessibleObjectsList>} list Array of hash and type string pairs. Type can be
+ * @property {Array<AccessibleObjectsList>} list Array of hash and type string pairs. Type can be
  *     any ONE object type name or "BIN" for all other types of files. This type is used by the
  * {@link module:chum-exporter|chum-exporter} to send events about accessible objects to the
  * connected ONE instance's {@link module:chum-importer|chum-importer}. The importer uses the
@@ -94,8 +94,8 @@ export type AccessibleObjectsEventData = {|
  * be written as "Reference".
  * @global
  * @typedef {Object} ChumListOfTransfers
- * @property {Array.<UnversionedReferenceObj | VersionedReferenceObj>} objects
- * @property {Array.<SHA256Hash>} hashes
+ * @property {Array<UnversionedReferenceObj | VersionedReferenceObj>} objects
+ * @property {Array<SHA256Hash>} hashes
  */
 export type ChumListOfTransfers = {|
     objects: Array<ReferenceObj>,

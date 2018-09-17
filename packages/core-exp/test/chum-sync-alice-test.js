@@ -50,7 +50,7 @@ const StorageBase = require('../lib/system/storage-base.js');
 const StorageStreams = require('../lib/system/storage-streams.js');
 const StorageHelpers = require('./_storage-helpers.js');
 // const ObjectUtils = require('../lib/object.js');
-const Instance = require('../lib/instance.js');
+// const Instance = require('../lib/instance.js');
 
 const SET_ACCESS_MODE = require('../lib/storage-base-common.js').SET_ACCESS_MODE;
 
@@ -201,8 +201,9 @@ describe('ChumSync Alice tests', () => {
         }
 
         try {
-            const bob = await bobPromise;
-            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+            // console.log('BOB', JSON.stringify(
+            await bobPromise;
+            // , ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
@@ -234,8 +235,9 @@ describe('ChumSync Alice tests', () => {
             }
 
             try {
-                const bob = await bobPromise;
-                // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+                // console.log('BOB', JSON.stringify(
+                await bobPromise;
+                // , ChumSyncCommon.errObjConverter, 4));
             } catch (err) {
                 MessageBus.send('error', err);
                 expect(false, err).to.be.true;
@@ -268,7 +270,7 @@ describe('ChumSync Alice tests', () => {
         await grantAccess({
             object: {
                 type: 'Reference',
-                hash: testRes.objHash
+                hash: testRes.hash
             },
             person: [bobIdRef],
             group: [],
@@ -276,11 +278,13 @@ describe('ChumSync Alice tests', () => {
         });
 
         // Start chum sync from bobs side
-        const bobEmptyChumPromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ = sendToBob(
+        const bobPromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ = sendToBob(
             FUNCTION.emptyChum
         );
 
-        const alicePromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ =
+        bobPromise.catch(e => console.log('BOB:', e));
+
+        const alice/*: VersionedObjectCreation<ChumObj>*/ =
             await Storage.createSingleObjectThroughPlan(
                 {module: 'lib/chum-sync'},
                 defaultInitialChumObj,
@@ -291,10 +295,10 @@ describe('ChumSync Alice tests', () => {
             );
 
         // tell bob to check fore the testPersonObj it should have arrived after the chum sync
-        const result = await sendToBob(FUNCTION.checkExistence, testRes.objHash);
+        const result = await sendToBob(FUNCTION.checkExistence, testRes.hash);
 
         try {
-            const [bob, alice] = await Promise.all([bobEmptyChumPromise, alicePromise]);
+            const bob = await bobPromise;
             expect(alice.obj.errors.length).to.equal(0);
             expect(bob.obj.errors.length).to.equal(0);
             // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
@@ -424,7 +428,7 @@ describe('ChumSync Alice tests', () => {
 
             // In case there is a process-stopping error between promise creation and the
             // "await" of that promise further down below
-            alicePromise.catch(console.log);
+            alicePromise.catch(e => console.log('ALICE:', e));
 
             const bobPromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ = sendToBob(
                 FUNCTION.onGoingChum
@@ -432,7 +436,7 @@ describe('ChumSync Alice tests', () => {
 
             // In case there is a process-stopping error between bob-promise creation and the
             // "await" of that promise further down below
-            bobPromise.catch(console.log);
+            bobPromise.catch(e => console.log('BOB:', e));
 
 
             // ##################################################################################
@@ -441,7 +445,7 @@ describe('ChumSync Alice tests', () => {
             await PromiseUtils.wait(1000);
 
             const result1/*: boolean*/ = await sendToBob(
-                FUNCTION.checkExistence, testPersonObjResult.objHash
+                FUNCTION.checkExistence, testPersonObjResult.hash
             );
 
 
@@ -498,10 +502,10 @@ describe('ChumSync Alice tests', () => {
             await PromiseUtils.wait(1000);
 
             const result2/*: boolean*/ = await sendToBob(
-                FUNCTION.checkExistence, altVersionObjRes.objHash
+                FUNCTION.checkExistence, altVersionObjRes.hash
             );
             const result3/*: boolean*/ = await sendToBob(
-                FUNCTION.checkExistence, email2Result.objHash
+                FUNCTION.checkExistence, email2Result.hash
             );
 
 
@@ -636,7 +640,7 @@ describe('ChumSync Alice tests', () => {
             await PromiseUtils.wait(1000);
 
             const result1/*: boolean*/ = await sendToBob(
-                FUNCTION.checkExistence, testPersonObjResult.objHash
+                FUNCTION.checkExistence, testPersonObjResult.hash
             );
 
 
@@ -651,7 +655,7 @@ describe('ChumSync Alice tests', () => {
             const clobAttachment = {
                 type: 'OneTest$ClobAttachment',
                 dataType: 'utf8',
-                data: clobRes.objHash
+                data: clobRes.hash
             };
 
             const clobAttachmentRes = await Storage.createSingleObjectThroughPlan(
@@ -665,7 +669,7 @@ describe('ChumSync Alice tests', () => {
             await grantAccess({
                 object: {
                     type: 'Reference',
-                    hash: clobAttachmentRes.objHash
+                    hash: clobAttachmentRes.hash
                 },
                 person: [bobIdRef],
                 group: [],
@@ -694,7 +698,7 @@ describe('ChumSync Alice tests', () => {
             const blobAttachment = {
                 type: 'OneTest$BlobAttachment',
                 dataType: 'html',
-                data: blobRes.objHash
+                data: blobRes.hash
             };
 
             const blobAttachmentRes = await Storage.createSingleObjectThroughPlan(
@@ -708,7 +712,7 @@ describe('ChumSync Alice tests', () => {
             await grantAccess({
                 object: {
                     type: 'Reference',
-                    hash: blobAttachmentRes.objHash
+                    hash: blobAttachmentRes.hash
                 },
                 person: [bobIdRef],
                 group: [],
@@ -736,7 +740,7 @@ describe('ChumSync Alice tests', () => {
             const bigBlobAttachment = {
                 type: 'OneTest$BlobAttachment',
                 dataType: 'image',
-                data: bigBlobRes.objHash
+                data: bigBlobRes.hash
             };
 
             const bigBlobAttachmentRes = await Storage.createSingleObjectThroughPlan(
@@ -750,7 +754,7 @@ describe('ChumSync Alice tests', () => {
             await grantAccess({
                 object: {
                     type: 'Reference',
-                    hash: bigBlobAttachmentRes.objHash
+                    hash: bigBlobAttachmentRes.hash
                 },
                 person: [bobIdRef],
                 group: [],
@@ -764,15 +768,15 @@ describe('ChumSync Alice tests', () => {
             await PromiseUtils.wait(5000);
 
             const result2/*: boolean*/ = await sendToBob(
-                FUNCTION.checkExistence, clobAttachmentRes.objHash
+                FUNCTION.checkExistence, clobAttachmentRes.hash
             );
 
             const result3/*: boolean*/ = await sendToBob(
-                FUNCTION.checkExistence, blobAttachmentRes.objHash
+                FUNCTION.checkExistence, blobAttachmentRes.hash
             );
 
             const result4/*: boolean*/ = await sendToBob(
-                FUNCTION.checkExistence, bigBlobAttachmentRes.objHash
+                FUNCTION.checkExistence, bigBlobAttachmentRes.hash
             );
 
 
@@ -880,7 +884,7 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
             await PromiseUtils.wait(1000);
 
-            const result1 = await sendToBob(FUNCTION.checkExistence, testObjResult.objHash);
+            const result1 = await sendToBob(FUNCTION.checkExistence, testObjResult.hash);
 
             // ##################################################################################
             // THE END - Stop the synchronization

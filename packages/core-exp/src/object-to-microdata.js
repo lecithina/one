@@ -12,7 +12,13 @@
  * @version 0.0.1
  */
 
-import type {ValueTypeStrings, OneObjectTypes, RecipeRuleObj} from './core-types.js';
+import type {
+    ValueTypeStrings,
+    OneObjectTypes,
+    RecipeRule,
+    OneVersionedIdObjectTypes, OneObjectTypeNames
+} from './core-types.js';
+import type {Void} from './type-checks.js';
 
 /*
  * ABOUT ONE MICRODATA
@@ -60,17 +66,14 @@ import type {ValueTypeStrings, OneObjectTypes, RecipeRuleObj} from './core-types
  * mandatory.
  *
  * RULE MEANINGS: See object-recipes.js, in particular the definition of the JSDoc type
- * "RecipeRuleObj".
+ * "RecipeRule".
  */
 
 const CoreTypes = require('./core-types.js');
 const ObjectRecipes = require('./object-recipes.js');
-const TypeChecks = require('./type-checks.js');
 
-const SortedStringify = require('./sorted-stringify.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
+const stringify = require('./util/sorted-stringify.js').stringify;
+const isHash = require('./type-checks.js').isHash;
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
@@ -100,13 +103,13 @@ const escapeHtml = function (html: string): string {
  * rather than an actual sequence. In this case we have to impose an order ourselves so that the
  * same microdata string is created no matter in which (random) order we get the array.
  * @private
- * @param {string[]} array The string array to be sorted (or not)
+ * @param {Array<string>} array The string array to be sorted (or not)
  * @param {boolean} [sort=false] Treat the array as an array and not as an unsorted "bag" of
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
  * array so that the SHA-256 hash of the microdata string representation always is the same
  * @returns {string} Returns a string created from the sorted (or not) array of strings
  */
-const maybeSortAndCreateString = function (array: string[], sort?: boolean = false): string {
+const maybeSortAndCreateString = function (array: Array<string>, sort?: boolean = false): string {
     return sort ?
         array.sort().join('') :
         array.join('');
@@ -114,17 +117,38 @@ const maybeSortAndCreateString = function (array: string[], sort?: boolean = fal
 
 module.exports.maybeSortAndCreateString = maybeSortAndCreateString;
 
+const REFERENCE = 'Reference';
+const REFERENCE_TO_ID = 'ReferenceToId';
+
+/**
+ * @private
+ * @param {('Reference'|'ReferenceToId')} refType
+ * @param {OneObjectTypeNames} type
+ * @param {Array<OneObjectTypes>} objects
+ * @returns {TypeError}
+ */
+const createError = (
+    refType: 'Reference' | 'ReferenceToId',
+    type: OneObjectTypeNames,
+    objects: Array<OneObjectTypes>
+): TypeError =>
+    new TypeError(
+        `Expected "${refType}", got "${type}": ${stringify(objects)}\n` +
+        'If this is an IMPLODED OBJECT explode it first'
+    );
+
 /**
  * Convert an array of ONE object(s) of the type(s) specified in rule.referenceTo (for directly
  * included objects) or in rule.referenceTo (for imploded reference objects) to microdata. Test
  * each value if it violates the types specified in the rule.
  * @private
- * @param {RecipeRuleObj} rule
- * @param {OneObjectTypes[]} objects
+ * @param {RecipeRule} rule A rule **with inheritance already resolved** (property
+ * `inheritFromNamedRule`)
+ * @param {Array<OneObjectTypes>} objects
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectTypes[]): string {
+const convertIncludedObject = function (rule: RecipeRule, objects: OneObjectTypes[]): string {
     return maybeSortAndCreateString(
         // Just how we sort does not matter at all, as long as it is consistent. Sorting the
         // strings created from the value instead of the value is _far_ easier! Without sorting
@@ -133,32 +157,21 @@ const convertIncludedObject = function (rule: RecipeRuleObj, objects: OneObjectT
         // different order each time it is called - on the same email. Since we can't rely on
         // the order within arrays given to us we just sort here.
         objects.map((obj: OneObjectTypes): string => {
-            if (
-                (
-                    rule.referenceTo instanceof Set &&
-                    // Test the type of imploded-representation objects replacing a "Reference"
-                    // object: Either it is the "Reference" object itself, or one of the types it
-                    // can point to.
-                    obj.type !== 'Reference' &&
-                    !rule.referenceTo.has('*') &&
-                    !rule.referenceTo.has(obj.type)
-                ) ||
-                (
-                    rule.idReferenceTo instanceof Set &&
-                    // Test the type of imploded-representation objects replacing a "Reference"
-                    // object: Either it is the "Reference" object itself, or one of the types it
-                    // can point to.
-                    obj.type !== 'ReferenceToId' &&
-                    !rule.idReferenceTo.has('*') &&
-                    !rule.idReferenceTo.has((obj.type: any))
-                )
-            ) {
-                throw new Error(
-                    'Reference type: expected "Reference" or "ReferenceToI" or ' +
-                    String(Array.from(rule.referenceTo || rule.idReferenceTo || [])) +
-                    ', got ' + obj.type + ' while converting included objects: ' +
-                    JSON.stringify(objects)
-                );
+
+            // Test the type of imploded-representation objects replacing a "Reference"
+            // object: Either it is the "Reference" object itself, or one of the types it
+            // can point to.
+            // !rule.referenceTo.has('*') && !rule.referenceTo.has(obj.type)
+            if (rule.referenceTo instanceof Set && obj.type !== REFERENCE) {
+                throw createError(REFERENCE, obj.type, objects);
+            }
+
+            // Test the type of imploded-representation objects replacing a "Reference"
+            // object: Either it is the "Reference" object itself, or one of the types it
+            // can point to.
+            // !rule.idReferenceTo.has('*') && !rule.idReferenceTo.has((obj.type: any))
+            if (rule.idReferenceTo instanceof Set && obj.type !== REFERENCE_TO_ID) {
+                throw createError(REFERENCE_TO_ID, obj.type, objects);
             }
 
             // Recursion: Call the function that called the function that called us for the
@@ -220,12 +233,13 @@ const isTypeCorrect = function (newVal: any, valueType?: ValueTypeStrings = 'str
  * Convert basic types - i.e. everything other than included ONE objects or nested objects - to
  * microdata. If a value is an object make sure the rule expects one.
  * @private
- * @param {RecipeRuleObj} rule
- * @param {Array.<(string|number|object)>} values
+ * @param {RecipeRule} rule A rule **with inheritance already resolved** (property
+ * `inheritFromNamedRule`)
+ * @param {Array<(string|number|object)>} values
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-const convertBasicType = function (rule: RecipeRuleObj, values: $ReadOnlyArray<any>): string {
+const convertBasicType = function (rule: RecipeRule, values: $ReadOnlyArray<any>): string {
     return maybeSortAndCreateString(
         values.map((val: any): string => {
             // Our policy: Keep the function parameter immutable
@@ -235,7 +249,7 @@ const convertBasicType = function (rule: RecipeRuleObj, values: $ReadOnlyArray<a
                 throw new TypeError(
                     `Value for itemprop "${rule.itemprop}" should be type "` +
                     (rule.valueType ? rule.valueType : 'string') +
-                    '", Value (sorted-stringify-ed): ' + SortedStringify.stringify(newVal)
+                    '", Value: ' + stringify(newVal)
                 );
             }
 
@@ -245,14 +259,14 @@ const convertBasicType = function (rule: RecipeRuleObj, values: $ReadOnlyArray<a
                     // object. If it's just a regular type let its toString() method do the job.
                     // Note: We need a deterministic stringify that produces the exact same
                     // string for similar objects, regardless of object property insertion order.
-                    newVal = SortedStringify.stringify(newVal);
+                    newVal = stringify(newVal);
                 } else if (rule.valueType === 'regexp') {
                     // Regular expressions are objects but have an adequate toString() method
                     newVal = newVal.toString();
                 } else {
                     throw new TypeError(
                         `Unexpected object as value for itemprop "${rule.itemprop}": ` +
-                        JSON.stringify(newVal)
+                        '", Value: ' + stringify(newVal)
                     );
                 }
             }
@@ -275,7 +289,14 @@ const convertBasicType = function (rule: RecipeRuleObj, values: $ReadOnlyArray<a
                 throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${newVal}"`);
             }
 
-            if (rule.regexp !== undefined && !rule.regexp.test(newVal)) {
+            if (
+                rule.regexp !== undefined &&
+                (
+                    // Skip RegExp test if the value is optional and undefined
+                    (newVal === undefined && rule.optional === true) ||
+                    !rule.regexp.test(newVal)
+                )
+            ) {
                 throw new TypeError(
                     `Property "${rule.itemprop}" value "${newVal}" does not match RegExp ${rule.regexp.toString()}`
                 );
@@ -295,12 +316,13 @@ const convertBasicType = function (rule: RecipeRuleObj, values: $ReadOnlyArray<a
 
 /**
  * @private
- * @param {RecipeRuleObj} rule Link to the recipe to use (defined in this module above)
- * @param {Array.<(string|number|object|OneObjectTypes)>} val
+ * @param {RecipeRule} rule Link to the recipe to use (defined in this module above). The rule
+ * is expected to **have inheritance already resolved** (property `inheritFromNamedRule`)
+ * @param {Array<(string|number|object|OneObjectTypes)>} val
  * @returns {string}
  * @throws {Error}
  */
-const convertValue = function (rule: RecipeRuleObj, val: any): string {
+const convertValue = function (rule: RecipeRule, val: any): string {
     // Our policy: Keep the function parameter immutable
     let newVal = val;
 
@@ -311,8 +333,8 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
         if (rule.isId === true || rule.optional !== true) {
             throw new Error(
-                `mandatory property "${rule.itemprop}" missing, rule: ` +
-                JSON.stringify(rule) + ';\nvalue: ' + JSON.stringify(val)
+                `Mandatory property "${rule.itemprop}" missing; Rule: ` +
+                stringify(rule) + ';\nValue: ' + stringify(val)
             );
         } else {
             return '';
@@ -333,7 +355,9 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
     // The opposite of "missing value": there are too many.  If "valueType" is "object" the
     // "newVal" array is JSON-sorted-stringified.
     if (rule.list === undefined && newVal.length > 1 && rule.valueType !== 'object') {
-        throw new Error(`property "${rule.itemprop}" should be a single value`);
+        throw new Error(
+            `Property "${rule.itemprop}" should not be array; Rule: ${stringify(rule)}`
+        );
     }
 
     // If rule.[id]referenceTo is not a Set object just let it crash and burn - such an error of
@@ -363,7 +387,7 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
  * @param {OneObjectTypes} objects
  * @param {string} itemprop This property is set for included objects assigned to a property
  * of a higher-level object.
- * @param {RecipeRuleObj[]} rules
+ * @param {RecipeRule[]} rules
  * @param {boolean} [sort] Treat the array as an array and not as an unsorted "bag" of
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
  * array so that the SHA-256 hash of the microdata string representation always is the same
@@ -373,7 +397,7 @@ const convertValue = function (rule: RecipeRuleObj, val: any): string {
 const convertNestedObjects = function (
     objects: Object[],
     itemprop: string,
-    rules: $ReadOnlyArray<RecipeRuleObj>,
+    rules: $ReadOnlyArray<RecipeRule>,
     sort?: boolean
 ): string {
     return maybeSortAndCreateString(
@@ -387,8 +411,12 @@ const convertNestedObjects = function (
                 // "itemprop", see object-recipes.js, to ensure we get the exact same sequence
                 // of rules, leading to the exact same sequence of microdata strings, leading to
                 // the same SHA256 hash for the same data.
-                rules
-                .map((rule: RecipeRuleObj): string => convertValue(rule, obj[rule.itemprop]))
+                rules.map(
+                    (rule: RecipeRule): string => convertValue(
+                        ObjectRecipes.resolveRuleInheritance(rule),
+                        obj[rule.itemprop]
+                    )
+                )
                 .join('')
                 }</span>`;
         }),
@@ -458,12 +486,15 @@ const convertObject = function (
     // way to creating an ID hash. By only using ID rules we can use the regular object and
     // because we use the rules to parse the object instead of iterating over all existing
     // object properties all non-ID properties are simply ignored.
-    const filterRulesIfIdObj = (rules: Array<RecipeRuleObj>): Array<RecipeRuleObj> =>
+    const filterRulesIfIdObj = (rules: Array<RecipeRule>): Array<RecipeRule> =>
         makeIdObject ?
-            rules.filter((rule: RecipeRuleObj): boolean | void => rule.isId) :
+            rules.filter(
+                (rule: RecipeRule): Void<boolean> =>
+                    ObjectRecipes.resolveRuleInheritance(rule).isId
+            ) :
             rules;
 
-    const rules: Array<RecipeRuleObj> = filterRulesIfIdObj(
+    const rules: Array<RecipeRule> = filterRulesIfIdObj(
         ObjectRecipes.getRecipe(obj.type).rule
     );
 
@@ -471,7 +502,7 @@ const convertObject = function (
     // object type is for unversioned objects only. This is a developer error, i.e. it does not
     // depend on user data, only on the code.
     if (makeIdObject && rules.length === 0) {
-        throw new TypeError(`Cannot make ID object from unversioned obj. ${JSON.stringify(obj)}`);
+        throw new TypeError(`Cannot make ID object from unversioned obj. ${stringify(obj)}`);
     }
 
     return '<span' +
@@ -492,8 +523,12 @@ const convertObject = function (
         // NOTE #2: Each Rule-set is sorted alphabetically by "itemprop", see object-recipes.js,
         // to ensure we get the exact same sequence of rules, leading to the exact same sequence
         // of microdata strings, leading to the same SHA256 hash for the same data.
-        rules
-        .map((rule: RecipeRuleObj): string => convertValue(rule, obj[rule.itemprop]))
+        rules.map(
+            (rule: RecipeRule): string => convertValue(
+                ObjectRecipes.resolveRuleInheritance(rule),
+                obj[rule.itemprop]
+            )
+        )
         .join('') +
 
         '</span>';
@@ -515,7 +550,7 @@ const convertObject = function (
  * @throws {(Error|TypeError)} Throws a `TypeError` if the mandatory object parameter is missing
  */
 module.exports.convert = function (
-    obj: OneObjectTypes,
+    obj: OneObjectTypes | OneVersionedIdObjectTypes,
     makeIdObject?: boolean = false
 ): string {
     if (typeof obj !== 'object') {

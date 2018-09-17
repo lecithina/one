@@ -80,7 +80,7 @@ const PromiseUtils = require('./util/promise.js');
  * which is useful to check if this reference comes from the most current version of the object.
  * This in turn is needed for access checks, for example, where the versioned object types
  * Access and Group determine access, but only there most current version should be used.
- * @returns {Promise.<ObjectCreationStatus>}
+ * @returns {Promise<ObjectCreationStatus>}
  */
 const serializedAppendEntry = async function (
     mapName: string,
@@ -130,7 +130,7 @@ const serializedAppendEntry = async function (
  * which is useful to check if this reference comes from the most current version of the object.
  * This in turn is needed for access checks, for example, where the versioned object types
  * Access and Group determine access, but only there most current version should be used.
- * @returns {Promise.<ObjectCreationStatus>} The returned status is
+ * @returns {Promise<ObjectCreationStatus>} The returned status is
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (the key/value pair to be added is already present in the map).
  */
@@ -170,7 +170,7 @@ module.exports.createMapOrAppendEntry = function (
  * @private
  * @param {string} mapName The filename of the version map
  * @param {SHA256Hash} toHash **To** the object that contains the reference
- * @returns {Promise.<boolean>}
+ * @returns {Promise<boolean>}
  */
 const serializedRemoveEntry = async function (
     mapName: string,
@@ -221,7 +221,7 @@ const serializedRemoveEntry = async function (
  *
  * @param {string} mapName The filename of the (system) map to append to
  * @param {SHA256Hash} toHash
- * @returns {Promise.<boolean>} A promise that resolves with `true` if the given entry was
+ * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
 module.exports.removeEntry = function (mapName: string, toHash: SHA256Hash): Promise<boolean> {

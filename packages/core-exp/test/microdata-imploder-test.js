@@ -20,13 +20,13 @@ const chai = require('chai');
 const expect = chai.expect;
 
 const MicrodataImploder = require('../lib/microdata-imploder.js');
-const ObjectToMicrodata = require('../lib/object-to-microdata.js');
+// const ObjectToMicrodata = require('../lib/object-to-microdata.js');
 const Storage = require('../lib/storage.js');
 const StorageTestInit = require('./_storage-helpers.js');
 
 const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     type: 'Reference',
-    hash: o.objHash
+    hash: o.hash
 });
 
 const createIdRefObj = (
@@ -44,18 +44,45 @@ const identity = {
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Microdata Imploder tests', () => {
-    let person1,
-        person2,
-        person3,
-        email,
-        emailImploded,
-        nascha,
-        naschaImploded,
-        mascha,
-        wascha,
-        sascha,
-        tascha,
-        nestedTestObj;
+    // const p1 = {type: 'Person', email: 'Asomeone@somewhere.org'};
+    // const p2 = {type: 'Person', email: 'Bsomeother@someother.com'};
+    // const p3 = {type: 'Person', email: 'Cyetanother@somewhereelse.com'};
+    // const emailImplodedObj = {
+    //     type: 'OneTest$Email',
+    //     messageID: 'dummy-123.123@dummy.com',
+    //     from: [p1],
+    //     to: [p2, p3],
+    //     date: 1438418318011,
+    //     subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
+    //     html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
+    //     text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+    //     attachment: [
+    //         '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
+    //         'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
+    //     ],
+    //     rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
+    // };
+    const maschaObj = {type: 'OneTest$Matryoschka', name: 'Mascha'};
+    const waschaObj = {type: 'OneTest$Matryoschka', name: 'Wascha'};
+    // const naschaImplodedObj = {
+    //     type: 'OneTest$Matryoschka',
+    //     name: 'Nascha',
+    //     child: [
+    //         {
+    //             type: 'OneTest$Matryoschka',
+    //             name: 'Tascha',
+    //             child: [
+    //                 {
+    //                     type: 'OneTest$Matryoschka',
+    //                     name: 'Sascha',
+    //                     child: [maschaObj,   waschaObj]
+    //                 }
+    //             ]
+    //         }
+    //     ]
+    // };
+
+    let person1, person2, person3, email, nascha, mascha, wascha, sascha, tascha, nestedTestObj;
 
     // For this test replace these storage functions so that we don't actually go
     // to storage. Replace the replacement with the original in after().
@@ -73,7 +100,7 @@ describe('Microdata Imploder tests', () => {
                 {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
             );
 
-            [email, emailImploded] = await Storage.createManyObjectsThroughPlan(
+            [email] = await Storage.createManyObjectsThroughPlan(
                 identity,
                 {
                     type: 'OneTest$Email',
@@ -89,26 +116,9 @@ describe('Microdata Imploder tests', () => {
                         'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
                     ],
                     rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
-                },
-                {
-                    type: 'OneTest$Email',
-                    messageID: 'dummy-123.123@dummy.com',
-                    from: [person1.obj],
-                    to: [person2.obj, person3.obj],
-                    date: 1438418318011,
-                    subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
-                    html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
-                    text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-                    attachment: [
-                        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
-                        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-                    ],
-                    rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
                 }
             );
 
-            const maschaObj = {type: 'OneTest$Matryoschka', name: 'Mascha'};
-            const waschaObj = {type: 'OneTest$Matryoschka', name: 'Wascha'};
             [mascha, wascha] = await Storage.createManyObjectsThroughPlan(
                 identity,
                 maschaObj, waschaObj
@@ -128,26 +138,9 @@ describe('Microdata Imploder tests', () => {
             };
             [tascha] = await Storage.createManyObjectsThroughPlan(identity, taschaObj);
 
-            [nascha, naschaImploded] = await Storage.createManyObjectsThroughPlan(
+            [nascha] = await Storage.createManyObjectsThroughPlan(
                 identity,
-                {type: 'OneTest$Matryoschka', name: 'Nascha', child: [createRefObj(tascha)]},
-                {
-                    type: 'OneTest$Matryoschka',
-                    name: 'Nascha',
-                    child: [
-                        {
-                            type: 'OneTest$Matryoschka',
-                            name: 'Tascha',
-                            child: [
-                                {
-                                    type: 'OneTest$Matryoschka',
-                                    name: 'Sascha',
-                                    child: [maschaObj, waschaObj]
-                                }
-                            ]
-                        }
-                    ]
-                }
+                {type: 'OneTest$Matryoschka', name: 'Nascha', child: [createRefObj(tascha)]}
             );
 
             [nestedTestObj] = await Storage.createManyObjectsThroughPlan(
@@ -195,7 +188,7 @@ describe('Microdata Imploder tests', () => {
     });
 
     it('should find all Reference objects in a nested ONE object', async () => {
-        const microdata1/*: string */ = await Storage.getObjectAsMicrodata(email.objHash);
+        const microdata1/*: string */ = await Storage.getObjectAsMicrodata(email.hash);
         const ref1 = MicrodataImploder.findAllReferenceHashes(microdata1);
 
         // expect(typeof o.start).to.equal('number');
@@ -216,7 +209,7 @@ describe('Microdata Imploder tests', () => {
             ]
         ]);
 
-        const microdata2/*: string */ = await Storage.getObjectAsMicrodata(nestedTestObj.objHash);
+        const microdata2/*: string */ = await Storage.getObjectAsMicrodata(nestedTestObj.hash);
         const ref2 = MicrodataImploder.findAllReferenceHashes(microdata2);
 
         expect([...ref2.mapObj]).to.deep.equal([
@@ -253,34 +246,86 @@ describe('Microdata Imploder tests', () => {
         ]);
     });
 
-    it('should return unchanged an object that has no references', async () => {
-        expect(
-            await MicrodataImploder.implode(emailImploded.objHash)
-        )
-        .to.equal(
-            ObjectToMicrodata.convert(emailImploded.obj)
-        );
-
-        expect(
-            await MicrodataImploder.implode(naschaImploded.objHash)
-        )
-        .to.equal(
-            ObjectToMicrodata.convert(naschaImploded.obj)
-        );
-    });
+    // it('should return unchanged an object that has no references', async () => {
+    //     expect(
+    //         await MicrodataImploder.implode(emailImplodedObj.hash)
+    //     )
+    //     .to.equal(
+    //         ObjectToMicrodata.convert(emailImplodedObj)
+    //     );
+    //
+    //     expect(
+    //         await MicrodataImploder.implode(naschaImplodedObj.hash)
+    //     )
+    //     .to.equal(
+    //         ObjectToMicrodata.convert(naschaImplodedObj)
+    //     );
+    // });
 
     it('should implode an OneTest$Email microdata ONE object', async () => {
         expect(
-            await MicrodataImploder.implode(email.objHash)
+            await MicrodataImploder.implode(email.hash)
         )
-        .to.equal(ObjectToMicrodata.convert(emailImploded.obj));
+        .to.equal(
+            /*eslint-disable indent*/ // @formatter:off
+            '<span itemscope itemtype="http://gecko.io/OneTest$Email">' +
+                '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
+                '<span itemprop="from" itemscope itemtype="http://gecko.io/Person">' +
+                    '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                '</span>' +
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/Person">' +
+                    '<span itemprop="email">Bsomeother@someother.com</span>' +
+                '</span>' +
+                '<span itemprop="to" itemscope itemtype="http://gecko.io/Person">' +
+                    '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
+                '</span>' +
+                '<span itemprop="date">1438418318011</span>' +
+                '<span itemprop="subject">' +
+                    'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
+                '</span>' +
+                '<span itemprop="html">' +
+                    '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
+                '</span>' +
+                '<span itemprop="text">' +
+                    '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+                '</span>' +
+                '<span itemprop="attachment">' +
+                    '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
+                '</span>' +
+                '<span itemprop="attachment">' +
+                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
+                '</span>' +
+                '<span itemprop="rawEmail">' +
+                    '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
+                '</span>' +
+            '</span>'
+            /*eslint-enabled indent*/ // @formatter:on
+        );
     });
 
     it(
         'should implode an object AND recurse to include an object referenced by an included object',
         async () => {
-            expect(await MicrodataImploder.implode(nascha.objHash))
-            .to.equal(ObjectToMicrodata.convert(naschaImploded.obj));
+            expect(await MicrodataImploder.implode(nascha.hash))
+            .to.equal(
+                /*eslint-disable indent*/ // @formatter:off
+                '<span itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                    '<span itemprop="name">Nascha</span>' +
+                    '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                        '<span itemprop="name">Tascha</span>' +
+                        '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                            '<span itemprop="name">Sascha</span>' +
+                            '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                                '<span itemprop="name">Mascha</span>' +
+                            '</span>' +
+                            '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                                '<span itemprop="name">Wascha</span>' +
+                            '</span>' +
+                        '</span>' +
+                    '</span>' +
+                '</span>'
+                /*eslint-enabled indent*/ // @formatter:on
+            );
         }
     );
 

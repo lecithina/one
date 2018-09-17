@@ -9,15 +9,12 @@
  * @version 0.0.1
  */
 
-import type {OneObjectTypeNames, PlanEndObj, ObjectCreationResult} from './core-types.js';
-import type {ReverseMapEntry} from './reverse-map-updater.js';
 import type {WritersResults} from './plan.js';
-
 
 const MessageBus = require('./message-bus.js').create('plan-rollback');
 // const PromiseUtils = require('./promise.js');
 // const VersionMapQuery = require('./version-map-query.js');
-const ReverseMapQuery = require('./reverse-map-query.js');
+// const ReverseMapQuery = require('./reverse-map-query.js');
 // const ReverseMapUpdater = require('./reverse-map-updater.js');
 // const StorageBaseCommon = require('./storage-base-common.js');
 // const StorageBase = require('./system/storage-base.js');
@@ -25,8 +22,9 @@ const StorageBaseDeleteFile = require('./system/storage-base-delete-file.js');
 // const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 // const StorageVersionedObjects = require('./storage-versioned-objects.js');
 // const StorageReferencesHandler = require('./storage-references-handler.js');
-const Plan = require('./plan.js');
-const ObjectRecipes = require('./object-recipes.js');
+// const ObjectRecipes = require('./object-recipes.js');
+
+const calculatePlanEndHash = require('./plan-PlanEnd-hash.js').calculatePlanEndHash;
 
 /**
  * For each meta ID object representing all possible actually and potentially existing versions
@@ -35,19 +33,19 @@ const ObjectRecipes = require('./object-recipes.js');
  * @private
  * @param {SHA256Hash} hash The ID hash of a meta ID object representing all actually and
  * potentially existing versions of an object.
- * @returns {Array.<string>} Array of names of actually or potentially existing reverse map
+ * @returns {Array<string>} Array of names of actually or potentially existing reverse map
  * files for the given hash.
  */
-const createAllReverseMapNamesHash = function (hash: string): Array<string> {
-    // TODO: this can be limited severely if object-recipes parses all recipes to see who CAN
-    // actually reference whom
-    return ObjectRecipes.getKnownTypes()
-    .map((type: OneObjectTypeNames): string => hash + '.I.to.' + type);
-};
+// const createAllReverseMapNamesHash = function (hash: string): Array<string> {
+//     // TODO: this can be limited severely if object-recipes parses all recipes to see who CAN
+//     //   actually reference whom
+//     return ObjectRecipes.getKnownTypes()
+//     .map((type: OneObjectTypeNames): string => hash + '.I.to.' + type);
+// };
 
 // /*
 //  * @ param {SHA256Hash} planHash
-//  * @ returns {Promise.<Array.<SHA256Hash>>}
+//  * @ returns {Promise<Array<SHA256Hash>>}
 //  */
 // module.exports.findObjectsCreatedByPlan = async function (
 //     planHash: SHA256Hash
@@ -81,60 +79,60 @@ const createAllReverseMapNamesHash = function (hash: string): Array<string> {
  * @private
  * @param {ObjectCreationResult} writeResult An versioned object creation result object of a
  * Plan function
- * @param {Map.<SHA256Hash, Array.<Promise.<undefined>>>} versionedObjectsRollbackJobsMap
+ * @param {Map<SHA256Hash, Array<Promise<undefined>>>} versionedObjectsRollbackJobsMap
  * READ-ONLY: The map is used to lookup if a hash found to reference the object that the
  * function is told to "rollback" (delete) is in the list of active rollback jobs. If that is
  * the case we wait for that job to finish before proceeding. This helps us prevent that the
  * function skips rolling back an object erroneously based merely on accidents of asynchronous
  * timing randomness.
- * @returns {Promise.<undefined>}
+ * @returns {Promise<undefined>}
  */
-const rollbackObject = async function (
-    writeResult: ObjectCreationResult,
-    versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>>
-): Promise<void> {
-    // const versionMapEntries: Array<ReverseMapEntry> = await VersionMapQuery.getAllEntries(
-    //     writeResult.object.id
-    // );
-
-    // There can be as many reverse maps for
-    const potentialReverseMapNames: string[] = createAllReverseMapNamesHash(
-        writeResult.reference.hash
-    );
-
-    const reverseMaps: Map<string, Map<SHA256Hash, Array<ReverseMapEntry>>> = new Map();
-
-    // Try loading each potential ReverseMap file. If the ReverseMap exists store its text
-    // contents in the map. If there is a FileNotFoundError remove the hash from the map. We end
-    // up with both hash and contents of those ReverseMaps that exist for the object that we
-    // want to rollback (remove).
-    try {
-        await Promise.all(
-            potentialReverseMapNames.map(
-                async (mapName: string) => {
-                    try {
-                        reverseMaps.set(
-                            mapName,
-                            await ReverseMapQuery.getAllEntries(mapName)
-                        );
-                    } catch (err) {
-                        // Ignore non-existent reverse maps
-                        if (err.name !== 'FileNotFoundError') {
-                            throw err;
-                        }
-                    }
-                }
-            )
-        );
-    } catch (err) {
-        err.stack += (new Error()).stack;
-        throw err;
-    }
-
-    // Remove all entries made for this object in the ReverseMaps belonging to objects
-    // referenced by this object.
-
-};
+// const rollbackObject = async function (
+//     writeResult: ObjectCreationResult,
+//     versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>>
+// ): Promise<void> {
+//     // const versionMapEntries: Array<ReverseMapEntry> = await VersionMapQuery.getAllEntries(
+//     //     writeResult.object.id
+//     // );
+//
+//     // There can be as many reverse maps for
+//     const potentialReverseMapNames: Array<string> = createAllReverseMapNamesHash(
+//         writeResult.reference.hash
+//     );
+//
+//     const reverseMaps: Map<string, Map<SHA256Hash, Array<ReverseMapEntry>>> = new Map();
+//
+//     // Try loading each potential ReverseMap file. If the ReverseMap exists store its text
+//     // contents in the map. If there is a FileNotFoundError remove the hash from the map. We end
+//     // up with both hash and contents of those ReverseMaps that exist for the object that we
+//     // want to rollback (remove).
+//     try {
+//         await Promise.all(
+//             potentialReverseMapNames.map(
+//                 async (mapName: string) => {
+//                     try {
+//                         reverseMaps.set(
+//                             mapName,
+//                             await ReverseMapQuery.getAllEntries(mapName)
+//                         );
+//                     } catch (err) {
+//                         // Ignore non-existent reverse maps
+//                         if (err.name !== 'FileNotFoundError') {
+//                             throw err;
+//                         }
+//                     }
+//                 }
+//             )
+//         );
+//     } catch (err) {
+//         err.stack += (new Error()).stack;
+//         throw err;
+//     }
+//
+//     // Remove all entries made for this object in the ReverseMaps belonging to objects
+//     // referenced by this object.
+//
+// };
 
 /**
  * This function removes all traces left by a Plan from storage:
@@ -149,21 +147,21 @@ const rollbackObject = async function (
  * - Recursion: Do the same for any sub-Plans belonging to the Plan
  *
  * TODO Removing based on original creation status is not reliable enough, and we only have a
- * reference count for versioned objects (to use that instead)... what about unversioned
- * objects, CLOBs and BLOBs? Example: A BLOB is linked to by multiple objects and we remove a
- * Plan that first created the BLOB. If we use its status of "NEW" we may think we can safely
- * delete it, and we don't have a reference count!
+ *   reference count for versioned objects (to use that instead)... what about unversioned
+ *   objects, CLOBs and BLOBs? Example: A BLOB is linked to by multiple objects and we remove a
+ *   Plan that first created the BLOB. If we use its status of "NEW" we may think we can safely
+ *   delete it, and we don't have a reference count!
  *
  * @param {SHA256Hash} planHash
  * @param {WritersResults} writersResults
- * @returns {Promise.<undefined>} Returns nothing, the rollback either succeeds of it does not.
+ * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
  * If it does not the promise is rejected with the error.
  */
 module.exports.rollback = async function (
     planHash: SHA256Hash,
     writersResults: WritersResults
 ): Promise<void> {
-    const planEndHash: SHA256Hash = await Plan.calculatePlanEndHash(planHash);
+    const planEndHash: SHA256Hash = await calculatePlanEndHash(planHash);
 
     MessageBus.send('log', `ROLLBACK: Delete Plan ${planHash} and PlanEnd ${planEndHash}`);
 
@@ -225,8 +223,8 @@ module.exports.rollback = async function (
     // writersResults.objects.map((result: AnyObjectCreation) => '    ' +
     // result.object.hash + '(' + result.type + ')' ) .join('\n') + '\n\n' +  '- CLOBs (NOT rolled
     // back):\n' + '  ' + writersResults.clobs.map((result: ClobCreationResult) =>
-    // result.objHash).join(', ') + '\n\n' +  '- BLOBs (NOT rolled back):\n' + '  ' +
-    // writersResults.blobs.map((result: BlobCreationResult) => result.objHash).join(', ') +
+    // result.hash).join(', ') + '\n\n' +  '- BLOBs (NOT rolled back):\n' + '  ' +
+    // writersResults.blobs.map((result: BlobCreationResult) => result.hash).join(', ') +
     // '\n\n' +  // subPlans: Array<SHA256Hash> '- Sub-Plans (rolled back):\n' + '  ' +
     // writersResults.subPlans.map((planHash: SHA256Hash) => planHash).join(', ') + '\n' );
 };
@@ -243,16 +241,16 @@ module.exports.rollback = async function (
  * for the given Plan.
  *
  * @param {SHA256Hash} planHash The hash of the Plan that is to be rolled back, i.e. deleted
- * @returns {Promise.<undefined>} Returns nothing, the rollback either succeeds of it does not.
+ * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
  * If it does not the promise is rejected with the error.
  */
-module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Promise<void> {
-    MessageBus.send('log', 'ROLLBACK ' + planHash + ' (Rollback functionality disabled, W.I.P.)');
+// module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Promise<void> {
+// MessageBus.send('log', 'ROLLBACK ' + planHash + ' (Rollback functionality disabled, W.I.P.)');
     // let planEndObj: PlanEndObj;
     //
     // try {
     //     planEndObj = await StorageUnversionedObjects.getObjectWithType(
-    //         await Plan.calculatePlanEndHash(planHash), 'PlanEnd'
+    //         await calculatePlanEndHash(planHash), 'PlanEnd'
     //     );
     //
     //     // This call can now use exactly the same API as the one for aborted Plans from the
@@ -262,6 +260,6 @@ module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Pro
     // planEndObj.clob || [], blobs: planEndObj.blob || [], subPlans: (planEndObj.child ||
     // []).map((child: UnversionedReferenceObj) => child.hash) } ); } catch (err) { err.stack +=
     // (new Error()).stack; throw err; }
-};
+// };
 
 // const rollbackFinishedPlan = module.exports.rollbackFinishedPlan;

@@ -26,7 +26,7 @@ const StorageTestInit = require('./_storage-helpers.js');
 
 const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
     type: 'Reference',
-    hash: o.objHash
+    hash: o.hash
 });
 
 // Shortcut to call the identity Plan module
@@ -43,17 +43,14 @@ const fn = async function (WriteStorage) {
         valueJsType: 'string',
         item: [
             {
-                type: 'OneTest$KeyValueMapItem',
                 key: 'key 1',
                 value: ['value 1']
             },
             {
-                type: 'OneTest$KeyValueMapItem',
                 key: 'key 2',
                 value: ['value 2']
             },
             {
-                type: 'OneTest$KeyValueMapItem',
                 key: 'key 3',
                 value: ['value 3']
             }
@@ -73,13 +70,13 @@ const fn = async function (WriteStorage) {
         versionedRef: [
             {
                 type: 'Reference',
-                hash: versioned.objHash
+                hash: versioned.hash
             }
         ],
         unversionedRef: [
             {
                 type: 'Reference',
-                hash: unversioned.objHash
+                hash: unversioned.hash
             }
         ],
         idRef: [
@@ -215,8 +212,8 @@ describe('Storage reverse map test', () => {
                     '<span itemprop="parameters">[]</span>' +
                     '<span itemprop="moduleName">@module/ReferenceTestPlan</span>' +
                     '<span itemprop="moduleHash" itemscope itemtype="http://gecko.io/Reference">' +
-                        '<a itemprop="hash" href="' + codeCreationResult.objHash + '">' +
-                            codeCreationResult.objHash +
+                        '<a itemprop="hash" href="' + codeCreationResult.hash + '">' +
+                            codeCreationResult.hash +
                         '</a>' +
                     '</span>' +
                 '</span>';
@@ -238,15 +235,15 @@ describe('Storage reverse map test', () => {
                     '<span itemprop="name">Demo Map</span>' +
                     '<span itemprop="keyJsType">string</span>' +
                     '<span itemprop="valueJsType">string</span>' +
-                    '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
+                    '<span itemprop="item">' +
                         '<span itemprop="key">key 1</span>' +
                         '<span itemprop="value">value 1</span>' +
                     '</span>' +
-                    '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
+                    '<span itemprop="item">' +
                         '<span itemprop="key">key 2</span>' +
                         '<span itemprop="value">value 2</span>' +
                     '</span>' +
-                    '<span itemprop="item" itemscope itemtype="http://gecko.io/OneTest$KeyValueMapItem">' +
+                    '<span itemprop="item">' +
                         '<span itemprop="key">key 3</span>' +
                         '<span itemprop="value">value 3</span>' +
                     '</span>' +
@@ -477,7 +474,7 @@ describe('Storage reverse map test', () => {
             // 12 Reverse map (Module => Plan)
             // =============================================================================
 
-            const expectedReverseMap6Obj = codeCreationResult.objHash + ',,' + expectedPlanObjHash + '\n';
+            const expectedReverseMap6Obj = codeCreationResult.hash + ',,' + expectedPlanObjHash + '\n';
 
             const expectedReverseMap6ObjHash = codeCreationResult.idHash + '.I.to.Plan';
 

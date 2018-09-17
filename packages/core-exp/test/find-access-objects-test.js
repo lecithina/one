@@ -51,7 +51,6 @@ const unversionedObj = {
     name: 'Demo',
     rule: [
         {
-            type: 'RecipeRule',
             itemprop: 'demo'
         }
     ]
@@ -185,9 +184,9 @@ describe('Find accessible objects test', () => {
                         [email1Hash, email1IdHash],
                         [email2Hash, email2IdHash],
                         [email3Hash, email3IdHash]
-                    ].map(([objHash, idHash]) => ({
+                    ].map(([hash, idHash]) => ({
                         type: 'Reference',
-                        hash: objHash
+                        hash
                     })),
                     unversionedRef: [
                         {
@@ -206,7 +205,7 @@ describe('Find accessible objects test', () => {
                 }
             );
 
-            refObjHash = refObjResult.objHash;
+            refObjHash = refObjResult.hash;
         } catch (err) {
             // eslint-disable-next-line no-console
             console.error(err);
@@ -544,7 +543,7 @@ describe('Find accessible objects test', () => {
 
         expect(typeof groupResult.timestamp).to.equal('number');
         expect(groupResult).to.deep.equal({
-            objHash: await ObjectUtils.calculateHashOfObj(group),
+            hash: await ObjectUtils.calculateHashOfObj(group),
             idHash: await ObjectUtils.calculateIdHashOfObj(group),
             obj: group,
             status: 'new',
@@ -603,7 +602,7 @@ describe('Find accessible objects test', () => {
         expect(typeof accessResult.timestamp).to.equal('number');
         expect(accessResult).to.deep.equal({
             obj: expectedAccessObj,
-            objHash: await ObjectUtils.calculateHashOfObj(expectedAccessObj),
+            hash: await ObjectUtils.calculateHashOfObj(expectedAccessObj),
             idHash: await ObjectUtils.calculateIdHashOfObj(expectedAccessObj),
             status: 'new',
             timestamp: accessResult.timestamp

@@ -61,12 +61,12 @@ export type FileCreationStatus = 'new' | 'exists';
 /**
  * @global
  * @typedef {Object} FileCreation
- * @property {SHA256Hash} objHash The SHA-256 hash of the contents of a versioned ONE object
+ * @property {SHA256Hash} hash The SHA-256 hash of the contents of a versioned ONE object
  * @property {FileCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created.
  */
 export type FileCreation = {|
-    objHash: SHA256Hash,
+    hash: SHA256Hash,
     status: FileCreationStatus
 |};
 
@@ -115,14 +115,14 @@ export type ObjectCreationStatus = FileCreationStatus;
  * objects representable as Javascript objects. It is undefined for CLOBs and BLOBs. This link
  * to the original object is included for easier chaining of promises when the next one in the
  * chain also needs access to the object and not just the result of storing it.
- * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
+ * @property {SHA256Hash} hash The crypto hash of the microdata representation of the object
  * and also the filename.
  * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created.
  */
 export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
     +obj: T,
-    objHash: SHA256Hash,
+    hash: SHA256Hash,
     idHash?: void,
     status: ObjectCreationStatus,
     timestamp?: void
@@ -150,7 +150,7 @@ export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
  * @typedef {Object} VersionedObjectCreation
  * @property {OneVersionedObjectTypes} obj The versioned ONE object that was stored. This is only
  * set for ONE objects representable as Javascript objects.
- * @property {SHA256Hash} objHash The crypto hash of the microdata representation of the object
+ * @property {SHA256Hash} hash The crypto hash of the microdata representation of the object
  * and also the filename.
  * @property {SHA256Hash} idHash The crypto hash of the ID-object of the ONE object.
  * @property {number=} timestamp Creation date-time of the version-map entry for the object.
@@ -163,7 +163,7 @@ export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
  */
 export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
     +obj: T,
-    objHash: SHA256Hash,
+    hash: SHA256Hash,
     idHash: SHA256Hash,
     status: ObjectCreationStatus,
     timestamp: Void<number>
@@ -196,12 +196,12 @@ export type HashAndIdHash = {|
  * @typedef {Object} VersionMapEntry
  * @property {number} timestamp
  * @property {SHA256Hash} planHash
- * @property {SHA256Hash} objHash
+ * @property {SHA256Hash} hash
  */
 export type VersionMapEntry = {|
     timestamp: number,
     planHash: SHA256Hash,
-    objHash: SHA256Hash
+    hash: SHA256Hash
 |};
 
 /**
@@ -436,7 +436,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ```
  *
  * @global
- * @typedef {Object.<OneVersionedObjectTypeNames|'*',VersionUpdatePolicyValues>}
+ * @typedef {Object<OneVersionedObjectTypeNames|'*',VersionUpdatePolicyValues>}
  *     VersionMapUpdatePolicy
  */
 export type VersionMapUpdatePolicy = {
@@ -497,10 +497,10 @@ export type SetAccessMode = 'replace' | 'add';
  * this piece of information each time access is set. This is to prevent errors when the code
  * makes an assumption but during runtime the actual behavior depends on if there is a previous
  * Access object or not.
- * @property {Array.<ReferenceToIdObj>} person An array of references to Person ID objects to whom
+ * @property {Array<ReferenceToIdObj>} person An array of references to Person ID objects to whom
  * access is granted. All versions of A reference Person ID object are granted access - versions
  * in space (Person) vs. versions in time (Group) access.
- * @property {Array.<ReferenceToIdObj>} group An array of references to  Group ID objects to whom
+ * @property {Array<ReferenceToIdObj>} group An array of references to  Group ID objects to whom
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
  *
@@ -647,7 +647,7 @@ module.exports.FileNotFoundError = StorageBaseCommon.FileNotFoundError;
  * opposite of function {@link module:storage.getObjectAsMicrodata|`getObjectAsMicrodata`} which
  * returns only ONE microdata but nothing else.
  * @param {SHA256Hash} hash Hash of a text file in storage
- * @returns {Promise.<string>} The content of the text file with the given hash
+ * @returns {Promise<string>} The content of the text file with the given hash
  */
 module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> {
     let contents: string;
@@ -674,7 +674,7 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> 
  * function that returns ONE object microdata specifically. This is the opposite of function
  * {@link module:storage.getCLOB|`getCLOB`} which returns all text files *but* ONE microdata.
  * @param {SHA256Hash} hash Hash of a ONE object in storage
- * @returns {Promise.<string>} The microdata of the ONE object with the given hash
+ * @returns {Promise<string>} The microdata of the ONE object with the given hash
  */
 module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise<string> {
     let contents: string;
@@ -756,7 +756,7 @@ module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
  * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
- * @returns {Promise.<VersionMapEntry[]>} A list of objects with the hashes of the Plans that
+ * @returns {Promise<VersionMapEntry[]>} A list of objects with the hashes of the Plans that
  * created them and the hash of the specific version of the object represented by the ID hash.
  * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
  * exist.

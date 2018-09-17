@@ -115,7 +115,7 @@ let printInstanceName: boolean = false;
 // already pre-filled, and ANSI color codes as well.
 ['debug', 'info', 'alert', 'error']
 .forEach((level: LogLevels): void => {
-    Log[level] = (id: string, ...messages: string[]): void => {
+    Log[level] = (id: string, ...messages: Array<string>): void => {
         const name = printInstanceName ? '[' + Instance.getInstanceName() + '] ' : '';
 
         isBrowser ?
@@ -137,7 +137,7 @@ let printInstanceName: boolean = false;
  * @private
  * @param {string} level
  * @param {string} src
- * @param {Array.<*>} messages
+ * @param {Array<*>} messages
  * @returns {undefined}
  */
 const log = function (level: LogLevels, src: string, messages: Array<mixed>): void {
