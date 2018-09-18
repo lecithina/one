@@ -184,8 +184,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  *         type: 'Recipe',
  *         name: 'Mailbox',
  *         rule: [
- *             // A SHA-256 hash pointing to an OneTest$ImapAccount object that this mailbox
- * belongs to.
+ *             // SHA-256 hash pointing to OneTest$ImapAccount object that mailbox belongs to.
  *             // Both the account and the name are the ID attributes of this VERSIONED object,
  *             // meaning any Mailbox object with the same account and name will be a version of
  *             // the same object, varying only in the data properties not marked as "isID:true".
