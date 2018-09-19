@@ -139,12 +139,12 @@ const parseValue = function (
             value: wrapStringValuesInQuotes(rule.valueType, valueStr),
             position: position + startStrLen + valueStr.length + endStr.length
         };
-    } else {
-        return {
-            value: undefined,
-            position
-        };
     }
+
+    return {
+        value: undefined,
+        position
+    };
 };
 
 /**
@@ -380,12 +380,12 @@ module.exports.parseObject = function (
         // once we found the start of the expected object any further error truly is an exception.
         if (itemprop === undefined) {
             throw new Error('Found no start and/or end tag');
-        } else {
-            return {
-                value: undefined,
-                position
-            };
         }
+
+        return {
+            value: undefined,
+            position
+        };
     }
 
     // Find the type string: between the end of startStr and "> completing the tag

@@ -25,9 +25,9 @@ module.exports.load = function (name: string): Object | Function {
         // The global SystemJS configuration is then responsible for mapping this virtual
         // location to the real location (the "lib" subdirectory of this package).
         return window.SystemJS.import('OneModules/' + file);
-    } else {
-        // If we run from within a webpack bundle webpack will add all files that
-        // match the fixed part of the following "require" statement to the bundle.
-        return require('One/lib/' + file); // eslint-disable-line global-require
     }
+
+    // If we run from within a webpack bundle webpack will add all files that
+    // match the fixed part of the following "require" statement to the bundle.
+    return require('One/lib/' + file); // eslint-disable-line global-require
 };

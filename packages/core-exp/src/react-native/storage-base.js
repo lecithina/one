@@ -163,10 +163,10 @@ module.exports.readUTF8TextFile = async function (
         // ios/RNFetchBlob/RNFetchBlob.m
         if (err.code === 'ENOENT') {
             throw new StorageBaseCommon.FileNotFoundError(filename, type);
-        } else {
-            err.stack += (new Error()).stack;
-            throw err;
         }
+
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
     return value;

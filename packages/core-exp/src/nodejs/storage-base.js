@@ -10,8 +10,8 @@
  */
 
 import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
-import type {FileCreation, ObjectCreationStatus, UnversionedObjectCreation} from '../storage.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
+import type {FileCreation, ObjectCreationStatus, UnversionedObjectCreation} from '../storage.js';
 
 /*
  * NOTE ABOUT ERRORS
@@ -243,7 +243,8 @@ module.exports.readUTF8TextFile = function (
                 } else {
                     resolve(contents);
                 }
-            });
+            }
+        );
     });
 };
 
@@ -292,7 +293,8 @@ module.exports.writeUTF8TextFile = function (
                 } else {
                     resolve(StorageBaseCommon.CREATION_STATUS.NEW);
                 }
-            });
+            }
+        );
     });
 };
 
@@ -349,7 +351,8 @@ module.exports.writeUTF8SystemMapFile = function (
                 } else {
                     resolve(StorageBaseCommon.CREATION_STATUS.NEW);
                 }
-            });
+            }
+        );
     });
 };
 

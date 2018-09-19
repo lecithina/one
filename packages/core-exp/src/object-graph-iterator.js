@@ -383,10 +383,10 @@ module.exports.iterate = async function (
         // the overall promise status remains a success.
         if (err.name === 'StopIterator') {
             return false;
-        } else {
-            err.stack += (new Error()).stack;
-            throw err;
         }
+
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
     return true;
@@ -459,10 +459,10 @@ module.exports.iterateAllVersionsOfIdObject = async function (
         // the overall promise status remains a success.
         if (err.name === 'StopIterator') {
             return false;
-        } else {
-            err.stack += (new Error()).stack;
-            throw err;
         }
+
+        err.stack += (new Error()).stack;
+        throw err;
     }
 
     return true;

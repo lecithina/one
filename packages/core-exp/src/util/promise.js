@@ -77,23 +77,23 @@ module.exports.timeout = async function <T> (
 ): Promise<T> {
     if (delay === 0) {
         return promise;
-    } else {
-        const errorMsg: string = `Timeout: ${txt}`;
+    }
 
-        try {
-            // The "await" enables the try/catch for this promise.
-            return await Promise.race([
-                promise,
-                wait(delay).then(() => Promise.reject(new Error(errorMsg)))
-            ]);
-        } catch (err) {
-            // Just an aside: If it's a timeout error the stack already has this location.
-            if (err.message !== errorMsg) {
-                err.stack += (new Error()).stack;
-            }
+    const errorMsg: string = `Timeout: ${txt}`;
 
-            throw err;
+    try {
+        // The "await" enables the try/catch for this promise.
+        return await Promise.race([
+            promise,
+            wait(delay).then(() => Promise.reject(new Error(errorMsg)))
+        ]);
+    } catch (err) {
+        // Just an aside: If it's a timeout error the stack already has this location.
+        if (err.message !== errorMsg) {
+            err.stack += (new Error()).stack;
         }
+
+        throw err;
     }
 };
 
@@ -343,10 +343,10 @@ module.exports.retry = async function <T> (
                 await wait(delay * delayMultiplier);
 
                 return retryFn(delay * delayMultiplier, retries - 1);
-            } else {
-                // Async. stack trace info is added in the outer "retry" function
-                throw err;
             }
+
+            // Async. stack trace info is added in the outer "retry" function
+            throw err;
         }
     };
 

@@ -661,9 +661,9 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> 
 
     if (contents.startsWith(ObjectUtils.MICRODATA_START)) {
         throw new TypeError(`File ${hash} seems to be ONE object microdata`);
-    } else {
-        return contents;
     }
+
+    return contents;
 };
 
 /**
@@ -688,9 +688,9 @@ module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise
 
     if (contents.startsWith(ObjectUtils.MICRODATA_START)) {
         return contents;
-    } else {
-        throw new TypeError(`File ${hash} is not ONE object microdata`);
     }
+
+    throw new TypeError(`File ${hash} is not ONE object microdata`);
 };
 
 /**
