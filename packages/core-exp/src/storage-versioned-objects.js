@@ -362,7 +362,7 @@ module.exports.getVersionedObjectByHash = async function (
     if (ObjectRecipes.isVersionedObjectType(obj.type)) {
         // Force a Flow type cast: We KNOW now for sure that this is a versioned ONE object
         return ((obj: any): OneVersionedObjectTypes);
-    } else {
-        throw new TypeError(`Obj. of type ${obj.type} is not a versioned object`);
     }
+
+    throw new TypeError(`Obj. of type ${obj.type} is not a versioned object`);
 };

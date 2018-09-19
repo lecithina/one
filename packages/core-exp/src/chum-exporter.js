@@ -122,12 +122,13 @@ const createOnAuthenticatedFn = ({
         // the object graphs they point to may overlap
         if (accessibleHashes.has(hash)) {
             return false;  // Hash was not added
-        } else {
-            accessibleHashes.set(hash, false);
-            exporterStats.nrOfAccessible += 1;
-            return true;  // Hash was added
         }
+
+        accessibleHashes.set(hash, false);
+        exporterStats.nrOfAccessible += 1;
+        return true;  // Hash was added
     };
+
     const getAccessibleHashStatus = (hash: SHA256Hash): Void<boolean> => accessibleHashes.get(hash);
 
     const addUnacknowledged = (hash: SHA256Hash): void => {

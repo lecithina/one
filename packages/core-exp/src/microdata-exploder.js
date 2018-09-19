@@ -189,12 +189,12 @@ const parseValue = async function (
             value,
             position: position + startStrLen + valueStr.length + endStr.length
         };
-    } else {
-        return {
-            value: undefined,
-            position
-        };
     }
+
+    return {
+        value: undefined,
+        position
+    };
 };
 
 /**

@@ -329,9 +329,9 @@ module.exports.memoize = function <T: Function> (
                 const result = fn(...args);
                 cache.set(hashKey, result);
                 return result;
-            } else {
-                return cachedResult;
             }
+
+            return cachedResult;
         }: any): T
     );
 };

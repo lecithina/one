@@ -336,9 +336,9 @@ const convertValue = function (rule: RecipeRule, val: any): string {
                 `Mandatory property "${rule.itemprop}" missing; Rule: ` +
                 stringify(rule) + ';\nValue: ' + stringify(val)
             );
-        } else {
-            return '';
         }
+
+        return '';
     }
 
     if (rule.list !== undefined && !Array.isArray(newVal)) {
@@ -375,11 +375,11 @@ const convertValue = function (rule: RecipeRule, val: any): string {
             rule.rule,
             rule.list !== CoreTypes.ORDERED_BY.APP
         );
-    } else {
-        // A single value of type string, number, boolean, regexp, or object. The first four
-        // have a usable toString() method, objects have to be stringified.
-        return convertBasicType(rule, newVal);
     }
+
+    // A single value of type string, number, boolean, regexp, or object. The first four
+    // have a usable toString() method, objects have to be stringified.
+    return convertBasicType(rule, newVal);
 };
 
 /**

@@ -105,9 +105,9 @@ module.exports.requireModule = function (name: string): Object {
 
     if (exports) {
         return exports;
-    } else {
-        throw new Error(`No exports for ${name} (${translatedPath}) found.`);
     }
+
+    throw new Error(`No exports for ${name} (${translatedPath}) found.`);
 };
 
 // noinspection JSAccessibilityCheck

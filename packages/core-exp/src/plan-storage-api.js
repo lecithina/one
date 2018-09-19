@@ -192,11 +192,11 @@ module.exports.create = function (
 
             if (planResult.results.length === 1) {
                 return planResult.results[0];
-            } else {
-                throw Error(
-                    `The Plan returned ${planResult.results.length} objects instead of 1`
-                );
             }
+
+            throw Error(
+                `The Plan returned ${planResult.results.length} objects instead of 1`
+            );
         },
         createManyObjectsThroughSubPlan: async function (
             planOptions: PlanOptions,

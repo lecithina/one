@@ -134,23 +134,22 @@ module.exports.runJSONServer = function (
                     pathJoin(StorageBase.STORAGE_DIR.objects, hash)
                 )
             };
-        } else {
-            let microdata: string;
-
-            try {
-                microdata = await StorageBase.readUTF8TextFile(hash);
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-
-            return {
-                status: STATUS_CODES.OK,
-                type: CONTENT_TYPES.JSON,
-                body: MicrodataToJSON.convert(microdata)
-            };
-
         }
+
+        let microdata: string;
+
+        try {
+            microdata = await StorageBase.readUTF8TextFile(hash);
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        return {
+            status: STATUS_CODES.OK,
+            type: CONTENT_TYPES.JSON,
+            body: MicrodataToJSON.convert(microdata)
+        };
     };
 
     return new Promise((resolve, reject): void => {

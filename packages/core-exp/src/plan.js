@@ -555,10 +555,10 @@ const createObjectsWithPlan = async function (
                 throw new Error(
                     `Found aborted Plan ${storePlan.hash} (no corresponding PlanEnd object)`
                 );
-            } else {
-                err.stack += (new Error()).stack;
-                throw err;
             }
+
+            err.stack += (new Error()).stack;
+            throw err;
         }
 
         // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
@@ -796,9 +796,9 @@ module.exports.createSingleObject = async function (
     if (planResult.results.length === 1) {
         // Throw away the PlanEnd object which is there for internal uses.
         return planResult.results[0];
-    } else {
-        throw Error(
-            `The Plan returned ${planResult.results.length} objects instead of exactly one.`
-        );
     }
+
+    throw Error(
+        `The Plan returned ${planResult.results.length} objects instead of exactly one.`
+    );
 };

@@ -399,12 +399,12 @@ module.exports.parseValue = function (
             value,
             position: position + startStrLen + valueStr.length + endStr.length
         };
-    } else {
-        return {
-            value: undefined,
-            position
-        };
     }
+
+    return {
+        value: undefined,
+        position
+    };
 };
 
 const parseValue = module.exports.parseValue;
@@ -644,17 +644,17 @@ module.exports.parseType = function (
         if (itemprop === undefined) {
             // This is the outermost span tag, no excuses...
             throw new TypeError('This does not look like valid ONE microdata: ' + html);
-        } else {
-            // ...but if we expect an included object (when "itemprop" exists in the outer
-            // span tag of the object) not finding an object is okay, since all properties are
-            // optional (we don't check the mandatory ID-properties because a) we assume such an
-            // object can't be written, and b) we return what we find and leave judgment to the
-            // caller; be strict when writing data but be lenient when reading).
-            return {
-                value: undefined,
-                position
-            };
         }
+
+        // ...but if we expect an included object (when "itemprop" exists in the outer
+        // span tag of the object) not finding an object is okay, since all properties are
+        // optional (we don't check the mandatory ID-properties because a) we assume such an
+        // object can't be written, and b) we return what we find and leave judgment to the
+        // caller; be strict when writing data but be lenient when reading).
+        return {
+            value: undefined,
+            position
+        };
     }
 
     const newPosition: number = position + startStr.length;

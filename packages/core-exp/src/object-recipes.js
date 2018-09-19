@@ -137,9 +137,9 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
     // have to look for the two characters ">
     if (recipe) {
         return recipe;
-    } else {
-        throw new TypeError(`Type "${type}" not found in recipes`);
     }
+
+    throw new TypeError(`Type "${type}" not found in recipes`);
 };
 
 /**

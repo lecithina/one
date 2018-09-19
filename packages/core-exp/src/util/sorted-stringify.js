@@ -66,9 +66,9 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
     if (typeof obj === 'object' && obj !== null) {
         if (seenObjects.has(obj)) {
             throw new Error('Object cannot be stringified because it has a circle');
-        } else {
-            seenObjects.add(obj);
         }
+
+        seenObjects.add(obj);
     }
 
     switch (Object.prototype.toString.call(obj)) {
