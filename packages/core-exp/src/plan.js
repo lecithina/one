@@ -20,7 +20,6 @@ import type {PlanStorageApiAndWriters} from './plan-storage-api.js';
 import type {
     AnyObjectCreation,
     FileCreation,
-    HashAndIdHash,
     ObjectCreationStatus,
     PlanOptions,
     UnversionedObjectCreation
@@ -492,12 +491,12 @@ const createObjectsWithPlan = async function (
         // separate entry for the main module so that we know what the entry point was.
         // THIS IS ONLY SET if the Plan-module is a versioned ONE module. Core ONE library
         // modules like "lib/identity.js" don't have a hash because they are not in ONE storage.
-        moduleHash: moduleLoader.hash !== undefined && moduleLoader.idHash !== undefined ?
+        moduleHash: moduleLoader.hash === undefined ?
+            undefined :
             {
                 type: 'Reference',
                 hash: moduleLoader.hash
-            } :
-            undefined,
+            },
         // The dependencies need to be saved for two reasons: A) To include *all*
         // code in the Plan(-hash), not just the main module, and B) to be able to
         // replay the Plan using the exact same code, since code modules could have been
@@ -509,9 +508,9 @@ const createObjectsWithPlan = async function (
         // A) Versioned code modules in ONE storage: these are hashes pointing to "Module"
         // objects which point to code identified by a hash.
         moduleDependency: moduleLoader.moduleDependencies.map(
-            (o: HashAndIdHash) => ({
+            (hash: SHA256Hash) => ({
                 type: 'Reference',
-                hash: o.hash
+                hash
             })
         ),
         // B) All other dependencies for which we only have a name, which may be a 3rd party
@@ -662,7 +661,7 @@ const callPlan = async function (
     if (running instanceof Promise) {
         MessageBus.send(
             'alert',
-            'Same Plan is in progress: [' + planOptions.module + '](' + sArgs.substr(0, 420) + ']'
+            `Same Plan is already running: [${planOptions.module}](${sArgs.substr(0, 420)})`
         );
 
         return running;

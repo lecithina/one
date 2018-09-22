@@ -13,7 +13,6 @@
  */
 
 import type {ModuleObj} from './core-types.js';
-import type {HashAndIdHash} from './storage.js';
 import type {Void} from './type-checks.js';
 
 /**
@@ -28,8 +27,7 @@ import type {Void} from './type-checks.js';
  * @typedef {Object} LoadModule
  * @property {string} name The loaded module's name
  * @property {SHA256Hash} [hash] The loaded module's ONE object hash
- * @property {SHA256Hash} [idHash] The loaded module's ONE object ID hash
- * @property {Array<HashAndIdHash>} moduleDependencies An array of all dependencies loaded from
+ * @property {Array<SHA256Hash>} moduleDependencies An array of all dependencies loaded from
  * versioned Module objects in ONE storage.
  * @property {Array<string>} namedDependencies Similar as `moduleDependencies` but for code for
  * which we don't have a hash because it does not come from ONE storage.
@@ -37,25 +35,22 @@ import type {Void} from './type-checks.js';
 export type LoadModule = {|
     name: string,
     hash?: SHA256Hash,    // the concrete Module (and with it the code CLOB code file) for the name
-    idHash?: SHA256Hash,  // the concrete Module's ID hash
-    moduleDependencies: Array<HashAndIdHash>,
+    moduleDependencies: Array<SHA256Hash>,
     namedDependencies: Array<string>
 |};
 
 const MessageBus = require('./message-bus.js').create('module-loader');
-const ObjectUtils = require('./util/object.js');
 const StorageBase = require('./system/storage-base.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
+const StorageVersionedObjects = require('./storage-versioned-objects.js');
 const PromiseUtils = require('./util/promise.js');
 const SystemModuleLoader = require('./system/module-loader.js');
-const VersionMapQuery = require('./version-map-query.js');
 
 const translateRealToVirtualPath = require('./module-importer.js').translateRealToVirtualPath;
 
 // Modules registered here may or may not have been loaded and/or initialized. All we have for
 // sure is a "promise", so at least we know that if a module is in here we don't need to start
 // loading it again but can wait for promise resolution.
-const scriptLoaderCache: Map<string, Promise<void>> = new Map();
+const scriptLoaderCache: Map<SHA256Hash, Promise<void>> = new Map();
 
 // A map of module-name to the exports-object of each module available after running the
 // module's code. Any module registered in this Map has already been loaded and run
@@ -91,7 +86,6 @@ const loadedModulesExports: Map<string, Object | Function> = new Map();
  * The function is declared private because we don't want it in the official API documentation,
  * it is for internal use. We won't go through the trouble of completely hiding it, the entire
  * module-loader is itself not something an application would want to use.
- * @private
  * @param {string} name
  * @returns {(Object|*)} The export(s) of the module
  */
@@ -110,7 +104,6 @@ module.exports.requireModule = function (name: string): Object {
     throw new Error(`No exports for ${name} (${translatedPath}) found.`);
 };
 
-// noinspection JSAccessibilityCheck
 const requireModule = module.exports.requireModule;
 
 /**
@@ -119,12 +112,13 @@ const requireModule = module.exports.requireModule;
  * synchronously from that point on. The custom require function "requireModule()" is made
  * available to the modules as their (synchronous) "require()" function and provides the exports
  * to those modules from that cache.
- * @param {SHA256Hash} moduleIdHash
+ * @private
+ * @param {SHA256Hash} moduleCodeHash Link to a UTF-8 CLOB with the Javascript code for this module
  * @param {string} moduleName
  * @returns {Promise<undefined>}
  */
-const loadAndCompile = async (moduleIdHash: SHA256Hash, moduleName: string): Promise<void> => {
-    const code: string = await StorageBase.readUTF8TextFile(moduleIdHash);
+const loadAndCompile = async (moduleCodeHash: SHA256Hash, moduleName: string): Promise<void> => {
+    const code: string = await StorageBase.readUTF8TextFile(moduleCodeHash);
 
     const moduleObj = {
         id: moduleName,
@@ -177,12 +171,12 @@ const loadAndCompile = async (moduleIdHash: SHA256Hash, moduleName: string): Pro
  * the system-dependent module system. It is okay if it remains apart.
  *
  * @private
- * @param {SHA256Hash} moduleIdHash
+ * @param {SHA256Hash} moduleCodeHash Link to a UTF-8 CLOB with the Javascript code for this module
  * @param {string} moduleName
  * @returns {Promise<undefined>}
  */
-const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string): Promise<void> {
-    const cached: Void<Promise<void>> = scriptLoaderCache.get(moduleIdHash);
+const loadScript = async function (moduleCodeHash: SHA256Hash, moduleName: string): Promise<void> {
+    const cached: Void<Promise<void>> = scriptLoaderCache.get(moduleCodeHash);
 
     if (cached instanceof Promise) {
         try {
@@ -196,9 +190,9 @@ const loadScript = async function (moduleIdHash: SHA256Hash, moduleName: string)
 
     // This MUST remain one promise - the scriptLoaderCache needs to be set right away, not
     // after an asynchronous "await"!
-    const loaderPromise: Promise<void> = loadAndCompile(moduleIdHash, moduleName);
+    const loaderPromise: Promise<void> = loadAndCompile(moduleCodeHash, moduleName);
 
-    scriptLoaderCache.set(moduleIdHash, loaderPromise);
+    scriptLoaderCache.set(moduleCodeHash, loaderPromise);
 
     try {
         // The "await" enables the try/catch for the loader promise. It is
@@ -230,7 +224,7 @@ const loadedModulesHashes: Map<string, LoadModule> = new Map();
  * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
  * and its hash if it was a versioned ONE module.
  */
-const doTheWork = async function (name: string): Promise<LoadModule> {
+const loadModule = async function (name: string): Promise<LoadModule> {
     const nameWithoutJsEnding = name.replace(/\.js$/, '');
 
     // Only for versioned ONE modules (name starts with "@module/")
@@ -250,8 +244,9 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
     // modules it imports directly or indirectly
     const result: LoadModule = {
         name: nameWithoutJsEnding,
-        hash: undefined,    // the concrete Module (and with it the code CLOB) for the name
-        idHash: undefined,  // the concrete Module's ID hash
+        // The concrete Module (and with it the code CLOB) for the name, which is only possible
+        // for ONE modules but not for system modules
+        hash: undefined,
         moduleDependencies: [],
         namedDependencies: []
     };
@@ -294,24 +289,27 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
         case '@module': {
             // c) ONE application modules stored as ONE objects. Here we use the full name.
 
-            let moduleHash: SHA256Hash;
             let moduleObj: ModuleObj;
+            let moduleHash: SHA256Hash;
             let dependencies: LoadModule[];
 
             try {
-                // See https://github.com/gajus/eslint-plugin-flowtype/issues/356
-                // eslint-disable-next-line space-infix-ops
-                ({obj: moduleObj} = await StorageVersionedObjects.getObjectByIdObj<ModuleObj>({
-                    type: 'Module',
-                    name: nameWithoutJsEnding
-                }));
+                (
+                    {obj: moduleObj, hash: moduleHash} =
+                        // See https://github.com/gajus/eslint-plugin-flowtype/issues/356
+                        // eslint-disable-next-line space-infix-ops
+                        await StorageVersionedObjects.getObjectByIdObj<ModuleObj>({
+                            type: 'Module',
+                            name: nameWithoutJsEnding
+                        })
+                );
 
                 // Before running the module to set its exports we need to make sure all its
                 // dependencies are loaded, and we also need to collect the exact versions
                 // (crypto-hashes) of the dependencies.
                 // Recursion: All dependencies on other modules are listed in the Module object.
                 dependencies = await Promise.all(
-                    (moduleObj.requires || []).map((name: string) => doTheWork(name))
+                    (moduleObj.requires || []).map((name: string) => loadModule(name))
                 );
             } catch (err) {
                 err.stack += (new Error()).stack;
@@ -328,14 +326,11 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
                 new Set(
                     dependencies.reduce(
                         (
-                            accumulator: Array<HashAndIdHash>,
+                            accumulator: Array<SHA256Hash>,
                             current: LoadModule
-                        ): Array<HashAndIdHash> => {
-                            if (current.hash !== undefined && current.idHash !== undefined) {
-                                accumulator.push({
-                                    hash: current.hash,
-                                    idHash: current.idHash
-                                });
+                        ): Array<SHA256Hash> => {
+                            if (current.hash !== undefined) {
+                                accumulator.push(current.hash);
                             }
 
                             accumulator.push(...current.moduleDependencies);
@@ -373,7 +368,6 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
 
             // The current module's ONE Module object's hash (will appear in the Plan object)
             result.hash = moduleHash;
-            result.idHash = moduleIdHash;
 
             // This check is for Flow and must not be placed before any other asynchronously
             // "await"-ed function. Flow will assume "moduleObj" could be mutated by that
@@ -438,7 +432,7 @@ module.exports.load = async function (name: string): Promise<LoadModule> {
         // The "await" enables the try/catch for this promise.
         return await PromiseUtils.serializeWithType(
             'module-loader.load',
-            (): Promise<LoadModule> => doTheWork(name)
+            (): Promise<LoadModule> => loadModule(name)
         );
     } catch (err) {
         err.stack += (new Error()).stack;
