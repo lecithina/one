@@ -25,6 +25,7 @@
 
 import type {PersonObj} from './core-types.js';
 import type {SimpleReadStream} from './storage-base-common.js';
+import type {VersionedObjectCreation} from './storage.js';
 import type {Void} from './type-checks.js';
 
 const MessageBus = require('./message-bus.js').create('chum-exporter-service-functions');
@@ -63,7 +64,7 @@ module.exports.createAuthenticateFn = (
 
     MessageBus.send('log', 'AUTHENTICATE: ' + personIdHash + ' with ' + String(secret));
 
-    let storedPerson: PersonObj;
+    let storedPerson: VersionedObjectCreation<PersonObj>;
 
     try {
         storedPerson = await StorageVersionedObjects.getObjectByIdHash(
@@ -78,7 +79,7 @@ module.exports.createAuthenticateFn = (
         throw err;
     }
 
-    if (secret !== storedPerson.secret) {
+    if (secret !== storedPerson.obj.secret) {
         throw new Error('Cannot authenticate ' + personIdHash);
     }
 

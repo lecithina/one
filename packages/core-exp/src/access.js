@@ -177,7 +177,7 @@ const setAccessForOneObject = async function (
 
     if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
         try {
-            const previousAccessObj: AccessObj | IdAccessObj = await StorageVersionedObjects.getObjectByIdObj(
+            const {obj: previousAccessObj} = await StorageVersionedObjects.getObjectByIdObj(
                 accessObj
             );
 

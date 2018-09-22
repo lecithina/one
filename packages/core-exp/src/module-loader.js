@@ -298,17 +298,13 @@ const doTheWork = async function (name: string): Promise<LoadModule> {
             let moduleObj: ModuleObj;
             let dependencies: LoadModule[];
 
-            const moduleIdHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj({
-                type: 'Module',
-                name: nameWithoutJsEnding
-            });
-
             try {
-                moduleHash = await VersionMapQuery.getNthHash(moduleIdHash);
-
-                moduleObj = await StorageUnversionedObjects.getObjectWithType(
-                    moduleHash, 'Module'
-                );
+                // See https://github.com/gajus/eslint-plugin-flowtype/issues/356
+                // eslint-disable-next-line space-infix-ops
+                ({obj: moduleObj} = await StorageVersionedObjects.getObjectByIdObj<ModuleObj>({
+                    type: 'Module',
+                    name: nameWithoutJsEnding
+                }));
 
                 // Before running the module to set its exports we need to make sure all its
                 // dependencies are loaded, and we also need to collect the exact versions

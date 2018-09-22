@@ -84,7 +84,7 @@ module.exports.createObjects = async function (
     };
 
     try {
-        newInstanceObj = await StorageVersionedObjects.getObjectByIdObj(newInstanceObj);
+        ({obj: newInstanceObj} = await StorageVersionedObjects.getObjectByIdObj(newInstanceObj));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;

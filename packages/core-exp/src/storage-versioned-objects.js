@@ -15,7 +15,12 @@ import type {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
 } from './core-types.js';
-import type {FileCreation, VersionedObjectCreation, VersionUpdatePolicyValues} from './storage.js';
+import type {
+    FileCreation,
+    VersionedObjectCreation,
+    VersionMapEntry,
+    VersionUpdatePolicyValues
+} from './storage.js';
 import type {Void} from './type-checks.js';
 
 /**
@@ -287,12 +292,19 @@ module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
     idHash: SHA256Hash,
     type: $ElementType<T, 'type'>,
     index?: number = -1
-): Promise<T> {
+): Promise<VersionedObjectCreation<T>> {
     try {
-        const hash: SHA256Hash = await VersionMapQuery.getNthHash(idHash, index);
+        const {timestamp, hash}: VersionMapEntry = await VersionMapQuery.getNthEntry(idHash, index);
 
-        // The "await" enables the try/catch for the promise
-        return await StorageUnversionedObjects.getObjectWithType(hash, type);
+        const obj: T = await StorageUnversionedObjects.getObjectWithType(hash, type);
+
+        return {
+            obj,
+            hash,
+            idHash,
+            status: StorageBaseCommon.CREATION_STATUS.EXISTS,
+            timestamp
+        };
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -315,14 +327,14 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
- * @returns {Promise<OneVersionedObjectTypes>} The promise is rejected with
+ * @returns {Promise<VersionedObjectCreation>} The promise is rejected with
  * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes | OneVersionedIdObjectTypes> (
-    obj: T,
+module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
+    obj: T | OneVersionedIdObjectTypes,
     index?: number = -1
-): Promise<T> {
+): Promise<VersionedObjectCreation<T>> {
     const idHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(obj);
 
     try {
