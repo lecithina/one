@@ -1021,17 +1021,21 @@ module.exports.createObjects = function (WriteStorage, name) {
             true       // deleteDb
         );
 
-        const instanceObj1/*: InstanceObj*/ = await Storage.getObjectByIdObj(instanceObjInitial);
-        expect(instanceObj1.recipe.length).to.equal(0);
-        expect(instanceObj1.module.length).to.equal(0);
+        const instanceObj1/*: VersionedObjectCreation<InstanceObj>*/ = await Storage.getObjectByIdObj(
+            instanceObjInitial
+        );
+        expect(instanceObj1.obj.recipe.length).to.equal(0);
+        expect(instanceObj1.obj.module.length).to.equal(0);
 
         // Array<VersionedObjectCreation<InstanceObj|RecipeObj|PersonObj>>
         const r1 = await Instance.registerRecipes(TEST_RECIPES);
         expect(r1.length).to.equal(TEST_RECIPES.length + 1);
 
-        const instanceObj2/*: InstanceObj*/ = await Storage.getObjectByIdObj(instanceObjInitial);
-        expect(instanceObj2.recipe.length).to.equal(TEST_RECIPES.length);
-        expect(instanceObj2.module.length).to.equal(0);
+        const instanceObj2/*: VersionedObjectCreation<InstanceObj>*/ = await Storage.getObjectByIdObj(
+            instanceObjInitial
+        );
+        expect(instanceObj2.obj.recipe.length).to.equal(TEST_RECIPES.length);
+        expect(instanceObj2.obj.module.length).to.equal(0);
 
         Instance.close();
 

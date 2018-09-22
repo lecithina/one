@@ -367,10 +367,10 @@ export type ChumIdObj = {|
  * ```html
  * <span itemprop="item" itemscope itemtype="http://gecko.io/Group">
  *   <span itemprop="name">${name}</span>
- *   <span itemprop="personId" itemscope itemtype="http://gecko.io/Reference">
+ *   <span itemprop="personId" itemscope itemtype="http://gecko.io/ReferenceToId">
  *     <span itemprop="idHash">${Person1-idHash}</span>
  *   </span>
- *   <span itemprop="personId" itemscope itemtype="http://gecko.io/Reference">
+ *   <span itemprop="personId" itemscope itemtype="http://gecko.io/ReferenceToId">
  *     <span itemprop="idHash">${Person2-idHash}</span>
  *   </span>
  * </span>
@@ -1086,7 +1086,7 @@ const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // Reference to ID hashes of persons
-                // <span itemprop="person" itemscope itemtype="http://gecko.io/Reference">
+                // <span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'person',
@@ -1095,7 +1095,7 @@ const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // References to ID hashes of groups
-                // <span itemprop="group" itemscope itemtype="http://gecko.io/Reference">
+                // <span itemprop="group" itemscope itemtype="http://gecko.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'group',
@@ -1117,7 +1117,7 @@ const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // Reference to ID hashes of persons
-                // <span itemprop="person" itemscope itemtype="http://gecko.io/Reference">
+                // <span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'person',
@@ -1126,7 +1126,7 @@ const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // References to ID hashes of groups
-                // <span itemprop="group" itemscope itemtype="http://gecko.io/Reference">
+                // <span itemprop="group" itemscope itemtype="http://gecko.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'group',
@@ -1147,7 +1147,7 @@ const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // Reference to ID hashes of persons
-                // <span itemprop="person" itemscope itemtype="http://gecko.io/Reference">
+                // <span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'person',
@@ -1156,7 +1156,7 @@ const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // References to ID hashes of groups
-                // <span itemprop="group" itemscope itemtype="http://gecko.io/Reference">
+                // <span itemprop="group" itemscope itemtype="http://gecko.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'group',
@@ -1271,7 +1271,7 @@ const CORE_RECIPES: Array<RecipeObj> = [
                 isId: true
             },
             {
-                // <span itemprop="personId" itemscope itemtype="http://gecko.io/Reference">
+                // <span itemprop="personId" itemscope itemtype="http://gecko.io/ReferenceToId">
                 //   <span itemprop="idHash">${person-idHash}</a>
                 // </span>
                 itemprop: 'personId',

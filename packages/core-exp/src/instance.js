@@ -115,7 +115,7 @@ module.exports.init = async function ({
 
     try {
         // Attempt to load the *latest* version, ignore "file not found"
-        Instance = await StorageVersionedObjects.getObjectByIdHash(instanceIdHash, 'Instance');
+        ({obj: Instance} = await StorageVersionedObjects.getObjectByIdHash(instanceIdHash, 'Instance'));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
