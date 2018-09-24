@@ -10,7 +10,7 @@
  * @version 0.0.1
  */
 
-import type {VersionedObjectCreation, WriteStorageApi} from './storage.js';
+import type {VersionedObjectResult, WriteStorageApi} from './storage.js';
 import type {
     InstanceObj,
     ModuleObj,
@@ -45,12 +45,12 @@ module.exports.createObjects = async function (
     ownerId: PersonObj,
     recipes: $ReadOnlyArray<RecipeObj> = [],
     modules: $ReadOnlyArray<ModuleObj> = []
-): Promise<Array<VersionedObjectCreation<InstanceObj | ModuleObj | RecipeObj | PersonObj>>> {
+): Promise<Array<VersionedObjectResult<InstanceObj | ModuleObj | RecipeObj | PersonObj>>> {
     const ownerIdHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(ownerId);
 
     // This is an array for convenience at the end, there will be zero or one elements and it
     // will be much easier to have an empty array than no value
-    const personCreation: Array<VersionedObjectCreation<PersonObj>> = [];
+    const personCreation: Array<VersionedObjectResult<PersonObj>> = [];
 
     try {
         // This could be simplified to a version map query to save the seemingly useless loading
@@ -121,12 +121,12 @@ module.exports.createObjects = async function (
         moduleConstRef.map((ref: ReferenceObj): SHA256Hash => ref.hash)
     );
 
-    let recipeCreation: Array<VersionedObjectCreation<RecipeObj>>;
-    let moduleCreation: Array<VersionedObjectCreation<ModuleObj>>;
+    let recipeCreation: Array<VersionedObjectResult<RecipeObj>>;
+    let moduleCreation: Array<VersionedObjectResult<ModuleObj>>;
 
     try {
         recipeCreation = await Promise.all(
-            recipes.map((recipe: RecipeObj): Promise<VersionedObjectCreation<RecipeObj>> => {
+            recipes.map((recipe: RecipeObj): Promise<VersionedObjectResult<RecipeObj>> => {
                 // This will throw an error if a Recipe object is invalid
                 TypeChecks.ensureRecipeObj(recipe);
                 return WriteStorage.storeVersionedObject(recipe);
@@ -134,7 +134,7 @@ module.exports.createObjects = async function (
         );
 
         moduleCreation = await Promise.all(
-            modules.map((module: ModuleObj): Promise<VersionedObjectCreation<ModuleObj>> => {
+            modules.map((module: ModuleObj): Promise<VersionedObjectResult<ModuleObj>> => {
                 if (module.type !== 'Module') {
                     throw new Error(
                         'Expected Array of Module objects: ' + JSON.stringify(modules)
@@ -151,10 +151,10 @@ module.exports.createObjects = async function (
 
     recipeConstRef.push(
         ...recipeCreation
-        .filter((result: VersionedObjectCreation<RecipeObj>) =>
+        .filter((result: VersionedObjectResult<RecipeObj>) =>
             !existingRecipeObjHashes.has(result.hash)
         )
-        .map((result: VersionedObjectCreation<RecipeObj>) => ({
+        .map((result: VersionedObjectResult<RecipeObj>) => ({
             type: 'Reference',
             hash: result.hash
         }))
@@ -162,16 +162,16 @@ module.exports.createObjects = async function (
 
     moduleConstRef.push(
         ...moduleCreation
-        .filter((result: VersionedObjectCreation<ModuleObj>) =>
+        .filter((result: VersionedObjectResult<ModuleObj>) =>
             !existingModuleObjHashes.has(result.hash)
         )
-        .map((result: VersionedObjectCreation<ModuleObj>) => ({
+        .map((result: VersionedObjectResult<ModuleObj>) => ({
             type: 'Reference',
             hash: result.hash
         }))
     );
 
-    let instanceCreation: VersionedObjectCreation<InstanceObj>;
+    let instanceCreation: VersionedObjectResult<InstanceObj>;
 
     try {
         instanceCreation = await WriteStorage.storeVersionedObject(newInstanceObj);

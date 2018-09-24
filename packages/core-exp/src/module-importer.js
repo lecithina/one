@@ -33,7 +33,7 @@
 import type {ModuleObj} from './core-types.js';
 import type {
     FileCreation,
-    VersionedObjectCreation,
+    VersionedObjectResult,
     WriteStorageApi
 } from './storage.js';
 import type {Null} from './type-checks.js';
@@ -139,7 +139,7 @@ const extractRequires = function (jsModuleCode: string): Array<string> {
  * to import it). **It should create a namespace component path!**
  * @param {string} [options.version="1.0"] Version of the module
  * @param {string} options.code The entire Javascript code of the new module object (ready to run)
- * @returns {Promise<VersionedObjectCreation>}
+ * @returns {Promise<VersionedObjectResult>}
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApi,
@@ -152,7 +152,7 @@ module.exports.createObjects = async function (
         version: string,
         code: string
     }
-): Promise<VersionedObjectCreation<ModuleObj>> {
+): Promise<VersionedObjectResult<ModuleObj>> {
     // Note: We only use the hash. The status - "new" or "exists" - is of no consequence,
     // because if the file already exists we cannot conclude that the exact same ONE module
     // also exists....

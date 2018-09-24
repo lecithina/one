@@ -19,7 +19,7 @@ import type {SimpleWriteStream} from './storage-base-common.js';
 import type {
     AnyObjectCreation, FileCreation,
     PlanOptions,
-    UnversionedObjectCreation, VersionedObjectCreation,
+    UnversionedObjectCreation, VersionedObjectResult,
     WriteStorageApi
 } from './storage.js';
 
@@ -113,8 +113,8 @@ module.exports.create = function (
 
     const storeVersionedObject = async function <T: OneVersionedObjectTypes> (
         obj: T
-    ): Promise<VersionedObjectCreation<T>> {
-        const writerPromise: Promise<VersionedObjectCreation<T>> = StorageVersionedObjects.storeVersionedObject(
+    ): Promise<VersionedObjectResult<T>> {
+        const writerPromise: Promise<VersionedObjectResult<T>> = StorageVersionedObjects.storeVersionedObject(
             obj,
             planHash,
             // If undefined defaults to always updating the version map

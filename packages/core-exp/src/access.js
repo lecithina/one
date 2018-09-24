@@ -16,7 +16,7 @@ import type {
     ReferenceObj,
     ReferenceToIdObj
 } from './core-types.js';
-import type {SetAccessParam, VersionedObjectCreation, WriteStorageApi} from './storage.js';
+import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
 import type {Void} from './type-checks.js';
 
@@ -147,13 +147,13 @@ const graphHasIdLinks = async function (object: ReferenceObj): Promise<boolean> 
  * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {SetAccessParam} accessRequest
- * @returns {Promise<VersionedObjectCreation>}
+ * @returns {Promise<VersionedObjectResult>}
  * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
  */
 const setAccessForOneObject = async function (
     WriteStorage: WriteStorageApi,
     accessRequest: SetAccessParam
-): Promise<VersionedObjectCreation<AccessObj | IdAccessObj>> {
+): Promise<VersionedObjectResult<AccessObj | IdAccessObj>> {
     const [personIdRefs, groupIdRefs]: PersonAndGroupIdRefs = checkParams(accessRequest);
 
     // For Flow, which assumes the property could change during the asynchronous call
@@ -217,7 +217,7 @@ const setAccessForOneObject = async function (
  *
  * @example
  * // Set access right for two objects (Array of two SetAccessParam objects)
- * // Result: Array with two VersionedObjectCreation<AccessObj> objects
+ * // Result: Array with two VersionedObjectResult<AccessObj> objects
  * const access: ObjectCreation = await Storage.createManyObjectsThroughPlan(
  *     {
  *         module: 'lib/access',
@@ -261,18 +261,18 @@ const setAccessForOneObject = async function (
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {Array<SetAccessParam>} accessRequests An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.
- * @returns {Promise<Array<VersionedObjectCreation>>} Returns the result of writing the Access
+ * @returns {Promise<Array<VersionedObjectResult>>} Returns the result of writing the Access
  * object.
  */
 module.exports.createObjects = async function (
     WriteStorage: WriteStorageApi,
     accessRequests: Array<SetAccessParam>
-): Promise<Array<VersionedObjectCreation<AccessObj | IdAccessObj>>> {
+): Promise<Array<VersionedObjectResult<AccessObj | IdAccessObj>>> {
     try {
         // The "await" enables the try/catch for this promise.
         return await Promise.all(
             accessRequests.map(
-                (accessRequest: SetAccessParam): Promise<VersionedObjectCreation<AccessObj | IdAccessObj>> =>
+                (accessRequest: SetAccessParam): Promise<VersionedObjectResult<AccessObj | IdAccessObj>> =>
                     setAccessForOneObject(WriteStorage, accessRequest)
             )
         );

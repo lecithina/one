@@ -642,10 +642,10 @@ export type PlanObj = {|
  * @typedef {Object} ObjectCreationResult
  * @property {'ObjectCreationResult'} type
  * @property {ReferenceObj} reference Instead of the actual object as in
- * {@link VersionedObjectCreation} here we have a versioned object reference with the hash
+ * {@link VersionedObjectResult} here we have a versioned object reference with the hash
  * and the ID hash
  * @property {OneObjectTypeNames} type Since we don't have the actual object as in
- * {@link VersionedObjectCreation} where the type is available on the `type` property the ONE
+ * {@link VersionedObjectResult} where the type is available on the `type` property the ONE
  * object type name of the created object is stored in this property
  * @property {ObjectCreationStatus} status The object is completely new (no previous
  * version either), a new version was created, or the exact same version already existed

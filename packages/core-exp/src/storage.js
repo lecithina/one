@@ -147,7 +147,7 @@ export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
  *   can be rolled back.
  *
  * @global
- * @typedef {Object} VersionedObjectCreation
+ * @typedef {Object} VersionedObjectResult
  * @property {OneVersionedObjectTypes} obj The versioned ONE object that was stored. This is only
  * set for ONE objects representable as Javascript objects.
  * @property {SHA256Hash} hash The crypto hash of the microdata representation of the object
@@ -161,7 +161,7 @@ export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
  * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  */
-export type VersionedObjectCreation<+T: OneVersionedObjectTypes> = {|
+export type VersionedObjectResult<+T: OneVersionedObjectTypes> = {|
     +obj: T,
     hash: SHA256Hash,
     idHash: SHA256Hash,
@@ -208,10 +208,10 @@ export type VersionMapEntry = {|
  * SHORTCUT: When we want to allow any valid object creation Flow would have us type this whole
  * parent type plus the subtypes. This alias lets us save horizontal line width.
  * @global
- * @typedef {(UnversionedObjectCreation|VersionedObjectCreation)} AnyObjectCreation
+ * @typedef {(UnversionedObjectCreation|VersionedObjectResult)} AnyObjectCreation
  */
 export type AnyObjectCreation = UnversionedObjectCreation<OneUnversionedObjectTypes> |
-    VersionedObjectCreation<OneVersionedObjectTypes>;
+    VersionedObjectResult<OneVersionedObjectTypes>;
 
 
 // ===========================================================================================
@@ -471,7 +471,6 @@ export type VersionMapUpdatePolicy = {
  */
 export type PlanOptions = {|
     module: string,
-    force?: boolean,
     timeout?: number,
     versionMapPolicy?: VersionMapUpdatePolicy
 |};
@@ -535,7 +534,7 @@ export type SetAccessParam = {|
  * @property {Function} storeUnversionedObject
  *   `(obj:OneObjectTypes) => Promise<UnversionedObjectCreation>`
  * @property {Function} storeVersionedObject
- *   `(obj:OneVersionedObjectTypes) => Promise<VersionedObjectCreation>`
+ *   `(obj:OneVersionedObjectTypes) => Promise<VersionedObjectResult>`
  * @property {Function} storeObject `(obj:OneObjectTypes) => Promise<ObjectCreation>` This
  * function automatically detects whether the object is versioned or unversioned and selects
  * either `storeUnversionedObject` or `storeVersionedObject`
@@ -549,7 +548,7 @@ export type WriteStorageApi = {
     createFileWriteStream: (encoding?: 'base64' | 'utf8') => SimpleWriteStream,
     storeNodeJSReadStream?: (readStream: Object) => Promise<FileCreation>,
     storeUnversionedObject: <T: OneUnversionedObjectTypes> (obj: T) => Promise<UnversionedObjectCreation<T>>,
-    storeVersionedObject: <T: OneVersionedObjectTypes> (obj: T) => Promise<VersionedObjectCreation<T>>,
+    storeVersionedObject: <T: OneVersionedObjectTypes> (obj: T) => Promise<VersionedObjectResult<T>>,
     storeObject: <T: OneObjectTypes> (obj: T) => Promise<AnyObjectCreation>,
     createSingleObjectThroughSubPlan: (
         planOptions: PlanOptions,
@@ -558,7 +557,7 @@ export type WriteStorageApi = {
     createManyObjectsThroughSubPlan: (
         planOptions: PlanOptions,
         ...args: $ReadOnlyArray<any>
-    ) => Promise<Array<VersionedObjectCreation<any>>>,
+    ) => Promise<Array<VersionedObjectResult<any>>>,
     // TODO: Just a test
     storeUnversionedObjects: <T: OneUnversionedObjectTypes> (objs: $ReadOnlyArray<T>) => Promise<Array<UnversionedObjectCreation<T>>>
 };

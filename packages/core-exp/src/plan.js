@@ -28,7 +28,7 @@ import type {Void} from './type-checks.js';
 
 /**
  * The result of a "Plan" is returned in this form from the helper methods so that the PlanEnd
- * object can be included. The public API only gets to see the VersionedObjectCreation array.
+ * object can be included. The public API only gets to see the VersionedObjectResult array.
  * @private
  * @typedef {Object} PlanResult
  * @property {PlanEndObj} planEnd A PlanEnd object
@@ -80,7 +80,6 @@ const PromiseUtils = require('./util/promise.js');
 const StorageBaseCommon = require('./storage-base-common.js');
 const PlanStorageApi = require('./plan-storage-api.js');
 const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const PlanCompareTwoResults = require('./plan-compare-two-results.js');
 const PlanExistingResult = require('./plan-existing-results.js');
 const PlanRollback = require('./plan-rollback.js');
 const StorageReferencesHandler = require('./storage-references-handler.js');
@@ -330,7 +329,7 @@ const createPlanResult = async function (
     // A quick and _incomplete_ check for presence of the key properties should suffice. This is
     // not meant to protect against malice, but against errors of module developers. We don't
     // even check the hashes with type-checks.js's isHash function because all we check is if it is
-    // there, if this looks like a(n) (Un)VersionedObjectCreation return type.
+    // there, if this looks like a(n) (Un)VersionedObjectResult return type.
     const everyResultIsOkay: boolean = returnedObjResults.every(
         (result: AnyObjectCreation): boolean =>
             typeof result === 'object' && result !== null &&
@@ -441,7 +440,7 @@ const createPlanResult = async function (
 /**
  * Internal Plan creation function that returns the PlanEnd object and the results of only the
  * versioned objects that were created. There are two public API Plan-creating functions that
- * extract exactly one or many (array) VersionedObjectCreation objects from the PlanEnd object
+ * extract exactly one or many (array) VersionedObjectResult objects from the PlanEnd object
  * and return it. Internally we can use the full PlanEnd object's multitude of details about the
  * Plan.
  * @private
@@ -449,14 +448,14 @@ const createPlanResult = async function (
  * @param {string} sArgs sorted-stringified version of the arguments
  * @param {Array<*>} args
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
- * VersionedObjectCreation objects plus the PlanEnd object.
+ * VersionedObjectResult objects plus the PlanEnd object.
  */
 const createObjectsWithPlan = async function (
     planOptions: PlanOptions,
     sArgs: string,
     args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
-    // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
+    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<PlanResult> {
@@ -728,13 +727,13 @@ const callPlan = async function (
  * state include dummy parameters, a timestamp for example. Even if they are not used by the
  * code, since they are included in the Plan object they will lead to creation of a new Plan.
  * @returns {Promise<Array<AnyObjectCreation>>} Resolves with the results of the Plan as an array
- * of {@link VersionedObjectCreation} or {@link UnversionedObjectCreation} objects.
+ * of {@link VersionedObjectResult} or {@link UnversionedObjectCreation} objects.
  */
 module.exports.createManyObjects = async function (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
-    // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
+    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type. Callers of this function must use a typecast
     // to the exact type.
 ): Promise<Array<any>> {
@@ -754,7 +753,7 @@ module.exports.createManyObjects = async function (
 /**
  * This function is a frontend for
  * {@link module:plan.createManyObjects|createManyObjects}
- * which checks that there really is exactly one {@link VersionedObjectCreation} and returns
+ * which checks that there really is exactly one {@link VersionedObjectResult} and returns
  * that object. For a full description
  * @see {@link module:plan.createManyObjects|createManyObjects}
  * @param {PlanOptions} planOptions
@@ -774,13 +773,13 @@ module.exports.createManyObjects = async function (
  * state include dummy parameters, a timestamp for example. Even if they are not used by the
  * code, since they are included in the Plan object they will lead to creation of a new Plan.
  * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
- * {@link VersionedObjectCreation} or {@link UnversionedObjectCreation} object.
+ * {@link VersionedObjectResult} or {@link UnversionedObjectCreation} object.
  */
 module.exports.createSingleObject = async function (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
-    // "VersionedObjectCreation". Since the module cannot be statically checked (provided as
+    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
     // string name) Flow cannot determine the type.
 ): Promise<any> {
     let planResult: PlanResult;

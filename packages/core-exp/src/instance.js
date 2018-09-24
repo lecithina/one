@@ -16,7 +16,7 @@ import type {
     RecipeObj,
     ReferenceObj
 } from './core-types.js';
-import type {VersionedObjectCreation, WriteStorageApi} from './storage.js';
+import type {VersionedObjectResult, WriteStorageApi} from './storage.js';
 import type {Null, Void} from './type-checks.js';
 
 const MessageBus = require('./message-bus.js').create('instance');
@@ -134,7 +134,7 @@ module.exports.init = async function ({
                 },
                 instanceName,
                 OwnerId
-            ): any): [VersionedObjectCreation<InstanceObj>, Void<VersionedObjectCreation<PersonObj>>]
+            ): any): [VersionedObjectResult<InstanceObj>, Void<VersionedObjectResult<PersonObj>>]
         );
     }
 
@@ -229,7 +229,7 @@ module.exports.init = async function ({
 module.exports.registerRecipes = async function (
     recipes: $ReadOnlyArray<RecipeObj>,
     WriteAPI?: WriteStorageApi
-): Promise<Array<VersionedObjectCreation<InstanceObj | RecipeObj | PersonObj>>> {
+): Promise<Array<VersionedObjectResult<InstanceObj | RecipeObj | PersonObj>>> {
     if (!Instance || !Instance.recipe) {
         throw new Error('Initialize instance first');
     }
@@ -261,7 +261,7 @@ module.exports.registerRecipes = async function (
                 Instance.name,
                 OwnerId,
                 recipes
-            ): any): Array<VersionedObjectCreation<InstanceObj | RecipeObj | PersonObj>>
+            ): any): Array<VersionedObjectResult<InstanceObj | RecipeObj | PersonObj>>
         );
     } catch (err) {
         err.stack += (new Error()).stack;
