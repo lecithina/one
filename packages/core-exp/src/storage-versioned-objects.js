@@ -17,7 +17,7 @@ import type {
 } from './core-types.js';
 import type {
     FileCreation,
-    VersionedObjectCreation,
+    VersionedObjectResult,
     VersionMapEntry,
     VersionUpdatePolicyValues
 } from './storage.js';
@@ -27,9 +27,9 @@ import type {Void} from './type-checks.js';
  * This is the type of the callback function when you subscribe to "new versioned object" events
  * using {@link module:storage-versioned-object|storage-versioned-object's} function
  * `subscribeToNewObjectEvents`.
- * @typedef {function(VersionedObjectCreation):?Promise<undefined>}
+ * @typedef {function(VersionedObjectResult):?Promise<undefined>}
  */
-export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = (VersionedObjectCreation<T>) => Void<Promise<void>>;
+export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = (VersionedObjectResult<T>) => Void<Promise<void>>;
 
 /**
  * @typedef {undefined | Set<OneVersionedObjectTypeNames>}
@@ -66,7 +66,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
  * MUTABLE, the caller can change their contents at any time.
- * @type {Map<function(VersionedObjectCreation),?Set<OneVersionedObjectTypeNames>>}
+ * @type {Map<function(VersionedObjectResult),?Set<OneVersionedObjectTypeNames>>}
  */
 const subscriptions: Map<NewVersionedObjectCb<any>, SubscriptionsTypes> = new Map();
 
@@ -76,11 +76,11 @@ const subscriptions: Map<NewVersionedObjectCb<any>, SubscriptionsTypes> = new Ma
  * "on update" events which fire for existing objects too if there is a version map change
  * (such as making an older version the current one again).
  *
- * In the {@link VersionedObjectCreation} object given to the callback function property `status`
+ * In the {@link VersionedObjectResult} object given to the callback function property `status`
  * will always be "new". Property `timestamp` will always be a number since for new objects a
  * version map entry always is created.
  *
- * @param {function(VersionedObjectCreation)} onNewObject A callback function to invoke whenever
+ * @param {function(VersionedObjectResult)} onNewObject A callback function to invoke whenever
  * a new versioned object was created
  * @param {Set<OneVersionedObjectTypeNames>} [types] An optional Set object with versioned ONE
  * object types for which you want notifications
@@ -102,7 +102,7 @@ module.exports.subscribeToNewObjectEvents = function <T: OneVersionedObjectTypes
 
 /**
  * You must use the exact function that was used to subscribe in order to unsubscribe.
- * @param {function(VersionedObjectCreation)} onNewObject A callback function that was
+ * @param {function(VersionedObjectResult)} onNewObject A callback function that was
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
@@ -121,10 +121,10 @@ module.exports.unsubscribeFromNewObjectEvents = function <T: OneVersionedObjectT
 
 /**
  * @private
- * @param {VersionedObjectCreation} o
+ * @param {VersionedObjectResult} o
  * @returns {undefined} Returns nothing
  */
-const informSubscribers = function (o: VersionedObjectCreation<OneVersionedObjectTypes>): void {
+const informSubscribers = function (o: VersionedObjectResult<OneVersionedObjectTypes>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
     for (const [fn, types]: [NewVersionedObjectCb<OneVersionedObjectTypes>, SubscriptionsTypes] of subscriptions) {
@@ -161,7 +161,7 @@ const informSubscribers = function (o: VersionedObjectCreation<OneVersionedObjec
  * fails we don't need the then non-existing PlanEnd object and the reverse map pointing to it
  * to be able to tell the Plan and we can roll the failed Plan back.
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
- * @returns {Promise<VersionedObjectCreation>} Resolves with the crypto hashes of the object
+ * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
  * and of the accompanying (virtual) ID- and (real) Object object. The "status" is
  * CREATION_STATUS.NEW if this particular object is new, CREATION_STATUS.EXISTS if it
  * already exists.
@@ -170,7 +170,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     obj: T,
     planHash: SHA256Hash,
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
-): Promise<VersionedObjectCreation<T>> {
+): Promise<VersionedObjectResult<T>> {
     if (!isObject(obj)) {
         throw new TypeError(
             `Parameter must be an object but is "${typeof obj}", value: ${JSON.stringify(obj)}`
@@ -248,7 +248,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         throw err;
     }
 
-    const objCreationResult: VersionedObjectCreation<T> = {
+    const objCreationResult: VersionedObjectResult<T> = {
         obj,
         hash: objFileWriteResult.hash,
         idHash: objId,
@@ -292,7 +292,7 @@ module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
     idHash: SHA256Hash,
     type: $ElementType<T, 'type'>,
     index?: number = -1
-): Promise<VersionedObjectCreation<T>> {
+): Promise<VersionedObjectResult<T>> {
     try {
         const {timestamp, hash}: VersionMapEntry = await VersionMapQuery.getNthEntry(idHash, index);
 
@@ -327,14 +327,14 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
- * @returns {Promise<VersionedObjectCreation>} The promise is rejected with
+ * @returns {Promise<VersionedObjectResult>} The promise is rejected with
  * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
 module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
     obj: T | OneVersionedIdObjectTypes,
     index?: number = -1
-): Promise<VersionedObjectCreation<T>> {
+): Promise<VersionedObjectResult<T>> {
     const idHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(obj);
 
     try {

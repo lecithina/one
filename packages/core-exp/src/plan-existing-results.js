@@ -20,7 +20,7 @@ import type {
     AnyObjectCreation,
     PlanOptions,
     UnversionedObjectCreation,
-    VersionedObjectCreation,
+    VersionedObjectResult,
     VersionMapUpdatePolicy
 } from './storage.js';
 import type {Void} from './type-checks.js';
@@ -78,7 +78,7 @@ const createPreviousUnversionedObjectCreation = async (
 
 /**
  * From the previous results of a Plan stored in the PlanEnd object this function recreates the
- * original {@link VersionedObjectCreation} object originally returned by the Plan
+ * original {@link VersionedObjectResult} object originally returned by the Plan
  * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
  * object creation results.
  * This function does that for versioned objects. Since versioned objects have a version map and
@@ -90,13 +90,13 @@ const createPreviousUnversionedObjectCreation = async (
  * the object instead of the object itself
  * @param {PlanEndObj} planEndObj
  * @param {VersionMapUpdatePolicy} versionMapPolicy
- * @returns {Promise<VersionedObjectCreation>}
+ * @returns {Promise<VersionedObjectResult>}
  */
 const createPreviousVersionedObjectCreation = async (
     previousResult: ObjectCreationResult,
     planEndObj: PlanEndObj,
     versionMapPolicy: VersionMapUpdatePolicy
-): Promise<VersionedObjectCreation<OneVersionedObjectTypes>> => {
+): Promise<VersionedObjectResult<OneVersionedObjectTypes>> => {
     if (previousResult.idHash === undefined) {
         throw new Error(
             'Expecting a versioned object result, but there is no ID hash in previous ' +
@@ -171,7 +171,7 @@ const createPreviousVersionedObjectCreation = async (
  * @param {PlanOptions} planOptions
  * @param {PlanEndObj} previousPlanEndObj
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
- * VersionedObjectCreation objects plus the PlanEnd object.
+ * VersionedObjectResult objects plus the PlanEnd object.
  */
 module.exports.getPreviousResult = async function (
     {

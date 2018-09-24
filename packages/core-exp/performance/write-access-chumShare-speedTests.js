@@ -16,7 +16,7 @@ import type {
     PersonObj,
     ReferenceObj
 } from '../src/core-types.js';
-import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../src/storage';
+import type {SetAccessMode, SetAccessParam, VersionedObjectResult} from '../src/storage';
 
 export type ProcessComRequest = {|
     type: number,
@@ -293,7 +293,7 @@ const checkObjectsStorageAndAccessAndChumTime = async () => {
         iterations
     );
 
-    const bobPromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ = sendToBob(
+    const bobPromise/*: Promise<VersionedObjectResult<ChumObj>>*/ = sendToBob(
         FUNCTION.onGoingChum
     );
 

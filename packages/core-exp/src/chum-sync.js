@@ -59,7 +59,7 @@
  * @version 0.0.1
  */
 
-import type {VersionedObjectCreation, WriteStorageApi} from './storage.js';
+import type {VersionedObjectResult, WriteStorageApi} from './storage.js';
 import type {ChumObj, ReferenceObj} from './core-types.js';
 import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier.js';
 import type {ExporterStats} from './chum-exporter.js';
@@ -168,7 +168,7 @@ const nrOfTotalLoggedTransfers = (chumObj: ChumObj): number => {
  * a new Chum object with a log of what was exchanged.
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {ChumSyncOptions} options
- * @returns {Promise<VersionedObjectCreation>} Resolves with the result of storing the new Chum
+ * @returns {Promise<VersionedObjectResult>} Resolves with the result of storing the new Chum
  * object.
  */
 module.exports.createObjects = async function (
@@ -188,7 +188,7 @@ module.exports.createObjects = async function (
         getStatisticsObj,
         idObjectsLatestOnly = false
     }: ChumSyncOptions
-): Promise<VersionedObjectCreation<ChumObj>> {
+): Promise<VersionedObjectResult<ChumObj>> {
     if (keepRunning && typeof getStopFunction !== 'function') {
         throw new Error('Missing parameter getStopFunction (required when keepRunning=true)');
     }

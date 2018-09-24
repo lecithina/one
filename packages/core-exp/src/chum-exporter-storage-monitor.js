@@ -14,7 +14,7 @@ import type {AccessObj, GroupObj, IdAccessObj, OneVersionedObjectTypes} from './
 import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {NewVersionedObjectCb} from './storage-versioned-objects.js';
-import type {VersionedObjectCreation} from './storage.js';
+import type {VersionedObjectResult} from './storage.js';
 import type {NewVersionMapEntryCb} from './version-map-updater.js';
 
 /**
@@ -66,7 +66,7 @@ type GraphIteratorFn = (HashAndTimestamp) => Promise<boolean>;
 /**
  * @typedef {function(Array<HashAndIdHashAndTimestamp>):Promise<boolean>} ProcessNewObjVersionsFn
  */
-type ProcessNewObjVersionsFn = (VersionedObjectCreation<OneVersionedObjectTypes>) => Promise<boolean>;
+type ProcessNewObjVersionsFn = (VersionedObjectResult<OneVersionedObjectTypes>) => Promise<boolean>;
 
 /**
  * @typedef {function(Array<HashAndIdHashAndTimestamp>):Promise<boolean>} ProcessAccessObjsDataFn
@@ -151,7 +151,7 @@ const createOnVersionMapUpdatesFn = (
     addIdLinkHashes: (Array<SHA256Hash>) => void,
     idObjectsLatestOnly: boolean
 ): ProcessNewObjVersionsFn => (
-    newObjectData: VersionedObjectCreation<OneVersionedObjectTypes>
+    newObjectData: VersionedObjectResult<OneVersionedObjectTypes>
 ): Promise<boolean> => {
     MessageBus.send('log', 'onVersionMapUpdatesFn: ' + JSON.stringify(newObjectData));
 
@@ -179,7 +179,7 @@ const createOnNewGroupObjectFn = (
     personIdUsedByRemote: SHA256Hash,
     processAccessObjData: ProcessAccessObjsDataFn
 ) => async (
-    newObjectData: VersionedObjectCreation<GroupObj>
+    newObjectData: VersionedObjectResult<GroupObj>
 ): Promise<void> => {
     MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newObjectData));
 
@@ -210,7 +210,7 @@ const createOnNewAccessObjectFn = (
     personIdUsedByRemote: SHA256Hash,
     processAccessObjData: ProcessAccessObjsDataFn
 ) => async (
-    newObjectData: VersionedObjectCreation<AccessObj | IdAccessObj>
+    newObjectData: VersionedObjectResult<AccessObj | IdAccessObj>
 ): Promise<void> => {
     try {
         const isForPerson: boolean = await FindAccessObjects.isAccessObjectForPerson(

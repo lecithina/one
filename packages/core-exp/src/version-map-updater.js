@@ -40,7 +40,7 @@
 
 import type {
     FileCreationStatus,
-    VersionedObjectCreation,
+    VersionedObjectResult,
     VersionUpdatePolicyValues
 } from './storage.js';
 import type {Void} from './type-checks.js';
@@ -50,9 +50,9 @@ import type {OneVersionedObjectTypes} from './core-types.js';
  * This is the type of the callback function when you subscribe to "new version map entry" events
  * using {@link module:version-map-updater|version-map-updater's} function
  * `subscribeToNewEntryEvents`.
- * @typedef {function(VersionedObjectCreation):?Promise<undefined>}
+ * @typedef {function(VersionedObjectResult):?Promise<undefined>}
  */
-export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = (VersionedObjectCreation<T>) => Void<Promise<void>>;
+export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = (VersionedObjectResult<T>) => Void<Promise<void>>;
 
 /**
  * @typedef {undefined | Set<SHA256Hash>}
@@ -75,7 +75,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
  * MUTABLE, the caller can change their contents at any time.
- * @type {Map<function(VersionedObjectCreation), undefined | Set<SHA256Hash>>}
+ * @type {Map<function(VersionedObjectResult), undefined | Set<SHA256Hash>>}
  */
 const subscriptions: Map<NewVersionMapEntryCb<any>, Void<SubscriptionsIdHashes>> = new Map();
 
@@ -90,9 +90,9 @@ const subscriptions: Map<NewVersionMapEntryCb<any>, Void<SubscriptionsIdHashes>>
  * policy values that require it to, but the more common cases simply append to the version map
  * file.
  *
- * In the {@link VersionedObjectCreation} object given to the callback function property
+ * In the {@link VersionedObjectResult} object given to the callback function property
  * `status` can be anything. Property `timestamp` will always be a number.
- * @param {function(VersionedObjectCreation)} onVersionMapUpdate A callback function to invoke
+ * @param {function(VersionedObjectResult)} onVersionMapUpdate A callback function to invoke
  * whenever one of the given version maps changes
  * @param {Set<SHA256Hash>} [idHashes] Optional set of hashes of version maps for which updates
  * should trigger the calling of the callback function. If this parameter is left out the
@@ -118,7 +118,7 @@ module.exports.subscribeToNewEntryEvents = function <T: OneVersionedObjectTypes>
 
 /**
  * You must use the exact function that was used to subscribe in order to unsubscribe.
- * @param {function(VersionedObjectCreation)} onVersionMapUpdate A callback function that was
+ * @param {function(VersionedObjectResult)} onVersionMapUpdate A callback function that was
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
@@ -134,10 +134,10 @@ module.exports.unsubscribeFromNewEntryEvents = function <T: OneVersionedObjectTy
 
 /**
  * @private
- * @param {VersionedObjectCreation} o
+ * @param {VersionedObjectResult} o
  * @returns {undefined} Returns nothing
  */
-const informSubscribers = function (o: VersionedObjectCreation<OneVersionedObjectTypes>): void {
+const informSubscribers = function (o: VersionedObjectResult<OneVersionedObjectTypes>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
     for (const [fn, hashes]: [NewVersionMapEntryCb<OneVersionedObjectTypes>, Void<SubscriptionsIdHashes>] of subscriptions.entries()) {

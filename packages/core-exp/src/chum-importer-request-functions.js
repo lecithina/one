@@ -15,7 +15,7 @@ import type {TrackingPromiseObj} from './util/promise.js';
 import type {
     AnyObjectCreation,
     FileCreation,
-    VersionedObjectCreation,
+    VersionedObjectResult,
     WriteStorageApi
 } from './storage.js';
 import type {AccessibleObjectsRequestOptions} from './chum-base.js';
@@ -27,7 +27,7 @@ import type {Void} from './type-checks.js';
  *   sendAccessibleObjectsEventsRequest
  * @property {function(Array<SHA256Hash>):Promise<undefined>} sendAcknowledgement
  * @property {function(SHA256Hash,SHA256Hash):Promise<undefined>} sendAuthenticationRequest
- * @property {function(string):Promise<VersionedObjectCreation>} getRecipe
+ * @property {function(string):Promise<VersionedObjectResult>} getRecipe
  * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} getBLOB
  * @property {function(SHA256Hash):Promise<ObjectCreation>} getObject
  */
@@ -38,7 +38,7 @@ export type ImporterRequestFunctions = {|
     getBLOB: (SHA256Hash, Void<boolean>) => Promise<FileCreation>,
     getCLOB: (SHA256Hash) => Promise<FileCreation>,
     getObject: (SHA256Hash, Array<SHA256Hash>) => Promise<AnyObjectCreation>,
-    getRecipe: (string) => Promise<VersionedObjectCreation<RecipeObj>>
+    getRecipe: (string) => Promise<VersionedObjectResult<RecipeObj>>
 |};
 
 const CryptoHelpers = require('./system/crypto-helpers.js');
@@ -249,11 +249,11 @@ module.exports.createRequestFunctions = function (
     /**
      * Get a ONE "Recipe" object for a ONE object type that this instance does not yet know.
      * @param {string} type Name of a ONE object type not yet known to this instance
-     * @returns {Promise<VersionedObjectCreation>}
+     * @returns {Promise<VersionedObjectResult>}
      */
     const sendGetRecipeRequest = async function (
         type: string
-    ): Promise<VersionedObjectCreation<RecipeObj>> {
+    ): Promise<VersionedObjectResult<RecipeObj>> {
         let microdata: mixed;
 
         try {
