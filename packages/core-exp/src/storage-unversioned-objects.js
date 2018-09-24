@@ -10,7 +10,7 @@
  */
 
 import type {OneObjectTypes, OneUnversionedObjectTypes} from './core-types.js';
-import type {FileCreation, UnversionedObjectCreation} from './storage.js';
+import type {FileCreation, UnversionedObjectResult} from './storage.js';
 
 const MessageBus = require('./message-bus.js').create('storage-unversioned-objects');
 const StorageBase = require('./system/storage-base.js');
@@ -23,12 +23,12 @@ const ObjectRecipes = require('./object-recipes.js');
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
  * @see {@link module:storage-base-common.storeUTF8Clob|storage-base-common.storeUTF8Clob}
  * @param {OneObjectTypes} obj A ONE object in Javascript object form.
- * @returns {Promise<UnversionedObjectCreation>} A promise with the result of the object
+ * @returns {Promise<UnversionedObjectResult>} A promise with the result of the object
  * creation.
  */
 module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectTypes> (
     obj: T
-): Promise<UnversionedObjectCreation<T>> {
+): Promise<UnversionedObjectResult<T>> {
     if (!ObjectRecipes.hasRecipe(obj.type)) {
         throw new TypeError(`Non-existing object type "${obj.type}"`);
     }
@@ -58,7 +58,7 @@ module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectT
         throw err;
     }
 
-    const objCreationResult: UnversionedObjectCreation<T> = {
+    const objCreationResult: UnversionedObjectResult<T> = {
         obj,
         hash: objFileWriteResult.hash,
         status: objFileWriteResult.status

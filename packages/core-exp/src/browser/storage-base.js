@@ -63,7 +63,7 @@
 
 import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
-import type {FileCreation, ObjectCreationStatus, UnversionedObjectCreation} from '../storage.js';
+import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
 import type {Null} from '../type-checks.js';
 
 /*
@@ -650,9 +650,9 @@ type StoreObjTriple<T: OneUnversionedObjectTypes> = [T, string, SHA256Hash];
 
 const storeObjs = function <T: OneUnversionedObjectTypes> (
     data: Array<[T, string, SHA256Hash]>
-): Promise<Array<UnversionedObjectCreation<T>>> {
+): Promise<Array<UnversionedObjectResult<T>>> {
     return new Promise((resolve, reject): void => {
-        const results: Array<UnversionedObjectCreation<T>> = [];
+        const results: Array<UnversionedObjectResult<T>> = [];
         const transaction: IDBTransaction = getDbInstance().transaction('objects', 'readwrite');
         const objectStore: IDBObjectStore = transaction.objectStore('objects');
 
@@ -695,12 +695,12 @@ const storeObjs = function <T: OneUnversionedObjectTypes> (
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @param {Array<OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
  * form.
- * @returns {Promise<Array<UnversionedObjectCreation>>} A promise with the result of the object
+ * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
 module.exports.storeUnversionedObjects = async function <T: OneUnversionedObjectTypes> (
     objs: $ReadOnlyArray<T>
-): Promise<Array<UnversionedObjectCreation<T>>> {
+): Promise<Array<UnversionedObjectResult<T>>> {
     return storeObjs(
         await Promise.all(
             objs.map(

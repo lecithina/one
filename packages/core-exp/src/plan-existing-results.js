@@ -19,7 +19,7 @@ import type {PlanResult} from './plan.js';
 import type {
     AnyObjectCreation,
     PlanOptions,
-    UnversionedObjectCreation,
+    UnversionedObjectResult,
     VersionedObjectResult,
     VersionMapUpdatePolicy
 } from './storage.js';
@@ -42,17 +42,17 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 
 /**
  * From the previous results of a Plan stored in the PlanEnd object this function recreates the
- * original {@link UnversionedObjectCreation} object originally returned by the Plan
+ * original {@link UnversionedObjectResult} object originally returned by the Plan
  * function ran for this Plan as part of an array of returned (versioned an/or unversioned)
  * object creation results.
  * @private
  * @param {ObjectCreationResult} previousResult The previous result with a reference to
  * the object instead of the object itself
- * @returns {Promise<UnversionedObjectCreation>}
+ * @returns {Promise<UnversionedObjectResult>}
  */
 const createPreviousUnversionedObjectCreation = async (
     previousResult: ObjectCreationResult
-): Promise<UnversionedObjectCreation<OneUnversionedObjectTypes>> => {
+): Promise<UnversionedObjectResult<OneUnversionedObjectTypes>> => {
     let obj: OneUnversionedObjectTypes;
 
     try {

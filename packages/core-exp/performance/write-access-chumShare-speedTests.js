@@ -263,8 +263,8 @@ const checkObjectsStorageAndAccessAndChumTime = async () => {
     // START CHUMS on both Alice and Bob
     // ##################################################################################
 
-    const alicePromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ =
-        Storage.createSingleObjectThroughPlan(
+    const alicePromise/*: Promise<VersionedObjectResult<ChumObj>>*/ =
+        Storage.createSingleObjectThroughImpurePlan(
             {module: 'lib/chum-sync'},
             Object.assign(
                 {},
