@@ -53,6 +53,9 @@ module.exports.createObjects = async function (
     const personCreation: Array<VersionedObjectCreation<PersonObj>> = [];
 
     try {
+        // This could be simplified to a version map query to save the seemingly useless loading
+        // of the actual object, but this adds an additional type==='Person' check, and this is
+        // a rare function call so cost is negligible.
         await StorageVersionedObjects.getObjectByIdHash(ownerIdHash, 'Person');
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
