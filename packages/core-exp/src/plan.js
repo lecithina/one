@@ -22,7 +22,7 @@ import type {
     FileCreation,
     ObjectCreationStatus,
     PlanOptions,
-    UnversionedObjectCreation
+    UnversionedObjectResult
 } from './storage.js';
 import type {Void} from './type-checks.js';
 
@@ -248,7 +248,7 @@ const collectWriterResults = async function (writers: PlanWritersPromises): Prom
  * The previous PlanEnd object has been replaced but the new one's results differ, but the old
  * results are still in storage, there version map key entries pointing to the Plan.
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
- * VersionedObjectCreation objects plus the PlanEnd object.
+ * VersionedObjectResult objects plus the PlanEnd object.
  */
 const createPlanResult = async function (
     planOptions: PlanOptions,
@@ -517,7 +517,7 @@ const createObjectsWithPlan = async function (
         namedDependency: moduleLoader.namedDependencies
     };
 
-    let storePlan: UnversionedObjectCreation<PlanObj>;
+    let storePlan: UnversionedObjectResult<PlanObj>;
 
     try {
         // If the Plan object already exists the "status" property of the creation result will be
@@ -727,7 +727,7 @@ const callPlan = async function (
  * state include dummy parameters, a timestamp for example. Even if they are not used by the
  * code, since they are included in the Plan object they will lead to creation of a new Plan.
  * @returns {Promise<Array<AnyObjectCreation>>} Resolves with the results of the Plan as an array
- * of {@link VersionedObjectResult} or {@link UnversionedObjectCreation} objects.
+ * of {@link VersionedObjectResult} or {@link UnversionedObjectResult} objects.
  */
 module.exports.createManyObjects = async function (
     planOptions: PlanOptions,
@@ -773,7 +773,7 @@ module.exports.createManyObjects = async function (
  * state include dummy parameters, a timestamp for example. Even if they are not used by the
  * code, since they are included in the Plan object they will lead to creation of a new Plan.
  * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
- * {@link VersionedObjectResult} or {@link UnversionedObjectCreation} object.
+ * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
  */
 module.exports.createSingleObject = async function (
     planOptions: PlanOptions,

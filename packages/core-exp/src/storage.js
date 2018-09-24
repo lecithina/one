@@ -110,7 +110,7 @@ export type ObjectCreationStatus = FileCreationStatus;
  * mechanism. Exactly one file is created. This type is only used for write operations because
  * read operations of objects directly return the object.
  * @global
- * @typedef {Object} UnversionedObjectCreation
+ * @typedef {Object} UnversionedObjectResult
  * @property {OneObjectTypes} [obj] The ONE object that was stored. This is only set for ONE
  * objects representable as Javascript objects. It is undefined for CLOBs and BLOBs. This link
  * to the original object is included for easier chaining of promises when the next one in the
@@ -120,7 +120,7 @@ export type ObjectCreationStatus = FileCreationStatus;
  * @property {ObjectCreationStatus} status A string constant showing whether the file
  * already existed or if it had to be created.
  */
-export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
+export type UnversionedObjectResult<+T: OneUnversionedObjectTypes> = {|
     +obj: T,
     hash: SHA256Hash,
     idHash?: void,
@@ -134,17 +134,11 @@ export type UnversionedObjectCreation<+T: OneUnversionedObjectTypes> = {|
 // ===========================================================================================
 
 /**
- * The type returned by *write* operation(s) for *versioned* ONE objects. This is
- * similar to {@link UnversionedObjectCreation} - except that
- *
- * - There is an additional `idHash` property which identifies all versions of a versioned
- *   object.
- * - There are additional properties to return the results of *all* write operations
- *   performed when creating the versioned object, specifically version and reverse maps. These
- *   are then included in the PlanEnd object describing the object creation together with the
- *   Plan object. This way all write operations including the ones on the internal helper files
- *   are reproducible - and a Plan (for example one that throws an error and cannot be finished)
- *   can be rolled back.
+ * The type returned by *write* operation(s) for *versioned* ONE objects as well as by
+ * {@link getObjectByIdHash} and {@link getObjectByIdObject}. This is similar to
+ * {@link UnversionedObjectResult} except that it also includes the `idHash` property which
+ * identifies all versions of a versioned object as well as the timestamp written into the
+ * version map.
  *
  * @global
  * @typedef {Object} VersionedObjectResult
@@ -170,7 +164,8 @@ export type VersionedObjectResult<+T: OneVersionedObjectTypes> = {|
 |};
 
 /**
- * An object with a hash and an ID hash pointing to a versioned object.
+ * An object with a hash and an ID hash pointing to a versioned object. This object is used in
+ * several places where functions return or require such data.
  * @global
  * @typedef {Object} HashAndIdHash
  * @property {SHA256Hash} hash
@@ -208,9 +203,9 @@ export type VersionMapEntry = {|
  * SHORTCUT: When we want to allow any valid object creation Flow would have us type this whole
  * parent type plus the subtypes. This alias lets us save horizontal line width.
  * @global
- * @typedef {(UnversionedObjectCreation|VersionedObjectResult)} AnyObjectCreation
+ * @typedef {(UnversionedObjectResult|VersionedObjectResult)} AnyObjectCreation
  */
-export type AnyObjectCreation = UnversionedObjectCreation<OneUnversionedObjectTypes> |
+export type AnyObjectCreation = UnversionedObjectResult<OneUnversionedObjectTypes> |
     VersionedObjectResult<OneVersionedObjectTypes>;
 
 
@@ -532,7 +527,7 @@ export type SetAccessParam = {|
  * @property {Function} storeNodeJSReadStream `(NodeJsReadStream) => Promise<FileCreation>`
  *   **AVAILABLE ONLY ON NODE.JS**
  * @property {Function} storeUnversionedObject
- *   `(obj:OneObjectTypes) => Promise<UnversionedObjectCreation>`
+ *   `(obj:OneObjectTypes) => Promise<UnversionedObjectResult>`
  * @property {Function} storeVersionedObject
  *   `(obj:OneVersionedObjectTypes) => Promise<VersionedObjectResult>`
  * @property {Function} storeObject `(obj:OneObjectTypes) => Promise<ObjectCreation>` This
@@ -547,7 +542,7 @@ export type WriteStorageApi = {
     storeUTF8Clob: (str: string) => Promise<FileCreation>,
     createFileWriteStream: (encoding?: 'base64' | 'utf8') => SimpleWriteStream,
     storeNodeJSReadStream?: (readStream: Object) => Promise<FileCreation>,
-    storeUnversionedObject: <T: OneUnversionedObjectTypes> (obj: T) => Promise<UnversionedObjectCreation<T>>,
+    storeUnversionedObject: <T: OneUnversionedObjectTypes> (obj: T) => Promise<UnversionedObjectResult<T>>,
     storeVersionedObject: <T: OneVersionedObjectTypes> (obj: T) => Promise<VersionedObjectResult<T>>,
     storeObject: <T: OneObjectTypes> (obj: T) => Promise<AnyObjectCreation>,
     createSingleObjectThroughSubPlan: (
@@ -559,7 +554,7 @@ export type WriteStorageApi = {
         ...args: $ReadOnlyArray<any>
     ) => Promise<Array<VersionedObjectResult<any>>>,
     // TODO: Just a test
-    storeUnversionedObjects: <T: OneUnversionedObjectTypes> (objs: $ReadOnlyArray<T>) => Promise<Array<UnversionedObjectCreation<T>>>
+    storeUnversionedObjects: <T: OneUnversionedObjectTypes> (objs: $ReadOnlyArray<T>) => Promise<Array<UnversionedObjectResult<T>>>
 };
 
 const ObjectUtils = require('./util/object.js');

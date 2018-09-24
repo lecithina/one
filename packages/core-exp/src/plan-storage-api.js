@@ -19,7 +19,7 @@ import type {SimpleWriteStream} from './storage-base-common.js';
 import type {
     AnyObjectCreation, FileCreation,
     PlanOptions,
-    UnversionedObjectCreation, VersionedObjectResult,
+    UnversionedObjectResult, VersionedObjectResult,
     WriteStorageApi
 } from './storage.js';
 
@@ -69,13 +69,13 @@ module.exports.create = function (
 
     const storeUnversionedObject = async function <T: OneUnversionedObjectTypes> (
         obj: T
-    ): Promise<UnversionedObjectCreation<T>> {
+    ): Promise<UnversionedObjectResult<T>> {
         // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
         // outside-facing API method does NOT allow the specification of a filename! This
         // is a feature reserved for writing certain internal ONE objects like system maps
         // or PlanEnd objects that are stored under a fixed hash different from the one of
         // their actual content.
-        const writerPromise: Promise<UnversionedObjectCreation<T>> =
+        const writerPromise: Promise<UnversionedObjectResult<T>> =
             StorageUnversionedObjects.storeUnversionedObject(obj);
 
         writers.objects.push(((writerPromise: any): Promise<AnyObjectCreation>));
@@ -91,13 +91,13 @@ module.exports.create = function (
 
     const storeUnversionedObjects = async function <T: OneUnversionedObjectTypes> (
         objs: $ReadOnlyArray<T>
-    ): Promise<Array<UnversionedObjectCreation<T>>> {
+    ): Promise<Array<UnversionedObjectResult<T>>> {
         // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
         // outside-facing API method does NOT allow the specification of a filename! This
         // is a feature reserved for writing certain internal ONE objects like system maps
         // or PlanEnd objects that are stored under a fixed hash different from the one of
         // their actual content.
-        const writerPromise: Promise<Array<UnversionedObjectCreation<T>>> =
+        const writerPromise: Promise<Array<UnversionedObjectResult<T>>> =
             StorageBase.storeUnversionedObjects(objs);
 
         writers.objectsBulk.push(((writerPromise: any): Promise<Array<AnyObjectCreation>>));

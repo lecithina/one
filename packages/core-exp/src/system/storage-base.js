@@ -10,7 +10,7 @@
  */
 
 import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
-import type {FileCreation, ObjectCreationStatus, UnversionedObjectCreation} from '../storage.js';
+import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '../storage.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 
 /**
@@ -209,11 +209,11 @@ module.exports.storeUTF8Clob = function (str: string): Promise<FileCreation> {
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
  * @param {Array<OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
  * form.
- * @returns {Promise<Array<UnversionedObjectCreation>>} A promise with the result of the object
+ * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
 module.exports.storeUnversionedObjects = function <T: OneUnversionedObjectTypes> (
     objs: $ReadOnlyArray<T>
-): Promise<Array<UnversionedObjectCreation<T>>> {
+): Promise<Array<UnversionedObjectResult<T>>> {
     return Promise.reject(new Error('dummy'));
 };
