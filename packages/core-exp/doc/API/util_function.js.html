@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: util/function.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: util/function.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {Void} from '../type-checks.js';
+
+/*
+ * FLOW ONLY HELPER - this type is used with Flow types, not for/with Javascript code
+ * Source: https://flow.org/en/docs/types/utilities/
+ * Takes a function type, and returns its return type. This is useful if you want to get the
+ * return type of some function without actually calling it at runtime.
+ */
+export type ExtractReturnType = &lt;V>(() => V) => V;
+
+/**
+ * An API object interface created  by
+ * {@link module:function.createArrayValueMap|function.createArrayValueMap}
+ * to a Map object whose values are arrays of entries. Provides a function to add individual
+ * entries.
+ * @global
+ * @typedef {Object} ArrayValueMap
+ * @property {Map&lt;*,Array&lt;*>>} mapObj The Map object
+ * @property {function(*,*)} add Add a new entry for a key
+ * @property {function(function(*,*)):Map} map Create a new Map with the same keys by applying the
+ * given callback function to each value in the map
+ * @property {function(function(*,*):Promise&lt;*>):Promise&lt;Map>} asyncMap Same as the `map`
+ * function but for callback functions that return a promise, and the new Map object is
+ * available through a promise too
+ */
+export type ArrayValueMap&lt;K, V> = {|
+    mapObj: Map&lt;K, Array&lt;V>>,
+    add: (K, V) => void,
+    map: &lt;U> ((K, Array&lt;V>) => U) => Map&lt;K, U>,
+    asyncMap: &lt;U> ((K, Array&lt;V>) => Promise&lt;U>) => Promise&lt;Map&lt;K, U>>
+|};
+
+/**
+ * Function helper {@link throttleWithFixedDelay} returns a function to cancel a timer and
+ * prevent queued delayed execution of a throttled function, and the throttled function wrapper
+ * function itself.
+ * @typedef {Object} ThrottledFunction
+ * @property {function()} cancel
+ * @property {function()} throttled
+ */
+export type ThrottledFunction = {|
+    cancel: () => void,
+    throttled: () => void
+|};
+
+const TypeChecks = require('../type-checks.js');
+
+// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
+const isFunction = TypeChecks.isFunction;
+
+/**
+ * Convenience wrapper for "accumulator Map objects" where new entries are added per each key
+ * into an array to accumulate the entries for that key. Since this is only for conveniently
+ * adding entries the underlying Map object is fully exposed and only an "add" method is
+ * supplied to be used instead of the one on the `Map` object itself. It also provides a "`map`"
+ * function that creates a new `Map` object by applying a given callback function to each array
+ * value. This can be used to condense the array to a single value, for example.
+ * @param {Map&lt;*,Array&lt;*>>} [mapObj] An existing Map object can be provided, if not a new one
+ * is created
+ * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API object
+ */
+module.exports.createArrayValueMap = function &lt;K, V> (
+    mapObj?: Map&lt;K, Array&lt;V>> = new Map()
+): ArrayValueMap&lt;K, V> {
+    return {
+        mapObj: mapObj,
+        add: function (itemprop: K, newEntry: V): void {
+            const entry: Void&lt;Array&lt;V>> = mapObj.get(itemprop);
+
+            if (entry === undefined) {
+                mapObj.set(itemprop, [newEntry]);
+            } else {
+                entry.push(newEntry);
+            }
+        },
+        map: function &lt;U> (fn: (K, Array&lt;V>) => U): Map&lt;K, U> {
+            return new Map(
+                [...mapObj.entries()].map(
+                    ([key, values]: [K, Array&lt;V>]): [K, U] =>
+                        [key, fn(key, values)]
+                )
+            );
+        },
+        asyncMap: async function &lt;U> (fn: (K, Array&lt;V>) => Promise&lt;U>): Promise&lt;Map&lt;K, U>> {
+            return new Map(
+                await Promise.all(
+                    [...mapObj.entries()].map(
+                        async ([key, values]: [K, Array&lt;V>]): Promise&lt;[K, U]> =>
+                            [key, await fn(key, values)]
+                    )
+                )
+            );
+        }
+    };
+};
+
+/**
+ * Common methods to flatten an array in Javascript are
+ * - arr.reduce((accumulator, currentValue) => accumulator.concat(currentValue), [])
+ * - Array.prototype.concat.apply([], arr)
+ * - for-loop and arr.push()
+ * - Combination of the above with spread operator
+ *
+ * We have found that for small arrays Array.prototype.concat.apply is the fastest, but it fails
+ * on large arrays with "RangeError: Maximum call stack size exceeded". This loop is only
+ * slightly slower but won't fail for large arrays. push(...arr) worked even for very large
+ * arrays but was slightly slower than this loop for on Chrome and Firefox for all tested array
+ * sizes.
+ *
+ * @param {Array&lt;*>} arr
+ * @param {number} depth
+ * @param {number} [currentDepth=0]
+ * @returns {Array&lt;*>}
+ */
+const flatten = function &lt;T, X> (
+    arr: Array&lt;Array&lt;T> | X>,
+    depth: number,
+    currentDepth?: number = 0
+): Array&lt;T | X> {
+    const result: Array&lt;T | X> = [];
+
+    for (let i = 0, length = arr.length; i &lt; length; i++) {
+        const value: Array&lt;T> | X = arr[i];
+
+        if (Array.isArray(value) &amp;&amp; currentDepth &lt; depth) {
+            result.push(
+                ...flatten(((value: any): Array&lt;Array&lt;T> | X>), depth, currentDepth + 1)
+            );
+        } else {
+            result.push(value);
+        }
+    }
+
+    return result;
+};
+
+/**
+ * Flatten an array that contains values and arrays. Default behavior is to flatten a single
+ * level deep.
+ * @param {Array&lt;*>} arr
+ * @param {number} [depth=1]
+ * @returns {Array&lt;*>} Returns a new array that is the flattened version of the input array
+ */
+module.exports.flat = function &lt;T, X> (arr: Array&lt;Array&lt;T> | X>, depth?: number = 1): Array&lt;T | X> {
+    // https://tc39.github.io/proposal-flatMap/
+    // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat
+    // $FlowExpectedError - Flow does not know about flat() yet
+    if (isFunction(Array.prototype.flat)) {
+        // $FlowExpectedError
+        return arr.flat(depth);
+    }
+
+    // Fastest but does not work for very large arrays, and it becomes slow when used over and
+    // over recursively because it creates a new array each time, so we use it only for the special
+    // (but most common common) case. In tests in Chrome, node.js, Firefox and IE 100,000
+    // elements could still be handled but a common limit of earlier versions was 65535 elements.
+    // The maximum size varies greatly between JS engines, this should be a safe upper limit for
+    // the "happy path".
+    // Also see https://stackoverflow.com/a/11211669/544779 and
+    // https://stackoverflow.com/q/22747068/544779
+    if (arr.length &lt; 65535 &amp;&amp; depth === 1) {
+        return Array.prototype.concat.apply([], arr);
+    }
+
+    return flatten(arr, depth);
+};
+
+/**
+ * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
+ * function and reports them through a callback function. Optionally it rethrows the intercepted
+ * exception.
+ *
+ * ## Two different use cases
+ *
+ * 1. A t-pipe (like
+ *    [the "tee" Unix command]{@link https://en.wikipedia.org/wiki/Tee_(command)})
+ *    where we intercept the exception to send it to a 3rd party that otherwise would not see the
+ *    error through a callback function, but then rethrow the exception so that the function's
+ *    parent (caller) does not notice the interception.
+ *
+ * 2. Functions that run decoupled from the code that started the, for example through
+ *    `setTimeout`. They have no parent, if they throw the exception would immediately end up
+ *    with the runtime. The wrapper catches the exception and redirects the error object to a
+ *    callback.
+ *
+ * ## Explanation
+ *
+ * The structure of this function is a function that returns a function that returns a function:
+ *
+ * ```js
+ * ((Error) => void, ?boolean) => (Function) => (...args) => any
+ * ```
+ *
+ * The first function takes a callback to be invoked each time there is an error, which receives
+ * the `Error` object as its single argument.
+ *
+ * 1. The second function receives the function that should be wrapped.
+ *
+ * 2. The first function is the wrapped function, which is used in place of the original function.
+ *
+ * 3. Those three steps are potentially located in very different places/modules.
+ *
+ * Functions returning functions are a method to cross-connect different places in modules
+ * independent of their lexical hierarchy. Imagine a traveler wandering to many different
+ * places, collecting data and learning new methods, and at the end, after coming back home,
+ * putting it all together, using the new methods learned on the journey and the information
+ * collected in the many places they visited to create something new in the final location.
+ *
+ * Our scenario is that you have one error callback function to collect errors from several
+ * functions that you don't invoke but that you control (for example, our chum-exporter service
+ * functions are even invoked from an external 3rd party, but the exporter as the "manager" of
+ * the "employees" (the service functions) should be informed, not the "customer" who placed
+ * an order (the remote instance).
+ *
+ * That single callback is used to collect errors from several functions, and each of the
+ * functions are expected to be called many times.
+ *
+ * Our scenario would look like this:
+ *
+ * 1. ONE TIME: The onError callback is provided (you get a new function for step 2). Since this
+ *    step is performed only once you get one partially applied function back that can now be
+ *    used for all service functions.
+ *
+ *    ```js
+ *    // Create a wrapper and an error callback function one time
+ *    const errorWrapper = FunctionUtils.createAsyncErrorWrapper(
+ *        error => console.log(error)
+ *    );
+ *    ```
+ *
+ * 2. MANY TIMES: You can use the error wrapper function created in step 1. many times, for as
+ *    many functions as you like. The function that is to be watched for errors is provided as
+ *    the single argument for the 2nd step. This yields a wrapped function that functions just
+ *    like an unwrapped one, except that errors are sent to the `onError` function provided in
+ *    step 1., after which they are rethrown if `rethrow` was set to `true`.
+ *
+ *    ```js
+ *    // Apply the wrapper to many functions
+ *    const wrappedFunction1 = errorWrapper(myFunction1);
+ *    const wrappedFunction2 = errorWrapper(myFunction2);
+ *    ```
+ *
+ * 3. MANY MANY(!) TIMES: The respective wrapped function is called many times (in our
+ *    chum-exporter service function example, to respond to requests by the remote instance,
+ *    e.g. to send a file). Only if there is an error does the presence of the wrapper around the
+ *    original function have any impact.
+ *
+ *    ```js
+ *    // Use the wrapped functions many, many times
+ *    myArray1.map(val => wrappedFunction1(val));
+ *    ...
+ *    const someResult1 = wrappedFunction2(...arguments1);
+ *    const someResult2 = wrappedFunction2(...arguments2);
+ *    ```
+ *
+ * ## Example of usage in One
+ *
+ * Module {@link module:chum-exporter|chum-exporter's} service functions provided to a remote
+ * instance through a websocket-promisifier controlled connection. The caller of the function is
+ * the websocket-promisifier, which when it gets a rejected promise returns a generic error message
+ * to the remote instance. We create a T-pipe like mechanism to also send the error to the main
+ * exporter function's promise, which in turn is used to inform the overall Chum parent module
+ * that a service requested by the remote instance had a problem.
+ *
+ * @param {function(Error)} onError Callback function to receive the error object
+ * @param {boolean} [rethrow=false] Should the error be rethrown after the interception?
+ * @returns {function(Function):function(*):Promise&lt;*>} Returns a function that takes a
+ * function (synchronous or asynchronous) as argument, which is then wrapped by a try/catch. The
+ * wrapped function returns the return value of the function it wraps **or `undefined`** in case
+ * of an error, unless `rethrow` is `true`.
+ */
+module.exports.createAsyncErrorWrapper = (
+    onError: (Error) => void,
+    rethrow: boolean = false
+) => &lt;T: Function> (
+    fn: T
+) => async (
+    ...args: Array&lt;mixed>
+): Promise&lt;Void&lt;$Call&lt;ExtractReturnType, T>>> => {
+    try {
+        // The "await" enables the try/catch for the promise
+        // Returns the function's result or "undefined" if rethrow is false
+        return await fn(...args);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        onError(err);
+
+        if (rethrow) {
+            throw err;
+        }
+    }
+};
+
+/**
+ * Takes a function and returns a wrapped function that caches the results of the given function.
+ * @param {Function} fn The function whose results are to be cached
+ * @param {Function} [keyFunc] An optional function that receives the arguments as an array
+ * parameter to create a key for the cache. By default the first argument to the `fn` function
+ * is used. Since the cache is a `Map` object types other than strings can be used, but if the
+ * type is an object remember that it must be the exact same object (memory reference) to get
+ * the cached result.
+ * @returns {Function} Returns a function that returns the cached result if it is available,
+ * otherwise it runs the supplied function
+ */
+module.exports.memoize = function &lt;T: Function> (
+    fn: T,
+    keyFunc: (Array&lt;mixed>) => mixed = (args: Array&lt;mixed>) => args[0]
+): T {
+    const cache: Map&lt;mixed, $Call&lt;ExtractReturnType, T>> = new Map();
+
+    // Flow type cast to the exact type of the memoized function
+    return (
+        ((...args) => {
+            const hashKey = keyFunc(args);
+            const cachedResult = cache.get(hashKey);
+
+            if (cachedResult === undefined) {
+                const result = fn(...args);
+                cache.set(hashKey, result);
+                return result;
+            }
+
+            return cachedResult;
+        }: any): T
+    );
+};
+
+/**
+ * This is a throttle function with a "guaranteed and fixed delay since call" guarantee:
+ * Whenever the function gets called, its execution always takes place exactly `delay`
+ * milliseconds later. Any calls to the function between the first call and the execution are
+ * ignored. Any calls to the function after it executed again start the delayed execution. This
+ * means that there will *always* be an execution of the given function after any call to the
+ * throttled function, be it through the active timer or through setting up a new timer.
+ *
+ * **Unless you provide an `onError` callback the function should not throw any errors or return
+ * a promise that could be rejected.** It is executed through `setTimeout`, i.e. it has no
+ * parent to catch the error.
+ *
+ * **Arguments:** The throttled function does not take any arguments. The reason is that since
+ * calls to the function other than the ones that start the timer are discarded. Since it is
+ * unforeseeable which ones are discarded allowing the function to take arguments might lead to
+ * hard- to debug errors in your code unless you design for that fact. Whatever the function
+ * needs should be provided from its environment, e.g. an array that accumulates data and is
+ * processed and emptied by the throttled function. The reference to the data should be bound or
+ * provided in the function's lexical scope before the throttled wrapper is created.
+ *
+ * @param {function(*)} fn The function whose calls are to be throttled but with fixed delay
+ * execution guarantee. Its return values, if there are any, are lost.
+ * @param {number} delay The fixed "best effort" delay in milliseconds. It is only as accurate as a
+ * Javascript timer can be, so slight deviations are to be expected (also depends on how full the
+ * Javascript event loop is at the time).
+ * @param {function(Error)} [onError] Since the function will be run through `setTimeout` it
+ * should not throw any errors or return a rejected promise. If an `onError` callback function
+ * is provided errors will be caught and reported through this callback.
+ * @returns {ThrottledFunction} Returns an object with the throttled function and a function to
+ * cancel the timer if it is running.
+ */
+module.exports.throttleWithFixedDelay = function &lt;T: Function> (
+    fn: T,
+    delay: number,
+    onError?: (Error) => void
+): ThrottledFunction {
+    let timeoutId: Void&lt;TimeoutID>;
+
+    const cancel = () => {
+        clearTimeout(timeoutId);
+        timeoutId = undefined;
+    };
+
+    const throttled = (): void => {
+        // The timer is already active and will execute the function. The function being called
+        // at this time neither delays nor hastens the calling of the function - any calls
+        // during this time are ignored.
+        if (timeoutId !== undefined) {
+            return;
+        }
+
+        timeoutId = setTimeout(
+            async () => {
+                timeoutId = undefined;
+
+                try {
+                    // Works for both synchronous or asynchronous functions
+                    await fn();
+                } catch (err) {
+                    if (typeof onError === 'function') {
+                        onError(err);
+                    } else {
+                        err.message = 'UNHANDLED EXCEPTION: No onError callback\n' + err.message;
+                        err.stack += (new Error()).stack;
+                        // Leads to "Unhandled promise rejection" error, no other option
+                        throw err;
+                    }
+                }
+            },
+            delay
+        );
+    };
+
+    return {
+        cancel,
+        throttled
+    };
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: chum-exporter-collector.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: chum-exporter-collector.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {ThrottledFunction} from './util/function.js';
+import type {IteratorCbParam} from './object-graph-iterator.js';
+import type {Void} from './type-checks.js';
+import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
+import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects.js';
+import type {TrackingPromiseObj} from './util/promise.js';
+
+type AccessibleObjectsEventFn = (AccessibleObjectsEventData) => Promise&lt;void>;
+
+/**
+ * Type of function in {@link HashesCollectionApi} to add hashes to the collection
+ * @typedef {function(IteratorCbParam)}
+ */
+export type AddHashToCollection = (IteratorCbParam) => void;
+
+/**
+ * Type of function in {@link HashesCollectionApi} to add hashes to the collection
+ * @typedef {function(IteratorCbParam):Promise&lt;undefined>}
+ */
+export type AddHashToCollectionAndWait = (IteratorCbParam) => Promise&lt;void>;
+
+/**
+ * @typedef {Object} HashesCollectionApi
+ * @property {Set&lt;Promise&lt;*>>} activeSendPromises Promises for all "accessible objects" websocket
+ * event messages we sent and which have not yet been fulfilled. The promises' return types do
+ * not matter because only the promises themselves are used for synchronization, their
+ * fulfillment values are not used.
+ * @property {AddHashToCollection} addHash Add a hash, its ID hash (if applicable), its type,
+ * and an array of BLOBs that it links to to the collection.
+ * @property {AddHashToCollectionAndWait} addHashAndWaitForRemote Add a hash, its ID hash (if
+ * applicable), its type, and an array of BLOBs that it links to to the collection.
+ * @property {function(boolean)} sendNow Send all hashes in the collection to the remote instance
+ */
+export type HashesCollectionApi = {|
+    activeSendPromises: Set&lt;Promise&lt;mixed>>,
+    addHash: AddHashToCollection,
+    addHashAndWaitForRemote: AddHashToCollectionAndWait,
+    sendNow: (Void&lt;number>) => Promise&lt;void>
+|};
+
+const FunctionUtils = require('./util/function.js');
+const PromiseUtils = require('./util/promise.js');
+
+const BINARY = require('./object-recipes.js').BINARY;
+const UTF8 = require('./object-recipes.js').UTF8;
+const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
+
+/**
+ * This number is used to bind the speed at which the exporter generates accessible hashes to
+ * the speed with which the remote importer is able to process them, including downloading objects
+ * from us.
+ *
+ * The iterator(s) iterating over the accessible object graphs linked from Access[Mutable]
+ * objects are stopped by waiting for the asynchronous collector callback functions that they
+ * call for each visited node (ONE object) in the graph. They are resumed when the size of the
+ * Map&lt;SHA256Hash, boolean> storing the hashes and status of collected accessible hashes falls
+ * below this amount of entries. This map is grown by collecting accessible hashes and it is
+ * reduced each time the remote instance sends an acknowledgement message with an
+ * Array&lt;SHA256Hash> of hashes it processed (it does not need them or it downloaded them from us).
+ * @type {number}
+ */
+const RESUME_THRESHOLD = 50;
+
+/**
+ * Creates a function to send an "accessible objects" event to the remote importer.
+ * @private
+ * @param {function(number,*):Promise&lt;*>} wsSend Websocket promisifier API send function created
+ * by {@link module:websocket-promisifier|websocket-promisifier}
+ * @param {Set&lt;Promise&lt;*>>} activeSendPromises Set of all currently active
+ * (unresolved) "sendAccessibleObjectsEvent" promises
+ * @returns {function(Array&lt;AccessibleObjectsList>,boolean=):Promise&lt;undefined>} Returns a function that
+ * sends an ACCESSIBLE_OBJECTS_EVENT message
+ */
+const createSendAccessibleObjectsEventFn = (
+    wsSend: (type: number, ...args: $ReadOnlyArray&lt;mixed>) => Promise&lt;mixed>,
+    activeSendPromises: Set&lt;Promise&lt;mixed>>
+) => async (
+    data: AccessibleObjectsEventData
+): Promise&lt;void> => {
+    // "timestamp" needs to be sent in any case, but no data and also no "timestamp" does not
+    if (data.timestamp === undefined &amp;&amp; data.list.length === 0) {
+        return Promise.resolve();
+    }
+
+    const responsePromise: Promise&lt;mixed> = wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, data);
+
+    activeSendPromises.add(responsePromise);
+
+    let response: mixed;
+
+    try {
+        response = await responsePromise;
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    } finally {
+        activeSendPromises.delete(responsePromise);
+    }
+
+    // It may seem excessive to check "nothing", but if we get something else this is worth
+    // reporting - there should not be any value.
+    if (response !== undefined) {
+        throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
+    }
+};
+
+/**
+ * Creates a function that returns a promise that resolves when the number of entries in the Map
+ * of accessible hashes (managed by parent module {@link module:chum-exporter.create|chum-exporter})
+ * is less than `RESUME_THRESHOLD`. This function is used to pause iterators by letting them
+ * wait for the hash-collecting callbacks, which in turn wait for this function's promise to
+ * resolve.
+ * @private
+ * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
+ * @returns {WaitForRemoteToCatchUpFn} Returns a function that returns a promise that fulfills
+ * when the net number of accessible hashes falls below a threshold value
+ */
+const createWaitForRemoteToCatchUpFn = (
+    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void
+): WaitForRemoteToCatchUpFn => {
+    // List of unresolved promises. As soon as they are resolved the iterator callback function
+    // that waited exits and we don't need it any more. Each new call to the wait-function
+    // creates a fresh promise that is stored here until it is fulfilled.
+    const promises: Array&lt;TrackingPromiseObj&lt;void>> = [];
+
+    let lastAccessibleObjectsSize: number = 0;
+    // let lastUnacknowledgedSize: number = 0;
+
+    // Each time an ACKNOWLEDGE request is received from the remote importer with a list of
+    // hashes it has processed (retrieved or it determined it already has them) this function is
+    // called with the new size of hashes we sent in "accessible hashes" events AND did not yet
+    // receive an acknowledgement for. The remote instance's importer still is busy processing
+    // these hashes. We don't want to let the list grow too large (the iterator keeps adding to it),
+    // so we let the iterator resume only when the number of hashes in this list falls below a
+    // threshold.
+    const onAck = (accessibleObjectsSize: number, unacknowledgedSize: number) => {
+        lastAccessibleObjectsSize = accessibleObjectsSize;
+        // lastUnacknowledgedSize = unacknowledgedSize;
+
+        if (accessibleObjectsSize &lt; RESUME_THRESHOLD) {
+            while (promises.length > 0) {
+                promises.pop().resolve();
+            }
+        }
+    };
+
+    // We are informed about ACKNOWLEDGE messages received by chum-exporter-service-functions,
+    // used by the remote instance's importer to acknowledge hashes it received via "accessible
+    // hashes" events that we sent there from this module.
+    subscribeToOnAcknowledgeMsg(onAck);
+
+    // THIS is the actual "wait" function used by the iterator callback collecting hashes.
+    // Assumption: We ALWAYS wait for the next ACK message from the remote. We don't check the
+    // current state of the wait-condition, we just assume it tells us to wait at least until
+    // the next such message. Every call produces a fresh promise.
+    return (): Promise&lt;void> => {
+        if (lastAccessibleObjectsSize &lt; RESUME_THRESHOLD) {
+            return Promise.resolve();
+        }
+
+        const p = PromiseUtils.createTrackingPromise();
+        promises.push(p);
+        return p.promise;
+    };
+};
+
+/**
+ * Creates an environment that manages the collection of hashes collected a) by the object graph
+ * iterator that starts from all {@link AccessObj|Access[Mutable] objects} granting access to
+ * the remote instance, and b) if `keepRunning` is `true` for any objects created while the
+ * remote instance remains connected that it should have access to, or that it gains access to
+ * because new rights are created. Hashes are removed from the collection when they are sent to
+ * the remote instance.
+ * @private
+ * @param {function(number,*):Promise&lt;*>} wsSend Websocket promisifier API send function created
+ * by {@link module:websocket-promisifier|websocket-promisifier}
+ * @param {function(Error)} onSendError
+ * @param {function(SHA256Hash):boolean} addAccessibleHashToCache
+ * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
+ * @param {number} maxNotificationDelay
+ * @param {TrackingPromiseObj} exporterTracker The exporter tracker promise is used to cancel
+ * any still running timers for throttled sending of collected hashes. When that promise
+ * resolves there will not be a connection any more.
+ * @returns {HashesCollectionApi} An object with methods to access the collection of hashes
+ */
+module.exports.create = function (
+    wsSend: (type: number, ...args: $ReadOnlyArray&lt;mixed>) => Promise&lt;mixed>,
+    onSendError: (Error) => void,
+    addAccessibleHashToCache: (SHA256Hash) => boolean,
+    subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
+    maxNotificationDelay: number,
+    exporterTracker: TrackingPromiseObj&lt;void>
+): HashesCollectionApi {
+    // When we send accessible hashes we send whatever is in this collection, emptying it
+    const collectedHashes: Array&lt;AccessibleObjectsList> = [];
+
+    // API object property: Promises for all websocket messages sent but not yet fulfilled
+    const activeSendPromises: Set&lt;Promise&lt;mixed>> = new Set();
+
+    // The actual send function, which can throw an error or fulfill with a resolved or a rejected
+    // promise
+    const sendAccessibleObjectsEvent: AccessibleObjectsEventFn = createSendAccessibleObjectsEventFn(
+        wsSend,
+        activeSendPromises
+    );
+
+    const waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn = createWaitForRemoteToCatchUpFn(
+        subscribeToOnAcknowledgeMsg
+    );
+
+    // The timestamp argument is only provided when sendNow() is called directly, e.g. at the
+    // end of the initial full synchronization. When called through the throttled wrapper there
+    // will be no arguments passed through.
+    const sendNow = (timestamp?: number): Promise&lt;void> => {
+        // Clone and then empty the array
+        const copy: Array&lt;AccessibleObjectsList> = [...collectedHashes];
+        collectedHashes.length = 0;
+
+        // If sendNow() is called from the throttled function wrapper this is a NOOP (the timer
+        // no longer runs anyway), but when sendNow() is called directly this cancels any
+        // running timers which become unnecessary since the function would find an empty list
+        // when it is run. If there should be more data a new timer will be started anyway.
+        cancelThrottled();
+
+        return sendAccessibleObjectsEvent({
+            list: copy,
+            timestamp
+        });
+    };
+
+    const {cancel: cancelThrottled, throttled: sendThrottled}: ThrottledFunction = FunctionUtils.throttleWithFixedDelay(
+        sendNow,
+        maxNotificationDelay,
+        onSendError
+    );
+
+    exporterTracker.promise
+    .catch(ignore => undefined)
+    .then(() => cancelThrottled());
+
+    // Hashes can be added from:
+    // - The initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
+    //   Access[Mutable] objects
+    // The following may occur both before and after a full sync. from the initial request is done:
+    // - Version map update events
+    // - New Access[Mutable] object triggers object hash iterator
+    // - New Group membership triggers finding of Access[Mutable] objects and then the object hash
+    //   iterator
+    // Messages for "accessible objects" are sent through a throttled function after a maximum
+    // delay of maxNotificationDelay.
+    const addHash: AddHashToCollection = (data: IteratorCbParam): void => {
+        const wasAdded: boolean = addAccessibleHashToCache(data.hash);
+
+        if (!wasAdded) {
+            // Duplicate: This hash was already reported earlier
+            return;
+        }
+
+        collectedHashes.push([data.hash, data.obj.type, data.hashesForIdReferences]);
+
+        // The iterator does not (cannot) descend into BLOB/CLOB links and the version map updates
+        // also only yield the object itself. That means BLOB links (i.e. everything that is not
+        // a Reference object link to another ONE object) have to be added here too.
+
+        data.links.blobs.forEach((blobHash: SHA256Hash): void => {
+            addAccessibleHashToCache(blobHash);
+            collectedHashes.push([blobHash, BINARY, null]);
+        });
+
+        data.links.clobs.forEach((clobHash: SHA256Hash): void => {
+            addAccessibleHashToCache(clobHash);
+            collectedHashes.push([clobHash, UTF8, null]);
+        });
+
+        sendThrottled();
+    };
+
+    const addHashAndWaitForRemote: AddHashToCollectionAndWait = async (data: IteratorCbParam): Promise&lt;void> => {
+        addHash(data);
+        await waitForRemoteToCatchUp();
+    };
+
+    return {
+        activeSendPromises,
+        addHash,
+        addHashAndWaitForRemote,
+        sendNow
+    };
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
