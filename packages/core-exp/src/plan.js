@@ -493,7 +493,7 @@ const handleExistingPurePlan = async function (
  * Plan.
  * @private
  * @param {PlanOptions} planOptions
- * @param {boolean} impure `true` for impure Plan,s `false`for pure (idempotent) Plans
+ * @param {boolean} pure `true` for pure (idempotent) Plans, `false`for impure Plans
  * @param {string} sArgs sorted-stringified version of the arguments
  * @param {Array<*>} args
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
@@ -501,7 +501,7 @@ const handleExistingPurePlan = async function (
  */
 const createObjectsWithPlan = async function (
     planOptions: PlanOptions,
-    impure: boolean,
+    pure: boolean,
     sArgs: string,
     args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -536,7 +536,7 @@ const createObjectsWithPlan = async function (
         // Dummy parameter for impure code that depends on external state because it is not
         // idempotent. This parameter leads to creation of a different Plan object for otherwise
         // equal Plan parameters. Its value does not matter as long as it serves that purpose.
-        impureParam: impure ? undefined : planStartTime.toString() + Math.random().toString(),
+        impureParam: pure ? undefined : planStartTime.toString() + Math.random().toString(),
         // Modules loaded from ONE storage will have both name and hash, system modules and
         // core ONE library modules will only have a name and no code hash.
         moduleName: moduleLoader.name,
@@ -591,7 +591,7 @@ const createObjectsWithPlan = async function (
     // exist yet and needs to be run.
     try {
         // The "await" enables the try/catch for this promise.
-        return impure === false && planStatus === StorageBaseCommon.CREATION_STATUS.EXISTS ?
+        return pure && planStatus === StorageBaseCommon.CREATION_STATUS.EXISTS ?
             await handleExistingPurePlan(planHash, planOptions, sArgs) :
             await createNewPlanResult(planOptions, planHash, planStartTime, args, sArgs);
     } catch (err) {
@@ -603,13 +603,13 @@ const createObjectsWithPlan = async function (
 /**
  * @private
  * @param {PlanOptions} planOptions
- * @param {boolean} impure `true` for impure Plan,s `false`for pure (idempotent) Plans
+ * @param {boolean} pure `true` for pure (idempotent) Plans, `false`for impure Plans
  * @param {*} args Arguments for the createObjects() function of the module.
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan and the PlanEnd object
  */
 const callPlan = async function (
     planOptions: PlanOptions,
-    impure: boolean,
+    pure: boolean,
     args: $ReadOnlyArray<any>
 ): Promise<PlanResult> {
     if (!isObject(planOptions)) {
@@ -662,7 +662,7 @@ const callPlan = async function (
 
     const planPromise: Promise<PlanResult> = createObjectsWithPlan(
         planOptions,
-        impure,
+        pure,
         sArgs,
         args
     );
