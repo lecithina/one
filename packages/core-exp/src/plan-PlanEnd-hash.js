@@ -2,6 +2,8 @@
 'use strict';
 
 /**
+ * The function to create {@link PlanEndObj|PlanEnd object} hashes has been extracted into its
+ * own module to avoid a circular import.
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
