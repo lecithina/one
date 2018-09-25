@@ -613,18 +613,20 @@ export type PersonIdObj = {|
  * @property {'Plan'} type
  * @property {string} parameters The (deterministic) JSON-stringified parameters the Plan was
  * called with
- * @property {string} moduleName The name of the module the Plan was called to execute
- * @property {number} [impureParam] Functions run as *impure Plans* use external state that is only
+ * @property {string} [impureParam] Functions run as *impure Plans* use external state that is only
  * available after the function has been started, because it is obtained from an external
  * source. Pure Plans on the other hand are idempotent and always create the exact same result
  * (i.e. objects) when called with the exact same parameters. Since we cannot represent the at
  * Plan object creation still unknown external state we add this *dummy property*, which
- * essentially is a timestamp combined with a counter (to work around the only millisecond
- * resolution of Javascript timestamps, in case such a Plan would be called more than once in a
- * millisecond, even just once). This leads to the creation of a different Plan object and
- * subsequent execution of the Plan module's code for the exact same Plan module and parameters.
- * Pure Plans, where this parameter remains undefined, instead return an already existing result
- * if the same Plan is called again.
+ * is a timestamp combined with a random number as string. The random part serves two purposes:
+ * For one, the timestamp only has millisecond resolution and it is plausible that there could
+ * be calls to the same Plan within the same millisecond. Second, timestamps may not be
+ * completely accurate all the time. If time is adjusted it is possible to end up with the same
+ * timestamp again. Inclusion of this property into the Plan objectt leads to the creation of
+ * a different Plan object and subsequent execution of the Plan module's code for the exact same
+ * Plan module and parameters. Pure Plans, where this parameter remains undefined, instead
+ * return an already existing result if the same Plan is called again.
+ * @property {string} moduleName The name of the module the Plan was called to execute
  * @property {ReferenceObj} [moduleHash] Points to the Module object representing the code. This
  * is only set if the requested module is a versioned ONE module loaded from ONE storage.
  * @property {Array<ReferenceObj>} moduleDependency Module dependencies loaded from
@@ -636,8 +638,8 @@ export type PersonIdObj = {|
 export type PlanObj = {|
     type: 'Plan',
     parameters: string,
+    impureParam?: string,
     moduleName: string,
-    impureParam?: number,
     moduleHash?: ReferenceObj,
     moduleDependency?: Array<ReferenceObj>,
     namedDependency?: Array<string>
@@ -1405,14 +1407,13 @@ const CORE_RECIPES: Array<RecipeObj> = [
                 itemprop: 'parameters'
             },
             {
-                // <span itemprop="moduleName">${module-name}</span>
-                itemprop: 'moduleName'
+                // <span itemprop="impureParam">${random}</span>
+                itemprop: 'impureParam',
+                optional: true
             },
             {
-                // <span itemprop="impureParam">${number}</span>
-                itemprop: 'impureParam',
-                valueType: 'number',
-                optional: true
+                // <span itemprop="moduleName">${module-name}</span>
+                itemprop: 'moduleName'
             },
             {
                 itemprop: 'moduleHash',

@@ -132,7 +132,7 @@ describe('Storage reverse map test', () => {
             // - 2 reverse maps OneTest$KeyValueMap, Person => OneTest$ReferenceTest
             // - 1 PlanEnd object
             // - 2 reverse maps OneTest$KeyValueMap, Person => PlanEnd
-            await Storage.createSingleObjectThroughPlan(
+            await Storage.createSingleObjectThroughPurePlan(
                 {
                     module: '@module/ReferenceTestPlan',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
@@ -543,14 +543,14 @@ describe('Storage reverse map test', () => {
                 ObjectRecipes.getKnownTypes().filter(t => ObjectRecipes.isVersionedObjectType(t))
             );
 
-            const [person1, person2, person3] = await Storage.createManyObjectsThroughPlan(
+            const [person1, person2, person3] = await Storage.createManyObjectsThroughPurePlan(
                 identity,
                 {type: 'Person', email: 'Asomeone@somewhere.org'},
                 {type: 'Person', email: 'Bsomeother@someother.com'},
                 {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
             );
 
-            await Storage.createManyObjectsThroughPlan(
+            await Storage.createManyObjectsThroughPurePlan(
                 identity,
                 {
                     type: 'OneTest$VersionedReferenceTest',

@@ -156,7 +156,7 @@ describe('Find accessible objects test', () => {
             email3IdHash = await ObjectUtils.calculateIdHashOfObj(email3);
             unversionedObjHash = await ObjectUtils.calculateHashOfObj(unversionedObj);
 
-            await Storage.createManyObjectsThroughPlan(
+            await Storage.createManyObjectsThroughPurePlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
@@ -170,7 +170,7 @@ describe('Find accessible objects test', () => {
                 unversionedObj
             );
 
-            const refObjResult = await Storage.createSingleObjectThroughPlan(
+            const refObjResult = await Storage.createSingleObjectThroughPurePlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
@@ -222,7 +222,7 @@ describe('Find accessible objects test', () => {
     });
 
     it('should create access rights', async () => {
-        const accessResult = await Storage.createManyObjectsThroughPlan(
+        const accessResult = await Storage.createManyObjectsThroughPurePlan(
             {
                 module: 'lib/access',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -533,7 +533,7 @@ describe('Find accessible objects test', () => {
             ]
         };
 
-        const groupResult = await Storage.createSingleObjectThroughPlan(
+        const groupResult = await Storage.createSingleObjectThroughPurePlan(
             {
                 module: 'lib/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -550,7 +550,7 @@ describe('Find accessible objects test', () => {
             timestamp: groupResult.timestamp
         });
 
-        const accessResult = await Storage.createSingleObjectThroughPlan(
+        const accessResult = await Storage.createSingleObjectThroughPurePlan(
             {
                 module: 'lib/access',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}

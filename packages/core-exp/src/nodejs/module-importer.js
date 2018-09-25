@@ -46,7 +46,7 @@ module.exports.importJsModulesFromFs = async function (
                     const code = await readFile(path.join(directory, filename), 'utf8');
 
                     // Async. error stacktrace creation is handled by the outer function
-                    return Plan.createSingleObject(
+                    return Plan.createSingleObjectThroughPurePlan(
                         {
                             module: 'lib/module-importer'
                         },

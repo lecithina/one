@@ -8,7 +8,7 @@ import type {
     ChumObj, PersonObj, AccessObj, ReferenceToIdObj, ReferenceObj
 } from '../lib/core-types.js.flow';
 import type {
-    SetAccessMode, SetAccessParam, VersionedObjectCreation
+    SetAccessMode, SetAccessParam, VersionedObjectResult
 } from '../lib/storage.js.flow';
 import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test.js';
  */
@@ -46,8 +46,8 @@ module.exports.errObjConverter = function (key/*: string*/, value/*: mixed*/) {
 
 module.exports.grantAccess = async (o/*: SetAccessParam*/) => {
     try {
-        // const result/*: Array<VersionedObjectCreation<AccessObj>>*/ =
-        return await Storage.createManyObjectsThroughPlan(
+        // const result/*: Array<VersionedObjectResult<AccessObj>>*/ =
+        return await Storage.createManyObjectsThroughPurePlan(
             {module: 'lib/access'},
             [o]
         );

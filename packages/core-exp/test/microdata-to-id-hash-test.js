@@ -120,7 +120,7 @@ describe('Microdata to ID-hash tests', () => {
             await CryptoHelpers.createCryptoHash(moduleCode)
         );
 
-        testObjs = await Storage.createManyObjectsThroughPlan(
+        testObjs = await Storage.createManyObjectsThroughPurePlan(
             {
                 module: '@module/TestObjsCreation',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}

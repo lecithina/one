@@ -9,7 +9,7 @@ import type {
     OneUnversionedObjectTypes, OneVersionedObjectTypes
 } from '../lib/core-types.js.flow';
 import type {
-    AnyObjectCreation, SetAccessMode, SetAccessParam, VersionedObjectCreation
+    AnyObjectCreation, SetAccessMode, SetAccessParam, VersionedObjectResult
 } from '../lib/storage.js.flow';
 import type {ProcessComRequest, ProcessComResponse} from './chum-sync-alice-test.js';
  */
@@ -52,7 +52,7 @@ const init = async ()/*: Promise<void>*/ => {
     );
 
     // need to store both users for the authentication to work
-    await Storage.createManyObjectsThroughPlan(
+    await Storage.createManyObjectsThroughPurePlan(
         {
             module: 'lib/identity',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -64,7 +64,7 @@ const init = async ()/*: Promise<void>*/ => {
 
 let waitedForInit = false;
 
-const emptyChum = async ()/*: Promise<VersionedObjectCreation<ChumObj>>*/ => {
+const emptyChum = async ()/*: Promise<VersionedObjectResult<ChumObj>>*/ => {
     MessageBus.send('log', 'Running "emptyChum"');
 
     if (!waitedForInit) {
@@ -85,13 +85,10 @@ const emptyChum = async ()/*: Promise<VersionedObjectCreation<ChumObj>>*/ => {
     };
 
     try {
-        return Storage.createSingleObjectThroughPlan(
+        return Storage.createSingleObjectThroughImpurePlan(
             {module: 'lib/chum-sync'},
             initialChumObj,
-            Conf.bob.instance.name,
-            // Dummy: We want a new object being written each time because a Chum object has an
-            // implicit dependency on the time when it is run.
-            Date.now()
+            Conf.bob.instance.name
         );
         } catch (err) {
         err.stack += (new Error()).stack;
@@ -99,10 +96,10 @@ const emptyChum = async ()/*: Promise<VersionedObjectCreation<ChumObj>>*/ => {
     }
 };
 
-const onGoingChum = async ()/*: Promise<VersionedObjectCreation<ChumObj>>*/ => {
+const onGoingChum = async ()/*: Promise<VersionedObjectResult<ChumObj>>*/ => {
     MessageBus.send('log', 'Running "onGoingChum"');
 
-    return Storage.createSingleObjectThroughPlan(
+    return Storage.createSingleObjectThroughImpurePlan(
         {module: 'lib/chum-sync'},
         {
             commServerUrl: `ws://${Conf.testConnection.host}:${Conf.testConnection.port}`,
@@ -117,10 +114,7 @@ const onGoingChum = async ()/*: Promise<VersionedObjectCreation<ChumObj>>*/ => {
             idObjectsLatestOnly: false,
             maxNotificationDelay: 20
         },
-        Conf.bob.instance.name,
-        // Dummy: We want a new object being written each time because a Chum object has an
-        // implicit dependency on the time when it is run.
-        Date.now()
+        Conf.bob.instance.name
     );
 };
 
@@ -145,7 +139,7 @@ const createObj = async (object)/*: Promise<AnyObjectCreation>*/ => {
     MessageBus.send('log', 'Running "createObj" for ' + JSON.stringify(object));
 
     try {
-        return await Storage.createSingleObjectThroughPlan(
+        return await Storage.createSingleObjectThroughPurePlan(
             {
                 module: 'lib/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}

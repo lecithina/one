@@ -105,7 +105,7 @@ const beforeEach = async () => {
     );
 
     // need to store both users for the authentication to work
-    const [alice, bob] = await Storage.createManyObjectsThroughPlan(
+    const [alice, bob] = await Storage.createManyObjectsThroughPurePlan(
         {
             module: 'lib/identity',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -186,7 +186,7 @@ const before = async () => {
             value: Math.floor(Math.random() * 21) - 10  // [-10, 10]
         };
         promises.push(
-            Storage.createSingleObjectThroughPlan(
+            Storage.createSingleObjectThroughPurePlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -220,7 +220,7 @@ const checkObjectsStorageAndAccessTime = async () => {
             value: Math.floor(Math.random() * 21) - 10  // [-10, 10]
         };
         promises.push(
-            Storage.createSingleObjectThroughPlan(
+            Storage.createSingleObjectThroughPurePlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -278,10 +278,7 @@ const checkObjectsStorageAndAccessAndChumTime = async () => {
                     maxNotificationDelay: 20
                 }
             ),
-            Conf.alice.instance.name,
-            // Dummy: We want a new object being written each time because a Chum object
-            // has an implicit dependency on the time when it is run.a
-            Date.now()
+            Conf.alice.instance.name
         );
 
     // In case there is a process-stopping error between promise creation and the
@@ -316,7 +313,7 @@ const checkObjectsStorageAndAccessAndChumTime = async () => {
 
 
         promises.push(
-            Storage.createSingleObjectThroughPlan(
+            Storage.createSingleObjectThroughPurePlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}

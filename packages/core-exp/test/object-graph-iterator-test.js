@@ -387,7 +387,7 @@ describe('Object graph iterator test', () => {
         let planResults;
 
         try {
-            planResults = await Storage.createManyObjectsThroughPlan(
+            planResults = await Storage.createManyObjectsThroughPurePlan(
                 {
                     module: '@module/CreateTestObjects',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}

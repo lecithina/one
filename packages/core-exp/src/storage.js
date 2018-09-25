@@ -215,8 +215,11 @@ export type AnyObjectCreation = UnversionedObjectResult<OneUnversionedObjectType
 
 /**
  * These are the internal values for the enum `VERSION_UPDATES` defined in and exported by
- * storage-base-common.
+ * storage-base-common. **Never use the numeric values,** always use the symbols in
+ * `VERSION_UPDATES` exported by module `storage-base-common` and re-exported by the public
+ * storage API module `storage`.
  * @global
+ * @see {@link VERSION_UPDATES}
  * @typedef {(1|2|3|4|5)} VersionUpdatePolicyValues
  */
 export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
@@ -410,7 +413,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * // This Plan creates a variable number of "OneTest$Mailbox", "Email" and "Person" objects (the
  * latter
  * // for each email address in From/To/Cc headers of the emails)
- * const planResults = Storage.Plan.createManyObjects(
+ * const planResults = Storage.Plan.createManyObjectsThroughImpurePlan(
  *     {
  *         module: '@module/imap-mailbox-handler',
  *         versionMapPolicy: {
@@ -423,10 +426,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *     {
  *         imapAccount,
  *         imapConfiguration,
- *         mailboxNames: boxNames,
- *         // DUMMY ARGUMENT: We don't know the state of the external mailbox. Since it depends
- *         // on time we can create an artificial time-dependence.
- *         timeDependencyParameter: Date.now()
+ *         mailboxNames: boxNames
  *     });
  * ```
  *
@@ -443,14 +443,6 @@ export type VersionMapUpdatePolicy = {
  * @global
  * @typedef {Object} PlanOptions
  * @property {string} module The module whose createObjects() function is to be called
- * @property {boolean} [force=false] If true the code for the Plan will be run even if a PlanEnd
- * object exists and a previous result is available. This option can be used if the Plan's code
- * as side-effects apart from creating ONE objects and you don't want the Plan to be fulfilled
- * using previous results. In this case the new results will be compared with the previous ones
- * and if there is a discrepancy an Error is thrown: If the objects the Plan creates are
- * different each time you should add a (dummy) parameter (such as a timestamp) so that a new
- * Plan is created each time instead of using `force=true`. ONE Plans should always create the
- * exact same objects if the parameters are the same.
  * @property {number} [timeout] If object creation takes longer than this many milliseconds the
  * promise is rejected with a timeout error. The function called to create the object cannot be
  * stopped by ONE though, the respective application has to implement that itself. That is not a
@@ -533,10 +525,14 @@ export type SetAccessParam = {|
  * @property {Function} storeObject `(obj:OneObjectTypes) => Promise<ObjectCreation>` This
  * function automatically detects whether the object is versioned or unversioned and selects
  * either `storeUnversionedObject` or `storeVersionedObject`
- * @property {Function} createSingleObjectThroughSubPlan
- * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectCreation>`
- * @property {Function} createManyObjectsThroughSubPlan
- * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<Array<VersionedObjectCreation>>`
+ * @property {Function} createSingleObjectThroughPureSubPlan
+ * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectResult>`
+ * @property {Function} createManyObjectsThroughPureSubPlan
+ * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<Array<VersionedObjectResult>>`
+ * @property {Function} createSingleObjectThroughImpureSubPlan
+ * `(planOptions:PlanOptions, ...args:Array) => Promise<VersionedObjectResult>`
+ * @property {Function} createManyObjectsThroughImpureSubPlan
+ * `(planOptions:PlanOptions, ...args:Array<*>) => Promise<Array<VersionedObjectResult>>`
  */
 export type WriteStorageApi = {
     storeUTF8Clob: (str: string) => Promise<FileCreation>,
@@ -545,11 +541,19 @@ export type WriteStorageApi = {
     storeUnversionedObject: <T: OneUnversionedObjectTypes> (obj: T) => Promise<UnversionedObjectResult<T>>,
     storeVersionedObject: <T: OneVersionedObjectTypes> (obj: T) => Promise<VersionedObjectResult<T>>,
     storeObject: <T: OneObjectTypes> (obj: T) => Promise<AnyObjectCreation>,
-    createSingleObjectThroughSubPlan: (
+    createSingleObjectThroughPureSubPlan: (
         planOptions: PlanOptions,
         ...args: $ReadOnlyArray<any>
-    ) => Promise<VersionedObjectCreation<any>>,
-    createManyObjectsThroughSubPlan: (
+    ) => Promise<VersionedObjectResult<any>>,
+    createManyObjectsThroughPureSubPlan: (
+        planOptions: PlanOptions,
+        ...args: $ReadOnlyArray<any>
+    ) => Promise<Array<VersionedObjectResult<any>>>,
+    createSingleObjectThroughImpureSubPlan: (
+        planOptions: PlanOptions,
+        ...args: $ReadOnlyArray<any>
+    ) => Promise<VersionedObjectResult<any>>,
+    createManyObjectsThroughImpureSubPlan: (
         planOptions: PlanOptions,
         ...args: $ReadOnlyArray<any>
     ) => Promise<Array<VersionedObjectResult<any>>>,
@@ -769,22 +773,34 @@ module.exports.listVersionsByIdObj = async function (
     }
 };
 
+/**
+ * String constants for {@link SetAccessParam}'s `mode` parameter.
+ * @type {{REPLACE: 'replace', ADD: 'add'}}
+ */
+module.exports.SET_ACCESS_MODE = StorageBaseCommon.SET_ACCESS_MODE;
+
 // Create versioned objects with a Plan
 
 /**
  * @see {@link module:plan.createManyObjects|plan.createManyObjects}
  * @method
  */
-module.exports.createManyObjectsThroughPlan = Plan.createManyObjects;
+module.exports.createManyObjectsThroughPurePlan = Plan.createManyObjectsThroughPurePlan;
 
 /**
  * @see {@link module:plan.createSingleObject|plan.createSingleObject}
  * @method
  */
-module.exports.createSingleObjectThroughPlan = Plan.createSingleObject;
+module.exports.createSingleObjectThroughPurePlan = Plan.createSingleObjectThroughPurePlan;
 
 /**
- * String constants for {@link SetAccessParam}'s `mode` parameter.
- * @type {{REPLACE: 'replace', ADD: 'add'}}
+ * @see {@link module:plan.createManyObjects|plan.createManyObjects}
+ * @method
  */
-module.exports.SET_ACCESS_MODE = StorageBaseCommon.SET_ACCESS_MODE;
+module.exports.createManyObjectsThroughImpurePlan = Plan.createManyObjectsThroughImpurePlan;
+
+/**
+ * @see {@link module:plan.createSingleObject|plan.createSingleObject}
+ * @method
+ */
+module.exports.createSingleObjectThroughImpurePlan = Plan.createSingleObjectThroughImpurePlan;

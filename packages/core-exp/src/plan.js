@@ -20,9 +20,9 @@ import type {PlanStorageApiAndWriters} from './plan-storage-api.js';
 import type {
     AnyObjectCreation,
     FileCreation,
+    FileCreationStatus,
     ObjectCreationStatus,
-    PlanOptions,
-    UnversionedObjectResult
+    PlanOptions
 } from './storage.js';
 import type {Void} from './type-checks.js';
 
@@ -241,22 +241,23 @@ const collectWriterResults = async function (writers: PlanWritersPromises): Prom
  * @param {SHA256Hash} planHash The SHA-256 of the Plan object for this Plan.
  * @param {number} planStartTime The (millisecond) timestamp the Plan was started.
  * @param {Array<*>} args Arguments for the object-creation function of the given module.
- * @param {PlanEndObj} [previousPlanEndObj] If this is a forced re-run of the Plan we get the
- * previous PlanEnd object to compare the new results with. If there is a discrepancy between
- * previous and new results an error is thrown: Storage may now be in an inconsistent state as
- * far as the PlanEnd object containing all hashes of all objects created by the Plan is concerned.
- * The previous PlanEnd object has been replaced but the new one's results differ, but the old
- * results are still in storage, there version map key entries pointing to the Plan.
+ * @param {string} sArgs Previously stringified arguments array "args", so that we don't have to
+ * do it again just for the debug output
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectResult objects plus the PlanEnd object.
  */
-const createPlanResult = async function (
+const createNewPlanResult = async function (
     planOptions: PlanOptions,
     planHash: SHA256Hash,
     planStartTime: number,
     args: $ReadOnlyArray<any>,
-    previousPlanEndObj?: PlanEndObj
+    sArgs: string
 ): Promise<PlanResult> {
+    MessageBus.send(
+        'debug',
+        'Run Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
+    );
+
     // Function given to the module which it can use to store objects. It lets us keep track of all
     // object creation actions of the module.
     const {api: writeStorageApi, writers}: PlanStorageApiAndWriters = PlanStorageApi.create(
@@ -387,18 +388,6 @@ const createPlanResult = async function (
         )
     };
 
-    // This happens when "force:true" is set and a Plan that already has a PlanEnd object is
-    // forced to execute its code again.
-    if (previousPlanEndObj !== undefined) {
-        // Throws an Error if the results stored in the two PlanEnd objects differ (checks
-        // the number of items in each category and the hash values).
-        // SEQUENCE MATTERS (for the error messages): PREVIOUS OBJECT FIRST
-        // NOTE that if an Error is thrown it prevents the new PlanEnd object from being saved
-        // (What would we do with the old one? There is no good answer, the developer messed up
-        // and has to sort this out, code can't.)
-        PlanCompareTwoResults.compare(previousPlanEndObj, planEndObj);
-    }
-
     // Keep this synchronous call out of the try/catch for the asynchronous function calls
     const planEndObjMicrodata: string = ObjectToMicrodata.convert(planEndObj);
 
@@ -438,6 +427,65 @@ const createPlanResult = async function (
 };
 
 /**
+ * @private
+ * @param {SHA256Hash} hash
+ * @param {PlanOptions} planOptions
+ * @param {string} sArgs
+ * @returns {Promise<PlanResult>}
+ */
+const handleExistingPurePlan = async function (
+    hash: SHA256Hash,
+    planOptions: PlanOptions,
+    sArgs: string
+): Promise<PlanResult> {
+    // At this point the exact same Plan either
+    //  - Already ran and we can simply return the previous results,
+    //  - Already ran but didn't finish successfully.
+    // We find out if it finished by trying to load the Plan's matching PlanEnd object.
+
+    const planEndHash: SHA256Hash = await calculatePlanEndHash(hash);
+
+    let planEndObj: PlanEndObj;
+
+    try {
+        // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
+        // ran and is finished.
+        planEndObj = await StorageUnversionedObjects.getObjectWithType(
+            planEndHash, 'PlanEnd'
+        );
+    } catch (err) {
+        if (err.name === 'FileNotFoundError') {
+            // Plans that are still running don't end up here, they are prevented by the
+            // code in callPlan() which returns the promise of the already running Plan to
+            // the caller.
+            throw new Error(
+                `Found aborted Plan ${hash} (no corresponding PlanEnd object)`
+            );
+        } else {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+    }
+
+    // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
+    MessageBus.send(
+        'debug',
+        'Get existing Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
+    );
+
+    // We found a PlanEnd object, because if not an Error would be thrown; "force:true" is
+    // useless if a Plan has no previous PlanEnd object.
+
+    try {
+        // The "await" statements enable the try/catch for these promises
+        return await PlanExistingResult.getPreviousResult(planOptions, planEndObj);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+};
+
+/**
  * Internal Plan creation function that returns the PlanEnd object and the results of only the
  * versioned objects that were created. There are two public API Plan-creating functions that
  * extract exactly one or many (array) VersionedObjectResult objects from the PlanEnd object
@@ -445,6 +493,7 @@ const createPlanResult = async function (
  * Plan.
  * @private
  * @param {PlanOptions} planOptions
+ * @param {boolean} impure `true` for impure Plan,s `false`for pure (idempotent) Plans
  * @param {string} sArgs sorted-stringified version of the arguments
  * @param {Array<*>} args
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
@@ -452,6 +501,7 @@ const createPlanResult = async function (
  */
 const createObjectsWithPlan = async function (
     planOptions: PlanOptions,
+    impure: boolean,
     sArgs: string,
     args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -483,6 +533,10 @@ const createObjectsWithPlan = async function (
         // exact same JSON for similar objects that only differ in property insertion
         // order), and b) also handles Map and Set objects.
         parameters: sArgs,
+        // Dummy parameter for impure code that depends on external state because it is not
+        // idempotent. This parameter leads to creation of a different Plan object for otherwise
+        // equal Plan parameters. Its value does not matter as long as it serves that purpose.
+        impureParam: impure ? undefined : planStartTime.toString() + Math.random().toString(),
         // Modules loaded from ONE storage will have both name and hash, system modules and
         // core ONE library modules will only have a name and no code hash.
         moduleName: moduleLoader.name,
@@ -517,105 +571,45 @@ const createObjectsWithPlan = async function (
         namedDependency: moduleLoader.namedDependencies
     };
 
-    let storePlan: UnversionedObjectResult<PlanObj>;
+    let planStatus: FileCreationStatus;
+    let planHash: SHA256Hash;
 
     try {
         // If the Plan object already exists the "status" property of the creation result will be
         // StorageUnversionedObjects.CREATION_STATUS.EXISTS, meaning the exact same Plan already
         // ran.
-        storePlan = await StorageUnversionedObjects.storeUnversionedObject(planObj);
+        (
+            {hash: planHash, status: planStatus} =
+                await StorageUnversionedObjects.storeUnversionedObject(planObj)
+        );
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    if (storePlan.status === StorageBaseCommon.CREATION_STATUS.EXISTS) {
-        // At this point the exact same Plan either
-        //  - Already ran and we can simply return the previous results (unless `force` is true),
-        //  - Already ran but didn't finish successfully.
-        // We find out if it finished by trying to load the Plan's matching PlanEnd object.
-
-        const planEndHash: SHA256Hash = await calculatePlanEndHash(storePlan.hash);
-
-        let planEndObj: PlanEndObj;
-
-        try {
-            // This is (a) - If the promise resolves with a PlanEnd object this Plan was already
-            // ran and is finished.
-            planEndObj = await StorageUnversionedObjects.getObjectWithType(
-                planEndHash, 'PlanEnd'
-            );
-        } catch (err) {
-            if (err.name === 'FileNotFoundError') {
-                // Plans that are still running don't end up here, they are prevented by the
-                // code in callPlan() which returns the promise of the already running Plan to
-                // the caller.
-                throw new Error(
-                    `Found aborted Plan ${storePlan.hash} (no corresponding PlanEnd object)`
-                );
-            }
-
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-
-        // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".
-        MessageBus.send(
-            'debug',
-            planOptions.force === true ?
-                'Force-Run Plan [' :
-                'Get existing Plan from [' +
-                planOptions.module + '] ' + sArgs.substr(0, 420)
-        );
-
-        // We found a PlanEnd object, because if not an Error would be thrown; "force:true" is
-        // useless if a Plan has no previous PlanEnd object.
-
-        try {
-            // The "await" statements enable the try/catch for these promises
-            return planOptions.force === true ?
-
-                // We already have previous results but force=true tells us to re-run the Plan.
-                // Including the PlanEnd object as last parameter tells the function to compare
-                // the new PlanEnd object with the previous one before saving it. It will throw
-                // an error if there is any difference.
-                await createPlanResult(
-                    planOptions, storePlan.hash, planStartTime, args, planEndObj
-                ) :
-
-                await PlanExistingResult.getPreviousResult(planOptions, planEndObj);
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
-    } else {
-        MessageBus.send(
-            'debug',
-            'Run Plan [' + planOptions.module + '] ' + sArgs.substr(0, 420)
-        );
-
-        // status is StorageUnversionedObjects.CREATION_STATUS.NEW - This particular Plan does not
-        // exist yet and needs to be run.
-        try {
-            // The "await" enables the try/catch for this promise.
-            return await createPlanResult(
-                planOptions, storePlan.hash, planStartTime, args
-            );
-        } catch (err) {
-            err.stack += (new Error()).stack;
-            throw err;
-        }
+    // status is StorageUnversionedObjects.CREATION_STATUS.NEW - This particular Plan does not
+    // exist yet and needs to be run.
+    try {
+        // The "await" enables the try/catch for this promise.
+        return impure === false && planStatus === StorageBaseCommon.CREATION_STATUS.EXISTS ?
+            await handleExistingPurePlan(planHash, planOptions, sArgs) :
+            await createNewPlanResult(planOptions, planHash, planStartTime, args, sArgs);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
     }
 };
 
 /**
  * @private
  * @param {PlanOptions} planOptions
+ * @param {boolean} impure `true` for impure Plan,s `false`for pure (idempotent) Plans
  * @param {*} args Arguments for the createObjects() function of the module.
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan and the PlanEnd object
  */
 const callPlan = async function (
     planOptions: PlanOptions,
+    impure: boolean,
     args: $ReadOnlyArray<any>
 ): Promise<PlanResult> {
     if (!isObject(planOptions)) {
@@ -666,7 +660,12 @@ const callPlan = async function (
         return running;
     }
 
-    const planPromise: Promise<PlanResult> = createObjectsWithPlan(planOptions, sArgs, args);
+    const planPromise: Promise<PlanResult> = createObjectsWithPlan(
+        planOptions,
+        impure,
+        sArgs,
+        args
+    );
 
     runningPlans.set(stringPlanId, planPromise);
 
@@ -729,7 +728,7 @@ const callPlan = async function (
  * @returns {Promise<Array<AnyObjectCreation>>} Resolves with the results of the Plan as an array
  * of {@link VersionedObjectResult} or {@link UnversionedObjectResult} objects.
  */
-module.exports.createManyObjects = async function (
+module.exports.createManyObjectsThroughPurePlan = async function (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -740,7 +739,7 @@ module.exports.createManyObjects = async function (
     let planResult: PlanResult;
 
     try {
-        planResult = await callPlan(planOptions, args);
+        planResult = await callPlan(planOptions, true, args);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -775,7 +774,7 @@ module.exports.createManyObjects = async function (
  * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
  * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
  */
-module.exports.createSingleObject = async function (
+module.exports.createSingleObjectThroughPurePlan = async function (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -785,7 +784,7 @@ module.exports.createSingleObject = async function (
     let planResult: PlanResult;
 
     try {
-        planResult = await callPlan(planOptions, args);
+        planResult = await callPlan(planOptions, true, args);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -797,6 +796,95 @@ module.exports.createSingleObject = async function (
     }
 
     throw Error(
-        `The Plan returned ${planResult.results.length} objects instead of exactly one.`
+        `Plan module ${planOptions.module} returned ${planResult.results.length} objects instead of 1`
+    );
+};
+
+/**
+ * @see {@link createManyObjectsThroughPurePlan}
+ * @param {PlanOptions} planOptions
+ * @param {...*} args Arguments for the createObjects() function of the module. NOTE: The arguments
+ * are JSON.stringified, and the string identifies the Plan object. This has two implications:
+ * For one, only structures that can be stringified can be used in the parameter list, so the ES
+ * 2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
+ * iterates - and therefore stringifies - unordered objects like those of type Object in
+ * insertion order, two actually equal objects' JSON representation may differ if the properties
+ * where inserted in a different order, which would lead to the creation of a new Plan object
+ * instead of finding a previous one. Another thing to keep in mind is that Plan creation
+ * assumes "pure functions", meaning the same input always produces the same output (the same
+ * ONE object). If the object created by the code depends on parameters not reflected in the
+ * parameter list the same Plan object may be created when it should be different ones. This
+ * leads to subsequent Plans not being run, because if a Plan already exists and has a result
+ * that result is returned without running the code. If object creation depends on external
+ * state include dummy parameters, a timestamp for example. Even if they are not used by the
+ * code, since they are included in the Plan object they will lead to creation of a new Plan.
+ * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
+ * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
+ */
+module.exports.createManyObjectsThroughImpurePlan = async function (
+    planOptions: PlanOptions,
+    ...args: $ReadOnlyArray<any>
+    // Flow return type contains "any" to prevent checking of the exact type of
+    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
+    // string name) Flow cannot determine the type. Callers of this function must use a typecast
+    // to the exact type.
+): Promise<Array<any>> {
+    let planResult: PlanResult;
+
+    try {
+        planResult = await callPlan(planOptions, true, args);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    // Throw away the PlanEnd object which is there for internal uses.
+    return planResult.results;
+};
+
+/**
+ * @see {@link createSingleObjectThroughPurePlan}
+ * @param {PlanOptions} planOptions
+ * @param {...*} args Arguments for the createObjects() function of the module. NOTE: The arguments
+ * are JSON.stringified, and the string identifies the Plan object. This has two implications:
+ * For one, only structures that can be stringified can be used in the parameter list, so the ES
+ * 2016 types Map and Set are out, and so are objects with cycles. Second, since Javascript
+ * iterates - and therefore stringifies - unordered objects like those of type Object in
+ * insertion order, two actually equal objects' JSON representation may differ if the properties
+ * where inserted in a different order, which would lead to the creation of a new Plan object
+ * instead of finding a previous one. Another thing to keep in mind is that Plan creation
+ * assumes "pure functions", meaning the same input always produces the same output (the same
+ * ONE object). If the object created by the code depends on parameters not reflected in the
+ * parameter list the same Plan object may be created when it should be different ones. This
+ * leads to subsequent Plans not being run, because if a Plan already exists and has a result
+ * that result is returned without running the code. If object creation depends on external
+ * state include dummy parameters, a timestamp for example. Even if they are not used by the
+ * code, since they are included in the Plan object they will lead to creation of a new Plan.
+ * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
+ * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
+ */
+module.exports.createSingleObjectThroughImpurePlan = async function (
+    planOptions: PlanOptions,
+    ...args: $ReadOnlyArray<any>
+    // Flow return type contains "any" to prevent checking of the exact type of
+    // "VersionedObjectResult". Since the module cannot be statically checked (provided as
+    // string name) Flow cannot determine the type.
+): Promise<any> {
+    let planResult: PlanResult;
+
+    try {
+        planResult = await callPlan(planOptions, true, args);
+    } catch (err) {
+        err.stack += (new Error()).stack;
+        throw err;
+    }
+
+    if (planResult.results.length === 1) {
+        // Throw away the PlanEnd object which is there for internal uses.
+        return planResult.results[0];
+    }
+
+    throw Error(
+        `Plan module ${planOptions.module} returned ${planResult.results.length} objects instead of 1`
     );
 };

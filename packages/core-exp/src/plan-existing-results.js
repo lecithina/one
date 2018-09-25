@@ -50,7 +50,7 @@ const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * the object instead of the object itself
  * @returns {Promise<UnversionedObjectResult>}
  */
-const createPreviousUnversionedObjectCreation = async (
+const createPreviousUnversionedObjectResult = async (
     previousResult: ObjectCreationResult
 ): Promise<UnversionedObjectResult<OneUnversionedObjectTypes>> => {
     let obj: OneUnversionedObjectTypes;
@@ -200,7 +200,7 @@ module.exports.getPreviousResult = async function (
                             createPreviousVersionedObjectCreation(
                                 previousResult, previousPlanEndObj, versionMapPolicy
                             ) :
-                            createPreviousUnversionedObjectCreation(previousResult);
+                            createPreviousUnversionedObjectResult(previousResult);
                     }
 
                     throw new Error(

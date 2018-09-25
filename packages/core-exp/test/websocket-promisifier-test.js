@@ -6,7 +6,7 @@
 /*::
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js.flow';
 import type {SimpleReadStream, SimpleWriteStream} from '../lib/storage-base-common.js.flow';
-import type {FileCreation, UnversionedObjectCreation, WriteStorageApi} from
+import type {FileCreation, UnversionedObjectResult, WriteStorageApi} from
  '../lib/storage.js.flow';
  import type {Null, Void} from '../lib/type-checks.js.flow';
  */
@@ -141,7 +141,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             'TestFileCreation', moduleCodeForTestFileCreation
         );
 
-        fileCreationResult = await Storage.createSingleObjectThroughPlan(
+        fileCreationResult = await Storage.createSingleObjectThroughPurePlan(
             {
                 module: '@module/TestFileCreation',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
