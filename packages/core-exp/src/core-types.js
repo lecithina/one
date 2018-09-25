@@ -614,18 +614,30 @@ export type PersonIdObj = {|
  * @property {string} parameters The (deterministic) JSON-stringified parameters the Plan was
  * called with
  * @property {string} moduleName The name of the module the Plan was called to execute
+ * @property {number} [impureParam] Functions run as *impure Plans* use external state that is only
+ * available after the function has been started, because it is obtained from an external
+ * source. Pure Plans on the other hand are idempotent and always create the exact same result
+ * (i.e. objects) when called with the exact same parameters. Since we cannot represent the at
+ * Plan object creation still unknown external state we add this *dummy property*, which
+ * essentially is a timestamp combined with a counter (to work around the only millisecond
+ * resolution of Javascript timestamps, in case such a Plan would be called more than once in a
+ * millisecond, even just once). This leads to the creation of a different Plan object and
+ * subsequent execution of the Plan module's code for the exact same Plan module and parameters.
+ * Pure Plans, where this parameter remains undefined, instead return an already existing result
+ * if the same Plan is called again.
  * @property {ReferenceObj} [moduleHash] Points to the Module object representing the code. This
  * is only set if the requested module is a versioned ONE module loaded from ONE storage.
  * @property {Array<ReferenceObj>} moduleDependency Module dependencies loaded from
  * {@link ModuleObj|Module} objects in ONE storage found by recursing into the modules loaded by
  * the Plan module
  * @property {Array<string>} namedDependency Module dependencies not loaded from ONE storage,
- * such as node.js or `npm` modules
+ * such as node.js or `npm` modules. We only have their name but no hash.
  */
 export type PlanObj = {|
     type: 'Plan',
     parameters: string,
     moduleName: string,
+    impureParam?: number,
     moduleHash?: ReferenceObj,
     moduleDependency?: Array<ReferenceObj>,
     namedDependency?: Array<string>
@@ -1395,6 +1407,12 @@ const CORE_RECIPES: Array<RecipeObj> = [
             {
                 // <span itemprop="moduleName">${module-name}</span>
                 itemprop: 'moduleName'
+            },
+            {
+                // <span itemprop="impureParam">${number}</span>
+                itemprop: 'impureParam',
+                valueType: 'number',
+                optional: true
             },
             {
                 itemprop: 'moduleHash',
