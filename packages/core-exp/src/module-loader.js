@@ -13,6 +13,7 @@
  */
 
 import type {ModuleObj} from './core-types.js';
+import type {VersionedObjectResult} from './storage.js';
 import type {Void} from './type-checks.js';
 
 /**
@@ -296,10 +297,12 @@ const loadModule = async function (name: string): Promise<LoadModule> {
             try {
                 (
                     {obj: moduleObj, hash: moduleHash} =
-                        await StorageVersionedObjects.getObjectByIdObj({
-                            type: 'Module',
-                            name: nameWithoutJsEnding
-                        })
+                        (
+                            await StorageVersionedObjects.getObjectByIdObj({
+                                type: 'Module',
+                                name: nameWithoutJsEnding
+                            }): VersionedObjectResult<ModuleObj>  // Flow needs a nudge here
+                        )
                 );
 
                 // Before running the module to set its exports we need to make sure all its

@@ -160,26 +160,26 @@ const setAccessForOneObject = async function (
     const obj: Void<ReferenceObj> = accessRequest.object;
 
     // noinspection NestedConditionalExpressionJS
-    const accessObj: AccessObj | IdAccessObj = obj === undefined ?
-        {
-            type: 'IdAccess',
-            // $FlowExpectedError - checkParams ensures that "id" is set if we get here
-            id: accessRequest.id,
-            person: personIdRefs,
-            group: groupIdRefs
-        } :
-        {
-            type: (await graphHasIdLinks(obj)) ? 'AccessMutable' : 'Access',
-            object: obj,
-            person: personIdRefs,
-            group: groupIdRefs
-        };
+    const accessObj: AccessObj | IdAccessObj =
+        obj === undefined ?
+            {
+                type: 'IdAccess',
+                // $FlowExpectedError - checkParams ensures that "id" is set if we get here
+                id: accessRequest.id,
+                person: personIdRefs,
+                group: groupIdRefs
+            } :
+            {
+                type: (await graphHasIdLinks(obj)) ? 'AccessMutable' : 'Access',
+                object: obj,
+                person: personIdRefs,
+                group: groupIdRefs
+            };
 
     if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
         try {
-            const {obj: previousAccessObj} = await StorageVersionedObjects.getObjectByIdObj(
-                accessObj
-            );
+            const {obj: previousAccessObj}: VersionedObjectResult<AccessObj | IdAccessObj> =
+                await StorageVersionedObjects.getObjectByIdObj(accessObj);
 
             accessObj.person.push(...previousAccessObj.person);
             accessObj.group.push(...previousAccessObj.group);
