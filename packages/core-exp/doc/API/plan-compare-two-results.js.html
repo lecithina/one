@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: plan-compare-two-results.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: plan-compare-two-results.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// @flow
+'use strict';
+
+/**
+ * @module
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+import type {PlanEndObj, ObjectCreationResult, ReferenceObj} from './core-types.js';
+import type {FileCreation} from './storage.js';
+
+/**
+ * A type used in compare() to build two objects with the results of the
+ * previous and of the re-run plan with all arrays ordered, to be able to compare the two.
+ * @private
+ * @typedef {Object} OrderedPlanEndProperties
+ * @params {Array&lt;SHA256Hash>} child
+ * @params {Array&lt;ObjectCreationResult>} object
+ * @params {Array&lt;FileCreation>} clob
+ * @params {Array&lt;FileCreation>} blob
+ * @params {Array&lt;SHA256Hash>} returns
+ */
+type OrderedPlanEndProperties = {|
+    child: Array&lt;SHA256Hash>,
+    object: Array&lt;ObjectCreationResult>,
+    clob: Array&lt;FileCreation>,
+    blob: Array&lt;FileCreation>,
+    returns: Array&lt;SHA256Hash>
+|};
+
+/**
+ * Callback function for use with `Array.prototype.sort()`:
+ *
+ * 1. Return greater than 0 if a is greater than b
+ * 2. Return 0 if a equals b
+ * 3. Return less than 0 if a is less than b
+ *
+ * The array of Reference objects that points to the versioned objects created by the Plan needs
+ * to be put into a predictable order. _How_ we sort does not matter as long as the result is
+ * consistent. We simply create one big string from the properties. Property "idHash" of
+ * {@link ObjectCreationResult} can be left out because it depends on "hash" anyway.
+ * @private
+ * @param {ObjectCreationResult} resA
+ * @param {ObjectCreationResult} resB
+ * @returns {number}
+ */
+const objectCreationResultCompare = function (
+    resA: ObjectCreationResult,
+    resB: ObjectCreationResult
+): number {
+    return (
+        resA.reference.hash +
+        resA.type +
+        resA.status +
+        (resA.timestamp === undefined ? '' : resA.timestamp)
+    )
+    .localeCompare(
+        resB.reference.hash +
+        resB.type +
+        resB.status +
+        (resB.timestamp === undefined ? '' : resB.timestamp)
+    );
+};
+
+/**
+ * Same as {@link objectCreationResultCompare} but for {@link PlanEnd} object properties `clob`
+ * and `blob`, which are {@link FileCreation} objects.
+ * @private
+ * @param {FileCreation} resA
+ * @param {FileCreation} resB
+ * @returns {number}
+ */
+const fileCreationResultCompare = function (
+    resA: FileCreation,
+    resB: FileCreation
+): number {
+    return (resA.hash + resA.status).localeCompare(resB.hash + resB.status);
+};
+
+/**
+ * Compare the Plan results stored in two PlanEnd objects and throw an Error if there is a
+ * discrepancy. If the results match do nothing. This function is called when a Plan that
+ * already has a PlanEnd object is forced to be run again and to produce a new result.
+ *
+ * **NOTE:** If this function throws an Error we have an uncertain storage state. The new
+ * results were written to storage but so were the previous ones. The PlanEnd object for the
+ * Plan still is the old one, the new one is prevented from being saved by the error.
+ *
+ * @param {PlanEndObj} prevObj The existing PlanEnd object
+ * @param {PlanEndObj} newObj The newly created (and not yet stored) PlanEnd object
+ * @throws {Error} Throws an error if the Plan results stored in the two PlanEnd objects differ
+ */
+module.exports.compare = function (prevObj: PlanEndObj, newObj: PlanEndObj): void {
+    // To be able to compare the previous and the new results we need both sets of results to be
+    // in a predictable order. All these arrays may be in a random order determined by asynchronous
+    // timing.The only exception is "returns" which we assume to be an ordered array. All other
+    // arrays in PlanEnd hat record which Objects were created are intended only for logging so
+    // there is no need to assume any particular order. The Plan intercepts the asynchronous
+    // object creation calls in the order they are made, which may be arbitrary depending on the
+    // code executed by the Plan if an object creation is itself the consequence of asynchronous
+    // operations.
+
+    // Note: Array.from() clones the array, sort() then sorts in-place (mutating the cloned array)
+
+    const prevPropsOrdered: OrderedPlanEndProperties = {
+        // "child" can be simplified because there only is a single property "hash"
+        child: Array.from(prevObj.child).map((ref: ReferenceObj): SHA256Hash => ref.hash).sort(),
+        object: Array.from(prevObj.object).sort(objectCreationResultCompare),
+        clob: Array.from(prevObj.clob).sort(fileCreationResultCompare),
+        blob: Array.from(prevObj.blob).sort(fileCreationResultCompare),
+        returns: prevObj.returns  // No sorting - we use the Plan module's order
+    };
+
+    const newPropsOrdered: OrderedPlanEndProperties = {
+        child: Array.from(newObj.child).map((ref: ReferenceObj): SHA256Hash => ref.hash).sort(),
+        object: Array.from(newObj.object).sort(objectCreationResultCompare),
+        clob: Array.from(newObj.clob).sort(fileCreationResultCompare),
+        blob: Array.from(newObj.blob).sort(fileCreationResultCompare),
+        returns: newObj.returns  // No sorting - we use the Plan module's order
+    };
+
+    const throwError = (msg: string): void => {
+        throw new Error(
+            `Previous PlanEnd object different from new results for Plan ${prevObj.plan}\n\n` +
+            msg +
+            `\n\nOld: ${JSON.stringify(prevObj, null, 4)},` +
+            `\n\nNew: ${JSON.stringify(newObj, null, 4)}`
+        );
+    };
+
+    // Array length check
+    ['child', 'object', 'clob', 'blob', 'returns']
+    .forEach((prop: string): void => {
+        if (newPropsOrdered[prop].length !== prevPropsOrdered[prop].length) {
+            throwError(`Nr. of items in "${prop}" differs`);
+        }
+    });
+
+    // Compare the actual values. Except for "returns" which we assume to be ordered the arrays may
+    // or may not be (ordered) and that's okay. We have to order them in order to be able to
+    // compare them.
+
+    prevPropsOrdered.child.forEach(
+        (hash: SHA256Hash, index: number): void => {
+            if (hash !== newPropsOrdered.child[index]) {
+                throwError(
+                    '"[object]" item differs\n' +
+                    'Previous: ' + JSON.stringify(hash, null, 4) + '\n' +
+                    'New: ' + JSON.stringify(newPropsOrdered.child[index], null, 4)
+                );
+            }
+        }
+    );
+
+    prevPropsOrdered.object.forEach(
+        (prevObjCreationResult: ObjectCreationResult, index: number): void => {
+            if (
+                // ref.object.hash !== newPropsOrdered[prop][index].object.hash ||
+            // ref.objType !== newPropsOrdered[prop][index].objType ||
+            // // "id" undefined would actually be okay for this purpose but not for Flow
+            // (ref.object.id || '') !== (newPropsOrdered[prop][index].object.id || '')
+                prevObjCreationResult.reference.hash !== newPropsOrdered.object[index].reference.hash ||
+                prevObjCreationResult.type !== newPropsOrdered.object[index].type ||
+                prevObjCreationResult.idHash !== newPropsOrdered.object[index].idHash
+            ) {
+                throwError(
+                    '"[object]" item differs\n' +
+                    'Previous: ' + JSON.stringify(prevObjCreationResult, null, 4) + '\n' +
+                    'New: ' + JSON.stringify(newPropsOrdered.child[index], null, 4)
+                );
+            }
+        }
+    );
+
+    // Simple and direct: these properties are SHA-256 hashes
+    ['clob', 'blob'].forEach(
+        (prop: string) => {
+            prevPropsOrdered[prop].forEach(
+                (prevFileCreation: FileCreation, index: number): void => {
+                    if (
+                        (prevFileCreation.hash !== newObj[prop].hash) ||
+                        (prevFileCreation.status !== newObj[prop].status)
+                    ) {
+                        throwError(
+                            `"${prop}" differs\n` +
+                            'Previous: ' + prevObj[prop] + '\n' +
+                            'New: ' + newObj[prop]
+                        );
+                    }
+                }
+            );
+        }
+    );
+
+    // This array is assumed to be ordered!
+    // The returned values from the return - VersionedObjectCreation structures - are stored as
+    // an array of VersionedObjectCreation objects
+    prevObj.returns.forEach(
+        (returnedHash: SHA256Hash, index: number): void => {
+            if (returnedHash !== newObj.returns[index]) {
+                throwError('"returns" differs\n' +
+                    'Previous: ' + JSON.stringify(prevObj.returns) + '\n' +
+                    'New: ' + JSON.stringify(newObj.returns)
+                );
+            }
+        }
+    );
+};
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-compare-two-results.html">plan-compare-two-results</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.5.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
