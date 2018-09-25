@@ -216,7 +216,9 @@ module.exports.createObjects = async function (
     };
 
     try {
-        const {obj: prevChumObj} = await StorageVersionedObjects.getObjectByIdObj(chumObj);
+        const {obj: prevChumObj}: VersionedObjectResult<ChumObj> =
+            await StorageVersionedObjects.getObjectByIdObj(chumObj);
+
         // In case we don't get a synchronization and therefore no new highest timestamp
         chumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;
     } catch (err) {

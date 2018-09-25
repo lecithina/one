@@ -332,7 +332,7 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * is of the wrong type.
  */
 module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
-    obj: $Supertype<T>,  // Without $Supertype Flow thinks the exact same object is returned(???)
+    obj: T | OneVersionedIdObjectTypes,
     index?: number = -1
 ): Promise<VersionedObjectResult<T>> {
     const idHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(obj);
