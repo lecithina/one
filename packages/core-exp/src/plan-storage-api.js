@@ -134,6 +134,58 @@ module.exports.create = function (
         }
     };
 
+    const createSingleObjectFn = (
+        pure: boolean
+    ) => async function (
+        planOptions: PlanOptions,
+        ...args: $ReadOnlyArray<any>
+    ): Promise<any> {
+        const plan: Promise<PlanResult> = callPlan(planOptions, pure, args);
+
+        writers.subPlans.push(plan);
+
+        let planResult: PlanResult;
+
+        try {
+            planResult = await plan;
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        const nrResults: number = planResult.results.length;
+
+        if (nrResults === 1) {
+            return planResult.results[0];
+        }
+
+        throw Error(
+            `Plan module ${planOptions.module} returned ${nrResults} objects instead of 1`
+        );
+    };
+
+    const createManyObjectsFn = (
+        pure: boolean
+    ) => async function (
+        planOptions: PlanOptions,
+        ...args: $ReadOnlyArray<any>
+    ): Promise<Array<any>> {
+        const plan: Promise<PlanResult> = callPlan(planOptions, pure, args);
+
+        writers.subPlans.push(plan);
+
+        let planResult: PlanResult;
+
+        try {
+            planResult = await plan;
+        } catch (err) {
+            err.stack += (new Error()).stack;
+            throw err;
+        }
+
+        return planResult.results;
+    };
+
     const api: WriteStorageApi = {
         storeUTF8Clob: async function (str: string): Promise<FileCreation> {
             const writerPromise: Promise<FileCreation> = StorageBase.storeUTF8Clob(str);
@@ -175,98 +227,10 @@ module.exports.create = function (
                 storeVersionedObject((obj: any)) :
                 storeUnversionedObject((obj: any));
         },
-        createSingleObjectThroughPureSubPlan: async function (
-            planOptions: PlanOptions,
-            ...args: $ReadOnlyArray<any>
-        ): Promise<any> {
-            const plan: Promise<PlanResult> = callPlan(planOptions, true, args);
-
-            writers.subPlans.push(plan);
-
-            let planResult: PlanResult;
-
-            try {
-                planResult = await plan;
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-
-            const nrResults: number = planResult.results.length;
-
-            if (nrResults === 1) {
-                return planResult.results[0];
-            }
-
-            throw Error(
-                `Plan module ${planOptions.module} returned ${nrResults} objects instead of 1`
-            );
-        },
-        createManyObjectsThroughPureSubPlan: async function (
-            planOptions: PlanOptions,
-            ...args: $ReadOnlyArray<any>
-        ): Promise<Array<any>> {
-            const plan: Promise<PlanResult> = callPlan(planOptions, true, args);
-
-            writers.subPlans.push(plan);
-
-            let planResult: PlanResult;
-
-            try {
-                planResult = await plan;
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-
-            return planResult.results;
-        },
-        createSingleObjectThroughImpureSubPlan: async function (
-            planOptions: PlanOptions,
-            ...args: $ReadOnlyArray<any>
-        ): Promise<any> {
-            const plan: Promise<PlanResult> = callPlan(planOptions, false, args);
-
-            writers.subPlans.push(plan);
-
-            let planResult: PlanResult;
-
-            try {
-                planResult = await plan;
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-
-            const nrResults: number = planResult.results.length;
-
-            if (nrResults === 1) {
-                return planResult.results[0];
-            }
-
-            throw Error(
-                `Plan module ${planOptions.module} returned ${nrResults} objects instead of 1`
-            );
-        },
-        createManyObjectsThroughImpureSubPlan: async function (
-            planOptions: PlanOptions,
-            ...args: $ReadOnlyArray<any>
-        ): Promise<Array<any>> {
-            const plan: Promise<PlanResult> = callPlan(planOptions, false, args);
-
-            writers.subPlans.push(plan);
-
-            let planResult: PlanResult;
-
-            try {
-                planResult = await plan;
-            } catch (err) {
-                err.stack += (new Error()).stack;
-                throw err;
-            }
-
-            return planResult.results;
-        }
+        createSingleObjectThroughPureSubPlan: createSingleObjectFn(true),
+        createManyObjectsThroughPureSubPlan: createManyObjectsFn(true),
+        createSingleObjectThroughImpureSubPlan: createSingleObjectFn(false),
+        createManyObjectsThroughImpureSubPlan: createManyObjectsFn(false)
     };
 
     return {
