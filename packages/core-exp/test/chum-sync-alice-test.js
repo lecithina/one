@@ -16,7 +16,7 @@ import type {
     PersonObj,
     ReferenceObj
 } from '../lib/core-types.js.flow';
-import type {SetAccessMode, SetAccessParam, VersionedObjectCreation} from '../lib/storage.js.flow';
+import type {SetAccessMode, SetAccessParam, VersionedObjectResult} from '../lib/storage.js.flow';
 
 export type ProcessComRequest = {|
     type: number,
@@ -112,7 +112,7 @@ describe('ChumSync Alice tests', () => {
         );
 
         // need to store both users for the authentication to work
-        const [alice, bob] = await Storage.createManyObjectsThroughPlan(
+        const [alice, bob] = await Storage.createManyObjectsThroughPurePlan(
             {
                 module: 'lib/identity',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -187,13 +187,10 @@ describe('ChumSync Alice tests', () => {
         const bobPromise = sendToBob(FUNCTION.emptyChum);
 
         try {
-            await Storage.createSingleObjectThroughPlan(
+            await Storage.createSingleObjectThroughImpurePlan(
                 {module: 'lib/chum-sync'},
                 defaultInitialChumObj,
-                Conf.alice.instance.name,
-                // Dummy: We want a new object being written each time because a Chum object
-                // has an implicit dependency on the time when it is run.
-                Date.now()
+                Conf.alice.instance.name
             );
         } catch (err) {
             MessageBus.send('error', err);
@@ -221,13 +218,10 @@ describe('ChumSync Alice tests', () => {
             .catch(err => MessageBus.send('error', err));
 
             try {
-                await Storage.createSingleObjectThroughPlan(
+                await Storage.createSingleObjectThroughImpurePlan(
                     {module: 'lib/chum-sync'},
                     defaultInitialChumObj,
-                    Conf.alice.instance.name,
-                    // Dummy: We want a new object being written each time because a Chum object
-                    // has an implicit dependency on the time when it is run.
-                    Date.now()
+                    Conf.alice.instance.name
                 );
             } catch (err) {
                 MessageBus.send('error', err);
@@ -257,8 +251,8 @@ describe('ChumSync Alice tests', () => {
         };
 
         // save testObj
-        const testRes/*: VersionedObjectCreation<PersonObj>*/ =
-            await Storage.createSingleObjectThroughPlan(
+        const testRes/*: VersionedObjectResult<PersonObj>*/ =
+            await Storage.createSingleObjectThroughPurePlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -278,20 +272,17 @@ describe('ChumSync Alice tests', () => {
         });
 
         // Start chum sync from bobs side
-        const bobPromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ = sendToBob(
+        const bobPromise/*: Promise<VersionedObjectResult<ChumObj>>*/ = sendToBob(
             FUNCTION.emptyChum
         );
 
         bobPromise.catch(e => console.log('BOB:', e));
 
-        const alice/*: VersionedObjectCreation<ChumObj>*/ =
-            await Storage.createSingleObjectThroughPlan(
+        const alice/*: VersionedObjectResult<ChumObj>*/ =
+            await Storage.createSingleObjectThroughImpurePlan(
                 {module: 'lib/chum-sync'},
                 defaultInitialChumObj,
-                Conf.alice.instance.name,
-                // Dummy: We want a new testPersonObj being written each time because a Chum
-                // testPersonObj has an implicit dependency on the time when it is run.a
-                Date.now()
+                Conf.alice.instance.name
             );
 
         // tell bob to check fore the testPersonObj it should have arrived after the chum sync
@@ -323,8 +314,8 @@ describe('ChumSync Alice tests', () => {
             // Create initial objects on Alice (for the full sync. part)
             // ##################################################################################
 
-            const testPersonObjResult/*: VersionedObjectCreation<PersonObj>*/ = await
-                Storage.createSingleObjectThroughPlan(
+            const testPersonObjResult/*: VersionedObjectResult<PersonObj>*/ = await
+                Storage.createSingleObjectThroughPurePlan(
                     {
                         module: 'lib/identity',
                         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -353,7 +344,7 @@ describe('ChumSync Alice tests', () => {
             // Create initial objects on Bob (for the full sync. part)
             // ##################################################################################
 
-            const person1Result/*: VersionedObjectCreation<PersonObj>*/ = await sendToBob(
+            const person1Result/*: VersionedObjectResult<PersonObj>*/ = await sendToBob(
                 FUNCTION.createObj, {type: 'Person', email: 'demo1@demo.org'}
             );
             expect(person1Result.status).to.equal('new');
@@ -361,7 +352,7 @@ describe('ChumSync Alice tests', () => {
 
             // "OneTest$Email" is versioned (makes no sense but it's just for the tests) - create one
             // version now, one version later
-            const email1Result/*: VersionedObjectCreation<OneTest$EmailObj>*/ = await sendToBob(
+            const email1Result/*: VersionedObjectResult<OneTest$EmailObj>*/ = await sendToBob(
                 FUNCTION.createObj,
                 {
                     type: 'OneTest$Email',
@@ -389,7 +380,7 @@ describe('ChumSync Alice tests', () => {
             // Create new Access object for the person ID "Alice" is logged in on "Bob"
             // NOTE: ID hash link so that "new version" updates can be tested
             // GRANTS ACCESS TO THREE OBJECTS: OneTest$Email (direct), Person, Person (through OneTest$Email)
-            // Type: Array<VersionedObjectCreation<AccessObj>>
+            // Type: Array<VersionedObjectResult<AccessObj>>
             await sendToBob(FUNCTION.grantAccess, {
                 id: {
                     type: 'ReferenceToId',
@@ -405,8 +396,8 @@ describe('ChumSync Alice tests', () => {
             // START CHUMS on both Alice and Bob
             // ##################################################################################
 
-            const alicePromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ =
-                Storage.createSingleObjectThroughPlan(
+            const alicePromise/*: Promise<VersionedObjectResult<ChumObj>>*/ =
+                Storage.createSingleObjectThroughImpurePlan(
                     {module: 'lib/chum-sync'},
                     Object.assign(
                         {},
@@ -420,17 +411,14 @@ describe('ChumSync Alice tests', () => {
                             maxNotificationDelay: 20
                         }
                     ),
-                    Conf.alice.instance.name,
-                    // Dummy: We want a new object being written each time because a Chum object
-                    // has an implicit dependency on the time when it is run.a
-                    Date.now()
+                    Conf.alice.instance.name
                 );
 
             // In case there is a process-stopping error between promise creation and the
             // "await" of that promise further down below
             alicePromise.catch(e => console.log('ALICE:', e));
 
-            const bobPromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ = sendToBob(
+            const bobPromise/*: Promise<VersionedObjectResult<ChumObj>>*/ = sendToBob(
                 FUNCTION.onGoingChum
             );
 
@@ -453,8 +441,8 @@ describe('ChumSync Alice tests', () => {
             // CREATE NEW VERSION ON ALICE
             // ##################################################################################
 
-            const altVersionObjRes/*: VersionedObjectCreation<PersonObj>*/ = await
-                Storage.createSingleObjectThroughPlan(
+            const altVersionObjRes/*: VersionedObjectResult<PersonObj>*/ = await
+                Storage.createSingleObjectThroughPurePlan(
                     {
                         module: 'lib/identity',
                         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -472,13 +460,13 @@ describe('ChumSync Alice tests', () => {
             // ##################################################################################
 
             // New Person object for new OneTest$Email object version
-            const person2Result/*: VersionedObjectCreation<PersonObj>*/ = await sendToBob(
+            const person2Result/*: VersionedObjectResult<PersonObj>*/ = await sendToBob(
                 FUNCTION.createObj, {type: 'Person', email: 'other@gigi.org'}
             );
             expect(person2Result.status).to.equal('new');
             expect(person2Result.obj.type).to.equal('Person');
 
-            const email2Result/*: VersionedObjectCreation<OneTest$EmailObj>*/ = await sendToBob(
+            const email2Result/*: VersionedObjectResult<OneTest$EmailObj>*/ = await sendToBob(
                 FUNCTION.createObj,
                 {
                     type: 'OneTest$Email',
@@ -560,8 +548,8 @@ describe('ChumSync Alice tests', () => {
             // Create initial objects on Alice (for the full sync. part)
             // ##################################################################################
 
-            const testPersonObjResult/*: VersionedObjectCreation<PersonObj>*/ = await
-                Storage.createSingleObjectThroughPlan(
+            const testPersonObjResult/*: VersionedObjectResult<PersonObj>*/ = await
+                Storage.createSingleObjectThroughPurePlan(
                     {
                         module: 'lib/identity',
                         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -590,7 +578,7 @@ describe('ChumSync Alice tests', () => {
             // Create initial objects on Bob (for the full sync. part)
             // ##################################################################################
 
-            const person1Result/*: VersionedObjectCreation<PersonObj>*/ = await sendToBob(
+            const person1Result/*: VersionedObjectResult<PersonObj>*/ = await sendToBob(
                 FUNCTION.createObj, {type: 'Person', email: 'demo1@demo.org'}
             );
             expect(person1Result.status).to.equal('new');
@@ -600,8 +588,8 @@ describe('ChumSync Alice tests', () => {
             // START CHUMS on both Alice and Bob
             // ##################################################################################
 
-            const alicePromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ =
-                Storage.createSingleObjectThroughPlan(
+            const alicePromise/*: Promise<VersionedObjectResult<ChumObj>>*/ =
+                Storage.createSingleObjectThroughImpurePlan(
                     {module: 'lib/chum-sync'},
                     Object.assign(
                         {},
@@ -615,17 +603,14 @@ describe('ChumSync Alice tests', () => {
                             maxNotificationDelay: 20
                         }
                     ),
-                    Conf.alice.instance.name,
-                    // Dummy: We want a new object being written each time because a Chum object
-                    // has an implicit dependency on the time when it is run.a
-                    Date.now()
+                    Conf.alice.instance.name
                 );
 
             // In case there is a process-stopping error between promise creation and the
             // "await" of that promise further down below
             alicePromise.catch(console.log);
 
-            const bobPromise/*: Promise<VersionedObjectCreation<ChumObj>>*/ = sendToBob(
+            const bobPromise/*: Promise<VersionedObjectResult<ChumObj>>*/ = sendToBob(
                 FUNCTION.onGoingChum
             );
 
@@ -658,7 +643,7 @@ describe('ChumSync Alice tests', () => {
                 data: clobRes.hash
             };
 
-            const clobAttachmentRes = await Storage.createSingleObjectThroughPlan(
+            const clobAttachmentRes = await Storage.createSingleObjectThroughPurePlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -701,7 +686,7 @@ describe('ChumSync Alice tests', () => {
                 data: blobRes.hash
             };
 
-            const blobAttachmentRes = await Storage.createSingleObjectThroughPlan(
+            const blobAttachmentRes = await Storage.createSingleObjectThroughPurePlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -743,7 +728,7 @@ describe('ChumSync Alice tests', () => {
                 data: bigBlobRes.hash
             };
 
-            const bigBlobAttachmentRes = await Storage.createSingleObjectThroughPlan(
+            const bigBlobAttachmentRes = await Storage.createSingleObjectThroughPurePlan(
                 {
                     module: 'lib/identity',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
@@ -835,7 +820,7 @@ describe('ChumSync Alice tests', () => {
 
             let stopChum/*: ?Function*/;
 
-            const alicePromise = Storage.createSingleObjectThroughPlan(
+            const alicePromise = Storage.createSingleObjectThroughImpurePlan(
                 {module: 'lib/chum-sync'},
                 Object.assign(
                     {},
@@ -849,10 +834,7 @@ describe('ChumSync Alice tests', () => {
                         maxNotificationDelay: 20
                     }
                 ),
-                Conf.alice.instance.name,
-                // Dummy: We want a new object being written each time because a Chum object has an
-                // implicit dependency on the time when it is run.a
-                Date.now()
+                Conf.alice.instance.name
             );
 
             // In case there is a process-stopping error between promise creation and the
@@ -865,8 +847,8 @@ describe('ChumSync Alice tests', () => {
             await PromiseUtils.wait(1000);
 
             // Write any object to Storage
-            const testObjResult/*: VersionedObjectCreation<PersonObj>*/ = await
-                Storage.createSingleObjectThroughPlan(
+            const testObjResult/*: VersionedObjectResult<PersonObj>*/ = await
+                Storage.createSingleObjectThroughPurePlan(
                     {
                         module: 'lib/identity',
                         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}

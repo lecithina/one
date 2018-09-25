@@ -6,7 +6,7 @@
 /*::
 import type {
     AnyObjectCreation,
-    VersionedObjectCreation
+    VersionedObjectResult
 } from '../lib/storage.js.flow';
 import type {
     ReferenceToIdObj,
@@ -30,7 +30,7 @@ const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
 });
 
 const createIdRefObj = (
-    o/*: VersionedObjectCreation<OneVersionedObjectTypes>*/
+    o/*: VersionedObjectResult<OneVersionedObjectTypes>*/
 )/*: ReferenceToIdObj*/ => ({
     type: 'ReferenceToId',
     idHash: o.idHash
@@ -91,7 +91,7 @@ describe('Microdata Imploder tests', () => {
         try {
             await StorageTestInit.init();
 
-            [person1, person2, person3] = await Storage.createManyObjectsThroughPlan(
+            [person1, person2, person3] = await Storage.createManyObjectsThroughPurePlan(
                 identity,
                 // "A", "B", "C" as first letter is to set the alphabetic order when used in list
                 // properties ordered by ONE after conversion to microdata
@@ -100,7 +100,7 @@ describe('Microdata Imploder tests', () => {
                 {type: 'Person', email: 'Cyetanother@somewhereelse.com'}
             );
 
-            [email] = await Storage.createManyObjectsThroughPlan(
+            [email] = await Storage.createManyObjectsThroughPurePlan(
                 identity,
                 {
                     type: 'OneTest$Email',
@@ -119,7 +119,7 @@ describe('Microdata Imploder tests', () => {
                 }
             );
 
-            [mascha, wascha] = await Storage.createManyObjectsThroughPlan(
+            [mascha, wascha] = await Storage.createManyObjectsThroughPurePlan(
                 identity,
                 maschaObj, waschaObj
             );
@@ -129,21 +129,21 @@ describe('Microdata Imploder tests', () => {
                 name: 'Sascha',
                 child: [createRefObj(mascha), createRefObj(wascha)]
             };
-            [sascha] = await Storage.createManyObjectsThroughPlan(identity, saschaObj);
+            [sascha] = await Storage.createManyObjectsThroughPurePlan(identity, saschaObj);
 
             const taschaObj = {
                 type: 'OneTest$Matryoschka',
                 name: 'Tascha',
                 child: [createRefObj(sascha)]
             };
-            [tascha] = await Storage.createManyObjectsThroughPlan(identity, taschaObj);
+            [tascha] = await Storage.createManyObjectsThroughPurePlan(identity, taschaObj);
 
-            [nascha] = await Storage.createManyObjectsThroughPlan(
+            [nascha] = await Storage.createManyObjectsThroughPurePlan(
                 identity,
                 {type: 'OneTest$Matryoschka', name: 'Nascha', child: [createRefObj(tascha)]}
             );
 
-            [nestedTestObj] = await Storage.createManyObjectsThroughPlan(
+            [nestedTestObj] = await Storage.createManyObjectsThroughPurePlan(
                 identity,
                 {
                     type: 'OneTest$NestedReferenceTest',

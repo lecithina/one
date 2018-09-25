@@ -296,9 +296,7 @@ const loadModule = async function (name: string): Promise<LoadModule> {
             try {
                 (
                     {obj: moduleObj, hash: moduleHash} =
-                        // See https://github.com/gajus/eslint-plugin-flowtype/issues/356
-                        // eslint-disable-next-line space-infix-ops
-                        await StorageVersionedObjects.getObjectByIdObj<ModuleObj>({
+                        await StorageVersionedObjects.getObjectByIdObj({
                             type: 'Module',
                             name: nameWithoutJsEnding
                         })

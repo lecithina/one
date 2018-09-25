@@ -125,7 +125,7 @@ module.exports.deleteTestDB = isBrowser ?
     };
 
 module.exports.createCodeModule = function (name/*: string */, code/*: string */) {
-    return Storage.createSingleObjectThroughPlan(
+    return Storage.createSingleObjectThroughPurePlan(
         {
             module: 'lib/module-importer',
             versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}

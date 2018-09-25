@@ -128,6 +128,22 @@ module.exports.CREATION_STATUS = {
 };
 
 /**
+ * Enum-symbols for internally used numbers that indicate the desired version map policy for
+ * version map updates after object creation or Plan rerun.
+ *
+ * **Never use the numeric values,** always use the symbol, i.e. the key in `VERSION_UPDATES`
+ * exported from here.
+ *
+ * ```
+ * {
+ *   ALWAYS: 1,
+ *   NONE: 2,
+ *   NONE_IF_LATEST: 3,
+ *   NONE_IF_CREATED_BY_PLAN: 4,
+ *   NONE_IF_LATEST_AND_CREATED_BY_PLAN: 5
+ * }
+ * ```
+ *
  * @see {@link module:storage.VERSION_UPDATES}
  */
 module.exports.VERSION_UPDATES = {

@@ -127,7 +127,7 @@ module.exports.init = async function ({
         // Destructuring assignment to "Instance". The Instance object is the first one in the
         // result array - that's how "instance-updater" behaves.
         [{obj: Instance}] = (
-            (await Plan.createManyObjects(
+            (await Plan.createManyObjectsThroughPurePlan(
                 {
                     module: 'lib/instance-updater',
                     versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE_IF_LATEST}
@@ -246,8 +246,8 @@ module.exports.registerRecipes = async function (
     // NOTE: We have no way to detect if this is run from a Plan, this requires that the
     // programmer provides this parameter. We have to believe what we are told.
     const planFn = typeof WriteAPI === 'object' ?
-        WriteAPI.createManyObjectsThroughSubPlan :
-        Plan.createManyObjects;
+        WriteAPI.createManyObjectsThroughPureSubPlan :
+        Plan.createManyObjectsThroughPurePlan;
 
     try {
         // The "await" enables the try/catch for this promise.

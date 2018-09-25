@@ -6,8 +6,8 @@
 /*::
 import type {
     AnyObjectCreation,
-    UnversionedObjectCreation,
-    VersionedObjectCreation
+    UnversionedObjectResult,
+    VersionedObjectResult
 } from '../lib/storage.js.flow';
 import type {
     ReferenceToIdObj,
@@ -39,7 +39,7 @@ const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
 });
 
 const createIdRefObj = (
-    o/*: VersionedObjectCreation<OneVersionedObjectTypes>*/
+    o/*: VersionedObjectResult<OneVersionedObjectTypes>*/
 )/*: ReferenceToIdObj*/ => ({
     type: 'ReferenceToId',
     idHash: o.idHash
@@ -113,7 +113,7 @@ describe('Microdata Exploder tests', () => {
     before(async () => {
         await StorageTestInit.init();
 
-        [person1, person2, person3] = await Storage.createManyObjectsThroughPlan(
+        [person1, person2, person3] = await Storage.createManyObjectsThroughPurePlan(
             identity,
             // "A", "B", "C" as first letter is to set the alphabetic order when used in list
             // properties ordered by ONE after conversion to microdata
@@ -122,7 +122,7 @@ describe('Microdata Exploder tests', () => {
             {type: 'Person', email: 'C_yetanother@somewhereelse.com'}
         );
 
-        [email] = await Storage.createManyObjectsThroughPlan(
+        [email] = await Storage.createManyObjectsThroughPurePlan(
             identity,
             {
                 type: 'OneTest$Email',
@@ -142,25 +142,25 @@ describe('Microdata Exploder tests', () => {
             // }
         );
 
-        [mascha, wascha] = await Storage.createManyObjectsThroughPlan(
+        [mascha, wascha] = await Storage.createManyObjectsThroughPurePlan(
             identity,
             {type: 'OneTest$Matryoschka', name: 'Mascha', child: []},
             {type: 'OneTest$Matryoschka', name: 'Wascha', child: []}
         );
 
-        [sascha] = await Storage.createManyObjectsThroughPlan(identity, {
+        [sascha] = await Storage.createManyObjectsThroughPurePlan(identity, {
             type: 'OneTest$Matryoschka',
             name: 'Sascha',
             child: [createRefObj(mascha), createRefObj(wascha)]
         });
 
-        [tascha] = await Storage.createManyObjectsThroughPlan(identity, {
+        [tascha] = await Storage.createManyObjectsThroughPurePlan(identity, {
             type: 'OneTest$Matryoschka',
             name: 'Tascha',
             child: [createRefObj(sascha)]
         });
 
-        [nascha] = await Storage.createManyObjectsThroughPlan(
+        [nascha] = await Storage.createManyObjectsThroughPurePlan(
             identity,
             {
                 type: 'OneTest$Matryoschka',
@@ -205,8 +205,8 @@ describe('Microdata Exploder tests', () => {
     });
 
     it('should explode a OneTest$Email microdata ONE object', async () => {
-        const planResults/*: VersionedObjectCreation<OneTest$EmailObj>*/ =
-            await Storage.createSingleObjectThroughPlan(
+        const planResults/*: VersionedObjectResult<OneTest$EmailObj>*/ =
+            await Storage.createSingleObjectThroughPurePlan(
                 {
                     module: '@module/ExplodeObj',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
@@ -240,7 +240,7 @@ describe('Microdata Exploder tests', () => {
     });
 
     it('should explode an object AND recurse to to save included objects', async () => {
-        const planResults/*: UnversionedObjectCreation<any>*/ = await Storage.createSingleObjectThroughPlan(
+        const planResults/*: UnversionedObjectResult<any>*/ = await Storage.createSingleObjectThroughPurePlan(
             {
                 module: '@module/ExplodeObj',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
