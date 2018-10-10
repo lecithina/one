@@ -23,5 +23,5 @@ experimental.const_params=true
 
 [lints]
 all=error
-unclear-type=warn
-untyped-import=warn
+unclear-type=off
+untyped-import=off

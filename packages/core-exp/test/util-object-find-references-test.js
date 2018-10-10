@@ -144,7 +144,6 @@ describe('Object helpers tests', () => {
         expect(
             ObjectFindReferences.findLinkedHashesInObject({
                 type: 'PlanEnd',
-                // $FlowExpectedError - does not see that this is SHA256Hash type
                 plan: '4e74b2dded6687e3095b9963c6b831952ac177fabddbbb820c3f55e5b9c0aa29',
                 startTime: 1522098919543,
                 endTime: 1522098919575,
