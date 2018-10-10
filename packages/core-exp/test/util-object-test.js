@@ -182,7 +182,6 @@ describe('Object helpers tests', () => {
         const readFn = key => () => trackingObj[key];
 
         const writeFn = key => () => {
-            // $FlowExpectedError "is not writable"
             trackingObj[key] = 'other';
         };
 
@@ -209,7 +208,6 @@ describe('Object helpers tests', () => {
 
         // Change the type of value (temporarily)
         // Does it deny access now?
-        // $FlowExpectedError
         obj.a = [5, 6, 7];
         expect(readFn('a')).to.throw(Error, 'Access to "a" denied: Reference to a mutable object');
 
