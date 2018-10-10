@@ -147,12 +147,8 @@ const collectWriterResults = async function (writers: PlanWritersPromises): Prom
         }
     });
 
-    // NOTE #1: The map().filter() combination is for Flow, which can only understand
-    // filter(Boolean) as an existence check but nothing else
-    // See Flow issue https://github.com/facebook/flow/issues/1414
-
-    // NOTE #2: Since we don't handle the errors (we are a 3rd party only listening in to the
-    // object creation) we can turn them into null (Flow won't even allow "false")
+    // NOTE: Since we don't handle the errors - we are a 3rd party only listening in to the
+    // object creation - we can simply ignore failures.
 
     // TODO Write errors into PlanEnd?
 

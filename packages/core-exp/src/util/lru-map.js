@@ -38,6 +38,12 @@ export type LruMapObj<K, V> = {|
  * @returns {LruMap} Returns an LRU-Map object
  */
 module.exports.create = function <K, V> (maxSize: number): LruMapObj<K, V> {
+    if (typeof maxSize !== 'number' || maxSize < 2) {
+        throw new TypeError(
+            `maxSize parameter ${maxSize} (${typeof maxSize}) is too small or not a number`
+        );
+    }
+
     const collection: Map<K, V> = new Map();
 
     const get = (key: K): Void<V> => {
@@ -61,13 +67,12 @@ module.exports.create = function <K, V> (maxSize: number): LruMapObj<K, V> {
             // insertion order, the first item it returns will be the least recently used one.
             const keyToDelete: Void<K> = collection.keys().next().value;
 
-            // For Flow: While we know that as long as maxSize > 0 this cannot be undefined, I
-            // prefer to please Flow here instead of suppressing it's complaint about the
-            // "possible undefined value" given that the cost is very low compared to ending up
-            // with too many Flow error suppressing comments.
+            /*::
+            // For Flow: With maxSize > 0 this cannot be undefined
             if (keyToDelete === undefined) {
-                throw new Error('Map should not be empty, maxSize: ' + maxSize);
+                throw new Error('Next kex is undefined - Map is empty');
             }
+            */
 
             collection.delete(keyToDelete);
         }

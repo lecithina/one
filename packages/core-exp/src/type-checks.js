@@ -368,11 +368,13 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
         (r: RecipeObj): boolean => r.name === 'Recipe'
     );
 
-    // The two checks below are for Flow. We (humans) know we hard-coded that recipe in
-    // core-types.js
+    /*::
+    // For Flow: We know we hard-coded that recipe in core-types.js - and if it is not there a
+    // crash is okay.
     if (recipeRecipeObj === undefined) {
         throw new Error('No "Recipe" recipe');
     }
+    */
 
     // "Meta": Recipes are themselves described in a "Recipe" object. It has a property called
     // "rule" that describes an array of nested objects - the RecipeRule rules at the heart of each

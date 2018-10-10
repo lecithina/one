@@ -322,7 +322,8 @@ module.exports.ensureVersionedObjectTypeName =
 module.exports.getKnownTypes = function (): Array<OneObjectTypeNames> {
     // For Flow: In general we use "string" for the keys because otherwise things like asking if
     // some string we got from storage is a valid object type string would already leads to Flow
-    // errors. However, here we want to be specific, so we apply a type-cast.
+    // errors. However, here we want to be specific, so we apply a type-cast - we know all keys
+    // in recipes are ONE object type names.
     return ((Array.from(recipes.keys()): any): Array<OneObjectTypeNames>);
 };
 
