@@ -1,6 +1,8 @@
 // @flow
 'use strict';
 
+/* eslint-disable no-console, no-await-in-loop, arrow-parens */
+
 /*::
 import type {IteratorCbParam} from '../lib/object-graph-iterator.js.flow';
 import type {Null} from '../lib/type-checks.js.flow';

@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-/* eslint-disable no-console, no-await-in-loop */
+/* eslint-disable no-console, no-await-in-loop, arrow-parens */
 
 /*::
 import type {ThrottledFunction} from '../lib/util/function.js.flow';
