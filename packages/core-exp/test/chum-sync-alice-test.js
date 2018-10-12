@@ -1,7 +1,7 @@
 // @flow
 'use strict';
 
-/* eslint-disable no-console, arrow-parens, require-jsdoc */
+/* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens */
 
 /*
  * If you want to adjust the directory you will have to do it here and in chumSyncTestBob
@@ -71,7 +71,7 @@ describe('ChumSync Alice tests', () => {
     let BobsProcess;
     let bobIdRef/*: ReferenceToIdObj*/;
     let aliceIdRef/*: ReferenceToIdObj*/;
-    let instance;
+    // let instance;
 
     const requests: Map<number, [Function, Function]> = new Map();
     let requestId: number = 0;
@@ -105,11 +105,11 @@ describe('ChumSync Alice tests', () => {
             MessageBus.send('error', err);
         }
 
-        instance = await StorageHelpers.init(
-            Conf.alice.initialDataObj.email,
-            Conf.alice.initialDataObj.instanceName,
-            Conf.alice.initialDataObj.directory
-        );
+        // instance = await StorageHelpers.init(
+        //     Conf.alice.initialDataObj.email,
+        //     Conf.alice.initialDataObj.instanceName,
+        //     Conf.alice.initialDataObj.directory
+        // );
 
         // need to store both users for the authentication to work
         const [alice, bob] = await Storage.createManyObjectsThroughPurePlan(
