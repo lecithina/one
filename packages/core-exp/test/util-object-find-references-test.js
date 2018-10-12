@@ -144,7 +144,7 @@ describe('Object helpers tests', () => {
         expect(
             ObjectFindReferences.findLinkedHashesInObject({
                 type: 'PlanEnd',
-                plan: '4e74b2dded6687e3095b9963c6b831952ac177fabddbbb820c3f55e5b9c0aa29',
+                plan: ('4e74b2dded6687e3095b9963c6b831952ac177fabddbbb820c3f55e5b9c0aa29': any),
                 startTime: 1522098919543,
                 endTime: 1522098919575,
                 child: [],
@@ -152,51 +152,51 @@ describe('Object helpers tests', () => {
                     {
                         reference: {
                             type: 'Reference',
-                            hash: '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
+                            hash: ('96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544': any)
                         },
-                        objType: 'Person',
+                        type: 'Person',
                         status: 'new',
                         timestamp: 1522098919563
                     },
                     {
                         reference: {
                             type: 'Reference',
-                            hash: '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
+                            hash: ('5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e': any)
                         },
-                        objType: 'OneTest$KeyValueMap',
+                        type: 'OneTest$KeyValueMap',
                         status: 'new'
                     },
                     {
                         reference: {
                             type: 'Reference',
-                            hash: 'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
+                            hash: ('d16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b': any)
                         },
-                        objType: 'OneTest$ReferenceTest',
+                        type: 'OneTest$ReferenceTest',
                         status: 'new'
                     }
                 ],
                 clob: [
                     {
-                        hash: '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b',
+                        hash: ('123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b': any),
                         status: 'new'
                     }
                 ],
                 blob: [
                     {
-                        hash: '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
+                        hash: ('1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890': any),
                         status: 'new'
                     },
                     {
-                        hash: '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
+                        hash: ('2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890': any),
                         status: 'new'
                     },
                     {
-                        hash: '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
+                        hash: ('3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890': any),
                         status: 'new'
                     }
                 ],
                 returns: [
-                    '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
+                    ('96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544': any)
                 ]
             })
         )
