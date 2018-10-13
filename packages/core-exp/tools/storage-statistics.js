@@ -1,10 +1,65 @@
 #!/usr/bin/env node
-"use strict";const Instance=require("../lib/instance.js"),StorageStatistics=require("../lib/storage-statistics.js"),directory=process.argv[2];directory||(console.log("\nUsage: ./tools/storage-statistics.js [path]\n\nExample: ./tools/storage-statistics.js /C/ONE/\n"),process.exit(0));const run=async function(){await Instance.init({email:"foo@bar.com",instanceName:"Dontcare",directory:directory});const a=await StorageStatistics.storageObjectsOverview(),b=a.nrUnfinishedPlans;let c=`
-Total nr. of files: ${a.nrFiles}
+'use strict';
 
-Nr. of objects by type:
+var _interopRequireDefault = require("@babel/runtime/helpers/interopRequireDefault");
 
-${Object.keys(a.typeCounts).sort().map(b=>"  "+b+": "+a.typeCounts[b]).join("\n")}
+var _regenerator = _interopRequireDefault(require("@babel/runtime/regenerator"));
 
-Nr. of unfinished Plans: ${b.length}
-`;0<b.length&&(c+="\nHashes of unfinished Plan objects:\n"+JSON.stringify(b,null,4)),console.log(c)};run().catch(console.error);
+var _asyncToGenerator2 = _interopRequireDefault(require("@babel/runtime/helpers/asyncToGenerator"));
+
+var Instance = require('../lib/instance.js');
+
+var StorageStatistics = require('../lib/storage-statistics.js');
+
+var directory = process.argv[2];
+
+if (!directory) {
+  console.log('\nUsage: ./tools/storage-statistics.js [path]\n' + '\nExample: ./tools/storage-statistics.js /C/ONE/\n');
+  process.exit(0);
+}
+
+var run = function () {
+  var _ref = (0, _asyncToGenerator2.default)(_regenerator.default.mark(function _callee() {
+    var result, unfinished, output;
+    return _regenerator.default.wrap(function _callee$(_context) {
+      while (1) {
+        switch (_context.prev = _context.next) {
+          case 0:
+            _context.next = 2;
+            return Instance.init({
+              email: 'foo@bar.com',
+              instanceName: 'Dontcare',
+              directory: directory
+            });
+
+          case 2:
+            _context.next = 4;
+            return StorageStatistics.storageObjectsOverview();
+
+          case 4:
+            result = _context.sent;
+            unfinished = result.nrUnfinishedPlans;
+            output = "\nTotal nr. of files: ".concat(result.nrFiles, "\n\nNr. of objects by type:\n\n").concat(Object.keys(result.typeCounts).sort().map(function (type) {
+              return '  ' + type + ': ' + result.typeCounts[type];
+            }).join('\n'), "\n\nNr. of unfinished Plans: ").concat(unfinished.length, "\n");
+
+            if (unfinished.length > 0) {
+              output += '\nHashes of unfinished Plan objects:\n' + JSON.stringify(unfinished, null, 4);
+            }
+
+            console.log(output);
+
+          case 9:
+          case "end":
+            return _context.stop();
+        }
+      }
+    }, _callee, this);
+  }));
+
+  return function run() {
+    return _ref.apply(this, arguments);
+  };
+}();
+
+run().catch(console.error);
