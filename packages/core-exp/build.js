@@ -16,22 +16,23 @@ const babel = require('@babel/core');
 
 const BABEL_OPTS = {
     presets: [
-        [
-            '@babel/preset-env',
-            {
-                useBuiltIns: 'usage'
-            }
-        ],
-        '@babel/preset-flow',
-        'minify'
+        ['@babel/preset-env', {useBuiltIns: 'usage'}],
+        '@babel/preset-flow'
+        // 'minify'
+    ],
+    plugins: [
+        '@babel/plugin-transform-runtime'
     ],
     comments: false
 };
 
 const BABEL_OPTS_FLOW_ONLY = {
     presets: [
-        '@babel/preset-flow',
-        'minify'
+        '@babel/preset-flow'
+        // 'minify'
+    ],
+    plugins: [
+        '@babel/plugin-transform-runtime'
     ],
     comments: false
 };
@@ -40,7 +41,7 @@ const transform = (code, options) => {
     return new Promise((resolve, reject) => {
         babel.transform(code, options, (err, result) => {
             if (err) {
-                reject(err);
+                return reject(err);
             }
 
             resolve(result.code);
@@ -169,7 +170,7 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
             // await writeFile(dest, flowRemoveTypes(code), {flag: 'w'});
             await writeFile(dest, transformedCode, {flag: 'w'});
         } catch (err) {
-            console.log(`Error processing ${file}:\n`, err);
+            console.error(`Error processing ${file}:\n`, err);
         }
 
         if (folder === 'tools') {
