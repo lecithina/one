@@ -73,8 +73,8 @@ describe('ChumSync Alice tests', () => {
     let aliceIdRef/*: ReferenceToIdObj*/;
     // let instance;
 
-    const requests: Map<number, [Function, Function]> = new Map();
-    let requestId: number = 0;
+    const requests/*: Map<number, [Function, Function]>*/ = new Map();
+    let requestId/*: number*/ = 0;
 
     const sendToBob = (type/*: string*/, data/*: mixed*/) => {
         return new Promise((resolve, reject) => {
@@ -105,11 +105,12 @@ describe('ChumSync Alice tests', () => {
             MessageBus.send('error', err);
         }
 
-        // instance = await StorageHelpers.init(
-        //     Conf.alice.initialDataObj.email,
-        //     Conf.alice.initialDataObj.instanceName,
-        //     Conf.alice.initialDataObj.directory
-        // );
+        // instance =
+        await StorageHelpers.init(
+            Conf.alice.initialDataObj.email,
+            Conf.alice.initialDataObj.instanceName,
+            Conf.alice.initialDataObj.directory
+        );
 
         // need to store both users for the authentication to work
         const [alice, bob] = await Storage.createManyObjectsThroughPurePlan(
