@@ -13,6 +13,7 @@
     "make-docs": "jsdoc --verbose -a undefined -a public -c jsdoc.json"
   },
   "dependencies": {
+    "@babel/polyfill": "*",
     "base64-js": "*",
     "js-sha256": "*",
     "koa": "*",
@@ -25,8 +26,8 @@
     "@babel/core": "*",
     "@babel/preset-env": "*",
     "@babel/preset-flow": "*",
+    "babel-preset-minify": "*",
     "chai": "*",
-    "flow-remove-types": "*",
     "jsdoc": "*",
     "jsdoc-babel": "*",
     "jsdoc-strip-async-await": "*",

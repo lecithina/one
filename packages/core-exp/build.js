@@ -12,7 +12,41 @@ const path = require('path');
 const fs = require('fs');
 const promisify = require('util').promisify;
 
-const flowRemoveTypes = require('flow-remove-types');
+const babel = require('@babel/core');
+
+const BABEL_OPTS = {
+    presets: [
+        [
+            '@babel/preset-env',
+            {
+                useBuiltIns: 'usage'
+            }
+        ],
+        '@babel/preset-flow',
+        'minify'
+    ],
+    comments: false
+};
+
+const BABEL_OPTS_FLOW_ONLY = {
+    presets: [
+        '@babel/preset-flow',
+        'minify'
+    ],
+    comments: false
+};
+
+const transform = (code, options) => {
+    return new Promise((resolve, reject) => {
+        babel.transform(code, options, (err, result) => {
+            if (err) {
+                reject(err);
+            }
+
+            resolve(result.code);
+        });
+    });
+};
 
 const usage = () => {
     console.log(`
@@ -25,6 +59,7 @@ Options:
   Target:
   
   node       Build for node.js
+  low        Build for low.js
   browser    Build for webbrowsers
   rn         Build for React Native
 
@@ -129,7 +164,10 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
         const dest = path.join(__dirname, destination);
 
         try {
-            await writeFile(dest, flowRemoveTypes(code), {flag: 'w'});
+            const transformedCode = await transform(code, BABEL_OPTS_FLOW_ONLY);
+
+            // await writeFile(dest, flowRemoveTypes(code), {flag: 'w'});
+            await writeFile(dest, transformedCode, {flag: 'w'});
         } catch (err) {
             console.log(`Error processing ${file}:\n`, err);
         }
