@@ -36,7 +36,7 @@ const StorageTestInit = require('./_storage-helpers.js');
  *   root => o1, o2, o3
  *
  *   o1 => o11, o12
- *   o12 => LEAF
+ *   o12 => -
  *   o11 => o111, o1 (ID)
  *   o111 => -
  *
@@ -329,29 +329,40 @@ const createTestObjects = async function (WriteStorage) {
         }
     ];
 
-    return Promise.all([
-        WriteStorage.storeVersionedObject(o2),
-        WriteStorage.storeVersionedObject(o24),
-        WriteStorage.storeVersionedObject(o23),
-        WriteStorage.storeVersionedObject(o22),
-        WriteStorage.storeVersionedObject(o21),
-        WriteStorage.storeVersionedObject(o211),
-        WriteStorage.storeVersionedObject(o111),
-        WriteStorage.storeVersionedObject(o11),
-        WriteStorage.storeVersionedObject(o12),
-        WriteStorage.storeVersionedObject(o1),
-        WriteStorage.storeVersionedObject(o21111),
-        WriteStorage.storeVersionedObject(o2111),
-        WriteStorage.storeVersionedObject(o3111),
-        WriteStorage.storeVersionedObject(o3112),
-        WriteStorage.storeVersionedObject(o3113SemiOrphan),
-        WriteStorage.storeVersionedObject(o311v1),
-        WriteStorage.storeVersionedObject(o311v2),
-        WriteStorage.storeVersionedObject(o312),
-        WriteStorage.storeVersionedObject(o31),
-        WriteStorage.storeVersionedObject(o3),
-        WriteStorage.storeVersionedObject(root)
-    ]);
+    const objs = [
+        o3113SemiOrphan,
+        o3111,
+        o3112,
+        o312,
+        o22,
+        o111,
+        o12,
+        o311v1,
+        o311v2,
+        o21111,
+        o2111,
+        o211,
+        o21,
+        o23,
+        o11,
+        o1,
+        o24,
+        o2,
+        o31,
+        o3,
+        root
+    ];
+
+    const results = [];
+
+    // SERIALIZED TO GUARANTEE FIXED SEQUENCE (for version map entries specifically)
+    for (const o of objs) {
+        results.push(
+            await WriteStorage.storeVersionedObject(o)
+        );
+    }
+
+    return results;
 };
 
 
@@ -386,37 +397,31 @@ describe('Object graph iterator test', () => {
             await CryptoHelpers.createCryptoHash(moduleCode)
         );
 
-        let planResults;
+        const planResults = await Storage.createManyObjectsThroughPurePlan(
+            {
+                module: '@module/CreateTestObjects',
+                versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
+            }
+        );
 
-        try {
-            planResults = await Storage.createManyObjectsThroughPurePlan(
-                {
-                    module: '@module/CreateTestObjects',
-                    versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
-                }
-            );
+        expect(planResults.length).to.equal(21);
 
-            expect(planResults.length).to.equal(21);
+        planResults.forEach(result => {
+            const newItem = {
+                hash: result.hash,
+                idHash: result.idHash
+            };
 
-            planResults.forEach(result => {
-                const newItem = {
-                    hash: result.hash,
-                    idHash: result.idHash
-                };
+            const previousByNameEntry = testObjsByName.get(result.obj.name);
 
-                const previousByNameEntry = testObjsByName.get(result.obj.name);
+            if (Array.isArray(previousByNameEntry)) {
+                previousByNameEntry.push(newItem);
+            } else {
+                testObjsByName.set(result.obj.name, [newItem]);
+            }
 
-                if (Array.isArray(previousByNameEntry)) {
-                    previousByNameEntry.push(newItem);
-                } else {
-                    testObjsByName.set(result.obj.name, [newItem]);
-                }
-
-                testObjsByHash.set(result.hash, result.obj.name);
-            });
-        } catch (error) {
-            expect(error, error).to.be.undefined;
-        }
+            testObjsByHash.set(result.hash, result.obj.name);
+        });
     });
 
     it('Should ignore duplicates and use all versions of versioned objects', async () => {
@@ -596,7 +601,10 @@ describe('Object graph iterator test', () => {
             expect(seqBottomUp.length).to.equal(19);
             expect(seqBottomUp).to.deep.equal([
                 [getHash('o12'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o12']],
-                [getHash('o111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11', 'o111']],
+                [
+                    getHash('o111'),
+                    ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11', 'o111']
+                ],
                 [getHash('o11'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11']],
                 [getHash('o1'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1']],
                 [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
@@ -627,7 +635,10 @@ describe('Object graph iterator test', () => {
                 [getHash('o1'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1']],
                 [getHash('o12'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o12']],
                 [getHash('o11'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11']],
-                [getHash('o111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11', 'o111']],
+                [
+                    getHash('o111'),
+                    ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11', 'o111']
+                ],
                 [getHash('o22'), ['root', 'o2', 'o22']],
                 [getHash('o23'), ['root', 'o2', 'o23']],
                 [getHash('o24'), ['root', 'o2', 'o24']],
