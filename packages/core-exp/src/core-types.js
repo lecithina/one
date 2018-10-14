@@ -503,8 +503,8 @@ export type InstanceIdObj = {|
  * @property {'Module'} type
  * @property {string} name The name that will be used by other modules to request this module
  * @property {Array<string>} [provides]
- * @property {Array<string>} [requires] The modules called from this module, extracted from require()
- * or import calls from its code
+ * @property {Array<string>} [requires] The modules called from this module, extracted from
+ * require() or import calls from its code
  * @property {string} [version] An optional version string
  * @property {SHA256Hash} [code] Link to a UTF-8 CLOB with the Javascript code for this module
  */
@@ -906,8 +906,9 @@ export type RecipeIdObj = {|
  * @property {string} [name] Optional name for this rule. This can be used for recursion, by
  * linking to a named rule. This can be done by linking to a named parent rule from within a
  * nested object array of rules.
- * @property {string} [inheritFromNamedRule] Optional link to a named rule. The current rule *inherits*
- * all properties of the linked rule and can override them or add to them with its own properties.
+ * @property {string} [inheritFromNamedRule] Optional link to a named rule. The current rule
+ * *inherits* all properties of the linked rule and can override them or add to them with its
+ * own properties.
  * **Note: It is only possible to link to rules in the same recipe.** Forward-links to rules at
  * higher positions in the rules array are allowed. Linked rules can be used to define recursive
  * nested structures. **Note:** We only support single inheritance (one level). It is not
