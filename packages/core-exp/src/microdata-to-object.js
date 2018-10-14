@@ -262,8 +262,11 @@ module.exports.convertJsType = function (
         case 'function':
             // The eval is wrapped in a comma expression so that it is created in global scope
             // and not in the scope of this function - see http://stackoverflow.com/a/9107367/544779
-            //noinspection CommaExpressionJS
-            return (0, eval)(unescapedValue);
+            // We wrap the function in an anonymous function to prevent any names from leaking
+            // to global space. The anonymous function is put inside an array because eval does
+            // not want to evaluate an anonymous function directly.
+            // Also see https://stackoverflow.com/q/1271516/544779
+            return (0, eval)('[function () { return ' + unescapedValue + ';}]')[0]();
 
         default:
             // The value remains a string.
