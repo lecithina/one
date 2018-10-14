@@ -35,7 +35,7 @@ describe('Object Recipes tests', () => {
         expect(true).to.be.true;
     });
 
-    it('should conver the core recipes to microdata and back', () => {
+    it('should convert the core recipes to microdata and back', () => {
         for (const recipe/*: RecipeObj*/ of CoreTypes.CORE_RECIPES) {
             const microdata/*: string*/ = ObjectToMicrodata.convert(recipe);
             const obj/*: RecipeObj*/ = MicrodataToObject.convert(microdata);
