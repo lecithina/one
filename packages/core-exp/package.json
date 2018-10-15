@@ -28,6 +28,7 @@
     "@babel/plugin-transform-runtime": "*",
     "@babel/preset-env": "*",
     "@babel/preset-flow": "*",
+    "@babel/register": "*",
     "babel-preset-minify": "*",
     "chai": "*",
     "jsdoc": "*",
