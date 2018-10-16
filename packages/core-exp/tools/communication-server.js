@@ -1,32 +1,16 @@
 #!/usr/bin/env node
 'use strict';
 
-require("core-js/modules/es6.array.for-each");
+const WebSocketServer = require('ws').Server;
 
-require("core-js/modules/es7.symbol.async-iterator");
+const Groups = new Map();
 
-require("core-js/modules/es6.symbol");
-
-require("core-js/modules/es6.set");
-
-require("core-js/modules/web.dom.iterable");
-
-require("core-js/modules/es6.array.iterator");
-
-require("core-js/modules/es6.string.iterator");
-
-require("core-js/modules/es6.map");
-
-var WebSocketServer = require('ws').Server;
-
-var Groups = new Map();
-
-var registerNewClient = function registerNewClient(ws, msg) {
+const registerNewClient = function (ws, msg) {
   if (typeof msg !== 'string') {
     return ws.close(4001, 'Invalid message');
   }
 
-  var msgObj;
+  let msgObj;
 
   try {
     msgObj = JSON.parse(msg);
@@ -38,13 +22,13 @@ var registerNewClient = function registerNewClient(ws, msg) {
     return ws.close(4001, 'Unexpected message type');
   }
 
-  var groupName = msgObj.args;
+  const groupName = msgObj.args;
 
   if (typeof groupName !== 'string') {
     return ws.close(4001, 'Missing group name');
   }
 
-  var currentMembers = Groups.get(groupName);
+  const currentMembers = Groups.get(groupName);
 
   if (currentMembers === undefined) {
     Groups.set(groupName, new Set([ws]));
@@ -65,86 +49,59 @@ var registerNewClient = function registerNewClient(ws, msg) {
   return groupName;
 };
 
-var broadcastMessageToGroup = function broadcastMessageToGroup(groupName, message, msgOriginWs) {
-  var allMemberWs = Groups.get(groupName);
+const broadcastMessageToGroup = function (groupName, message, msgOriginWs) {
+  const allMemberWs = Groups.get(groupName);
 
   if (!allMemberWs) {
-    throw new Error("No member Set object for group ".concat(groupName));
+    throw new Error(`No member Set object for group ${groupName}`);
   }
 
-  var _iteratorNormalCompletion = true;
-  var _didIteratorError = false;
-  var _iteratorError = undefined;
-
-  try {
-    for (var _iterator = allMemberWs.values()[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true) {
-      var memberWs = _step.value;
-
-      if (memberWs !== msgOriginWs && memberWs.readyState === memberWs.OPEN) {
-        memberWs.send(message);
-      }
-    }
-  } catch (err) {
-    _didIteratorError = true;
-    _iteratorError = err;
-  } finally {
-    try {
-      if (!_iteratorNormalCompletion && _iterator.return != null) {
-        _iterator.return();
-      }
-    } finally {
-      if (_didIteratorError) {
-        throw _iteratorError;
-      }
+  for (const memberWs of allMemberWs.values()) {
+    if (memberWs !== msgOriginWs && memberWs.readyState === memberWs.OPEN) {
+      memberWs.send(message);
     }
   }
 };
 
-var wss = undefined;
-var suppressLogs = true;
+let wss = undefined;
+let suppressLogs = true;
 
-module.exports.start = function () {
-  var _ref = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {},
-      _ref$host = _ref.host,
-      host = _ref$host === void 0 ? 'localhost' : _ref$host,
-      _ref$port = _ref.port,
-      port = _ref$port === void 0 ? 8000 : _ref$port,
-      _ref$silent = _ref.silent,
-      silent = _ref$silent === void 0 ? false : _ref$silent;
-
+module.exports.start = ({
+  host = 'localhost',
+  port = 8000,
+  silent = false
+} = {}) => {
   suppressLogs = silent;
 
   if (!suppressLogs) {
-    console.log("Starting WebSocket server at ".concat(host, ":").concat(port));
+    console.log(`Starting WebSocket server at ${host}:${port}`);
   }
 
   wss = new WebSocketServer({
-    host: host,
-    port: port
+    host,
+    port
   });
-  wss.on('connection', function (ws) {
+  wss.on('connection', ws => {
     if (!suppressLogs) {
       console.log('A client connected.');
     }
 
-    var groupName;
+    let groupName;
 
-    ws.onclose = function () {
+    ws.onclose = () => {
       if (typeof groupName === 'string') {
         if (!suppressLogs) {
-          console.log("Client in group \"".concat(groupName, "\" disconnected."));
+          console.log(`Client in group "${groupName}" disconnected.`);
         }
 
-        var currentMembers = Groups.get(groupName);
+        const currentMembers = Groups.get(groupName);
 
         if (!currentMembers) {
-          throw new Error("No member Set object for group ".concat(groupName));
+          throw new Error(`No member Set object for group ${groupName}`);
         }
 
         currentMembers.delete(ws);
-        currentMembers.forEach(function (ws) {
-          return ws.close(4011);
-        });
+        currentMembers.forEach(ws => ws.close(4011));
 
         if (currentMembers.size === 0) {
           Groups.delete(groupName);
@@ -152,8 +109,8 @@ module.exports.start = function () {
       }
     };
 
-    ws.onmessage = function (ev) {
-      var message = ev.data;
+    ws.onmessage = ev => {
+      const message = ev.data;
 
       if (typeof groupName === 'string') {
         broadcastMessageToGroup(groupName, message, ws);
@@ -162,14 +119,14 @@ module.exports.start = function () {
       }
     };
 
-    ws.onerror = function (ev) {
+    ws.onerror = ev => {
       console.error('Client error:', ev);
       ws.close(4000);
     };
   });
 };
 
-module.exports.stop = function () {
+module.exports.stop = () => {
   if (!suppressLogs) {
     console.log('Closed WebSocket server');
   }

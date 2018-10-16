@@ -14,7 +14,7 @@ const promisify = require('util').promisify;
 
 const babel = require('@babel/core');
 
-const BABEL_OPTS = {
+const BABEL_OPTS_ES5 = {
     presets: [
         ['@babel/preset-env', {useBuiltIns: 'usage'}],
         '@babel/preset-flow'
@@ -128,6 +128,8 @@ let system;
 
 if (process.argv.includes('node') | process.argv.includes('nodejs')) {
     system = 'nodejs';
+} else if (process.argv.includes('low')) {
+    system = 'lowjs';
 } else if (process.argv.includes('browser')) {
     system = 'browser';
 } else if (process.argv.includes('rn') | process.argv.includes('react-native')) {
@@ -153,7 +155,7 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
         destination = path.join('lib', file);
     } else if (folder === path.join('.', 'util')) {
         destination = path.join('lib', 'util', file);
-    } else {  // 'browser', 'nodejs', 'react-native'
+    } else {  // 'browser', 'nodejs', 'lowjs', 'react-native'
         destination = path.join('lib', 'system', file);
     }
 
@@ -165,7 +167,10 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
         const dest = path.join(__dirname, destination);
 
         try {
-            const transformedCode = await transform(code, BABEL_OPTS_FLOW_ONLY);
+            const transformedCode = await transform(
+                code,
+                system === 'lowjs' ? BABEL_OPTS_ES5 : BABEL_OPTS_FLOW_ONLY
+            );
 
             // await writeFile(dest, flowRemoveTypes(code), {flag: 'w'});
             await writeFile(dest, transformedCode, {flag: 'w'});
