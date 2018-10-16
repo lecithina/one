@@ -12,7 +12,7 @@
 const PLATFORMS = require('../platforms.js').PLATFORMS;
 
 /**
- * Platform-specific string constant, here: storage-base-common:PLATFORMS.BROWSER
+ * Platform-specific string constant, here: platforms:PLATFORMS.BROWSER
  * @type {string}
  */
 module.exports.platform = PLATFORMS.BROWSER;

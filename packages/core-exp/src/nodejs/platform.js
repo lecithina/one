@@ -12,7 +12,7 @@
 const PLATFORMS = require('../platforms.js').PLATFORMS;
 
 /**
- * Platform-specific string constant, here: storage-base-common:PLATFORMS.NODE_JS
+ * Platform-specific string constant, here: platforms:PLATFORMS.NODE_JS
  * @type {string}
  */
 module.exports.platform = PLATFORMS.NODE_JS;
