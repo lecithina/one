@@ -155,6 +155,7 @@ module.exports.start = ({
 
                 currentMembers.delete(ws);
 
+                // PARTNER_DISCONNECT, see src/websocket-promisifier.js
                 currentMembers.forEach((ws: WebSocket) => ws.close(4011));
 
                 if (currentMembers.size === 0) {
