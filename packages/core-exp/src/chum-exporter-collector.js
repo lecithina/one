@@ -15,6 +15,7 @@ import type {Void} from './type-checks.js';
 import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects.js';
 import type {TrackingPromiseObj} from './util/promise.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 type AccessibleObjectsEventFn = (AccessibleObjectsEventData) => Promise<void>;
 
@@ -123,16 +124,31 @@ const createSendAccessibleObjectsEventFn = (
  * resolve.
  * @private
  * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
+ * @param {TrackingPromiseObj} exporterTracker The exporter tracker promise is used to cancel
+ * any still running timers for throttled sending of collected hashes. When that promise
+ * resolves there will not be a connection any more.
  * @returns {WaitForRemoteToCatchUpFn} Returns a function that returns a promise that fulfills
  * when the net number of accessible hashes falls below a threshold value
  */
 const createWaitForRemoteToCatchUpFn = (
+    exporterTracker: TrackingPromiseObj<void>,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void
 ): WaitForRemoteToCatchUpFn => {
     // List of unresolved promises. As soon as they are resolved the iterator callback function
     // that waited exits and we don't need it any more. Each new call to the wait-function
     // creates a fresh promise that is stored here until it is fulfilled.
     const promises: Array<TrackingPromiseObj<void>> = [];
+
+    exporterTracker.promise
+    .catch(ignore => undefined)
+    .then(() => {
+        // The promises need to be resolved in case a addHashAndWaitForRemote() function is
+        // waiting. The onAck() event handler function does not need to be unsubscribed because
+        // the parent removes them all when teh exporterTracker promise resolves, just like here.
+        while (promises.length > 0) {
+            promises.pop().resolve();
+        }
+    });
 
     let lastAccessibleObjectsSize: number = 0;
     // let lastUnacknowledgedSize: number = 0;
@@ -195,7 +211,7 @@ const createWaitForRemoteToCatchUpFn = (
  * @returns {HashesCollectionApi} An object with methods to access the collection of hashes
  */
 module.exports.create = function (
-    wsSend: (type: number, ...args: $ReadOnlyArray<mixed>) => Promise<mixed>,
+    wsSend: $PropertyType<WebsocketPromisifierAPI, 'send'>,
     onSendError: (Error) => void,
     addAccessibleHashToCache: (SHA256Hash) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,
@@ -216,6 +232,7 @@ module.exports.create = function (
     );
 
     const waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn = createWaitForRemoteToCatchUpFn(
+        exporterTracker,
         subscribeToOnAcknowledgeMsg
     );
 
