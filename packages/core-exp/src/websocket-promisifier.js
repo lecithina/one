@@ -156,6 +156,7 @@ const WSResponseHandler = require('./websocket-response-handler.js');
 
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;
+const isNumber = TypeChecks.isNumber;
 
 /**
  * WebSocket CloseEvent codes used by
@@ -369,6 +370,12 @@ module.exports.create = function (
                 return reject(new WebsocketError('Connection is not open'));
             }
 
+            if (!isNumber(type) || type <= 0) {
+                return reject(
+                    new TypeError(`"type" must be a number > 0 but is ${type} (${typeof type})`)
+                );
+            }
+
             const requestId: number = statistics.requestsSentTotal;
 
             statistics.requestsSentTotal += 1;
@@ -477,7 +484,7 @@ module.exports.create = function (
                 ws.send(
                     JSON.stringify({
                         requestId: connectRequestId,
-                        type: 'REGISTER',
+                        type: 0,  // Reserved type number for the initial registration request
                         args: commServerGroupName
                     })
                 );
