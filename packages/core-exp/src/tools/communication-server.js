@@ -40,7 +40,8 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): Void<string> {
         return ws.close(4001, 'Invalid JSON');
     }
 
-    if (msgObj.type !== 'REGISTER') {
+    // By convention: type 0 is reserved for the initial registration request
+    if (msgObj.type !== 0) {
         return ws.close(4001, 'Unexpected message type');
     }
 
