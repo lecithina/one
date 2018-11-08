@@ -182,7 +182,7 @@ module.exports.createOnAuthenticatedFn = ({
     // service function loses control
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
         ChumExporterFindObjects.createFindAccessibleObjects(
-            WebsocketObj.send,
+            WebsocketObj,
             addAccessible,
             subscribeToOnAcknowledgeMsg,
             remotePersonIdHash,
