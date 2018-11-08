@@ -34,6 +34,7 @@
     "jsdoc": "*",
     "jsdoc-babel": "*",
     "jsdoc-strip-async-await": "*",
+    "mocha": "*",
     "sinon": "*"
   }
 }
