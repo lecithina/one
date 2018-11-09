@@ -27,7 +27,7 @@ import type {Null} from '../type-checks.js';
  */
 export type SimpleQueue<T> = {|
     enqueue: (T) => void,
-    enqueueN: (Array<T>) => void,
+    enqueueN: ($ReadOnlyArray<T>) => void,
     dequeue: () => T,
     dequeueN: (number) => Array<T>,
     size: () => number,
@@ -106,7 +106,7 @@ module.exports.create = function <T> (): SimpleQueue<T> {
         count += 1;
     };
 
-    const enqueueN = (data: Array<T>): void => data.forEach(enqueue);
+    const enqueueN = (data: $ReadOnlyArray<T>): void => data.forEach(enqueue);
 
     // Remove from the tail
     const dequeue = (): T => {

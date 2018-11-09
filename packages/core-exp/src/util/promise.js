@@ -283,7 +283,9 @@ module.exports.serializeWithType = async function <T> (
  * Rejected promises contribute whatever value they were rejected with - which ideally is an Error
  * object.
  */
-module.exports.settleParallel = function <T> (promises: Promise<T>[]): Promise<Array<T | Error>> {
+module.exports.settleParallel = function <T> (
+    promises: $ReadOnlyArray<Promise<T>>
+): Promise<Array<T | Error>> {
     // Note that this promise never rejects (so, no try/catch and "await" to add to the async.
     // stack trace is necessary or useful - for the whole thing)
     return Promise.all(

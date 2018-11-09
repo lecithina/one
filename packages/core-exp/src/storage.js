@@ -760,7 +760,7 @@ module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
  * exist.
  */
 module.exports.listVersionsByIdObj = async function (
-    obj: OneVersionedObjectTypes
+    obj: $ReadOnly<OneVersionedObjectTypes>
 ): Promise<Array<VersionMapEntry>> {
     const idHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(obj);
 

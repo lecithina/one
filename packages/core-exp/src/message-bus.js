@@ -161,7 +161,7 @@ const remove = function (type: string, fn: MessageHandlerCB): void {
  * @param {...*} [messages]
  * @returns {undefined}
  */
-const send = function (src: string, type: string, ...messages: Array<mixed>): void {
+const send = function (src: string, type: string, ...messages: $ReadOnlyArray<mixed>): void {
     const callbacks: Array<MessageHandlerCB> = [];
 
     // Notify listeners that want to be notified of this event only if it comes from the

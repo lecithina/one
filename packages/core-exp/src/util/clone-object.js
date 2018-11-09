@@ -57,12 +57,12 @@ const isObject = TypeChecks.isObject;
  * @returns {Object} Returns a new object which is a clone of the given object's enumerable
  * properties
  */
-module.exports.clone = function <O> (objectToBeCloned: O): O {
+module.exports.clone = function <O> (objectToBeCloned: $ReadOnly<O>): O {
     // Cycle detection: map of objects already seen -> first clone, to avoid creating another
     // clone.
     const seenObjects: Map<any, any> = new Map();
 
-    const clone = <T> (obj: T): T => {
+    const clone = <T> (obj: $ReadOnly<T>): T => {
         // Primitive type - stops recursion. Flow does not let us use (obj !== Object(obj))
         if (!isObject(obj)) {
             return obj;

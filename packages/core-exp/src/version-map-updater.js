@@ -52,7 +52,7 @@ import type {OneVersionedObjectTypes} from './core-types.js';
  * `subscribeToNewEntryEvents`.
  * @typedef {function(VersionedObjectResult):?Promise<undefined>}
  */
-export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = (VersionedObjectResult<T>) => Void<Promise<void>>;
+export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = ($ReadOnly<VersionedObjectResult<T>>) => Void<Promise<void>>;
 
 /**
  * @typedef {undefined | Set<SHA256Hash>}

@@ -498,7 +498,7 @@ const parseObject = async function (
 module.exports.explode = async function (
     WriteStorage: WriteStorageApi,
     html: string,
-    expectedType?: OneObjectTypeNames | Array<OneObjectTypeNames>
+    expectedType?: OneObjectTypeNames | $ReadOnlyArray<OneObjectTypeNames>
 ): Promise<AnyObjectCreation> {
     if (html === undefined) {
         throw new TypeError('Mandatory string parameter (HTML) missing');

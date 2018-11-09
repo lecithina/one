@@ -33,7 +33,7 @@ module.exports.MICRODATA_START = MICRODATA_START;
  * @returns {Promise<SHA256Hash>}
  */
 module.exports.calculateHashOfObj = function (
-    obj: OneObjectTypes,
+    obj: $ReadOnly<OneObjectTypes>,
     makeIdObject: boolean = false
 ): Promise<SHA256Hash> {
     // This function will do the TypeError throwing for us if the object is not a valid ONE object
@@ -52,7 +52,7 @@ const calculateHashOfObj = module.exports.calculateHashOfObj;
  * @returns {Promise<SHA256Hash>} ID hash of the given versioned ONE object
  */
 module.exports.calculateIdHashOfObj = function (
-    obj: OneVersionedObjectTypes | OneVersionedIdObjectTypes
+    obj: $ReadOnly<OneVersionedObjectTypes | OneVersionedIdObjectTypes>
 ): Promise<SHA256Hash> {
     return calculateHashOfObj(obj, true);
 };
@@ -103,7 +103,7 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * top-level properties of the given object
  */
 module.exports.createReadonlyTrackingObj = function <T: Object> (
-    obj: T,
+    obj: $ReadOnly<T>,
     includeMutableReferences?: boolean = false
 ): $ReadOnly<T> {
     return Object.create(

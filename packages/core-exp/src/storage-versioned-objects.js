@@ -29,7 +29,7 @@ import type {Void} from './type-checks.js';
  * `subscribeToNewObjectEvents`.
  * @typedef {function(VersionedObjectResult):?Promise<undefined>}
  */
-export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = (VersionedObjectResult<T>) => Void<Promise<void>>;
+export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = ($ReadOnly<VersionedObjectResult<T>>) => Void<Promise<void>>;
 
 /**
  * @typedef {undefined | Set<OneVersionedObjectTypeNames>}
@@ -332,7 +332,7 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * is of the wrong type.
  */
 module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
-    obj: T | OneVersionedIdObjectTypes,
+    obj: $ReadOnly<T | OneVersionedIdObjectTypes>,
     index?: number = -1
 ): Promise<VersionedObjectResult<T>> {
     const idHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(obj);

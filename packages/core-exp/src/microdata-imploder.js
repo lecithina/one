@@ -167,7 +167,7 @@ const createGetFile = (
     idReferenceCallback: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
 ) => async (
     itemprop: string,
-    reference: ReferenceObj | ReferenceToIdObj
+    reference: $ReadOnly<ReferenceObj | ReferenceToIdObj>
 ): Promise<string> => {
     const hash: SHA256Hash = reference.hash === undefined ?
         await idReferenceCallback(reference.idHash) :

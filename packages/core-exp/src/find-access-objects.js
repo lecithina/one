@@ -30,7 +30,7 @@ const isHash = require('./type-checks.js').isHash;
  */
 module.exports.isAccessObjectForPerson = async function (
     personIdHash: SHA256Hash,
-    accessObj: AccessObj | IdAccessObj
+    accessObj: $ReadOnly<AccessObj | IdAccessObj>
 ): Promise<boolean> {
     if (accessObj.person.some((idRef: ReferenceToIdObj): boolean => idRef.idHash === personIdHash)) {
         return true;

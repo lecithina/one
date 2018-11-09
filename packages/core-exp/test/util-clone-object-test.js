@@ -72,7 +72,6 @@ describe('Object deep clone tests', () => {
 
         c.num = 1;
         c.arr.push(42);
-        // $FlowExpectedError - Ignore "property not found in c.obj"
         c.obj.newProp = 'string';
 
         expect(original.num).to.equal(42);
