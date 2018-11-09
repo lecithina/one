@@ -189,7 +189,7 @@ const getHashesForIdHashes = async function (
  */
 const walk = async function (
     hash: SHA256Hash,
-    path: Array<SHA256Hash>,
+    path: $ReadOnlyArray<SHA256Hash>,
     cb: (IteratorCbParam) => Void<Promise<void>>,
     {
         idObjectsLatestOnly = false,
@@ -221,7 +221,8 @@ const walk = async function (
 
     seenHashes.add(hash);
 
-    path.push(hash);
+    // Create a copy: Don't mutate input params unless necessary
+    const newPath: Array<SHA256Hash> = [...path, hash];
 
     let obj: OneObjectTypes;
 
@@ -251,7 +252,7 @@ const walk = async function (
                 hash,
                 obj,
                 links,
-                path,
+                path: newPath,
                 createdAtOrBefore: rootCreationTimestamp,
                 hashesForIdReferences: hashesForIdReferences.map(
                     (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
@@ -265,7 +266,7 @@ const walk = async function (
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 childHash,
-                [...path],  // A copy!
+                newPath,
                 cb,
                 options,
                 seenHashes
@@ -282,7 +283,7 @@ const walk = async function (
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 childHash,
-                [...path],  // A copy!
+                newPath,
                 cb,
                 options,
                 seenHashes
@@ -295,7 +296,7 @@ const walk = async function (
                 hash,
                 obj,
                 links,
-                path,
+                path: newPath,
                 createdAtOrBefore: rootCreationTimestamp,
                 hashesForIdReferences: hashesForIdReferences.map(
                     (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
