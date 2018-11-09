@@ -253,7 +253,7 @@ module.exports.registerRecipes = async function (
         // The "await" enables the try/catch for this promise.
         return (
             // Flow type cast - createManyObjects() returns "any"
-            (await planFn(
+            await planFn(
                 {
                     module: 'lib/instance-updater',
                     versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE_IF_LATEST}
@@ -261,7 +261,7 @@ module.exports.registerRecipes = async function (
                 Instance.name,
                 OwnerId,
                 recipes
-            ): any): Array<VersionedObjectResult<InstanceObj | RecipeObj | PersonObj>>
+            ): Array<VersionedObjectResult<InstanceObj | RecipeObj | PersonObj>>
         );
     } catch (err) {
         err.stack += (new Error()).stack;
