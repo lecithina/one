@@ -237,7 +237,7 @@ const extractIdObject = module.exports.extractIdObject;
  */
 module.exports.getIdHash = async function <T: OneObjectTypes> (
     hash: SHA256Hash,
-    expectedType?: $ElementType<T, 'type'> | Array<$ElementType<T, 'type'>>
+    expectedType?: $ElementType<T, 'type'> | $ReadOnlyArray<$ElementType<T, 'type'>>
 ): Promise<Void<SHA256Hash>> {
     const microdata: string = await StorageBase.readUTF8TextFile(hash);
 

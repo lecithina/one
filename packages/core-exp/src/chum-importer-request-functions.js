@@ -20,6 +20,7 @@ import type {
 } from './storage.js';
 import type {AccessibleObjectsRequestOptions} from './chum-base.js';
 import type {Void} from './type-checks.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 /**
  * @typedef {Object} ImporterRequestFunctions
@@ -62,7 +63,7 @@ const isFileCreationResult = TypeChecks.isFileCreationResult;
  */
 module.exports.createRequestFunctions = function (
     WriteStorage: WriteStorageApi,
-    wsSend: (type: number, ...args: Array<mixed>) => Promise<mixed>
+    wsSend: $PropertyType<WebsocketPromisifierAPI, 'send'>
 ): ImporterRequestFunctions {
     // Already started transfers of ONE objects, CLOBs, BLOBs
     const objectTransfers: Map<SHA256Hash, Promise<AnyObjectCreation | FileCreation>> = new Map();
@@ -143,8 +144,8 @@ module.exports.createRequestFunctions = function (
      * @returns {Promise<undefined>}
      */
     const waitForDependencies = async (
-        obj: OneObjectTypes,
-        hashesForIdReferences: Array<SHA256Hash>
+        obj: $ReadOnly<OneObjectTypes>,
+        hashesForIdReferences: $ReadOnlyArray<SHA256Hash>
     ): Promise<void> => {
         // Find all hash links in the object. We will wait until they have been stored before we
         // store the current object, in order to guarantee that the tree below this object
@@ -307,7 +308,7 @@ module.exports.createRequestFunctions = function (
      */
     const sendGetObjectRequest = async function (
         hash: SHA256Hash,
-        hashesForIdReferences: Array<SHA256Hash>
+        hashesForIdReferences: $ReadOnlyArray<SHA256Hash>
     ): Promise<AnyObjectCreation> {
         let microdata: mixed;
 
@@ -427,7 +428,7 @@ module.exports.createRequestFunctions = function (
      * @param {Array<SHA256Hash>} list
      * @returns {Promise<void>}
      */
-    const sendAcknowledgement = async function (list: Array<SHA256Hash>): Promise<void> {
+    const sendAcknowledgement = async function (list: $ReadOnlyArray<SHA256Hash>): Promise<void> {
         let response: mixed;
 
         try {

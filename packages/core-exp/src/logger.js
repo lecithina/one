@@ -140,7 +140,7 @@ let printInstanceName: boolean = false;
  * @param {Array<*>} messages
  * @returns {undefined}
  */
-const log = function (level: LogLevels, src: string, messages: Array<mixed>): void {
+const log = function (level: LogLevels, src: string, messages: $ReadOnlyArray<mixed>): void {
     Log[level](
         src,
         messages

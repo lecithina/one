@@ -46,7 +46,7 @@ const ObjectFindLinks = require('./util/object-find-links.js');
  * @returns {Promise<undefined>}
  */
 module.exports.referenceObjectsHandler = async function (
-    obj: OneObjectTypes,
+    obj: $ReadOnly<OneObjectTypes>,
     writeResult: FileCreation,
     objIdHash?: SHA256Hash
 ): Promise<void> {

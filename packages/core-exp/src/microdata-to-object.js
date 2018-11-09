@@ -816,7 +816,7 @@ const parseObject = module.exports.parseObject;
  */
 module.exports.convert = function <T: OneObjectTypes> (
     html: string,
-    expectedType?: $ElementType<T, 'type'> | Array<$ElementType<T, 'type'>>
+    expectedType?: $ElementType<T, 'type'> | $ReadOnlyArray<$ElementType<T, 'type'>>
 ): T {
     if (html === undefined) {
         throw new TypeError('Mandatory string parameter (HTML) missing');

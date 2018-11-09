@@ -124,7 +124,7 @@ module.exports.createArrayValueMap = function <K, V> (
  * @returns {Array<*>}
  */
 const flatten = function <T, X> (
-    arr: Array<Array<T> | X>,
+    arr: $ReadOnlyArray<Array<T> | X>,
     depth: number,
     currentDepth?: number = 0
 ): Array<T | X> {
@@ -152,7 +152,10 @@ const flatten = function <T, X> (
  * @param {number} [depth=1]
  * @returns {Array<*>} Returns a new array that is the flattened version of the input array
  */
-module.exports.flat = function <T, X> (arr: Array<Array<T> | X>, depth?: number = 1): Array<T | X> {
+module.exports.flat = function <T, X> (
+    arr: $ReadOnlyArray<Array<T> | X>,
+    depth?: number = 1
+): Array<T | X> {
     // https://tc39.github.io/proposal-flatMap/
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat
     // $FlowExpectedError - Flow does not know about flat() yet
@@ -286,7 +289,7 @@ module.exports.createAsyncErrorWrapper = (
 ) => <T: Function> (
     fn: T
 ) => async (
-    ...args: Array<mixed>
+    ...args: $ReadOnlyArray<mixed>
 ): Promise<Void<$Call<ExtractReturnType, T>>> => {
     try {
         // The "await" enables the try/catch for the promise
@@ -315,7 +318,7 @@ module.exports.createAsyncErrorWrapper = (
  */
 module.exports.memoize = function <T: Function> (
     fn: T,
-    keyFunc: (Array<mixed>) => mixed = (args: Array<mixed>) => args[0]
+    keyFunc: ($ReadOnlyArray<mixed>) => mixed = args => args[0]
 ): T {
     const cache: Map<mixed, $Call<ExtractReturnType, T>> = new Map();
 

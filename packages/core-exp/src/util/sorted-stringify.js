@@ -21,7 +21,11 @@ const platform = require('../system/platform.js').platform;
  * @param {Set<Object>} seenObjects
  * @returns {string}
  */
-const buildObjString = (obj: Object, keys: Array<string>, seenObjects: Set<Object>): string => {
+const buildObjString = (
+    obj: $ReadOnly<Object>,
+    keys: Array<string>,
+    seenObjects: Set<Object>
+): string => {
     keys.sort();
 
     let jsonStr = '{';

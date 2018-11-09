@@ -103,13 +103,17 @@ const escapeHtml = function (html: string): string {
  * rather than an actual sequence. In this case we have to impose an order ourselves so that the
  * same microdata string is created no matter in which (random) order we get the array.
  * @private
- * @param {Array<string>} array The string array to be sorted (or not)
+ * @param {Array<string>} array MUTATED The string array to be sorted (or not), sorted in place
+ * instead of creating a new array for efficiency
  * @param {boolean} [sort=false] Treat the array as an array and not as an unsorted "bag" of
  * stuff, if the app guarantees that the same data will always be in the exact same order in the
  * array so that the SHA-256 hash of the microdata string representation always is the same
  * @returns {string} Returns a string created from the sorted (or not) array of strings
  */
-const maybeSortAndCreateString = function (array: Array<string>, sort?: boolean = false): string {
+const maybeSortAndCreateString = function (
+    array: Array<string>,  // MUTATED
+    sort?: boolean = false
+): string {
     return sort ?
         array.sort().join('') :
         array.join('');
@@ -130,7 +134,7 @@ const REFERENCE_TO_ID = 'ReferenceToId';
 const createError = (
     refType: 'Reference' | 'ReferenceToId',
     type: OneObjectTypeNames,
-    objects: Array<OneObjectTypes>
+    objects: $ReadOnlyArray<OneObjectTypes>
 ): TypeError =>
     new TypeError(
         `Expected "${refType}", got "${type}": ${stringify(objects)}\n` +
@@ -148,7 +152,10 @@ const createError = (
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-const convertIncludedObject = function (rule: RecipeRule, objects: OneObjectTypes[]): string {
+const convertIncludedObject = function (
+    rule: $ReadOnly<RecipeRule>,
+    objects: $ReadOnlyArray<OneObjectTypes>
+): string {
     return maybeSortAndCreateString(
         // Just how we sort does not matter at all, as long as it is consistent. Sorting the
         // strings created from the value instead of the value is _far_ easier! Without sorting
@@ -239,7 +246,10 @@ const isTypeCorrect = function (newVal: any, valueType?: ValueTypeStrings = 'str
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-const convertBasicType = function (rule: RecipeRule, values: $ReadOnlyArray<any>): string {
+const convertBasicType = function (
+    rule: $ReadOnly<RecipeRule>,
+    values: $ReadOnlyArray<any>
+): string {
     return maybeSortAndCreateString(
         values.map((val: any): string => {
             // Our policy: Keep the function parameter immutable
@@ -322,7 +332,10 @@ const convertBasicType = function (rule: RecipeRule, values: $ReadOnlyArray<any>
  * @returns {string}
  * @throws {Error}
  */
-const convertValue = function (rule: RecipeRule, val: any): string {
+const convertValue = function (
+    rule: $ReadOnly<RecipeRule>,
+    val: any
+): string {
     // Our policy: Keep the function parameter immutable
     let newVal = val;
 
@@ -395,7 +408,7 @@ const convertValue = function (rule: RecipeRule, val: any): string {
  * @throws {(Error|TypeError)}
  */
 const convertNestedObjects = function (
-    objects: Object[],
+    objects: $ReadOnlyArray<Object>,
     itemprop: string,
     rules: $ReadOnlyArray<RecipeRule>,
     sort?: boolean
@@ -477,7 +490,7 @@ module.exports.ID_OBJECT_ATTR = ID_OBJECT_ATTR;
  * @throws {(Error|TypeError)}
  */
 const convertObject = function (
-    obj: OneObjectTypes,
+    obj: $ReadOnly<OneObjectTypes | OneVersionedIdObjectTypes>,
     itemprop: string,
     makeIdObject?: boolean = false
 ): string {
@@ -550,7 +563,7 @@ const convertObject = function (
  * @throws {(Error|TypeError)} Throws a `TypeError` if the mandatory object parameter is missing
  */
 module.exports.convert = function (
-    obj: OneObjectTypes | OneVersionedIdObjectTypes,
+    obj: $ReadOnly<OneObjectTypes | OneVersionedIdObjectTypes>,
     makeIdObject?: boolean = false
 ): string {
     if (typeof obj !== 'object') {

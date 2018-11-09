@@ -217,7 +217,9 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-module.exports.temporarilyAddRecipeToRuntime = function (uncheckedRecipe: RecipeObj): void {
+module.exports.temporarilyAddRecipeToRuntime = function (
+    uncheckedRecipe: $ReadOnly<RecipeObj>
+): void {
     // Throws a TypeError if it is not a valid Recipe object
     const recipe: RecipeObj = TypeChecks.ensureRecipeObj(uncheckedRecipe);
 

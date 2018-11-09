@@ -151,7 +151,7 @@ const createLogSentBlobFn = (
  * @param {ChumObj} chumObj
  * @returns {number} Returns total number of transfers logged in the Chum object
  */
-const nrOfTotalLoggedTransfers = (chumObj: ChumObj): number => {
+const nrOfTotalLoggedTransfers = (chumObj: $ReadOnly<ChumObj>): number => {
     return [
         'AtoBObjects',
         'BtoAObjects',
