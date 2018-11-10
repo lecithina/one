@@ -17,6 +17,7 @@ const original = {
     arr: [1, 2, 3, 4, 5],
     map: new Map([['key1', 'value1'], ['key2', 'value2']]),
     set: new Set(['value1', 'value2']),
+    regex: /^[123]*.*$/gi,
     specialVals: {
         a: NaN,
         b: Infinity,
@@ -41,6 +42,7 @@ describe('Object deep clone tests', () => {
         // References are different, contents is the same
         expect(c).to.not.equal(original);
         expect(c.obj).to.not.equal(original.obj);
+        expect(c.regex).to.not.equal(original.regex);
         expect(c.obj.arr).to.not.equal(original.obj.arr);
         expect(c.obj.arr[0]).to.equal(original.obj.arr[0]);
         expect(c).to.deep.equal(original);
@@ -65,6 +67,13 @@ describe('Object deep clone tests', () => {
 
         expect(c.date.toUTCString()).to.equal(original.date.toUTCString());
         expect(c.date).to.not.equal(original.date);
+    });
+
+    it('Should have same RegExp as the original object but it is a different RegExp object', () => {
+        const c = clone(original);
+
+        expect(c.regex.toString()).to.equal(original.regex.toString());
+        expect(c.regex).to.not.equal(original.regex);
     });
 
     it('Should not show changes in the original object', () => {
