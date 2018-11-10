@@ -51,6 +51,8 @@ const TypeChecks = require('./type-checks.js');
 const VersionMapQuery = require('./version-map-query.js');
 const VersionMapUpdater = require('./version-map-updater.js');
 
+const clone = require('./util/clone-object.js').clone;
+
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;
 
@@ -156,7 +158,10 @@ const informSubscribers = function (o: VersionedObjectResult<OneVersionedObjectT
  *
  * **Note:** This function is "serialized" by its caller (Plan) createPlanResult.
  *
- * @param {OneVersionedObjectTypes} obj A versioned ONE object
+ * @param {OneVersionedObjectTypes} obj A versioned ONE object **which is cloned** to not be
+ * affected if the calling code mutates the object later. This is especially important because
+ * the (cloned) object (reference) is included in the result returned by this function. Cloning
+ * ensures the hash data matches the object even if the original object is mutated.
  * @param {SHA256Hash} planHash The hash of the Plan this object was created with. If a Plan
  * fails we don't need the then non-existing PlanEnd object and the reverse map pointing to it
  * to be able to tell the Plan and we can roll the failed Plan back.
@@ -189,10 +194,13 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         );
     }
 
+    // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
+    const clonedObj: T = clone(obj);
+
     // We have an extra variable to keep this outside the try/catch below because this
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
     // want to add anything in that case.
-    const objMicrodata: string = ObjectToMicrodata.convert(obj);
+    const objMicrodata: string = ObjectToMicrodata.convert(clonedObj);
 
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
@@ -229,7 +237,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
         // The reverse and version map updates can be run in parallel.
         // noinspection JSConsecutiveCommasInArrayLiteral
         [, timestamp] = await Promise.all([
-            StorageReferencesHandler.referenceObjectsHandler(obj, objFileWriteResult, objId),
+            StorageReferencesHandler.referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
 
             // Attempt to update the version map. If this succeeds we know the map and therefore
             // previous version(s) of the object exist. The returned status is NEW or EXISTS
@@ -237,8 +245,8 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
             VersionMapUpdater.createMapOrAppendEntry(
                 objId,                       // map filename
                 planHash,                    // key
-                objFileWriteResult.hash,  // value
-                obj,                         // for version map update subscribers
+                objFileWriteResult.hash,     // value
+                clonedObj,                   // for version map update subscribers
                 objFileWriteResult.status,   // 'NEW' or 'EXISTS'
                 versionMapUpdatePolicy
             )
@@ -249,7 +257,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     }
 
     const objCreationResult: VersionedObjectResult<T> = {
-        obj,
+        obj: clonedObj,
         hash: objFileWriteResult.hash,
         idHash: objId,
         status: objFileWriteResult.status,
