@@ -90,10 +90,6 @@ module.exports.clone = function <O> (objectToBeCloned: $ReadOnly<O>): O {
                 objectClone = new Constructor(obj.length);
                 break;
 
-            // case RegExp:
-            //    objectClone = new Constructor(objectToBeCloned);
-            //    break;
-
             case Date:
                 // $FlowIssue - Flow does not understand obj is an object (not even a Date)
                 objectClone = new Constructor(obj.getTime());
@@ -103,6 +99,7 @@ module.exports.clone = function <O> (objectToBeCloned: $ReadOnly<O>): O {
             // only produces SHALLOW COPIES of Map and Set objects!
             case Map:
             case Set:
+            case RegExp:
                 objectClone = new Constructor(obj);
                 break;
 
