@@ -19,10 +19,15 @@ const ObjectToMicrodata = require('./object-to-microdata.js');
 const MicrodataToObject = require('./microdata-to-object.js');
 const ObjectRecipes = require('./object-recipes.js');
 
+const clone = require('./util/clone-object.js').clone;
+
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
  * @see {@link module:storage-base-common.storeUTF8Clob|storage-base-common.storeUTF8Clob}
- * @param {OneObjectTypes} obj A ONE object in Javascript object form.
+ * @param {OneObjectTypes} obj An unversioned ONE object **which is cloned** to not be affected if
+ * the calling code mutates the object later. This is especially important because the (cloned)
+ * object (reference) is included in the result returned by this function. Cloning ensures the
+ * hash data matches the object even if the original object is mutated.
  * @returns {Promise<UnversionedObjectResult>} A promise with the result of the object
  * creation.
  */
@@ -37,10 +42,13 @@ module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectT
         throw new TypeError(`Object type "${obj.type}" is versioned`);
     }
 
+    // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
+    const clonedObj: T = clone(obj);
+
     // We have an extra variable to keep this outside the try/catch below because this
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
     // want to add anything in that case.
-    const objMicrodata: string = ObjectToMicrodata.convert(obj);
+    const objMicrodata: string = ObjectToMicrodata.convert(clonedObj);
 
     let objFileWriteResult: FileCreation;
 
@@ -52,14 +60,14 @@ module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectT
     }
 
     try {
-        await StorageReferencesHandler.referenceObjectsHandler(obj, objFileWriteResult);
+        await StorageReferencesHandler.referenceObjectsHandler(clonedObj, objFileWriteResult);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
     const objCreationResult: UnversionedObjectResult<T> = {
-        obj,
+        obj: clonedObj,
         hash: objFileWriteResult.hash,
         status: objFileWriteResult.status
     };
