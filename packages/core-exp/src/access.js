@@ -117,10 +117,10 @@ const checkParams = function (accessRequest: SetAccessParam): PersonAndGroupIdRe
  * object contains any ID links. Such links include *future* versions of objects, making the
  * tree mutable compared to its current state.
  * @private
- * @param {ReferenceObj} object
+ * @param {SHA256Hash} hash Hash pointing to a concrete object
  * @returns {Promise<boolean>}
  */
-const graphHasIdLinks = async function (object: ReferenceObj): Promise<boolean> {
+const graphHasIdLinks = async function (hash: SHA256Hash): Promise<boolean> {
     try {
         // The callback stops the iterator if it encounters any ID link, which causes it to
         // stop the iteration and return `false`. If there is no ID link in any object in the
@@ -128,7 +128,7 @@ const graphHasIdLinks = async function (object: ReferenceObj): Promise<boolean> 
         // for this promise.
         return !(
             await ObjectGraphIterator.iterate(
-                object.hash,
+                hash,
                 stopIteratorIfIdLinkFound,
                 {
                     topDown: false,
@@ -170,7 +170,7 @@ const setAccessForOneObject = async function (
                 group: groupIdRefs
             } :
             {
-                type: (await graphHasIdLinks(obj)) ? 'AccessMutable' : 'Access',
+                type: (await graphHasIdLinks(obj.hash)) ? 'AccessMutable' : 'Access',
                 object: obj,
                 person: personIdRefs,
                 group: groupIdRefs
