@@ -186,6 +186,11 @@ module.exports.create = function (
         return planResult.results;
     };
 
+    // To satisfy Flow which does not accept type refinement checks for an object property in the
+    // outer scope because it does not/cannot check if the object is mutated between property
+    // check and property use
+    const storeNodeJSReadStream = StorageStreams.storeNodeJSReadStream;
+
     const api: WriteStorageApi = {
         storeUTF8Clob: async function (str: string): Promise<FileCreation> {
             const writerPromise: Promise<FileCreation> = StorageBase.storeUTF8Clob(str);
@@ -207,10 +212,9 @@ module.exports.create = function (
 
             return stream;
         },
-        storeNodeJSReadStream: typeof StorageStreams.storeNodeJSReadStream === 'function' ?
+        storeNodeJSReadStream: typeof storeNodeJSReadStream === 'function' ?
             function (readStream: Object): Promise<FileCreation> {
-                // $FlowIssue - Flow ignores the type check because it is outside this function
-                const stream: Promise<FileCreation> = StorageStreams.storeNodeJSReadStream(
+                const stream: Promise<FileCreation> = storeNodeJSReadStream(
                     readStream
                 );
 
