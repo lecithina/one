@@ -215,7 +215,6 @@ module.exports.create = function (
 
     // List of unresolved promises used to wait for remote chum-importer ACK messages.
     const waitPromises: Array<TrackingPromiseObj<void>> = [];
-
     const waitForRemoteToCatchUp: WaitForRemoteToCatchUpFn = createWaitForRemoteToCatchUpFn(
         subscribeToOnAcknowledgeMsg,
         waitPromises
