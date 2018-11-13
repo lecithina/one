@@ -82,8 +82,8 @@ const RESUME_THRESHOLD = 50;
  * by {@link module:websocket-promisifier|websocket-promisifier}
  * @param {Set<Promise<*>>} activeSendPromises Set of all currently active
  * (unresolved) "sendAccessibleObjectsEvent" promises
- * @returns {function(Array<AccessibleObjectsList>,boolean=):Promise<undefined>} Returns a function that
- * sends an ACCESSIBLE_OBJECTS_EVENT message
+ * @returns {function(Array<AccessibleObjectsList>,boolean=):Promise<undefined>} Returns a function
+ * that sends an ACCESSIBLE_OBJECTS_EVENT message
  */
 const createSendAccessibleObjectsEventFn = (
     wsSend: (type: number, ...args: $ReadOnlyArray<mixed>) => Promise<mixed>,
@@ -240,7 +240,10 @@ module.exports.create = function (
         });
     };
 
-    const {cancel: cancelThrottled, throttled: sendThrottled}: ThrottledFunction = FunctionUtils.throttleWithFixedDelay(
+    const {
+        cancel: cancelThrottled,
+        throttled: sendThrottled
+    }: ThrottledFunction = FunctionUtils.throttleWithFixedDelay(
         sendNow,
         maxNotificationDelay,
         onSendError
