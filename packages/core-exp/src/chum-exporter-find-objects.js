@@ -317,6 +317,7 @@ module.exports.createFindAccessibleObjects = (
     .then(() => {
         stopIterator = true;
         unsubscribeMonitorFunctions();
+        hashesCollection.stop();
     });
 
     // STEP #1
@@ -345,8 +346,7 @@ module.exports.createFindAccessibleObjects = (
         onError,
         addAccessibleHashToCache,
         subscribeToOnAcknowledgeMsg,
-        maxNotificationDelay,
-        exporterTracker
+        maxNotificationDelay
     );
 
     // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
