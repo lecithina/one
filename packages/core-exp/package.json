@@ -5,11 +5,11 @@
   "author": "Michael Hasenstein <hasenstein@yahoo.com>",
   "license": "SEE LICENSE IN LICENSE.md",
   "scripts": {
-    "install": "flow-node build.js node",
+    "install": "./build.js node",
     "test": "mocha test/*-test.js",
-    "build-node": "node build.js node",
-    "build-browser": "node build.js browser",
-    "build-react-native": "node build.js rn",
+    "build-node": "./build.js node",
+    "build-browser": "./build.js browser",
+    "build-react-native": "./build.js rn",
     "make-docs": "jsdoc --verbose -a undefined -a public -c jsdoc.json"
   },
   "dependencies": {
