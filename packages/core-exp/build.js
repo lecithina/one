@@ -16,7 +16,7 @@ const babel = require('@babel/core');
 
 const BABEL_OPTS_ES5 = {
     presets: [
-        ['@babel/preset-env', {useBuiltIns: 'usage'}],
+        // ['@babel/preset-env', {useBuiltIns: 'usage'}],
         '@babel/preset-flow'
         // 'minify'
     ],
