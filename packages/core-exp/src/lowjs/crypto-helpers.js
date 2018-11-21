@@ -9,7 +9,7 @@
  * @version 0.0.1
  */
 
-const sha256 = require('js-sha256').sha256;
+const crypto = require('crypto');
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -20,13 +20,14 @@ const sha256 = require('js-sha256').sha256;
  * input string
  */
 module.exports.createCryptoHash = function (s: string): Promise<SHA256Hash> {
-    const hash = sha256.create();
-
-    hash.update(s);
-
     // Flow type-cast to SHA256Hash
     return Promise.resolve((
-        (hash.hex(): any): SHA256Hash
+        (
+            crypto
+            .createHash('sha256')
+            .update(s, 'utf8')
+            .digest('hex'): any
+        ): SHA256Hash
     ));
 };
 
