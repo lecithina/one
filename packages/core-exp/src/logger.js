@@ -15,11 +15,11 @@
  * XHR calls to a server.
  *
  * @example
- * const logger = require('One/lib/logger.js');
+ * const logger = require('one/lib/logger.js');
  * logger.start();
  *
  * // Or more simply
- * require('One/lib/logger.js').start();
+ * require('one/lib/logger.js').start();
  *
  * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>

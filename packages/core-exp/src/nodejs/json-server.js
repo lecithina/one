@@ -12,11 +12,11 @@
  * 'use strict';
  *
  * // This module captures log messages from the MessageBus and writes them to the console
- * require('One/lib/logger.js').start();
+ * require('one/lib/logger.js').start();
  *
- * const MessageBus = require('One/lib/message-bus.js').create('main');
- * const Instance = require('One/lib/instance.js');
- * const JSONServer = require('One/lib/system/json-server.js');
+ * const MessageBus = require('one/lib/message-bus.js').create('main');
+ * const Instance = require('one/lib/instance.js');
+ * const JSONServer = require('one/lib/system/json-server.js');
  *
  * const run = async function () {
  *     await Instance.init({
