@@ -15,7 +15,7 @@
  * below:
  *
  * ```javascript
- * const MicrodataToObject = require('One/lib/microdata-to-object.js');
+ * const MicrodataToObject = require('one/lib/microdata-to-object.js');
  *
  * console.log(
  *   MicrodataToObject.convert(
@@ -105,7 +105,7 @@
  * ```
  *
  * ```javascript
- * const MicrodataToObject = require('One/lib/microdata-to-object.js');
+ * const MicrodataToObject = require('one/lib/microdata-to-object.js');
  *
  * // The parser requires the recipes used to construct the ONE objects
  * const ObjectRecipes = require('./object-recipes.js');

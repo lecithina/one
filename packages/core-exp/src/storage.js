@@ -387,7 +387,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ## Syntax
  *
  * ```
- * const Storage = require('One/lib/storage.js');
+ * const Storage = require('one/lib/storage.js');
  *
  * const myVersionPolicy = {
  *    // The policy is one of

@@ -184,7 +184,7 @@ module.exports.init = async function ({
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
  * ```
- * const ObjectRecipes = require('One/lib/object-recipes.js');
+ * const ObjectRecipes = require('one/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.temporarilyAddRecipeToRuntime({

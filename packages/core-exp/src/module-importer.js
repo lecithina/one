@@ -12,7 +12,7 @@
  *
  * - The code uses CommonJS `require(moduleName)`
  * - Core ONE library files imported by the code are located in
- *   `<PROJECT_HOME>/node_modules/One/lib/`
+ *   `<PROJECT_HOME>/node_modules/one/lib/`
  * - Other modules that during runtime will be loaded from ONE storage and used by the current
  *   module being processed are either<br>
  *   a) located in the same directory, i.e their import filename is something like
@@ -58,11 +58,11 @@ const StorageBaseCommon = require('./storage-base-common.js');
  * @returns {string} Returns the translated path.
  */
 module.exports.translateRealToVirtualPath = function (name: string): string {
-    if (name.startsWith('One/lib/')) {
-        // 'One/lib/...' is used to import core ONE files into an app that has ONE in
+    if (name.startsWith('one/lib/')) {
+        // 'one/lib/...' is used to import core ONE files into an app that has ONE in
         // node_modules/One/. We don't use that path component, we only deal with our own relative
         // "directory space", i.e. "lib/".
-        return name.replace(/^One\//, '');
+        return name.replace(/^one\//, '');
     } else if (name.startsWith('./')) {
         // Used between interacting ONE storage modules during development, in the source code,
         // when they are all in directories and the IDE and static code analysis tools have to
