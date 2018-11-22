@@ -103,14 +103,25 @@ declare function isFileCreationResult(x: mixed): boolean %checks (
  */
 const CRYPTO_HASH_RE = /^[0-9a-f]{64}$/;
 
+
+// (TEMPORARY?) WORKAROUND for Neonious ONE IoT device not being able to transpile Object.values()
+// See https://github.com/neonious/lowjs/issues/29#issuecomment-440982526
+const values = (o: Object): Array<string> => {
+    const vals: Array<string> = [];
+
+    for (const key in o) {
+        vals.push(o[key]);
+    }
+
+    return vals;
+};
+
 /**
  * For easier and faster access for type checks, the values of core-types module's export
  * {@link ORDERED_BY}
  * @type {Set<string>}
  */
-const LIST_OPTIONS_VALUES: Set<string> = new Set(
-    ((Object.values(CoreTypes.ORDERED_BY): any): Array<string>)
-);
+const LIST_OPTIONS_VALUES: Set<string> = new Set(values(CoreTypes.ORDERED_BY));
 
 /**
  * The Javascript types supported in ONE object values. These type strings are used in ONE object
