@@ -19,7 +19,8 @@ module.exports.load = function (name: string): Object | Function {
     const file = name.replace(/^\.\//, '');
 
     // We assume that we *either* run in an environment with SystemJS loaded globally
-    // *or* that we run from within a webpack bundle.
+    // *or* that we run from within a webpack bundle. SystemJS is used by the mocha tests.
+
     if (window.SystemJS) {
         // If we have SystemJS we use the virtual location "OneModules" for the modules.
         // The global SystemJS configuration is then responsible for mapping this virtual
