@@ -120,7 +120,7 @@ module.exports.getObject = async function (hash: SHA256Hash): Promise<OneObjectT
  * @see {@link module:storage-unversioned-objects.getObject|getObject}
  * @param {SHA256Hash} hash A filename
  * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} type Any one of the type string
- * constant from ONE object recipes for any ONE object, or an array of those names
+ * constant from ONE object recipes for any ONE object, or an array of those names.
  * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected with
  * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
@@ -128,7 +128,7 @@ module.exports.getObject = async function (hash: SHA256Hash): Promise<OneObjectT
  */
 module.exports.getObjectWithType = async function <T: OneObjectTypes> (
     hash: SHA256Hash,
-    type: $ElementType<T, 'type'> | Array<$ElementType<T, 'type'>>
+    type: $ElementType<T, 'type'> | '*' | Array<$ElementType<T, 'type'>>
 ): Promise<T> {
     let microdata: string;
 
@@ -141,6 +141,13 @@ module.exports.getObjectWithType = async function <T: OneObjectTypes> (
         err.stack += (new Error()).stack;
         throw err;
     }
+
+    // UNDOCUMENTED in the interface: "type" can also be '*' for any "type". This is a trick so
+    // that this function can be called by getObjectByIdHash, where the "type" parameter is
+    // optional, but where we want to benefit from the Flow type checks if one is given. This
+    // does not affect the JS behavior, this function was made extra in addition to getObject
+    // instead of just having an optional "type" parameter there solely to benefit from Flow
+    // type checks, and this still works, when a type is given.
 
     return MicrodataToObject.convert(microdata, type);
 };

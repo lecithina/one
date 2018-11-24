@@ -285,8 +285,10 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
  * Returns the latest version of the object specified by the ID hash or the version specified by
  * the optional planHash parameter, or a rejected promise if there is no such object.
  * @param {SHA256Hash} idHash Hash of a ONE ID object
- * @param {OneVersionedObjectTypeNames} type Any one of the type string constant from ONE object
- * recipes for a versioned object
+ * @param {OneVersionedObjectTypeNames} [type] Optional: Any one of the type string constant
+ * from ONE object recipes for a versioned object. If a type is provided the object must be of
+ * this type or a `TypeError` will be thrown, if the parameter is left undefined or set to '*'
+ * no type check will be performed.
  * @param {number} [index=-1] An optional zero-based integer index (0, 1,...) in the version map
  * from which the object should be returned. If the index is *negative* the count starts at
  * the end of the list of versions. For example, to get the latest entry you can use an index of
@@ -298,7 +300,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
  */
 module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
     idHash: SHA256Hash,
-    type: $ElementType<T, 'type'>,
+    type?: $ElementType<T, 'type'> | '*' = '*',
     index?: number = -1
 ): Promise<VersionedObjectResult<T>> {
     try {
