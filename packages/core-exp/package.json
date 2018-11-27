@@ -13,6 +13,12 @@
     "make-docs": "jsdoc --verbose -a undefined -a public -c jsdoc.json"
   },
   "dependencies": {
+    "@babel/core": "*",
+    "@babel/plugin-transform-runtime": "*",
+    "@babel/preset-env": "*",
+    "@babel/preset-flow": "*",
+    "@babel/register": "*",
+    "babel-preset-minify": "*",
     "@babel/polyfill": "*",
     "@babel/runtime": "*",
     "base64-js": "*",
@@ -24,13 +30,7 @@
     "ws": "*"
   },
   "devDependencies": {
-    "@babel/core": "*",
-    "@babel/plugin-transform-runtime": "*",
-    "@babel/preset-env": "*",
-    "@babel/preset-flow": "*",
-    "@babel/register": "*",
     "babel-eslint": "*",
-    "babel-preset-minify": "*",
     "chai": "*",
     "eslint": "*",
     "eslint-plugin-flowtype": "*",
