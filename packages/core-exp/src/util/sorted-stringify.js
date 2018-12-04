@@ -94,10 +94,11 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
         }
 
         case '[object Object]': {
-            // HACK/WORKAROUND for React Native bug
+            // HACK/WORKAROUND for React Native and low.js bugs
             // https://github.com/facebook/react-native/issues/19594
+            // https://github.com/neonious/lowjs/issues/32
             if (
-                platform === PLATFORMS.REACT_NATIVE &&
+                (platform === PLATFORMS.REACT_NATIVE || platform === PLATFORMS.LOW_JS) &&
                 (obj instanceof Set || obj instanceof Map)
             ) {
                 return stringify([...obj], seenObjects);
