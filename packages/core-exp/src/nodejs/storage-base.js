@@ -25,7 +25,7 @@ import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '
  */
 
 const fs = require('fs');
-const path = require('path');
+const {join} = require('path');
 
 const CryptoHelpers = require('./crypto-helpers.js');
 // const MicrodataToObject = require('../microdata-to-object.js');
@@ -79,7 +79,7 @@ const cleanTempFiles = function (): Promise<void> {
             // while it won't be resolved until the last unlink() completes and not a single
             // error was encountered.
             files.forEach((file: string): void => {
-                fs.unlink(path.join(STORAGE_DIR.tmp, file), (err: ?ErrnoError): void => {
+                fs.unlink(join(STORAGE_DIR.tmp, file), (err: ?ErrnoError): void => {
                     counter -= 1;
 
                     if (err) {
@@ -177,9 +177,9 @@ module.exports.init = async function (
     }
 
     // In case we get a slash-using path string, normalize for the current platform
-    const normalizedBaseDir: string = path.join(...directory.split('/'));
+    const normalizedBaseDir: string = join(...directory.split('/'));
 
-    const instanceExists: boolean = await fileExists(path.join(normalizedBaseDir, instanceIdHash));
+    const instanceExists: boolean = await fileExists(join(normalizedBaseDir, instanceIdHash));
 
     if (!instanceExists && !createIfMissing) {
         throw new Error('Instance with ID hash ' + instanceIdHash + ' does not exist');
@@ -191,13 +191,13 @@ module.exports.init = async function (
     // new object deliberately to avoid problems with other modules' imports of that
     // object reference.
     for (const key: StorageDirTypes of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key] = path.join(normalizedBaseDir, instanceIdHash, key);
+        STORAGE_DIR[key] = join(normalizedBaseDir, instanceIdHash, key);
     }
 
     try {
         // Only try to create the base directory but nothing else. The parent must exist.
         await mkDirs(normalizedBaseDir);
-        await mkDirs(path.join(normalizedBaseDir, instanceIdHash));
+        await mkDirs(join(normalizedBaseDir, instanceIdHash));
         await mkDirs(...Object.keys(STORAGE_DIR).map((key: StorageDirTypes) => STORAGE_DIR[key]));
         await cleanTempFiles();
     } catch (err) {
@@ -227,7 +227,7 @@ module.exports.readUTF8TextFile = function (
 
         // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
         fs.readFile(
-            path.join(STORAGE_DIR[type], filename),
+            join(STORAGE_DIR[type], filename),
             'utf8',
             (err: ?ErrnoError, contents: string): void => {
                 // Create a new error (with stacktrace - albeit a limited one), because these
@@ -281,7 +281,7 @@ module.exports.writeUTF8TextFile = function (
         }
 
         fs.writeFile(
-            path.join(STORAGE_DIR[type], filename),
+            join(STORAGE_DIR[type], filename),
             contents,
             {flag: 'wx'},  // 'wx' - Like 'w' but fails if path exists
             (err: ?ErrnoError): void => {
@@ -341,7 +341,7 @@ module.exports.writeUTF8SystemMapFile = function (
         }
 
         fs.writeFile(
-            path.join(STORAGE_DIR[type], filename),
+            join(STORAGE_DIR[type], filename),
             contents,
             {flag: 'w'},  // 'w' - Override existing file
             (err: ?ErrnoError): void => {
@@ -391,15 +391,25 @@ module.exports.appendUTF8SystemMapFile = function (
             );
         }
 
-        // Silently creates the file if it does not exist
-        fs.appendFile(path.join(STORAGE_DIR[type], filename), contents, (err: ?ErrnoError) => {
-            if (err) {
-                err.stack += (new Error()).stack;
-                reject(err);
-            } else {
-                resolve(StorageBaseCommon.CREATION_STATUS.NEW);
+        // Silently creates the file if it does not exist. Using fs.writeFile instead of
+        // fs.appendFile since low.js at this point is missing those node.js convenience wrapper
+        // for fs.writeFile with "append" flag, and since we try to keep low.js and node.js code
+        // the same, and since not using fs.appendFile is trivially replaced.
+        fs.writeFile(
+            join(STORAGE_DIR[type], filename),
+            contents,
+            // Same as in node.js's fs.appendFile, see
+            // https://github.com/nodejs/node/blob/v0.11.4-release/lib/fs.js#L978
+            { encoding: 'utf8', mode: 438 /* =0666 */, flag: 'a' },
+            (err: ?ErrnoError) => {
+                if (err) {
+                    err.stack += (new Error()).stack;
+                    reject(err);
+                } else {
+                    resolve(StorageBaseCommon.CREATION_STATUS.NEW);
+                }
             }
-        });
+        );
     });
 };
 
@@ -454,7 +464,7 @@ module.exports.getNCharacters = function (
             }
         };
 
-        fs.open(path.join(STORAGE_DIR.objects, filename), 'r', onOpen);
+        fs.open(join(STORAGE_DIR.objects, filename), 'r', onOpen);
     });
 };
 
@@ -475,7 +485,7 @@ module.exports.exists = function (
     }
 
     return fileExists(
-        path.join(STORAGE_DIR.objects, filename)
+        join(STORAGE_DIR.objects, filename)
     );
 };
 
