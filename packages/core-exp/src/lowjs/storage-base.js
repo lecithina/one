@@ -121,20 +121,17 @@ const mkDirs = function (...directories: Array<string>): Promise<void> {
  */
 const fileExists = function (file: string): Promise<boolean> {
     return new Promise((resolve, reject): void => {
-        fs.access(
-            file,
-            fs.constants.F_OK,
-            (err: ?ErrnoError): void => {
-                if (err && err.code === 'ENOENT') {
-                    resolve(false);
-                } else if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(true);
-                }
+        // Using fs.stat instead of fs.access because low.js does not have the latter
+        fs.stat(file, (err: ?ErrnoError): void => {
+            if (err && err.code === 'ENOENT') {
+                resolve(false);
+            } else if (err) {
+                err.stack += (new Error()).stack;
+                reject(err);
+            } else {
+                resolve(true);
             }
-        );
+        });
     });
 };
 
