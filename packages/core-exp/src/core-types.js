@@ -455,6 +455,56 @@ export type InstanceObj = {|
 |};
 
 /**
+ * An InstanceOptions object describes the parameters available to initialize a one instance.
+ * This can be used to share and reconfigure instances.
+ *
+ * ### Example
+ *
+ * Javascript representation:
+ *
+ * ```javascript
+ * const obj = {
+ *     type: 'InstanceOptions',
+ *     email: 'example@refinio.net',
+ *     instanceName: 'fireTablet',
+ *     createIfMissing: true,
+ *     directory: 'ONE'
+ * };
+ * ```
+ *
+ * HTML microdata representation:
+ *
+ * ```html
+ * <span itemscope itemtype="http://gecko.io/InstanceOptions">
+ *   <span itemprop="email">example@refinio.net</span>
+ *   <span itemprop="instanceName">fireTablet</span>
+ *   <span itemprop="createIfMissing">true</span>
+ *   <span itemprop="directory">ONE</span>
+ * </span>
+ * ```
+ * @global
+ * @typedef {Object} InstanceOptionsObj
+ * @property {'InstanceOptions'} type
+ * @property {string} options.email The email address of the user owning this ONE application
+ * instance
+ * @property {string} options.instanceName A name given to the instance by the user
+ * @property {boolean} [options.createIfMissing] If `true` and the instance does not yet exist
+ * it is created, including all directories. If `false` and the instance does not exist the
+ * promise is rejected with an error.
+ * @property {string} [options.directory] For filesystem based storage (node.js) the directory
+ * where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
+ * database, if this is not set a default of "OneDB" is used. This option is unused on mobile
+ * (react-native).
+ */
+export type InstanceOptionsObj = {
+    type: 'InstanceOptions',
+    email: string,
+    instanceName: string,
+    createIfMissing?: boolean,
+    directory?: string
+};
+
+/**
  * The ID object for the {@link InstanceObj|Instance object} with only the ID properties
  * @typedef {Object} InstanceIdObj
  * @property {'Instance'} type Fixed string 'Instance'
@@ -1333,6 +1383,46 @@ const CORE_RECIPES: Array<RecipeObj> = [
                 referenceTo: new Set(['Module']),
                 list: ORDERED_BY.ONE
             }
+        ]
+    },
+
+    {
+        type: 'Recipe',
+        name: 'InstanceOptions',
+        rule: [
+            {
+                // Every instance belogs to an owner which can be identified by its email
+                // <span itemprop="email">some-email</span>
+                itemprop: 'email',
+                valueType: 'string',
+                isId: true
+            },
+            {
+                // Every instance is identified by name, which should be unique per user.
+                // <span itemprop="instanceName">some-name</span>
+                itemprop: 'instanceName',
+                valueType: 'string',
+                isId: true
+            },
+            {
+                // If `true` and the instance does not yet exist
+                // it is created, including all directories. If `false` and the instance does not exist the
+                // promise is rejected with an error.
+                // <span itemprop="name">some-name</span>
+                itemprop: 'createIfMissing',
+                valueType: 'boolean',
+                optional: true
+            },
+            {
+                // For filesystem based storage (node.js) the directory
+                // where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
+                // database, if this is not set a default of "OneDB" is used. This option is unused on mobile
+                // (react-native).
+                // <span itemprop="name">some-name</span>
+                itemprop: 'directory',
+                valueType: 'string',
+                optional: true
+            },
         ]
     },
 
