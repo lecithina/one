@@ -1424,7 +1424,7 @@ const CORE_RECIPES: Array<RecipeObj> = [
                 // If `true` and the instance does not yet exist
                 // it is created, including all directories. If `false` and the instance does not exist the
                 // promise is rejected with an error.
-                // <span itemprop="name">some-name</span>
+                // <span itemprop="createIfMissing">true-or-false</span>
                 itemprop: 'createIfMissing',
                 valueType: 'boolean',
                 optional: true
@@ -1434,7 +1434,7 @@ const CORE_RECIPES: Array<RecipeObj> = [
                 // where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
                 // database, if this is not set a default of "OneDB" is used. This option is unused on mobile
                 // (react-native).
-                // <span itemprop="name">some-name</span>
+                // <span itemprop="directory">some-path</span>
                 itemprop: 'directory',
                 valueType: 'string',
                 optional: true
