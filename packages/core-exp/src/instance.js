@@ -11,6 +11,7 @@
 
 import type {
     InstanceObj,
+    InstanceOptionsObj,
     OneObjectTypeNames,
     PersonObj,
     RecipeObj,
@@ -47,30 +48,16 @@ module.exports.getInstanceName = () => Instance === null ? 'n/a' : Instance.name
  * - Person object (instance owner) incl. Object map and Plan (4)
  * - Instance object, incl. Object map and Plan (4)
  *
- * @param {Object} options An object with options properties
- * @property {string} options.email The email address of the user owning this ONE application
- * instance
- * @property {string} options.instanceName A name given to the instance by the user
- * @property {boolean} [options.createIfMissing] If `true` and the instance does not yet exist
- * it is created, including all directories. If `false` and the instance does not exist the
- * promise is rejected with an error.
- * @property {string} [options.directory] For filesystem based storage (node.js) the directory
- * where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
- * database, if this is not set a default of "OneDB" is used. This option is unused on mobile
- * (react-native).
+ * @param {InstanceOptionsObj} options An object with options properties
  * @returns {Promise<InstanceObj>} Returns the Instance object
  */
 module.exports.init = async function ({
+    type = 'InstanceOptions',
     email,
     instanceName,
     createIfMissing,
     directory
-}: {
-    email: string,
-    instanceName: string,
-    createIfMissing?: boolean,
-    directory?: string
-}): Promise<InstanceObj> {
+}: InstanceOptionsObj): Promise<InstanceObj> {
     // Our architecture is setup so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment.

@@ -14,6 +14,7 @@ if (!directory) {
 
 const run = async function () {
   await Instance.init({
+    type: 'InstanceOptions',
     email: 'foo@bar.com',
     instanceName: 'Dontcare',
     directory: directory

@@ -151,6 +151,7 @@ module.exports.init = async function (
     }
 
     const instanceObj/*: InstanceObj*/ = await Instance.init({
+        type: 'InstanceOptions',
         email,
         instanceName,
         directory: isBrowser ? dbKey : 'test/' + dbKey,
