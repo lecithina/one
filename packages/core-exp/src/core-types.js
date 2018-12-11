@@ -56,34 +56,37 @@ export type OneUnversionedObjectTypes = PlanObj | PlanEndObj | ReferenceObj | Re
  * because Flow only understands string literal comparisons for disjoint union types)
  * @global
  * @typedef {
- *     "Access" | "AccessMutable" | "Chum" | "Group" | "Instance" | "Module" | "Person" | "Recipe"
+ *     "Access" | "AccessMutable" | "Chum" | "Group" | "Instance" | "InstanceOptions" | "Module" |
+ *     "Person" | "Recipe"
  * } OneVersionedObjectTypeNames
  */
 export type OneVersionedObjectTypeNames = 'Access' | 'AccessMutable' | 'Chum' | 'Group' |
-    'IdAccess' | 'Instance' | 'Module' | 'Person' | 'Recipe' | AppVersionedObjectTypeNames;
+    'IdAccess' | 'Instance' | 'InstanceOptions' | 'Module' | 'Person' | 'Recipe' |
+    AppVersionedObjectTypeNames;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
  * @typedef {
- *     AccessObj | ChumObj | GroupObj | IdAccessObj | InstanceObj | ModuleObj | PersonObj |
- *     RecipeObj
+ *     AccessObj | ChumObj | GroupObj | IdAccessObj | InstanceObj | InstanceOptionsObj | ModuleObj |
+ *     PersonObj | RecipeObj
  * } OneVersionedObjectTypes
  */
 export type OneVersionedObjectTypes = AccessObj | ChumObj | GroupObj | IdAccessObj | InstanceObj |
-    ModuleObj | PersonObj | RecipeObj | AppVersionedObjectTypes;
+    InstanceOptionsObj | ModuleObj | PersonObj | RecipeObj | AppVersionedObjectTypes;
 
 /**
  * The list only includes core ONE object types since this documentation is only for ONE core.
  * Applications add their own additional types.
  * @global
  * @typedef {
- *   AccessIdObj | ChumIdObj | GroupIdObj | InstanceIdObj | ModuleIdObj | PersonIdObj | RecipeIdObj
+ *   AccessIdObj | ChumIdObj | GroupIdObj | InstanceIdObj | InstanceOptionsIdObj | ModuleIdObj |
+ *   PersonIdObj | RecipeIdObj
  * } OneVersionedIdObjectTypes
  */
 export type OneVersionedIdObjectTypes = AccessIdObj | ChumIdObj | GroupIdObj | InstanceIdObj |
-    ModuleIdObj | PersonIdObj | RecipeIdObj | AppVersionedIdObjectTypes;
+    InstanceOptionsIdObj | ModuleIdObj | PersonIdObj | RecipeIdObj | AppVersionedIdObjectTypes;
 
 /**
  * @global
@@ -455,6 +458,19 @@ export type InstanceObj = {|
 |};
 
 /**
+ * The ID object for the {@link InstanceObj|Instance object} with only the ID properties
+ * @typedef {Object} InstanceIdObj
+ * @property {'Instance'} type Fixed string 'Instance'
+ * @property {string} name The name of the instance chosen by the user
+ * @property {ReferenceToIdObj} ownerId An ID reference to all versions of a Person object
+ */
+export type InstanceIdObj = {|
+    type: 'Instance',
+    name: string,
+    ownerId: ReferenceToIdObj
+|};
+
+/**
  * An InstanceOptions object describes the parameters available to initialize a one instance.
  * This can be used to share and reconfigure instances.
  *
@@ -485,13 +501,13 @@ export type InstanceObj = {|
  * @global
  * @typedef {Object} InstanceOptionsObj
  * @property {'InstanceOptions'} type
- * @property {string} options.email The email address of the user owning this ONE application
+ * @property {string} email The email address of the user owning this ONE application
  * instance
- * @property {string} options.instanceName A name given to the instance by the user
- * @property {boolean} [options.createIfMissing] If `true` and the instance does not yet exist
+ * @property {string} instanceName A name given to the instance by the user
+ * @property {boolean} [createIfMissing] If `true` and the instance does not yet exist
  * it is created, including all directories. If `false` and the instance does not exist the
  * promise is rejected with an error.
- * @property {string} [options.directory] For filesystem based storage (node.js) the directory
+ * @property {string} [directory] For filesystem based storage (node.js) the directory
  * where this ONE instances can store and read its objects. On browsers the name of the IndexedDB
  * database, if this is not set a default of "OneDB" is used. This option is unused on mobile
  * (react-native).
@@ -505,16 +521,16 @@ export type InstanceOptionsObj = {
 };
 
 /**
- * The ID object for the {@link InstanceObj|Instance object} with only the ID properties
- * @typedef {Object} InstanceIdObj
- * @property {'Instance'} type Fixed string 'Instance'
- * @property {string} name The name of the instance chosen by the user
- * @property {ReferenceToIdObj} ownerId An ID reference to all versions of a Person object
+ * The ID object for the {@link InstanceOptionsObj|InstanceOptions object} with only the ID properties
+ * @typedef {Object} InstanceOptionsIdObj
+ * @property {'InstanceOptions'} type Fixed string 'InstanceOptions'
+ * @property {string} The email of the instance owner chosen by the user
+ * @property {string} The instance name chosen by the user
  */
-export type InstanceIdObj = {|
-    type: 'Instance',
-    name: string,
-    ownerId: ReferenceToIdObj
+export type InstanceOptionsIdObj = {|
+    type: 'InstanceOptions',
+    email: string,
+    instanceName: string,
 |};
 
 /**
@@ -1422,7 +1438,7 @@ const CORE_RECIPES: Array<RecipeObj> = [
                 itemprop: 'directory',
                 valueType: 'string',
                 optional: true
-            },
+            }
         ]
     },
 
