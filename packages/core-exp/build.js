@@ -14,19 +14,7 @@ const promisify = require('util').promisify;
 
 const babel = require('@babel/core');
 
-const BABEL_OPTS_ES5 = {
-    presets: [
-        // ['@babel/preset-env', {useBuiltIns: 'usage'}],
-        '@babel/preset-flow'
-        // 'minify'
-    ],
-    plugins: [
-        '@babel/plugin-transform-runtime'
-    ],
-    comments: false
-};
-
-const BABEL_OPTS_FLOW_ONLY = {
+const BABEL_OPTS = {
     presets: [
         '@babel/preset-flow'
         // 'minify'
@@ -167,10 +155,7 @@ const processOneJsFile = async (folder/*: string*/, file/*: string*/) => {
         const dest = path.join(__dirname, destination);
 
         try {
-            const transformedCode = await transform(
-                code,
-                system === 'lowjs' ? BABEL_OPTS_ES5 : BABEL_OPTS_FLOW_ONLY
-            );
+            const transformedCode = await transform(code, BABEL_OPTS);
 
             // await writeFile(dest, flowRemoveTypes(code), {flag: 'w'});
             await writeFile(dest, transformedCode, {flag: 'w'});
