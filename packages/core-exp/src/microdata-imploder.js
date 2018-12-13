@@ -184,7 +184,11 @@ const createGetFile = (
     //   <span itemscope itemType="http://gecko.io/TYPE">...
     // to
     //   <span itemprop="ITEMPROP" itemScope itemType="http://gecko.io/TYPE">...
-    return `${microdata.substring(0, 5)} itemprop="${itemprop}"${microdata.substring(5)}`;
+    return microdata.substring(0, 5) +
+        ` itemprop="${itemprop}"` +
+        ` data-hash="${hash}"` +
+        (reference.idHash === undefined ? '' : ` data-id-hash="${reference.idHash}"`) +
+        microdata.substring(5);
 };
 
 /**
