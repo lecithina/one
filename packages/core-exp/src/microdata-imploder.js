@@ -169,6 +169,7 @@ const createGetFile = (
     itemprop: string,
     reference: $ReadOnly<ReferenceObj | ReferenceToIdObj>
 ): Promise<string> => {
+    // If it is an ID reference one concrete version has to be chosen
     const hash: SHA256Hash = reference.hash === undefined ?
         await idReferenceCallback(reference.idHash) :
         reference.hash;
@@ -178,12 +179,12 @@ const createGetFile = (
     // Recursion: implode the included object itself before including it
     microdata = await implodeMicrodata(microdata, idReferenceCallback);
 
-    // INJECT the "itemprop"
+    // INJECT the "itemprop" and also attribute(s) with the Reference hash
     // attribute of the property with the reference. This changes the opening tag of
     // the included ONE object microdata from
     //   <span itemscope itemType="http://gecko.io/TYPE">...
     // to
-    //   <span itemprop="ITEMPROP" itemScope itemType="http://gecko.io/TYPE">...
+    //   <span itemprop="ITEMPROP" data-hash="..." itemScope itemType="http://gecko.io/TYPE">...
     return microdata.substring(0, 5) +
         ` itemprop="${itemprop}"` +
         ` data-hash="${hash}"` +
