@@ -705,7 +705,7 @@ describe('Object graph iterator test', () => {
     });
 
     it(
-        'Should stop iteration without rejection using special Error class in callback',
+        'Should stop iteration without rejection using special Error name in callback',
         async () => {
             const idObj = {
                 type: 'OneTest$VersionedReferenceTest',

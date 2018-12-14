@@ -294,8 +294,8 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
- * @returns {Promise<OneVersionedObjectTypes>} The promise is rejected with
- * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
+ * @returns {Promise<OneVersionedObjectTypes>} The promise is rejected with an Error whose name
+ * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
 module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
@@ -337,8 +337,8 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
- * @returns {Promise<VersionedObjectResult>} The promise is rejected with
- * StorageBaseCommon.FileNotFoundError if the object does not exist, or with a TypeError if it
+ * @returns {Promise<VersionedObjectResult>} The promise is rejected with an Error whose name
+ * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
 module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
@@ -367,7 +367,7 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
  * @param {SHA256Hash} hash A versioned ONE object hash
  * @returns {Promise<OneVersionedObjectTypes>} Resolves with a *versioned* ONE object created
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
- * StorageBaseCommon.FileNotFoundError if the object does not exist.
+ * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
  */
 module.exports.getVersionedObjectByHash = async function (
     hash: SHA256Hash

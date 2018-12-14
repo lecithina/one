@@ -626,15 +626,6 @@ module.exports.VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  */
 module.exports.CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
 
-// Custom storage Error classes
-
-/**
- * This error extends `Error` and has a property `filename` with the name of the file that
- * caused the error.
- * @see {@link module:storage-base-common~FileNotFoundError|storage-base-common~FileNotFoundError}
- */
-module.exports.FileNotFoundError = StorageBaseCommon.FileNotFoundError;
-
 // Get an unversioned object
 
 /**
@@ -756,8 +747,8 @@ module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
  * just ID properties, they will be ignored.
  * @returns {Promise<VersionMapEntry[]>} A list of objects with the hashes of the Plans that
  * created them and the hash of the specific version of the object represented by the ID hash.
- * The promise is rejected with StorageBaseCommon.FileNotFoundError if the object does not
- * exist.
+ * The promise is rejected with an Error object whose name is set to "FileNotFoundError" if the
+ * object does not exist.
  */
 module.exports.listVersionsByIdObj = async function (
     obj: $ReadOnly<OneVersionedObjectTypes>

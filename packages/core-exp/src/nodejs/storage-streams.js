@@ -65,7 +65,9 @@ const moveFromTempToObjectSpace = function (
                 // "No such file or directory" - perfect, go ahead.
                 fs.rename(oldWithPath, newWithPath, (err: ?ErrnoError) => {
                     if (err && err.code === 'ENOENT') {
-                        reject(new StorageBaseCommon.FileNotFoundError(oldName, 'tmp'));
+                        reject(
+                            StorageBaseCommon.decorateAsFileNotFoundError(oldName, 'tmp', new Error())
+                        );
                     } else if (err) {
                         reject(err);
                     } else {
@@ -82,7 +84,9 @@ const moveFromTempToObjectSpace = function (
                         // The file we were supposed to rename no longer exists. While this is
                         // seemingly okay since the target already exists so that it seems we've
                         // got what we wanted the disappearance of the file is unexpected.
-                        reject(new StorageBaseCommon.FileNotFoundError(oldName, 'tmp'));
+                        reject(
+                            StorageBaseCommon.decorateAsFileNotFoundError(oldName, 'tmp', new Error())
+                        );
                     } else if (err) {
                         err.stack += (new Error()).stack;
                         reject(err);
@@ -227,7 +231,9 @@ module.exports.createFileReadStream = function (
     // No need to close the underlying platform stream since "autoClose" is true by default
     stream.on('error', (err: ErrnoError) => {
         if (err.code === 'ENOENT') {
-            streamTracker.reject(new StorageBaseCommon.FileNotFoundError(hash, 'objects'));
+            streamTracker.reject(
+                StorageBaseCommon.decorateAsFileNotFoundError(hash, 'objects', new Error())
+            );
         } else {
             err.stack += (new Error()).stack;
             streamTracker.reject(err);
