@@ -87,9 +87,9 @@ const SIMULTANEOUS_ITERATORS = 2;
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
  * place them in an array to collect some of them before sending the collected hashes to the
  * remote instance
- * @throws {StopIterator} **The returned function** throws a `StopIterator` error to stop the
- * iterator it is called from. The iterator will stop but then not itself throw an error if it
- * sees this special error.
+ * @throws {Error} **The returned function** throws an Error with `name` set to `StopIterator`
+ * to stop the iterator it is called from. The iterator will stop but then not itself throw an
+ * error if it sees this specially named error.
  */
 const createIteratorObjectFn = (
     shouldStop: () => boolean,
@@ -100,10 +100,12 @@ const createIteratorObjectFn = (
     objectData: IteratorCbParam
 ): Promise<void> => {
     if (shouldStop()) {
+        const err: Error = new Error();
+        err.name = 'StopIterator';
         // Throwing this specific error stops the iterator without letting its promise
         // reject. This enables us to let only actual (unexpected) errors cause that promise
         // to reject.
-        throw new ObjectGraphIterator.StopIterator();
+        throw err;
     }
 
     // SEQUENCE MATTERs - Collect ID hashes always, but hashes only after timestamp check
@@ -155,7 +157,8 @@ const createIteratorObjectFn = (
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
- * the iterator was stopped by the callback using a `StopIterator` error.
+ * the iterator was stopped by the callback using an error with its `name` property set to
+ * `StopIterator`.
  */
 const createIterateOverAccessibleGraphFn = (
     collector: HashesCollectorFn,

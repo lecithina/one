@@ -88,23 +88,6 @@ const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
 const VersionMapQuery = require('./version-map-query.js');
 
 /**
- * Callback functions given to the iterator can throw this specific
- * {@link module:object-graph-iterator|object-graph-iterator} error to stop the iteration
- * without causing the iterator promise to reject. Iteration will simply stop and the iterator
- * promise will resolve normally. This error constructor takes no arguments.
- * @extends Error
- * @property {'StopIterator'} name Fixed string 'StopIterator'
- */
-class StopIterator extends Error {
-    constructor () {
-        super('Stop iteration');
-        this.name = 'StopIterator';
-    }
-}
-
-module.exports.StopIterator = StopIterator;
-
-/**
  * An ID hash stands for 1...n concrete objects. When iterating over the graph we need to
  * transform ID object links to their individual members. This function finds the member objects
  * behind the given ID object hashes by querying the version map for each ID hash.
@@ -184,8 +167,8 @@ const getHashesForIdHashes = async function (
  * @param {Set<SHA256Hash>} seenHashes Internal parameter to avoid duplicates
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
- * visited. It resolves with `false` if the iterator was stopped by the callback using a
- * `StopIterator` error.
+ * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
+ * whose name property is `StopIterator`.
  */
 const walk = async function (
     hash: SHA256Hash,
@@ -343,9 +326,9 @@ const walk = async function (
  *   parameter). The callback function is called for each version or only for the latest
  *   version. Cycles created by ID object links are detected and iterated over only once.
  *
- * You can **stop iteration** without the iterator promise rejecting by throwing a
- * {@link StopIterator} error from within the callback function. Any other error causes the
- * iterator promise to reject with that error.
+ * You can **stop iteration** without the iterator promise rejecting by throwing an Error
+ * whose `name` property is "StopIterator" from within the callback function. Any other error
+ * causes the iterator promise to reject with that error.
  *
  * @param {SHA256Hash} hash
  * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb
@@ -356,8 +339,8 @@ const walk = async function (
  * @param {ObjectGraphIteratorOptions} [options]
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
- * visited. It resolves with `false` if the iterator was stopped by the callback using a
- * `StopIterator` error.
+ * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
+ * whose name property is `StopIterator`.
  */
 module.exports.iterate = async function (
     hash: SHA256Hash,
@@ -405,8 +388,8 @@ module.exports.iterate = async function (
  * @param {ObjectGraphIteratorOptions} [options]
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
- * visited. It resolves with `false` if the iterator was stopped by the callback using a
- * `StopIterator` error.
+ * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
+ * whose name property is `StopIterator`.
  */
 module.exports.iterateAllVersionsOfIdObject = async function (
     idHash: SHA256Hash,

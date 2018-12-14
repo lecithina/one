@@ -653,13 +653,6 @@ describe('Object graph iterator test', () => {
     );
 
     it('Should stop iteration with rejection when the callback function throws', async () => {
-        class CustomError extends Error {
-            constructor (msg/*: string*/) {
-                super(msg);
-                this.name = 'CustomError';
-            }
-        }
-
         const idObj = {
             type: 'OneTest$VersionedReferenceTest',
             name: 'root'
@@ -676,7 +669,7 @@ describe('Object graph iterator test', () => {
                 rootHash,
                 ({hash, obj, path}/*: IteratorCbParam*/) => {
                     if (count === 10) {
-                        throw new CustomError('Stop after 10 iterations');
+                        throw new Error('Stop after 10 iterations');
                     }
 
                     seqBottomUp.push(path.map(h => getName(h)));
@@ -688,8 +681,8 @@ describe('Object graph iterator test', () => {
                 }
             );
         } catch (err) {
-            expect(err).to.be.an.instanceof(CustomError);
-            expect(err.name).to.equal('CustomError');
+            expect(err).to.be.an.instanceof(Error);
+            expect(err.name).to.equal('Error');
             expect(err.message).to.equal('Stop after 10 iterations');
         }
 
@@ -730,7 +723,9 @@ describe('Object graph iterator test', () => {
                     rootHash,
                     ({hash, idHash, obj, path}/*: IteratorCbParam*/) => {
                         if (count === 10) {
-                            throw new ObjectGraphIterator.StopIterator();
+                            const err = new Error();
+                            err.name = 'StopIterator';
+                            throw err;
                         }
 
                         seqBottomUp.push(path.map(h => getName(h)));
