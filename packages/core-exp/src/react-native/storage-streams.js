@@ -52,7 +52,8 @@ module.exports.USE_BASE64 = true;
  *
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
- * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
+ * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
+ * file cannot be found
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,
@@ -81,13 +82,14 @@ module.exports.createFileReadStream = function (
     streamTracker.promise.catch(ignore => undefined);
 
     stream.onError((err: ErrnoError) => {
-        err.stack += (new Error()).stack;
-
-        streamTracker.reject(
-            err.code === 'ENOENT' ?
-                new StorageBaseCommon.FileNotFoundError(hash, 'objects') :
-                err
-        );
+        if (err.code === 'ENOENT') {
+            streamTracker.reject(
+                StorageBaseCommon.decorateAsFileNotFoundError(hash, 'objects', new Error())
+            );
+        } else {
+            err.stack += (new Error()).stack;
+            streamTracker.reject(err);
+        }
     });
 
     stream.onEnd(() => {

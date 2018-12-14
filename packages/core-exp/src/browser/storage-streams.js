@@ -47,10 +47,10 @@ const createSHA256ofArrayBuffer = async function (buf: ArrayBuffer): Promise<SHA
 
     // Flow type cast: The resulting string is "SHA256Hash" because the length of "hashArray" is 32
     return ((
-        hashArray.reduce(
-            (prev: string, curr: number): string => prev + ('0' + curr.toString(16)).slice(-2),
-            ''
-        ): any): SHA256Hash
+            hashArray.reduce(
+                (prev: string, curr: number): string => prev + ('0' + curr.toString(16)).slice(-2),
+                ''
+            ): any): SHA256Hash
     );
 };
 
@@ -89,7 +89,13 @@ const readStringOrBuffer = function (filename: string): Promise<string | ArrayBu
         // We should not have any "undefined" values for any key in the database.
         request.onsuccess = (): void => {
             if (request.result === undefined) {
-                reject(new StorageBaseCommon.FileNotFoundError(filename, BLOB_STORAGE_TYPE));
+                reject(
+                    StorageBaseCommon.decorateAsFileNotFoundError(
+                        filename,
+                        BLOB_STORAGE_TYPE,
+                        new Error()
+                    )
+                );
             } else {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
@@ -131,7 +137,8 @@ module.exports.USE_BASE64 = undefined;
  * On the browser we insist they are only sent with "utf8" encoding to avoid conversions.
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
- * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
+ * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
+ * file cannot be found
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,

@@ -40,7 +40,8 @@ module.exports.USE_BASE64 = undefined;
  *
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
- * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
+ * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
+ * file cannot be found
  */
 module.exports.createFileReadStream = function (
     hash: SHA256Hash,

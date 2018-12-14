@@ -198,7 +198,8 @@ module.exports.init = function (
  * @returns {Promise<string>} Resolves with a string. The promise is rejected if the file does
  * not exist.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
- * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
  */
 module.exports.readUTF8TextFile = function (
     filename: string,
@@ -227,7 +228,9 @@ module.exports.readUTF8TextFile = function (
         // We should not have any "undefined" values for any key in the database.
         request.onsuccess = (): void => {
             if (request.result === undefined) {
-                reject(new StorageBaseCommon.FileNotFoundError(filename, type));
+                reject(
+                    StorageBaseCommon.decorateAsFileNotFoundError(filename, type, new Error())
+                );
             } else if (typeof request.result === 'string') {
                 // For a read task we can resolve from the request's success handler, no need to
                 // wait for the transaction's "oncomplete" handler.
@@ -459,7 +462,8 @@ module.exports.appendUTF8SystemMapFile = function (
  * @param {number} [length=100]
  * @returns {Promise<string>} Returns length characters of the contents of the given file.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
- * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
  */
 module.exports.getNCharacters = async function (
     filename: string,

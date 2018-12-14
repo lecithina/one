@@ -132,19 +132,18 @@ export type MsgRequestObject = {|
 |};
 
 /**
- * @extends Error
- * @property {'ConnectError'} name
- * @property {number} code
+ * A `WebsocketError` is a type of `Error` with a fixed name property string value and a numeric
+ * `code`. The code makes it easier to write code reacting to different error variants.
+ * @typedef {Object} WebsocketError
+ * @augments {Error}
+ * @property {'WebsocketError'} name Fixed string 'WebsocketError'
+ * @property {number} code A numeric error code
  */
-class WebsocketError extends Error {
-    code: number;
-
-    constructor (msg: string, code?: number = CLOSE_EVENT.ERROR) {
-        super(msg);
-        this.name = 'WebsocketError';
-        this.code = code;
-    }
-}
+export type WebsocketError = Error & {
+    ...Error,
+    name: 'WebsocketError',
+    code: number
+};
 
 const MessageBus = require('./message-bus.js').create('websocket-promisifier');
 const PromiseUtils = require('./util/promise.js');
@@ -157,6 +156,24 @@ const WSResponseHandler = require('./websocket-response-handler.js');
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;
 const isNumber = TypeChecks.isNumber;
+
+/**
+ * IMPURE FUNCTION
+ * Receives an `Error` object, sets its `name` property to a fixed string, adds a numeric `code`
+ * property and then returns the same now modified `Error` object.
+ * @param {Error} err
+ * @param {number} code
+ * @returns {WebsocketError} Returns the error object it received after modifying it
+ */
+const decorateAsWebsocketError = function (
+    err: Error,
+    code: number = CLOSE_EVENT.ERROR
+): WebsocketError {
+    const e: WebsocketError = (err: any);
+    e.name = 'WebsocketError';
+    e.code = code;
+    return e;
+};
 
 /**
  * WebSocket CloseEvent codes used by
@@ -363,11 +380,15 @@ module.exports.create = function (
     const sendFn = (type: number, ...args: $ReadOnlyArray<mixed>): Promise<mixed> => {
         return new Promise((resolve, reject): void => {
             if (ws === undefined) {
-                return reject(new WebsocketError('Not connected'));
+                return reject(
+                    decorateAsWebsocketError(new Error('Not connected'))
+                );
             }
 
             if (ws.readyState !== ws.OPEN) {
-                return reject(new WebsocketError('Connection is not open'));
+                return reject(
+                    decorateAsWebsocketError(new Error('Connection is not open'))
+                );
             }
 
             if (!isNumber(type) || type <= 0) {
@@ -403,7 +424,7 @@ module.exports.create = function (
 
     const closeFn = (): void => {
         if (ws === undefined) {
-            throw new WebsocketError('Not connected');
+            throw decorateAsWebsocketError(new Error('Not connected'));
         }
 
         ws.close(CLOSE_EVENT.NORMAL, 'Application called close()');
@@ -423,7 +444,10 @@ module.exports.create = function (
         timeout?: number = 120000
     ): Promise<void> => {
         return new Promise((resolve, reject): void => {
-            MessageBus.send('log', 'Connect to ' + commServerUrl + ', group: ' + commServerGroupName);
+            MessageBus.send(
+                'log',
+                'Connect to ' + commServerUrl + ', group: ' + commServerGroupName
+            );
 
             ws = new WSFactory.create(commServerUrl);
 
@@ -436,8 +460,12 @@ module.exports.create = function (
             const timeoutId: TimeoutID = setTimeout(
                 () => {
                     ws.close(CLOSE_EVENT.CONNECT_TIMEOUT, 'Connection timeout');
-                    reject(
-                        new WebsocketError('Connection timeout', CLOSE_EVENT.CONNECT_TIMEOUT)
+
+                    return reject(
+                        decorateAsWebsocketError(
+                            new Error('Connection timeout'),
+                            CLOSE_EVENT.CONNECT_TIMEOUT
+                        )
                     );
                 },
                 timeout
@@ -495,7 +523,10 @@ module.exports.create = function (
             // The error leads to the closing of the connection, so the wsTracker promise will be
             // rejected
             ws.onerror = (ev: Event): void => {
-                wrappedReject(new WebsocketError('Unspecified Error'));
+                wrappedReject(
+                    decorateAsWebsocketError(new Error('Unspecified error'))
+                );
+
                 // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
                 // pointless NOOP after the "onopen" event, of course. This is meaningful only for
                 // errors occurring before the "onopen" event fires.
@@ -537,9 +568,9 @@ module.exports.create = function (
             // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
             // Not usually set: ev.code (number), ev.reason (string)
             ws.onclose = (ev: CloseEvent): void => {
-                const error = new WebsocketError(
-                    ev.reason || 'Unknown reason',
-                    ev.code || CLOSE_EVENT.ERROR
+                const error = decorateAsWebsocketError(
+                    new Error(ev.reason || 'Unknown reason'),
+                    ev.code
                 );
 
                 // This always is a rejected promise regardless of websocket close code since we

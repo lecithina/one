@@ -37,7 +37,8 @@ module.exports.init = function (
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<string>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
- * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
  */
 module.exports.readUTF8TextFile = function (
     filename: string,
@@ -128,7 +129,8 @@ module.exports.appendUTF8SystemMapFile = function (
  * @param {number} [length=100]
  * @returns {Promise<string>} Returns length characters of the contents of the given file.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
- * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
  */
 module.exports.getNCharacters = function (
     filename: string,

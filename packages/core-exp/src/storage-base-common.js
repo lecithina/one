@@ -120,6 +120,69 @@ export type SimpleWriteStream = {|
 |};
 
 /**
+ * A `FileNotFoundError` is a type of `Error` with a fixed name property string value and a
+ * formatted message.
+ * @typedef {Object} FileNotFoundError
+ * @augments {Error}
+ * @property {'FileNotFoundError'} name Fixed string 'FileNotFoundError'
+ * @property {string} file
+ * @property {StorageDirTypes} type
+ */
+export type FileNotFoundError = Error & {
+    ...Error,
+    name: 'FileNotFoundError',
+    file: string,
+    type: StorageDirTypes
+};
+
+/**
+ * IMPURE FUNCTION
+ * Receives an `Error` object, sets its `name` property to a fixed string, sets the `message`
+ * property and then returns the same now modified `Error` object.
+ *
+ * ## Normalized errors
+ *
+ * This error is *normalized* and made platform-independent because it is an error that is
+ * occasionally *expected* in higher level code. This error is created fresh, all other errors
+ * that the higher-level code doesn't expect are just passed through from the low-level storage
+ * module. This means that they are likely to be different depending on the platform.
+ *
+ * ## Catching this error
+ *
+ * **Use the `name` property  and do a string comparison when you expect this error** and want
+ * to catch and handle it specifically. **Do NOT use `instanceof FileNotFoundError`** since this
+ * is a regular `Error` object, only the name is what identifies it.
+ *
+ * ## Example (Catching it)
+ *
+ * ```javascript
+ * try {
+ *     result: OneVersionedObjectTypes = Storage.getObjectByIdHash(hash);
+ * } catch (err) {
+ *     if (err.name === 'FileNotFoundError') {
+ *         // Deal with it, maybe create it
+ *     }
+ * }
+ * ```
+ * @param {string} file
+ * @param {StorageDirTypes} type
+ * @param {Error} err
+ * @returns {FileNotFoundError}
+ */
+module.exports.decorateAsFileNotFoundError = function (
+    file: string,
+    type: StorageDirTypes,
+    err: Error = new Error()
+): FileNotFoundError {
+    const e: FileNotFoundError = (err: any);
+    e.message = 'File not found: ' + file + ' [' + type + ']';
+    e.name = 'FileNotFoundError';
+    e.file = file;
+    e.type = type;
+    return e;
+};
+
+/**
  * @see {@link module:storage.CREATION_STATUS}
  */
 module.exports.CREATION_STATUS = {
@@ -153,57 +216,6 @@ module.exports.VERSION_UPDATES = {
     NONE_IF_CREATED_BY_PLAN: 4,
     NONE_IF_LATEST_AND_CREATED_BY_PLAN: 5
 };
-
-/**
- * Creates a new FileNotFoundError based on an Error object received from a system-dependent
- * storage-base I/O performing function.
- *
- * ## Normalized errors
- *
- * This error is *normalized* and made platform-independent because it is an error that is
- * occasionally *expected* in higher level code. This error is created fresh, all other errors
- * that the higher-level code doesn't expect are just passed through from the low-level storage
- * module. This means that they are likely to be different depending on the platform.
- *
- * ## Catching this error
- *
- * **Use the `name` property  and do a string comparison when you expect this error** and want
- * to catch and handle it specifically. **Do NOT use `instanceof FileNotFoundError`** - we
- * may change this to an error factory function that returns `Error` objects, since the `name`
- * actually is all we need, and we can add any additional properties just as fine, no need for a
- * "class".
- *
- * ## Example (Catching it)
- *
- * ```javascript
- * try {
- *     result: OneVersionedObjectTypes = Storage.getObjectByIdHash(hash);
- * } catch (err) {
- *     if (err.name === 'FileNotFoundError') {
- *         // Deal with it, maybe create it
- *     }
- * }
- * ```
- *
- * @extends Error
- * @property {"FileNotFoundError"} name "FileNotFoundError"
- * @property {string} file The name of the file that could not be found
- * @property {string} message Fixed: 'File not found: ' + filename
- */
-class FileNotFoundError extends Error {
-    // "name" (which we override) and "message" are (string) properties of the superclass
-    file: string;
-    type: StorageDirTypes;
-
-    constructor (file: string, type: StorageDirTypes) {
-        super('File not found: ' + file + ', type "' + type + '"');
-        this.name = 'FileNotFoundError';
-        this.file = file;
-        this.type = type;
-    }
-}
-
-module.exports.FileNotFoundError = FileNotFoundError;
 
 /**
  * String constants for {@link SetAccessParam}'s `mode` parameter.

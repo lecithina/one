@@ -213,7 +213,8 @@ module.exports.init = async function (
  * @returns {Promise<string>} Resolves with a string. The promise is rejected if the file does
  * not exist.
  * @throws {TypeError} Rejects with a `TypeError` if no filename is given
- * @throws {FileNotFoundError} Rejects with `FileNotFoundError` if the file cannot be found
+ * @throws {Error} Rejects with an Error object whose name property is set to `FileNotFoundError`
+ * if the file cannot be found
  */
 module.exports.readUTF8TextFile = function (
     filename: string,
@@ -235,7 +236,7 @@ module.exports.readUTF8TextFile = function (
                 // error.
                 if (err && err.code === 'ENOENT') {
                     reject(
-                        new StorageBaseCommon.FileNotFoundError(filename, type)
+                        StorageBaseCommon.decorateAsFileNotFoundError(filename, type, new Error())
                     );
                 } else if (err) {
                     err.stack += (new Error()).stack;
@@ -422,7 +423,8 @@ module.exports.appendUTF8SystemMapFile = function (
  * @param {number} [length=100]
  * @returns {Promise<string>} Returns length characters of the contents of the given file.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
- * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
+ * @throws {Error} Throws an Error object whose name property is set to `FileNotFoundError` if the
+ * file cannot be found
  */
 module.exports.getNCharacters = function (
     filename: string,
@@ -448,7 +450,9 @@ module.exports.getNCharacters = function (
         const onOpen = (err: ?ErrnoError, fd): void => {
             // Only one of "err" or "fd" is set
             if (err && err.code === 'EEXIST') {
-                reject(new StorageBaseCommon.FileNotFoundError(filename, 'objects'));
+                reject(
+                    StorageBaseCommon.decorateAsFileNotFoundError(filename, 'objects', new Error())
+                );
             } else if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);

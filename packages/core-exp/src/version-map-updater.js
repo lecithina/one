@@ -425,7 +425,8 @@ const serializedRemoveEntry = async function (
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  * @throws {TypeError} Throws a `TypeError` if any of the three required parameters are missing
- * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the version map does not exist
+ * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
+ * exist
  */
 module.exports.removeEntry = function (
     idHash: SHA256Hash,

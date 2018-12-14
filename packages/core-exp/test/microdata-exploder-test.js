@@ -59,18 +59,18 @@ const explode = function (WriteStorage, microdata/*: string*/) {
     return MicrodataExploder.explode(WriteStorage, microdata);
 };
 
-const emailImploded =
+const createEmailImploded = (person1, person2, person3) =>
     /*eslint-disable indent*/ // @formatter:off
     '<span itemscope itemtype="http://gecko.io/OneTest$Email">' +
         '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
-        '<span itemprop="from" itemscope itemtype="http://gecko.io/Person">' +
-            '<span itemprop="email">A_someone@somewhere.org</span>' +
+        '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://gecko.io/Person">' +
+            '<span itemprop="email">Asomeone@somewhere.org</span>' +
         '</span>' +
-        '<span itemprop="to" itemscope itemtype="http://gecko.io/Person">' +
-            '<span itemprop="email">B_someother@someother.com</span>' +
+        '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://gecko.io/Person">' +
+            '<span itemprop="email">Bsomeother@someother.com</span>' +
         '</span>' +
-        '<span itemprop="to" itemscope itemtype="http://gecko.io/Person">' +
-            '<span itemprop="email">C_yetanother@somewhereelse.com</span>' +
+        '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://gecko.io/Person">' +
+            '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
         '</span>' +
         '<span itemprop="date">1438418318011</span>' +
         '<span itemprop="subject">' +
@@ -79,19 +79,19 @@ const emailImploded =
     '</span>';
     /*eslint-enabled indent*/ // @formatter:on
 
-const naschaImploded =
+const createNaschaImploded = (tascha, sascha, wascha, mascha) =>
     /*eslint-disable indent*/ // @formatter:off
     '<span itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Nascha</span>' +
-        '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+        '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
             '<span itemprop="name">Tascha</span>' +
-            '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+            '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Sascha</span>' +
-                '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
-                    '<span itemprop="name">Mascha</span>' +
-                '</span>' +
-                '<span itemprop="child" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
                     '<span itemprop="name">Wascha</span>' +
+                '</span>' +
+                '<span itemprop="child" data-hash="' + mascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                    '<span itemprop="name">Mascha</span>' +
                 '</span>' +
             '</span>' +
         '</span>' +
@@ -211,14 +211,14 @@ describe('Microdata Exploder tests', () => {
                     module: '@module/ExplodeObj',
                     versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
                 },
-                emailImploded
+                createEmailImploded(person1, person2, person3)
             );
 
         expect(planResults.obj).to.deep.equal(email.obj);
 
         const expectedPlanObj = {
             type: 'Plan',
-            parameters: sortedStringify([emailImploded]),
+            parameters: sortedStringify([createEmailImploded(person1, person2, person3)]),
             moduleName: '@module/ExplodeObj',
             moduleHash: {
                 type: 'Reference',
@@ -245,14 +245,14 @@ describe('Microdata Exploder tests', () => {
                 module: '@module/ExplodeObj',
                 versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE}
             },
-            naschaImploded
+            createNaschaImploded(tascha, sascha, wascha, mascha)
         );
 
         expect(planResults.obj).to.deep.equal(nascha.obj);
 
         const expectedPlanObj = {
             type: 'Plan',
-            parameters: sortedStringify([naschaImploded]),
+            parameters: sortedStringify([createNaschaImploded(tascha, sascha, wascha, mascha)]),
             moduleName: '@module/ExplodeObj',
             moduleHash: {
                 type: 'Reference',
