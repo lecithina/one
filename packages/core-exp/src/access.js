@@ -39,11 +39,14 @@ const SET_ACCESS_MODE = require('./storage-base-common.js').SET_ACCESS_MODE;
  * @private
  * @param {IteratorCbParam} object Data of the current ONE object from the iterator
  * @returns {undefined} Returns nothing
- * @throws {StopIterator} Throws a {@link StopIterator} error if the object has any ID object links
+ * @throws {Error} If the object has any ID object links  the function throws an error whose name
+ * is set to "StopIterator"
  */
 const stopIteratorIfIdLinkFound = function ({links, obj}: IteratorCbParam): void {
     if (links.idReferences.length > 0) {
-        throw new ObjectGraphIterator.StopIterator();
+        const err: Error = new Error();
+        err.name = 'StopIterator';
+        throw err;
     }
 };
 
