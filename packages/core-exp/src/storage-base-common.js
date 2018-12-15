@@ -164,16 +164,18 @@ export type FileNotFoundError = Error & {
  *     }
  * }
  * ```
- * @param {string} file
- * @param {StorageDirTypes} type
- * @param {Error} err
- * @returns {FileNotFoundError}
+ * @param {Error} err MUTATED An `Error` object to be modified
+ * @param {string} file The filename, without path, just the file itself
+ * @param {StorageDirTypes} type The storage compartment the file was supposed to be in
+ * @returns {FileNotFoundError} Returns the error object received as input after modifying it to
+ * be a FileNotFoundError
  */
 module.exports.decorateAsFileNotFoundError = function (
+    err: Error,
     file: string,
-    type: StorageDirTypes,
-    err: Error = new Error()
+    type: StorageDirTypes
 ): FileNotFoundError {
+    // For Flow: A new pointer to the Error object
     const e: FileNotFoundError = (err: any);
     e.message = 'File not found: ' + file + ' [' + type + ']';
     e.name = 'FileNotFoundError';

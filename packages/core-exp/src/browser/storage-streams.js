@@ -91,9 +91,9 @@ const readStringOrBuffer = function (filename: string): Promise<string | ArrayBu
             if (request.result === undefined) {
                 reject(
                     StorageBaseCommon.decorateAsFileNotFoundError(
+                        new Error(),
                         filename,
-                        BLOB_STORAGE_TYPE,
-                        new Error()
+                        BLOB_STORAGE_TYPE
                     )
                 );
             } else {

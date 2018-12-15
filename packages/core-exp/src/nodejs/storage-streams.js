@@ -66,7 +66,11 @@ const moveFromTempToObjectSpace = function (
                 fs.rename(oldWithPath, newWithPath, (err: ?ErrnoError) => {
                     if (err && err.code === 'ENOENT') {
                         reject(
-                            StorageBaseCommon.decorateAsFileNotFoundError(oldName, 'tmp', new Error())
+                            StorageBaseCommon.decorateAsFileNotFoundError(
+                                new Error(),
+                                oldName,
+                                'tmp'
+                            )
                         );
                     } else if (err) {
                         reject(err);
@@ -85,7 +89,11 @@ const moveFromTempToObjectSpace = function (
                         // seemingly okay since the target already exists so that it seems we've
                         // got what we wanted the disappearance of the file is unexpected.
                         reject(
-                            StorageBaseCommon.decorateAsFileNotFoundError(oldName, 'tmp', new Error())
+                            StorageBaseCommon.decorateAsFileNotFoundError(
+                                new Error(),
+                                oldName,
+                                'tmp'
+                            )
                         );
                     } else if (err) {
                         err.stack += (new Error()).stack;
@@ -180,7 +188,12 @@ module.exports.createFileReadStream = function (
                                 // The last chunk does not use the full buffer size. slice()
                                 // creates a copy, that's why we only do this when necessary.
                                 if (data.byteOffset !== 0 || data.length < data.buffer.byteLength) {
-                                    FN(data.buffer.slice(data.byteOffset, data.byteOffset + data.length));
+                                    FN(
+                                        data.buffer.slice(
+                                            data.byteOffset,
+                                            data.byteOffset + data.length
+                                        )
+                                    );
                                 } else {
                                     FN(data.buffer);
                                 }
@@ -232,7 +245,7 @@ module.exports.createFileReadStream = function (
     stream.on('error', (err: ErrnoError) => {
         if (err.code === 'ENOENT') {
             streamTracker.reject(
-                StorageBaseCommon.decorateAsFileNotFoundError(hash, 'objects', new Error())
+                StorageBaseCommon.decorateAsFileNotFoundError(new Error(), hash, 'objects')
             );
         } else {
             err.stack += (new Error()).stack;

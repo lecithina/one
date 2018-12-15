@@ -227,7 +227,7 @@ module.exports.readUTF8TextFile = function (
                 // error.
                 if (err && err.code === 'ENOENT') {
                     reject(
-                        StorageBaseCommon.decorateAsFileNotFoundError(filename, type, new Error())
+                        StorageBaseCommon.decorateAsFileNotFoundError(new Error(), filename, type)
                     );
                 } else if (err) {
                     err.stack += (new Error()).stack;
@@ -442,7 +442,7 @@ module.exports.getNCharacters = function (
             // Only one of "err" or "fd" is set
             if (err && err.code === 'EEXIST') {
                 reject(
-                    StorageBaseCommon.decorateAsFileNotFoundError(filename, 'objects', new Error())
+                    StorageBaseCommon.decorateAsFileNotFoundError(new Error(), filename, 'objects')
                 );
             } else if (err) {
                 err.stack += (new Error()).stack;
