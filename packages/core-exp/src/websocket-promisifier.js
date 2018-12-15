@@ -49,7 +49,7 @@ export type WebsocketStatistics = {|
  * promise with an Error object with code and reason in the Error's `message` string property.
  *
  * The possible close codes and reasons are described at
- * {@link module:websocket-promisifier~CLOSE_EVENT|websocket-promisifier~CLOSE_EVENT}
+ * {@link module:websocket-promisifier~CLOSE_CODES|websocket-promisifier~CLOSE_CODES}
  *
  * Note that none of the API functions need to be bound (they don't use `this`).
  * @global
@@ -132,8 +132,9 @@ export type MsgRequestObject = {|
 |};
 
 /**
- * A `WebsocketError` is a type of `Error` with a fixed name property string value and a numeric
- * `code`. The code makes it easier to write code reacting to different error variants.
+ * A `WebsocketError` is a type of `Error` with a fixed name property string value and an
+ * additional numeric `code` WebsocketError. The code makes it easier to write code reacting to
+ * different error variants.
  * @typedef {Object} WebsocketError
  * @augments {Error}
  * @property {'WebsocketError'} name Fixed string 'WebsocketError'
@@ -142,7 +143,7 @@ export type MsgRequestObject = {|
 export type WebsocketError = Error & {
     ...Error,
     name: 'WebsocketError',
-    code: number
+    code: $Values<typeof CLOSE_CODES>
 };
 
 const MessageBus = require('./message-bus.js').create('websocket-promisifier');
@@ -156,24 +157,6 @@ const WSResponseHandler = require('./websocket-response-handler.js');
 // Without this assignment Flow does not recognize that isHash() delivers a type refinement.
 const isObject = TypeChecks.isObject;
 const isNumber = TypeChecks.isNumber;
-
-/**
- * IMPURE FUNCTION
- * Receives an `Error` object, sets its `name` property to a fixed string, adds a numeric `code`
- * property and then returns the same now modified `Error` object.
- * @param {Error} err
- * @param {number} code
- * @returns {WebsocketError} Returns the error object it received after modifying it
- */
-const decorateAsWebsocketError = function (
-    err: Error,
-    code: number = CLOSE_EVENT.ERROR
-): WebsocketError {
-    const e: WebsocketError = (err: any);
-    e.name = 'WebsocketError';
-    e.code = code;
-    return e;
-};
 
 /**
  * WebSocket CloseEvent codes used by
@@ -202,7 +185,7 @@ const decorateAsWebsocketError = function (
  *   CONNECT_TIMEOUT: 4012
  * }}
  */
-const CLOSE_EVENT = {
+const CLOSE_CODES = {
     NORMAL: 1000,
     NO_STATUS: 1005,  // Result of calling ws.close() - without code
 
@@ -217,12 +200,33 @@ const CLOSE_EVENT = {
     CONNECT_TIMEOUT: 4012
 };
 
-module.exports.CLOSE_EVENT = CLOSE_EVENT;
+module.exports.CLOSE_CODES = CLOSE_CODES;
 
 // When sending requests to the remote client undefined values in JSON-stringified arguments
 // that are undefined are represented by this string constant. JSON.stringify would turn
 // undefined into null.
 const UNDEFINED_STR = '$$ONE$$UNDEFINED$$';
+
+/**
+ * IMPURE FUNCTION
+ * Receives an `Error` object, sets its `name` property to a fixed string, adds a numeric `code`
+ * property and then returns the same now modified `Error` object as type `WebsocketError`.
+ * @param {Error} err MUTATED An `Error` object to be modified
+ * @param {number} code A numeric code added to the `Error` object to be used by code to check
+ * for different variants of errors
+ * @returns {WebsocketError} Returns the error object received as input after modifying it to be
+ * a `WebsocketError`
+ */
+const decorateAsWebsocketError = function (
+    err: Error,
+    code: $Values<typeof CLOSE_CODES> = CLOSE_CODES.ERROR
+): WebsocketError {
+    // For Flow: A new pointer to the Error object
+    const e: WebsocketError = (err: any);
+    e.name = 'WebsocketError';
+    e.code = code;
+    return e;
+};
 
 /**
  * Two types of messages: binary or JSON. The former always are chunks of files streamed to us
@@ -427,7 +431,7 @@ module.exports.create = function (
             throw decorateAsWebsocketError(new Error('Not connected'));
         }
 
-        ws.close(CLOSE_EVENT.NORMAL, 'Application called close()');
+        ws.close(CLOSE_CODES.NORMAL, 'Application called close()');
     };
 
     /**
@@ -459,12 +463,12 @@ module.exports.create = function (
 
             const timeoutId: TimeoutID = setTimeout(
                 () => {
-                    ws.close(CLOSE_EVENT.CONNECT_TIMEOUT, 'Connection timeout');
+                    ws.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
 
                     return reject(
                         decorateAsWebsocketError(
                             new Error('Connection timeout'),
-                            CLOSE_EVENT.CONNECT_TIMEOUT
+                            CLOSE_CODES.CONNECT_TIMEOUT
                         )
                     );
                 },
@@ -531,7 +535,7 @@ module.exports.create = function (
                 // pointless NOOP after the "onopen" event, of course. This is meaningful only for
                 // errors occurring before the "onopen" event fires.
                 // NOTE: onerror has no text (https://stackoverflow.com/a/18804298/544779)
-                ws.close(CLOSE_EVENT.ERROR, 'WebSocket Error');
+                ws.close(CLOSE_CODES.ERROR, 'WebSocket Error');
             };
 
             // Create response handler functions for messages we receive in response to our
@@ -584,8 +588,8 @@ module.exports.create = function (
                 // of the connection by the communication server; or there is a timeout because
                 // the other party never shows up
                 if (
-                    ev.code === CLOSE_EVENT.COMM_SERVER_REGISTRATION_FAILED ||
-                    ev.code === CLOSE_EVENT.CONNECT_TIMEOUT
+                    ev.code === CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED ||
+                    ev.code === CLOSE_CODES.CONNECT_TIMEOUT
                 ) {
                     // The initial connect request should not be the cause of a "Request pending
                     // upon close" error message (added below).
@@ -601,7 +605,7 @@ module.exports.create = function (
                     error.message += '; Requests pending upon close: ' + requests.size.toString();
                 }
 
-                if (ev.code === CLOSE_EVENT.NORMAL || ev.code === CLOSE_EVENT.PARTNER_DISCONNECT) {
+                if (ev.code === CLOSE_CODES.NORMAL || ev.code === CLOSE_CODES.PARTNER_DISCONNECT) {
                     wsTracker.resolve(statistics);
                 } else {
                     wsTracker.reject(error);
@@ -632,7 +636,7 @@ module.exports.create = function (
                     err.stack += (new Error()).stack;
                     MessageBus.send('error', err);
                     // No details are sent across the wire
-                    ws.close(CLOSE_EVENT.ERROR, 'Internal error handling received message');
+                    ws.close(CLOSE_CODES.ERROR, 'Internal error handling received message');
                 }
             };
         });

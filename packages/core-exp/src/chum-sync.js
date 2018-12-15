@@ -347,8 +347,8 @@ module.exports.createObjects = async function (
         try {
             chumObj.statistics = await websocketObj.promise;
         } catch (err) {
-            // Websocket errors are websocket close codes other than CLOSE_EVENT.NORMAL and
-            // CLOSE_EVENT.PARTNER_DISCONNECT (defined in websocket-promisifier.js). Both importer
+            // Websocket errors are websocket close codes other than CLOSE_CODES.NORMAL and
+            // CLOSE_CODES.PARTNER_DISCONNECT (defined in websocket-promisifier.js). Both importer
             // and exporter ignore websocket error state, they only care about that the connection
             // was closed. That means we have to treat errors here (by logging them in the Chum
             // object). There is no action, we don't really care much why a connection was closed,
