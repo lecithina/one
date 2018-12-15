@@ -8,10 +8,10 @@
  * @version 0.0.1
  */
 
-const PLATFORMS = require('../platforms.js').PLATFORMS;
+import {PLATFORMS} from '../platforms.js';
 
 /**
  * Platform-specific string constant, here: platforms:PLATFORMS.NODE_JS
  * @type {string}
  */
-module.exports.platform = PLATFORMS.NODE_JS;
+export const platform = PLATFORMS.NODE_JS;

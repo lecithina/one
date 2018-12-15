@@ -23,33 +23,30 @@ import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '
  * platform-independent.
  */
 
-const fs = require('fs');
-const {join} = require('path');
+import * as fs from 'fs';
+import {join} from 'path';
+import * as CryptoHelpers from './crypto-helpers.js';
+// import * as MicrodataToObject from '../microdata-to-object.js';
+// import * as ObjectUtils from '../util/object.js';
+// import * as ObjectRecipes from '../object-recipes.js';
+// import * as ObjectToMicrodata from '../object-to-microdata.js';
+import * as StorageBaseCommon from '../storage-base-common.js';
+// import * as StorageReferencesHandler from '../storage-references-handler.js';
+// import * as VersionMapUpdater from '../version-map-updater.js';
+import * as TypeChecks from '../type-checks.js';
+import * as ObjectUtils from '../util/object.js';
+import {BINARY} from '../object-recipes.js';
 
-const CryptoHelpers = require('./crypto-helpers.js');
-// const MicrodataToObject = require('../microdata-to-object.js');
-// const ObjectUtils = require('../util/object.js');
-// const ObjectRecipes = require('../object-recipes.js');
-// const ObjectToMicrodata = require('../object-to-microdata.js');
-const StorageBaseCommon = require('../storage-base-common.js');
-// const StorageReferencesHandler = require('../storage-references-handler.js');
-// const VersionMapUpdater = require('../version-map-updater.js');
-
-const TypeChecks = require('../type-checks.js');
-const ObjectUtils = require('../util/object.js');
-
-const BINARY = require('../object-recipes.js').BINARY;
-
-// Points to the sub-directories used to store data. The init() method sets the concrete values
-// and prepends the parent directory received from the outside.
-module.exports.STORAGE_DIR = {
+/**
+ * Points to the sub-directories used to store data. The init() method sets the concrete values
+ * and prepends the parent directory received from the outside.
+ */
+export const STORAGE_DIR = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
     'version-maps': ''
 };
-
-const STORAGE_DIR = module.exports.STORAGE_DIR;
 
 /**
  * This function removes temporary files created when receiving streaming data: We can't
@@ -162,7 +159,7 @@ const fileExists = function (file: string): Promise<boolean> {
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-module.exports.init = async function (
+export async function init (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
     directory?: string
@@ -203,7 +200,7 @@ module.exports.init = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Promisified version of node.js method fs.readFile()
@@ -215,7 +212,7 @@ module.exports.init = async function (
  * @throws {Error} Rejects with an Error object whose name property is set to `FileNotFoundError`
  * if the file cannot be found
  */
-module.exports.readUTF8TextFile = function (
+export function readUTF8TextFile (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<string> {
@@ -246,9 +243,7 @@ module.exports.readUTF8TextFile = function (
             }
         );
     });
-};
-
-// const readUTF8TextFile = module.exports.readUTF8TextFile;
+}
 
 /**
  * **Note that existing files will NOT be overwritten!** That is because this function is
@@ -265,7 +260,7 @@ module.exports.readUTF8TextFile = function (
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
-module.exports.writeUTF8TextFile = function (
+export function writeUTF8TextFile (
     contents: string,
     filename: string,
     type?: StorageDirTypes = 'objects'
@@ -296,9 +291,7 @@ module.exports.writeUTF8TextFile = function (
             }
         );
     });
-};
-
-const writeUTF8TextFile = module.exports.writeUTF8TextFile;
+}
 
 /**
  * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
@@ -319,7 +312,7 @@ const writeUTF8TextFile = module.exports.writeUTF8TextFile;
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-module.exports.writeUTF8SystemMapFile = function (
+export function writeUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
@@ -354,7 +347,7 @@ module.exports.writeUTF8SystemMapFile = function (
             }
         );
     });
-};
+}
 
 /**
  * **This function is reserved for system internal version-map and reverse-map files.** All other
@@ -370,7 +363,7 @@ module.exports.writeUTF8SystemMapFile = function (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-module.exports.appendUTF8SystemMapFile = function (
+export function appendUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
@@ -411,7 +404,7 @@ module.exports.appendUTF8SystemMapFile = function (
             }
         );
     });
-};
+}
 
 /**
  * This function supports the higher-level storage function that determines a stored files type.
@@ -425,7 +418,7 @@ module.exports.appendUTF8SystemMapFile = function (
  * @throws {Error} Throws an Error object whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-module.exports.getNCharacters = function (
+export function getNCharacters (
     filename: string,
     position?: number = 0,
     length?: number = 100
@@ -469,9 +462,7 @@ module.exports.getNCharacters = function (
 
         fs.open(join(STORAGE_DIR.objects, filename), 'r', onOpen);
     });
-};
-
-const getNCharacters = module.exports.getNCharacters;
+}
 
 /**
  * @param {string} filename With full path
@@ -479,7 +470,7 @@ const getNCharacters = module.exports.getNCharacters;
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-module.exports.exists = function (
+export function exists (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<boolean> {
@@ -490,12 +481,12 @@ module.exports.exists = function (
     return fileExists(
         join(STORAGE_DIR.objects, filename)
     );
-};
+}
 
 /**
  * @returns {Promise<Array<string>>}
  */
-module.exports.listAllObjectHashes = function (): Promise<Array<SHA256Hash>> {
+export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, reject): void => {
         fs.readdir(STORAGE_DIR.objects, (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
@@ -509,12 +500,12 @@ module.exports.listAllObjectHashes = function (): Promise<Array<SHA256Hash>> {
             }
         });
     });
-};
+}
 
 /**
  * @returns {Promise<Array<string>>}
  */
-module.exports.listAllIdHashes = function (): Promise<Array<SHA256Hash>> {
+export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, reject): void => {
         fs.readdir(STORAGE_DIR['version-maps'], (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
@@ -528,12 +519,12 @@ module.exports.listAllIdHashes = function (): Promise<Array<SHA256Hash>> {
             }
         });
     });
-};
+}
 
 /**
  * @returns {Promise<Array<string>>}
  */
-module.exports.listAllReverseMapNames = function (): Promise<Array<string>> {
+export function listAllReverseMapNames (): Promise<Array<string>> {
     return new Promise((resolve, reject): void => {
         fs.readdir(STORAGE_DIR['reverse-maps'], (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
@@ -544,7 +535,7 @@ module.exports.listAllReverseMapNames = function (): Promise<Array<string>> {
             }
         });
     });
-};
+}
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
@@ -554,7 +545,7 @@ module.exports.listAllReverseMapNames = function (): Promise<Array<string>> {
  * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
  * identifier for a recipe (that we know about)
  */
-module.exports.getFileType = async function (
+export async function getFileType (
     hash: SHA256Hash
 ): Promise<OneObjectTypeNamesAndBinary> {
     let firstChars: string;
@@ -571,7 +562,7 @@ module.exports.getFileType = async function (
     }
 
     return BINARY;
-};
+}
 
 /**
  * The string will be stored under the name resulting from calculation of a crypto-hash over the
@@ -584,7 +575,7 @@ module.exports.getFileType = async function (
  * @param {string} str A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreation> {
+export async function storeUTF8Clob (str: string): Promise<FileCreation> {
     if (str === undefined || str.length === 0) {
         throw new TypeError('String undefined or it has zero length');
     }
@@ -605,7 +596,7 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
         hash,
         status
     };
-};
+}
 
 /**
  * **TESTING ONLY**
@@ -618,8 +609,8 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
-module.exports.storeUnversionedObjects = function <T: OneUnversionedObjectTypes> (
+export function storeUnversionedObjects<T: OneUnversionedObjectTypes> (
     objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return Promise.reject(new Error('Not implemented'));
-};
+}

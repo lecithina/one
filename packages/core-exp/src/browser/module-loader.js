@@ -14,7 +14,7 @@
  * objects that were loaded - the module directly named when calling this function as well as
  * all its dependencies.
  */
-module.exports.load = function (name: string): Object | Function {
+export function load (name: string): Object | Function {
     const file = name.replace(/^\.\//, '');
 
     // We assume that we *either* run in an environment with SystemJS loaded globally
@@ -30,4 +30,4 @@ module.exports.load = function (name: string): Object | Function {
     // If we run from within a webpack bundle webpack will add all files that
     // match the fixed part of the following "require" statement to the bundle.
     return require('one/lib/' + file); // eslint-disable-line global-require
-};
+}

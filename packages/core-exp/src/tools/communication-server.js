@@ -7,7 +7,7 @@
 import type {Void} from '../type-checks.js';
 import type {MsgRequestObject} from '../websocket-promisifier.js';
 
-const WebSocketServer = require('ws').Server;
+import {Server as WebSocketServer} from 'ws';
 
 /**
  * Keys are the names of the communication groups and values are their respective members'
@@ -117,7 +117,13 @@ const broadcastMessageToGroup = function (
 let wss = undefined;
 let suppressLogs: boolean = true;
 
-module.exports.start = ({
+/**
+ * @param {string} host
+ * @param {number} port
+ * @param {boolean} [silent= false]
+ * @returns {undefined}
+ */
+export function start ({
     host = 'localhost',
     port = 8000,
     silent = false
@@ -125,7 +131,7 @@ module.exports.start = ({
     host: string,
     port: number,
     silent: boolean
-} = {}) => {
+} = {}): void {
     suppressLogs = silent;
 
     if (!suppressLogs) {
@@ -187,9 +193,13 @@ module.exports.start = ({
         };
     });
 
-};
+}
 
-module.exports.stop = () => {
+/**
+ * Stops the comm. server
+ * @returns {undefined}
+ */
+export function stop (): void {
     if (!suppressLogs) {
         console.log('Closed WebSocket server');
     }
@@ -198,8 +208,8 @@ module.exports.stop = () => {
         wss.close();
         wss = undefined;
     }
-};
+}
 
 if (require.main === module) {
-    module.exports.start();
+    start();
 }

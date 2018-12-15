@@ -42,8 +42,8 @@
 import type {LruMapObj} from './util/lru-map.js';
 import type {Void} from './type-checks.js';
 
-const LruMap = require('./util/lru-map.js');
-const MicrodataToIdHash = require('./microdata-to-id-hash.js');
+import * as LruMap from './util/lru-map.js';
+import * as MicrodataToIdHash from './microdata-to-id-hash.js';
 
 const ID_HASH_CACHE_MAX_SIZE = 2000;
 
@@ -55,9 +55,9 @@ const idHashCache: LruMapObj<SHA256Hash, SHA256Hash> = LruMap.create(ID_HASH_CAC
  * @param {SHA256Hash} idHash
  * @returns {undefined}
  */
-module.exports.setIdHash = function (hash: SHA256Hash, idHash: SHA256Hash): void {
+export function setIdHash (hash: SHA256Hash, idHash: SHA256Hash): void {
     idHashCache.set(hash, idHash);
-};
+}
 
 /**
  * Get an ID hash either from the (LRU) ID hash cache, or calculate it and in addition to
@@ -69,7 +69,7 @@ module.exports.setIdHash = function (hash: SHA256Hash, idHash: SHA256Hash): void
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-module.exports.getIdHash = async function (hash: SHA256Hash): Promise<Void<SHA256Hash>> {
+export async function getIdHash (hash: SHA256Hash): Promise<Void<SHA256Hash>> {
     const cachedIdHash: Void<SHA256Hash> = idHashCache.get(hash);
 
     if (cachedIdHash !== undefined) {
@@ -83,4 +83,4 @@ module.exports.getIdHash = async function (hash: SHA256Hash): Promise<Void<SHA25
     }
 
     return idHash;
-};
+}

@@ -41,26 +41,22 @@ export type ImporterRequestFunctions = {|
     getRecipe: (string) => Promise<VersionedObjectResult<RecipeObj>>
 |};
 
-const CryptoHelpers = require('./system/crypto-helpers.js');
-const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectFindLinks = require('./util/object-find-links.js');
-const ObjectRecipes = require('./object-recipes.js');
-const PromiseUtils = require('./util/promise.js');
-const StorageBase = require('./system/storage-base.js');
-const StorageStreams = require('./system/storage-streams.js');
-const TypeChecks = require('./type-checks.js');
-
-const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isFileCreationResult = TypeChecks.isFileCreationResult;
+import * as CryptoHelpers from './system/crypto-helpers.js';
+import * as MicrodataToObject from './microdata-to-object.js';
+import * as ObjectFindLinks from './util/object-find-links.js';
+import * as ObjectRecipes from './object-recipes.js';
+import * as PromiseUtils from './util/promise.js';
+import * as StorageBase from './system/storage-base.js';
+import * as StorageStreams from './system/storage-streams.js';
+import {isFileCreationResult} from './type-checks.js';
+import {MESSAGE_TYPES} from './chum-base.js';
 
 /**
  * @param {WriteStorageApi} WriteStorage
  * @param {function(number,*):Promise<*>} wsSend
  * @returns {ImporterRequestFunctions}
  */
-module.exports.createRequestFunctions = function (
+export function createRequestFunctions (
     WriteStorage: WriteStorageApi,
     wsSend: $PropertyType<WebsocketPromisifierAPI, 'send'>
 ): ImporterRequestFunctions {
@@ -457,4 +453,4 @@ module.exports.createRequestFunctions = function (
         getObject: memoizeTransfer(sendGetObjectRequest),
         getRecipe: memoizeTransfer(sendGetRecipeRequest)
     };
-};
+}

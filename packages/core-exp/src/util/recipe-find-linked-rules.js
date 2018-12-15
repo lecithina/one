@@ -85,7 +85,7 @@ const findAllNamesAndLinks = function (
  * @throws {TypeError} Throws a TypeError a) if there are multiple rules using the same name, or
  * b) if there is no rule of the name given in a link
  */
-module.exports.findAllLinkedRules = function (
+export function findAllLinkedRules (
     rules: $ReadOnlyArray<RecipeRule>
 ): Map<RecipeRule, RecipeRule> {
     const {names, links}: NamesAndLinks = findAllNamesAndLinks(rules);
@@ -108,4 +108,4 @@ module.exports.findAllLinkedRules = function (
     }
 
     return namedLinks;
-};
+}

@@ -17,7 +17,7 @@ import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.j
  * platforms.
  * @type {boolean=}
  */
-module.exports.USE_BASE64 = undefined;
+export const USE_BASE64 = undefined;
 
 /**
  * The stream starts automatically as soon as the data event handler function has been added.
@@ -42,12 +42,12 @@ module.exports.USE_BASE64 = undefined;
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-module.exports.createFileReadStream = function (
+export function createFileReadStream (
     hash: SHA256Hash,
     encoding?: 'base64' | 'utf8'
 ): SimpleReadStream {
     throw new Error('dummy');
-};
+}
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to
@@ -60,9 +60,9 @@ module.exports.createFileReadStream = function (
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
     throw new Error('dummy');
-};
+}
 
 /**
  * **This method is available on node.js**
@@ -74,4 +74,4 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
  * @param {stream$Readable} readStream
  * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */
-module.exports.storeNodeJSReadStream = undefined;
+export const storeNodeJSReadStream = undefined;

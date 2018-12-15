@@ -18,11 +18,11 @@ import type {OneObjectTypes, RecipeObj, RecipeRule} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {Void} from './type-checks.js';
 
-const CryptoHelpers = require('./system/crypto-helpers.js');
-const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectRecipes = require('./object-recipes.js');
-const ObjectToMicrodata = require('./object-to-microdata.js');
-const StorageBase = require('./system/storage-base.js');
+import * as CryptoHelpers from './system/crypto-helpers.js';
+import {parseType} from './microdata-to-object.js';
+import * as ObjectRecipes from './object-recipes.js';
+import * as ObjectToMicrodata from './object-to-microdata.js';
+import * as StorageBase from './system/storage-base.js';
 
 const itempropStart = '<span itemprop="';
 
@@ -124,12 +124,12 @@ const findEndTag = function (html: string, position: number): number {
  * @returns {(undefined|string)} Returns the ONE object microdata string of the ID object or
  * `undefined` if the object is not a versioned object and no ID object can be built
  */
-module.exports.extractIdObject = function <T: OneObjectTypes> (
+export function extractIdObject <T: OneObjectTypes> (
     microdata: string,
     expectedType?: $ElementType<T, 'type'> | Array<$ElementType<T, 'type'>>
 ): Void<string> {
     // noinspection NestedConditionalExpressionJS
-    const {value: type, position: openingSpanEnd}: ValueAndPosition = MicrodataToObject.parseType(
+    const {value: type, position: openingSpanEnd}: ValueAndPosition = parseType(
         microdata,
         expectedType ?
             new Set(Array.isArray(expectedType) ? expectedType : [expectedType]) :
@@ -215,9 +215,7 @@ module.exports.extractIdObject = function <T: OneObjectTypes> (
     }
 
     return idMicrodata + '</span>';
-};
-
-const extractIdObject = module.exports.extractIdObject;
+}
 
 /**
  * The function calculates the ID hash for a given hash. If the object is not a versioned
@@ -238,7 +236,7 @@ const extractIdObject = module.exports.extractIdObject;
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-module.exports.getIdHash = async function <T: OneObjectTypes> (
+export async function getIdHash<T: OneObjectTypes> (
     hash: SHA256Hash,
     expectedType?: $ElementType<T, 'type'> | $ReadOnlyArray<$ElementType<T, 'type'>>
 ): Promise<Void<SHA256Hash>> {
@@ -257,4 +255,4 @@ module.exports.getIdHash = async function <T: OneObjectTypes> (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}

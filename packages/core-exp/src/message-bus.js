@@ -34,7 +34,8 @@ export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
  *
  * ```
  * // Result is a MessageBusObj
- * const MessageBus = require('./message-bus.js').create('some-id-string');
+ * import {create} from './message-bus.js';
+ * const MessageBus = create('some-id-string');
  * ```
  * @global
  * @typedef {Object} MessageBusObj
@@ -228,7 +229,7 @@ const send = function (src: string, type: string, ...messages: $ReadOnlyArray<mi
  * the returned MessageBus object's methods.
  * @returns {MessageBusObj} An API object that makes several functions available.
  */
-module.exports.create = function (moduleId: string): MessageBusObj {
+export function create (moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
         throw new TypeError('Required parameter "moduleId"" missing');
     }
@@ -246,9 +247,7 @@ module.exports.create = function (moduleId: string): MessageBusObj {
         send: (type, ...messages): void => send(id, type, ...messages)
         // request
     };
-};
-
-const create = module.exports.create;
+}
 
 // Create a per-module hash storage for a counter that is increased for each new MessageBus
 // object generated for a given module. This is used to create unique ID strings for modules
@@ -267,7 +266,7 @@ const runningIdStore = new Map();
  * the returned MessageBus object's methods. Internally a counter is appended.
  * @returns {MessageBusObj}
  */
-module.exports.createWithRunningId = function (moduleId: string): MessageBusObj {
+export function createWithRunningId (moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
         throw new TypeError('Required parameter "moduleId"" missing');
     }
@@ -301,4 +300,4 @@ module.exports.createWithRunningId = function (moduleId: string): MessageBusObj 
 
     // Return an API object to access this module's methods
     return create(`${name}-${counter}`);
-};
+}

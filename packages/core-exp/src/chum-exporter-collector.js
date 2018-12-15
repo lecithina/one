@@ -51,12 +51,10 @@ export type HashesCollectionApi = {|
     stop: () => void
 |};
 
-const FunctionUtils = require('./util/function.js');
-const PromiseUtils = require('./util/promise.js');
-
-const BINARY = require('./object-recipes.js').BINARY;
-const UTF8 = require('./object-recipes.js').UTF8;
-const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
+import * as FunctionUtils from './util/function.js';
+import * as PromiseUtils from './util/promise.js';
+import {BINARY, UTF8} from './object-recipes.js';
+import {MESSAGE_TYPES} from './chum-base.js';
 
 /**
  * This number is used to bind the speed at which the exporter generates accessible hashes to
@@ -192,7 +190,7 @@ const createWaitForRemoteToCatchUpFn = (
  * @param {number} maxNotificationDelay
  * @returns {HashesCollectionApi} An object with methods to access the collection of hashes
  */
-module.exports.create = function (
+export function create (
     wsSend: $PropertyType<WebsocketPromisifierAPI, 'send'>,
     onSendError: (Error) => void,
     addAccessibleHashToCache: (SHA256Hash) => boolean,
@@ -307,4 +305,4 @@ module.exports.create = function (
         sendNow,
         stop
     };
-};
+}

@@ -82,7 +82,7 @@ type QueueItem<T> = {|
  * Creates a queue instance that uses a doubly linked list
  * @returns {SimpleQueue} Returns an API object for a simple queue
  */
-module.exports.create = function <T> (): SimpleQueue<T> {
+export function create<T> (): SimpleQueue<T> {
     let first: Null<QueueItem<T>> = null;
     let last: Null<QueueItem<T>> = null;
     let count: number = 0;
@@ -154,4 +154,4 @@ module.exports.create = function <T> (): SimpleQueue<T> {
         isEmpty: () => count === 0,
         clear
     };
-};
+}

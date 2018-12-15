@@ -11,11 +11,9 @@
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {AccessObj, IdAccessObj, ReferenceToIdObj} from './core-types.js';
 
-const FunctionUtils = require('./util/function.js');
-const ReverseMapQuery = require('./reverse-map-query.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = require('./type-checks.js').isHash;
+import * as FunctionUtils from './util/function.js';
+import * as ReverseMapQuery from './reverse-map-query.js';
+import {isHash} from './type-checks.js';
 
 /**
  * This function checks if an Access[Mutable] object grants access to a given Person ID object
@@ -27,7 +25,7 @@ const isHash = require('./type-checks.js').isHash;
  * @returns {Promise<boolean>} Returns `true` if the given Access object grants access to the
  * given Person ID, `false` otherwise
  */
-module.exports.isAccessObjectForPerson = async function (
+export async function isAccessObjectForPerson (
     personIdHash: SHA256Hash,
     accessObj: $ReadOnly<AccessObj | IdAccessObj>
 ): Promise<boolean> {
@@ -46,7 +44,7 @@ module.exports.isAccessObjectForPerson = async function (
     }
 
     return false;
-};
+}
 
 /**
  * This function takes a group ID hash and returns an array of all
@@ -56,7 +54,7 @@ module.exports.isAccessObjectForPerson = async function (
  * @returns {Promise<Array<HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timestamp}`
  * objects
  */
-module.exports.findForGroup = async function (
+export async function findForGroup (
     groupIdHash: SHA256Hash
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
     return [
@@ -70,9 +68,7 @@ module.exports.findForGroup = async function (
             groupIdHash + '.I.to.IdAccess'
         ))
     ];
-};
-
-const findForGroup = module.exports.findForGroup;
+}
 
 /**
  * This function returns an array of Access object hashes that set a positive Access right for
@@ -89,7 +85,7 @@ const findForGroup = module.exports.findForGroup;
  * @returns {Promise<Array<HashAndIdHashAndTimestamp>>} Array of `{hash, idHash, timestamp}`
  * objects
  */
-module.exports.findForPerson = async function (
+export async function findForPerson (
     personIdHash: SHA256Hash,
     createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
@@ -148,4 +144,4 @@ module.exports.findForPerson = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}

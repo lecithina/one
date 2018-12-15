@@ -13,10 +13,10 @@ import type {FileCreation} from './storage.js';
 import type {Void} from './type-checks.js';
 import type {LinkedObjectsList} from './util/object-find-links.js';
 
-const StorageBaseCommon = require('./storage-base-common.js');
-const StorageIdHashCache = require('./storage-id-hash-cache.js');
-const ReverseMapUpdater = require('./reverse-map-updater.js');
-const ObjectFindLinks = require('./util/object-find-links.js');
+import * as StorageBaseCommon from './storage-base-common.js';
+import * as StorageIdHashCache from './storage-id-hash-cache.js';
+import * as ReverseMapUpdater from './reverse-map-updater.js';
+import * as ObjectFindLinks from './util/object-find-links.js';
 
 /**
  * Helper for `storeUnversionedObject()` and `storeVersionedObject()` that takes care of creating
@@ -44,7 +44,7 @@ const ObjectFindLinks = require('./util/object-find-links.js');
  * there most current version should be used.
  * @returns {Promise<undefined>}
  */
-module.exports.referenceObjectsHandler = async function (
+export async function referenceObjectsHandler (
     obj: $ReadOnly<OneObjectTypes>,
     writeResult: FileCreation,
     objIdHash?: SHA256Hash
@@ -144,4 +144,4 @@ module.exports.referenceObjectsHandler = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}

@@ -9,17 +9,18 @@
  */
 
 import type {ExporterStats} from './chum-exporter.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 import type {Void} from './type-checks.js';
 
-const ChumBase = require('./chum-base.js');
-const ChumExporterFindObjects = require('./chum-exporter-find-objects.js');
-const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
-const FunctionUtils = require('./util/function.js');
-const MessageBus = require('./message-bus.js').create('chum-exporter');
+import {MESSAGE_TYPES} from './chum-base.js';
+import * as ChumExporterFindObjects from './chum-exporter-find-objects.js';
+import * as ChumExporterServiceFunctions from './chum-exporter-service-functions.js';
+import * as FunctionUtils from './util/function.js';
+import {create as createMB} from './message-bus.js';
 
-const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
+const MessageBus: MessageBusObj = createMB('chum-exporter');
 
 /**
  * @param {Object} options An object with options
@@ -36,7 +37,7 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  * authentication and that then removes the authentication service and sets up the actual
  * exporter services
  */
-module.exports.createOnAuthenticatedFn = ({
+export const createOnAuthenticatedFn = ({
     WebsocketObj,
     exporterTracker,
     authenticationTracker,

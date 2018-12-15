@@ -37,11 +37,11 @@ export type PlanStorageApiAndWriters = {|
     writers: PlanWritersPromises
 |};
 
-const ObjectRecipes = require('./object-recipes.js');
-const StorageBase = require('./system/storage-base.js');
-const StorageStreams = require('./system/storage-streams.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
+import * as ObjectRecipes from './object-recipes.js';
+import * as StorageBase from './system/storage-base.js';
+import * as StorageStreams from './system/storage-streams.js';
+import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
+import * as StorageVersionedObjects from './storage-versioned-objects.js';
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a
@@ -51,7 +51,7 @@ const StorageVersionedObjects = require('./storage-versioned-objects.js');
  * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} callPlan
  * @returns {PlanStorageApiAndWriters} A {@link PlanStorageApiAndWriters} object
  */
-module.exports.create = function (
+export function create (
     {
         versionMapPolicy = {}
     }: PlanOptions,
@@ -240,4 +240,4 @@ module.exports.create = function (
         api,
         writers
     };
-};
+}

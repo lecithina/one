@@ -16,9 +16,9 @@
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-module.exports.createCryptoHash = function (s: string): Promise<SHA256Hash> {
+export function createCryptoHash (s: string): Promise<SHA256Hash> {
     throw new Error('dummy');
-};
+}
 
 /**
  * Helper function that creates a random string consisting of hexadecimal characters.
@@ -26,6 +26,6 @@ module.exports.createCryptoHash = function (s: string): Promise<SHA256Hash> {
  * @returns {string} A random string consisting of hexadecimal characters of the given length or 80
  * characters long
  */
-module.exports.createRandomHexString = function (length: number = 80): string {
+export function createRandomHexString (length: number = 80): string {
     throw new Error('dummy');
-};
+}

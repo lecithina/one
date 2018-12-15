@@ -8,6 +8,7 @@
  * @version 0.0.1
  */
 
+import type {MessageBusObj} from './message-bus.js';
 import type {LoadModule} from './module-loader.js';
 import type {
     PlanEndObj,
@@ -70,25 +71,24 @@ export type WritersResults = {|
     subPlans: Array<SHA256Hash>
 |};
 
-const MessageBus = require('./message-bus.js').create('plan');
-const ModuleLoader = require('./module-loader.js');
-const StorageBase = require('./system/storage-base.js');
-const ObjectRecipes = require('./object-recipes.js');
-const ObjectToMicrodata = require('./object-to-microdata.js');
-const PromiseUtils = require('./util/promise.js');
-const StorageBaseCommon = require('./storage-base-common.js');
-const PlanStorageApi = require('./plan-storage-api.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const PlanExistingResult = require('./plan-existing-results.js');
-const PlanRollback = require('./plan-rollback.js');
-const StorageReferencesHandler = require('./storage-references-handler.js');
-const TypeChecks = require('./type-checks.js');
+import {create as createMB} from './message-bus.js';
+import * as ModuleLoader from './module-loader.js';
+import * as StorageBase from './system/storage-base.js';
+import * as ObjectRecipes from './object-recipes.js';
+import * as ObjectToMicrodata from './object-to-microdata.js';
+import * as PromiseUtils from './util/promise.js';
+import * as StorageBaseCommon from './storage-base-common.js';
+import * as PlanStorageApi from './plan-storage-api.js';
+import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
+import * as PlanExistingResult from './plan-existing-results.js';
+import * as PlanRollback from './plan-rollback.js';
+import * as StorageReferencesHandler from './storage-references-handler.js';
+import {isObject} from './type-checks.js';
 
-const calculatePlanEndHash = require('./plan-PlanEnd-hash.js').calculatePlanEndHash;
-const stringify = require('./util/sorted-stringify.js').stringify;
+import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
+import {stringify} from './util/sorted-stringify.js';
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isObject = TypeChecks.isObject;
+const MessageBus: MessageBusObj = createMB('plan');
 
 // The "unfinished Plan" detection in createObjectsWithPlan() (when there already is a Plan
 // object but no PlanEnd object) cannot tell whether the Plan is still running (the same Plan
@@ -723,7 +723,7 @@ const callPlan = async function (
  * @returns {Promise<Array<AnyObjectCreation>>} Resolves with the results of the Plan as an array
  * of {@link VersionedObjectResult} or {@link UnversionedObjectResult} objects.
  */
-module.exports.createManyObjectsThroughPurePlan = async function (
+export async function createManyObjectsThroughPurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -742,7 +742,7 @@ module.exports.createManyObjectsThroughPurePlan = async function (
 
     // Throw away the PlanEnd object which is there for internal uses.
     return planResult.results;
-};
+}
 
 /**
  * This function is a frontend for
@@ -769,7 +769,7 @@ module.exports.createManyObjectsThroughPurePlan = async function (
  * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
  * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
  */
-module.exports.createSingleObjectThroughPurePlan = async function (
+export async function createSingleObjectThroughPurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -793,7 +793,7 @@ module.exports.createSingleObjectThroughPurePlan = async function (
     throw Error(
         `Plan module ${planOptions.module} returned ${planResult.results.length} objects instead of 1`
     );
-};
+}
 
 /**
  * @see {@link createManyObjectsThroughPurePlan}
@@ -816,7 +816,7 @@ module.exports.createSingleObjectThroughPurePlan = async function (
  * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
  * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
  */
-module.exports.createManyObjectsThroughImpurePlan = async function (
+export async function createManyObjectsThroughImpurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -835,7 +835,7 @@ module.exports.createManyObjectsThroughImpurePlan = async function (
 
     // Throw away the PlanEnd object which is there for internal uses.
     return planResult.results;
-};
+}
 
 /**
  * @see {@link createSingleObjectThroughPurePlan}
@@ -858,7 +858,7 @@ module.exports.createManyObjectsThroughImpurePlan = async function (
  * @returns {Promise<AnyObjectCreation>} Resolves with the results of the Plan as a single
  * {@link VersionedObjectResult} or {@link UnversionedObjectResult} object.
  */
-module.exports.createSingleObjectThroughImpurePlan = async function (
+export async function createSingleObjectThroughImpurePlan (
     planOptions: PlanOptions,
     ...args: $ReadOnlyArray<any>
     // Flow return type contains "any" to prevent checking of the exact type of
@@ -882,4 +882,4 @@ module.exports.createSingleObjectThroughImpurePlan = async function (
     throw Error(
         `Plan module ${planOptions.module} returned ${planResult.results.length} objects instead of 1`
     );
-};
+}

@@ -23,13 +23,13 @@ import type {StorageDirTypes} from '../storage-base-common.js';
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-module.exports.init = function (
+export function init (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
     ...optionalArgs: any
 ): Promise<void> {
     return Promise.reject(new Error('dummy'));
-};
+}
 
 /**
  * @param {string} filename
@@ -39,12 +39,12 @@ module.exports.init = function (
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-module.exports.readUTF8TextFile = function (
+export function readUTF8TextFile (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<string> {
     return Promise.reject(new Error('dummy'));
-};
+}
 
 /**
  * **Note that existing files will not be overwritten!** That is because this function is
@@ -61,13 +61,13 @@ module.exports.readUTF8TextFile = function (
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
-module.exports.writeUTF8TextFile = function (
+export function writeUTF8TextFile (
     contents: string,
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<ObjectCreationStatus> {
     return Promise.reject(new Error('dummy'));
-};
+}
 
 /**
  * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
@@ -90,13 +90,13 @@ module.exports.writeUTF8TextFile = function (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-module.exports.writeUTF8SystemMapFile = function (
+export function writeUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
 ): Promise<ObjectCreationStatus> {
     return Promise.reject(new Error('dummy'));
-};
+}
 
 /**
  * **This function is reserved for system internal version-map and reverse-map files.** All other
@@ -111,13 +111,13 @@ module.exports.writeUTF8SystemMapFile = function (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-module.exports.appendUTF8SystemMapFile = function (
+export function appendUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
 ): Promise<ObjectCreationStatus> {
     return Promise.reject(new Error('dummy'));
-};
+}
 
 /**
  * This function supports the higher-level storage function that determines a stored files type.
@@ -131,13 +131,13 @@ module.exports.appendUTF8SystemMapFile = function (
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-module.exports.getNCharacters = function (
+export function getNCharacters (
     filename: string,
     position?: number = 0,
     length?: number = 100
 ): Promise<string> {
     return Promise.reject(new Error('dummy'));
-};
+}
 
 /**
  * @param {string} filename With full path
@@ -145,34 +145,33 @@ module.exports.getNCharacters = function (
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-module.exports.exists = function (
+export function exists (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<boolean> {
     return Promise.reject(new Error('dummy'));
-};
+}
 
 /**
  * @returns {Promise<SHA256Hash[]>}
  */
-module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
+export function listAllObjectHashes (): Promise<SHA256Hash[]> {
     return Promise.reject(new Error('dummy'));
-};
+}
 
 /**
  * @returns {Promise<SHA256Hash[]>}
  */
-module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
+export function listAllIdHashes (): Promise<SHA256Hash[]> {
     return Promise.reject(new Error('dummy'));
-};
+}
 
 /**
  * @returns {Promise<Array<string>>}
  */
-module.exports.listAllReverseMapNames = function (): Promise<Array<string>> {
+export function listAllReverseMapNames (): Promise<Array<string>> {
     return Promise.reject(new Error('dummy'));
-};
-
+}
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
@@ -182,9 +181,9 @@ module.exports.listAllReverseMapNames = function (): Promise<Array<string>> {
  * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
  * identifier for a recipe (that we know about)
  */
-module.exports.getFileType = function (hash: SHA256Hash): Promise<OneObjectTypeNamesAndBinary> {
+export function getFileType (hash: SHA256Hash): Promise<OneObjectTypeNamesAndBinary> {
     return Promise.reject(new Error('dummy'));
-};
+}
 
 /**
  * The string will be stored under the name resulting from calculation of a crypto-hash over the
@@ -197,9 +196,9 @@ module.exports.getFileType = function (hash: SHA256Hash): Promise<OneObjectTypeN
  * @param {string} str A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-module.exports.storeUTF8Clob = function (str: string): Promise<FileCreation> {
+export function storeUTF8Clob (str: string): Promise<FileCreation> {
     return Promise.reject(new Error('dummy'));
-};
+}
 
 
 /**
@@ -213,8 +212,8 @@ module.exports.storeUTF8Clob = function (str: string): Promise<FileCreation> {
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
-module.exports.storeUnversionedObjects = function <T: OneUnversionedObjectTypes> (
+export function storeUnversionedObjects<T: OneUnversionedObjectTypes> (
     objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return Promise.reject(new Error('dummy'));
-};
+}

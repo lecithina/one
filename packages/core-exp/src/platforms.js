@@ -16,7 +16,7 @@
  * code modules. A type checker can check the enum keys used here, but not string constants.
  * @type {{NODE_JS:'node', LOW_JS:'low', REACT_NATIVE:'rn', BROWSER:'browser'}}
  */
-module.exports.PLATFORMS = {
+export const PLATFORMS = {
     NODE_JS: 'node',
     LOW_JS: 'low',
     REACT_NATIVE: 'rn',

@@ -33,11 +33,9 @@ export type LinkedObjectsList = {|
     clobs: Array<SHA256Hash>
 |};
 
-const ObjectRecipes = require('../object-recipes.js');
+import * as ObjectRecipes from '../object-recipes.js';
 
-const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
-
-module.exports.MICRODATA_START = MICRODATA_START;
+export const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
 
 /**
  * Belongs to export findLinkedHashesInObject()
@@ -158,7 +156,7 @@ const findLinks2 = function (
  * @returns {LinkedObjectsList} An object pointing to arrays of SHA-256 hashes for all references,
  * ID references, and all CLOB and BLOB links found in the object
  */
-module.exports.findLinkedHashesInObject = function (obj: $ReadOnly<OneObjectTypes>): LinkedObjectsList {
+export function findLinkedHashesInObject (obj: $ReadOnly<OneObjectTypes>): LinkedObjectsList {
     return findLinks2(
         obj,
         {
@@ -168,4 +166,4 @@ module.exports.findLinkedHashesInObject = function (obj: $ReadOnly<OneObjectType
             clobs: []
         }
     );
-};
+}

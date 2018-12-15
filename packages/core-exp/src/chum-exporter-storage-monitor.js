@@ -10,6 +10,7 @@
 
 import type {AddHashToCollection} from './chum-exporter-collector.js';
 import type {AccessObj, GroupObj, IdAccessObj, OneVersionedObjectTypes} from './core-types.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {NewVersionedObjectCb} from './storage-versioned-objects.js';
@@ -72,12 +73,14 @@ type ProcessNewObjVersionsFn = (VersionedObjectResult<OneVersionedObjectTypes>) 
  */
 type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
-const FindAccessObjects = require('./find-access-objects.js');
-const FunctionUtils = require('./util/function.js');
-const MessageBus = require('./message-bus.js').create('chum-exporter-find-objects');
-const ObjectGraphIterator = require('./object-graph-iterator.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const VersionMapUpdater = require('./version-map-updater.js');
+import * as FindAccessObjects from './find-access-objects.js';
+import * as FunctionUtils from './util/function.js';
+import {create as createMB} from './message-bus.js';
+import * as ObjectGraphIterator from './object-graph-iterator.js';
+import * as StorageVersionedObjects from './storage-versioned-objects.js';
+import * as VersionMapUpdater from './version-map-updater.js';
+
+const MessageBus: MessageBusObj = createMB('chum-exporter-find-objects');
 
 /**
  * This function is similar to `createIterateOverAccessibleGraphFn()` in the parent module of the
@@ -263,7 +266,7 @@ const createOnNewAccessObjectFn = (
  * @param {boolean} idObjectsLatestOnly
  * @returns {function()} Returns a function that stops the storage monitoring
  */
-module.exports.init = (
+export const init = (
     keepRunning: boolean,
     onError: (Error) => void,
     personIdUsedByRemote: SHA256Hash,

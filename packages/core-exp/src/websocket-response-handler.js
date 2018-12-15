@@ -13,6 +13,7 @@
  * @module
  */
 
+import type {MessageBusObj} from './message-bus.js';
 import type {WriteStorageApi} from './storage.js';
 import type {SimpleWriteStream} from './storage-base-common.js';
 import type {Null, Void} from './type-checks.js';
@@ -42,7 +43,9 @@ export type BinaryMessageHandler = (chunk: ArrayBuffer) => void;
  */
 export type MessageResponseHandler = (msg: MsgResponseObject) => void;
 
-const MessageBus = require('./message-bus.js').create('websocket-request-handler');
+import {create as createMB} from './message-bus.js';
+
+const MessageBus: MessageBusObj = createMB('websocket-request-handler');
 
 /**
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
@@ -53,7 +56,7 @@ const MessageBus = require('./message-bus.js').create('websocket-request-handler
  * Returns an object with two message handler functions and a helper function to cancel all open
  * write streams for this connection
  */
-module.exports.createHandlers = function (
+export function createHandlers (
     WriteStorage: WriteStorageApi,
     requests: Map<number, [Function, Function]>,
     ws: WebSocket
@@ -250,4 +253,4 @@ module.exports.createHandlers = function (
         jsonResponseMsgHandler,
         cancelWriteStreamsOnWsClose
     };
-};
+}

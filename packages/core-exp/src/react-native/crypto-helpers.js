@@ -8,7 +8,7 @@
  * @version 0.0.1
  */
 
-const sha256 = require('react-native-sha256').sha256;
+import {sha256} from 'react-native-sha256';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -18,10 +18,10 @@ const sha256 = require('react-native-sha256').sha256;
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-module.exports.createCryptoHash = function (s: string): Promise<SHA256Hash> {
+export function createCryptoHash (s: string): Promise<SHA256Hash> {
     // Flow type cast: the library returns "string"
     return ((sha256(s): any): Promise<SHA256Hash>);
-};
+}
 
 /**
  * Helper function that creates a random string consisting of hexadecimal characters.
@@ -29,7 +29,7 @@ module.exports.createCryptoHash = function (s: string): Promise<SHA256Hash> {
  * @returns {string} A random string consisting of hexadecimal characters of the given length or 80
  * characters long
  */
-module.exports.createRandomHexString = function (length: number = 80): string {
+export function createRandomHexString (length: number = 80): string {
     // HACK: quick and not all that dirty random string creation that works anywhere.
     // We don't have any requirements for security, we don't use these for encryption, so no
     // need to use a great source of randomness. All we want is a quick random string.
@@ -40,4 +40,4 @@ module.exports.createRandomHexString = function (length: number = 80): string {
     }
 
     return rnd.substr(0, length);
-};
+}

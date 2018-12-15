@@ -62,9 +62,9 @@ export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = ($ReadOnly<Versio
  */
 type SubscriptionsIdHashes = Set<SHA256Hash>;
 
-const StorageBase = require('./system/storage-base.js');
-const StorageBaseCommon = require('./storage-base-common.js');
-const PromiseUtils = require('./util/promise.js');
+import * as StorageBase from './system/storage-base.js';
+import * as StorageBaseCommon from './storage-base-common.js';
+import * as PromiseUtils from './util/promise.js';
 
 /**
  * Caching this imported property saves approximately half a femtosecond each time this property is
@@ -106,7 +106,7 @@ const subscriptions: Map<NewVersionMapEntryCb<any>, Void<SubscriptionsIdHashes>>
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
  */
-module.exports.subscribeToNewEntryEvents = function <T: OneVersionedObjectTypes> (
+export function subscribeToNewEntryEvents<T: OneVersionedObjectTypes> (
     onVersionMapUpdate: NewVersionMapEntryCb<T>,
     idHashes?: SubscriptionsIdHashes
 ): void {
@@ -117,7 +117,7 @@ module.exports.subscribeToNewEntryEvents = function <T: OneVersionedObjectTypes>
     }
 
     subscriptions.set(onVersionMapUpdate, idHashes);
-};
+}
 
 /**
  * You must use the exact function that was used to subscribe in order to unsubscribe.
@@ -125,7 +125,7 @@ module.exports.subscribeToNewEntryEvents = function <T: OneVersionedObjectTypes>
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
-module.exports.unsubscribeFromNewEntryEvents = function <T: OneVersionedObjectTypes> (
+export function unsubscribeFromNewEntryEvents<T: OneVersionedObjectTypes> (
     onVersionMapUpdate: NewVersionMapEntryCb<T>
 ): void {
     if (subscriptions.delete(onVersionMapUpdate)) {
@@ -133,7 +133,7 @@ module.exports.unsubscribeFromNewEntryEvents = function <T: OneVersionedObjectTy
     }
 
     throw Error('The given function is not subscribed for version map updates.');
-};
+}
 
 /**
  * @private
@@ -335,7 +335,7 @@ const serializedAppendEntry = async function (
  * no entry was added
  * @throws {TypeError} Throws a `TypeError` if any of the three required parameters are missing
  */
-module.exports.createMapOrAppendEntry = function (
+export function createMapOrAppendEntry (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
@@ -364,7 +364,7 @@ module.exports.createMapOrAppendEntry = function (
             }
         }
     );
-};
+}
 
 /**
  * @private
@@ -431,7 +431,7 @@ const serializedRemoveEntry = async function (
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
  * exist
  */
-module.exports.removeEntry = function (
+export function removeEntry (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
@@ -455,4 +455,4 @@ module.exports.removeEntry = function (
             }
         }
     );
-};
+}

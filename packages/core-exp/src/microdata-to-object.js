@@ -22,7 +22,7 @@
  * below:
  *
  * ```javascript
- * const MicrodataToObject = require('one/lib/microdata-to-object.js');
+ * const MicrodataToObject from 'one/lib/microdata-to-object.js');
  *
  * console.log(
  *   MicrodataToObject.convert(
@@ -112,10 +112,10 @@
  * ```
  *
  * ```javascript
- * const MicrodataToObject = require('one/lib/microdata-to-object.js');
+ * const MicrodataToObject from 'one/lib/microdata-to-object.js');
  *
  * // The parser requires the recipes used to construct the ONE objects
- * const ObjectRecipes = require('./object-recipes.js');
+ * const ObjectRecipes from './object-recipes.js');
  *
  * // We need the rule that constructed the property we want - note that this is part of the
  * // nested "item" object in the OneTest$KeyValueMap recipe OneTest$KeyValueMap, defined above
@@ -186,11 +186,8 @@ export type ValueAndPosition = {|
     position: number
 |};
 
-const ObjectRecipes = require('./object-recipes.js');
-const TypeChecks = require('./type-checks.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
+import * as ObjectRecipes from './object-recipes.js';
+import {isHash} from './type-checks.js';
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see
@@ -224,7 +221,7 @@ const unescapeHtml = function (html: string): string {
  * If no parser is specified in the recipe we use `json => JSON.parse(json)` by default.
  * @returns {*}
  */
-module.exports.convertJsType = function (
+export function convertJsType (
     type: ValueTypeStrings = 'string',
     value: string,
     parser?: (json: string) => any = (json: string) => JSON.parse(json)
@@ -276,9 +273,7 @@ module.exports.convertJsType = function (
             return unescapedValue;
 
     }
-};
-
-const convertJsType = module.exports.convertJsType;
+}
 
 /**
  * This function starts parsing the given HTML string at the given position for a span tag with
@@ -293,7 +288,7 @@ const convertJsType = module.exports.convertJsType;
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
  */
-module.exports.parseValue = function (
+export function parseValue (
     html: string,
     position: number,
     rule: RecipeRule
@@ -411,9 +406,7 @@ module.exports.parseValue = function (
         value: undefined,
         position
     };
-};
-
-const parseValue = module.exports.parseValue;
+}
 
 /**
  * This function starts parsing the given HTML string at the given position for a span tag with
@@ -426,7 +419,7 @@ const parseValue = module.exports.parseValue;
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
-module.exports.parseArrayOfValues = function (
+export function parseArrayOfValues (
     html: string,
     position: number,
     rule: RecipeRule
@@ -449,9 +442,7 @@ module.exports.parseArrayOfValues = function (
         value: values.length === 0 && rule.optional === true ? undefined : values,
         position: newPosition
     };
-};
-
-const parseArray = module.exports.parseArrayOfValues;
+}
 
 /**
  * @private
@@ -503,7 +494,7 @@ const parseNestedData = function (
             // Returns one value (string|number|boolean|Object)
             parseValue(html, newPosition, actualRule) :
             // Returns array of (string|number|boolean|Object)
-            parseArray(html, newPosition, actualRule));
+            parseArrayOfValues(html, newPosition, actualRule));
 
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
@@ -554,7 +545,7 @@ const parseNestedData = function (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-module.exports.parseData = function (
+export function parseData (
     type: OneObjectTypeNames,
     html: string,
     position: number,
@@ -579,7 +570,7 @@ module.exports.parseData = function (
             // Returns one value (string|number|boolean|Object)
             parseValue(html, newPosition, actualRule) :
             // Returns array of (string|number|boolean|Object)
-            parseArray(html, newPosition, actualRule));
+            parseArrayOfValues(html, newPosition, actualRule));
 
         // Note: Right here we could check if mandatory properties like ID-properties are
         // missing. At the moment we simply return what is in the microdata string, as long as
@@ -599,9 +590,7 @@ module.exports.parseData = function (
         value: obj,
         position: newPosition
     };
-};
-
-const parseData = module.exports.parseData;
+}
 
 /**
  * This function only parses the opening enclosing "`itemscope`" span tag, extracts the type
@@ -630,7 +619,7 @@ const parseData = module.exports.parseData;
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-module.exports.parseType = function (
+export function parseType (
     html: string,
     expectedType: Null<Set<OneObjectTypeNames | '*'>>,
     position: number,
@@ -699,9 +688,7 @@ module.exports.parseType = function (
         value: type,
         position: newPosition + type.length + 2  // ">
     };
-};
-
-const parseType = module.exports.parseType;
+}
 
 /**
  * Parses a complete html object including the outer frame that contains the type. There
@@ -733,7 +720,7 @@ const parseType = module.exports.parseType;
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-module.exports.parseObject = function (
+export function parseObject (
     html: string,
     expectedType: Null<Set<OneObjectTypeNames | '*'>>,
     position: number,
@@ -781,9 +768,7 @@ module.exports.parseObject = function (
         // finished parsing.
         position: newPosition + endStr.length
     };
-};
-
-const parseObject = module.exports.parseObject;
+}
 
 /**
  * Convert the microdata representation of a ONE object to Javascript using the rules in
@@ -818,7 +803,7 @@ const parseObject = module.exports.parseObject;
  * @returns {OneObjectTypes} Returns the Javascript object version of the parsed microdata
  * @throws {(Error|TypeError)}
  */
-module.exports.convert = function <T: OneObjectTypes> (
+export function convert<T: OneObjectTypes> (
     html: string,
     expectedType?: $ElementType<T, 'type'> | '*' | $ReadOnlyArray<$ElementType<T, 'type'>>
 ): T {
@@ -844,4 +829,4 @@ module.exports.convert = function <T: OneObjectTypes> (
     }
 
     return obj;
-};
+}

@@ -27,12 +27,15 @@ import type {
     RecipeObj,
     RecipeRule
 } from './core-types.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {Void} from './type-checks.js';
 
-const CoreTypes = require('./core-types.js');
-const MessageBus = require('./message-bus.js').create('object-recipes');
-const RecipeFindLinkedRules = require('./util/recipe-find-linked-rules.js');
-const TypeChecks = require('./type-checks.js');
+import * as CoreTypes from './core-types.js';
+import {create as createMB} from './message-bus.js';
+import * as RecipeFindLinkedRules from './util/recipe-find-linked-rules.js';
+import * as TypeChecks from './type-checks.js';
+
+const MessageBus: MessageBusObj = createMB('object-recipes');
 
 // The storage for all recipes known to the runtime.
 // Key: ONE object type name strings
@@ -61,7 +64,7 @@ const namedRulesMap: Map<RecipeRule, RecipeRule> = new Map();
  * is only one such string in the code and only one place to change it.
  * @type {'BINARY'}
  */
-module.exports.BINARY = 'BINARY';
+export const BINARY = 'BINARY';
 
 /**
  * In addition to ONE object type names declared in recipes we have one type with the meaning of
@@ -71,7 +74,7 @@ module.exports.BINARY = 'BINARY';
  * to be sure there is only one such string in the code and only one place to change it.
  * @type {'UTF8'}
  */
-module.exports.UTF8 = 'UTF8';
+export const UTF8 = 'UTF8';
 
 // Make a note of which recipes belong to the core of ONE. Those are not allowed to be removed
 // from the runtime.
@@ -89,9 +92,9 @@ const versioneObjects: Set<string> = new Set();
  * @returns {boolean} Returns true if the given string is the name of a type that we have a
  * recipe consisting of an array of rules for.
  */
-module.exports.hasRecipe = function (type: string): boolean {
+export function hasRecipe (type: string): boolean {
     return recipes.has(type);
-};
+}
 
 /**
  * Returns the {@link RecipeObj} object describing how a ONE object of the given type looks like.
@@ -132,7 +135,7 @@ module.exports.hasRecipe = function (type: string): boolean {
  * @returns {RecipeObj} returns a Recipe object describing the ONE object type
  * @throws {TypeError} If the given type is unknown
  */
-module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
+export function getRecipe (type: string): RecipeObj {
     const recipe: Void<RecipeObj> = recipes.get(type);
 
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
@@ -143,7 +146,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
     }
 
     throw new TypeError(`Type "${type}" not found in recipes`);
-};
+}
 
 /**
  * Add a recipe to working memory. The "Recipe" object may or may not exist in storage.
@@ -180,7 +183,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
  * ```
- * const ObjectRecipes = require('one/lib/object-recipes.js');
+ * const ObjectRecipes from 'one/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.temporarilyAddRecipeToRuntime({
@@ -220,7 +223,7 @@ module.exports.getRecipe = function getRecipe (type: string): RecipeObj {
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-module.exports.temporarilyAddRecipeToRuntime = function (
+export function temporarilyAddRecipeToRuntime (
     uncheckedRecipe: $ReadOnly<RecipeObj>
 ): void {
     // Throws a TypeError if it is not a valid Recipe object
@@ -251,9 +254,7 @@ module.exports.temporarilyAddRecipeToRuntime = function (
     recipes.set(recipe.name, recipe);
 
     MessageBus.send('log', `Added recipe for "${recipe.name}" to the runtime environment`);
-};
-
-const temporarilyAddRecipeToRuntime = module.exports.temporarilyAddRecipeToRuntime;
+}
 
 /**
  * Remove a recipe from memory. ONE core types are not removable.
@@ -261,13 +262,13 @@ const temporarilyAddRecipeToRuntime = module.exports.temporarilyAddRecipeToRunti
  * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
  * recipe does not exist or if it is a core type that must not be removed.
  */
-module.exports.removeRecipeFromWorkingMemory = function (type: string): boolean {
+export function removeRecipeFromWorkingMemory (type: string): boolean {
     if (coreTypes.has(type)) {
         return false;
     }
 
     return recipes.delete(type);
-};
+}
 
 /**
  * Any ONE object with a recipe where any one rule is for a property where `isId: true` is a
@@ -291,14 +292,14 @@ module.exports.removeRecipeFromWorkingMemory = function (type: string): boolean 
  * otherwise.
  * @throws {TypeError} If the given type is unknown
  */
-module.exports.isVersionedObjectType = function (type: string): boolean {
+export function isVersionedObjectType (type: string): boolean {
     // First make sure the type is actually known at all.
     if (recipes.has(type)) {
         return versioneObjects.has(type);
     }
 
     throw new TypeError(`Type "${type}" not found in recipes`);
-};
+}
 
 /**
  * A dynamic type check which is also accepted by Flow to turn a `string` into a
@@ -308,14 +309,13 @@ module.exports.isVersionedObjectType = function (type: string): boolean {
  * {@link OneVersionedObjectTypeNames}
  * @throws {TypeError} If the given type is unknown
  */
-module.exports.ensureVersionedObjectTypeName =
-    function (type: string): OneVersionedObjectTypeNames {
-        if (versioneObjects.has(type)) {
-            return ((type: any): OneVersionedObjectTypeNames);
-        }
+export function ensureVersionedObjectTypeName (type: string): OneVersionedObjectTypeNames {
+    if (versioneObjects.has(type)) {
+        return ((type: any): OneVersionedObjectTypeNames);
+    }
 
-        throw new TypeError(`Type "${type}" is not a versioned object type`);
-    };
+    throw new TypeError(`Type "${type}" is not a versioned object type`);
+}
 
 /**
  * Get an array with all types known to the currently running instance. This checks memory, not
@@ -324,13 +324,13 @@ module.exports.ensureVersionedObjectTypeName =
  * @returns {Array<OneObjectTypeNames>} Returns an array of names of currently known (registered)
  * ONE object types.
  */
-module.exports.getKnownTypes = function (): Array<OneObjectTypeNames> {
+export function getKnownTypes (): Array<OneObjectTypeNames> {
     // For Flow: In general we use "string" for the keys because otherwise things like asking if
     // some string we got from storage is a valid object type string would already leads to Flow
     // errors. However, here we want to be specific, so we apply a type-cast - we know all keys
     // in recipes are ONE object type names.
     return ((Array.from(recipes.keys()): any): Array<OneObjectTypeNames>);
-};
+}
 
 /**
  * {@link RecipeRule} objects in {@link RecipeObj|Recipes} can link to other RecipeRule objects
@@ -342,7 +342,7 @@ module.exports.getKnownTypes = function (): Array<OneObjectTypeNames> {
  * @returns {RecipeRule} Returns a new {@link RecipeRule} if the source rule links to a named
  * rule to inherit from, otherwise returns the source rule itself
  */
-module.exports.resolveRuleInheritance = function (source: RecipeRule): RecipeRule {
+export function resolveRuleInheritance (source: RecipeRule): RecipeRule {
     const target: Void<RecipeRule> = namedRulesMap.get(source);
 
     if (target === undefined) {
@@ -351,8 +351,7 @@ module.exports.resolveRuleInheritance = function (source: RecipeRule): RecipeRul
     }
 
     return target;
-};
-
+}
 
 // INITIALIZATION - Add the core ONE types to the runtime environment
 

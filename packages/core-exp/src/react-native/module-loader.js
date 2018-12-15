@@ -15,7 +15,7 @@
  * objects that were loaded - the module directly named when calling this function as well as
  * all its dependencies.
  */
-module.exports.load = function (name: string): Object | Function {
+export function load (name: string): Object | Function {
     // In react-native it is not possible to implement a dynamic require based on how the
     // packaging in react-native works.
     // That is why it's needed to statically require the ONE core modules.
@@ -59,4 +59,4 @@ module.exports.load = function (name: string): Object | Function {
             throw new Error(`Core module with name ${name} not in switch case statment.`);
         }
     }
-};
+}

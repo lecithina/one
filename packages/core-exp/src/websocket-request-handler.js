@@ -8,6 +8,7 @@
  * @version 0.0.1
  */
 
+import type {MessageBusObj} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 import type {MsgRequestObject} from './websocket-promisifier.js';
 import type {Null, Void} from './type-checks.js';
@@ -38,11 +39,10 @@ type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => vo
  * @version 0.0.1
  */
 
-const MessageBus = require('./message-bus.js').create('websocket-request-handler');
-const TypeChecks = require('./type-checks.js');
+import {create as createMB} from './message-bus.js';
+import {isSimpleReadStream} from './type-checks.js';
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isSimpleReadStream = TypeChecks.isSimpleReadStream;
+const MessageBus: MessageBusObj = createMB('websocket-request-handler');
 
 /**
  * Paused read streams are told to resume when the websocket's bufferedAmount number of bytes
@@ -172,7 +172,7 @@ const createReadStreamHandler = (
  * @param {WebSocket} ws The connection to send results to
  * @returns {MessageRequestHandler} Returns a {@link MessageRequestHandler} function
  */
-module.exports.createHandler = function (
+export function createHandler (
     getServiceById: (id: number) => Void<Function>,
     ws: WebSocket
 ): {
@@ -282,4 +282,4 @@ module.exports.createHandler = function (
         requestMsgHandler,
         cancelReadStreamsOnWsClose
     };
-};
+}

@@ -14,8 +14,8 @@
  * objects that were loaded - the module directly named when calling this function as well as
  * all its dependencies.
  */
-module.exports.load = function (
+export function load (
     name: string
 ): Object | Function {
     throw new Error('dummy');
-};
+}

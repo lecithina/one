@@ -62,6 +62,7 @@
  * @module
  */
 
+import type {MessageBusObj} from './message-bus.js';
 import type {VersionedObjectResult, WriteStorageApi} from './storage.js';
 import type {ChumObj, ReferenceObj} from './core-types.js';
 import type {WebsocketPromisifierAPI, WebsocketStatistics} from './websocket-promisifier.js';
@@ -107,11 +108,13 @@ export type ChumSyncOptions = {|
     idObjectsLatestOnly?: boolean
 |};
 
-const ChumImporter = require('./chum-importer.js');
-const ChumExporter = require('./chum-exporter.js');
-const MessageBus = require('./message-bus.js').create('chum-sync');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const WebsocketPromisifier = require('./websocket-promisifier.js');
+import * as ChumImporter from './chum-importer.js';
+import * as ChumExporter from './chum-exporter.js';
+import {create as createMB} from './message-bus.js';
+import * as StorageVersionedObjects from './storage-versioned-objects.js';
+import * as WebsocketPromisifier from './websocket-promisifier.js';
+
+const MessageBus: MessageBusObj = createMB('chum-sync');
 
 /**
  * Creates a function that lets importer and exporter and their submodules log received and sent
@@ -174,7 +177,7 @@ const nrOfTotalLoggedTransfers = (chumObj: $ReadOnly<ChumObj>): number => {
  * @returns {Promise<VersionedObjectResult>} Resolves with the result of storing the new Chum
  * object.
  */
-module.exports.createObjects = async function (
+export async function createObjects (
     WriteStorage: WriteStorageApi,
     {
         commServerUrl,
@@ -374,4 +377,4 @@ module.exports.createObjects = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}

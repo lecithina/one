@@ -9,6 +9,7 @@
  */
 
 import type {RecipeObj} from './core-types.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {WriteStorageApi} from './storage.js';
 import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
 import type {Void} from './type-checks.js';
@@ -16,25 +17,17 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 
-const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
-const Instance = require('./instance.js');
-const FunctionUtils = require('./util/function.js');
-const MessageBus = require('./message-bus.js').create('chum-importer');
-const PromiseUtils = require('./util/promise.js');
-const ObjectRecipes = require('./object-recipes.js');
-const StorageBase = require('./system/storage-base.js');
-const TypeChecks = require('./type-checks.js');
+import * as ChumImporterRequestFunctions from './chum-importer-request-functions.js';
+import * as Instance from './instance.js';
+import * as FunctionUtils from './util/function.js';
+import {create as createMB} from './message-bus.js';
+import * as PromiseUtils from './util/promise.js';
+import {hasRecipe, BINARY, UTF8} from './object-recipes.js';
+import * as StorageBase from './system/storage-base.js';
+import {ensureArrayOfSHA256Hash, isHash, isObject, isNumber, isString} from './type-checks.js';
+import {MESSAGE_TYPES} from './chum-base.js';
 
-const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
-const isObject = TypeChecks.isObject;
-const isNumber = TypeChecks.isNumber;
-const isString = TypeChecks.isString;
-
-const BINARY = ObjectRecipes.BINARY;
-const UTF8 = ObjectRecipes.UTF8;
+const MessageBus: MessageBusObj = createMB('chum-importer');
 
 /**
  * @private
@@ -56,7 +49,7 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
             (
                 (item[1] === BINARY && item[2] === null) ||
                 (item[1] === UTF8 && item[2] === null) ||
-                Array.isArray(TypeChecks.ensureArrayOfSHA256Hash(item[2]))
+                Array.isArray(ensureArrayOfSHA256Hash(item[2]))
             )
         )
     ) {
@@ -114,7 +107,7 @@ const createProcessHashesFn = (
                     return;
                 }
 
-                if (!ObjectRecipes.hasRecipe(type)) {
+                if (!hasRecipe(type)) {
                     const {obj, hash} = await RequestFunctions.getRecipe(type);
                     onObjectSaved(hash);
                     onNewRecipe(obj);
@@ -169,7 +162,7 @@ const createProcessHashesFn = (
  * @returns {Promise<number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
-module.exports.create = async function ({
+export async function create ({
     WriteStorage,
     WebsocketObj,
     logSavedObject,
@@ -366,4 +359,4 @@ module.exports.create = async function ({
     MessageBus.send('log', 'END OF IMPORTER, timestamp: ' + remoteTimestamp);
 
     return remoteTimestamp;
-};
+}

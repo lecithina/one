@@ -15,4 +15,4 @@
  * and use its keys rather than string constants!
  * @type {string}
  */
-module.exports.platform = undefined;
+export const platform = undefined;

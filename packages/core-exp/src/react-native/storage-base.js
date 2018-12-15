@@ -25,25 +25,24 @@ import type {Null} from '../type-checks.js';
  * platform-independent.
  */
 
-const RNFetchBlob = require('react-native-fetch-blob').default;
+import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
-const CryptoHelpers = require('./crypto-helpers.js');
-const ObjectUtils = require('../util/object.js');
-const StorageBaseCommon = require('../storage-base-common.js');
-const TypeChecks = require('../type-checks.js');
+import * as CryptoHelpers from './crypto-helpers.js';
+import * as ObjectUtils from '../util/object.js';
+import * as StorageBaseCommon from '../storage-base-common.js';
+import * as TypeChecks from '../type-checks.js';
+import {BINARY} from '../object-recipes.js';
 
-const BINARY = require('../object-recipes.js').BINARY;
-
-// This sets the names for the sub-directories - the init() method prepends the parent-level
-// storage directory.
-module.exports.STORAGE_DIR = {
+/**
+ * This sets the names for the sub-directories - the init() method prepends the parent-level
+ * storage directory.
+ */
+export const STORAGE_DIR = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
     'version-maps': ''
 };
-
-const STORAGE_DIR = module.exports.STORAGE_DIR;
 
 /**
  * The reason for wrapping the existing RNFetchBlob.fs.mkdir function is to create a version
@@ -95,7 +94,7 @@ const mkDirs = async function (...directories: Array<string>): Promise<void> {
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-module.exports.init = async function (
+export async function init (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
     directory?: string = '/storage/emulated/0/ONE/'
@@ -131,7 +130,7 @@ module.exports.init = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Interface to react-native-fetch-blob's method fs.readFile()
@@ -142,7 +141,7 @@ module.exports.init = async function (
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
-module.exports.readUTF8TextFile = async function (
+export async function readUTF8TextFile (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<string> {
@@ -167,9 +166,7 @@ module.exports.readUTF8TextFile = async function (
     }
 
     return value;
-};
-
-const readUTF8TextFile = module.exports.readUTF8TextFile;
+}
 
 /**
  * **Note that existing files will not be overwritten!** That is because this function is made
@@ -186,7 +183,7 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
-module.exports.writeUTF8TextFile = async function (
+export async function writeUTF8TextFile (
     contents: string,
     filename: string,
     type?: StorageDirTypes = 'objects'
@@ -212,9 +209,7 @@ module.exports.writeUTF8TextFile = async function (
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
-};
-
-const writeUTF8TextFile = module.exports.writeUTF8TextFile;
+}
 
 /**
  * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
@@ -235,7 +230,7 @@ const writeUTF8TextFile = module.exports.writeUTF8TextFile;
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-module.exports.writeUTF8SystemMapFile = async function (
+export async function writeUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
@@ -263,7 +258,7 @@ module.exports.writeUTF8SystemMapFile = async function (
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
-};
+}
 
 /**
  * **This function is reserved for system internal version-map and reverse-map files.** All other
@@ -278,7 +273,7 @@ module.exports.writeUTF8SystemMapFile = async function (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-module.exports.appendUTF8SystemMapFile = async function (
+export async function appendUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
@@ -307,7 +302,7 @@ module.exports.appendUTF8SystemMapFile = async function (
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
-};
+}
 
 /**
  * This function supports the higher-level storage function that determines a stored files type.
@@ -320,7 +315,7 @@ module.exports.appendUTF8SystemMapFile = async function (
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  * @throws {FileNotFoundError} Throws a `FileNotFoundError` if the file cannot be found
  */
-module.exports.getNCharacters = async function (
+export async function getNCharacters (
     filename: string,
     position?: number = 0,
     length?: number = 100
@@ -335,9 +330,7 @@ module.exports.getNCharacters = async function (
     }
 
     return value.substr(position, length);
-};
-
-const getNCharacters = module.exports.getNCharacters;
+}
 
 /**
  * @param {string} filename With full path
@@ -345,7 +338,7 @@ const getNCharacters = module.exports.getNCharacters;
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-module.exports.exists = async function (
+export async function exists (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<boolean> {
@@ -360,12 +353,12 @@ module.exports.exists = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * @returns {Promise<Array<string>>}
  */
-module.exports.listAllObjectHashes = async function (): Promise<SHA256Hash[]> {
+export async function listAllObjectHashes (): Promise<SHA256Hash[]> {
     try {
         // The "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR.objects);
@@ -373,12 +366,12 @@ module.exports.listAllObjectHashes = async function (): Promise<SHA256Hash[]> {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * @returns {Promise<Array<string>>}
  */
-module.exports.listAllIdHashes = async function (): Promise<SHA256Hash[]> {
+export async function listAllIdHashes (): Promise<SHA256Hash[]> {
     try {
         // The "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR['version-maps']);
@@ -386,12 +379,12 @@ module.exports.listAllIdHashes = async function (): Promise<SHA256Hash[]> {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * @returns {Promise<Array<string>>}
  */
-module.exports.listAllReverseMapNames = async function (): Promise<Array<string>> {
+export async function listAllReverseMapNames (): Promise<Array<string>> {
     try {
         // The "await" enables the try/catch for the promise
         return await RNFetchBlob.fs.ls(STORAGE_DIR['reverse-maps']);
@@ -399,7 +392,7 @@ module.exports.listAllReverseMapNames = async function (): Promise<Array<string>
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
@@ -409,7 +402,7 @@ module.exports.listAllReverseMapNames = async function (): Promise<Array<string>
  * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
  * identifier for a recipe (that we know about)
  */
-module.exports.getFileType = async function (
+export async function getFileType (
     hash: SHA256Hash
 ): Promise<OneObjectTypeNamesAndBinary> {
     let firstChars: string;
@@ -426,7 +419,7 @@ module.exports.getFileType = async function (
     }
 
     return BINARY;
-};
+}
 
 /**
  * The string will be stored under the name resulting from calculation of a crypto-hash over the
@@ -439,7 +432,7 @@ module.exports.getFileType = async function (
  * @param {string} str A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreation> {
+export async function storeUTF8Clob (str: string): Promise<FileCreation> {
     if (str === undefined || str.length === 0) {
         throw new TypeError('String undefined or it has zero length');
     }
@@ -460,7 +453,7 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
         hash,
         status
     };
-};
+}
 
 /**
  * **TESTING ONLY**
@@ -473,8 +466,8 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
-module.exports.storeUnversionedObjects = function <T: OneUnversionedObjectTypes> (
+export function storeUnversionedObjects <T: OneUnversionedObjectTypes> (
     objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return Promise.reject(new Error('Not implemented'));
-};
+}

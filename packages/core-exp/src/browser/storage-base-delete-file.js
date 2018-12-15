@@ -10,7 +10,7 @@
 
 import type {StorageDirTypes} from '../storage-base-common.js';
 
-const getDbInstance = require('./storage-base.js').getDbInstance;
+import {getDbInstance} from './storage-base.js';
 
 /**
  * This method removes an entry from the IndexedDB database. If the key does not exist nothing
@@ -24,7 +24,7 @@ const getDbInstance = require('./storage-base.js').getDbInstance;
  * @throws {TypeError} Throws a `TypeError` if no filename is given of the IndexedDB database
  * has not yet been initialized
  */
-module.exports.deleteFile = function (
+export function deleteFile (
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<void> {
@@ -58,4 +58,4 @@ module.exports.deleteFile = function (
         // Unused, because the delete is not final yet, only when the transaction is complete.
         // request.onsuccess = event => {};
     });
-};
+}

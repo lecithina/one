@@ -8,8 +8,8 @@
  * @version 0.0.1
  */
 
-const PLATFORMS = require('../platforms.js').PLATFORMS;
-const platform = require('../system/platform.js').platform;
+import {PLATFORMS} from '../platforms.js';
+import {platform} from '../system/platform.js';
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code
@@ -41,7 +41,7 @@ const buildObjString = (
                 jsonStr += ',';
             }
 
-            jsonStr += '"' + keys[i] + '":' + stringify(
+            jsonStr += '"' + keys[i] + '":' + actualStringify(
                 obj[keys[i]],
                 // Each call needs an independent copy of "seenObjects"
                 new Set([...seenObjects])
@@ -61,7 +61,7 @@ const buildObjString = (
  * @param {Set<Object>} seenObjects
  * @returns {string} Returns a JSON string
  */
-const stringify = function (obj: any, seenObjects: Set<Object>): string {
+const actualStringify = function (obj: any, seenObjects: Set<Object>): string {
     let jsonStr = '';
 
     // Circle detection - Like the native stringify function we do not handle circles, but we want
@@ -82,7 +82,7 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             // NOTE: Before converting to a more "fancy" loop make a performance comparison
             for (let i = 0; i < obj.length; i++) {
                 // Each call needs an independent copy of "seenObjects"
-                jsonStr += stringify(obj[i], new Set([...seenObjects]));
+                jsonStr += actualStringify(obj[i], new Set([...seenObjects]));
 
                 if (i < obj.length - 1) {
                     jsonStr += ',';
@@ -100,11 +100,11 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
                 (platform === PLATFORMS.REACT_NATIVE || platform === PLATFORMS.LOW_JS) &&
                 (obj instanceof Set || obj instanceof Map)
             ) {
-                return stringify([...obj], seenObjects);
+                return actualStringify([...obj], seenObjects);
             }
 
             return typeof obj.toJSON === 'function' ?
-                stringify(obj.toJSON(), seenObjects) :
+                actualStringify(obj.toJSON(), seenObjects) :
                 buildObjString(obj, Object.keys(obj), seenObjects);
         }
 
@@ -135,10 +135,10 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
             return '"' + obj.toJSON() + '"';
 
         case '[object Set]':
-            return stringify([...obj], seenObjects);
+            return actualStringify([...obj], seenObjects);
 
         case '[object Map]':
-            return stringify([...obj], seenObjects);
+            return actualStringify([...obj], seenObjects);
 
         case '[object Undefined]':
             // Same as JSON.stringify for compatibility
@@ -183,12 +183,12 @@ const stringify = function (obj: any, seenObjects: Set<Object>): string {
  * @param {*} obj A value or an object.
  * @returns {string} Returns a JSON string
  */
-module.exports.stringify = function (obj: any): string {
+export function stringify (obj: any): string {
     // Same behavior as JSON.stringify
     if (obj === undefined) {
         return obj;
     }
 
     // Use an inner function to hide the internal circle detection array parameter
-    return stringify(obj, new Set());
-};
+    return actualStringify(obj, new Set());
+}

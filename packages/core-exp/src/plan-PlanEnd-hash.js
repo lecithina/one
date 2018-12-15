@@ -14,7 +14,7 @@
  * @module
  */
 
-const CryptoHelpers = require('./system/crypto-helpers.js');
+import {createCryptoHash} from './system/crypto-helpers.js';
 
 /**
  * PlanEnd objects, which are unversioned internal helper objects that mark the successful end of
@@ -33,12 +33,12 @@ const CryptoHelpers = require('./system/crypto-helpers.js');
  * @param {SHA256Hash} planHash Hash of the Plan that the PlanEnd object belongs to.
  * @returns {Promise<SHA256Hash>} Hash under which a PlanEnd object is stored
  */
-module.exports.calculatePlanEndHash = function (planHash: SHA256Hash): Promise<SHA256Hash> {
-    return CryptoHelpers.createCryptoHash(
+export function calculatePlanEndHash (planHash: SHA256Hash): Promise<SHA256Hash> {
+    return createCryptoHash(
         /*eslint-disable indent*/ // @formatter:off
         '<span itemscope itemtype="http://gecko.io/PlanEnd">' +
             '<span itemprop="plan">' + planHash + '</span>' +
         '</span>'
         /*eslint-enabled indent*/ // @formatter:on
     );
-};
+}

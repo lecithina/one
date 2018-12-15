@@ -9,16 +9,18 @@
  */
 
 import type {OneObjectTypes, OneUnversionedObjectTypes} from './core-types.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {FileCreation, UnversionedObjectResult} from './storage.js';
 
-const MessageBus = require('./message-bus.js').create('storage-unversioned-objects');
-const StorageBase = require('./system/storage-base.js');
-const StorageReferencesHandler = require('./storage-references-handler.js');
-const ObjectToMicrodata = require('./object-to-microdata.js');
-const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectRecipes = require('./object-recipes.js');
+import {create as createMB} from './message-bus.js';
+import * as StorageBase from './system/storage-base.js';
+import * as StorageReferencesHandler from './storage-references-handler.js';
+import * as ObjectToMicrodata from './object-to-microdata.js';
+import * as MicrodataToObject from './microdata-to-object.js';
+import * as ObjectRecipes from './object-recipes.js';
+import {clone} from './util/clone-object.js';
 
-const clone = require('./util/clone-object.js').clone;
+const MessageBus: MessageBusObj = createMB('storage-unversioned-objects');
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
@@ -30,7 +32,7 @@ const clone = require('./util/clone-object.js').clone;
  * @returns {Promise<UnversionedObjectResult>} A promise with the result of the object
  * creation.
  */
-module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectTypes> (
+export async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
     obj: T
 ): Promise<UnversionedObjectResult<T>> {
     if (!ObjectRecipes.hasRecipe(obj.type)) {
@@ -82,7 +84,7 @@ module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectT
     MessageBus.send('StoredOneObjects', objCreationResult);
 
     return objCreationResult;
-};
+}
 
 /**
  * Reads the microdata string of a ONE object from storage and converts it to a Javascript
@@ -92,7 +94,7 @@ module.exports.storeUnversionedObject = async function <T: OneUnversionedObjectT
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-module.exports.getObject = async function (hash: SHA256Hash): Promise<OneObjectTypes> {
+export async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
     let microdata: string;
 
     // Only the asynchronous function is inside the try block, MicrodataToObject.convert() is
@@ -106,7 +108,7 @@ module.exports.getObject = async function (hash: SHA256Hash): Promise<OneObjectT
     }
 
     return MicrodataToObject.convert(microdata);
-};
+}
 
 /**
  * Same as {@link module:storage-unversioned-objects.getObject|getObject}, but during loading
@@ -125,7 +127,7 @@ module.exports.getObject = async function (hash: SHA256Hash): Promise<OneObjectT
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-module.exports.getObjectWithType = async function <T: OneObjectTypes> (
+export async function getObjectWithType<T: OneObjectTypes> (
     hash: SHA256Hash,
     type: $ElementType<T, 'type'> | '*' | Array<$ElementType<T, 'type'>>
 ): Promise<T> {
@@ -149,4 +151,4 @@ module.exports.getObjectWithType = async function <T: OneObjectTypes> (
     // type checks, and this still works, when a type is given.
 
     return MicrodataToObject.convert(microdata, type);
-};
+}

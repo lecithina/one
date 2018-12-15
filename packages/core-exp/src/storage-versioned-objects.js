@@ -14,6 +14,7 @@ import type {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
 } from './core-types.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {
     FileCreation,
     VersionedObjectResult,
@@ -35,25 +36,23 @@ export type NewVersionedObjectCb<T: OneVersionedObjectTypes> = ($ReadOnly<Versio
  */
 type SubscriptionsTypes = Set<OneVersionedObjectTypeNames>;
 
-const CryptoHelpers = require('./system/crypto-helpers.js');
-const MessageBus = require('./message-bus.js').create('storage-versioned-objects');
-const MicrodataToIdHash = require('./microdata-to-id-hash.js');
-const StorageBase = require('./system/storage-base.js');
-const StorageBaseCommon = require('./storage-base-common.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const StorageReferencesHandler = require('./storage-references-handler.js');
-const ObjectUtils = require('./util/object.js');
-const ObjectToMicrodata = require('./object-to-microdata.js');
-const ObjectRecipes = require('./object-recipes.js');
-const StorageIdHashCache = require('./storage-id-hash-cache.js');
-const TypeChecks = require('./type-checks.js');
-const VersionMapQuery = require('./version-map-query.js');
-const VersionMapUpdater = require('./version-map-updater.js');
+import * as CryptoHelpers from './system/crypto-helpers.js';
+import {create as createMB} from './message-bus.js';
+import * as MicrodataToIdHash from './microdata-to-id-hash.js';
+import * as StorageBase from './system/storage-base.js';
+import * as StorageBaseCommon from './storage-base-common.js';
+import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
+import * as StorageReferencesHandler from './storage-references-handler.js';
+import * as ObjectUtils from './util/object.js';
+import * as ObjectToMicrodata from './object-to-microdata.js';
+import * as ObjectRecipes from './object-recipes.js';
+import * as StorageIdHashCache from './storage-id-hash-cache.js';
+import {isObject} from './type-checks.js';
+import * as VersionMapQuery from './version-map-query.js';
+import * as VersionMapUpdater from './version-map-updater.js';
+import {clone} from './util/clone-object.js';
 
-const clone = require('./util/clone-object.js').clone;
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isObject = TypeChecks.isObject;
+const MessageBus: MessageBusObj = createMB('storage-versioned-objects');
 
 /**
  * Caching this imported property saves approximately half a femtosecond each time this property is
@@ -88,7 +87,7 @@ const subscriptions: Map<NewVersionedObjectCb<any>, SubscriptionsTypes> = new Ma
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function already is in the map of subscribed functions
  */
-module.exports.subscribeToNewObjectEvents = function <T: OneVersionedObjectTypes> (
+export function subscribeToNewObjectEvents<T: OneVersionedObjectTypes> (
     onNewObject: NewVersionedObjectCb<T>,
     types?: SubscriptionsTypes = new Set()
 ): void {
@@ -99,7 +98,7 @@ module.exports.subscribeToNewObjectEvents = function <T: OneVersionedObjectTypes
     }
 
     subscriptions.set(onNewObject, types);
-};
+}
 
 /**
  * You must use the exact function that was used to subscribe in order to unsubscribe.
@@ -107,7 +106,7 @@ module.exports.subscribeToNewObjectEvents = function <T: OneVersionedObjectTypes
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
  */
-module.exports.unsubscribeFromNewObjectEvents = function <T: OneVersionedObjectTypes> (
+export function unsubscribeFromNewObjectEvents<T: OneVersionedObjectTypes> (
     onNewObject: NewVersionedObjectCb<T>
 ): void {
     if (subscriptions.delete(onNewObject)) {
@@ -118,7 +117,7 @@ module.exports.unsubscribeFromNewObjectEvents = function <T: OneVersionedObjectT
         'The given function is not subscribed for new versioned object events.' +
         ' Function: ' + onNewObject.toString()
     );
-};
+}
 
 /**
  * @private
@@ -170,7 +169,7 @@ const informSubscribers = function (o: VersionedObjectResult<OneVersionedObjectT
  * CREATION_STATUS.NEW if this particular object is new, CREATION_STATUS.EXISTS if it
  * already exists.
  */
-module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes> (
+export async function storeVersionedObject<T: OneVersionedObjectTypes> (
     obj: T,
     planHash: SHA256Hash,
     versionMapUpdatePolicy?: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
@@ -278,7 +277,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
     }
 
     return objCreationResult;
-};
+}
 
 /**
  * Returns the latest version of the object specified by the ID hash or the version specified by
@@ -297,7 +296,7 @@ module.exports.storeVersionedObject = async function <T: OneVersionedObjectTypes
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
+export async function getObjectByIdHash<T: OneVersionedObjectTypes> (
     idHash: SHA256Hash,
     type?: $ElementType<T, 'type'> | '*' = '*',
     index?: number = -1
@@ -318,9 +317,7 @@ module.exports.getObjectByIdHash = async function <T: OneVersionedObjectTypes> (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
-
-const getObjectByIdHash = module.exports.getObjectByIdHash;
+}
 
 /**
  * Frontend for getObjectByIdHash() that accepts an ID object and calculates its crypto hash
@@ -340,7 +337,7 @@ const getObjectByIdHash = module.exports.getObjectByIdHash;
  * property is set to "FileNotFoundError" if the object does not exist, or with a TypeError if it
  * is of the wrong type.
  */
-module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
+export async function getObjectByIdObj<T: OneVersionedObjectTypes> (
     obj: $ReadOnly<T | OneVersionedIdObjectTypes>,
     index?: number = -1
 ): Promise<VersionedObjectResult<T>> {
@@ -353,7 +350,7 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * This is a frontend to {@link module:storage-unversioned-objects.getObject|getObject} which
@@ -368,7 +365,7 @@ module.exports.getObjectByIdObj = async function <T: OneVersionedObjectTypes> (
  * from the contents of the file referenced by "hash" - if possible. The promise is rejected with
  * an Error whose name property is set to "FileNotFoundError" if the object does not exist.
  */
-module.exports.getVersionedObjectByHash = async function (
+export async function getVersionedObjectByHash (
     hash: SHA256Hash
 ): Promise<OneVersionedObjectTypes> {
     let obj: OneObjectTypes;
@@ -386,4 +383,4 @@ module.exports.getVersionedObjectByHash = async function (
     }
 
     throw new TypeError(`Obj. of type ${obj.type} is not a versioned object`);
-};
+}
