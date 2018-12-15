@@ -128,7 +128,7 @@ module.exports.init = function (
 ): Promise<void> {
     return new Promise((resolve, reject): void => {
         if (!TypeChecks.isHash(instanceIdHash)) {
-            throw new TypeError('The first parameter is not an Instance ID hash');
+            throw new TypeError('The first parameter is not a hash');
         }
 
         // This init() call is a re-initialization of the instance: First close the old database
