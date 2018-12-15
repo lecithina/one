@@ -84,7 +84,7 @@ module.exports.createFileReadStream = function (
     stream.onError((err: ErrnoError) => {
         if (err.code === 'ENOENT') {
             streamTracker.reject(
-                StorageBaseCommon.decorateAsFileNotFoundError(hash, 'objects', new Error())
+                StorageBaseCommon.decorateAsFileNotFoundError(new Error(), hash, 'objects')
             );
         } else {
             err.stack += (new Error()).stack;

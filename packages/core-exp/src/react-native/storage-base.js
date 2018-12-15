@@ -162,7 +162,7 @@ module.exports.readUTF8TextFile = async function (
         // android/src/main/java/com/RNFetchBlob/RNFetchBlobFS.java and
         // ios/RNFetchBlob/RNFetchBlob.m
         if (err.code === 'ENOENT') {
-            throw StorageBaseCommon.decorateAsFileNotFoundError(filename, type, new Error());
+            throw StorageBaseCommon.decorateAsFileNotFoundError(new Error(), filename, type);
         }
 
         err.stack += (new Error()).stack;

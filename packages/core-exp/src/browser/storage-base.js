@@ -229,7 +229,7 @@ module.exports.readUTF8TextFile = function (
         request.onsuccess = (): void => {
             if (request.result === undefined) {
                 reject(
-                    StorageBaseCommon.decorateAsFileNotFoundError(filename, type, new Error())
+                    StorageBaseCommon.decorateAsFileNotFoundError(new Error(), filename, type)
                 );
             } else if (typeof request.result === 'string') {
                 // For a read task we can resolve from the request's success handler, no need to
