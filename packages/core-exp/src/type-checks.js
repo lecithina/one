@@ -16,8 +16,6 @@ import type {
     ValueTypeStrings
 } from './core-types.js';
 
-const RecipeFindLinkedRules = require('./util/recipe-find-linked-rules.js');
-
 /**
  * This is a shortcut type so that instead of having to write the lengthy `void | T` one can
  * simply write `Void<T>`. This is better than writing `?T` because that would include `null`.
@@ -47,10 +45,11 @@ type CachedRuleProperties = {|
     optional: boolean
 |};
 
-const CoreTypes = require('./core-types.js');
+import * as RecipeFindLinkedRules from './util/recipe-find-linked-rules.js';
+import * as CoreTypes from './core-types.js';
 
 // Used to create debug messages because JSON.stringify shows Set and Map objects as empty objects
-const stringify = require('./util/sorted-stringify.js').stringify;
+import {stringify} from './util/sorted-stringify.js';
 
 // THIS IS FOR FLOW to accept isHash() as type refinement function
 //
@@ -172,41 +171,33 @@ const countProperties = function (o: Object): number {
  * @param {*} thing
  * @returns {boolean}
  */
-function isObject (thing: mixed): boolean %checks {
+export function isObject (thing: mixed): boolean %checks {
     return typeof thing === 'object' && thing !== null;
 }
 
-module.exports.isObject = isObject;
-
 /**
  * @param {*} thing
  * @returns {boolean}
  */
-function isString (thing: mixed): boolean %checks {
+export function isString (thing: mixed): boolean %checks {
     return typeof thing === 'string';
 }
 
-module.exports.isString = isString;
-
 /**
  * @param {*} thing
  * @returns {boolean}
  */
-function isNumber (thing: mixed): boolean %checks {
+export function isNumber (thing: mixed): boolean %checks {
     return typeof thing === 'number';
 }
 
-module.exports.isNumber = isNumber;
-
 /**
  * @param {*} thing
  * @returns {boolean}
  */
-function isFunction (thing: mixed): boolean %checks {
+export function isFunction (thing: mixed): boolean %checks {
     return typeof thing === 'function';
 }
-
-module.exports.isFunction = isFunction;
 
 /**
  * ONE uses SHA-256 hashes in hexadecimal lowercase format to represent the contents of files.
@@ -241,11 +232,9 @@ module.exports.isFunction = isFunction;
  * @param {*} thing An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
-function isHash (thing: mixed): boolean %checks {
+export function isHash (thing: mixed): boolean %checks {
     return isString(thing) && CRYPTO_HASH_RE.test(thing);
 }
-
-module.exports.isHash = isHash;
 
 /**
  * The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
@@ -254,13 +243,13 @@ module.exports.isHash = isHash;
  * @returns {SHA256Hash}
  * @throws {TypeError}
  */
-module.exports.ensureHash = function (value: mixed): SHA256Hash {
+export function ensureHash (value: mixed): SHA256Hash {
     if (isHash(value)) {
         return ((value: any): SHA256Hash);
     }
 
     throw new TypeError(`Value "${stringify(value)}" is not a SHA-256 hash`);
-};
+}
 
 /**
  * This is a thorough yet loose type check: If the minimum expected properties (type, hash and/or
@@ -271,14 +260,12 @@ module.exports.ensureHash = function (value: mixed): SHA256Hash {
  * @param {*} thing Any value
  * @returns {boolean} True if the given value is a ONE Reference object
  */
-function isReferenceObject (thing: mixed): boolean %checks {
+export function isReferenceObject (thing: mixed): boolean %checks {
     return isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'Reference' &&
         isHash(thing.hash);
 }
-
-module.exports.isReferenceObject = isReferenceObject;
 
 /**
  * This is a refinement of the `isReferenceObject` check that also checks that the `id` property
@@ -286,14 +273,12 @@ module.exports.isReferenceObject = isReferenceObject;
  * @param {*} thing Any value
  * @returns {boolean} True if the given value is a ONE ID Reference object
  */
-function isReferenceToIdObject (thing: mixed): boolean %checks {
+export function isReferenceToIdObject (thing: mixed): boolean %checks {
     return isObject(thing) &&
         countProperties(thing) === 2 &&
         thing.type === 'ReferenceToId' &&
         isHash(thing.idHash);
 }
-
-module.exports.isReferenceToIdObject = isReferenceToIdObject;
 
 /**
  * The function returns the given value after making sure it is a ONE Reference object to a
@@ -302,13 +287,13 @@ module.exports.isReferenceToIdObject = isReferenceToIdObject;
  * @returns {ReferenceObj} Returns the ONE Reference object
  * @throws {TypeError}
  */
-module.exports.ensureReferenceObject = function (value: mixed): ReferenceObj {
+export function ensureReferenceObject (value: mixed): ReferenceObj {
     if (isReferenceObject(value)) {
         return ((value: any): ReferenceObj);
     }
 
     throw new TypeError(`Value "${stringify(value)}" is not a ONE Reference object`);
-};
+}
 
 /**
  * The function returns the given value after making sure it is a ONE ID Reference object. It
@@ -317,19 +302,19 @@ module.exports.ensureReferenceObject = function (value: mixed): ReferenceObj {
  * @returns {ReferenceToIdObj} Returns the ONE ID Reference object
  * @throws {TypeError}
  */
-module.exports.ensureReferenceToIdObject = function (value: mixed): ReferenceToIdObj {
+export function ensureReferenceToIdObject (value: mixed): ReferenceToIdObj {
     if (isReferenceToIdObject(value)) {
         return ((value: any): ReferenceToIdObj);
     }
 
     throw new TypeError(`Value "${stringify(value)}" is not a ONE ID Reference object`);
-};
+}
 
 /**
  * @param {*} thing
  * @returns {boolean}
  */
-function isSimpleReadStream (thing: mixed): boolean %checks {
+export function isSimpleReadStream (thing: mixed): boolean %checks {
     return isObject(thing) &&
         isFunction(thing.pause) &&
         isFunction(thing.resume) &&
@@ -339,24 +324,19 @@ function isSimpleReadStream (thing: mixed): boolean %checks {
         (thing.ondata === null || isFunction(thing.ondata));
 }
 
-module.exports.isSimpleReadStream = isSimpleReadStream;
-
 /**
  * Checks for {@link FileCreation} objects. They are used to return the result of saving BLOBs
  * and CLOBs to storage.
  * @param {*} thing
  * @returns {boolean}
  */
-function isFileCreationResult (thing: mixed): boolean %checks {
+export function isFileCreationResult (thing: mixed): boolean %checks {
     return isObject(thing) &&
         countProperties(thing) === 2 &&
         isHash(thing.hash) &&
         isString(thing.status) &&
         FILE_CREATION_STATUS_VALUES.has(thing.status);
 }
-
-module.exports.isFileCreationResult = isFileCreationResult;
-
 
 // When using nested objects the rule with have a "rule" array property with sub-rules for the
 // nested object (not "included object" - that's a whole ONE object). When a property contains a
@@ -644,7 +624,7 @@ const checkItempropsForDuplicates = function (rules: $ReadOnlyArray<RecipeRule>)
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
  * (incomplete) tests detect
  */
-module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
+export function ensureRecipeObj (thing: mixed): RecipeObj {
     if (!isObject(thing)) {
         throw new TypeError(`Not an object but "${typeof thing}"`);
     }
@@ -686,7 +666,7 @@ module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
     }
 
     return ((thing: any): RecipeObj);
-};
+}
 
 /**
  * @param {*} thing Data e.g. from a network connection expected to be of format Array<SHA256Hash>
@@ -694,10 +674,10 @@ module.exports.ensureRecipeObj = function (thing: mixed): RecipeObj {
  * @throws {TypeError} Throws a TypeError when the given data is not an array of (only) SHA-256
  * hashes
  */
-module.exports.ensureArrayOfSHA256Hash = function (thing: mixed): Array<SHA256Hash> {
+export function ensureArrayOfSHA256Hash (thing: mixed): Array<SHA256Hash> {
     if (Array.isArray(thing) && thing.every(item => isHash(item))) {
         return ((thing: any): Array<SHA256Hash>);
     }
 
     throw new TypeError('Expected Array<{hash,boolean}>, got ' + stringify(thing));
-};
+}

@@ -8,10 +8,10 @@
  * @version 0.0.1
  */
 
-const PLATFORMS = require('../platforms.js').PLATFORMS;
+import {PLATFORMS} from '../platforms.js';
 
 /**
  * Platform-specific string constant, here: platforms:PLATFORMS.BROWSER
  * @type {string}
  */
-module.exports.platform = PLATFORMS.BROWSER;
+export const platform = PLATFORMS.BROWSER;

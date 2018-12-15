@@ -8,7 +8,7 @@
  * @version 0.0.1
  */
 
-const crypto = require('crypto');
+import {createHash, randomBytes} from 'crypto';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -18,17 +18,16 @@ const crypto = require('crypto');
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-module.exports.createCryptoHash = function (s: string): Promise<SHA256Hash> {
+export function createCryptoHash (s: string): Promise<SHA256Hash> {
     // Flow type-cast to SHA256Hash
     return Promise.resolve((
         (
-            crypto
-            .createHash('sha256')
+            createHash('sha256')
             .update(s, 'utf8')
             .digest('hex'): any
         ): SHA256Hash
     ));
-};
+}
 
 /**
  * Helper function that creates a random string consisting of hexadecimal characters.
@@ -36,6 +35,6 @@ module.exports.createCryptoHash = function (s: string): Promise<SHA256Hash> {
  * @returns {string} A random string consisting of hexadecimal characters of the given length or 80
  * characters long
  */
-module.exports.createRandomHexString = function (length: number = 80): string {
-    return crypto.randomBytes(Math.floor(length / 2)).toString('hex');
-};
+export function createRandomHexString (length: number = 80): string {
+    return randomBytes(Math.floor(length / 2)).toString('hex');
+}

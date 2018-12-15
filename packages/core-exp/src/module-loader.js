@@ -16,6 +16,7 @@
  */
 
 import type {ModuleObj} from './core-types.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {Void} from './type-checks.js';
 
 /**
@@ -42,13 +43,15 @@ export type LoadModule = {|
     namedDependencies: Array<string>
 |};
 
-const MessageBus = require('./message-bus.js').create('module-loader');
-const StorageBase = require('./system/storage-base.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const PromiseUtils = require('./util/promise.js');
-const SystemModuleLoader = require('./system/module-loader.js');
+import {create as createMB} from './message-bus.js';
+import * as StorageBase from './system/storage-base.js';
+import * as StorageVersionedObjects from './storage-versioned-objects.js';
+import * as PromiseUtils from './util/promise.js';
+import * as SystemModuleLoader from './system/module-loader.js';
 
-const translateRealToVirtualPath = require('./module-importer.js').translateRealToVirtualPath;
+import {translateRealToVirtualPath} from './module-importer.js';
+
+const MessageBus: MessageBusObj = createMB('module-loader');
 
 // Modules registered here may or may not have been loaded and/or initialized. All we have for
 // sure is a "promise", so at least we know that if a module is in here we don't need to start
@@ -92,7 +95,7 @@ const loadedModulesExports: Map<string, Object | Function> = new Map();
  * @param {string} name
  * @returns {(Object|*)} The export(s) of the module
  */
-module.exports.requireModule = function (name: string): Object {
+export function requireModule (name: string): Object {
     const translatedPath: string = translateRealToVirtualPath(name);
 
     // The function uses the 2nd cache. We used the js-ending-stripped version of the name when
@@ -105,9 +108,7 @@ module.exports.requireModule = function (name: string): Object {
     }
 
     throw new Error(`No exports for ${name} (${translatedPath}) found.`);
-};
-
-const requireModule = module.exports.requireModule;
+}
 
 /**
  * Load the module's code from ONE storage, then compile and run the code. Collect its exports
@@ -424,7 +425,7 @@ const loadModule = async function (name: string): Promise<LoadModule> {
  * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
  * and its hash if it was a versioned ONE module.
  */
-module.exports.load = async function (name: string): Promise<LoadModule> {
+export async function load (name: string): Promise<LoadModule> {
     if (typeof name !== 'string') {
         throw new TypeError('Mandatory parameter "name" must be a string');
     }
@@ -439,4 +440,4 @@ module.exports.load = async function (name: string): Promise<LoadModule> {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}

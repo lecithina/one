@@ -85,10 +85,10 @@ export type ObjectGraphIteratorOptions = {
     rootCreationTimestamp?: number
 };
 
-const FunctionUtils = require('./util/function.js');
-const ObjectFindLinks = require('./util/object-find-links.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const VersionMapQuery = require('./version-map-query.js');
+import * as FunctionUtils from './util/function.js';
+import * as ObjectFindLinks from './util/object-find-links.js';
+import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
+import * as VersionMapQuery from './version-map-query.js';
 
 /**
  * An ID hash stands for 1...n concrete objects. When iterating over the graph we need to
@@ -345,7 +345,7 @@ const walk = async function (
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIterator`.
  */
-module.exports.iterate = async function (
+export async function iterate (
     hash: SHA256Hash,
     cb: (IteratorCbParam) => Void<Promise<void>>,
     {
@@ -377,7 +377,7 @@ module.exports.iterate = async function (
     }
 
     return true;
-};
+}
 
 /**
  * Same as {@link iterate} but it takes an ID hash instead of a hash and calls the iterator for
@@ -394,7 +394,7 @@ module.exports.iterate = async function (
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIterator`.
  */
-module.exports.iterateAllVersionsOfIdObject = async function (
+export async function iterateAllVersionsOfIdObject (
     idHash: SHA256Hash,
     cb: (IteratorCbParam) => Void<Promise<void>>,
     {
@@ -453,4 +453,4 @@ module.exports.iterateAllVersionsOfIdObject = async function (
     }
 
     return true;
-};
+}

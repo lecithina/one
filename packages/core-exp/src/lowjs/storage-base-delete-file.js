@@ -31,12 +31,12 @@
 
 import type {StorageDirTypes} from '../storage-base-common.js';
 
-const fs = require('fs');
-const path = require('path');
+import * as fs from 'fs';
+import * as path from 'path';
 
 // WARNING: NO DIRECT IMPORT!!!
 // We want STORAGE_DIR which is only set during runtime. During module import it is not yet set!
-const SB = require('./storage-base.js');
+import * as SB from './storage-base.js';
 
 /**
  * This method removes a file from storage. If the file does not exist nothing happens, no error
@@ -46,7 +46,7 @@ const SB = require('./storage-base.js');
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-module.exports.deleteFile = function (
+export function deleteFile (
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<void> {
@@ -68,4 +68,4 @@ module.exports.deleteFile = function (
             }
         });
     });
-};
+}

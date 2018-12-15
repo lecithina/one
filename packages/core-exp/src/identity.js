@@ -19,11 +19,7 @@ import type {
 } from './core-types.js';
 import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
 
-const TypeChecks = require('./type-checks.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-// const isHash = TypeChecks.isHash;
-const isObject = TypeChecks.isObject;
+import {isObject, isString} from './type-checks.js';
 
 /**
  * This function merely saves its argument object(s) (which should be one or more ONE objects).
@@ -58,7 +54,7 @@ const isObject = TypeChecks.isObject;
  * @param {...OneObjectType} objects One or more ONE objects
  * @returns {Promise<Array<ObjectCreation>>}
  */
-module.exports.createObjects = async function (
+export async function createObjects (
     WriteStorage: WriteStorageApi,
     ...objects: $ReadOnlyArray<OneVersionedObjectTypes>
 ): Promise<Array<AnyObjectCreation>> {
@@ -79,7 +75,7 @@ module.exports.createObjects = async function (
         return await Promise.all(
             objects.map(
                 (o: OneObjectTypes): Promise<AnyObjectCreation> => {
-                    if (!isObject(o) || !TypeChecks.isString(o.type)) {
+                    if (!isObject(o) || !isString(o.type)) {
                         throw new Error('Not a ONE object: ' + JSON.stringify(o));
                     }
 
@@ -91,4 +87,4 @@ module.exports.createObjects = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}

@@ -8,7 +8,7 @@
  * @version 0.0.1
  */
 
-const path = require('path');
+import {join} from 'path';
 
 /**
  * The node.js system-dependent loader function handles
@@ -25,11 +25,11 @@ const path = require('path');
  * objects that were loaded - the module directly named when calling this function as well as
  * all its dependencies.
  */
-module.exports.load = function (name: string): Object | Function {
+export function load (name: string): Object | Function {
     // eslint-disable-next-line global-require
     return require(
         name.includes('/') ?
-            path.join('..', name) :  // ONE module
+            join('..', name) :  // ONE module
             name  // node.js module
     );
-};
+}

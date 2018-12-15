@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 'use strict';
 
-const WebSocketServer = require('ws').Server;
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.start = start;
+exports.stop = stop;
+
+var _ws = require("ws");
 
 const Groups = new Map();
 
@@ -66,18 +72,18 @@ const broadcastMessageToGroup = function (groupName, message, msgOriginWs) {
 let wss = undefined;
 let suppressLogs = true;
 
-module.exports.start = ({
+function start({
   host = 'localhost',
   port = 8000,
   silent = false
-} = {}) => {
+} = {}) {
   suppressLogs = silent;
 
   if (!suppressLogs) {
     console.log(`Starting WebSocket server at ${host}:${port}`);
   }
 
-  wss = new WebSocketServer({
+  wss = new _ws.Server({
     host,
     port
   });
@@ -124,9 +130,9 @@ module.exports.start = ({
       ws.close(4000);
     };
   });
-};
+}
 
-module.exports.stop = () => {
+function stop() {
   if (!suppressLogs) {
     console.log('Closed WebSocket server');
   }
@@ -135,8 +141,8 @@ module.exports.stop = () => {
     wss.close();
     wss = undefined;
   }
-};
+}
 
 if (require.main === module) {
-  module.exports.start();
+  start();
 }

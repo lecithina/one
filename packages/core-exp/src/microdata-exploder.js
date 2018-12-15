@@ -53,13 +53,9 @@ import type {ValueAndPosition} from './microdata-to-object.js';
 import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
 import type {Null} from './type-checks.js';
 
-
-const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectRecipes = require('./object-recipes.js');
-const TypeChecks = require('./type-checks.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
+import * as MicrodataToObject from './microdata-to-object.js';
+import * as ObjectRecipes from './object-recipes.js';
+import {isHash} from './type-checks.js';
 
 /**
  * @private
@@ -494,7 +490,7 @@ const parseObject = async function (
  * objects were stored separately and replaced by Reference objects.
  * @throws {(Error|TypeError)}
  */
-module.exports.explode = async function (
+export async function explode (
     WriteStorage: WriteStorageApi,
     html: string,
     expectedType?: OneObjectTypeNames | $ReadOnlyArray<OneObjectTypeNames>
@@ -528,4 +524,4 @@ module.exports.explode = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}

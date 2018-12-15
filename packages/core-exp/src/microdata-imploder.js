@@ -40,18 +40,15 @@ type ImploderSectionWithMicrodata = {|
     microdata: string
 |};
 
-const CoreTypes = require('./core-types.js');
-const FunctionUtils = require('./util/function.js');
-const MicrodataToObject = require('./microdata-to-object.js');
-const ObjectUtils = require('./util/object.js');
-const ObjectRecipes = require('./object-recipes.js');
-const ObjectToMicrodata = require('./object-to-microdata.js');
-const StorageBase = require('./system/storage-base.js');
-const TypeChecks = require('./type-checks.js');
-const VersionMapQuery = require('./version-map-query.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isString: (mixed) => boolean = TypeChecks.isString;
+import * as CoreTypes from './core-types.js';
+import * as FunctionUtils from './util/function.js';
+import * as MicrodataToObject from './microdata-to-object.js';
+import * as ObjectUtils from './util/object.js';
+import * as ObjectRecipes from './object-recipes.js';
+import * as ObjectToMicrodata from './object-to-microdata.js';
+import * as StorageBase from './system/storage-base.js';
+import {isString} from './type-checks.js';
+import * as VersionMapQuery from './version-map-query.js';
 
 // Convenience constant to create only a single Set object when we tell microdata-to-object's
 // parseObject() function to expect a "Reference"
@@ -76,7 +73,7 @@ const SEARCH_STR_LENGTH: number = SEARCH_STR.length;
  *     for each Reference object it finds after applying the optional "properties" (inclusive)
  *     filter
  */
-module.exports.findAllReferenceHashes = function (
+export function findAllReferenceHashes (
     microdata: string
 ): ArrayValueMap<string, ImploderSectionWithReference> {
     const returns: ArrayValueMap<string, ImploderSectionWithReference> = FunctionUtils.createArrayValueMap();
@@ -131,9 +128,7 @@ module.exports.findAllReferenceHashes = function (
     }
 
     return returns;
-};
-
-const findAllReferenceHashes = module.exports.findAllReferenceHashes;
+}
 
 /**
  * References to ID objects need to be resolved into a concrete version of the object. If the
@@ -289,7 +284,7 @@ const implodeMicrodata = async function (
  * be the same as the input object's microdata if no ONE objects are referenced in that object or if
  * the options filtered out the existing references.
  */
-module.exports.implode = async function (
+export async function implode (
     hash: SHA256Hash,
     idReferenceCallback?: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback
 ): Promise<string> {
@@ -302,4 +297,4 @@ module.exports.implode = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}

@@ -28,18 +28,17 @@ export type StorageObjectsOverview = {
     }
 };
 
-const PromiseUtils = require('./util/promise.js');
-const StorageBase = require('./system/storage-base.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-
-const calculatePlanEndHash = require('./plan-PlanEnd-hash.js').calculatePlanEndHash;
+import * as PromiseUtils from './util/promise.js';
+import * as StorageBase from './system/storage-base.js';
+import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
+import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
 
 /**
  * Checks the entire storage for aborted Plans (Plan object exists but no PlanEnd object). If a
  * Plan hash is given only that Plan is checked.
  * @returns {Promise<Array<SHA256Hash>>}
  */
-module.exports.storageObjectsOverview = async function (): Promise<StorageObjectsOverview> {
+export async function storageObjectsOverview (): Promise<StorageObjectsOverview> {
     let allHashes: SHA256Hash[];
 
     try {
@@ -130,4 +129,4 @@ module.exports.storageObjectsOverview = async function (): Promise<StorageObject
         nrUnfinishedPlans,
         typeCounts
     };
-};
+}

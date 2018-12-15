@@ -68,9 +68,9 @@ export type ReverseMapEntry = {|
     toIdHash?: SHA256Hash
 |};
 
-const StorageBase = require('./system/storage-base.js');
-const StorageBaseCommon = require('./storage-base-common.js');
-const PromiseUtils = require('./util/promise.js');
+import * as StorageBase from './system/storage-base.js';
+import * as StorageBaseCommon from './storage-base-common.js';
+import * as PromiseUtils from './util/promise.js';
 
 /**
  * @private
@@ -137,7 +137,7 @@ const serializedAppendEntry = async function (
  * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
  * write (the key/value pair to be added is already present in the map).
  */
-module.exports.createMapOrAppendEntry = function (
+export function createMapOrAppendEntry (
     mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
@@ -165,7 +165,7 @@ module.exports.createMapOrAppendEntry = function (
             }
         }
     );
-};
+}
 
 /**
  * Keys ("from" hashes) are ignored to find (and remove) *all* entries pointing to the given
@@ -227,7 +227,7 @@ const serializedRemoveEntry = async function (
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
  */
-module.exports.removeEntry = function (mapName: string, toHash: SHA256Hash): Promise<boolean> {
+export function removeEntry (mapName: string, toHash: SHA256Hash): Promise<boolean> {
     if (mapName === undefined || toHash === undefined) {
         throw new TypeError(
             `Missing required parameters, mapName: ${mapName}, toHash: ${toHash}`
@@ -251,4 +251,4 @@ module.exports.removeEntry = function (mapName: string, toHash: SHA256Hash): Pro
             }
         }
     );
-};
+}

@@ -20,17 +20,25 @@ import type {
     RecipeObj,
     ReferenceObj
 } from './core-types.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {VersionedObjectResult, WriteStorageApi} from './storage.js';
 import type {Null, Void} from './type-checks.js';
 
-const MessageBus = require('./message-bus.js').create('instance');
-const ObjectRecipes = require('./object-recipes.js');
-const ObjectUtils = require('./util/object.js');
-const StorageBase = require('./system/storage-base.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const StorageBaseCommon = require('./storage-base-common.js');
-const Plan = require('./plan.js');
+import {create as createMB} from './message-bus.js';
+import {
+    getKnownTypes,
+    hasRecipe,
+    removeRecipeFromWorkingMemory,
+    temporarilyAddRecipeToRuntime
+} from './object-recipes.js';
+import {calculateIdHashOfObj} from './util/object.js';
+import {init as sbInit} from './system/storage-base.js';
+import {getObjectWithType} from './storage-unversioned-objects.js';
+import {getObjectByIdHash} from './storage-versioned-objects.js';
+import {VERSION_UPDATES} from './storage-base-common.js';
+import {createManyObjectsThroughPurePlan} from './plan.js';
+
+const MessageBus: MessageBusObj = createMB('instance');
 
 // GLOBAL INSTANCE VARIABLES
 // The Instance object representing the running instance. There can be only one.
@@ -40,7 +48,9 @@ let OwnerId: Null<PersonObj> = null;
 /**
  * @returns {string} Returns the `name` property of the {@link InstanceObj|Instance object}
  */
-module.exports.getInstanceName = () => Instance === null ? 'n/a' : Instance.name;
+export function getInstanceName () {
+    return Instance === null ? 'n/a' : Instance.name;
+}
 
 /**
  * Load the map files used by the app. If bootstrapping fails because the bootstrap objects
@@ -54,7 +64,7 @@ module.exports.getInstanceName = () => Instance === null ? 'n/a' : Instance.name
  * @param {InstanceOptionsObj} options An object with options properties
  * @returns {Promise<InstanceObj>} Returns the Instance object
  */
-module.exports.init = async function ({
+export async function init ({
     type = 'InstanceOptions',
     email,
     instanceName,
@@ -85,19 +95,19 @@ module.exports.init = async function ({
     // especially given that instance-updater doesn't do the calculation itself but it happens
     // implicitly further down the call stack when it tries to load already existing owner and
     // instance objects.
-    const instanceIdHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj({
+    const instanceIdHash: SHA256Hash = await calculateIdHashOfObj({
         type: 'Instance',
         name: instanceName,
         ownerId: {
             type: 'ReferenceToId',
-            idHash: await ObjectUtils.calculateIdHashOfObj(OwnerId)
+            idHash: await calculateIdHashOfObj(OwnerId)
         }
     });
 
     try {
         // Throws an error if createIfMissing is falsy and the instance (and its directories)
         // does not exist
-        await StorageBase.init(instanceIdHash, createIfMissing, directory);
+        await sbInit(instanceIdHash, createIfMissing, directory);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -105,7 +115,8 @@ module.exports.init = async function ({
 
     try {
         // Attempt to load the *latest* version, ignore "file not found"
-        ({obj: Instance} = await StorageVersionedObjects.getObjectByIdHash(instanceIdHash, 'Instance'));
+        ({obj: Instance} =
+            await getObjectByIdHash(instanceIdHash, 'Instance'));
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
@@ -117,10 +128,10 @@ module.exports.init = async function ({
         // Destructuring assignment to "Instance". The Instance object is the first one in the
         // result array - that's how "instance-updater" behaves.
         [{obj: Instance}] = (
-            (await Plan.createManyObjectsThroughPurePlan(
+            (await createManyObjectsThroughPurePlan(
                 {
                     module: 'lib/instance-updater',
-                    versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE_IF_LATEST}
+                    versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 instanceName,
                 OwnerId
@@ -132,14 +143,14 @@ module.exports.init = async function ({
     // those types
     await Promise.all(
         (Instance.recipe || []).map(async (ref: ReferenceObj): Promise<void> =>
-            ObjectRecipes.temporarilyAddRecipeToRuntime(
-                await StorageUnversionedObjects.getObjectWithType(ref.hash, 'Recipe')
+            temporarilyAddRecipeToRuntime(
+                await getObjectWithType(ref.hash, 'Recipe')
             )
         )
     );
 
     return Instance;
-};
+}
 
 /**
  * Adds a recipe consisting of an array of objects of type RecipeRule for the given type
@@ -174,14 +185,15 @@ module.exports.init = async function ({
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
  * ```
- * const ObjectRecipes = require('one/lib/object-recipes.js');
+ * const ObjectRecipes from 'one/lib/object-recipes.js');
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.temporarilyAddRecipeToRuntime({
  *         type: 'Recipe',
  *         name: 'Mailbox',
  *         rule: [
- *             // A SHA-256 hash pointing to an OneTest$ImapAccount object that this mailbox belongs to.
+ *             // A SHA-256 hash pointing to an OneTest$ImapAccount object that this mailbox
+ * belongs to.
  *             // Both the account and the name are the ID attributes of this VERSIONED object,
  *             // meaning any Mailbox object with the same account and name will be a version of
  *             // the same object, varying only in the data properties not marked as "isID:true".
@@ -216,7 +228,7 @@ module.exports.init = async function ({
  * @returns {Array<ObjectCreation>} Returns the result of creating the new Instance object
  * and the new Recipe objects
  */
-module.exports.registerRecipes = async function (
+export async function registerRecipes (
     recipes: $ReadOnlyArray<RecipeObj>,
     WriteAPI?: WriteStorageApi
 ): Promise<Array<VersionedObjectResult<InstanceObj | RecipeObj | PersonObj>>> {
@@ -227,8 +239,8 @@ module.exports.registerRecipes = async function (
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
     // This will throw an error if there is a problem with a Recipe object.
     recipes
-    .filter((recipe: RecipeObj) => !ObjectRecipes.hasRecipe(recipe.name))
-    .forEach(ObjectRecipes.temporarilyAddRecipeToRuntime);
+    .filter((recipe: RecipeObj) => !hasRecipe(recipe.name))
+    .forEach(temporarilyAddRecipeToRuntime);
 
     // If we are given a storage write API object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
@@ -237,7 +249,7 @@ module.exports.registerRecipes = async function (
     // programmer provides this parameter. We have to believe what we are told.
     const planFn = typeof WriteAPI === 'object' ?
         WriteAPI.createManyObjectsThroughPureSubPlan :
-        Plan.createManyObjectsThroughPurePlan;
+        createManyObjectsThroughPurePlan;
 
     try {
         // The "await" enables the try/catch for this promise.
@@ -246,7 +258,7 @@ module.exports.registerRecipes = async function (
             await planFn(
                 {
                     module: 'lib/instance-updater',
-                    versionMapPolicy: {'*': StorageBaseCommon.VERSION_UPDATES.NONE_IF_LATEST}
+                    versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
                 },
                 Instance.name,
                 OwnerId,
@@ -257,7 +269,7 @@ module.exports.registerRecipes = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * If init() is to be called more than once close() must be called first. There can be only one
@@ -265,13 +277,13 @@ module.exports.registerRecipes = async function (
  * storage-init followed by storage-deletion for each test file.
  * @returns {undefined}
  */
-module.exports.close = function (): void {
-    // Core recipes that must not be deleted are skipped (removeRecipeFromWorkingMemory() returns false), return
-    // values (boolean, indicating recipe removal/failure) are ignored
-    ObjectRecipes.getKnownTypes()
+export function close (): void {
+    // Core recipes that must not be deleted are skipped (removeRecipeFromWorkingMemory() returns
+    // false), return values (boolean, indicating recipe removal/failure) are ignored
+    getKnownTypes()
     .forEach(
-        (type: OneObjectTypeNames): boolean => ObjectRecipes.removeRecipeFromWorkingMemory(type)
+        (type: OneObjectTypeNames): boolean => removeRecipeFromWorkingMemory(type)
     );
 
     Instance = null;
-};
+}

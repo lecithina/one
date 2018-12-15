@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 'use strict';
 
-const Instance = require('../lib/instance.js');
+var _interopRequireWildcard = require("@babel/runtime/helpers/interopRequireWildcard");
 
-const StorageStatistics = require('../lib/storage-statistics.js');
+var Instance = _interopRequireWildcard(require("../instance.js"));
+
+var StorageStatistics = _interopRequireWildcard(require("../storage-statistics.js"));
 
 const directory = process.argv[2];
 

@@ -8,10 +8,10 @@
  * @version 0.0.1
  */
 
-const PLATFORMS = require('../platforms.js').PLATFORMS;
+import {PLATFORMS} from '../platforms.js';
 
 /**
  * Platform-specific string constant, here: platforms:PLATFORMS.REACT_NATIVE
  * @type {string}
  */
-module.exports.platform = PLATFORMS.REACT_NATIVE;
+export const platform = PLATFORMS.REACT_NATIVE;

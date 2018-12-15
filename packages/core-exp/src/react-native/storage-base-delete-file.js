@@ -12,11 +12,11 @@
 import type {StorageDirTypes} from '../storage-base-common';
 
 // Yes that module is not available, it's okay...
-const RNFetchBlob = require('react-native-fetch-blob').default;
+import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
 // WARNING: NO DIRECT IMPORT!!! We need to import the "exports" object in its entirety.
 // We want STORAGE_DIR which is only set during runtime. During module import it is not yet set!
-const SB = require('./storage-base.js');
+import * as SB from './storage-base.js';
 
 /**
  * Interface to react-native-fetch-blob's method unlink()
@@ -32,7 +32,7 @@ const SB = require('./storage-base.js');
  * @returns {Promise<undefined>} A promise resolving with `undefined`
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-module.exports.deleteFile = async function (
+export async function deleteFile (
     filename: string,
     type: StorageDirTypes = 'objects'
 ): Promise<void> {
@@ -54,4 +54,4 @@ module.exports.deleteFile = async function (
             throw err;
         }
     }
-};
+}

@@ -41,8 +41,10 @@ import type {
 } from './storage.js';
 import type {Null} from './type-checks.js';
 
-const MessageBus = require('./message-bus.js').create('module-importer');
-const StorageBaseCommon = require('./storage-base-common.js');
+import {create as createMB} from './message-bus.js';
+import * as StorageBaseCommon from './storage-base-common.js';
+
+const MessageBus = createMB('module-importer');
 
 /**
  * This function is used on modules about to be imported into ONE storage as a versioned code
@@ -60,7 +62,7 @@ const StorageBaseCommon = require('./storage-base-common.js');
  * @param {string} name
  * @returns {string} Returns the translated path.
  */
-module.exports.translateRealToVirtualPath = function (name: string): string {
+export function translateRealToVirtualPath (name: string): string {
     if (name.startsWith('one/lib/')) {
         // 'one/lib/...' is used to import core ONE files into an app that has ONE in
         // node_modules/One/. We don't use that path component, we only deal with our own relative
@@ -77,9 +79,7 @@ module.exports.translateRealToVirtualPath = function (name: string): string {
     // pointing to a versioned code module in ONE storage, in which case we don't have to change
     // anything either.
     return name;
-};
-
-const translateRealToVirtualPath = module.exports.translateRealToVirtualPath;
+}
 
 /**
  * Regular expression that matches the name inside require statements. The matched string is
@@ -144,7 +144,7 @@ const extractRequires = function (jsModuleCode: string): Array<string> {
  * @param {string} options.code The entire Javascript code of the new module object (ready to run)
  * @returns {Promise<VersionedObjectResult>}
  */
-module.exports.createObjects = async function (
+export async function createObjects (
     WriteStorage: WriteStorageApi,
     {
         moduleName,
@@ -202,4 +202,4 @@ module.exports.createObjects = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}

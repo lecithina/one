@@ -22,9 +22,9 @@ import type {
     ReferenceObj
 } from './core-types.js';
 
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const ObjectUtils = require('./util/object.js');
-const TypeChecks = require('./type-checks.js');
+import * as StorageVersionedObjects from './storage-versioned-objects.js';
+import * as ObjectUtils from './util/object.js';
+import {ensureRecipeObj} from './type-checks.js';
 
 /**
  * Use this module through {@link module:instance.registerRecipes|instance.registerRecipes} for
@@ -42,7 +42,7 @@ const TypeChecks = require('./type-checks.js');
  * object and, if provided Recipe and Module objects. The Instance object creation result always
  * is in the first position.
  */
-module.exports.createObjects = async function (
+export async function createObjects (
     WriteStorage: WriteStorageApi,
     instanceName: string,
     ownerId: PersonObj,
@@ -131,7 +131,7 @@ module.exports.createObjects = async function (
         recipeCreation = await Promise.all(
             recipes.map((recipe: RecipeObj): Promise<VersionedObjectResult<RecipeObj>> => {
                 // This will throw an error if a Recipe object is invalid
-                TypeChecks.ensureRecipeObj(recipe);
+                ensureRecipeObj(recipe);
                 return WriteStorage.storeVersionedObject(recipe);
             })
         );
@@ -191,4 +191,4 @@ module.exports.createObjects = async function (
         ...recipeCreation,
         ...moduleCreation
     ];
-};
+}

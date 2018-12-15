@@ -8,6 +8,7 @@
  * @version 0.0.1
  */
 
+import type {MessageBusObj} from './message-bus.js';
 import type {MessageRequestHandler} from './websocket-request-handler.js';
 import type {BinaryMessageHandler, MessageResponseHandler} from './websocket-response-handler.js';
 import type {WriteStorageApi} from './storage.js';
@@ -145,17 +146,15 @@ export type WebsocketError = Error & {
     code: $Values<typeof CLOSE_CODES>
 };
 
-const MessageBus = require('./message-bus.js').create('websocket-promisifier');
-const PromiseUtils = require('./util/promise.js');
-const ObjectUtils = require('./util/object.js');
-const TypeChecks = require('./type-checks.js');
-const WSFactory = require('./system/websocket.js');
-const WSRequestHandler = require('./websocket-request-handler.js');
-const WSResponseHandler = require('./websocket-response-handler.js');
+import {create as createMB} from './message-bus.js';
+import * as PromiseUtils from './util/promise.js';
+import * as ObjectUtils from './util/object.js';
+import {isObject, isNumber} from './type-checks.js';
+import * as WSFactory from './system/websocket.js';
+import * as WSRequestHandler from './websocket-request-handler.js';
+import * as WSResponseHandler from './websocket-response-handler.js';
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isObject = TypeChecks.isObject;
-const isNumber = TypeChecks.isNumber;
+const MessageBus: MessageBusObj = createMB('websocket-promisifier');
 
 /**
  * WebSocket CloseEvent codes used by
@@ -184,7 +183,7 @@ const isNumber = TypeChecks.isNumber;
  *   CONNECT_TIMEOUT: 4012
  * }}
  */
-const CLOSE_CODES = {
+export const CLOSE_CODES = {
     NORMAL: 1000,
     NO_STATUS: 1005,  // Result of calling ws.close() - without code
 
@@ -198,8 +197,6 @@ const CLOSE_CODES = {
     PARTNER_DISCONNECT: 4011,
     CONNECT_TIMEOUT: 4012
 };
-
-module.exports.CLOSE_CODES = CLOSE_CODES;
 
 // When sending requests to the remote client undefined values in JSON-stringified arguments
 // that are undefined are represented by this string constant. JSON.stringify would turn
@@ -321,7 +318,7 @@ const handleUnstringifiableValues = function (key: string, value: mixed): mixed 
  * made available to modules called through a Plan.
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object
  */
-module.exports.create = function (
+export function create (
     WriteStorage: WriteStorageApi
 ): WebsocketPromisifierAPI {
     // Writing to storage is only allowed if we got a WriteStorageApiObj storage write
@@ -452,7 +449,7 @@ module.exports.create = function (
                 'Connect to ' + commServerUrl + ', group: ' + commServerGroupName
             );
 
-            ws = new WSFactory.create(commServerUrl);
+            ws = WSFactory.create(commServerUrl);
 
             const sendOrig = ws.send.bind(ws);
 
@@ -697,4 +694,4 @@ module.exports.create = function (
             }
         }: Object)
     );
-};
+}

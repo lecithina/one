@@ -172,7 +172,7 @@ export type FileNotFoundError = Error & {
  * @returns {FileNotFoundError} Returns the error object received as input after modifying it to
  * be a FileNotFoundError
  */
-module.exports.decorateAsFileNotFoundError = function (
+export function decorateAsFileNotFoundError (
     err: Error,
     file: string,
     type: StorageDirTypes
@@ -184,12 +184,12 @@ module.exports.decorateAsFileNotFoundError = function (
     e.file = file;
     e.type = type;
     return e;
-};
+}
 
 /**
  * @see {@link module:storage.CREATION_STATUS}
  */
-module.exports.CREATION_STATUS = {
+export const CREATION_STATUS = {
     NEW: 'new',
     EXISTS: 'exists'
 };
@@ -213,7 +213,7 @@ module.exports.CREATION_STATUS = {
  *
  * @see {@link module:storage.VERSION_UPDATES}
  */
-module.exports.VERSION_UPDATES = {
+export const VERSION_UPDATES = {
     ALWAYS: 1,
     NONE: 2,
     NONE_IF_LATEST: 3,
@@ -225,7 +225,7 @@ module.exports.VERSION_UPDATES = {
  * String constants for {@link SetAccessParam}'s `mode` parameter.
  * @type {{REPLACE: 'replace', ADD: 'add'}}
  */
-module.exports.SET_ACCESS_MODE = {
+export const SET_ACCESS_MODE = {
     REPLACE: 'replace',
     ADD: 'add'
 };
@@ -239,7 +239,7 @@ let tempFileNameCounter: number = 0;
  * completely.
  * @returns {string} A randomly created temporary filename
  */
-module.exports.createTempFileName = function (): string {
+export function createTempFileName (): string {
     // If we assume 1000 requests to create temporary files per second there will be duplicate and
     // non-integer-based string generated about every 285,616 years:
     // Number.MAX_SAFE_INTEGER / (1000 * 60 * 60 * 24 * 365)
@@ -249,4 +249,4 @@ module.exports.createTempFileName = function (): string {
 
     // ...but just to be save we add the timestamp too.
     return 'tmp-' + Date.now() + '-' + tempFileNameCounter.toString();
-};
+}

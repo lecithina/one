@@ -11,15 +11,14 @@
 import type {ModuleObj} from '../core-types.js';
 import type {VersionedObjectResult} from '../storage.js';
 
-const path = require('path');
-const fs = require('fs');
+import * as path from 'path';
+import * as fs from 'fs';
+import {promisify} from 'util';
 
-const promisify = require('util').promisify;
+import {createSingleObjectThroughPurePlan} from '../plan.js';
 
 const readFile = promisify(fs.readFile);
 const readDir = promisify(fs.readdir);
-
-const Plan = require('../plan.js');
 
 /**
  * Look at the JS files in the given directory, or under ../modules/ of none is given, and
@@ -30,7 +29,7 @@ const Plan = require('../plan.js');
  * @param {string} [directory='modules']
  * @returns {Promise<VersionedObjectResult[]>}
  */
-module.exports.importJsModulesFromFs = async function (
+export async function importJsModulesFromFs (
     directory: string = 'modules'
 ): Promise<Array<VersionedObjectResult<ModuleObj>>> {
     try {
@@ -45,7 +44,7 @@ module.exports.importJsModulesFromFs = async function (
                     const code = await readFile(path.join(directory, filename), 'utf8');
 
                     // Async. error stacktrace creation is handled by the outer function
-                    return Plan.createSingleObjectThroughPurePlan(
+                    return createSingleObjectThroughPurePlan(
                         {
                             module: 'lib/module-importer'
                         },
@@ -62,4 +61,4 @@ module.exports.importJsModulesFromFs = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}

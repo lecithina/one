@@ -7,13 +7,13 @@
  * @version 0.0.1
  */
 
-const WebSocket = require('ws');
+import {default as WebSocket} from 'ws';
 
 /**
  * Create a WebSocket object.
  * @param {string} url
  * @returns {WebSocket}
  */
-module.exports.create = function (url: string): WebSocket {
+export function create (url: string): WebSocket {
     return new WebSocket(url);
-};
+}

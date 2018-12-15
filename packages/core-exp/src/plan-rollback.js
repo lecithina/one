@@ -8,22 +8,24 @@
  * @version 0.0.1
  */
 
+import type {MessageBusObj} from './message-bus.js';
 import type {WritersResults} from './plan.js';
 
-const MessageBus = require('./message-bus.js').create('plan-rollback');
-// const PromiseUtils = require('./promise.js');
-// const VersionMapQuery = require('./version-map-query.js');
-// const ReverseMapQuery = require('./reverse-map-query.js');
-// const ReverseMapUpdater = require('./reverse-map-updater.js');
-// const StorageBaseCommon = require('./storage-base-common.js');
-// const StorageBase = require('./system/storage-base.js');
-const StorageBaseDeleteFile = require('./system/storage-base-delete-file.js');
-// const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-// const StorageVersionedObjects = require('./storage-versioned-objects.js');
-// const StorageReferencesHandler = require('./storage-references-handler.js');
-// const ObjectRecipes = require('./object-recipes.js');
+import {create as createMB} from './message-bus.js';
+// import * as PromiseUtils from './promise.js';
+// import * as VersionMapQuery from './version-map-query.js';
+// import * as ReverseMapQuery from './reverse-map-query.js';
+// import * as ReverseMapUpdater from './reverse-map-updater.js';
+// import * as StorageBaseCommon from './storage-base-common.js';
+// import * as StorageBase from './system/storage-base.js';
+import * as StorageBaseDeleteFile from './system/storage-base-delete-file.js';
+// import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
+// import * as StorageVersionedObjects from './storage-versioned-objects.js';
+// import * as StorageReferencesHandler from './storage-references-handler.js';
+// import * as ObjectRecipes from './object-recipes.js');
+import {calculatePlanEndHash} from './plan-PlanEnd-hash.js';
 
-const calculatePlanEndHash = require('./plan-PlanEnd-hash.js').calculatePlanEndHash;
+const MessageBus: MessageBusObj = createMB('plan-rollback');
 
 /**
  * For each meta ID object representing all possible actually and potentially existing versions
@@ -46,7 +48,7 @@ const calculatePlanEndHash = require('./plan-PlanEnd-hash.js').calculatePlanEndH
 //  * @ param {SHA256Hash} planHash
 //  * @ returns {Promise<Array<SHA256Hash>>}
 //  */
-// module.exports.findObjectsCreatedByPlan = async function (
+// exports async function findObjectsCreatedByPlan (
 //     planHash: SHA256Hash
 // ): Promise<Array<SHA256Hash>> {
 //     const allHashes: SHA256Hash[] = await StorageBase.listAllObjectHashes();
@@ -68,7 +70,7 @@ const calculatePlanEndHash = require('./plan-PlanEnd-hash.js').calculatePlanEndH
 //     // Find all hashes that are Plan objects (Error values from unknown types can simply be
 // ignored) const versionMapHashes: SHA256Hash[] = types.reduce( (prev: SHA256Hash[], curr:
 // OneObjectTypeNamesAndBinary | Error, index: number) => curr === 'Plan' ?
-// prev.concat(allHashes[index]) : prev, [] );  };
+// prev.concat(allHashes[index]) : prev, [] );  }
 
 /**
  * Rollback all versioned object related writes:
@@ -156,7 +158,7 @@ const calculatePlanEndHash = require('./plan-PlanEnd-hash.js').calculatePlanEndH
  * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
  * If it does not the promise is rejected with the error.
  */
-module.exports.rollback = async function (
+export async function rollback (
     planHash: SHA256Hash,
     writersResults: WritersResults
 ): Promise<void> {
@@ -226,9 +228,7 @@ module.exports.rollback = async function (
     // writersResults.blobs.map((result: BlobCreationResult) => result.hash).join(', ') +
     // '\n\n' +  // subPlans: Array<SHA256Hash> '- Sub-Plans (rolled back):\n' + '  ' +
     // writersResults.subPlans.map((planHash: SHA256Hash) => planHash).join(', ') + '\n' );
-};
-
-// const rollback = module.exports.rollback;
+}
 
 /**
  * Rollback by deleting all files and objects created by this {@link PlanObj|Plan} (provided
@@ -243,22 +243,20 @@ module.exports.rollback = async function (
  * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
  * If it does not the promise is rejected with the error.
  */
-// module.exports.rollbackFinishedPlan = async function (planHash: SHA256Hash): Promise<void> {
+// export async function rollbackFinishedPlan (planHash: SHA256Hash): Promise<void> {
 // MessageBus.send('log', 'ROLLBACK ' + planHash + ' (Rollback functionality disabled, W.I.P.)');
-    // let planEndObj: PlanEndObj;
-    //
-    // try {
-    //     planEndObj = await StorageUnversionedObjects.getObjectWithType(
-    //         await calculatePlanEndHash(planHash), 'PlanEnd'
-    //     );
-    //
-    //     // This call can now use exactly the same API as the one for aborted Plans from the
-    // function // that runs Plans in plan.  // The "await" enables the
-    // try/catch for this promise return await rollback( planHash, { versionedObjs:
-    // planEndObj.objectVersioned, unversionedObjs: planEndObj.objectUnversioned || [], clobs:
-    // planEndObj.clob || [], blobs: planEndObj.blob || [], subPlans: (planEndObj.child ||
-    // []).map((child: UnversionedReferenceObj) => child.hash) } ); } catch (err) { err.stack +=
-    // (new Error()).stack; throw err; }
-// };
-
-// const rollbackFinishedPlan = module.exports.rollbackFinishedPlan;
+// let planEndObj: PlanEndObj;
+//
+// try {
+//     planEndObj = await StorageUnversionedObjects.getObjectWithType(
+//         await calculatePlanEndHash(planHash), 'PlanEnd'
+//     );
+//
+//     // This call can now use exactly the same API as the one for aborted Plans from the
+// function // that runs Plans in plan.  // The "await" enables the
+// try/catch for this promise return await rollback( planHash, { versionedObjs:
+// planEndObj.objectVersioned, unversionedObjs: planEndObj.objectUnversioned || [], clobs:
+// planEndObj.clob || [], blobs: planEndObj.blob || [], subPlans: (planEndObj.child ||
+// []).map((child: UnversionedReferenceObj) => child.hash) } ); } catch (err) { err.stack +=
+// (new Error()).stack; throw err; }
+// }

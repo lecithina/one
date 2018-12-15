@@ -691,7 +691,7 @@ export type PersonIdObj = {|
  * For one, the timestamp only has millisecond resolution and it is plausible that there could
  * be calls to the same Plan within the same millisecond. Second, timestamps may not be
  * completely accurate all the time. If time is adjusted it is possible to end up with the same
- * timestamp again. Inclusion of this property into the Plan objectt leads to the creation of
+ * timestamp again. Inclusion of this property into the Plan object leads to the creation of
  * a different Plan object and subsequent execution of the Plan module's code for the exact same
  * Plan module and parameters. Pure Plans, where this parameter remains undefined, instead
  * return an already existing result if the same Plan is called again.
@@ -1136,12 +1136,10 @@ export type ReferenceToIdObj = {|
  * that an array of the exact same elements in different order is going to lead to a microdata
  * representation that is different, which leads to a different SHA-256 hash.
  */
-module.exports.ORDERED_BY = {
+export const ORDERED_BY = {
     ONE: 'orderedByONE',
     APP: 'orderedByApp'
 };
-
-const ORDERED_BY = module.exports.ORDERED_BY;
 
 /**
  * Declare the private ONE storage for RECIPES. They describe how objects are built and are used
@@ -1155,10 +1153,9 @@ const ORDERED_BY = module.exports.ORDERED_BY;
  * example, checking if a string we get from a random source (such as storage) is a known type
  * already leads to (type-related) trouble.
  *
- * @private
  * @type {Array<RecipeObj>}
  */
-const CORE_RECIPES: Array<RecipeObj> = [
+export const CORE_RECIPES: Array<RecipeObj> = [
     {
         type: 'Recipe',
         name: 'Access',
@@ -1410,7 +1407,7 @@ const CORE_RECIPES: Array<RecipeObj> = [
         name: 'InstanceOptions',
         rule: [
             {
-                // Every instance belogs to an owner which can be identified by its email
+                // Every instance belongs to an owner which can be identified by its email
                 // <span itemprop="email">some-email</span>
                 itemprop: 'email',
                 valueType: 'string',
@@ -1851,9 +1848,3 @@ const CORE_RECIPES: Array<RecipeObj> = [
 
 // Indirect export instead of assigning to the export right away so that a Flow type can be set
 // on RECIPES, which is not possible when assigning to a property on "exports".
-
-/**
- * The core ONE object recipes in a Map of name => recipe.
- * @type {Array<RecipeObj>}
- */
-module.exports.CORE_RECIPES = CORE_RECIPES;

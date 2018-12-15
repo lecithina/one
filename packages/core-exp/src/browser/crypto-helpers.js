@@ -28,7 +28,7 @@ const uint8ArrayToHex = (array: Uint8Array): string => {
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash over the
  * input string
  */
-module.exports.createCryptoHash = async function (s: string): Promise<SHA256Hash> {
+export async function createCryptoHash (s: string): Promise<SHA256Hash> {
     const encoder: TextEncoder = new TextEncoder();
 
     // See https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest
@@ -38,7 +38,7 @@ module.exports.createCryptoHash = async function (s: string): Promise<SHA256Hash
 
     // Flow type cast: The resulting string is "SHA256Hash" because the length of "hashArray" is 32
     return ((uint8ArrayToHex(hashArray): any): SHA256Hash);
-};
+}
 
 /**
  * Helper function that creates a random string consisting of hexadecimal characters.
@@ -46,8 +46,8 @@ module.exports.createCryptoHash = async function (s: string): Promise<SHA256Hash
  * @returns {string} A random string consisting of hexadecimal characters of the given length or 64
  * characters long
  */
-module.exports.createRandomHexString = function (length: number = 80): string {
+export function createRandomHexString (length: number = 80): string {
     return uint8ArrayToHex(
         window.crypto.getRandomValues(new Uint8Array(Math.floor(length / 2)))
     );
-};
+}

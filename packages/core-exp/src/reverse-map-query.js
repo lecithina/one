@@ -81,11 +81,10 @@ export type HashAndIdHashAndTimestamp = {|
     timestamp: number
 |};
 
-const FunctionUtils = require('./util/function.js');
-const StorageBase = require('./system/storage-base.js');
-const VersionMapQuery = require('./version-map-query.js');
-
-const ensureHash = require('./type-checks.js').ensureHash;
+import {createArrayValueMap} from './util/function.js';
+import * as StorageBase from './system/storage-base.js';
+import * as VersionMapQuery from './version-map-query.js';
+import {ensureHash} from './type-checks.js';
 
 /**
  * Reads the given reverse map and returns only the *values* as a flat array. It collects
@@ -106,7 +105,7 @@ const ensureHash = require('./type-checks.js').ensureHash;
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
  * reverse map is for. If the map file does not exist an empty array is returned.
  */
-module.exports.getAllValues = async function (
+export async function getAllValues (
     mapName: string
 ): Promise<Array<ReverseMapEntry>> {
     if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
@@ -144,9 +143,7 @@ module.exports.getAllValues = async function (
         toHash: ensureHash(toHash),
         toIdHash: toIdHash === '' ? undefined : ensureHash(toIdHash)
     }));
-};
-
-const getAllValues = module.exports.getAllValues;
+}
 
 /**
  * This function takes {@link ReverseMapEntry} entries found in a reverse map and filters out those
@@ -260,7 +257,7 @@ const filterNonCurrentLinks = async function (
  * function guarantees that there always are ID hashes, since it throws a `TypeError` if invoked
  * for unversioned object type reverse maps.
  */
-module.exports.getAllValuesLinkingMostCurrent = async function (
+export async function getAllValuesLinkingMostCurrent (
     mapName: string,
     createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
@@ -273,7 +270,7 @@ module.exports.getAllValuesLinkingMostCurrent = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Reads the given reverse map and returns the data in a 1:N hash to hashes form. It collects
@@ -295,7 +292,7 @@ module.exports.getAllValuesLinkingMostCurrent = async function (
  * map for an unversioned object). The values are arrays of pairs of hashes and ID hashes
  * (undefined for unversioned object hashes) referencing the object the given reverse map is for.
  */
-module.exports.getAllEntries = async function (
+export async function getAllEntries (
     mapName: string
 ): Promise<Map<SHA256Hash, Array<ReverseMapEntry>>> {
     if (!/[0-9a-f]{64}\.[I|H]\.to\.\w+/.test(mapName)) {
@@ -315,7 +312,7 @@ module.exports.getAllEntries = async function (
         throw err;
     }
 
-    const from1HashToNTargets: ArrayValueMap<SHA256Hash, ReverseMapEntry> = FunctionUtils.createArrayValueMap();
+    const from1HashToNTargets: ArrayValueMap<SHA256Hash, ReverseMapEntry> = createArrayValueMap();
 
     mapData
     .slice(0, -1)  // Remove the final newline character
@@ -338,4 +335,4 @@ module.exports.getAllEntries = async function (
     });
 
     return from1HashToNTargets.mapObj;
-};
+}

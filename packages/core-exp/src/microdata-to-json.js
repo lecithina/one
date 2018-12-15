@@ -11,7 +11,7 @@
 import type {ValueTypeStrings, RecipeRule} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 
-const ObjectRecipes = require('./object-recipes.js');
+import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see
@@ -230,7 +230,7 @@ const parseNestedData = function (
     const rulesLength: number = rules.length;
 
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -285,7 +285,7 @@ const parseNestedData = function (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-module.exports.parseData = function (
+export function parseData (
     html: string,
     position: number,
     rules: $ReadOnlyArray<RecipeRule>
@@ -299,7 +299,7 @@ module.exports.parseData = function (
 
     // An old-fashioned loop to reduce overhead.
     for (const rule: RecipeRule of rules) {
-        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rule);
+        const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -328,9 +328,7 @@ module.exports.parseData = function (
         value: dataJSON,
         position: newPosition
     };
-};
-
-const parseData = module.exports.parseData;
+}
 
 /**
  * Parses a complete html object including the outer frame that contains the type. There
@@ -356,7 +354,7 @@ const parseData = module.exports.parseData;
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-module.exports.parseObject = function (
+export function parseObject (
     html: string,
     position: number,
     itemprop?: string
@@ -400,7 +398,7 @@ module.exports.parseObject = function (
         // New position: Immediately after the end of the outer span tag which contains the data
         // span tags.
         position + startStr.length + type.length + 2,
-        ObjectRecipes.getRecipe(type).rule
+        getRecipe(type).rule
     );
 
     // When the data parsing is done we should find the end-tag next and nothing else.
@@ -418,9 +416,7 @@ module.exports.parseObject = function (
         // finished parsing.
         position: newPosition + endStr.length
     };
-};
-
-const parseObject = module.exports.parseObject;
+}
 
 /**
  * Convert the microdata representation of a ONE object directly to a JSON string. This is the
@@ -438,7 +434,7 @@ const parseObject = module.exports.parseObject;
  * @returns {string} Returns the JSON string version of the parsed microdata
  * @throws {(Error|TypeError)}
  */
-module.exports.convert = function (html: string): string {
+export function convert (html: string): string {
     if (typeof html !== 'string') {
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
@@ -454,4 +450,4 @@ module.exports.convert = function (html: string): string {
     }
 
     return json;
-};
+}

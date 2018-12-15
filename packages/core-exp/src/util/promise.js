@@ -8,6 +8,7 @@
  * @version 0.0.1
  */
 
+import type {MessageBusObj} from '../message-bus.js';
 import type {Void} from '../type-checks.js';
 
 /**
@@ -23,12 +24,10 @@ export type TrackingPromiseObj<T> = {|
     reject: (error: Error) => void
 |};
 
-const MessageBus = require('../message-bus.js').create('util/promise');
-const TypeChecks = require('../type-checks.js');
+import {create as createMB} from '../message-bus.js';
+import {isFunction, isObject} from '../type-checks.js';
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isFunction = TypeChecks.isFunction;
-const isObject = TypeChecks.isObject;
+const MessageBus: MessageBusObj = createMB('util/promise');
 
 /**
  * This function returns a promise that resolves after `delay` milliseconds. It resolves with
@@ -41,13 +40,11 @@ const isObject = TypeChecks.isObject;
  * in a chain to pass through a value to the next promise function.
  * @returns {Promise<*>}
  */
-module.exports.wait = function <T> (delay: number, passThroughArg: T): Promise<T> {
+export function wait<T> (delay: number, passThroughArg: T): Promise<T> {
     return new Promise((resolve): void => {
         setTimeout(resolve, delay, passThroughArg);
     });
-};
-
-const wait = module.exports.wait;
+}
 
 /**
  * This function delivers a rejection if a given promise does not resolve or reject within the
@@ -69,7 +66,7 @@ const wait = module.exports.wait;
  * @param {string} [txt=''] Text to include in the Error message after a timeout
  * @returns {Promise} The given promise
  */
-module.exports.timeout = async function <T> (
+export async function timeout<T> (
     delay: number = 0,
     promise: Promise<T>,
     txt?: string = ''
@@ -94,7 +91,7 @@ module.exports.timeout = async function <T> (
 
         throw err;
     }
-};
+}
 
 /**
  * CURRENTLY UNUSED
@@ -111,7 +108,7 @@ module.exports.timeout = async function <T> (
  * promise, or rejects once all of them have rejected. In the rejected case the individual
  * rejections remain hidden, we instead return our own generic reject reason.
  */
-// module.exports.anyPromise = function (promises: Array<Promise<*>>): Promise<*> {
+// export function anyPromise (promises: Array<Promise<*>>): Promise<*> {
 //     return new Promise((resolve, reject): void => {
 //         // By counting _down_ I can easily compare with 0 instead of triggering a computation
 //         // for the .length property. A micro-optimization that really does not matter because
@@ -142,7 +139,7 @@ module.exports.timeout = async function <T> (
 //             });
 //         });
 //     });
-// };
+// }
 
 
 /**
@@ -239,7 +236,7 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  * @returns {Promise<*>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after the chain is completed.
  */
-module.exports.serializeWithType = async function <T> (
+export async function serializeWithType<T> (
     type: string,
     ...functions: $ReadOnlyArray<(...args: any) => Promise<T>>
 ): Promise<T> {
@@ -268,7 +265,7 @@ module.exports.serializeWithType = async function <T> (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Unlike Promise.all() settle() returns an array of **all** values - resolved or rejected.
@@ -282,7 +279,7 @@ module.exports.serializeWithType = async function <T> (
  * Rejected promises contribute whatever value they were rejected with - which ideally is an Error
  * object.
  */
-module.exports.settleParallel = function <T> (
+export function settleParallel<T> (
     promises: $ReadOnlyArray<Promise<T>>
 ): Promise<Array<T | Error>> {
     // Note that this promise never rejects (so, no try/catch and "await" to add to the async.
@@ -302,7 +299,7 @@ module.exports.settleParallel = function <T> (
             }
         )
     );
-};
+}
 
 /**
  * The function returning a promise is executed again when the promise rejects until it either
@@ -313,7 +310,7 @@ module.exports.settleParallel = function <T> (
  * @param {number} [delayMultiplier=2] The delay is multiplied by this number at each attempt
  * @returns {Promise<*>} Resolves with whatever the given function fn returns
  */
-module.exports.retry = async function <T> (
+export async function retry<T> (
     fn: (...args: any) => Promise<T>,
     {
         // Defaults when an object is provided but not all properties
@@ -357,7 +354,7 @@ module.exports.retry = async function <T> (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * This function creates a "passive tracking promise".
@@ -421,7 +418,7 @@ module.exports.retry = async function <T> (
  * @returns {TrackingPromiseObj} Returns an object with the tracking promise and its `resolve`
  * and `reject` methods
  */
-module.exports.createTrackingPromise = function <T> (): TrackingPromiseObj<T> {
+export function createTrackingPromise<T> (): TrackingPromiseObj<T> {
     // The variables will immediately be assigned to just below when the newly created promise
     // synchronously executes the function it is given. Reminder: Promise creation itself is
     // synchronous - only the resolution and of course any asynchronous functions are
@@ -451,4 +448,4 @@ module.exports.createTrackingPromise = function <T> (): TrackingPromiseObj<T> {
         resolve: resolver,
         reject: rejecter
     };
-};
+}

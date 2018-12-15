@@ -8,10 +8,7 @@
  * @version 0.0.1
  */
 
-const TypeChecks = require('../type-checks.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isObject = TypeChecks.isObject;
+import {isObject} from '../type-checks.js';
 
 /**
  * Method for deep-cloning a Javascript object
@@ -54,7 +51,7 @@ const isObject = TypeChecks.isObject;
  * @returns {Object} Returns a new object which is a clone of the given object's enumerable
  * properties
  */
-module.exports.clone = function <O> (objectToBeCloned: $ReadOnly<O>): O {
+export function clone<O> (objectToBeCloned: $ReadOnly<O>): O {
     // Cycle detection: map of objects already seen -> first clone, to avoid creating another
     // clone.
     const seenObjects: Map<any, any> = new Map();
@@ -121,4 +118,4 @@ module.exports.clone = function <O> (objectToBeCloned: $ReadOnly<O>): O {
     };
 
     return clone(objectToBeCloned);
-};
+}

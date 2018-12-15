@@ -15,13 +15,11 @@ import type {
     OneVersionedObjectTypes
 } from '../core-types.js';
 
-const CryptoHelpers = require('../system/crypto-helpers.js');
-const ObjectRecipes = require('../object-recipes.js');
-const ObjectToMicrodata = require('../object-to-microdata.js');
+import * as CryptoHelpers from '../system/crypto-helpers.js';
+import * as ObjectRecipes from '../object-recipes.js';
+import * as ObjectToMicrodata from '../object-to-microdata.js';
 
-const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
-
-module.exports.MICRODATA_START = MICRODATA_START;
+export const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
@@ -31,16 +29,14 @@ module.exports.MICRODATA_START = MICRODATA_START;
  * used, so the resulting microdata can be used to calculate an ID hash.
  * @returns {Promise<SHA256Hash>}
  */
-module.exports.calculateHashOfObj = function (
+export function calculateHashOfObj (
     obj: $ReadOnly<OneObjectTypes>,
     makeIdObject: boolean = false
 ): Promise<SHA256Hash> {
     // This function will do the TypeError throwing for us if the object is not a valid ONE object
     const microdata: string = ObjectToMicrodata.convert(obj, makeIdObject);
     return CryptoHelpers.createCryptoHash(microdata);
-};
-
-const calculateHashOfObj = module.exports.calculateHashOfObj;
+}
 
 /**
  * This function takes a ONE object in Javascript object representation, converts it into an
@@ -50,11 +46,11 @@ const calculateHashOfObj = module.exports.calculateHashOfObj;
  * @param {OneVersionedObjectTypes} obj A versioned ONE object
  * @returns {Promise<SHA256Hash>} ID hash of the given versioned ONE object
  */
-module.exports.calculateIdHashOfObj = function (
+export function calculateIdHashOfObj (
     obj: $ReadOnly<OneVersionedObjectTypes | OneVersionedIdObjectTypes>
 ): Promise<SHA256Hash> {
     return calculateHashOfObj(obj, true);
-};
+}
 
 /**
  * This function extracts the ONE object type name string from the "itemtype" attribute of the
@@ -62,7 +58,7 @@ module.exports.calculateIdHashOfObj = function (
  * @param {string} microdata
  * @returns {OneObjectTypeNames} The type string of the given object
  */
-module.exports.getTypeFromMicrodata = function (microdata: string): OneObjectTypeNames {
+export function getTypeFromMicrodata (microdata: string): OneObjectTypeNames {
     // Extracts the TYPE string from the opening span tag:
     // <span itemscope itemtype="http://gecko.io/TYPE">
     const type: string = microdata.slice(
@@ -76,7 +72,7 @@ module.exports.getTypeFromMicrodata = function (microdata: string): OneObjectTyp
     }
 
     throw new TypeError(`Detected type "${type}" is not in recipes`);
-};
+}
 
 /**
  * These are pure value types, i.e. unlike a reference value pointing to an object guarding just
@@ -101,7 +97,7 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * @returns {Object} A read-only object whose top-level properties track the values of the
  * top-level properties of the given object
  */
-module.exports.createReadonlyTrackingObj = function <T: Object> (
+export function createReadonlyTrackingObj<T: Object> (
     obj: $ReadOnly<T>,
     includeMutableReferences?: boolean = false
 ): $ReadOnly<T> {
@@ -126,4 +122,4 @@ module.exports.createReadonlyTrackingObj = function <T: Object> (
             return conf;
         }, {}): Object)
     );
-};
+}

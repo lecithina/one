@@ -19,8 +19,8 @@ import type {
     ReferenceObj,
     ReferenceToIdObj
 } from './core-types.js';
-import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
+import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage.js';
 import type {Void} from './type-checks.js';
 
 /**
@@ -29,14 +29,15 @@ import type {Void} from './type-checks.js';
  */
 type PersonAndGroupIdRefs = [Array<ReferenceToIdObj>, Array<ReferenceToIdObj>];
 
-const ObjectGraphIterator = require('./object-graph-iterator.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const TypeChecks = require('./type-checks.js');
+import {iterate} from './object-graph-iterator.js';
+import {getObjectByIdObj} from './storage-versioned-objects.js';
+import {
+    ensureReferenceObject,
+    ensureReferenceToIdObject,
+    isReferenceToIdObject
+} from './type-checks.js';
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isReferenceToIdObject: (mixed) => boolean = TypeChecks.isReferenceToIdObject;
-
-const SET_ACCESS_MODE = require('./storage-base-common.js').SET_ACCESS_MODE;
+import {SET_ACCESS_MODE} from './storage-base-common.js';
 
 /**
  * @private
@@ -81,11 +82,11 @@ const checkParams = function (accessRequest: SetAccessParam): PersonAndGroupIdRe
     }
 
     if (accessRequest.object !== undefined) {
-        TypeChecks.ensureReferenceObject(accessRequest.object);
+        ensureReferenceObject(accessRequest.object);
     }
 
     if (accessRequest.id !== undefined) {
-        TypeChecks.ensureReferenceToIdObject(accessRequest.id);
+        ensureReferenceToIdObject(accessRequest.id);
     }
 
     const personIdRefs: Array<ReferenceToIdObj> = accessRequest.person === undefined ?
@@ -133,7 +134,7 @@ const graphHasIdLinks = async function (hash: SHA256Hash): Promise<boolean> {
         // graph the iterator will finish and return `true`. The "await" enables the try/catch
         // for this promise.
         return !(
-            await ObjectGraphIterator.iterate(
+            await iterate(
                 hash,
                 stopIteratorIfIdLinkFound,
                 {
@@ -185,7 +186,7 @@ const setAccessForOneObject = async function (
     if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
         try {
             const {obj: previousAccessObj}: VersionedObjectResult<AccessObj | IdAccessObj> =
-                await StorageVersionedObjects.getObjectByIdObj(accessObj);
+                await getObjectByIdObj(accessObj);
 
             accessObj.person.push(...previousAccessObj.person);
             accessObj.group.push(...previousAccessObj.group);
@@ -270,7 +271,7 @@ const setAccessForOneObject = async function (
  * @returns {Promise<Array<VersionedObjectResult>>} Returns the result of writing the Access
  * object.
  */
-module.exports.createObjects = async function (
+export async function createObjects (
     WriteStorage: WriteStorageApi,
     accessRequests: Array<SetAccessParam>
 ): Promise<Array<VersionedObjectResult<AccessObj | IdAccessObj>>> {
@@ -286,4 +287,4 @@ module.exports.createObjects = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}

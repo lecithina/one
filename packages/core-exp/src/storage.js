@@ -51,7 +51,7 @@ import type {Void} from './type-checks.js';
  * export of
  *
  * ```javascript
- * const StorageBaseCommon = require('storage-base-common.js');
+ * const StorageBaseCommon from 'storage-base-common.js');
  *
  * // StorageBaseCommon.CREATION_STATUS.NEW
  * // StorageBaseCommon.CREATION_STATUS.EXISTS
@@ -93,7 +93,7 @@ export type FileCreation = {|
  * export of
  *
  * ```javascript
- * const StorageBaseCommon = require('storage-base-common.js');
+ * const StorageBaseCommon from 'storage-base-common.js');
  *
  * // StorageBaseCommon.CREATION_STATUS.NEW
  * // StorageBaseCommon.CREATION_STATUS.EXISTS
@@ -390,7 +390,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ## Syntax
  *
  * ```
- * const Storage = require('one/lib/storage.js');
+ * const Storage from 'one/lib/storage.js');
  *
  * const myVersionPolicy = {
  *    // The policy is one of
@@ -409,7 +409,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ## Example
  *
  * ```javascript
- * const Storage = require('storage.js');
+ * const Storage from 'storage.js');
  *
  * ...
  *
@@ -564,29 +564,29 @@ export type WriteStorageApi = {
     storeUnversionedObjects: <T: OneUnversionedObjectTypes> (objs: $ReadOnlyArray<T>) => Promise<Array<UnversionedObjectResult<T>>>
 };
 
-const ObjectUtils = require('./util/object.js');
+import * as ObjectUtils from './util/object.js';
 
 // Those two belong together, the platform-independent code was put into a separate file to
 // avoid duplication.
-const StorageBaseCommon = require('./storage-base-common.js');
-const StorageBase = require('./system/storage-base.js');
+import * as StorageBaseCommon from './storage-base-common.js';
+import * as StorageBase from './system/storage-base.js';
 
 // Stream and binary file methods
-const StorageStreams = require('./system/storage-streams.js');
+import * as StorageStreams from './system/storage-streams.js';
 
 // Accessing individual ONE object files
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
+import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
 
 // Accessing versioned ONE object files which consist of a) multiple versions and b) internal
 // helper files. The object-creating function in this module must not be used directly, only
 // through the Plan module!
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
+import * as StorageVersionedObjects from './storage-versioned-objects.js';
 
 // This provides access to the version map of versioned objects
-const VersionMapQuery = require('./version-map-query.js');
+import * as VersionMapQuery from './version-map-query.js';
 
 // Object creation is only allowed through Plans
-const Plan = require('./plan.js');
+import * as Plan from './plan.js';
 
 // ===========================================================================================
 // (Recommended) PUBLIC STORAGE API
@@ -607,7 +607,7 @@ const Plan = require('./plan.js');
  * @property {5} NONE_IF_LATEST_AND_CREATED_BY_PLAN
  * @type {VersionUpdatesEnum}
  */
-module.exports.VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
+export const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
 
 /**
  * These static strings describe object creation. If an object did not exist yet - for versioned
@@ -627,7 +627,7 @@ module.exports.VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * @property {"new"} NEW There was not even a previous version of this object
  * @property {"exists"} EXISTS This exact object (identified by SHA-256) already exists
  */
-module.exports.CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
+export const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
 
 // Get an unversioned object
 
@@ -641,7 +641,7 @@ module.exports.CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
  * @param {SHA256Hash} hash Hash of a text file in storage
  * @returns {Promise<string>} The content of the text file with the given hash
  */
-module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> {
+export async function getTextFile (hash: SHA256Hash): Promise<string> {
     let contents: string;
 
     try {
@@ -656,7 +656,7 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> 
     }
 
     return contents;
-};
+}
 
 /**
  * Given a hash returns the microdata representing a ONE object. If the hash points to a file
@@ -668,7 +668,7 @@ module.exports.getTextFile = async function (hash: SHA256Hash): Promise<string> 
  * @param {SHA256Hash} hash Hash of a ONE object in storage
  * @returns {Promise<string>} The microdata of the ONE object with the given hash
  */
-module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise<string> {
+export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
     let contents: string;
 
     try {
@@ -683,19 +683,19 @@ module.exports.getObjectAsMicrodata = async function (hash: SHA256Hash): Promise
     }
 
     throw new TypeError(`File ${hash} is not ONE object microdata`);
-};
+}
 
 /**
  * @see {@link module:storage-unversioned-objects.getObject|storage-unversioned-objects.getObject}
  * @method
  */
-module.exports.getObject = StorageUnversionedObjects.getObject;
+export const getObject = StorageUnversionedObjects.getObject;
 
 /**
  * @see {@link module:storage-unversioned-objects.getObjectWithType|storage-unversioned-objects.getObjectWithType}
  * @method
  */
-module.exports.getObjectWithType = StorageUnversionedObjects.getObjectWithType;
+export const getObjectWithType = StorageUnversionedObjects.getObjectWithType;
 
 // Read a BLOB as stream
 
@@ -703,7 +703,7 @@ module.exports.getObjectWithType = StorageUnversionedObjects.getObjectWithType;
  * @see {@link module:system/storage-raw-files.createFileReadStream|storage-raw-files.createFileReadStream}
  * @method
  */
-module.exports.createFileReadStream = StorageStreams.createFileReadStream;
+export const createFileReadStream = StorageStreams.createFileReadStream;
 
 // Read versioned objects (storing only through a Plan!)
 
@@ -711,25 +711,25 @@ module.exports.createFileReadStream = StorageStreams.createFileReadStream;
  * @see {@link module:storage-versioned-objects.getObjectByIdHash|storage-versioned-objects.getObjectByIdHash}
  * @method
  */
-module.exports.getObjectByIdHash = StorageVersionedObjects.getObjectByIdHash;
+export const getObjectByIdHash = StorageVersionedObjects.getObjectByIdHash;
 
 /**
  * @see {@link module:storage-versioned-objects.getObjectByIdObj|storage-versioned-objects.getObjectByIdObj}
  * @method
  */
-module.exports.getObjectByIdObj = StorageVersionedObjects.getObjectByIdObj;
+export const getObjectByIdObj = StorageVersionedObjects.getObjectByIdObj;
 
 /**
  * @see {@link module:version-map-query.getNthObjHash|version-map-query.getNthObjHash}
  * @method
  */
-module.exports.getHashByIdHash = VersionMapQuery.getNthHash;
+export const getHashByIdHash = VersionMapQuery.getNthHash;
 
 /**
  * @see {@link module:storage-versioned-objects.getVersionedObjectByHash|storage-versioned-objects.getVersionedObjectByHash}
  * @method
  */
-module.exports.getVersionedObjectByHash = StorageVersionedObjects.getVersionedObjectByHash;
+export const getVersionedObjectByHash = StorageVersionedObjects.getVersionedObjectByHash;
 
 // Versioned object list of versions
 
@@ -737,7 +737,7 @@ module.exports.getVersionedObjectByHash = StorageVersionedObjects.getVersionedOb
  * @see {@link module:storage-versioned-objects.listVersionsByIdHash|storage-versioned-objects.listVersionsByIdHash}
  * @method
  */
-module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
+export const listVersionsByIdHash = VersionMapQuery.getAllEntries;
 
 /**
  * Frontend for VersionMapQuery.allEntries() that accepts an ID object and calculates its crypto
@@ -753,7 +753,7 @@ module.exports.listVersionsByIdHash = VersionMapQuery.getAllEntries;
  * The promise is rejected with an Error object whose name is set to "FileNotFoundError" if the
  * object does not exist.
  */
-module.exports.listVersionsByIdObj = async function (
+export const listVersionsByIdObj = async function (
     obj: $ReadOnly<OneVersionedObjectTypes>
 ): Promise<Array<VersionMapEntry>> {
     const idHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(obj);
@@ -771,7 +771,7 @@ module.exports.listVersionsByIdObj = async function (
  * String constants for {@link SetAccessParam}'s `mode` parameter.
  * @type {{REPLACE: 'replace', ADD: 'add'}}
  */
-module.exports.SET_ACCESS_MODE = StorageBaseCommon.SET_ACCESS_MODE;
+export const SET_ACCESS_MODE = StorageBaseCommon.SET_ACCESS_MODE;
 
 // Create versioned objects with a Plan
 
@@ -779,22 +779,22 @@ module.exports.SET_ACCESS_MODE = StorageBaseCommon.SET_ACCESS_MODE;
  * @see {@link module:plan.createManyObjects|plan.createManyObjects}
  * @method
  */
-module.exports.createManyObjectsThroughPurePlan = Plan.createManyObjectsThroughPurePlan;
+export const createManyObjectsThroughPurePlan = Plan.createManyObjectsThroughPurePlan;
 
 /**
  * @see {@link module:plan.createSingleObject|plan.createSingleObject}
  * @method
  */
-module.exports.createSingleObjectThroughPurePlan = Plan.createSingleObjectThroughPurePlan;
+export const createSingleObjectThroughPurePlan = Plan.createSingleObjectThroughPurePlan;
 
 /**
  * @see {@link module:plan.createManyObjects|plan.createManyObjects}
  * @method
  */
-module.exports.createManyObjectsThroughImpurePlan = Plan.createManyObjectsThroughImpurePlan;
+export const createManyObjectsThroughImpurePlan = Plan.createManyObjectsThroughImpurePlan;
 
 /**
  * @see {@link module:plan.createSingleObject|plan.createSingleObject}
  * @method
  */
-module.exports.createSingleObjectThroughImpurePlan = Plan.createSingleObjectThroughImpurePlan;
+export const createSingleObjectThroughImpurePlan = Plan.createSingleObjectThroughImpurePlan;

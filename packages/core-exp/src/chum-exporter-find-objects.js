@@ -9,6 +9,7 @@
  */
 
 import type {AddHashToCollectionAndWait, HashesCollectionApi} from './chum-exporter-collector.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
@@ -43,16 +44,15 @@ type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise<boolean>;
  */
 type ProcessAccessObjsDataFn = ($ReadOnlyArray<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
-const ChumExporterCollector = require('./chum-exporter-collector.js');
-const ChumExporterStorageMonitor = require('./chum-exporter-storage-monitor.js');
-const FindAccessObjects = require('./find-access-objects.js');
-const MessageBus = require('./message-bus.js').create('chum-exporter-find-objects');
-const ObjectGraphIterator = require('./object-graph-iterator.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const TypeChecks = require('./type-checks.js');
+import * as ChumExporterCollector from './chum-exporter-collector.js';
+import * as ChumExporterStorageMonitor from './chum-exporter-storage-monitor.js';
+import * as FindAccessObjects from './find-access-objects.js';
+import {create as createMB} from './message-bus.js';
+import * as ObjectGraphIterator from './object-graph-iterator.js';
+import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
+import {isNumber} from './type-checks.js';
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isNumber = TypeChecks.isNumber;
+const MessageBus: MessageBusObj = createMB('chum-exporter-find-objects');
 
 /**
  * Each Access[Mutable] object is the root of a graph of objects accessible to the remote
@@ -285,7 +285,7 @@ const createProcessAccessObjDataFn = (
  * @returns {function(number,boolean,boolean,number):Promise<void>} Returns a function that
  * handles the decoupled part of the remote request to send accessible object events
  */
-module.exports.createFindAccessibleObjects = (
+export const createFindAccessibleObjects = (
     WebsocketObj: WebsocketPromisifierAPI,
     addAccessibleHashToCache: (hash: SHA256Hash) => boolean,
     subscribeToOnAcknowledgeMsg: ((number, number) => void) => void,

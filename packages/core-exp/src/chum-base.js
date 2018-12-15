@@ -113,7 +113,7 @@ export type ChumListOfTransfers = {|
  *   ACKNOWLEDGE: 9
  * }}
  */
-const MESSAGE_TYPES = {
+export const MESSAGE_TYPES = {
     // Checks if the com. partner is known and if the passwords match. Returns true or error as
     // string. Error example: password doesn't match, person not found.
     AUTHENTICATE: 1,
@@ -143,5 +143,3 @@ const MESSAGE_TYPES = {
     // Acknowledge reception of objects (after they have been saved locally)
     ACKNOWLEDGE: 9
 };
-
-module.exports.MESSAGE_TYPES = MESSAGE_TYPES;

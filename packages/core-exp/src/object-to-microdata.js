@@ -72,11 +72,10 @@ import type {Void} from './type-checks.js';
  * "RecipeRule".
  */
 
-const CoreTypes = require('./core-types.js');
-const ObjectRecipes = require('./object-recipes.js');
-
-const stringify = require('./util/sorted-stringify.js').stringify;
-const isHash = require('./type-checks.js').isHash;
+import * as CoreTypes from './core-types.js';
+import * as ObjectRecipes from './object-recipes.js';
+import {stringify} from './util/sorted-stringify.js';
+import {isHash} from './type-checks.js';
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
@@ -113,16 +112,14 @@ const escapeHtml = function (html: string): string {
  * array so that the SHA-256 hash of the microdata string representation always is the same
  * @returns {string} Returns a string created from the sorted (or not) array of strings
  */
-const maybeSortAndCreateString = function (
+export function maybeSortAndCreateString (
     array: Array<string>,  // MUTATED
     sort?: boolean = false
 ): string {
     return sort ?
         array.sort().join('') :
         array.join('');
-};
-
-module.exports.maybeSortAndCreateString = maybeSortAndCreateString;
+}
 
 const REFERENCE = 'Reference';
 const REFERENCE_TO_ID = 'ReferenceToId';
@@ -440,8 +437,6 @@ const convertNestedObjects = function (
     );
 };
 
-const ID_OBJECT_ATTR = 'data-id-object="true"';
-
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
  * the beginning of the outer span tag to make ONE ID object microdata from mere ONE object
@@ -460,7 +455,7 @@ const ID_OBJECT_ATTR = 'data-id-object="true"';
  *
  * @type {string}
  */
-module.exports.ID_OBJECT_ATTR = ID_OBJECT_ATTR;
+export const ID_OBJECT_ATTR = 'data-id-object="true"';
 
 /**
  * Converts the data for one given ONE object type to microdata by iterating over all rules of
@@ -565,7 +560,7 @@ const convertObject = function (
  * @returns {string} Microdata representation of the object
  * @throws {(Error|TypeError)} Throws a `TypeError` if the mandatory object parameter is missing
  */
-module.exports.convert = function (
+export function convert (
     obj: $ReadOnly<OneObjectTypes | OneVersionedIdObjectTypes>,
     makeIdObject?: boolean = false
 ): string {
@@ -574,4 +569,4 @@ module.exports.convert = function (
     }
 
     return convertObject(obj, '', makeIdObject);
-};
+}

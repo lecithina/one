@@ -81,42 +81,34 @@ import type {Null} from '../type-checks.js';
  * platform-independent.
  */
 
-const CryptoHelpers = require('./crypto-helpers.js');
-const ObjectUtils = require('../util/object.js');
-const ObjectToMicrodata = require('../object-to-microdata.js');
-const StorageBaseCommon = require('../storage-base-common.js');
-const TypeChecks = require('../type-checks.js');
-
-const BINARY = require('../object-recipes.js').BINARY;
+import * as CryptoHelpers from './crypto-helpers.js';
+import * as ObjectUtils from '../util/object.js';
+import * as ObjectToMicrodata from '../object-to-microdata.js';
+import * as StorageBaseCommon from '../storage-base-common.js';
+import * as TypeChecks from '../type-checks.js';
+import {BINARY} from '../object-recipes.js';
 
 type DBObject = {|
     database: Null<IDBDatabase>,
     name: string
 |};
 
-module.exports.db = {
+export const db: DBObject = {
     database: null,
     name: 'ONE'
 };
-
-// For the delete() function in ./storage-base-delete.js and for the browser test runner
-// (an open IndexedDB database needs to be closed before it can be deleted after running a test).
-// The values are the same as for the local variables dbGlobal and dbNameGlobal.
-const db: DBObject = module.exports.db;
 
 /**
  * @returns {IDBDatabase} Returns the database instance
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
-module.exports.getDbInstance = function (): IDBDatabase {
+export function getDbInstance (): IDBDatabase {
     if (db.database === null) {
         throw new Error('DB not initialized');
     }
 
     return db.database;
-};
-
-const getDbInstance = module.exports.getDbInstance;
+}
 
 /**
  * @param {SHA256Hash} instanceIdHash
@@ -125,7 +117,7 @@ const getDbInstance = module.exports.getDbInstance;
  * @returns {Promise<undefined>}
  * @throws {TypeError} Throws a `TypeError` if the first parameter is not a hash
  */
-module.exports.init = function (
+export function init (
     instanceIdHash: SHA256Hash,
     createIfMissing?: boolean = false,
     name?: string = 'OneDB'
@@ -194,7 +186,7 @@ module.exports.init = function (
             resolve();
         };
     });
-};
+}
 
 /**
  * @param {string} filename
@@ -205,7 +197,7 @@ module.exports.init = function (
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-module.exports.readUTF8TextFile = function (
+export function readUTF8TextFile (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<string> {
@@ -244,9 +236,7 @@ module.exports.readUTF8TextFile = function (
             }
         };
     });
-};
-
-const readUTF8TextFile = module.exports.readUTF8TextFile;
+}
 
 /**
  * **Note that existing files will not be overwritten!** That is because this function is
@@ -263,7 +253,7 @@ const readUTF8TextFile = module.exports.readUTF8TextFile;
  * creation status string (new, exists).
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given
  */
-module.exports.writeUTF8TextFile = function (
+export function writeUTF8TextFile (
     contents: string,
     filename: string,
     type?: StorageDirTypes = 'objects'
@@ -314,9 +304,7 @@ module.exports.writeUTF8TextFile = function (
         // Unused, because the write is not final yet, only when the transaction is complete.
         // request.onsuccess = () => undefined;
     });
-};
-
-const writeUTF8TextFile = module.exports.writeUTF8TextFile;
+}
 
 /**
  * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
@@ -337,7 +325,7 @@ const writeUTF8TextFile = module.exports.writeUTF8TextFile;
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-module.exports.writeUTF8SystemMapFile = function (
+export function writeUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'version-maps' | 'reverse-maps'
@@ -385,7 +373,7 @@ module.exports.writeUTF8SystemMapFile = function (
         // Unused, because the write is not final yet, only when the transaction is complete.
         // request.onsuccess = () => undefined;
     });
-};
+}
 
 /**
  * **This function is reserved for system internal version-map and reverse-map files.** All other
@@ -400,7 +388,7 @@ module.exports.writeUTF8SystemMapFile = function (
  * @throws {TypeError} Throws a `TypeError` if no filename and/or no contents is given, or if
  * the 3rd parameter is not "reverse-maps" or "version-maps"
  */
-module.exports.appendUTF8SystemMapFile = function (
+export function appendUTF8SystemMapFile (
     contents: string,
     filename: string,
     type: 'reverse-maps' | 'version-maps'
@@ -455,7 +443,7 @@ module.exports.appendUTF8SystemMapFile = function (
             // writeRequest.onsuccess is unused because success is reported from the transaction
         };
     });
-};
+}
 
 /**
  * This function supports the higher-level storage function that determines a stored files type.
@@ -469,7 +457,7 @@ module.exports.appendUTF8SystemMapFile = function (
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-module.exports.getNCharacters = async function (
+export async function getNCharacters (
     filename: string,
     position?: number = 0,
     length?: number = 100
@@ -488,9 +476,7 @@ module.exports.getNCharacters = async function (
     }
 
     return value.substr(position, length);
-};
-
-const getNCharacters = module.exports.getNCharacters;
+}
 
 /**
  * @param {string} filename
@@ -498,7 +484,7 @@ const getNCharacters = module.exports.getNCharacters;
  * @returns {Promise<boolean>}
  * @throws {TypeError} Throws a `TypeError` if no filename is given
  */
-module.exports.exists = function (
+export function exists (
     filename: string,
     type?: StorageDirTypes = 'objects'
 ): Promise<boolean> {
@@ -520,13 +506,13 @@ module.exports.exists = function (
         // for the transaction's "oncomplete" handler.
         request.onsuccess = (): void => resolve(request.result !== 0);
     });
-};
+}
 
 /**
  * @returns {Promise<Array<string>>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
+export function listAllObjectHashes (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('objects');
 
@@ -541,13 +527,13 @@ module.exports.listAllObjectHashes = function (): Promise<SHA256Hash[]> {
         // for the transaction's "oncomplete" handler.
         request.onsuccess = (): void => resolve(request.result);
     });
-};
+}
 
 /**
  * @returns {Promise<Array<string>>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
+export function listAllIdHashes (): Promise<SHA256Hash[]> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('version-maps');
 
@@ -562,13 +548,13 @@ module.exports.listAllIdHashes = function (): Promise<SHA256Hash[]> {
         // for the transaction's "oncomplete" handler.
         request.onsuccess = (): void => resolve(request.result);
     });
-};
+}
 
 /**
  * @returns {Promise<Array<string>>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-module.exports.listAllReverseMapNames = function (): Promise<Array<string>> {
+export function listAllReverseMapNames (): Promise<Array<string>> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction('reverse-maps');
 
@@ -583,7 +569,7 @@ module.exports.listAllReverseMapNames = function (): Promise<Array<string>> {
         // for the transaction's "oncomplete" handler.
         request.onsuccess = (): void => resolve(request.result);
     });
-};
+}
 
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
@@ -593,7 +579,7 @@ module.exports.listAllReverseMapNames = function (): Promise<Array<string>> {
  * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
  * identifier for a recipe (that we know about)
  */
-module.exports.getFileType = async function (
+export async function getFileType (
     hash: SHA256Hash
 ): Promise<OneObjectTypeNamesAndBinary> {
     let firstChars: string;
@@ -610,7 +596,7 @@ module.exports.getFileType = async function (
     }
 
     return BINARY;
-};
+}
 
 /**
  * The string will be stored under the name resulting from calculation of a crypto-hash over the
@@ -623,7 +609,7 @@ module.exports.getFileType = async function (
  * @param {string} str A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
-module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreation> {
+export async function storeUTF8Clob (str: string): Promise<FileCreation> {
     if (str === undefined || str.length === 0) {
         throw new TypeError('String undefined or it has zero length');
     }
@@ -644,7 +630,7 @@ module.exports.storeUTF8Clob = async function (str: string): Promise<FileCreatio
         hash,
         status
     };
-};
+}
 
 /**
  * Three items as triple in an array structure: `[OneUnversionedObjectTypes, string, SHA256Hash]`
@@ -706,7 +692,7 @@ const storeObjs = function <T: OneUnversionedObjectTypes> (
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
  * creation.
  */
-module.exports.storeUnversionedObjects = async function <T: OneUnversionedObjectTypes> (
+export async function storeUnversionedObjects <T: OneUnversionedObjectTypes> (
     objs: $ReadOnlyArray<T>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return storeObjs(
@@ -724,4 +710,4 @@ module.exports.storeUnversionedObjects = async function <T: OneUnversionedObject
             )
         )
     );
-};
+}

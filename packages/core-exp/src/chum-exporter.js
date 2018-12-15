@@ -8,6 +8,7 @@
  * @version 0.0.1
  */
 
+import type {MessageBusObj} from './message-bus.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 import type {Void} from './type-checks.js';
@@ -52,14 +53,14 @@ export type ExporterStats = {|
     nrOfAcknowledged: number
 |};
 
-const ChumBase = require('./chum-base.js');
-const ChumExporterAuthenticator = require('./chum-exporter-authenticator.js');
-const ChumExporterServiceFunctions = require('./chum-exporter-service-functions.js');
-const FunctionUtils = require('./util/function.js');
-const MessageBus = require('./message-bus.js').create('chum-exporter');
-const PromiseUtils = require('./util/promise.js');
+import {MESSAGE_TYPES} from './chum-base.js';
+import * as ChumExporterAuthenticator from './chum-exporter-authenticator.js';
+import * as ChumExporterServiceFunctions from './chum-exporter-service-functions.js';
+import * as FunctionUtils from './util/function.js';
+import {create as createMB} from './message-bus.js';
+import * as PromiseUtils from './util/promise.js';
 
-const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
+const MessageBus: MessageBusObj = createMB('chum-exporter');
 
 /**
  * Function that creates a Chum exporter instance.
@@ -99,7 +100,7 @@ const MESSAGE_TYPES = ChumBase.MESSAGE_TYPES;
  * don't know if the recipient was able to successfully add them to their storage, as well as
  * the Person ID hash they used for authentication
  */
-module.exports.create = async function (
+export async function create (
     options: ChumExporterOptions
 ): Promise<ExporterStats> {
     const {
@@ -238,4 +239,4 @@ module.exports.create = async function (
     );
 
     return exporterStats;
-};
+}

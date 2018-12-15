@@ -33,10 +33,9 @@
 
 import type {VersionMapEntry} from './storage.js';
 
-const PromiseUtils = require('./util/promise.js');
-const StorageBase = require('./system/storage-base.js');
-
-const ensureHash = require('./type-checks.js').ensureHash;
+import * as PromiseUtils from './util/promise.js';
+import * as StorageBase from './system/storage-base.js';
+import {ensureHash} from './type-checks.js';
 
 // Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters
 // and each SHA-256 hash is 64 (hexadecimal) characters long.
@@ -126,7 +125,7 @@ const getNthLineSerialized = function (
  * version.
  * @returns {Promise<SHA256Hash>} Returns the SHA-256 object hash stored for the given index
  */
-module.exports.getNthHash = async function (
+export async function getNthHash (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<SHA256Hash> {
@@ -135,7 +134,7 @@ module.exports.getNthHash = async function (
 
     // The object hash starts at position 16 + 1 + 64 + 1
     return ensureHash(entry.substr(82, 64));
-};
+}
 
 /**
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
@@ -147,7 +146,7 @@ module.exports.getNthHash = async function (
  * version.
  * @returns {Promise<VersionMapEntry>} Returns a VersionMapEntry object
  */
-module.exports.getNthEntry = async function (
+export async function getNthEntry (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<VersionMapEntry> {
@@ -159,7 +158,7 @@ module.exports.getNthEntry = async function (
         planHash: ensureHash(entry.substr(17, 64)),
         hash: ensureHash(entry.substr(82, 64))
     };
-};
+}
 
 /**
  * Reads the version map with the given ID hash
@@ -198,7 +197,7 @@ const getAllEntriesFn = async function (
  * versioned object
  * @returns {Promise<Array<VersionMapEntry>>} Returns an array VersionMapEntry objects
  */
-module.exports.getAllEntries = function (
+export function getAllEntries (
     idHash: SHA256Hash
 ): Promise<Array<VersionMapEntry>> {
     return PromiseUtils.serializeWithType(
@@ -212,4 +211,4 @@ module.exports.getAllEntries = function (
             }
         }
     );
-};
+}

@@ -13,14 +13,14 @@ import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.j
 import type {TrackingPromiseObj} from '../util/promise.js';
 import type {Null} from '../type-checks.js';
 
-const path = require('path');
-const fs = require('fs');
-const crypto = require('crypto');
+import * as path from 'path';
+import * as fs from 'fs';
+import * as crypto from 'crypto';
 
-const PromiseUtils = require('../util/promise.js');
-const StorageBase = require('./storage-base.js');
-const StorageBaseDeleteFile = require('./storage-base-delete-file.js');
-const StorageBaseCommon = require('../storage-base-common.js');
+import * as PromiseUtils from '../util/promise.js';
+import * as StorageBase from './storage-base.js';
+import * as StorageBaseDeleteFile from './storage-base-delete-file.js';
+import * as StorageBaseCommon from '../storage-base-common.js';
 
 /**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
@@ -28,7 +28,7 @@ const StorageBaseCommon = require('../storage-base-common.js');
  * requested. Unlike React Native node.js can handle binary data so this flag is unused here.
  * @type {boolean=}
  */
-module.exports.USE_BASE64 = undefined;
+export const USE_BASE64 = undefined;
 
 /**
  * Promisified version of node.js file rename method. This "rename" refuses to replace an
@@ -127,7 +127,7 @@ const moveFromTempToObjectSpace = function (
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-module.exports.createFileReadStream = function (
+export function createFileReadStream (
     hash: SHA256Hash,
     encoding?: 'base64' | 'utf8'
 ): SimpleReadStream {
@@ -262,7 +262,7 @@ module.exports.createFileReadStream = function (
     });
 
     return API;
-};
+}
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to
@@ -276,7 +276,7 @@ module.exports.createFileReadStream = function (
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
@@ -451,7 +451,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
     });
 
     return API;
-};
+}
 
 /**
  * This method stores streams in binary format. While this is a very low-level function it still
@@ -461,7 +461,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
  * @param {stream$Readable} readStream
  * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */
-module.exports.storeNodeJSReadStream = function (
+export function storeNodeJSReadStream (
     readStream: stream$Readable
 ): Promise<FileCreation> {
     return new Promise((resolve, reject) => {
@@ -516,4 +516,4 @@ module.exports.storeNodeJSReadStream = function (
         // 2 - Pipe it to be written to disk
         readStream.pipe(writeStream);
     });
-};
+}

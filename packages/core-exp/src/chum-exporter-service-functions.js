@@ -27,20 +27,20 @@
  */
 
 import type {PersonObj} from './core-types.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 import type {VersionedObjectResult} from './storage.js';
 import type {Void} from './type-checks.js';
 
-const MessageBus = require('./message-bus.js').create('chum-exporter-service-functions');
-const ObjectUtils = require('./util/object.js');
-const StorageBase = require('./system/storage-base.js');
-const StorageStreams = require('./system/storage-streams.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const TypeChecks = require('./type-checks.js');
-const VersionMapQuery = require('./version-map-query.js');
+import {create as createMB} from './message-bus.js';
+import * as ObjectUtils from './util/object.js';
+import * as StorageBase from './system/storage-base.js';
+import * as StorageStreams from './system/storage-streams.js';
+import * as StorageVersionedObjects from './storage-versioned-objects.js';
+import {isObject, ensureArrayOfSHA256Hash, ensureHash} from './type-checks.js';
+import * as VersionMapQuery from './version-map-query.js';
 
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isObject = TypeChecks.isObject;
+const MessageBus: MessageBusObj = createMB('chum-exporter-service-functions');
 
 // NOTE: ALL PARAMETERS ARE OF TYPE "mixed" - the data comes from the network and needs to be
 // checked!
@@ -55,7 +55,7 @@ const isObject = TypeChecks.isObject;
  * @returns {function(SHA256Hash,SHA256Hash):Promise<undefined>} Returns a function to handle
  * authentication of the remote Chum importer
  */
-module.exports.createAuthenticateFn = (
+export const createAuthenticateFn = (
     onAuthenticated: (personIdHash: SHA256Hash) => void
 ) => async (
     data: mixed,  // expecting SHA256Hash (Person ID hash)
@@ -63,7 +63,7 @@ module.exports.createAuthenticateFn = (
 ): Promise<void> => {
     // RECEIVES NETWORK DATA
     // No need to check "passwordHash" because we compare it to the secret
-    const personIdHash: SHA256Hash = TypeChecks.ensureHash(data);
+    const personIdHash: SHA256Hash = ensureHash(data);
 
     MessageBus.send('log', 'AUTHENTICATE: ' + personIdHash + ' with ' + String(secret));
 
@@ -110,7 +110,7 @@ const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
  * Chum importer requests and accepts an {@link AccessibleObjectsRequestOptions} object as its
  * single argument (received over the network), which is type-checked before use.
  */
-module.exports.createFindAccessibleObjectsFn = (
+export const createFindAccessibleObjectsFn = (
     findAccessibleObjectsDETACHED: (number, boolean) => Void<Promise<void>>,
     keepRunningLocalSetting: boolean
 ) => (
@@ -169,7 +169,7 @@ module.exports.createFindAccessibleObjectsFn = (
  * @returns {function(string):string} Returns a function that takes a ONE object type string
  * and returns a ONE Recipe object in microdata form
  */
-module.exports.createSendRecipeFn = (
+export const createSendRecipeFn = (
     logSentObject: (hash: SHA256Hash, idHash?: SHA256Hash) => void
 ) => async (
     type: mixed
@@ -222,7 +222,7 @@ module.exports.createSendRecipeFn = (
  * @returns {function(SHA256Hash,?('base64'|'utf8')):Promise<SimpleReadStream>} Returns an
  * asynchronous function that handles a Chum importer's request to send a BLOB as a stream
  */
-module.exports.createSendBlobFn = (
+export const createSendBlobFn = (
     logSentBlob: (hash: SHA256Hash) => void,
     getAccessibleHashStatus: (hash: SHA256Hash) => Void<boolean>,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
@@ -233,7 +233,7 @@ module.exports.createSendBlobFn = (
     MessageBus.send('log', 'SEND-BLOB: ' + JSON.stringify(data));
 
     // RECEIVES NETWORK DATA
-    const hash: SHA256Hash = TypeChecks.ensureHash(data);
+    const hash: SHA256Hash = ensureHash(data);
 
     // Requests for BLOBs: undefined (normal case) or base64 (React Native client)
     // Requests for CLOBs and ONE objects: utf8
@@ -294,7 +294,7 @@ module.exports.createSendBlobFn = (
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
  * microdata string of the ONE object identified by the given SHA-256 hash
  */
-module.exports.createSendObjectFn = (
+export const createSendObjectFn = (
     logSentObject: (hash: SHA256Hash) => void,
     getAccessibleHashStatus: (hash: SHA256Hash) => Void<boolean>,
     addToUnacknowledgedList: (hash: SHA256Hash) => void
@@ -304,7 +304,7 @@ module.exports.createSendObjectFn = (
     MessageBus.send('log', 'SEND-OBJECT: ' + JSON.stringify(data));
 
     // RECEIVES NETWORK DATA
-    const hash: SHA256Hash = TypeChecks.ensureHash(data);
+    const hash: SHA256Hash = ensureHash(data);
 
     const status: Void<boolean> = getAccessibleHashStatus(hash);
 
@@ -357,7 +357,7 @@ module.exports.createSendObjectFn = (
  * @param {function(Array<SHA256Hash>)} onAcknowledgeMsg
  * @returns {function(Array<SHA256Hash>)} Returns a function that handles ACKNOWLEDGE requests
  */
-module.exports.createAcknowledgeFn = (
+export const createAcknowledgeFn = (
     onAcknowledgeMsg: (Array<SHA256Hash>) => void
 ) => (
     data: mixed
@@ -366,6 +366,6 @@ module.exports.createAcknowledgeFn = (
 
     // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
     onAcknowledgeMsg(
-        TypeChecks.ensureArrayOfSHA256Hash(data)
+        ensureArrayOfSHA256Hash(data)
     );
 };

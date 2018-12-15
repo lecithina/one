@@ -13,12 +13,13 @@ import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import type {TrackingPromiseObj} from '../util/promise';
 import type {Null} from '../type-checks';
 
-const RNFetchBlob = require('react-native-fetch-blob').default;
+import {default as RNFetchBlob} from 'react-native-fetch-blob';
+import * as PromiseUtils from '../util/promise.js';
+import * as StorageBaseCommon from '../storage-base-common.js';
+import * as StorageBase from './storage-base.js';
 
-// const MessageBus = require('../message-bus.js').create('react-native/storage-streams');
-const PromiseUtils = require('../util/promise.js');
-const StorageBaseCommon = require('../storage-base-common.js');
-const StorageBase = require('./storage-base.js');
+// import {create as createMB} from '../message-bus.js'
+// const MessageBus: MessageBusObj = createMB('react-native/storage-streams');
 
 /**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
@@ -28,7 +29,7 @@ const StorageBase = require('./storage-base.js');
  * on the sending side.
  * @type {boolean}
  */
-module.exports.USE_BASE64 = true;
+export const USE_BASE64 = true;
 
 /**
  * **Note:** react-native-fetch-blob streams don't have any flow control: Once started, a new
@@ -54,7 +55,7 @@ module.exports.USE_BASE64 = true;
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-module.exports.createFileReadStream = function (
+export function createFileReadStream (
     hash: SHA256Hash,
     encoding?: 'base64' | 'utf8'  // This platform has no true binary streams
 ): SimpleReadStream {
@@ -169,7 +170,7 @@ module.exports.createFileReadStream = function (
             }
         }: Object)
     );
-};
+}
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to
@@ -186,7 +187,7 @@ module.exports.createFileReadStream = function (
  * across the Javascript-Android/iOS native bridge.
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-module.exports.createFileWriteStream = function (
+export function createFileWriteStream (
     encoding?: 'base64' | 'utf8'  // This platform has no true binary streams
 ): SimpleWriteStream {
     // Generate a random name for the temporary file by creating a random number sequence of
@@ -319,7 +320,7 @@ module.exports.createFileWriteStream = function (
             }
         }: Object)
     );
-};
+}
 
 /**
  * **This method is available on node.js**
@@ -331,4 +332,4 @@ module.exports.createFileWriteStream = function (
  * @param {stream$Readable} readStream
  * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */
-module.exports.storeNodeJSReadStream = undefined;
+export const storeNodeJSReadStream = undefined;

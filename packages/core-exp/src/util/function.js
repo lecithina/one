@@ -53,10 +53,7 @@ export type ThrottledFunction = {|
     throttled: () => void
 |};
 
-const TypeChecks = require('../type-checks.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isFunction = TypeChecks.isFunction;
+import {isFunction} from '../type-checks.js';
 
 /**
  * Convenience wrapper for "accumulator Map objects" where new entries are added per each key
@@ -69,7 +66,7 @@ const isFunction = TypeChecks.isFunction;
  * is created
  * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API object
  */
-module.exports.createArrayValueMap = function <K, V> (
+export function createArrayValueMap<K, V> (
     mapObj?: Map<K, Array<V>> = new Map()
 ): ArrayValueMap<K, V> {
     return {
@@ -102,7 +99,7 @@ module.exports.createArrayValueMap = function <K, V> (
             );
         }
     };
-};
+}
 
 /**
  * Common methods to flatten an array in Javascript are
@@ -151,7 +148,7 @@ const flatten = function <T, X> (
  * @param {number} [depth=1]
  * @returns {Array<*>} Returns a new array that is the flattened version of the input array
  */
-module.exports.flat = function <T, X> (
+export function flat<T, X> (
     arr: $ReadOnlyArray<Array<T> | X>,
     depth?: number = 1
 ): Array<T | X> {
@@ -176,7 +173,7 @@ module.exports.flat = function <T, X> (
     }
 
     return flatten(arr, depth);
-};
+}
 
 /**
  * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
@@ -282,7 +279,7 @@ module.exports.flat = function <T, X> (
  * wrapped function returns the return value of the function it wraps **or `undefined`** in case
  * of an error, unless `rethrow` is `true`.
  */
-module.exports.createAsyncErrorWrapper = (
+export const createAsyncErrorWrapper = (
     onError: (Error) => void,
     rethrow: boolean = false
 ) => <T: Function> (
@@ -315,7 +312,7 @@ module.exports.createAsyncErrorWrapper = (
  * @returns {Function} Returns a function that returns the cached result if it is available,
  * otherwise it runs the supplied function
  */
-module.exports.memoize = function <T: Function> (
+export function memoize<T: Function> (
     fn: T,
     keyFunc: ($ReadOnlyArray<mixed>) => mixed = args => args[0]
 ): T {
@@ -336,7 +333,7 @@ module.exports.memoize = function <T: Function> (
             return cachedResult;
         }: any): T
     );
-};
+}
 
 /**
  * This is a throttle function with a "guaranteed and fixed delay since call" guarantee:
@@ -369,7 +366,7 @@ module.exports.memoize = function <T: Function> (
  * @returns {ThrottledFunction} Returns an object with the throttled function and a function to
  * cancel the timer if it is running.
  */
-module.exports.throttleWithFixedDelay = function <T: Function> (
+export function throttleWithFixedDelay<T: Function> (
     fn: T,
     delay: number,
     onError?: (Error) => void
@@ -415,4 +412,4 @@ module.exports.throttleWithFixedDelay = function <T: Function> (
         cancel,
         throttled
     };
-};
+}

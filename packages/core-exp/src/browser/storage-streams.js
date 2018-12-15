@@ -8,6 +8,7 @@
  * @version 0.0.1
  */
 
+// import type {MessageBusObj} from '../message-bus.js';
 import type {FileCreation, FileCreationStatus} from '../storage.js';
 import type {
     ReadStreamOnDataFn,
@@ -17,19 +18,15 @@ import type {
 import type {TrackingPromiseObj} from '../util/promise.js';
 import type {Null} from '../type-checks.js';
 
-const base64js = require('base64-js');
+import * as base64js from 'base64-js';
+import * as CryptoHelpers from './crypto-helpers.js';
+// import {create as createMB} from '../message-bus.js';
+import * as PromiseUtils from '../util/promise.js';
+import * as StorageBaseCommon from '../storage-base-common.js';
+import {isString} from '../type-checks.js';
+import {getDbInstance, writeUTF8TextFile} from './storage-base.js';
 
-const CryptoHelpers = require('./crypto-helpers.js');
-// const MessageBus = require('../message-bus.js').create('browser/storage-streams');
-const PromiseUtils = require('../util/promise.js');
-const StorageBaseCommon = require('../storage-base-common.js');
-const StorageBase = require('./storage-base.js');
-const TypeChecks = require('../type-checks.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isString = TypeChecks.isString;
-
-const getDbInstance = require('./storage-base.js').getDbInstance;
+// const MessageBus: MessageBusObj = createMB('browser/storage-streams');
 
 const BLOB_STORAGE_TYPE = 'objects';
 
@@ -110,7 +107,7 @@ const readStringOrBuffer = function (filename: string): Promise<string | ArrayBu
  * requested. Unlike React Native browsers can handle binary data so this flag is unused here.
  * @type {boolean=}
  */
-module.exports.USE_BASE64 = undefined;
+export const USE_BASE64 = undefined;
 
 /**
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
@@ -139,7 +136,7 @@ module.exports.USE_BASE64 = undefined;
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-module.exports.createFileReadStream = function (
+export function createFileReadStream (
     hash: SHA256Hash,
     encoding?: 'base64' | 'utf8'
 ): SimpleReadStream {
@@ -254,7 +251,7 @@ module.exports.createFileReadStream = function (
             }
         }: Object)
     );
-};
+}
 
 /**
  * @param {Array<ArrayBuffer>} buffers MUTATED: The array is emptied to allow garbage
@@ -295,7 +292,7 @@ const concatenateBuffersAndClearArray = function (buffers: Array<ArrayBuffer>): 
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
-module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
+export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker: TrackingPromiseObj<FileCreation> = PromiseUtils.createTrackingPromise();
 
@@ -396,7 +393,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
                 totalUTF8File = chunks.join();
                 chunks.length = 0;
                 hash = await CryptoHelpers.createCryptoHash(totalUTF8File);
-                status = await StorageBase.writeUTF8TextFile(totalUTF8File, hash);
+                status = await writeUTF8TextFile(totalUTF8File, hash);
                 totalUTF8File = null;
             } else {
                 // "chunks" array is deliberately emptied in the process of concatenating the
@@ -408,7 +405,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
                 // TYPE HACK: If it weren't for the Flow types that function would not care what it
                 // writes. It simply does a add() operation to add the data to the IndexedDB
                 // object store.
-                status = await StorageBase.writeUTF8TextFile((totalBinaryFile: any), hash);
+                status = await writeUTF8TextFile((totalBinaryFile: any), hash);
                 totalBinaryFile = null;
             }
         } catch (err) {
@@ -459,7 +456,7 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
             }
         }: Object)
     );
-};
+}
 
 /**
  * **This method is available on node.js**
@@ -471,4 +468,4 @@ module.exports.createFileWriteStream = function (encoding?: 'base64' | 'utf8'): 
  * @param {stream$Readable} readStream
  * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */
-module.exports.storeNodeJSReadStream = undefined;
+export const storeNodeJSReadStream = undefined;

@@ -20,7 +20,7 @@
  * XHR calls to a server.
  *
  * @example
- * const logger = require('one/lib/logger.js');
+ * const logger from 'one/lib/logger.js');
  * logger.start();
  *
  * // Or more simply
@@ -31,8 +31,12 @@
 
 /* eslint-disable no-console */
 
-const Instance = require('./instance.js');
-const MessageBus = require('./message-bus.js').create('logger');
+import * as Instance from './instance.js';
+import type {MessageBusObj} from './message-bus.js';
+
+import {create as createMB} from './message-bus.js';
+
+const MessageBus: MessageBusObj = createMB('logger');
 
 const isBrowser = typeof window !== 'undefined' && {}.toString.call(window) === '[object Window]';
 
@@ -197,7 +201,7 @@ const log = function (level: LogLevels, src: string, messages: $ReadOnlyArray<mi
  * @param {{includeInstanceName:boolean}} [includeInstanceName={includeInstanceName:false}]
  * @returns {undefined} Returns nothing
  */
-module.exports.start = function (
+export function start (
     {includeInstanceName = false}: {includeInstanceName: boolean} = {}
 ) {
     printInstanceName = includeInstanceName;
@@ -208,4 +212,4 @@ module.exports.start = function (
     MessageBus.on('error', (src, ...messages): void => log('error', src, messages));
 
     log('info', 'Logger started.', ['logger']);
-};
+}

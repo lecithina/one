@@ -15,8 +15,8 @@
 import type {OneObjectTypeNames} from '../core-types.js';
 import type {StorageObjectsOverview} from '../storage-statistics.js';
 
-const Instance = require('../instance.js');
-const StorageStatistics = require('../storage-statistics.js');
+import * as Instance from '../instance.js';
+import * as StorageStatistics from '../storage-statistics.js';
 
 const directory = process.argv[2];
 

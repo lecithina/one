@@ -24,20 +24,11 @@ import type {
 } from './storage.js';
 import type {Void} from './type-checks.js';
 
-const ObjectRecipes = require('./object-recipes.js');
-const StorageBaseCommon = require('./storage-base-common.js');
-const StorageUnversionedObjects = require('./storage-unversioned-objects.js');
-const StorageVersionedObjects = require('./storage-versioned-objects.js');
-const VersionMapUpdater = require('./version-map-updater.js');
-
-/**
- * Caching this imported property saves approximately half a femtosecond each time this property is
- * accessed /s
- * @private
- * @see {@link module:storage-base-common.VERSION_UPDATES}
- * @type {VersionUpdatesEnum}
- */
-const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
+import * as ObjectRecipes from './object-recipes.js';
+import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
+import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
+import * as StorageVersionedObjects from './storage-versioned-objects.js';
+import * as VersionMapUpdater from './version-map-updater.js';
 
 /**
  * From the previous results of a Plan stored in the PlanEnd object this function recreates the
@@ -71,7 +62,7 @@ const createPreviousUnversionedObjectResult = async (
         obj,
         hash: previousResult.reference.hash,
         // DIFFERENT: The object (obviously) already exists this time around
-        status: StorageBaseCommon.CREATION_STATUS.EXISTS
+        status: CREATION_STATUS.EXISTS
     };
 };
 
@@ -127,7 +118,7 @@ const createPreviousVersionedObjectCreation = async (
             planEndObj.plan,
             previousResult.reference.hash,
             obj,   // for version map update subscribers
-            StorageBaseCommon.CREATION_STATUS.EXISTS,
+            CREATION_STATUS.EXISTS,
             (
                 versionMapPolicy[ObjectRecipes.ensureVersionedObjectTypeName(previousResult.type)] ||
                 versionMapPolicy['*'] ||
@@ -151,7 +142,7 @@ const createPreviousVersionedObjectCreation = async (
         hash: previousResult.reference.hash,
         idHash: prevIdHash,
         // DIFFERENT: The object (obviously) already exists this time around
-        status: StorageBaseCommon.CREATION_STATUS.EXISTS,
+        status: CREATION_STATUS.EXISTS,
         timestamp
     };
 };
@@ -172,7 +163,7 @@ const createPreviousVersionedObjectCreation = async (
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectResult objects plus the PlanEnd object.
  */
-module.exports.getPreviousResult = async function (
+export async function getPreviousResult (
     {
         module: moduleName,
         versionMapPolicy = {}
@@ -218,4 +209,4 @@ module.exports.getPreviousResult = async function (
         planEnd: previousPlanEndObj,
         results
     };
-};
+}
