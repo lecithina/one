@@ -173,7 +173,7 @@ module.exports.init = async function (
     }
 
     if (!TypeChecks.isHash(instanceIdHash)) {
-        throw new TypeError('The first parameter is not an Instance ID hash');
+        throw new TypeError('The first parameter is not a hash');
     }
 
     // In case we get a slash-using path string, normalize for the current platform

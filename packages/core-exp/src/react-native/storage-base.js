@@ -108,7 +108,7 @@ module.exports.init = async function (
     }
 
     if (!TypeChecks.isHash(instanceIdHash)) {
-        throw new TypeError('The first parameter is not an Instance ID hash');
+        throw new TypeError('The first parameter is not a hash');
     }
 
     const instanceExists: boolean = await RNFetchBlob.fs.exists(directory + '/' + instanceIdHash);
