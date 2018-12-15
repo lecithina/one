@@ -2,6 +2,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * System-internal reverse maps are used to search backwards (upwards) in the ONE object tree.
  * It is easy to follow the links in objects to find a leaf node, but to go the other way and
  * find which higher level objects link to a (given) lower-level one is made possible by these
@@ -53,10 +60,6 @@
  * ```
  *
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {ReverseMapEntry} from './reverse-map-updater';

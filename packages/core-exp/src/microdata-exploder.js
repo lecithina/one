@@ -1,7 +1,14 @@
 // @flow
 'use strict';
 
-/*************************************************************************************************
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/* ***********************************************************************************************
  *
  * THIS MODULE IS ALMOST EXACTLY THE SAME AS microdata-to-object.js
  *
@@ -32,17 +39,9 @@
  * and undesirable in the purely synchronous parser because it does not save anything there, but
  * here we have to wait for included objects to be saved that could benefit from parallelization.
  *
- *************************************************************************************************/
+ * ********************************************************************************************* */
 
 /* eslint-disable no-await-in-loop */
-
-/**
- * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2018
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
- */
 
 import type {
     OneObjectTypeNames,

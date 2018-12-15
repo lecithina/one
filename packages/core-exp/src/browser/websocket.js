@@ -2,7 +2,6 @@
 'use strict';
 
 /**
- * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1

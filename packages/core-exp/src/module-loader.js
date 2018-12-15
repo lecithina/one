@@ -2,14 +2,17 @@
 'use strict';
 
 /**
- * The module-loader is used internally whenever you create a Plan. The Plan creation function
- * receives a module name (string) and loads that module and its direct and indirect
- * dependencies. The plan module delegates this job to the module-loader.
- * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
+ */
+
+/**
+ * The module-loader is used internally whenever you create a Plan. The Plan creation function
+ * receives a module name (string) and loads that module and its direct and indirect
+ * dependencies. The plan module delegates this job to the module-loader.
+ * @module
  */
 
 import type {ModuleObj} from './core-types.js';

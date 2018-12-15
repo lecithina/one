@@ -2,14 +2,17 @@
 'use strict';
 
 /**
- * This module contains the functions to convert ONE objects in their Javascript representation
- * to a UTF-8 microdata string, the format ONE objects are stored in and - very important! - from
- * which the SHA-256 representing the ONE object is calculated.
- * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
+ */
+
+/**
+ * This module contains the functions to convert ONE objects in their Javascript representation
+ * to a UTF-8 microdata string, the format ONE objects are stored in and - very important! - from
+ * which the SHA-256 representing the ONE object is calculated.
+ * @module
  */
 
 import type {

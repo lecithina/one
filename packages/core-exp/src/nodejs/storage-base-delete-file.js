@@ -2,6 +2,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * ONE does not normally delete anything from its storage. Plan rollbacks, "garbage collection"
  * that scans the entire storage for abandoned files (e.g. BLOBs or CLOBs not linked to from any
  * ONE object) and utility functions not part of the core ONE library may delete files.
@@ -10,10 +17,6 @@
  * files from ONE.
  *
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 /*
