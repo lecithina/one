@@ -20,6 +20,13 @@ const BABEL_OPTS = {
         // 'minify'
     ],
     plugins: [
+        [
+            '@babel/plugin-transform-modules-commonjs',
+            {
+                // We disallow default exports in ONE.core (eslint rule)
+                noInterop: true
+            }
+        ],
         '@babel/plugin-transform-runtime'
     ],
     comments: false
@@ -46,7 +53,7 @@ Options:
   help       This usage text.
 
   Target:
-  
+
   node       Build for node.js
   low        Build for low.js
   browser    Build for webbrowsers
@@ -55,7 +62,7 @@ Options:
   The -f option is for processing source files individually, usually by a watcher process:
 
   -f relative/path/script.js
-  
+
   Example for how to use it to build for the "node.js" target in a WebStorm watcher process that
   watches source files for changes and calls build.js when it detects a change: 
 
