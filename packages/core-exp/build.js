@@ -24,7 +24,7 @@ const BABEL_OPTS = {
             '@babel/plugin-transform-modules-commonjs',
             {
                 // We disallow default exports in ONE.core (eslint rule)
-                noInterop: true
+                noInterop: false
             }
         ],
         '@babel/plugin-transform-runtime'
