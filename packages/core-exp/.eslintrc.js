@@ -44,8 +44,8 @@ module.exports = {
         'browser': true
     },
     'plugins': [
-        'flowtype',
-        'import'
+        'import',
+        'flowtype'
         //'flowtype-errors'
     ],
     'rules': {
@@ -69,6 +69,8 @@ module.exports = {
         'flowtype/valid-syntax': 'warn',
 
         //'flowtype-errors/show-errors': 'error',
+
+        'import/no-duplicates': 'error',
 
         // -------------------------------------------------------------------------
         // eslint rules
@@ -149,7 +151,7 @@ module.exports = {
         // Rule to disallow a duplicate case label
         'no-duplicate-case': 'error',
         // Disallow duplicate imports
-        'no-duplicate-imports': 'error',
+        'no-duplicate-imports': 'off',
         // Disallow empty block statements
         'no-empty': 'error',
         // Disallow empty character classes
