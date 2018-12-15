@@ -2,6 +2,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * This module implements a very simple message bus system for loose coupling of components. It
  * is only used for logging initially but we keep it in case there is a good reason for loose
  * coupling, which may include communication between different instances. Messages are sent on a
@@ -9,10 +16,6 @@
  * The {@link module:logger|`logger`} module is an example for a message consumer.
  *
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {Void} from './type-checks.js';

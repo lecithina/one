@@ -2,14 +2,16 @@
 'use strict';
 
 /**
- * This module contains functions and definitions for the base storage module functions that are
- * shared across all platforms.
- *
- * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
+ */
+
+/**
+ * @module
+ * This module contains functions and definitions for the base storage module functions that are
+ * shared across all platforms.
  */
 
 import type {FileCreation} from './storage.js';

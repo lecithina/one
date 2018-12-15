@@ -2,14 +2,12 @@
 'use strict';
 
 /**
- * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
  * @copyright REFINIO GmbH 2017 and Maximilian Wisgickl 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
-
 
 import type {OneObjectTypeNamesAndBinary, OneUnversionedObjectTypes} from '../core-types.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
@@ -27,7 +25,6 @@ import type {Null} from '../type-checks.js';
  * platform-independent.
  */
 
-// Yes that module is not available, it's okay...
 const RNFetchBlob = require('react-native-fetch-blob').default;
 
 const CryptoHelpers = require('./crypto-helpers.js');

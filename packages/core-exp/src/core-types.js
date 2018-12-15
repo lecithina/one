@@ -2,16 +2,19 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * This module defines the core ONE object types. It has the Flow type definitions as well as
  * the recipes.
  *
  * **The module deliberately does not import any other module.** This ensures that
  *
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2018
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {FileCreation, ObjectCreationStatus} from './storage.js';

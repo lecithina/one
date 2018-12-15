@@ -2,11 +2,14 @@
 'use strict';
 
 /**
- * This module contains the function to initialize a ONE application instance.
- * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
+ */
+
+/**
+ * This module contains the function to initialize a ONE application instance.
+ * @module
  */
 
 import type {

@@ -2,6 +2,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * These are the methods we expose to ONE object creating modules. The creation of objects is
  * only possible through a Plan, which will provide a local (per Plan) version of the storage
  * API object with the storage functions filled in. The Plan creation function is going to
@@ -10,10 +17,6 @@
  * hashes in the PlanEnd object written at the end of a Plan. Apps or modules can use this API
  * to a) load objects, CLOBs and BLOBs, b) create Plans.
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {

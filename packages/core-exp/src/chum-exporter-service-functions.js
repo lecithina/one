@@ -2,6 +2,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * All functions in this module
  *
  * a) are exported,
@@ -17,10 +24,6 @@
  *    them and needs to react to errors they cause.
  *
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2018
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {PersonObj} from './core-types.js';

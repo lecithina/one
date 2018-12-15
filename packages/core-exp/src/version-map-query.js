@@ -2,6 +2,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * System-internal version maps for versioned objects are CSV files with LF (Unix style newline)
  * line endings and comma-separated pairs of Plan-hash, object-hash. The Plan hash shows which
  * Plan created the object whose hash is on the right side. All object hashes in a given version
@@ -22,10 +29,6 @@
  * The `timestamp` is the time when the version map entry was made.
  *
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {VersionMapEntry} from './storage.js';

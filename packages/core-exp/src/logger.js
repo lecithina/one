@@ -1,7 +1,12 @@
 // @flow
 'use strict';
 
-/* eslint-disable no-console */
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
 
 /**
  * This module attaches to the global MessageBus and after start attaches to all events of the types
@@ -22,21 +27,9 @@
  * require('one/lib/logger.js').start();
  *
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
-/**
- * @private
- * @typedef {Object} Logger
- * @property {Function} debug This function is used to write "debug" messages to the console.
- * @property {Function} info This function is used to write "info" messages to the console.
- * @property {Function} alert This function is used to write "alert" messages to the console.
- * @property {Function} error This function is used to write "error" messages to the console.
- */
-
+/* eslint-disable no-console */
 
 const Instance = require('./instance.js');
 const MessageBus = require('./message-bus.js').create('logger');
@@ -102,6 +95,15 @@ const LEVEL_COLOR = isBrowser ? {
 };
 
 type LogLevels = 'debug' | 'info' | 'alert' | 'error';
+
+/**
+ * @private
+ * @typedef {Object} Logger
+ * @property {Function} debug This function is used to write "debug" messages to the console.
+ * @property {Function} info This function is used to write "info" messages to the console.
+ * @property {Function} alert This function is used to write "alert" messages to the console.
+ * @property {Function} error This function is used to write "error" messages to the console.
+ */
 
 /**
  * @private

@@ -2,7 +2,6 @@
 'use strict';
 
 /**
- * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @author Maximilian Wisgickl <wisgicklma@gmail.com>
  * @copyright REFINIO GmbH 2017

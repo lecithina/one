@@ -2,13 +2,16 @@
 'use strict';
 
 /**
- * A ONE internal module to optimize the calculation of ID hashes from microdata without going
- * through a to-Javascript-object conversion.
- * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
+ */
+
+/**
+ * A ONE internal module to optimize the calculation of ID hashes from microdata without going
+ * through a to-Javascript-object conversion.
+ * @module
  */
 
 import type {OneObjectTypes, RecipeObj, RecipeRule} from './core-types.js';

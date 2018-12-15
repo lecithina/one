@@ -2,13 +2,16 @@
 'use strict';
 
 /**
- * The function to create {@link PlanEndObj|PlanEnd object} hashes has been extracted into its
- * own module to avoid a circular import.
- * @module
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
+ */
+
+/**
+ * The function to create {@link PlanEndObj|PlanEnd object} hashes has been extracted into its
+ * own module to avoid a circular import.
+ * @module
  */
 
 const CryptoHelpers = require('./system/crypto-helpers.js');

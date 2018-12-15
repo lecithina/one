@@ -2,6 +2,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH & Maximilian Wisgickl 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * This modules connects two ONE instances and synchronizes (transfers) all objects accessible
  * by one instance to the other. The exchange is bidirectional. When the synchronization is
  * finished a {@link ChumObj|Chum object} is written by both sides with a log of the exchange.
@@ -53,10 +60,6 @@
  * be used by the remote instance to only ask for objects created after that timestamp.
  *
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH & Maximilian Wisgickl 2018
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {VersionedObjectResult, WriteStorageApi} from './storage.js';

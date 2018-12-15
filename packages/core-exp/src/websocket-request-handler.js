@@ -1,6 +1,13 @@
 // @flow
 'use strict';
 
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
 import type {SimpleReadStream} from './storage-base-common.js';
 import type {MsgRequestObject} from './websocket-promisifier.js';
 import type {Null, Void} from './type-checks.js';

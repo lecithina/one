@@ -2,6 +2,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * ONE objects in storage form a directed graph. When ID object links are used they may form
  * cycles, without ID links cycles are not possible (one would have to calculate the SHA-256
  * hashes of objects directly or indirectly pointing at one another).
@@ -16,10 +23,6 @@
  * current object.
  *
  * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
  */
 
 import type {OneObjectTypes} from './core-types.js';
