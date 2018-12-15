@@ -33,6 +33,7 @@
     "chai": "*",
     "eslint": "*",
     "eslint-plugin-flowtype": "*",
+    "eslint-plugin-import": "*",
     "flow-bin": "*",
     "jsdoc": "*",
     "jsdoc-babel": "*",

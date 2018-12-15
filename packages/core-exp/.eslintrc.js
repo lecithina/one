@@ -3,7 +3,9 @@ module.exports = {
     // eslint recommended defaults can be found in [INSTALL_DIR]/eslint/conf/eslint.json
     'extends': [
         'eslint:recommended',
-        "plugin:flowtype/recommended"
+        'plugin:flowtype/recommended',
+        'plugin:import/errors',
+        'plugin:import/warnings'
     ],
     'parser': 'babel-eslint',
     'parserOptions': {
@@ -42,7 +44,8 @@ module.exports = {
         'browser': true
     },
     'plugins': [
-        'flowtype'//,
+        'flowtype',
+        'import'
         //'flowtype-errors'
     ],
     'rules': {
@@ -71,6 +74,14 @@ module.exports = {
         // eslint rules
         // -------------------------------------------------------------------------
 
+        'no-restricted-syntax':
+            [
+                'error',
+                {
+                    'selector': 'ExportDefaultDeclaration',
+                    'message': 'Prefer named exports'
+                }
+            ],
         // enforce line breaks after opening and before closing array brackets
         'array-bracket-newline': 'off',
         // Enforces return statements in callbacks of array's methods
@@ -222,20 +233,20 @@ module.exports = {
         'no-var': 'error',
         // Disallow whitespace before properties
         'no-whitespace-before-property': 'error',
-        'operator-linebreak': ['error', 'after', {"overrides": {"?": "ignore", ":": "ignore"}}],
+        'operator-linebreak': ['error', 'after', {'overrides': {'?': 'ignore', ':': 'ignore'}}],
         'padded-blocks': ['off', 'never'],
         'padding-line-between-statements': [
             'error',
-            { 'blankLine': 'always', 'prev': 'directive', 'next': 'import' },
-            { 'blankLine': 'always', 'prev': 'import', 'next': '*' },
-            { 'blankLine': 'any', 'prev': 'import', 'next': 'import' },
-            { 'blankLine': 'always', 'prev': '*', 'next': ['export', 'cjs-export'] },
-            { 'blankLine': 'always', 'prev': ['export', 'cjs-export'], 'next': '*' },
-            { 'blankLine': 'always', 'prev': '*', 'next': ['while', 'switch', 'for'] },
-            { 'blankLine': 'always', 'prev': '*', 'next': ['block','block-like'] },
-            { 'blankLine': 'always', 'prev': ['block','block-like'], 'next': 'return' },
-            { 'blankLine': 'always', 'prev': '*', 'next': ['const', 'let'] },
-            { 'blankLine': 'any', 'prev': ['const', 'let'], 'next': ['const', 'let'] }
+            {'blankLine': 'always', 'prev': 'directive', 'next': 'import'},
+            {'blankLine': 'always', 'prev': 'import', 'next': '*'},
+            {'blankLine': 'any', 'prev': 'import', 'next': 'import'},
+            {'blankLine': 'always', 'prev': '*', 'next': ['export', 'cjs-export']},
+            {'blankLine': 'always', 'prev': ['export', 'cjs-export'], 'next': '*'},
+            {'blankLine': 'always', 'prev': '*', 'next': ['while', 'switch', 'for']},
+            {'blankLine': 'always', 'prev': '*', 'next': ['block', 'block-like']},
+            {'blankLine': 'always', 'prev': ['block', 'block-like'], 'next': 'return'},
+            {'blankLine': 'always', 'prev': '*', 'next': ['const', 'let']},
+            {'blankLine': 'any', 'prev': ['const', 'let'], 'next': ['const', 'let']}
         ],
         // Suggest using arrow functions as callbacks
         'prefer-arrow-callback': 'error',
