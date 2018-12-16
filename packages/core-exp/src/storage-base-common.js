@@ -187,7 +187,22 @@ export function decorateAsFileNotFoundError (
 }
 
 /**
- * @see {@link module:storage.CREATION_STATUS}
+ * These static strings describe object creation. If an object did not exist yet - for versioned
+ * objects that includes any previous versions based on the ID-object - the status is "new". If
+ * an object that is to be created already exists (which is recognized because the names of all
+ * files are based on the SHA256 crypto hash of its contents) the status is "exists". For
+ * versioned objects this means the exact object already exists, not just a previous version
+ * (base don ID-object). The last state is used for versioned objects only. When a previous
+ * version of the object exists, based on the ID-object, but the exact version of the object
+ * does not, the object is created and added as a new version of the existing ID-object.
+ * *Note:* This is defined here and not in storage-unversioned-objects.js because then we
+ * would have to import that file here, but since we already do it the other way around it's
+ * easier to avoid a cyclic reference for such a minor thing, even though it works. **Always
+ * use the names (keys) on this structure, never use the values themselves!**
+ * @static
+ * @typedef {Object} ObjectCreationStatusEnum
+ * @property {"new"} NEW There was not even a previous version of this object
+ * @property {"exists"} EXISTS This exact object (identified by SHA-256) already exists
  */
 export const CREATION_STATUS = {
     NEW: 'new',
@@ -195,6 +210,13 @@ export const CREATION_STATUS = {
 };
 
 /**
+ /**
+ * This structure provides meaningful names for a set of internal constants used to determine
+ * the version map update policy when executing a Plan and creating versioned objects.
+ * The meaning of these values {@link VersionMapUpdatePolicy|is explained under
+ * `VersionMapUpdatePolicy`}. **Always use the names (keys) on this structure, never use the
+ * values themselves!**
+ *
  * Enum-symbols for internally used numbers that indicate the desired version map policy for
  * version map updates after object creation or Plan rerun.
  *
@@ -210,8 +232,13 @@ export const CREATION_STATUS = {
  *   NONE_IF_LATEST_AND_CREATED_BY_PLAN: 5
  * }
  * ```
- *
- * @see {@link module:storage.VERSION_UPDATES}
+ * @static
+ * @typedef {Object} VersionUpdatesEnum
+ * @property {1} ALWAYS
+ * @property {2} NONE
+ * @property {3} NONE_IF_LATEST
+ * @property {4} NONE_IF_CREATED_BY_PLAN
+ * @property {5} NONE_IF_LATEST_AND_CREATED_BY_PLAN
  */
 export const VERSION_UPDATES = {
     ALWAYS: 1,
