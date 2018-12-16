@@ -573,39 +573,14 @@ import {getAllEntries} from './version-map-query.js';
 // ===========================================================================================
 
 /**
- * This structure provides meaningful names for a set of internal constants used to determine
- * the version map update policy when executing a Plan and creating versioned objects.
- * The meaning of these values {@link VersionMapUpdatePolicy|is explained under
- * `VersionMapUpdatePolicy`}. **Always use the names (keys) on this structure, never use the
- * values themselves!**
- * @global
- * @typedef {Object} VersionUpdatesEnum
- * @property {1} ALWAYS
- * @property {2} NONE
- * @property {3} NONE_IF_LATEST
- * @property {4} NONE_IF_CREATED_BY_PLAN
- * @property {5} NONE_IF_LATEST_AND_CREATED_BY_PLAN
+ * @static
  * @type {VersionUpdatesEnum}
  */
 export {VERSION_UPDATES} from './storage-base-common.js';
 
 /**
- * These static strings describe object creation. If an object did not exist yet - for versioned
- * objects that includes any previous versions based on the ID-object - the status is "new". If
- * an object that is to be created already exists (which is recognized because the names of all
- * files are based on the SHA256 crypto hash of its contents) the status is "exists". For
- * versioned objects this means the exact object already exists, not just a previous version
- * (base don ID-object). The last state is used for versioned objects only. When a previous
- * version of the object exists, based on the ID-object, but the exact version of the object
- * does not, the object is created and added as a new version of the existing ID-object.
- * *Note:* This is defined here and not in storage-unversioned-objects.js because then we
- * would have to import that file here, but since we already do it the other way around it's
- * easier to avoid a cyclic reference for such a minor thing, even though it works. **Always
- * use the names (keys) on this structure, never use the values themselves!**
- * @global
- * @typedef {Object} ObjectCreationStatusEnum
- * @property {"new"} NEW There was not even a previous version of this object
- * @property {"exists"} EXISTS This exact object (identified by SHA-256) already exists
+ * @static
+ * @type {ObjectCreationStatusEnum}
  */
 export {CREATION_STATUS} from './storage-base-common.js';
 
@@ -618,6 +593,7 @@ export {CREATION_STATUS} from './storage-base-common.js';
  * with structuring code, to have a function that returns CLOBs specifically. This is the
  * opposite of function {@link module:storage.getObjectAsMicrodata|`getObjectAsMicrodata`} which
  * returns only ONE microdata but nothing else.
+ * @static
  * @param {SHA256Hash} hash Hash of a text file in storage
  * @returns {Promise<string>} The content of the text file with the given hash
  */
@@ -645,6 +621,7 @@ export async function getTextFile (hash: SHA256Hash): Promise<string> {
  * `<span itemscope itemtype="http://gecko.io/` - but meant with structuring code, to have a
  * function that returns ONE object microdata specifically. This is the opposite of function
  * {@link module:storage.getCLOB|`getCLOB`} which returns all text files *but* ONE microdata.
+ * @static
  * @param {SHA256Hash} hash Hash of a ONE object in storage
  * @returns {Promise<string>} The microdata of the ONE object with the given hash
  */
@@ -667,13 +644,15 @@ export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
 
 /**
  * @see {@link module:storage-unversioned-objects.getObject|storage-unversioned-objects.getObject}
- * @method
+ * @static
+ * @function
  */
 export {getObject} from './storage-unversioned-objects.js';
 
 /**
  * @see {@link module:storage-unversioned-objects.getObjectWithType|storage-unversioned-objects.getObjectWithType}
- * @method
+ * @static
+ * @function
  */
 export {getObjectWithType} from './storage-unversioned-objects.js';
 
@@ -681,7 +660,8 @@ export {getObjectWithType} from './storage-unversioned-objects.js';
 
 /**
  * @see {@link module:system/storage-raw-files.createFileReadStream|storage-raw-files.createFileReadStream}
- * @method
+ * @static
+ * @function
  */
 export {createFileReadStream} from './system/storage-streams.js';
 
@@ -689,25 +669,29 @@ export {createFileReadStream} from './system/storage-streams.js';
 
 /**
  * @see {@link module:storage-versioned-objects.getObjectByIdHash|storage-versioned-objects.getObjectByIdHash}
- * @method
+ * @static
+ * @function
  */
 export {getObjectByIdHash} from './storage-versioned-objects.js';
 
 /**
  * @see {@link module:storage-versioned-objects.getObjectByIdObj|storage-versioned-objects.getObjectByIdObj}
- * @method
+ * @static
+ * @function
  */
 export {getObjectByIdObj} from './storage-versioned-objects.js';
 
 /**
  * @see {@link module:version-map-query.getNthObjHash|version-map-query.getNthObjHash}
- * @method
+ * @static
+ * @function
  */
 export {getNthHash as getHashByIdHash} from './version-map-query.js';
 
 /**
  * @see {@link module:storage-versioned-objects.getVersionedObjectByHash|storage-versioned-objects.getVersionedObjectByHash}
- * @method
+ * @static
+ * @function
  */
 export {getVersionedObjectByHash} from './storage-versioned-objects.js';
 
@@ -715,7 +699,8 @@ export {getVersionedObjectByHash} from './storage-versioned-objects.js';
 
 /**
  * @see {@link module:storage-versioned-objects.listVersionsByIdHash|storage-versioned-objects.listVersionsByIdHash}
- * @method
+ * @static
+ * @function
  */
 export {getAllEntries as listVersionsByIdHash} from './version-map-query.js';
 
@@ -725,6 +710,7 @@ export {getAllEntries as listVersionsByIdHash} from './version-map-query.js';
  * for a given object ID. It returns an array of numbers (dates in milliseconds since 1/1/1970)
  * and object hashes which can then be used to retrieve a specific version.
  * @see {@link module:storage-versioned-objects~listVersionsByIdHash|listVersionsByIdHash}
+ * @static
  * @param {OneVersionedObjectTypes} obj A versioned ONE object which is used to create its ID
  * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
  * just ID properties, they will be ignored.
@@ -749,6 +735,7 @@ export async function listVersionsByIdObj (
 
 /**
  * String constants for {@link SetAccessParam}'s `mode` parameter.
+ * @static
  * @type {{REPLACE: 'replace', ADD: 'add'}}
  */
 export {SET_ACCESS_MODE} from './storage-base-common.js';
@@ -757,24 +744,28 @@ export {SET_ACCESS_MODE} from './storage-base-common.js';
 
 /**
  * @see {@link module:plan.createManyObjects|plan.createManyObjects}
- * @method
+ * @static
+ * @function
  */
 export {createManyObjectsThroughPurePlan} from './plan.js';
 
 /**
  * @see {@link module:plan.createSingleObject|plan.createSingleObject}
- * @method
+ * @static
+ * @function
  */
 export {createSingleObjectThroughPurePlan} from './plan.js';
 
 /**
  * @see {@link module:plan.createManyObjects|plan.createManyObjects}
- * @method
+ * @static
+ * @function
  */
 export {createManyObjectsThroughImpurePlan} from './plan.js';
 
 /**
  * @see {@link module:plan.createSingleObject|plan.createSingleObject}
- * @method
+ * @static
+ * @function
  */
 export {createSingleObjectThroughImpurePlan} from './plan.js';
