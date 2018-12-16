@@ -185,7 +185,7 @@ export type ValueAndPosition = {|
     position: number
 |};
 
-import * as ObjectRecipes from './object-recipes.js';
+import {hasRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {isHash} from './type-checks.js';
 
 /**
@@ -247,8 +247,10 @@ export function convertJsType (
             // RegExp as string (regexp.toString()) example: "/ab\/\n/g"
             const flagsPosition: number = unescapedValue.lastIndexOf('/');
             return new RegExp(
-                unescapedValue.substring(1, flagsPosition),  // Exclude the leading and trailing "/" slashes
-                unescapedValue.substring(flagsPosition + 1)  // Start after the trailing "/" slash
+                // Exclude the leading and trailing "/" slashes
+                unescapedValue.substring(1, flagsPosition),
+                // Start after the trailing "/" slash
+                unescapedValue.substring(flagsPosition + 1)
             );
         }
 
@@ -484,7 +486,7 @@ const parseNestedData = function (
     const rulesLength: number = rules.length;
 
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -560,7 +562,7 @@ export function parseData (
     const rulesLength: number = rules.length;
 
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -662,7 +664,7 @@ export function parseHeader (
     // If we have a recipe for such a type we accept it. We check the string against RECIPES as
     // a more complete test: The type string can be anything at this point given how we still
     // have to look for the two characters ">
-    if (!ObjectRecipes.hasRecipe(type)) {
+    if (!hasRecipe(type)) {
         throw new Error(`Detected type "${type}" not found in recipes`);
     }
 
@@ -732,7 +734,7 @@ export function parseObject (
     // This happens when there is an array of included objects and the array ends, and a new
     // itemprop starts. Returning undefined and the original starting position tells the caller
     // to advance to the next item because all array items have been collected.
-    if (type === undefined && dataPosition === position) {
+    if (type === undefined) {
         return {
             value: undefined,
             position
@@ -749,7 +751,7 @@ export function parseObject (
         // New position: Immediately after the end of the outer span tag with the type, which
         // surrounds the actual data span tags.
         dataPosition,
-        ObjectRecipes.getRecipe(type).rule
+        getRecipe(type).rule
     );
 
     // When the data parsing is done we should find the end-tag next and nothing else.
