@@ -618,7 +618,7 @@ export function parseData (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-export function parseType (
+export function parseHeader (
     html: string,
     expectedType: Null<Set<OneObjectTypeNames | '*'>>,
     position: number,
@@ -725,7 +725,7 @@ export function parseObject (
     position: number,
     itemprop?: string
 ): ValueAndPosition {
-    const {value: type, position: dataPosition}: ValueAndPosition = parseType(
+    const {value: type, position: dataPosition}: ValueAndPosition = parseHeader(
         html, expectedType, position, itemprop
     );
 

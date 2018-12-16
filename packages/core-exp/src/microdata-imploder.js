@@ -246,7 +246,7 @@ const implodeMicrodata = async function (
         microdata
     );
 
-    const {value: objType} = MicrodataToObject.parseType(microdata, null, 0);
+    const {value: objType} = MicrodataToObject.parseHeader(microdata, null, 0);
 
     const getFile = createGetFile(idReferenceCallback);
     const mapFn = createMapFn(objType, microdata, getFile);
