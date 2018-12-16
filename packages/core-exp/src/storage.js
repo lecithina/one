@@ -589,7 +589,7 @@ export {CREATION_STATUS} from './storage-base-common.js';
 /**
  * Given a hash returns the text content of a file. If the hash points to a file that appears to
  * be ONE object microdata the function fails. Note that this is not a security feature - we
- * simply check if the file starts with `<span itemscope itemtype="http://gecko.io/` - but meant
+ * simply check if the file starts with `<span itemscope itemtype="http://refin.io/` - but meant
  * with structuring code, to have a function that returns CLOBs specifically. This is the
  * opposite of function {@link module:storage.getObjectAsMicrodata|`getObjectAsMicrodata`} which
  * returns only ONE microdata but nothing else.
@@ -618,7 +618,7 @@ export async function getTextFile (hash: SHA256Hash): Promise<string> {
  * Given a hash returns the microdata representing a ONE object. If the hash points to a file
  * does not appear to be ONE object microdata the function fails. Note that this is not a
  * security feature - we simply check if the file starts with
- * `<span itemscope itemtype="http://gecko.io/` - but meant with structuring code, to have a
+ * `<span itemscope itemtype="http://refin.io/` - but meant with structuring code, to have a
  * function that returns ONE object microdata specifically. This is the opposite of function
  * {@link module:storage.getCLOB|`getCLOB`} which returns all text files *but* ONE microdata.
  * @static

@@ -214,7 +214,7 @@ export async function init ({
  * fore readability, not present in the actual microdata):
  *
  * ```html
- * <span itemscope itemtype="http://gecko.io/Mailbox">
+ * <span itemscope itemtype="http://refin.io/Mailbox">
  *   <span itemprop="account">8296cf598c1af767b5287....2bd96eae03448da3066aa</span>
  *   <span itemprop="name">INBOX</span>
  *   <span itemprop="uidValidity">1455785767</span>

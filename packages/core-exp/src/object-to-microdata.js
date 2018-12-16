@@ -447,11 +447,11 @@ const convertNestedObjects = function (
  *
  * Normal object:
  *
- *   `<span itemScope itemType="http://gecko.io/MyType">...</span>`
+ *   `<span itemScope itemType="http://refin.io/MyType">...</span>`
  *
  * ID object (purely virtual):
  *
- *   `<span data-id-object="true" itemScope itemType="http://gecko.io/MyType">...</span>`
+ *   `<span data-id-object="true" itemScope itemType="http://refin.io/MyType">...</span>`
  *
  * @type {string}
  */
@@ -525,7 +525,7 @@ const convertObject = function (
         // versioned ONE object with only ID properties. The resulting SHA-256 hash now differs
         // from the one we get for that real object. This keeps ID objects (and hashes) "virtual".
         (makeIdObject ? ' ' + ID_OBJECT_ATTR : '') +
-        ' itemscope itemtype="http://gecko.io/' + obj.type + '">' +
+        ' itemscope itemtype="http://refin.io/' + obj.type + '">' +
 
         // The string between the enclosing <span ....>...</span> tags with the actual data.
         // NOTE #1: Instead of iterating over the data we iterate (map) over the rules! This

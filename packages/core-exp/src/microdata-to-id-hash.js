@@ -19,14 +19,14 @@ import type {ValueAndPosition} from './microdata-to-object.js';
 import type {Void} from './type-checks.js';
 
 import * as CryptoHelpers from './system/crypto-helpers.js';
-import {parseType} from './microdata-to-object.js';
+import {parseHeader} from './microdata-to-object.js';
 import * as ObjectRecipes from './object-recipes.js';
 import * as ObjectToMicrodata from './object-to-microdata.js';
 import * as StorageBase from './system/storage-base.js';
 
 const itempropStart = '<span itemprop="';
 
-// const includedObjectAttr = '" itemscope itemtype="http://gecko.io/';
+// const includedObjectAttr = '" itemscope itemtype="http://refin.io/';
 // const includedObjectAttrLength = includedObjectAttr.length;
 //
 // /**
@@ -129,7 +129,7 @@ export function extractIdObject <T: OneObjectTypes> (
     expectedType?: $ElementType<T, 'type'> | Array<$ElementType<T, 'type'>>
 ): Void<string> {
     // noinspection NestedConditionalExpressionJS
-    const {value: type, position: openingSpanEnd}: ValueAndPosition = parseType(
+    const {value: type, position: openingSpanEnd}: ValueAndPosition = parseHeader(
         microdata,
         expectedType ?
             new Set(Array.isArray(expectedType) ? expectedType : [expectedType]) :

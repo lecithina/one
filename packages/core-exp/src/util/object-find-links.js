@@ -35,7 +35,7 @@ export type LinkedObjectsList = {|
 
 import * as ObjectRecipes from '../object-recipes.js';
 
-export const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
+export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
 
 /**
  * Belongs to export findLinkedHashesInObject()

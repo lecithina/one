@@ -53,8 +53,8 @@ import type {ValueAndPosition} from './microdata-to-object.js';
 import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
 import type {Null} from './type-checks.js';
 
-import * as MicrodataToObject from './microdata-to-object.js';
-import * as ObjectRecipes from './object-recipes.js';
+import {convertJsType, parseHeader} from './microdata-to-object.js';
+import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {isHash} from './type-checks.js';
 
 /**
@@ -163,7 +163,7 @@ const parseValue = async function (
             throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
         }
 
-        const value = MicrodataToObject.convertJsType(rule.valueType, valueStr, rule.parser);
+        const value = convertJsType(rule.valueType, valueStr, rule.parser);
 
         // This _must_ be a string value or somebody managed to sneak an impossible recipe
         // by our Recipe type check.
@@ -247,7 +247,7 @@ const parseNestedData = async function (
     itemprop: string
 ): Promise<ValueAndPosition> {
     // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
+    // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = `<span itemprop="${itemprop}">`;
 
     if (!html.startsWith(startStr, position)) {
@@ -271,7 +271,7 @@ const parseNestedData = async function (
     const rulesLength: number = rules.length;
 
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -345,7 +345,7 @@ const parseData = async function (
     const rulesLength: number = rules.length;
 
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rules[i]);
+        const actualRule: RecipeRule = resolveRuleInheritance(rules[i]);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -399,7 +399,7 @@ const parseObject = async function (
     position: number,
     rule?: RecipeRule
 ): Promise<ValueAndPosition> {
-    const {value: type, position: dataPosition}: ValueAndPosition = MicrodataToObject.parseType(
+    const {value: type, position: dataPosition}: ValueAndPosition = parseHeader(
         html, expectedType, position, rule === undefined ? undefined : rule.itemprop
     );
 
@@ -424,7 +424,7 @@ const parseObject = async function (
         // New position: Immediately after the end of the outer span tag with the type, which
         // surrounds the actual data span tags.
         dataPosition,
-        ObjectRecipes.getRecipe(type).rule
+        getRecipe(type).rule
     );
 
     // When the data parsing is done we should find the end-tag next and nothing else.

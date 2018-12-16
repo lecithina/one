@@ -156,14 +156,14 @@ describe('Microdata to ID-hash tests', () => {
     it.skip('should throw an error when used on imploded objects', async () => {
         const imploded = [
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$IdPropIsReference">',
+            '<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">',
                 // 1st ID property: must be ReferenceToId
-                '<span itemprop="id1" itemscope itemtype="http://gecko.io/Person">',
+                '<span itemprop="id1" itemscope itemtype="http://refin.io/Person">',
                     '<span itemprop="email">Asomeone@somewhere.org</span>',
                 '</span>',
                 // 2nd ID property: okay
                 '<span itemprop="id2">',
-                    '<span itemprop="inner" itemscope itemtype="http://gecko.io/Reference">',
+                    '<span itemprop="inner" itemscope itemtype="http://refin.io/Reference">',
                         '<span itemprop="hash">',
                             'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
                         '</span>',
@@ -189,16 +189,16 @@ describe('Microdata to ID-hash tests', () => {
     it.skip('should throw an error when used on imploded objects with nested ID property', async () => {
         const imploded = [
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$IdPropIsReference">',
+            '<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">',
                 // 1st ID property: okay
-                '<span itemprop="id1" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="id1" itemscope itemtype="http://refin.io/Reference">',
                     '<span itemprop="hash">',
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
                     '</span>',
                 '</span>',
                 // 2nd ID property: nested inner property must be ReferenceToId
                 '<span itemprop="id2">',
-                    '<span itemprop="inner" itemscope itemtype="http://gecko.io/Person">',
+                    '<span itemprop="inner" itemscope itemtype="http://refin.io/Person">',
                         '<span itemprop="email">Asomeone@somewhere.org</span>',
                     '</span>',
                 '</span>',

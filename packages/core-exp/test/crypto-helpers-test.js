@@ -8,17 +8,17 @@ const TypeChecks = require('../lib/type-checks.js');
 
 const s1 = [
     /*eslint-disable indent*/ // @formatter:off
-    '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
+    '<span itemscope itemtype="http://refin.io/OneTest$Email">',
         '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-        '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
+        '<span itemprop="from" itemscope itemtype="http://refin.io/Reference">',
             '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
             '<span itemprop="type">Person</span>',
         '</span>',
-        '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+        '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
             '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
             '<span itemprop="type">Person</span>',
         '</span>',
-        '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+        '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
             '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
             '<span itemprop="type">Person</span>',
         '</span>',
