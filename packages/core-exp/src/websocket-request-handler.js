@@ -8,6 +8,12 @@
  * @version 0.0.1
  */
 
+/**
+ * This module handles Websocket messages that are requests to us (we did not ask the other side
+ * for those messages).
+ * @module
+ */
+
 import type {MessageBusObj} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 import type {MsgRequestObject} from './websocket-promisifier.js';
@@ -27,17 +33,6 @@ import type {Null, Void} from './type-checks.js';
 export type MessageRequestHandler = (msg: MsgRequestObject) => void;
 
 type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => void;
-
-/**
- * This module handles Websocket messages that are requests to us (we did not ask the other side
- * for those messages).
- *
- * @module
- * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
- * @license CC-BY-NC-SA-2.5; portions MIT License
- * @version 0.0.1
- */
 
 import {create as createMB} from './message-bus.js';
 import {isSimpleReadStream} from './type-checks.js';
