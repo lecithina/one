@@ -35,19 +35,19 @@ const obj = {
 
 const testMicrodata = [
     /*eslint-disable indent*/ // @formatter:off
-        '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
+        '<span itemscope itemtype="http://refin.io/OneTest$Email">',
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-            '<span itemprop="from" itemscope itemtype="http://gecko.io/ReferenceToId">',
+            '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">',
                 '<span itemprop="idHash">' +
                     '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
                 '</span>',
             '</span>',
-            '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+            '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
                 '<span itemprop="idHash">' +
                     '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
                 '</span>',
             '</span>',
-            '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+            '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
                 '<span itemprop="idHash">' +
                     '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
                 '</span>',
@@ -67,7 +67,7 @@ let testMicrodataHash/*: SHA256Hash*/;
 
 const personMicrodata = [
     /*eslint-disable indent*/ // @formatter:off
-        '<span itemscope itemtype="http://gecko.io/Person">',
+        '<span itemscope itemtype="http://refin.io/Person">',
             '<span itemprop="email">winfried@mail.com</span>',
         '</span>'
         /*eslint-enabled indent*/ // @formatter:on
@@ -75,7 +75,7 @@ const personMicrodata = [
 
 const personIdMicrodata = [
     /*eslint-disable indent*/ // @formatter:off
-    '<span data-id-object="true" itemscope itemtype="http://gecko.io/Person">',
+    '<span data-id-object="true" itemscope itemtype="http://refin.io/Person">',
         '<span itemprop="email">winfried@mail.com</span>',
     '</span>'
     /*eslint-enabled indent*/ // @formatter:on

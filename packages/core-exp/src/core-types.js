@@ -190,14 +190,14 @@ export type ValueTypeStrings = 'string' | 'boolean' | 'number' | 'regexp' | 'obj
  * HTML microdata representation:
  *
  * ```html
- * <span itemprop="item" itemscope itemtype="http://gecko.io/Access">
- *   <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+ * <span itemprop="item" itemscope itemtype="http://refin.io/Access">
+ *   <span itemprop="object" itemscope itemtype="http://refin.io/Reference">
  *     <a itemprop="hash" href="${hash}">${hash}</a>
  *   </span>
- *   <span itemprop="grant" itemscope itemtype="http://gecko.io/Reference">
+ *   <span itemprop="grant" itemscope itemtype="http://refin.io/Reference">
  *     <a itemprop="hash" href="${grantHash}">${grantHash}</a>
  *   </span>
- *   <span itemprop="grant" itemscope itemtype="http://gecko.io/Reference">
+ *   <span itemprop="grant" itemscope itemtype="http://refin.io/Reference">
  *     <a itemprop="hash" href="${grantHash}">${grantHash}</a>
  *   </span>
  * </span>
@@ -276,7 +276,7 @@ export type IdAccessIdObj = {|
  * ### Example
  *
  * ```html
- * <span itemscope itemtype="http://gecko.io/Chum">
+ * <span itemscope itemtype="http://refin.io/Chum">
  *   <span itemprop="name">ThisChumsName</span>
  *   <span itemprop="instance">${name1}</span>
  *   <span itemprop="instance">${name2}</span>
@@ -371,12 +371,12 @@ export type ChumIdObj = {|
  * HTML microdata representation:
  *
  * ```html
- * <span itemprop="item" itemscope itemtype="http://gecko.io/Group">
+ * <span itemprop="item" itemscope itemtype="http://refin.io/Group">
  *   <span itemprop="name">${name}</span>
- *   <span itemprop="personId" itemscope itemtype="http://gecko.io/ReferenceToId">
+ *   <span itemprop="personId" itemscope itemtype="http://refin.io/ReferenceToId">
  *     <span itemprop="idHash">${Person1-idHash}</span>
  *   </span>
- *   <span itemprop="personId" itemscope itemtype="http://gecko.io/ReferenceToId">
+ *   <span itemprop="personId" itemscope itemtype="http://refin.io/ReferenceToId">
  *     <span itemprop="idHash">${Person2-idHash}</span>
  *   </span>
  * </span>
@@ -434,12 +434,12 @@ export type GroupIdObj = {|
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="http://gecko.io/Instance">
+ * <span itemscope itemtype="http://refin.io/Instance">
  *   <span itemscope="name">InstanceName</span>
- *   <span itemprop="ownerId" itemscope itemtype="http://gecko.io/ReferenceToId">
+ *   <span itemprop="ownerId" itemscope itemtype="http://refin.io/ReferenceToId">
  *     <span itemprop="idHash">${personIdHash}</span>
  *   </span>
- *   <span itemprop="module" itemscope itemtype="http://gecko.io/Reference">
+ *   <span itemprop="module" itemscope itemtype="http://refin.io/Reference">
  *     <a itemprop="hash" href="${moduleHash}">${module1-hash}</a>
  *   </span>
  * </span>
@@ -494,7 +494,7 @@ export type InstanceIdObj = {|
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="http://gecko.io/InstanceOptions">
+ * <span itemscope itemtype="http://refin.io/InstanceOptions">
  *   <span itemprop="email">example@refinio.net</span>
  *   <span itemprop="instanceName">fireTablet</span>
  *   <span itemprop="createIfMissing">true</span>
@@ -558,7 +558,7 @@ export type InstanceOptionsIdObj = {|
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="http://gecko.io/Module">
+ * <span itemscope itemtype="http://refin.io/Module">
  *   <span itemprop="name">@module/imap-mailbox-handler</span>
  *   <span itemprop="version">1.0</span>
  *   <span itemprop="requires">@module/imap-promisifier.js</span>
@@ -613,7 +613,7 @@ export type ModuleIdObj = {|
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="http://gecko.io/Person">
+ * <span itemscope itemtype="http://refin.io/Person">
  *   <span itemprop="email">members@gmx.net</span>
  *   <span itemprop="name">GMX Member</span>
  * </span>
@@ -667,10 +667,10 @@ export type PersonIdObj = {|
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="http://gecko.io/Plan">
+ * <span itemscope itemtype="http://refin.io/Plan">
  *   <span itemprop="parameters">["214bc57....585644c949233e"]</span>
  *   <span itemprop="moduleName">@module/email-blob-parser</span>
- *   <span itemprop="moduleHash" itemscope itemtype="http://gecko.io/Reference">
+ *   <span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">
  *     <a itemprop="hash" href="${hash}">${hash}</a>
  *   </span>
  *   <span itemprop="namedDependency">lib/system/storage-streams.js</span>
@@ -759,12 +759,12 @@ export type ObjectCreationResult = {|
  * ### Example
  *
  * ```html
- * <span itemscope itemtype="http://gecko.io/PlanEnd">
+ * <span itemscope itemtype="http://refin.io/PlanEnd">
  *   <span itemprop="plan">${hash}</span>
  *   <span itemprop="startTime">1498556726286</span>
  *   <span itemprop="endTime">1498556726932</span>
  *   <span itemprop="objectVersioned">
- *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+ *     <span itemprop="object" itemscope itemtype="http://refin.io/Reference">
  *       <a itemprop="hash" href="${hash}">${hash}</a>
  *     </span>
  *     <span itemprop="objType">OneTest$Email</span>
@@ -772,7 +772,7 @@ export type ObjectCreationResult = {|
  *     <span itemprop="timestamp">1521709477991</span>
  *   </span>
  *   <span itemprop="objectVersioned">
- *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+ *     <span itemprop="object" itemscope itemtype="http://refin.io/Reference">
  *       <a itemprop="hash" href="${hash}">${hash}</a>
  *     </span>
  *     <span itemprop="objType">Person</span>
@@ -780,7 +780,7 @@ export type ObjectCreationResult = {|
  *     <span itemprop="timestamp">1521709477991</span>
  *   </span>
  *   <span itemprop="objectVersioned">
- *     <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+ *     <span itemprop="object" itemscope itemtype="http://refin.io/Reference">
  *       <a itemprop="hash" href="${hash}">${hash}</a>
  *     <span itemprop="timestamp">1521709477991</span>
  *     </span>
@@ -873,7 +873,7 @@ export type PlanEndObj = {|
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="http://gecko.io/Recipe">
+ * <span itemscope itemtype="http://refin.io/Recipe">
  *   <span itemprop="name">${ONE-object-type-name}</span>
  *   <span itemprop="rule">
  *     <span itemprop="itemprop">${property1-name}</span>
@@ -934,7 +934,7 @@ export type RecipeIdObj = {|
  * the value.
  * @property {Set<OneObjectTypeNames>} [referenceTo] Include another recipe as a sub-item. Create
  * microdata span tag for complex data with attributes itemscope and
- * itemtype="http://gecko.io/{THIS TYPE}". The actual values are placed in inner span tags with
+ * itemtype="http://refin.io/{THIS TYPE}". The actual values are placed in inner span tags with
  * an itemprop attribute. This is a list of acceptable types to include. The "itemprop" either
  * is a "Reference" object, or in imploded microdata those objects themselves are included. If
  * the list includes the type string '*' the meaning is "any type".
@@ -1057,7 +1057,7 @@ export type RecipeRule = {|
  *
  * Reference to an unversioned or a concrete version of a versioned object:
  * ```html
- * <span itemprop="..." itemscope itemtype="http://gecko.io/Reference">
+ * <span itemprop="..." itemscope itemtype="http://refin.io/Reference">
  *   <a itemprop="hash" href="${hash}">${hash}</a>
  * </span>
  * ```
@@ -1100,7 +1100,7 @@ export type ReferenceObj = {|
  *
  * Reference to an ID object:
  * ```html
- * <span itemprop="..." itemscope itemtype="http://gecko.io/ReferenceToId">
+ * <span itemprop="..." itemscope itemtype="http://refin.io/ReferenceToId">
  *   <span itemprop="idHash">${idHash}</span>
  * </span>
  * ```
@@ -1167,7 +1167,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // Reference to ID hashes of persons
-                // <span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // <span itemprop="person" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'person',
@@ -1176,7 +1176,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // References to ID hashes of groups
-                // <span itemprop="group" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // <span itemprop="group" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'group',
@@ -1198,7 +1198,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // Reference to ID hashes of persons
-                // <span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // <span itemprop="person" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'person',
@@ -1207,7 +1207,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // References to ID hashes of groups
-                // <span itemprop="group" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // <span itemprop="group" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'group',
@@ -1228,7 +1228,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // Reference to ID hashes of persons
-                // <span itemprop="person" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // <span itemprop="person" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'person',
@@ -1237,7 +1237,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // References to ID hashes of groups
-                // <span itemprop="group" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // <span itemprop="group" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</span>
                 // </span>
                 itemprop: 'group',
@@ -1285,7 +1285,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             // as well as any other hash-link based functionality.
             {
                 // References a ONE Object (versioned, unversioned or by ID)
-                // <span itemprop="AtoBObjects" itemscope itemtype="http://gecko.io/Reference">
+                // <span itemprop="AtoBObjects" itemscope itemtype="http://refin.io/Reference">
                 //     .... (a reference)
                 // </span>
                 itemprop: 'AtoBObjects',
@@ -1294,7 +1294,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // References a ONE Object (versioned, unversioned or by ID)
-                // <span itemprop="BtoAObjects" itemscope itemtype="http://gecko.io/Reference">
+                // <span itemprop="BtoAObjects" itemscope itemtype="http://refin.io/Reference">
                 //     .... (a reference)
                 // </span>
                 itemprop: 'BtoAObjects',
@@ -1352,7 +1352,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                 isId: true
             },
             {
-                // <span itemprop="personId" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // <span itemprop="personId" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   <span itemprop="idHash">${person-idHash}</a>
                 // </span>
                 itemprop: 'personId',
@@ -1374,7 +1374,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // The owner of the app represented by its person ID.
-                // <span itemprop="ownerId" itemscope itemtype="http://gecko.io/ReferenceToId">
+                // <span itemprop="ownerId" itemscope itemtype="http://refin.io/ReferenceToId">
                 //   <span itemprop="idHash">${hash}</a>
                 // </span>
                 itemprop: 'ownerId',
@@ -1383,7 +1383,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // Reference to Recipe objects.
-                // <span itemprop="recipe" itemscope itemtype="http://gecko.io/Reference">
+                // <span itemprop="recipe" itemscope itemtype="http://refin.io/Reference">
                 //   <a itemprop="hash" href="${hash}">${hash}</a>
                 // </span>
                 itemprop: 'recipe',
@@ -1392,7 +1392,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
             },
             {
                 // Reference to Module objects.
-                // <span itemprop="module" itemscope itemtype="http://gecko.io/Reference">
+                // <span itemprop="module" itemscope itemtype="http://refin.io/Reference">
                 //   <a itemprop="hash" href="${hash}">${hash}</a>
                 // </span>
                 itemprop: 'module',
@@ -1598,7 +1598,7 @@ export const CORE_RECIPES: Array<RecipeObj> = [
                     {
                         // A Reference to an object, so that there is a reverse map for each
                         // object pointing back to Plan(End) objects that created it.
-                        // <span itemprop="object" itemscope itemtype="http://gecko.io/Reference">
+                        // <span itemprop="object" itemscope itemtype="http://refin.io/Reference">
                         //   <a itemprop="hash" href="${hash}">${hash}</a>
                         // </span>
                         itemprop: 'reference',

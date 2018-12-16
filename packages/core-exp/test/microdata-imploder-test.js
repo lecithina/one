@@ -268,15 +268,15 @@ describe('Microdata Imploder tests', () => {
         )
         .to.equal(
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$Email">' +
+            '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
-                '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://gecko.io/Person">' +
+                '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' +
                     '<span itemprop="email">Asomeone@somewhere.org</span>' +
                 '</span>' +
-                '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://gecko.io/Person">' +
+                '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' +
                     '<span itemprop="email">Bsomeother@someother.com</span>' +
                 '</span>' +
-                '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://gecko.io/Person">' +
+                '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' +
                     '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
                 '</span>' +
                 '<span itemprop="date">1438418318011</span>' +
@@ -309,16 +309,16 @@ describe('Microdata Imploder tests', () => {
             expect(await MicrodataImploder.implode(nascha.hash))
             .to.equal(
                 /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                '<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
                     '<span itemprop="name">Nascha</span>' +
-                    '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                    '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
                         '<span itemprop="name">Tascha</span>' +
-                        '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                        '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
                             '<span itemprop="name">Sascha</span>' +
-                            '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                            '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
                                 '<span itemprop="name">Wascha</span>' +
                             '</span>' +
-                            '<span itemprop="child" data-hash="' + mascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                            '<span itemprop="child" data-hash="' + mascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
                                 '<span itemprop="name">Mascha</span>' +
                             '</span>' +
                         '</span>' +

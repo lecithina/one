@@ -63,7 +63,7 @@ describe('Storage base test', () => {
         const instanceHash = await ObjectUtils.calculateHashOfObj(instance);
 
         const planHash = await CryptoHelpers.createCryptoHash(
-            '<span itemscope itemtype="http://gecko.io/Plan">' +
+            '<span itemscope itemtype="http://refin.io/Plan">' +
             '<span itemprop="parameters">' +
             '["test",{"email":"test@test.com","type":"Person"}]' +
             '</span>' +
@@ -73,7 +73,7 @@ describe('Storage base test', () => {
 
         const planEndHash = await CryptoHelpers.createCryptoHash(
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/PlanEnd">' +
+            '<span itemscope itemtype="http://refin.io/PlanEnd">' +
                 '<span itemprop="plan">' + planHash + '</span>' +
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on

@@ -59,7 +59,7 @@ const REFERENCE = new Set(['Reference', 'ReferenceToId']);
 // after the property name. This matches both types "Reference" and "ReferenceToId" but needs
 // extra code to ensure it is one of those two (an app could have defined types that too start
 // with "Reference...").
-const SEARCH_STR: string = '" itemscope itemtype="http://gecko.io/Reference';
+const SEARCH_STR: string = '" itemscope itemtype="http://refin.io/Reference';
 const SEARCH_STR_LENGTH: number = SEARCH_STR.length;
 
 /**
@@ -174,9 +174,9 @@ const createGetFile = (
     // INJECT the "itemprop" and also attribute(s) with the Reference hash
     // attribute of the property with the reference. This changes the opening tag of
     // the included ONE object microdata from
-    //   <span itemscope itemType="http://gecko.io/TYPE">...
+    //   <span itemscope itemType="http://refin.io/TYPE">...
     // to
-    //   <span itemprop="ITEMPROP" data-hash="..." itemScope itemType="http://gecko.io/TYPE">...
+    //   <span itemprop="ITEMPROP" data-hash="..." itemScope itemType="http://refin.io/TYPE">...
     return microdata.substring(0, 5) +
         ` itemprop="${itemprop}"` +
         ` data-hash="${hash}"` +

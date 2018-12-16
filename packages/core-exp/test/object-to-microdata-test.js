@@ -47,19 +47,19 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
+            '<span itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<span itemprop="from" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">',
                     '<span itemprop="idHash">' +
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
                     '<span itemprop="idHash">' +
                         '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
                     '<span itemprop="idHash">' +
                         'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
                     '</span>',
@@ -87,7 +87,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Person">',
+            '<span itemscope itemtype="http://refin.io/Person">',
                 '<span itemprop="email">winfried@mail.com</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -127,7 +127,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$TypeTest">',
+            '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried</span>',
                 '<span itemprop="string"></span>',
                 '<span itemprop="boolean">true</span>',
@@ -152,7 +152,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal([
             /*eslint-disable indent*/ // @formatter:off
-            '<span data-id-object="true" itemscope itemtype="http://gecko.io/OneTest$Email">',
+            '<span data-id-object="true" itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -218,19 +218,19 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
+            '<span itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<span itemprop="from" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                '<span itemprop="from" itemscope itemtype="http://refin.io/ReferenceToId">',
                     '<span itemprop="idHash">' +
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
                     '<span itemprop="idHash">' +
                         '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/ReferenceToId">',
                     '<span itemprop="idHash">' +
                         'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
                     '</span>',
@@ -412,7 +412,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">',
+            '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
@@ -488,7 +488,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Recipe">',
+            '<span itemscope itemtype="http://refin.io/Recipe">',
                 '<span itemprop="name">Demo</span>',
                 '<span itemprop="rule">',
                     '<span itemprop="itemprop">prop1</span>',
@@ -542,7 +542,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$NestedKeyValueMap">',
+            '<span itemscope itemtype="http://refin.io/OneTest$NestedKeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
                 '<span itemprop="item">',
                     '<span itemprop="key">key1</span>',
@@ -575,7 +575,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata2).to.equal([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$NestedKeyValueMap">',
+            '<span itemscope itemtype="http://refin.io/OneTest$NestedKeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -590,7 +590,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$TypeTest">',
+            '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried</span>',
                 '<span itemprop="string"></span>',
                 '<span itemprop="string">WINFRied</span>',

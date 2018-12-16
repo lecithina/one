@@ -36,7 +36,7 @@ import {createCryptoHash} from './system/crypto-helpers.js';
 export function calculatePlanEndHash (planHash: SHA256Hash): Promise<SHA256Hash> {
     return createCryptoHash(
         /*eslint-disable indent*/ // @formatter:off
-        '<span itemscope itemtype="http://gecko.io/PlanEnd">' +
+        '<span itemscope itemtype="http://refin.io/PlanEnd">' +
             '<span itemprop="plan">' + planHash + '</span>' +
         '</span>'
         /*eslint-enabled indent*/ // @formatter:on

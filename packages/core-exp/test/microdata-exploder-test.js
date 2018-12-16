@@ -28,9 +28,7 @@ const ObjectUtils = require('../lib/util/object.js');
 const Storage = require('../lib/storage.js');
 
 const calculatePlanEndHash = require('../lib/plan-PlanEnd-hash.js').calculatePlanEndHash;
-
 const sortedStringify = require('../lib/util/sorted-stringify.js').stringify;
-
 const StorageTestInit = require('./_storage-helpers.js');
 
 const createRefObj = (o/*: AnyObjectCreation*/)/*: ReferenceObj*/ => ({
@@ -45,7 +43,7 @@ const createIdRefObj = (
     idHash: o.idHash
 });
 
-// Shortcut to call the identity Plan module
+// Plan options to call the "identity" Plan module that stores the given objects
 const identity = {
     module: 'lib/identity',
     versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
@@ -61,15 +59,15 @@ const explode = function (WriteStorage, microdata/*: string*/) {
 
 const createEmailImploded = (person1, person2, person3) =>
     /*eslint-disable indent*/ // @formatter:off
-    '<span itemscope itemtype="http://gecko.io/OneTest$Email">' +
+    '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
         '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
-        '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://gecko.io/Person">' +
+        '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' +
             '<span itemprop="email">Asomeone@somewhere.org</span>' +
         '</span>' +
-        '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://gecko.io/Person">' +
+        '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' +
             '<span itemprop="email">Bsomeother@someother.com</span>' +
         '</span>' +
-        '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://gecko.io/Person">' +
+        '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' +
             '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
         '</span>' +
         '<span itemprop="date">1438418318011</span>' +
@@ -81,16 +79,16 @@ const createEmailImploded = (person1, person2, person3) =>
 
 const createNaschaImploded = (tascha, sascha, wascha, mascha) =>
     /*eslint-disable indent*/ // @formatter:off
-    '<span itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+    '<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Nascha</span>' +
-        '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+        '<span itemprop="child" data-hash="' + tascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
             '<span itemprop="name">Tascha</span>' +
-            '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+            '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Sascha</span>' +
-                '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
                     '<span itemprop="name">Wascha</span>' +
                 '</span>' +
-                '<span itemprop="child" data-hash="' + mascha.hash + '" itemscope itemtype="http://gecko.io/OneTest$Matryoschka">' +
+                '<span itemprop="child" data-hash="' + mascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
                     '<span itemprop="name">Mascha</span>' +
                 '</span>' +
             '</span>' +

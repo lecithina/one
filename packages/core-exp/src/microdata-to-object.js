@@ -26,7 +26,7 @@
  *
  * console.log(
  *   MicrodataToObject.convert(
- *     '<span itemscope itemtype="http://gecko.io/Person">' +
+ *     '<span itemscope itemtype="http://refin.io/Person">' +
  *       '<span itemprop="email">foo@bar.com</span>' +
  *       '<span itemprop="name">Foo Bar</span>' +
  *     '</span>'
@@ -125,7 +125,7 @@
  * };
  *
  * const microdata =
- * '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">',
+ * '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
  *   '<span itemprop="name">MyKey =&gt; RandomText</span>' +
  *   '<span itemprop="keyJsType">number</span>' +
  *   '<span itemprop="valueJsType">string</span>' +
@@ -170,7 +170,6 @@ import type {
     RecipeRule
 } from './core-types.js';
 import type {Null} from './type-checks.js';
-
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
@@ -461,7 +460,7 @@ const parseNestedData = function (
     itemprop: string
 ): ValueAndPosition {
     // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
+    // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = `<span itemprop="${itemprop}">`;
 
     if (!html.startsWith(startStr, position)) {
@@ -599,7 +598,7 @@ export function parseData (
  *
  * Example
  * ```html
- * <span itemscope itemtype="http://gecko.io/Person">
+ * <span itemscope itemtype="http://refin.io/Person">
  * ```
  * leads to a return value of
  * ```javascript
@@ -626,7 +625,7 @@ export function parseType (
     itemprop?: string
 ): ValueAndPosition {
     // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
+    // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = `<span${
         // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
         // but an included object does have this attribute in its outer frame.

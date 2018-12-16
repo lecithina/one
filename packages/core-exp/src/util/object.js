@@ -19,7 +19,7 @@ import * as CryptoHelpers from '../system/crypto-helpers.js';
 import * as ObjectRecipes from '../object-recipes.js';
 import * as ObjectToMicrodata from '../object-to-microdata.js';
 
-export const MICRODATA_START = '<span itemscope itemtype="http://gecko.io/';
+export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
@@ -60,7 +60,7 @@ export function calculateIdHashOfObj (
  */
 export function getTypeFromMicrodata (microdata: string): OneObjectTypeNames {
     // Extracts the TYPE string from the opening span tag:
-    // <span itemscope itemtype="http://gecko.io/TYPE">
+    // <span itemscope itemtype="http://refin.io/TYPE">
     const type: string = microdata.slice(
         MICRODATA_START.length,  // from
         microdata.indexOf('">', MICRODATA_START.length)  // to

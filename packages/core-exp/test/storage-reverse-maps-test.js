@@ -208,10 +208,10 @@ describe('Storage reverse map test', () => {
 
             const expectedPlanObj =
                 /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://gecko.io/Plan">' +
+                '<span itemscope itemtype="http://refin.io/Plan">' +
                     '<span itemprop="parameters">[]</span>' +
                     '<span itemprop="moduleName">@module/ReferenceTestPlan</span>' +
-                    '<span itemprop="moduleHash" itemscope itemtype="http://gecko.io/Reference">' +
+                    '<span itemprop="moduleHash" itemscope itemtype="http://refin.io/Reference">' +
                         '<a itemprop="hash" href="' + codeCreationResult.hash + '">' +
                             codeCreationResult.hash +
                         '</a>' +
@@ -231,7 +231,7 @@ describe('Storage reverse map test', () => {
 
             const expectedKeyValueMapObj =
                 /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">' +
+                '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">' +
                     '<span itemprop="name">Demo Map</span>' +
                     '<span itemprop="keyJsType">string</span>' +
                     '<span itemprop="valueJsType">string</span>' +
@@ -264,7 +264,7 @@ describe('Storage reverse map test', () => {
 
             const expectedPersonObj =
                 /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://gecko.io/Person">' +
+                '<span itemscope itemtype="http://refin.io/Person">' +
                     '<span itemprop="email">reference-test@plan.com</span>' +
                     '<span itemprop="name">Mr. Reference Test</span>' +
                 '</span>';
@@ -282,7 +282,7 @@ describe('Storage reverse map test', () => {
 
             const expectedPersonIdHash = await CryptoHelpers.createCryptoHash(
                 /*eslint-disable indent*/ // @formatter:off
-                '<span data-id-object="true" itemscope itemtype="http://gecko.io/Person">' +
+                '<span data-id-object="true" itemscope itemtype="http://refin.io/Person">' +
                     '<span itemprop="email">reference-test@plan.com</span>' +
                 '</span>'
                 /*eslint-enabled indent*/ // @formatter:on
@@ -304,18 +304,18 @@ describe('Storage reverse map test', () => {
 
             const expectedReferenceTestObj =
                 /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://gecko.io/OneTest$ReferenceTest">' +
-                    '<span itemprop="versionedRef" itemscope itemtype="http://gecko.io/Reference">' +
+                '<span itemscope itemtype="http://refin.io/OneTest$ReferenceTest">' +
+                    '<span itemprop="versionedRef" itemscope itemtype="http://refin.io/Reference">' +
                         '<a itemprop="hash" href="' + expectedPersonObjHash + '">' +
                             expectedPersonObjHash +
                         '</a>' +
                     '</span>' +
-                    '<span itemprop="unversionedRef" itemscope itemtype="http://gecko.io/Reference">' +
+                    '<span itemprop="unversionedRef" itemscope itemtype="http://refin.io/Reference">' +
                         '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
                             expectedKeyValueMapObjHash +
                         '</a>' +
                     '</span>' +
-                    '<span itemprop="idRef" itemscope itemtype="http://gecko.io/ReferenceToId">' +
+                    '<span itemprop="idRef" itemscope itemtype="http://refin.io/ReferenceToId">' +
                         '<span itemprop="idHash">' + expectedPersonIdHash + '</span>' +
                     '</span>' +
                 '</span>';
@@ -368,7 +368,7 @@ describe('Storage reverse map test', () => {
 
             const expectedPlanEndObjHash = await CryptoHelpers.createCryptoHash(
                 /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://gecko.io/PlanEnd">' +
+                '<span itemscope itemtype="http://refin.io/PlanEnd">' +
                     '<span itemprop="plan">' + expectedPlanObjHash + '</span>' +
                 '</span>'
                 /*eslint-enabled indent*/ // @formatter:on
@@ -381,12 +381,12 @@ describe('Storage reverse map test', () => {
             // SHA-256 variable - depends on startTime/endTime timestamps
             const expectedPlanEndObj =
                 /*eslint-disable indent*/ // @formatter:off
-                '<span itemscope itemtype="http://gecko.io/PlanEnd">' +
+                '<span itemscope itemtype="http://refin.io/PlanEnd">' +
                     '<span itemprop="plan">' + expectedPlanObjHash + '</span>' +
                     '<span itemprop="startTime">' + actualPlanEndObj.startTime + '</span>' +
                     '<span itemprop="endTime">' + actualPlanEndObj.endTime + '</span>' +
                     '<span itemprop="object">' +
-                        '<span itemprop="reference" itemscope itemtype="http://gecko.io/Reference">' +
+                        '<span itemprop="reference" itemscope itemtype="http://refin.io/Reference">' +
                             '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
                                 expectedReferenceTestObjHash +
                             '</a>' +
@@ -395,7 +395,7 @@ describe('Storage reverse map test', () => {
                         '<span itemprop="status">new</span>' +
                     '</span>' +
                     '<span itemprop="object">' +
-                        '<span itemprop="reference" itemscope itemtype="http://gecko.io/Reference">' +
+                        '<span itemprop="reference" itemscope itemtype="http://refin.io/Reference">' +
                             '<a itemprop="hash" href="' + expectedPersonObjHash + '">' +
                                 expectedPersonObjHash +
                             '</a>' +
@@ -410,7 +410,7 @@ describe('Storage reverse map test', () => {
                         '</span>' +
                     '</span>' +
                     '<span itemprop="object">' +
-                        '<span itemprop="reference" itemscope itemtype="http://gecko.io/Reference">' +
+                        '<span itemprop="reference" itemscope itemtype="http://refin.io/Reference">' +
                             '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
                                 expectedKeyValueMapObjHash +
                             '</a>' +

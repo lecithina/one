@@ -205,7 +205,7 @@ const parseNestedData = function (
     itemprop: string
 ): ValueAndPosition {
     // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
+    // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = `<span itemprop="${itemprop}">`;
 
     if (!html.startsWith(startStr, position)) {
@@ -360,16 +360,16 @@ export function parseObject (
     itemprop?: string
 ): ValueAndPosition {
     // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemscope itemtype="http://gecko.io/[TYPE]">...</span>
+    // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = `<span${
         // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
         // but an included object does have this attribute in its outer frame.
         itemprop === undefined ?
             '' :
             ` itemprop="${itemprop}"`
-        } itemscope itemtype="http://gecko.io/`;  // +'">'
+        } itemscope itemtype="http://refin.io/`;  // +'">'
 
-    // Example: <span itemscope itemtype="http://gecko.io/OneTest$Email">...inner html...</span> returns
+    // Example: <span itemscope itemtype="http://refin.io/OneTest$Email">...inner html...</span> returns
     // {type:'OneTest$Email', html:[inner html]}
     if (!html.startsWith(startStr, position)) {
         // Only at the very beginning of an object do we make this distinction: If we expect an
@@ -423,7 +423,7 @@ export function parseObject (
  * same parser as in microdata-to-object.js,
  * @example
  * const json = MicrodataToJSON.convert(
- *   '<span itemscope itemtype="http://gecko.io/Person">' +
+ *   '<span itemscope itemtype="http://refin.io/Person">' +
  *     '<span itemprop="email">winfried@mail.com</span>' +
  *   '</span>'
  * );

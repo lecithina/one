@@ -16,19 +16,19 @@ describe('Microdata to JSON conversion tests', () => {
     it('should convert microdata of type "OneTest$Email" to a JS object', () => {
         const json = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
+            '<span itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="from" itemscope itemtype="http://refin.io/Reference">',
                     '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
                     '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
                         '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
                     '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
                         'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
                     '</a>',
@@ -78,7 +78,7 @@ describe('Microdata to JSON conversion tests', () => {
     it('should convert microdata of type "Person" to a JS object', () => {
         const json = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Person">',
+            '<span itemscope itemtype="http://refin.io/Person">',
                 '<span itemprop="email">winfried@mail.com</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -91,8 +91,8 @@ describe('Microdata to JSON conversion tests', () => {
         () => {
             const json = MicrodataToJSON.convert([
                 /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Access">',
-                '<span itemprop="object" itemscope itemtype="http://gecko.io/OneTest$Email">',
+            '<span itemscope itemtype="http://refin.io/Access">',
+                '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">',
                     '<span itemprop="messageID">3Mai1</span>',
                     '<span itemprop="subject">Betreff</span>',
                 '</span>',
@@ -115,8 +115,8 @@ describe('Microdata to JSON conversion tests', () => {
     it('should convert imploded microdata with correct reference type', () => {
         const json = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Access">',
-                '<span itemprop="object" itemscope itemtype="http://gecko.io/Person">',
+            '<span itemscope itemtype="http://refin.io/Access">',
+                '<span itemprop="object" itemscope itemtype="http://refin.io/Person">',
                     '<span itemprop="email">michael@onehq.net</span>',
                 '</span>',
             '</span>'
@@ -138,8 +138,8 @@ describe('Microdata to JSON conversion tests', () => {
     it.skip('should FAIL to convert imploded microdata with incorrect reference type', () => {
         const jsonFn = () => MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/Grant">',
-                '<span itemprop="object" itemscope itemtype="http://gecko.io/OneTest$Email">',
+            '<span itemscope itemtype="http://refin.io/Grant">',
+                '<span itemprop="object" itemscope itemtype="http://refin.io/OneTest$Email">',
                     '<span itemprop="messageID">3Mai1</span>',
                     '<span itemprop="subject">Betreff</span>',
                 '</span>',
@@ -153,7 +153,7 @@ describe('Microdata to JSON conversion tests', () => {
     it('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
         const jsonFn = () => MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/UNKNOWN">',
+            '<span itemscope itemtype="http://refin.io/UNKNOWN">',
                 '<span itemprop="email">winfried@mail.com</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
@@ -169,7 +169,7 @@ describe('Microdata to JSON conversion tests', () => {
     // it('should FAIL to convert microdata with invalid JSON to a JS object', () => {
     //     const jsonFn = () => MicrodataToJSON.convert([
     //         /*eslint-disable indent*/ // @formatter:off
-    //         '<span itemscope itemtype="http://gecko.io/OneTest$ImapAccount">',
+    //         '<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">',
     //             '<span itemprop="email">winfried@mail.com</span>',
     //             '<span itemprop="host">www.mail.com</span>',
     //             '<span itemprop="user">mail</span>',
@@ -184,17 +184,17 @@ describe('Microdata to JSON conversion tests', () => {
     it('should FAIL to convert broken HTML in a microdata "OneTest$Email" object to a JS object', () => {
         const jsonFn = () => MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$Email"',  // ERROR
+            '<span itemscope itemtype="http://refin.io/OneTest$Email"',  // ERROR
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="from" itemscope itemtype="http://refin.io/Reference">',
                     '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
                     '<span itemprop="type">Person</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
                     '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
                     '<span itemprop="type">Person</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
                     '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
                     '<span itemprop="type">Person</span>',
                 '</span>',
@@ -216,18 +216,18 @@ describe('Microdata to JSON conversion tests', () => {
         () => {
             const jsonFn = () => MicrodataToJSON.convert([
                 /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$Email">',
+            '<span itemscope itemtype="http://refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                 '<span itemprop="fake">UNKNOWN TAG</span>',
-                '<span itemprop="from" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="from" itemscope itemtype="http://refin.io/Reference">',
                     '<a itemprop="hash" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
                     '<span itemprop="type">Person</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
                     '<a itemprop="hash" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
                     '<span itemprop="type">Person</span>',
                 '</span>',
-                '<span itemprop="to" itemscope itemtype="http://gecko.io/Reference">',
+                '<span itemprop="to" itemscope itemtype="http://refin.io/Reference">',
                     '<a itemprop="hash" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
                     '<span itemprop="type">Person</span>',
                 '</span>',
@@ -269,7 +269,7 @@ describe('Microdata to JSON conversion tests', () => {
 
         const json = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$ImapAccount">',
+            '<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">',
                 '<span itemprop="email">tester@foo.com</span>',
                 `<span itemprop="host">${host}</span>`,
                 `<span itemprop="user">${user}</span>`,
@@ -278,10 +278,10 @@ describe('Microdata to JSON conversion tests', () => {
                 '<span itemprop="tls">true</span>',
                 '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                 '<span itemprop="delimiter">/</span>',
-                '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                '<span itemprop="mailbox" itemscope itemtype="http://refin.io/ReferenceToId">',
                     `<span itemprop="idHash">${inboxIdHash}</span>`,
                 '</span>',
-                '<span itemprop="mailbox" itemscope itemtype="http://gecko.io/ReferenceToId">',
+                '<span itemprop="mailbox" itemscope itemtype="http://refin.io/ReferenceToId">',
                     `<span itemprop="idHash">${sentIdHash}</span>`,
                 '</span>',
             '</span>'
@@ -314,7 +314,7 @@ describe('Microdata to JSON conversion tests', () => {
     it('should convert recursive microdata to a JS object', () => {
         const json = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$KeyValueMap">',
+            '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
@@ -387,7 +387,7 @@ describe('Microdata to JSON conversion tests', () => {
     it('should convert nested key-value map microdata to key-value map object', () => {
         const json = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$NestedKeyValueMap">',
+            '<span itemscope itemtype="http://refin.io/OneTest$NestedKeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
                 '<span itemprop="item">',
                     '<span itemprop="key">key1</span>',
@@ -433,7 +433,7 @@ describe('Microdata to JSON conversion tests', () => {
 
         const json2 = MicrodataToJSON.convert([
             /*eslint-disable indent*/ // @formatter:off
-            '<span itemscope itemtype="http://gecko.io/OneTest$NestedKeyValueMap">',
+            '<span itemscope itemtype="http://refin.io/OneTest$NestedKeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
             '</span>'
             /*eslint-enabled indent*/ // @formatter:on
