@@ -97,6 +97,25 @@ export function hasRecipe (type: string): boolean {
 }
 
 /**
+ * Convenience function mostly for Flow: Turns a generic "string" into a "OneObjectTypeNames".
+ * Check if we have a recipe *in memory* for the given type string. The recipe must have been
+ * registered with the instance and loaded into memory, the function does not check for
+ * {@link RecipeObj|Recipe objects} in storage. If we have the recipe the function returns the
+ * string, but now tagged as "OneObjectTypeNames" instead of as generic "string".
+ * @param {string} type Any string
+ * @returns {OneObjectTypeNames} Returns the given type string if the given string is the name of a
+ * type that we have a recipe consisting of an array of rules for.
+ * @throws {Error} Throws an error if the given type string is not a recipe we know about
+ */
+export function ensureRecipe (type: string): OneObjectTypeNames {
+    if (recipes.has(type)) {
+        return ((type: any): OneObjectTypeNames);
+    }
+
+    throw new Error(`Type "${type}" not found in recipes`);
+}
+
+/**
  * Returns the {@link RecipeObj} object describing how a ONE object of the given type looks like.
  *
  * ### Example
