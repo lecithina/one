@@ -15,7 +15,7 @@
  */
 
 import type {OneObjectTypes, RecipeObj, RecipeRule} from './core-types.js';
-import type {TypeAndHashAndPosition} from './microdata-to-object.js';
+import type {ValueAndPosition} from './microdata-to-object.js';
 import type {Void} from './type-checks.js';
 
 import {createCryptoHash} from './system/crypto-helpers.js';
@@ -124,7 +124,7 @@ const findEndTag = function (html: string, position: number): number {
  * @returns {(undefined|string)} Returns the ONE object microdata string of the ID object or
  * `undefined` if the object is not a versioned object and no ID object can be built
  */
-export function extractIdObject <T: OneObjectTypes> (
+export function extractIdObject<T: OneObjectTypes> (
     microdata: string,
     expectedType?: $ElementType<T, 'type'> | Array<$ElementType<T, 'type'>>
 ): Void<string> {
@@ -137,7 +137,7 @@ export function extractIdObject <T: OneObjectTypes> (
         0
     );
 
-    if (!ObjectRecipes.isVersionedObjectType(type)) {
+    if (!isVersionedObjectType(type)) {
         return;
     }
 
