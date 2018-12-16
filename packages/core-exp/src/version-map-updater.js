@@ -62,18 +62,13 @@ export type NewVersionMapEntryCb<T: OneVersionedObjectTypes> = ($ReadOnly<Versio
  */
 type SubscriptionsIdHashes = Set<SHA256Hash>;
 
-import * as StorageBase from './system/storage-base.js';
-import * as StorageBaseCommon from './storage-base-common.js';
-import * as PromiseUtils from './util/promise.js';
-
-/**
- * Caching this imported property saves approximately half a femtosecond each time this property is
- * accessed /s
- * @private
- * @see {@link module:storage-base-common.VERSION_UPDATES}
- * @type {VersionUpdatesEnum}
- */
-const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
+import {
+    appendUTF8SystemMapFile,
+    readUTF8TextFile,
+    writeUTF8SystemMapFile
+} from './system/storage-base.js';
+import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
+import {serializeWithType} from './util/promise.js';
 
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
@@ -208,7 +203,7 @@ const serializedAppendEntry = async function (
     // To ensure every object has at least one entry for its creation in the version map
     // (otherwise we would not be able to find it using the ID object): Overwrite the version
     // map policy and set to ALWAYS if the object is new
-    const policy: VersionUpdatePolicyValues = status === StorageBaseCommon.CREATION_STATUS.NEW ?
+    const policy: VersionUpdatePolicyValues = status === CREATION_STATUS.NEW ?
         VERSION_UPDATES.ALWAYS :
         versionMapUpdatePolicy;
 
@@ -237,7 +232,7 @@ const serializedAppendEntry = async function (
     // default policy when none is set, or a new object is created, or the Plan set it explicitly.
     if (policy === VERSION_UPDATES.ALWAYS) {
         try {
-            await StorageBase.appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
+            await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;
@@ -263,7 +258,7 @@ const serializedAppendEntry = async function (
     // is set to ALWAYS.
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(idHash, 'version-maps');
+        mapData = await readUTF8TextFile(idHash, 'version-maps');
     } catch (err) {
         // No need to check for FileNotFound error, if that happens it's a real bug
         err.stack += (new Error()).stack;
@@ -305,7 +300,7 @@ const serializedAppendEntry = async function (
     }
 
     try {
-        await StorageBase.appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
+        await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -345,7 +340,7 @@ export function createMapOrAppendEntry (
 ): Promise<Void<number>> {
     checkHashParameters(idHash, planHash, objectHash);
 
-    return PromiseUtils.serializeWithType(
+    return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,
@@ -381,7 +376,7 @@ const serializedRemoveEntry = async function (
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(idHash, 'version-maps');
+        mapData = await readUTF8TextFile(idHash, 'version-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -399,7 +394,7 @@ const serializedRemoveEntry = async function (
 
     if (mapData.length !== newMapData.length) {
         try {
-            await StorageBase.writeUTF8SystemMapFile(newMapData, idHash, 'version-maps');
+            await writeUTF8SystemMapFile(newMapData, idHash, 'version-maps');
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;
@@ -438,7 +433,7 @@ export function removeEntry (
 ): Promise<boolean> {
     checkHashParameters(idHash, planHash, objectHash);
 
-    return PromiseUtils.serializeWithType(
+    return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,

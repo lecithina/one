@@ -18,11 +18,11 @@ import type {
 import type {TrackingPromiseObj} from '../util/promise.js';
 import type {Null} from '../type-checks.js';
 
-import * as base64js from 'base64-js';
-import * as CryptoHelpers from './crypto-helpers.js';
+import * as Base64js from 'base64-js';
 // import {create as createMB} from '../message-bus.js';
-import * as PromiseUtils from '../util/promise.js';
-import * as StorageBaseCommon from '../storage-base-common.js';
+import {createCryptoHash} from './crypto-helpers.js';
+import {createTrackingPromise} from '../util/promise.js';
+import {decorateAsFileNotFoundError} from '../storage-base-common.js';
 import {isString} from '../type-checks.js';
 import {getDbInstance, writeUTF8TextFile} from './storage-base.js';
 
@@ -86,7 +86,7 @@ const readStringOrBuffer = function (filename: string): Promise<string | ArrayBu
         request.onsuccess = (): void => {
             if (request.result === undefined) {
                 reject(
-                    StorageBaseCommon.decorateAsFileNotFoundError(
+                    decorateAsFileNotFoundError(
                         new Error(),
                         filename,
                         BLOB_STORAGE_TYPE
@@ -146,7 +146,7 @@ export function createFileReadStream (
     }
 
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<void> = PromiseUtils.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<void> = createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     streamTracker.promise.catch(ignore => undefined);
@@ -185,7 +185,7 @@ export function createFileReadStream (
 
                 fn(
                     encoding === 'base64' ?
-                        base64js.fromByteArray(new Uint8Array(chunk)) :
+                        Base64js.fromByteArray(new Uint8Array(chunk)) :
                         chunk
                 );
             }
@@ -294,7 +294,7 @@ const concatenateBuffersAndClearArray = function (buffers: Array<ArrayBuffer>): 
  */
 export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
     // Create a passive "tracking promise" (see creation function for explanation)
-    const streamTracker: TrackingPromiseObj<FileCreation> = PromiseUtils.createTrackingPromise();
+    const streamTracker: TrackingPromiseObj<FileCreation> = createTrackingPromise();
 
     // Since we have no underlying system stream object we have to keep track of the stream's
     // state right here on this level
@@ -333,7 +333,7 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
                 }
 
                 chunks.push(
-                    encoding === 'base64' ? base64js.toByteArray(data) : data
+                    encoding === 'base64' ? Base64js.toByteArray(data) : data
                 );
             } else {  // ArrayBuffer
                 if (encoding !== undefined) {
@@ -392,7 +392,7 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
             if (isString(chunks[0])) {
                 totalUTF8File = chunks.join();
                 chunks.length = 0;
-                hash = await CryptoHelpers.createCryptoHash(totalUTF8File);
+                hash = await createCryptoHash(totalUTF8File);
                 status = await writeUTF8TextFile(totalUTF8File, hash);
                 totalUTF8File = null;
             } else {
