@@ -564,29 +564,9 @@ export type WriteStorageApi = {
     storeUnversionedObjects: <T: OneUnversionedObjectTypes> (objs: $ReadOnlyArray<T>) => Promise<Array<UnversionedObjectResult<T>>>
 };
 
-import * as ObjectUtils from './util/object.js';
-
-// Those two belong together, the platform-independent code was put into a separate file to
-// avoid duplication.
-import * as StorageBaseCommon from './storage-base-common.js';
-import * as StorageBase from './system/storage-base.js';
-
-// Stream and binary file methods
-import * as StorageStreams from './system/storage-streams.js';
-
-// Accessing individual ONE object files
-import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
-
-// Accessing versioned ONE object files which consist of a) multiple versions and b) internal
-// helper files. The object-creating function in this module must not be used directly, only
-// through the Plan module!
-import * as StorageVersionedObjects from './storage-versioned-objects.js';
-
-// This provides access to the version map of versioned objects
-import * as VersionMapQuery from './version-map-query.js';
-
-// Object creation is only allowed through Plans
-import * as Plan from './plan.js';
+import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import {getAllEntries} from './version-map-query.js';
 
 // ===========================================================================================
 // (Recommended) PUBLIC STORAGE API
@@ -607,7 +587,7 @@ import * as Plan from './plan.js';
  * @property {5} NONE_IF_LATEST_AND_CREATED_BY_PLAN
  * @type {VersionUpdatesEnum}
  */
-export const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
+export {VERSION_UPDATES} from './storage-base-common.js';
 
 /**
  * These static strings describe object creation. If an object did not exist yet - for versioned
@@ -627,7 +607,7 @@ export const VERSION_UPDATES = StorageBaseCommon.VERSION_UPDATES;
  * @property {"new"} NEW There was not even a previous version of this object
  * @property {"exists"} EXISTS This exact object (identified by SHA-256) already exists
  */
-export const CREATION_STATUS = StorageBaseCommon.CREATION_STATUS;
+export {CREATION_STATUS} from './storage-base-common.js';
 
 // Get an unversioned object
 
@@ -645,13 +625,13 @@ export async function getTextFile (hash: SHA256Hash): Promise<string> {
     let contents: string;
 
     try {
-        contents = await StorageBase.readUTF8TextFile(hash);
+        contents = await readUTF8TextFile(hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    if (contents.startsWith(ObjectUtils.MICRODATA_START)) {
+    if (contents.startsWith(MICRODATA_START)) {
         throw new TypeError(`File ${hash} seems to be ONE object microdata`);
     }
 
@@ -672,13 +652,13 @@ export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
     let contents: string;
 
     try {
-        contents = await StorageBase.readUTF8TextFile(hash);
+        contents = await readUTF8TextFile(hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    if (contents.startsWith(ObjectUtils.MICRODATA_START)) {
+    if (contents.startsWith(MICRODATA_START)) {
         return contents;
     }
 
@@ -689,13 +669,13 @@ export async function getObjectAsMicrodata (hash: SHA256Hash): Promise<string> {
  * @see {@link module:storage-unversioned-objects.getObject|storage-unversioned-objects.getObject}
  * @method
  */
-export const getObject = StorageUnversionedObjects.getObject;
+export {getObject} from './storage-unversioned-objects.js';
 
 /**
  * @see {@link module:storage-unversioned-objects.getObjectWithType|storage-unversioned-objects.getObjectWithType}
  * @method
  */
-export const getObjectWithType = StorageUnversionedObjects.getObjectWithType;
+export {getObjectWithType} from './storage-unversioned-objects.js';
 
 // Read a BLOB as stream
 
@@ -703,7 +683,7 @@ export const getObjectWithType = StorageUnversionedObjects.getObjectWithType;
  * @see {@link module:system/storage-raw-files.createFileReadStream|storage-raw-files.createFileReadStream}
  * @method
  */
-export const createFileReadStream = StorageStreams.createFileReadStream;
+export {createFileReadStream} from './system/storage-streams.js';
 
 // Read versioned objects (storing only through a Plan!)
 
@@ -711,25 +691,25 @@ export const createFileReadStream = StorageStreams.createFileReadStream;
  * @see {@link module:storage-versioned-objects.getObjectByIdHash|storage-versioned-objects.getObjectByIdHash}
  * @method
  */
-export const getObjectByIdHash = StorageVersionedObjects.getObjectByIdHash;
+export {getObjectByIdHash} from './storage-versioned-objects.js';
 
 /**
  * @see {@link module:storage-versioned-objects.getObjectByIdObj|storage-versioned-objects.getObjectByIdObj}
  * @method
  */
-export const getObjectByIdObj = StorageVersionedObjects.getObjectByIdObj;
+export {getObjectByIdObj} from './storage-versioned-objects.js';
 
 /**
  * @see {@link module:version-map-query.getNthObjHash|version-map-query.getNthObjHash}
  * @method
  */
-export const getHashByIdHash = VersionMapQuery.getNthHash;
+export {getNthHash as getHashByIdHash} from './version-map-query.js';
 
 /**
  * @see {@link module:storage-versioned-objects.getVersionedObjectByHash|storage-versioned-objects.getVersionedObjectByHash}
  * @method
  */
-export const getVersionedObjectByHash = StorageVersionedObjects.getVersionedObjectByHash;
+export {getVersionedObjectByHash} from './storage-versioned-objects.js';
 
 // Versioned object list of versions
 
@@ -737,7 +717,7 @@ export const getVersionedObjectByHash = StorageVersionedObjects.getVersionedObje
  * @see {@link module:storage-versioned-objects.listVersionsByIdHash|storage-versioned-objects.listVersionsByIdHash}
  * @method
  */
-export const listVersionsByIdHash = VersionMapQuery.getAllEntries;
+export {getAllEntries as listVersionsByIdHash} from './version-map-query.js';
 
 /**
  * Frontend for VersionMapQuery.allEntries() that accepts an ID object and calculates its crypto
@@ -753,25 +733,25 @@ export const listVersionsByIdHash = VersionMapQuery.getAllEntries;
  * The promise is rejected with an Error object whose name is set to "FileNotFoundError" if the
  * object does not exist.
  */
-export const listVersionsByIdObj = async function (
+export async function listVersionsByIdObj (
     obj: $ReadOnly<OneVersionedObjectTypes>
 ): Promise<Array<VersionMapEntry>> {
-    const idHash: SHA256Hash = await ObjectUtils.calculateIdHashOfObj(obj);
+    const idHash: SHA256Hash = await calculateIdHashOfObj(obj);
 
     try {
         // The "await" enables the try/catch for this promise.
-        return await VersionMapQuery.getAllEntries(idHash);
+        return await getAllEntries(idHash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * String constants for {@link SetAccessParam}'s `mode` parameter.
  * @type {{REPLACE: 'replace', ADD: 'add'}}
  */
-export const SET_ACCESS_MODE = StorageBaseCommon.SET_ACCESS_MODE;
+export {SET_ACCESS_MODE} from './storage-base-common.js';
 
 // Create versioned objects with a Plan
 
@@ -779,22 +759,22 @@ export const SET_ACCESS_MODE = StorageBaseCommon.SET_ACCESS_MODE;
  * @see {@link module:plan.createManyObjects|plan.createManyObjects}
  * @method
  */
-export const createManyObjectsThroughPurePlan = Plan.createManyObjectsThroughPurePlan;
+export {createManyObjectsThroughPurePlan} from './plan.js';
 
 /**
  * @see {@link module:plan.createSingleObject|plan.createSingleObject}
  * @method
  */
-export const createSingleObjectThroughPurePlan = Plan.createSingleObjectThroughPurePlan;
+export {createSingleObjectThroughPurePlan} from './plan.js';
 
 /**
  * @see {@link module:plan.createManyObjects|plan.createManyObjects}
  * @method
  */
-export const createManyObjectsThroughImpurePlan = Plan.createManyObjectsThroughImpurePlan;
+export {createManyObjectsThroughImpurePlan} from './plan.js';
 
 /**
  * @see {@link module:plan.createSingleObject|plan.createSingleObject}
  * @method
  */
-export const createSingleObjectThroughImpurePlan = Plan.createSingleObjectThroughImpurePlan;
+export {createSingleObjectThroughImpurePlan} from './plan.js';
