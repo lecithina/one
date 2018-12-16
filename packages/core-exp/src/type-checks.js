@@ -45,8 +45,8 @@ type CachedRuleProperties = {|
     optional: boolean
 |};
 
-import * as RecipeFindLinkedRules from './util/recipe-find-linked-rules.js';
-import * as CoreTypes from './core-types.js';
+import {findAllLinkedRules} from './util/recipe-find-linked-rules.js';
+import {CORE_RECIPES, ORDERED_BY} from './core-types.js';
 
 // Used to create debug messages because JSON.stringify shows Set and Map objects as empty objects
 import {stringify} from './util/sorted-stringify.js';
@@ -354,7 +354,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     // Dynamic creation of runtime constants for the RecipeRule type-checker: Try to infer some
     // properties dynamically from the Recipe recipe instead of having to hard-code them into the
     // function's code.
-    const recipeRecipeObj: Void<RecipeObj> = CoreTypes.CORE_RECIPES.find(
+    const recipeRecipeObj: Void<RecipeObj> = CORE_RECIPES.find(
         (r: RecipeObj): boolean => r.name === 'Recipe'
     );
 
@@ -659,7 +659,7 @@ export function ensureRecipeObj (thing: mixed): RecipeObj {
         // looking at all rules together. Those functions presume that the rules are correct
         // individually (i.e. properties and their types are correct).
         checkItempropsForDuplicates(rules);
-        RecipeFindLinkedRules.findAllLinkedRules(rules);
+        findAllLinkedRules(rules);
     } catch (err) {
         err.message += ';\n  Recipe: ' + stringify(thing);
         throw err;

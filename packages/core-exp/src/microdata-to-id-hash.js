@@ -15,14 +15,14 @@
  */
 
 import type {OneObjectTypes, RecipeObj, RecipeRule} from './core-types.js';
-import type {ValueAndPosition} from './microdata-to-object.js';
+import type {TypeAndHashAndPosition} from './microdata-to-object.js';
 import type {Void} from './type-checks.js';
 
-import * as CryptoHelpers from './system/crypto-helpers.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
 import {parseHeader} from './microdata-to-object.js';
-import * as ObjectRecipes from './object-recipes.js';
-import * as ObjectToMicrodata from './object-to-microdata.js';
-import * as StorageBase from './system/storage-base.js';
+import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes.js';
+import {ID_OBJECT_ATTR} from './object-to-microdata.js';
+import {readUTF8TextFile} from './system/storage-base.js';
 
 const itempropStart = '<span itemprop="';
 
@@ -141,7 +141,7 @@ export function extractIdObject <T: OneObjectTypes> (
         return;
     }
 
-    const recipe: RecipeObj = ObjectRecipes.getRecipe(type);
+    const recipe: RecipeObj = getRecipe(type);
 
     // Outer ONE object span tag with the type information
     let idMicrodata = microdata.substring(0, openingSpanEnd);
@@ -149,7 +149,7 @@ export function extractIdObject <T: OneObjectTypes> (
     // Convert the outer span tag to the proper outer tag for an ID object with a special
     // attribute (a ONE convention for ID objects, to make their hashes different from any
     // actual object, even if it happens to have only the ID properties filled)
-    idMicrodata = idMicrodata.replace('<span', '<span ' + ObjectToMicrodata.ID_OBJECT_ATTR);
+    idMicrodata = idMicrodata.replace('<span', '<span ' + ID_OBJECT_ATTR);
 
     let firstTagPosition: number = openingSpanEnd;
     // If the property is an array there can be more than one span tag for the same itemprop
@@ -159,7 +159,7 @@ export function extractIdObject <T: OneObjectTypes> (
     const rulesLength: number = recipe.rule.length;
 
     for (let i = 0; i < rulesLength; i++) {
-        const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(recipe.rule[i]);
+        const actualRule: RecipeRule = resolveRuleInheritance(recipe.rule[i]);
 
         // ID rules _must_ be present and their order is determined by the order in the rules
         // array. That means we can count of the search to always work if the microdata is a
@@ -240,7 +240,7 @@ export async function getIdHash<T: OneObjectTypes> (
     hash: SHA256Hash,
     expectedType?: $ElementType<T, 'type'> | $ReadOnlyArray<$ElementType<T, 'type'>>
 ): Promise<Void<SHA256Hash>> {
-    const microdata: string = await StorageBase.readUTF8TextFile(hash);
+    const microdata: string = await readUTF8TextFile(hash);
 
     const idObjectMicrodata: Void<string> = extractIdObject(microdata, expectedType);
 
@@ -250,7 +250,7 @@ export async function getIdHash<T: OneObjectTypes> (
 
     try {
         // The "await" enables the try/catch for this promise.
-        return await CryptoHelpers.createCryptoHash(idObjectMicrodata);
+        return await createCryptoHash(idObjectMicrodata);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
