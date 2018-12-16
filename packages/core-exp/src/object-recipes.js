@@ -30,10 +30,10 @@ import type {
 import type {MessageBusObj} from './message-bus.js';
 import type {Void} from './type-checks.js';
 
-import * as CoreTypes from './core-types.js';
+import {CORE_RECIPES} from './core-types.js';
 import {create as createMB} from './message-bus.js';
-import * as RecipeFindLinkedRules from './util/recipe-find-linked-rules.js';
-import * as TypeChecks from './type-checks.js';
+import {findAllLinkedRules} from './util/recipe-find-linked-rules.js';
+import {ensureRecipeObj} from './type-checks.js';
 
 const MessageBus: MessageBusObj = createMB('object-recipes');
 
@@ -227,7 +227,7 @@ export function temporarilyAddRecipeToRuntime (
     uncheckedRecipe: $ReadOnly<RecipeObj>
 ): void {
     // Throws a TypeError if it is not a valid Recipe object
-    const recipe: RecipeObj = TypeChecks.ensureRecipeObj(uncheckedRecipe);
+    const recipe: RecipeObj = ensureRecipeObj(uncheckedRecipe);
 
     if (recipes.has(recipe.name)) {
         throw new Error(`A recipe for type "${recipe.name}" already exists`);
@@ -239,7 +239,7 @@ export function temporarilyAddRecipeToRuntime (
         versioneObjects.add(recipe.name);
     }
 
-    const links: Map<RecipeRule, RecipeRule> = RecipeFindLinkedRules.findAllLinkedRules(recipe.rule);
+    const links: Map<RecipeRule, RecipeRule> = findAllLinkedRules(recipe.rule);
 
     for (const [target, source]: [RecipeRule, RecipeRule] of links) {
         namedRulesMap.set(
@@ -355,7 +355,7 @@ export function resolveRuleInheritance (source: RecipeRule): RecipeRule {
 
 // INITIALIZATION - Add the core ONE types to the runtime environment
 
-for (const recipe: RecipeObj of CoreTypes.CORE_RECIPES) {
+for (const recipe: RecipeObj of CORE_RECIPES) {
     if (!recipes.has(recipe.name)) {
         temporarilyAddRecipeToRuntime(recipe);
         coreTypes.add(recipe.name);
