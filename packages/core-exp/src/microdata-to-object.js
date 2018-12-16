@@ -634,7 +634,7 @@ export function parseHeader (
         itemprop === undefined ?
             '' :
             ` itemprop="${itemprop}"`
-        } itemscope itemtype="http://gecko.io/`;  // +'">'
+        } itemscope itemtype="http://refin.io/`;  // +'">'
 
     if (!html.startsWith(startStr, position)) {
         if (itemprop === undefined) {
