@@ -216,30 +216,30 @@ describe('Microdata Imploder tests', () => {
             [
                 'reference',
                 [
-                    {end: 349, reference: createRefObj(person1), start: 109},
-                    {end: 589, reference: createRefObj(person2), start: 349},
+                    {end: 349, reference: createRefObj(person2), start: 109},
+                    {end: 589, reference: createRefObj(person1), start: 349},
                     {end: 829, reference: createRefObj(person3), start: 589}
                 ]
             ],
             [
                 'nestedReference1',
                 [
-                    {end: 1175, reference: createRefObj(person1), start: 928},
-                    {end: 1422, reference: createRefObj(person2), start: 1175},
+                    {end: 1175, reference: createRefObj(person2), start: 928},
+                    {end: 1422, reference: createRefObj(person1), start: 1175},
                     {end: 1669, reference: createRefObj(person3), start: 1422},
-                    {end: 2022, reference: createRefObj(person1), start: 1775},
-                    {end: 2269, reference: createRefObj(person2), start: 2022},
+                    {end: 2022, reference: createRefObj(person2), start: 1775},
+                    {end: 2269, reference: createRefObj(person1), start: 2022},
                     {end: 2516, reference: createRefObj(person3), start: 2269}
                 ]
             ],
             [
                 'nestedReference2',
                 [
-                    {end: 2867, reference: createRefObj(person1), start: 2620},
-                    {end: 3114, reference: createRefObj(person2), start: 2867},
+                    {end: 2867, reference: createRefObj(person2), start: 2620},
+                    {end: 3114, reference: createRefObj(person1), start: 2867},
                     {end: 3361, reference: createRefObj(person3), start: 3114},
-                    {end: 3712, reference: createRefObj(person1), start: 3465},
-                    {end: 3959, reference: createRefObj(person2), start: 3712},
+                    {end: 3712, reference: createRefObj(person2), start: 3465},
+                    {end: 3959, reference: createRefObj(person1), start: 3712},
                     {end: 4206, reference: createRefObj(person3), start: 3959}
                 ]
             ]
@@ -315,12 +315,14 @@ describe('Microdata Imploder tests', () => {
                         '<span itemprop="name">Tascha</span>' +
                         '<span itemprop="child" data-hash="' + sascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
                             '<span itemprop="name">Sascha</span>' +
-                            '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
-                                '<span itemprop="name">Wascha</span>' +
-                            '</span>' +
+                            [
                             '<span itemprop="child" data-hash="' + mascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
                                 '<span itemprop="name">Mascha</span>' +
-                            '</span>' +
+                            '</span>',
+                            '<span itemprop="child" data-hash="' + wascha.hash + '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+                                '<span itemprop="name">Wascha</span>' +
+                            '</span>'
+                            ].sort().join('') +
                         '</span>' +
                     '</span>' +
                 '</span>'
