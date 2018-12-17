@@ -8,10 +8,10 @@
  * @version 0.0.1
  */
 
-import type {ValueTypeStrings, RecipeRule} from './core-types.js';
+import type {ValueTypeStrings, RecipeRule, OneObjectTypeNames} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 
-import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
+import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import type {Void} from './type-checks.js';
 
 /**
@@ -387,9 +387,11 @@ export function parseObject (
     }
 
     // Find the type string: between the end of startStr and "> completing the tag
-    const type: string = html.slice(
-        position + startStr.length,  // from
-        html.indexOf('">', position + startStr.length)  // to
+    const type: OneObjectTypeNames = ensureRecipe(
+        html.slice(
+            position + startStr.length,  // from
+            html.indexOf('">', position + startStr.length)  // to
+        )
     );
 
     // We get the data-object of the ONE object and the position in the HTML microdata string
