@@ -169,7 +169,7 @@ import type {
     OneObjectTypes,
     RecipeRule
 } from './core-types.js';
-import type {Null, Void} from './type-checks.js';
+import type {Void} from './type-checks.js';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
@@ -583,7 +583,7 @@ export function parseData<T: OneObjectTypes> (
 /**
  * @private
  * @param {string} html The full original HTML string
- * @param {null|Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start
@@ -592,7 +592,7 @@ export function parseData<T: OneObjectTypes> (
  */
 function parseHeaderHelper (
     html: string,
-    expectedType: Null<Set<OneObjectTypeNames | '*'>>,
+    expectedType: Set<OneObjectTypeNames | '*'>,
     position: number
 ): ValueAndPosition<OneObjectTypeNames> {
     // Find the type string: between the end of startStr and "> completing the tag
@@ -632,7 +632,7 @@ function parseHeaderHelper (
 /**
  * @private
  * @param {string} html The full original HTML string
- * @param {null|Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start
@@ -643,7 +643,7 @@ function parseHeaderHelper (
  */
 function parseInnerHeader (
     html: string,
-    expectedType: Null<Set<OneObjectTypeNames | '*'>>,
+    expectedType: Set<OneObjectTypeNames | '*'>,
     position: number,
     itemprop: string
 ): ValueAndPosition<Void<OneObjectTypeNames>> {
@@ -688,7 +688,7 @@ function parseInnerHeader (
  * to make it more flexible to accommodate `parseObject`, which also uses a `Set` that it in
  * turn receives from the recipe used to parse a *sub-*object.
  * @param {string} html The full original HTML string
- * @param {null|Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start
@@ -697,7 +697,7 @@ function parseInnerHeader (
  */
 export function parseHeader (
     html: string,
-    expectedType: Null<Set<OneObjectTypeNames | '*'>>,
+    expectedType: Set<OneObjectTypeNames | '*'>,
     position: number
 ): ValueAndPosition<OneObjectTypeNames> {
     // The type is the last word in the URL value of attribute "itemtype":
@@ -767,7 +767,7 @@ function parseObjectHelper<T: OneObjectTypes> (
  * values to parse, this function may return `undefined` when it does not find the expected
  * object instead of throwing an error.
  * @param {string} html The full original HTML string
- * @param {null|Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start
@@ -777,7 +777,7 @@ function parseObjectHelper<T: OneObjectTypes> (
  */
 export function parseInnerObject<T: OneObjectTypes> (
     html: string,
-    expectedType: Null<Set<OneObjectTypeNames | '*'>>,
+    expectedType: Set<OneObjectTypeNames | '*'>,
     position: number,
     itemprop: string
 ): ValueAndPosition<Void<T>> {
@@ -819,7 +819,7 @@ export function parseInnerObject<T: OneObjectTypes> (
  * because it needs to be more flexible: It uses the recipe rule's `type` property which is a
  * `Set` object.
  * @param {string} html The full original HTML string
- * @param {null|Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start
@@ -828,7 +828,7 @@ export function parseInnerObject<T: OneObjectTypes> (
  */
 export function parseObject<T: OneObjectTypes> (
     html: string,
-    expectedType: Null<Set<OneObjectTypeNames | '*'>>,
+    expectedType: Set<OneObjectTypeNames | '*'>,
     position: number
 ): ValueAndPosition<T> {
     const {value: type, position: newPosition}: ValueAndPosition<OneObjectTypeNames> = parseHeader(
