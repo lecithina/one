@@ -408,13 +408,13 @@ const convertValue = function (
  * @throws {(Error|TypeError)}
  */
 const convertNestedObjects = function (
-    objects: $ReadOnlyArray<Object>,
+    objects: $ReadOnlyArray<{[string]: mixed}>,
     itemprop: string,
     rules: $ReadOnlyArray<RecipeRule>,
     sort?: boolean
 ): string {
     return maybeSortAndCreateString(
-        objects.map((obj: OneObjectTypes): string => {
+        objects.map((obj: Object): string => {
             return `<span itemprop="${itemprop}">${
                 // The string between the enclosing <span ....>...</span> tags with the actual
                 // data.

@@ -169,7 +169,7 @@ import type {
     OneObjectTypes,
     RecipeRule
 } from './core-types.js';
-import type {Null} from './type-checks.js';
+import type {Null, Void} from './type-checks.js';
 
 /**
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
@@ -180,13 +180,13 @@ import type {Null} from './type-checks.js';
  * @property {*} value Any value, this is the result of parsing a ONE microdata string.
  * @property {number} position The position in the microdata string up to which parsing got so far
  */
-export type ValueAndPosition = {|
-    value: any,
-    position: number
+export type ValueAndPosition<+T> = {|
+    +value: T,
+    +position: number
 |};
 
-import {hasRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
-import {isHash} from './type-checks.js';
+import {ensureRecipe, hasRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
+import {isHash, isString} from './type-checks.js';
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see
@@ -197,84 +197,67 @@ import {isHash} from './type-checks.js';
  * @param {string} html
  * @returns {string}
  */
-const unescapeHtml = function (html: string): string {
+function unescapeHtml (html: string): string {
     return String(html)
     .replace(/&gt;/g, '>')
     .replace(/&lt;/g, '<')
     .replace(/&amp;/g, '&');
-};
+}
 
 /**
- * The conversion function that allows us to have non-string types when working with data that
+ * The conversion functions allow us to have non-string types when working with data that
  * is always saved as (microdata) string. Using type meta information stored in the rule-sets in
  * object-recipes.js conversions from microdata (string) to the actual (Javascript) type are
  * performed as part of the microdata-to-object conversion.
  * The function is exported to be used by other modules. For example, the map-helper module uses
  * it to convert dynamic types. Those are not set in the rule-sets but stored with the actual
  * individual object (see map object definitions in the recipes).
- * @param {ValueTypeStrings} [type='string'] Default (if undefined): treat as string
- * @param {string} value The value string extracted from the ONE microdata object before
- * conversion to the target type
- * @param {function(string):*} [parser] When `valueType` is set to `object` it is possible to add
- * a custom parser function that receives the JSON string for the value as its single argument.
- * If no parser is specified in the recipe we use `json => JSON.parse(json)` by default.
- * @returns {*}
+ * @typedef {Object} CONVERSION_FUNCTIONS
+ * @property {function(string):*} string
+ * @property {function(string):*} boolean
+ * @property {function(string):*} number
+ * @property {function(string):*} regexp
+ * @property {function(string):*} object
+ * @property {function(string):*} function
  */
-export function convertJsType (
-    type: ValueTypeStrings = 'string',
-    value: string,
-    parser?: (json: string) => any = (json: string) => JSON.parse(json)
-): any {
-    // No more use of the HTML-escaped input parameter "value" beyond this point, no matter how
-    // "obviously correct", period!
-    const unescapedValue: string = unescapeHtml(value);
-
-    // Supported types: 'string' | 'boolean' | 'number' | 'object' | 'function'
-    switch (type) {
-
-        case 'boolean':
-            return unescapedValue === 'true';
-
-        case 'number':
-            // We don't use parseInt or parseFloat because we got exact representations - all
-            // numbers were originally Javascript numbers, integer or float, and were written
-            // using their own toString() method. So reading and converting them back to a
-            // number should work fine with Number(...)
-            return Number(unescapedValue);
-
-        case 'regexp': {
-            // Also see https://stackoverflow.com/a/39154413/544779 for inspiration
-            // RegExp as string (regexp.toString()) example: "/ab\/\n/g"
-            const flagsPosition: number = unescapedValue.lastIndexOf('/');
-            return new RegExp(
-                // Exclude the leading and trailing "/" slashes
-                unescapedValue.substring(1, flagsPosition),
-                // Start after the trailing "/" slash
-                unescapedValue.substring(flagsPosition + 1)
-            );
-        }
-
-        case 'object':
-            // No try/catch - we *want* this to throw if the JSON is invalid! It makes the
-            // entire object invalid, there should not be a ONE object with syntactically
-            // wrong data in the first place. This failure must be investigated!
-            return parser(unescapedValue);
-
-        case 'function':
-            // The eval is wrapped in a comma expression so that it is created in global scope
-            // and not in the scope of this function - see http://stackoverflow.com/a/9107367/544779
-            // We wrap the function in an anonymous function to prevent any names from leaking
-            // to global space. The anonymous function is put inside an array because eval does
-            // not want to evaluate an anonymous function directly.
-            // Also see https://stackoverflow.com/q/1271516/544779
-            return (0, eval)('[function () { return ' + unescapedValue + ';}]')[0]();
-
-        default:
-            // The value remains a string.
-            return unescapedValue;
-
+export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: (string, Void<(string) => any>) => mixed} = {
+    string: (val: string): string => unescapeHtml(val),
+    boolean: (val: string): boolean => unescapeHtml(val) === 'true',
+    // We don't use parseInt or parseFloat because we got exact representations - all
+    // numbers were originally Javascript numbers, integer or float, and were written
+    // using their own toString() method. So reading and converting them back to a
+    // number should work fine with Number(...)
+    number: (val: string): number => Number(unescapeHtml(val)),
+    regexp: (val: string): RegExp => {
+        // Also see https://stackoverflow.com/a/39154413/544779 for inspiration
+        // RegExp as string (regexp.toString()) example: "/ab\/\n/g"
+        const flagsPosition: number = unescapeHtml(val).lastIndexOf('/');
+        return new RegExp(
+            // Exclude the leading and trailing "/" slashes
+            unescapeHtml(val).substring(1, flagsPosition),
+            // Start after the trailing "/" slash
+            unescapeHtml(val).substring(flagsPosition + 1)
+        );
+    },
+    object: (
+        val: string,
+        parser?: (string) => mixed = (json: string): mixed => JSON.parse(json)
+    ): Object => {
+        // No try/catch - we *want* this to throw if the JSON is invalid! It makes the
+        // entire object invalid, there should not be a ONE object with syntactically
+        // wrong data in the first place. This failure must be investigated!
+        return parser(unescapeHtml(val));
+    },
+    function: (val: string): (any => any) => {
+        // The eval is wrapped in a comma expression so that it is created in global scope
+        // and not in the scope of this function - see http://stackoverflow.com/a/9107367/544779
+        // We wrap the function in an anonymous function to prevent any names from leaking
+        // to global space. The anonymous function is put inside an array because eval does
+        // not want to evaluate an anonymous function directly.
+        // Also see https://stackoverflow.com/q/1271516/544779
+        return (0, eval)('[function () { return ' + unescapeHtml(val) + ';}]')[0]();
     }
-}
+};
 
 /**
  * This function starts parsing the given HTML string at the given position for a span tag with
@@ -293,13 +276,13 @@ export function parseValue (
     html: string,
     position: number,
     rule: RecipeRule
-): ValueAndPosition {
+): ValueAndPosition<mixed> {
     // const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rule);
 
     if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
         // An included object: This is its own ONE object. Normally it is a Reference or
         // ReferenceToId object, but in imploded microdata this is the referenced object itself.
-        const {value, position: newPosition}: ValueAndPosition = parseObject(
+        const {value, position: newPosition}: ValueAndPosition<Void<OneObjectTypes>> = parseInnerObject(
             html,
             new Set([
                 rule.referenceTo instanceof Set ? 'Reference' : 'ReferenceToId'
@@ -316,7 +299,7 @@ export function parseValue (
 
     if (Array.isArray(rule.rule)) {
         // A nested object (no "itemscope" and no "itemtype") that is part of the current object.
-        const {value, position: newPosition}: ValueAndPosition = parseNestedData(
+        const {value, position: newPosition}: ValueAndPosition<Void<{[string]: mixed}>> = parseNestedData(
             html,
             rule.rule,
             position,
@@ -358,13 +341,9 @@ export function parseValue (
 
         const valueStart: number = position + startStrLen;
 
-        const valueEnd: number = isHashLink ?
-            // We expect a hash of fixed string length. The regex-check below ensures the values
-            // correctness.
-            valueStart + 64 :
-            // Find the end tag (</a> or </span>), but only match the "<" because we might miss
-            // errors in the HTML (an unescaped "<").
-            html.indexOf('<', valueStart);
+        // Find the end tag (</a> or </span>), but only match the "<" because we might miss
+        // errors in the HTML (an unescaped "<").
+        const valueEnd: number = html.indexOf('<', valueStart);
 
         // Slice between the end of the opening tag and the beginning of the closing tag.
         // Example: <span itemprop="name">My Name</span> => returns "My Name"
@@ -380,12 +359,14 @@ export function parseValue (
             throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
         }
 
-        const value = convertJsType(rule.valueType, valueStr, rule.parser);
+        const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr, rule.parser);
 
         // This _must_ be a string value or somebody managed to sneak an impossible recipe
-        // by our Recipe type check.
+        // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
+        // can only be set for string properties, but we still check if it is a string because Flow
+        // does not understand that larger context. Plus, extra safety.
         if (
-            rule.regexp !== undefined &&
+            rule.regexp !== undefined && isString(value) &&
             (
                 // Skip RegExp test if the value is optional and undefined
                 (value === undefined && rule.optional === true) ||
@@ -424,7 +405,7 @@ export function parseArrayOfValues (
     html: string,
     position: number,
     rule: RecipeRule
-): ValueAndPosition {
+): ValueAndPosition<Void<Array<mixed>>> {
     let newPosition: number = position;
     let value: any;
 
@@ -460,7 +441,7 @@ const parseNestedData = function (
     rules: $ReadOnlyArray<RecipeRule>,
     position: number,
     itemprop: string
-): ValueAndPosition {
+): ValueAndPosition<Void<{[string]: mixed}>> {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = `<span itemprop="${itemprop}">`;
@@ -546,17 +527,18 @@ const parseNestedData = function (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-export function parseData (
+export function parseData<T: OneObjectTypes> (
     type: OneObjectTypeNames,
     html: string,
     position: number,
     rules: $ReadOnlyArray<RecipeRule>
-): ValueAndPosition {
-    // The ONE object to add the parsed data to, pre-filled with the "type"property.
-    const obj = {type};
+): ValueAndPosition<T> {
+    // The ONE object to add the parsed data to, pre-filled with the "type" property.
+    // FLow type cast - this is not yet a valid ONE object, but when we are done here it will be.
+    const obj: T = ((({type}): any): T);
 
     let newPosition: number = position;
-    let value: any;
+    let value: mixed;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
     const rulesLength: number = rules.length;
@@ -594,6 +576,96 @@ export function parseData (
 }
 
 /**
+ * @private
+ * @param {string} html The full original HTML string
+ * @param {null|Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * we should accept any ONE object type that we have a recipe for. For included sub-objects this
+ * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
+ * @param {number} position The position within the HTML where this function should start
+ * @returns {ValueAndPosition}
+ * @throws {Error}
+ */
+function parseHeaderHelper (
+    html: string,
+    expectedType: Null<Set<OneObjectTypeNames | '*'>>,
+    position: number
+): ValueAndPosition<OneObjectTypeNames> {
+    // Find the type string: between the end of startStr and "> completing the tag
+    const type: OneObjectTypeNames = ensureRecipe(
+        html.slice(
+            position,  // from
+            html.indexOf('">', position)  // to
+        )
+    );
+
+    // If we have a recipe for such a type we accept it. We check the string against RECIPES as
+    // a more complete test: The type string can be anything at this point given how we still
+    // have to look for the two characters ">
+    if (!hasRecipe(type)) {
+        throw new Error(`Detected type "${type}" not found in recipes`);
+    }
+
+    // Type check:
+    // 1) For included sub-objects always using the Set from rule.referenceTo
+    // 2) For top-level objects only when the caller of the module-export convert function
+    //    included a type string
+    if (
+        expectedType instanceof Set &&
+        !(expectedType.has(type) || expectedType.has('*'))
+    ) {
+        throw new TypeError(
+            `Expected type ${Array.from(expectedType).toString()}, got ${type};\nMicrodata: ${html}`
+        );
+    }
+
+    return {
+        value: type,
+        position: position + type.length + 2  // ">
+    };
+}
+
+/**
+ * @private
+ * @param {string} html The full original HTML string
+ * @param {null|Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * we should accept any ONE object type that we have a recipe for. For included sub-objects this
+ * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
+ * @param {number} position The position within the HTML where this function should start
+ * @param {string} itemprop This property is set for included objects assigned to a property
+ * of a higher-level object.
+ * @returns {ValueAndPosition}
+ * @throws {Error}
+ */
+function parseInnerHeader (
+    html: string,
+    expectedType: Null<Set<OneObjectTypeNames | '*'>>,
+    position: number,
+    itemprop: string
+): ValueAndPosition<Void<OneObjectTypeNames>> {
+    if (itemprop === undefined) {
+        throw new TypeError('Parameter "itemprop" is undefined');
+    }
+
+    // The type is the last word in the URL value of attribute "itemtype":
+    // <span itemprop="..." itemscope itemtype="http://refin.io/[TYPE]">...</span>
+    const startStr: string = `<span itemprop="${itemprop}" itemscope itemtype="http://refin.io/`;
+
+    if (!html.startsWith(startStr, position)) {
+        // ...but if we expect an included object (when "itemprop" exists in the outer
+        // span tag of the object) not finding an object is okay, since all properties are
+        // optional (we don't check the mandatory ID-properties because a) we assume such an
+        // object can't be written, and b) we return what we find and leave judgment to the
+        // caller; be strict when writing data but be lenient when reading).
+        return {
+            value: undefined,
+            position
+        };
+    }
+
+    return parseHeaderHelper(html, expectedType, position + startStr.length);
+}
+
+/**
  * This function only parses the opening enclosing "`itemscope`" span tag, extracts the type
  * string and optionally compares it to a given expected type, and advances the position counter
  * to the next character after the tag it was responsible for parsing.
@@ -615,80 +687,110 @@ export function parseData (
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start
- * @param {string} [itemprop] This property is set for included objects assigned to a property
- * of a higher-level object.
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
 export function parseHeader (
     html: string,
     expectedType: Null<Set<OneObjectTypeNames | '*'>>,
-    position: number,
-    itemprop?: string
-): ValueAndPosition {
+    position: number
+): ValueAndPosition<OneObjectTypeNames> {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
-    const startStr: string = `<span${
-        // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
-        // but an included object does have this attribute in its outer frame.
-        itemprop === undefined ?
-            '' :
-            ` itemprop="${itemprop}"`
-        } itemscope itemtype="http://refin.io/`;  // +'">'
+    const startStr: string = '<span itemscope itemtype="http://refin.io/';  // +'">'
 
     if (!html.startsWith(startStr, position)) {
-        if (itemprop === undefined) {
-            // This is the outermost span tag, no excuses...
-            throw new TypeError('This does not look like valid ONE microdata: ' + html);
-        }
+        // This is the outermost span tag, no excuses...
+        throw new TypeError('This does not look like valid ONE microdata: ' + html);
+    }
 
-        // ...but if we expect an included object (when "itemprop" exists in the outer
-        // span tag of the object) not finding an object is okay, since all properties are
-        // optional (we don't check the mandatory ID-properties because a) we assume such an
-        // object can't be written, and b) we return what we find and leave judgment to the
-        // caller; be strict when writing data but be lenient when reading).
+    return parseHeaderHelper(html, expectedType, position + startStr.length);
+}
+
+/**
+ * The part of parsing an object common to outer and inner/included objects. The difference is
+ * parsing the header, which may or may not have an itemprop attribute, and whether `undefined`
+ * is returned when the expected object type was not found while parsing the header. When this
+ * function is called we found the expected header for the expected type of object, so this
+ * function always either returns the fully parsed object or throws an error.
+ * @private
+ * @param {string} html The full original HTML string
+ * @param {OneObjectTypeNames} type The already detected type of the object
+ * @param {number} position The position within the HTML where this function should start
+ * @returns {ValueAndPosition}
+ * @throws {Error}
+ */
+function parseObjectHelper<T: OneObjectTypes> (
+    html: string,
+    type: OneObjectTypeNames,
+    position: number
+): ValueAndPosition<T> {
+    // We get the data-object of the ONE object and the position in the HTML microdata string
+    // immediately after the last character of the last data item.
+    const {value: obj, position: newPosition}: ValueAndPosition<T> = parseData(
+        // "type" is sent so that it can be inserted right away to be at #1 position in the
+        // "order" of properties (when iterating) defined by insertion order.
+        type,
+        html,
+        // New position: Immediately after the end of the outer span tag with the type, which
+        // surrounds the actual data span tags.
+        position,
+        getRecipe(type).rule
+    );
+
+    // When the data parsing is done we should find the end-tag next and nothing else.
+    const endStr: string = '</span>';
+
+    if (!html.startsWith(endStr, newPosition)) {
+        throw new Error(
+            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
+        );
+    }
+
+    return {
+        value: obj,
+        // New position: Immediately after the closing </span> of the (sub?-)object we just
+        // finished parsing.
+        position: newPosition + endStr.length
+    };
+}
+
+/**
+ * Parses an included object inside a HTML microdata ONE object. Included objects always belong
+ * to a property of their parent object. Since values on properties can be optional, and also
+ * because while parsing an array of values we always eventually and expectedly run out of more
+ * values to parse, this function may return `undefined` when it does not find the expected
+ * object instead of throwing an error.
+ * @param {string} html The full original HTML string
+ * @param {null|Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or null if
+ * we should accept any ONE object type that we have a recipe for. For included sub-objects this
+ * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
+ * @param {number} position The position within the HTML where this function should start
+ * @param {string} itemprop This property is set for included objects assigned to a property
+ * of a higher-level object.
+ * @returns {ValueAndPosition}
+ */
+export function parseInnerObject<T: OneObjectTypes> (
+    html: string,
+    expectedType: Null<Set<OneObjectTypeNames | '*'>>,
+    position: number,
+    itemprop: string
+): ValueAndPosition<Void<T>> {
+    const {value: type, position: newPosition}: ValueAndPosition<Void<OneObjectTypeNames>> = parseInnerHeader(
+        html, expectedType, position, itemprop
+    );
+
+    // This happens when there is an array of included objects and the array ends, and a new
+    // itemprop starts. Returning undefined and the original starting position tells the caller
+    // to advance to the next item because all array items have been collected.
+    if (type === undefined) {
         return {
             value: undefined,
             position
         };
     }
 
-    const newPosition: number = position + startStr.length;
-
-    // Find the type string: between the end of startStr and "> completing the tag
-    const type: string = html.slice(
-        newPosition,  // from
-        html.indexOf('">', newPosition)  // to
-    );
-
-    // If we have a recipe for such a type we accept it. We check the string against RECIPES as
-    // a more complete test: The type string can be anything at this point given how we still
-    // have to look for the two characters ">
-    if (!hasRecipe(type)) {
-        throw new Error(`Detected type "${type}" not found in recipes`);
-    }
-
-    // Type check:
-    // 1) For included sub-objects always using the Set from rule.referenceTo
-    // 2) For top-level objects only when the caller of the module-export convert function
-    //    included a type string
-    if (
-        expectedType instanceof Set &&
-        !(
-            // $FlowExpectedError - it is okay that type can be any string
-            expectedType.has(type) ||
-            expectedType.has('*')
-        )
-    ) {
-        throw new TypeError(
-            `Expected type ${Array.from(expectedType).toString()}, got ${type};\nMicrodata: ${html}`
-        );
-    }
-
-    return {
-        value: type,
-        position: newPosition + type.length + 2  // ">
-    };
+    return parseObjectHelper(html, type, newPosition);
 }
 
 /**
@@ -716,59 +818,19 @@ export function parseHeader (
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {number} position The position within the HTML where this function should start
- * @param {string} [itemprop] This property is set for included objects assigned to a property
- * of a higher-level object.
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-export function parseObject (
+export function parseObject<T: OneObjectTypes> (
     html: string,
     expectedType: Null<Set<OneObjectTypeNames | '*'>>,
-    position: number,
-    itemprop?: string
-): ValueAndPosition {
-    const {value: type, position: dataPosition}: ValueAndPosition = parseHeader(
-        html, expectedType, position, itemprop
+    position: number
+): ValueAndPosition<T> {
+    const {value: type, position: newPosition}: ValueAndPosition<OneObjectTypeNames> = parseHeader(
+        html, expectedType, position
     );
 
-    // This happens when there is an array of included objects and the array ends, and a new
-    // itemprop starts. Returning undefined and the original starting position tells the caller
-    // to advance to the next item because all array items have been collected.
-    if (type === undefined) {
-        return {
-            value: undefined,
-            position
-        };
-    }
-
-    // We get the data-object of the ONE object and the position in the HTML microdata string
-    // immediately after the last character of the last data item.
-    const {value: obj, position: newPosition}: ValueAndPosition = parseData(
-        // "type" is sent so that it can be inserted right away to be at #1 position in the
-        // "order" of properties (when iterating) defined by insertion order.
-        type,
-        html,
-        // New position: Immediately after the end of the outer span tag with the type, which
-        // surrounds the actual data span tags.
-        dataPosition,
-        getRecipe(type).rule
-    );
-
-    // When the data parsing is done we should find the end-tag next and nothing else.
-    const endStr: string = '</span>';
-
-    if (!html.startsWith(endStr, newPosition)) {
-        throw new Error(
-            `Expected end-tag ${endStr} not found (position: ${newPosition}), Microdata: ${html}`
-        );
-    }
-
-    return {
-        value: obj,
-        // New position: Immediately after the closing </span> of the (sub?-)object we just
-        // finished parsing.
-        position: newPosition + endStr.length
-    };
+    return parseObjectHelper(html, type, newPosition);
 }
 
 /**
@@ -806,18 +868,16 @@ export function parseObject (
  */
 export function convert<T: OneObjectTypes> (
     html: string,
-    expectedType?: $ElementType<T, 'type'> | '*' | $ReadOnlyArray<$ElementType<T, 'type'>>
+    expectedType?: $ElementType<T, 'type'> | '*' | $ReadOnlyArray<$ElementType<T, 'type'>> = '*'
 ): T {
     if (html === undefined) {
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
 
     // noinspection NestedConditionalExpressionJS
-    const {value: obj, position}: ValueAndPosition = parseObject(
+    const {value, position}: ValueAndPosition<T> = parseObject(
         html,
-        expectedType ?
-            new Set(Array.isArray(expectedType) ? expectedType : [expectedType]) :
-            null,
+        new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
         0
     );
 
@@ -825,9 +885,9 @@ export function convert<T: OneObjectTypes> (
     // the string is not valid ONE microdata. This might be a newline added by an editor
     // automatically for whatever reason, but this would make the SHA-256 hash that the given
     // type and data are expected to have invalid.
-    if (obj === undefined || position < html.length) {
+    if (position < html.length) {
         throw new Error(`Failed to parse ${html.length - position} characters`);
     }
 
-    return obj;
+    return value;
 }

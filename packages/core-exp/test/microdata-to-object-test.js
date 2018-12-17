@@ -190,7 +190,7 @@ describe('Microdata to Object conversion tests', () => {
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
 
-        expect(objFn).to.throw(Error, 'Detected type "UNKNOWN" not found in recipes');
+        expect(objFn).to.throw(Error, 'Type "UNKNOWN" not found in recipes');
     });
 
     it('should FAIL to convert microdata with invalid JSON to a JS object', () => {
@@ -237,7 +237,9 @@ describe('Microdata to Object conversion tests', () => {
             /*eslint-enabled indent*/ // @formatter:on
             ].join(''));
 
-            expect(objFn).to.throw(Error, 'Detected type "OneTest$Email"<span itemprop="messageID" not found in recipes');
+            expect(objFn).to.throw(
+                Error, 'Type "OneTest$Email"<span itemprop="messageID" not found in recipes'
+            );
         }
     );
 

@@ -10,6 +10,7 @@
 
 import type {ReferenceObj, ReferenceToIdObj} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
+import type {Void} from './type-checks.js';
 import type {ArrayValueMap} from './util/function.js';
 
 /**
@@ -18,12 +19,12 @@ import type {ArrayValueMap} from './util/function.js';
  * @typedef {Object} ImploderSectionWithReference
  * @property {number} start
  * @property {number} end
- * @property {(UnversionedReferenceObj|VersionedReferenceObj)} reference
+ * @property {ReferenceObj} reference
  */
 type ImploderSectionWithReference = {|
     start: number,
     end: number,
-    reference: ReferenceObj
+    reference: ReferenceObj | ReferenceToIdObj
 |};
 
 /**
@@ -40,15 +41,15 @@ type ImploderSectionWithMicrodata = {|
     microdata: string
 |};
 
-import * as CoreTypes from './core-types.js';
-import * as FunctionUtils from './util/function.js';
-import * as MicrodataToObject from './microdata-to-object.js';
-import * as ObjectUtils from './util/object.js';
-import * as ObjectRecipes from './object-recipes.js';
-import * as ObjectToMicrodata from './object-to-microdata.js';
-import * as StorageBase from './system/storage-base.js';
+import {ORDERED_BY} from './core-types.js';
+import {createArrayValueMap} from './util/function.js';
+import {parseHeader, parseInnerObject} from './microdata-to-object.js';
+import {MICRODATA_START} from './util/object.js';
+import {getRecipe} from './object-recipes.js';
+import {maybeSortAndCreateString} from './object-to-microdata.js';
+import {readUTF8TextFile} from './system/storage-base.js';
 import {isString} from './type-checks.js';
-import * as VersionMapQuery from './version-map-query.js';
+import {getNthEntry} from './version-map-query.js';
 
 // Convenience constant to create only a single Set object when we tell microdata-to-object's
 // parseObject() function to expect a "Reference"
@@ -69,14 +70,13 @@ const SEARCH_STR_LENGTH: number = SEARCH_STR.length;
  * string as well as the Javascript object representation of the Reference object.
  * @param {string} microdata
  * @returns {Map<string, Array<ImploderSectionWithReference>>} Returns a Map with "itemprop"
- *     strings as key and arrays of {@link ImploderSectionWithReference} objects as values - one
- *     for each Reference object it finds after applying the optional "properties" (inclusive)
- *     filter
+ * strings as key and arrays of {@link ImploderSectionWithReference} objects as values - one for
+ * each Reference object it finds after applying the optional "properties" (inclusive) filter
  */
 export function findAllReferenceHashes (
     microdata: string
 ): ArrayValueMap<string, ImploderSectionWithReference> {
-    const returns: ArrayValueMap<string, ImploderSectionWithReference> = FunctionUtils.createArrayValueMap();
+    const returns: ArrayValueMap<string, ImploderSectionWithReference> = createArrayValueMap();
 
     // Character search position within "microdata".
     let position: number = 0;
@@ -107,12 +107,18 @@ export function findAllReferenceHashes (
         const itempropBegin = microdata.lastIndexOf('"', position - 1);
         const itemprop: string = microdata.substring(itempropBegin + 1, position);
 
-        const parsed: ValueAndPosition = MicrodataToObject.parseObject(
+        const parsed: ValueAndPosition<Void<ReferenceObj | ReferenceToIdObj>> = parseInnerObject(
             microdata,
             REFERENCE,
             itempropBegin - 15,  // '<span itemprop='.length
             itemprop
         );
+
+        if (parsed.value === undefined) {
+            throw new Error(
+                `Parsing of included object at itemprop "${itemprop}" (${itempropBegin - 15}) failed`
+            );
+        }
 
         // New position: End of this Reference object
         position = parsed.position;
@@ -134,24 +140,26 @@ export function findAllReferenceHashes (
  * References to ID objects need to be resolved into a concrete version of the object. If the
  * caller does not specify their own ID reference resolution callback we use this function and
  * get the hash of the latest version of the object.
+ * @private
  * @param {SHA256Hash} idHash
  * @returns {Promise<SHA256Hash>}
  */
-const defaultReferenceToIdCallback = async function (idHash: SHA256Hash): Promise<SHA256Hash> {
+async function defaultReferenceToIdCallback (idHash: SHA256Hash): Promise<SHA256Hash> {
     try {
-        const {hash} = await VersionMapQuery.getNthEntry(idHash);
+        const {hash} = await getNthEntry(idHash);
         return hash;
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Creates an asynchronous  function that given an `itemprop` string and a Reference object
  * loads the referenced object's microdata and inserts the itemprop string in the surrounding
  * top-level span tag in preparation of insertion of this object to take the place of the
  * reference object in the parent object.
+ * @private
  * @param {Function(SHA256Hash):SHA256Hash} idReferenceCallback
  * @returns {function(string,ReferenceObj):Promise<null|string>}
  */
@@ -162,11 +170,11 @@ const createGetFile = (
     reference: $ReadOnly<ReferenceObj | ReferenceToIdObj>
 ): Promise<string> => {
     // If it is an ID reference one concrete version has to be chosen
-    const hash: SHA256Hash = reference.hash === undefined ?
-        await idReferenceCallback(reference.idHash) :
-        reference.hash;
+    const hash: SHA256Hash = reference.idHash === undefined ?
+        reference.hash :
+        await idReferenceCallback(reference.idHash);
 
-    let microdata: string = await StorageBase.readUTF8TextFile(hash);
+    let microdata: string = await readUTF8TextFile(hash);
 
     // Recursion: implode the included object itself before including it
     microdata = await implodeMicrodata(microdata, idReferenceCallback);
@@ -187,6 +195,7 @@ const createGetFile = (
 /**
  * Creates an asynchronous  function to map an included Reference object to the referenced object's
  * microdata string
+ * @private
  * @param {string} objType
  * @param {string} microdata
  * @param {function(string,ReferenceObj):Promise<string>} getFile
@@ -195,12 +204,12 @@ const createGetFile = (
 const createMapFn = (
     objType: string,
     microdata: string,
-    getFile: (string, ReferenceObj) => Promise<string>
+    getFile: (string, ReferenceObj | ReferenceToIdObj) => Promise<string>
 ) => async (
     itemprop: string,
     values: $ReadOnlyArray<ImploderSectionWithReference>
 ): Promise<ImploderSectionWithMicrodata> => {
-    const rule = ObjectRecipes.getRecipe(objType).rule.find(
+    const rule = getRecipe(objType).rule.find(
         rule => rule.itemprop === itemprop
     );
 
@@ -211,11 +220,11 @@ const createMapFn = (
     return {
         start: values[0].start,
         end: values[values.length - 1].end,
-        microdata: ObjectToMicrodata.maybeSortAndCreateString(
+        microdata: maybeSortAndCreateString(
             await Promise.all(
                 values.map((v: ImploderSectionWithReference) => getFile(itemprop, v.reference))
             ),
-            rule.list !== CoreTypes.ORDERED_BY.APP
+            rule.list !== ORDERED_BY.APP
         )
     };
 };
@@ -227,15 +236,16 @@ const createMapFn = (
  * the original ONE microdata object that now includes all referenced objects inside itself.
  * Because it uses RECURSION and the recursion is based on returning microdata while the API for
  * implode() is based on receiving and returning a hash this recursible part is its own function.
+ * @private
  * @param {string} microdata ONE microdata object
  * @param {Function(SHA256Hash):SHA256Hash} idReferenceCallback
  * @returns {Promise<string>} Resolves with the imploded ONE microdata object
  */
-const implodeMicrodata = async function (
+async function implodeMicrodata (
     microdata: string,
     idReferenceCallback: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash>
 ): Promise<string> {
-    if (!isString(microdata) || !microdata.startsWith(ObjectUtils.MICRODATA_START)) {
+    if (!isString(microdata) || !microdata.startsWith(MICRODATA_START)) {
         throw new Error('The given parameter does not contain a ONE object');
     }
 
@@ -246,7 +256,7 @@ const implodeMicrodata = async function (
         microdata
     );
 
-    const {value: objType} = MicrodataToObject.parseHeader(microdata, null, 0);
+    const {value: objType} = parseHeader(microdata, null, 0);
 
     const getFile = createGetFile(idReferenceCallback);
     const mapFn = createMapFn(objType, microdata, getFile);
@@ -266,7 +276,7 @@ const implodeMicrodata = async function (
 
     // If there were no references in the microdata the original string is returned.
     return imploadedMicrodata === '' ? microdata : imploadedMicrodata;
-};
+}
 
 /**
  * Reads a ONE microdata file identified by its crypto-hash and recursively replaces all
@@ -289,7 +299,7 @@ export async function implode (
     idReferenceCallback?: (SHA256Hash) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback
 ): Promise<string> {
     try {
-        const microdata: string = await StorageBase.readUTF8TextFile(hash);
+        const microdata: string = await readUTF8TextFile(hash);
 
         // The "await" enables the try/catch for the promise
         return await implodeMicrodata(microdata, idReferenceCallback);
