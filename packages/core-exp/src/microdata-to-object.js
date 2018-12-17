@@ -190,7 +190,7 @@ export type ValueAndPosition<+T> = {|
  */
 type StringToValueConversionFunction = (string, Void<(string) => any>) => mixed;
 
-import {ensureRecipe, hasRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
+import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {isHash, isString} from './type-checks.js';
 
 /**
@@ -289,9 +289,7 @@ export function parseValue (
         // ReferenceToId object, but in imploded microdata this is the referenced object itself.
         const {value, position: newPosition}: ValueAndPosition<Void<OneObjectTypes>> = parseInnerObject(
             html,
-            new Set([
-                rule.referenceTo instanceof Set ? 'Reference' : 'ReferenceToId'
-            ]),
+            new Set([rule.referenceTo instanceof Set ? 'Reference' : 'ReferenceToId']),
             position,
             rule.itemprop
         );
@@ -590,7 +588,7 @@ export function parseData<T: OneObjectTypes> (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-function parseHeaderHelper (
+function parseHeaderMain (
     html: string,
     expectedType: Set<OneObjectTypeNames | '*'>,
     position: number
@@ -603,21 +601,11 @@ function parseHeaderHelper (
         )
     );
 
-    // If we have a recipe for such a type we accept it. We check the string against RECIPES as
-    // a more complete test: The type string can be anything at this point given how we still
-    // have to look for the two characters ">
-    if (!hasRecipe(type)) {
-        throw new Error(`Detected type "${type}" not found in recipes`);
-    }
-
     // Type check:
     // 1) For included sub-objects always using the Set from rule.referenceTo
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
-    if (
-        expectedType instanceof Set &&
-        !(expectedType.has(type) || expectedType.has('*'))
-    ) {
+    if (!(expectedType.has(type) || expectedType.has('*'))) {
         throw new TypeError(
             `Expected type ${Array.from(expectedType).toString()}, got ${type};\nMicrodata: ${html}`
         );
@@ -667,7 +655,7 @@ function parseInnerHeader (
         };
     }
 
-    return parseHeaderHelper(html, expectedType, position + startStr.length);
+    return parseHeaderMain(html, expectedType, position + startStr.length);
 }
 
 /**
@@ -691,25 +679,23 @@ function parseInnerHeader (
  * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {number} position The position within the HTML where this function should start
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
 export function parseHeader (
     html: string,
-    expectedType: Set<OneObjectTypeNames | '*'>,
-    position: number
+    expectedType: Set<OneObjectTypeNames | '*'>
 ): ValueAndPosition<OneObjectTypeNames> {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = '<span itemscope itemtype="http://refin.io/';  // +'">'
 
-    if (!html.startsWith(startStr, position)) {
+    if (!html.startsWith(startStr, 0)) {
         // This is the outermost span tag, no excuses...
         throw new TypeError('This does not look like valid ONE microdata: ' + html);
     }
 
-    return parseHeaderHelper(html, expectedType, position + startStr.length);
+    return parseHeaderMain(html, expectedType, startStr.length);
 }
 
 /**
@@ -725,7 +711,7 @@ export function parseHeader (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-function parseObjectHelper<T: OneObjectTypes> (
+function parseObjectMain<T: OneObjectTypes> (
     html: string,
     type: OneObjectTypeNames,
     position: number
@@ -795,7 +781,7 @@ export function parseInnerObject<T: OneObjectTypes> (
         };
     }
 
-    return parseObjectHelper(html, type, newPosition);
+    return parseObjectMain(html, type, newPosition);
 }
 
 /**
@@ -822,20 +808,18 @@ export function parseInnerObject<T: OneObjectTypes> (
  * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {number} position The position within the HTML where this function should start
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
 export function parseObject<T: OneObjectTypes> (
     html: string,
-    expectedType: Set<OneObjectTypeNames | '*'>,
-    position: number
+    expectedType: Set<OneObjectTypeNames | '*'>
 ): ValueAndPosition<T> {
     const {value: type, position: newPosition}: ValueAndPosition<OneObjectTypeNames> = parseHeader(
-        html, expectedType, position
+        html, expectedType
     );
 
-    return parseObjectHelper(html, type, newPosition);
+    return parseObjectMain(html, type, newPosition);
 }
 
 /**
@@ -882,8 +866,7 @@ export function convert<T: OneObjectTypes> (
     // noinspection NestedConditionalExpressionJS
     const {value, position}: ValueAndPosition<T> = parseObject(
         html,
-        new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
-        0
+        new Set(Array.isArray(expectedType) ? expectedType : [expectedType])
     );
 
     // The final step: If there is even a single character left that was not visited thus far
