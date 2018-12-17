@@ -12,6 +12,7 @@ import type {ValueTypeStrings, RecipeRule} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 
 import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
+import type {Void} from './type-checks.js';
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see
@@ -68,10 +69,10 @@ const parseValue = function (
     html: string,
     position: number,
     rule: RecipeRule
-): ValueAndPosition {
+): ValueAndPosition<Void<string>> {
     if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
         // An included object.
-        const {value, position: newPosition}: ValueAndPosition = parseObject(
+        const {value, position: newPosition}: ValueAndPosition<Void<string>> = parseObject(
             html,
             position,
             rule.itemprop
@@ -85,7 +86,7 @@ const parseValue = function (
 
     if (Array.isArray(rule.rule)) {
         // An included object.
-        const {value, position: newPosition}: ValueAndPosition = parseNestedData(
+        const {value, position: newPosition}: ValueAndPosition<Object> = parseNestedData(
             html,
             rule.rule,
             position,
@@ -162,7 +163,7 @@ const parseArray = function (
     html: string,
     position: number,
     rule: RecipeRule
-): ValueAndPosition {
+): ValueAndPosition<Void<string>> {
     let newPosition: number = position;
     let value: any;
 
@@ -203,7 +204,7 @@ const parseNestedData = function (
     rules: $ReadOnlyArray<RecipeRule>,
     position: number,
     itemprop: string
-): ValueAndPosition {
+): ValueAndPosition<Void<string>> {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = `<span itemprop="${itemprop}">`;
@@ -289,7 +290,7 @@ export function parseData (
     html: string,
     position: number,
     rules: $ReadOnlyArray<RecipeRule>
-): ValueAndPosition {
+): ValueAndPosition<string> {
     // The object that hangs at the "data" property of a "OneObject" object, holding the actual
     // values, here in JSON format.
     let dataJSON: string = '';
@@ -358,7 +359,7 @@ export function parseObject (
     html: string,
     position: number,
     itemprop?: string
-): ValueAndPosition {
+): ValueAndPosition<Void<string>> {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
     const startStr: string = `<span${
@@ -369,8 +370,8 @@ export function parseObject (
             ` itemprop="${itemprop}"`
         } itemscope itemtype="http://refin.io/`;  // +'">'
 
-    // Example: <span itemscope itemtype="http://refin.io/OneTest$Email">...inner html...</span> returns
-    // {type:'OneTest$Email', html:[inner html]}
+    // Example: <span itemscope itemtype="http://refin.io/OneTest$Email">...inner html...</span>
+    // returns {type:'OneTest$Email', html:[inner html]}
     if (!html.startsWith(startStr, position)) {
         // Only at the very beginning of an object do we make this distinction: If we expect an
         // included object (i.e. "itemprop" is a string) not finding an object is okay. However,
@@ -393,7 +394,7 @@ export function parseObject (
 
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
-    const {value: dataJSON, position: newPosition}: ValueAndPosition = parseData(
+    const {value: dataJSON, position: newPosition}: ValueAndPosition<string> = parseData(
         html,
         // New position: Immediately after the end of the outer span tag which contains the data
         // span tags.
@@ -439,15 +440,15 @@ export function convert (html: string): string {
         throw new TypeError('Mandatory string parameter (HTML) missing');
     }
 
-    const {value: json, position: newPosition}: ValueAndPosition = parseObject(html, 0);
+    const {value, position}: ValueAndPosition<Void<string>> = parseObject(html, 0);
 
     // The final step: If there is even a single character left that was not visited thus far
     // the string is not valid ONE microdata. This might be a newline added by an editor
     // automatically for whatever reason, but this would make the SHA-256 hash that the given
     // type and data are expected to have invalid.
-    if (json === undefined || newPosition < html.length) {
-        throw new Error(`Failed to parse ${html.length - newPosition} characters`);
+    if (value === undefined || position < html.length) {
+        throw new Error(`Failed to parse ${html.length - position} characters`);
     }
 
-    return json;
+    return value;
 }

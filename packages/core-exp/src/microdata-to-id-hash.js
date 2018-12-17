@@ -14,7 +14,7 @@
  * @module
  */
 
-import type {OneObjectTypes, RecipeObj, RecipeRule} from './core-types.js';
+import type {OneObjectTypeNames, OneObjectTypes, RecipeObj, RecipeRule} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {Void} from './type-checks.js';
 
@@ -120,20 +120,19 @@ const findEndTag = function (html: string, position: number): number {
  * @param {string} microdata The full microdata string
  * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
- * (`TypeError`) when attempting to parse the microdata
+ * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
+ * setting it to '*' disables the type check.
  * @returns {(undefined|string)} Returns the ONE object microdata string of the ID object or
  * `undefined` if the object is not a versioned object and no ID object can be built
  */
 export function extractIdObject<T: OneObjectTypes> (
     microdata: string,
-    expectedType?: $ElementType<T, 'type'> | Array<$ElementType<T, 'type'>>
+    expectedType?: $ElementType<T, 'type'> | '*' | Array<$ElementType<T, 'type'>> = '*'
 ): Void<string> {
     // noinspection NestedConditionalExpressionJS
-    const {value: type, position: openingSpanEnd}: ValueAndPosition = parseHeader(
+    const {value: type, position: openingSpanEnd}: ValueAndPosition<OneObjectTypeNames> = parseHeader(
         microdata,
-        expectedType ?
-            new Set(Array.isArray(expectedType) ? expectedType : [expectedType]) :
-            null,
+        new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
         0
     );
 

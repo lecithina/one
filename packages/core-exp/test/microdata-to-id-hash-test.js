@@ -152,7 +152,7 @@ describe('Microdata to ID-hash tests', () => {
         expect(idHash1).to.be.undefined;
     });
 
-    // TODO Enable in "development" build, remove from "production" build
+    // TODO Enable in "development" build, remove from "production" build (same as in the code)
     it.skip('should throw an error when used on imploded objects', async () => {
         const imploded = [
             /*eslint-disable indent*/ // @formatter:off
@@ -185,7 +185,7 @@ describe('Microdata to ID-hash tests', () => {
         }
     });
 
-    // TODO Enable in "development" build, remove from "production" build
+    // TODO Enable in "development" build, remove from "production" build (same as in the code)
     it.skip('should throw an error when used on imploded objects with nested ID property', async () => {
         const imploded = [
             /*eslint-disable indent*/ // @formatter:off
