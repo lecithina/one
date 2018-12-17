@@ -185,6 +185,11 @@ export type ValueAndPosition<+T> = {|
     +position: number
 |};
 
+/**
+ * @typedef {function(string,?function)} StringToValueConversionFunction
+ */
+type StringToValueConversionFunction = (string, Void<(string) => any>) => mixed;
+
 import {ensureRecipe, hasRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {isHash, isString} from './type-checks.js';
 
@@ -220,7 +225,7 @@ function unescapeHtml (html: string): string {
  * @property {function(string):*} object
  * @property {function(string):*} function
  */
-export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: (string, Void<(string) => any>) => mixed} = {
+export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: StringToValueConversionFunction} = {
     string: (val: string): string => unescapeHtml(val),
     boolean: (val: string): boolean => unescapeHtml(val) === 'true',
     // We don't use parseInt or parseFloat because we got exact representations - all
