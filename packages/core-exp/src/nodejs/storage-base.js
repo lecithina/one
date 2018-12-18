@@ -23,18 +23,24 @@ import type {FileCreation, ObjectCreationStatus, UnversionedObjectResult} from '
  * platform-independent.
  */
 
-import * as fs from 'fs';
+import {
+    access,
+    appendFile,
+    close,
+    constants,
+    mkdir,
+    open,
+    read,
+    readdir,
+    readFile,
+    writeFile,
+    unlink
+} from 'fs';
 import {join} from 'path';
-import * as CryptoHelpers from './crypto-helpers.js';
-// import * as MicrodataToObject from '../microdata-to-object.js';
-// import * as ObjectUtils from '../util/object.js';
-// import * as ObjectRecipes from '../object-recipes.js';
-// import * as ObjectToMicrodata from '../object-to-microdata.js';
-import * as StorageBaseCommon from '../storage-base-common.js';
-// import * as StorageReferencesHandler from '../storage-references-handler.js';
-// import * as VersionMapUpdater from '../version-map-updater.js';
-import * as TypeChecks from '../type-checks.js';
-import * as ObjectUtils from '../util/object.js';
+import {createCryptoHash} from './crypto-helpers.js';
+import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
+import {isHash} from '../type-checks.js';
+import {getTypeFromMicrodata, MICRODATA_START} from '../util/object.js';
 import {BINARY} from '../object-recipes.js';
 
 /**
@@ -58,7 +64,7 @@ export const STORAGE_DIR = {
  */
 const cleanTempFiles = function (): Promise<void> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR.tmp, (err: ?ErrnoError, files: Array<string>): void => {
+        readdir(STORAGE_DIR.tmp, (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
                 err.stack += (new Error()).stack;
                 return reject(err);
@@ -75,7 +81,7 @@ const cleanTempFiles = function (): Promise<void> {
             // while it won't be resolved until the last unlink() completes and not a single
             // error was encountered.
             files.forEach((file: string): void => {
-                fs.unlink(join(STORAGE_DIR.tmp, file), (err: ?ErrnoError): void => {
+                unlink(join(STORAGE_DIR.tmp, file), (err: ?ErrnoError): void => {
                     counter -= 1;
 
                     if (err) {
@@ -101,7 +107,7 @@ const mkDirs = function (...directories: Array<string>): Promise<void> {
 
         for (const directory: string of directories) {
             // $FlowIssue - Flow wrongly insists on the optional "mode" parameter
-            fs.mkdir(directory, (err: ?ErrnoError): void => {
+            mkdir(directory, (err: ?ErrnoError): void => {
                 count -= 1;
 
                 if (err && err.code !== 'EEXIST') {
@@ -123,9 +129,9 @@ const mkDirs = function (...directories: Array<string>): Promise<void> {
  */
 const fileExists = function (file: string): Promise<boolean> {
     return new Promise((resolve, reject): void => {
-        fs.access(
+        access(
             file,
-            fs.constants.F_OK,
+            constants.F_OK,
             (err: ?ErrnoError): void => {
                 if (err && err.code === 'ENOENT') {
                     resolve(false);
@@ -168,7 +174,7 @@ export async function init (
         throw new TypeError('Required parameter "directory" is missing');
     }
 
-    if (!TypeChecks.isHash(instanceIdHash)) {
+    if (!isHash(instanceIdHash)) {
         throw new TypeError('The first parameter is not a hash');
     }
 
@@ -223,7 +229,7 @@ export function readUTF8TextFile (
         }
 
         // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
-        fs.readFile(
+        readFile(
             join(STORAGE_DIR[type], filename),
             'utf8',
             (err: ?ErrnoError, contents: string): void => {
@@ -232,7 +238,7 @@ export function readUTF8TextFile (
                 // error.
                 if (err && err.code === 'ENOENT') {
                     reject(
-                        StorageBaseCommon.decorateAsFileNotFoundError(new Error(), filename, type)
+                        decorateAsFileNotFoundError(new Error(), filename, type)
                     );
                 } else if (err) {
                     err.stack += (new Error()).stack;
@@ -275,18 +281,18 @@ export function writeUTF8TextFile (
             throw new TypeError('No filename given');
         }
 
-        fs.writeFile(
+        writeFile(
             join(STORAGE_DIR[type], filename),
             contents,
             {flag: 'wx'},  // 'wx' - Like 'w' but fails if path exists
             (err: ?ErrnoError): void => {
                 if (err && err.code === 'EEXIST') {
-                    resolve(StorageBaseCommon.CREATION_STATUS.EXISTS);
+                    resolve(CREATION_STATUS.EXISTS);
                 } else if (err) {
                     err.stack += (new Error()).stack;
                     reject(err);
                 } else {
-                    resolve(StorageBaseCommon.CREATION_STATUS.NEW);
+                    resolve(CREATION_STATUS.NEW);
                 }
             }
         );
@@ -333,7 +339,7 @@ export function writeUTF8SystemMapFile (
             );
         }
 
-        fs.writeFile(
+        writeFile(
             join(STORAGE_DIR[type], filename),
             contents,
             {flag: 'w'},  // 'w' - Override existing file
@@ -342,7 +348,7 @@ export function writeUTF8SystemMapFile (
                     err.stack += (new Error()).stack;
                     reject(err);
                 } else {
-                    resolve(StorageBaseCommon.CREATION_STATUS.NEW);
+                    resolve(CREATION_STATUS.NEW);
                 }
             }
         );
@@ -384,25 +390,15 @@ export function appendUTF8SystemMapFile (
             );
         }
 
-        // Silently creates the file if it does not exist. Using fs.writeFile instead of
-        // fs.appendFile since low.js at this point is missing those node.js convenience wrapper
-        // for fs.writeFile with "append" flag, and since we try to keep low.js and node.js code
-        // the same, and since not using fs.appendFile is trivially replaced.
-        fs.writeFile(
-            join(STORAGE_DIR[type], filename),
-            contents,
-            // Same as in node.js's fs.appendFile, see
-            // https://github.com/nodejs/node/blob/v0.11.4-release/lib/fs.js#L978
-            { encoding: 'utf8', mode: 438 /* =0666 */, flag: 'a' },
-            (err: ?ErrnoError) => {
-                if (err) {
-                    err.stack += (new Error()).stack;
-                    reject(err);
-                } else {
-                    resolve(StorageBaseCommon.CREATION_STATUS.NEW);
-                }
+        // Silently creates the file if it does not exist
+        appendFile(join(STORAGE_DIR[type], filename), contents, (err: ?ErrnoError) => {
+            if (err) {
+                err.stack += (new Error()).stack;
+                reject(err);
+            } else {
+                resolve(CREATION_STATUS.NEW);
             }
-        );
+        });
     });
 }
 
@@ -429,7 +425,7 @@ export function getNCharacters (
         }
 
         const onRead = (fd: number) => (err: ?ErrnoError, read: number, buf: Buffer): void => {
-            fs.close(fd, (err: ?ErrnoError): void => {
+            close(fd, (err: ?ErrnoError): void => {
                 if (err) {
                     err.stack += (new Error()).stack;
                     reject(err);
@@ -443,13 +439,13 @@ export function getNCharacters (
             // Only one of "err" or "fd" is set
             if (err && err.code === 'EEXIST') {
                 reject(
-                    StorageBaseCommon.decorateAsFileNotFoundError(new Error(), filename, 'objects')
+                    decorateAsFileNotFoundError(new Error(), filename, 'objects')
                 );
             } else if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);
             } else {
-                fs.read(
+                read(
                     fd,
                     Buffer.alloc(length),
                     0,  // the offset in the buffer to start writing at
@@ -460,7 +456,7 @@ export function getNCharacters (
             }
         };
 
-        fs.open(join(STORAGE_DIR.objects, filename), 'r', onOpen);
+        open(join(STORAGE_DIR.objects, filename), 'r', onOpen);
     });
 }
 
@@ -488,7 +484,7 @@ export function exists (
  */
 export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR.objects, (err: ?ErrnoError, files: Array<string>): void => {
+        readdir(STORAGE_DIR.objects, (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);
@@ -507,7 +503,7 @@ export function listAllObjectHashes (): Promise<Array<SHA256Hash>> {
  */
 export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR['version-maps'], (err: ?ErrnoError, files: Array<string>): void => {
+        readdir(STORAGE_DIR['version-maps'], (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);
@@ -526,7 +522,7 @@ export function listAllIdHashes (): Promise<Array<SHA256Hash>> {
  */
 export function listAllReverseMapNames (): Promise<Array<string>> {
     return new Promise((resolve, reject): void => {
-        fs.readdir(STORAGE_DIR['reverse-maps'], (err: ?ErrnoError, files: Array<string>): void => {
+        readdir(STORAGE_DIR['reverse-maps'], (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
                 err.stack += (new Error()).stack;
                 reject(err);
@@ -557,8 +553,8 @@ export async function getFileType (
         throw err;
     }
 
-    if (firstChars.startsWith(ObjectUtils.MICRODATA_START)) {
-        return ObjectUtils.getTypeFromMicrodata(firstChars);
+    if (firstChars.startsWith(MICRODATA_START)) {
+        return getTypeFromMicrodata(firstChars);
     }
 
     return BINARY;
@@ -581,7 +577,7 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
     }
 
     // The name for the microdata object is the crypto-hash over its text representation
-    const hash: SHA256Hash = await CryptoHelpers.createCryptoHash(str);
+    const hash: SHA256Hash = await createCryptoHash(str);
 
     let status: ObjectCreationStatus;
 
