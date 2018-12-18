@@ -10,25 +10,27 @@
 
 import type {ValueTypeStrings, RecipeRule, OneObjectTypeNames} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
-
-import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import type {Void} from './type-checks.js';
 
+import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
+
 /**
+ * DO NOT REPLACE WITH microdata-to-object's unescape() FUNCTION!!!
+ *
  * Strings saved inside microdata had to have some special characters replaced (see
  * {@link https://stackoverflow.com/a/7279035/544779}. JSON strings don't need that - but **they
- * double-quote characters escaped.**
+ * need to have double-quote characters escaped.**
  * @private
  * @param {string} html
  * @returns {string}
  */
-const unescapeHtml = function (html: string): string {
+function unescapeHtml (html: string): string {
     return String(html)
     .replace(/&gt;/g, '>')
     .replace(/&lt;/g, '<')
     .replace(/&amp;/g, '&')
     .replace(/"/g, '\\"');  // ONLY HERE: Escape quote characters for JSON
-};
+}
 
 /**
  * To convert the strings we got from the microdata format to JSON format we need to wrap actual
@@ -38,10 +40,7 @@ const unescapeHtml = function (html: string): string {
  * @param {string} value
  * @returns {string}
  */
-const wrapStringValuesInQuotes = function (
-    type: ValueTypeStrings = 'string',
-    value: string
-): string {
+function wrapStringValuesInQuotes (type: ValueTypeStrings = 'string', value: string): string {
     // See object-recipes: string, boolean, number, object, and the latter is a string too since
     // it was saved in JSON-stringified form in the microdata.
     if (type === 'string' || type === 'object') {
@@ -50,7 +49,7 @@ const wrapStringValuesInQuotes = function (
     } else {
         return unescapeHtml(value);
     }
-};
+}
 
 /**
  * This function starts parsing the given HTML string at the given position for a span tag with
@@ -65,7 +64,7 @@ const wrapStringValuesInQuotes = function (
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
  */
-const parseValue = function (
+function parseValue (
     html: string,
     position: number,
     rule: RecipeRule
@@ -145,7 +144,7 @@ const parseValue = function (
         value: undefined,
         position
     };
-};
+}
 
 /**
  * This function starts parsing the given HTML string at the given position for a span tag with
@@ -159,7 +158,7 @@ const parseValue = function (
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
-const parseArray = function (
+function parseArray (
     html: string,
     position: number,
     rule: RecipeRule
@@ -187,7 +186,7 @@ const parseArray = function (
             values.length > 0 ? '[' + values + ']' : '[]',
         position: newPosition
     };
-};
+}
 
 /**
  * @private
@@ -199,7 +198,7 @@ const parseArray = function (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-const parseNestedData = function (
+function parseNestedData (
     html: string,
     rules: $ReadOnlyArray<RecipeRule>,
     position: number,
@@ -271,7 +270,7 @@ const parseNestedData = function (
         value: '{' + dataJSON + '}',
         position: newPosition
     };
-};
+}
 
 /**
  * Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening and
@@ -286,7 +285,7 @@ const parseNestedData = function (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-export function parseData (
+function parseData (
     html: string,
     position: number,
     rules: $ReadOnlyArray<RecipeRule>
@@ -355,7 +354,7 @@ export function parseData (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-export function parseObject (
+function parseObject (
     html: string,
     position: number,
     itemprop?: string
@@ -448,7 +447,7 @@ export function convert (html: string): string {
     // the string is not valid ONE microdata. This might be a newline added by an editor
     // automatically for whatever reason, but this would make the SHA-256 hash that the given
     // type and data are expected to have invalid.
-    if (value === undefined || position < html.length) {
+    if (value === undefined) {
         throw new Error(`Failed to parse ${html.length - position} characters`);
     }
 

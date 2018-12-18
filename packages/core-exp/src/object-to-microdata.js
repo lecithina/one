@@ -92,12 +92,12 @@ import {isHash} from './type-checks.js';
  * @param {string} html
  * @returns {string}
  */
-const escapeHtml = function (html: string): string {
+function escapeHtml (html: string): string {
     return String(html)
     .replace(/&/g, '&amp;')  // This must go first! We create new "&" characters next...
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
-};
+}
 
 /**
  * Wrapper around Array.prototype.sort that only sorts when the sequence does not matter, which
