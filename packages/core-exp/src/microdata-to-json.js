@@ -166,14 +166,14 @@ function parseArray (
     let newPosition: number = position;
     let value: any;
 
-    let values = '';
+    const values = [];
 
     // An old-fashioned loop to reduce even tiny overhead.
     do {
         ({value, position: newPosition} = parseValue(html, newPosition, rule));
 
         if (value !== undefined) {
-            values += (values === '' ? '' : ',') + value;
+            values.push(value);
         }
     } while (value !== undefined);
 
@@ -182,7 +182,7 @@ function parseArray (
         // "undefined", otherwise we always return an empty array.
         value: values.length === 0 && rule.optional === true ?
             undefined :
-            values.length > 0 ? '[' + values + ']' : '[]',
+            values.length > 0 ? '[' + values.join(',') + ']' : '[]',
         position: newPosition
     };
 }
