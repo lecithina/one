@@ -24,7 +24,7 @@ import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object
 import {ID_OBJECT_ATTR} from './object-to-microdata.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 
-const itempropStart = '<span itemprop="';
+const ITEMPROP_START = '<span itemprop="';
 
 // const includedObjectAttr = '" itemscope itemtype="http://refin.io/';
 // const includedObjectAttrLength = includedObjectAttr.length;
@@ -53,7 +53,8 @@ const itempropStart = '<span itemprop="';
 // };
 
 /**
- * Find the end tag for a given opening span tag, skipping over any nested tags.
+ * Find the end tag for a given opening span tag, skipping over any nested tags. It finds the
+ * position just after the last character ">" of the closing tag.
  *
  * ## Assumptions
  *
@@ -69,7 +70,8 @@ const itempropStart = '<span itemprop="';
  * @private
  * @param {string} html The HTML string to search
  * @param {number} position Start searching at this position
- * @returns {number} The position of the ">" character of the closing tag or -1 if not found
+ * @returns {number} The position of the character just after the final ">" of the closing tag
+ * @throws {Error} Throws an error if no closing tag could be found
  */
 const findEndTag = function (html: string, position: number): number {
     // Our policy: Keep the function parameters immutable, even if it does not matter for simple
@@ -86,11 +88,13 @@ const findEndTag = function (html: string, position: number): number {
     while (openTagsCount > 0) {
         // Look for the next HTML tag - opening or closing, starting from the last position.
         // indexOf() returns -1 if it cannot find "<" after the last position.
+        // Add 1 to advance to the character after the "<"
         newPos = html.indexOf('<', newPos) + 1;
 
-        // TODO explain or change
-        if (newPos === 0 || newPos === -1) {
-            return -1;
+        if (newPos === 0) {
+            throw new Error(
+                `Did not find end tag; Starting from position ${position} in ${html}`
+            );
         }
 
         // Opening or closing?
@@ -104,7 +108,9 @@ const findEndTag = function (html: string, position: number): number {
         }
     }
 
-    return newPos + 6;  // '/span>'.length (the loop already advanced past the "<")
+    // The NEXT position after the matched end tag string's final ">" character.
+    // We add +6 ('/span>'.length) because in the loop we already added 1 to advance past the "<".
+    return newPos + 6;
 };
 
 /**
@@ -129,7 +135,7 @@ export function extractIdObject<T: OneObjectTypes> (
     microdata: string,
     expectedType?: $ElementType<T, 'type'> | '*' | Array<$ElementType<T, 'type'>> = '*'
 ): Void<string> {
-    // noinspection NestedConditionalExpressionJS
+    // This throws an error if there is no valid ONE microdata header (the rest is ignored)
     const {value: type, position: openingSpanEnd}: ValueAndPosition<OneObjectTypeNames> = parseHeader(
         microdata,
         new Set(Array.isArray(expectedType) ? expectedType : [expectedType])
@@ -141,17 +147,15 @@ export function extractIdObject<T: OneObjectTypes> (
 
     const recipe: RecipeObj = getRecipe(type);
 
-    // Outer ONE object span tag with the type information
-    let idMicrodata = microdata.substring(0, openingSpanEnd);
+    // Outer ONE object <span> tag with the type information. Make it ID-object microdata by
+    // inserting the virtual (never found in storage) attribute used to make hashes of ID
+    // objects different from hashes of regular objects with (coincidentally) only ID properties
+    let idMicrodata = '<span ' + ID_OBJECT_ATTR + microdata.substring(5, openingSpanEnd);
 
-    // Convert the outer span tag to the proper outer tag for an ID object with a special
-    // attribute (a ONE convention for ID objects, to make their hashes different from any
-    // actual object, even if it happens to have only the ID properties filled)
-    idMicrodata = idMicrodata.replace('<span', '<span ' + ID_OBJECT_ATTR);
-
-    let firstTagPosition: number = openingSpanEnd;
-    // If the property is an array there can be more than one span tag for the same itemprop
-    let lastTagPosition: number = openingSpanEnd;
+    let firstTagStart: number = openingSpanEnd;
+    // If the property is an array there can be more than one span tag for the same itemprop and
+    // we will need to find the last one too.
+    let lastTagStart: number = openingSpanEnd;
 
     // An old-fashioned loop to reduce overhead (I measured it, last time end of 2018).
     const rulesLength: number = recipe.rule.length;
@@ -160,38 +164,55 @@ export function extractIdObject<T: OneObjectTypes> (
         const actualRule: RecipeRule = resolveRuleInheritance(recipe.rule[i]);
 
         // ID rules _must_ be present and their order is determined by the order in the rules
-        // array. That means we can count of the search to always work if the microdata is a
+        // array. That means we can count on the search to always work if the microdata is a
         // valid ONE object.
         if (actualRule.isId === true) {
-            // The match string ends at the itemprop name boundary because Reference and
-            // ReferenceToId objects can be ID properties, and they have a full outer span tag
-            // including "itemscope" and "itemtype".
-            const matchStr: string = itempropStart + actualRule.itemprop + '"';
+            // The match string we can use must end at the itemprop name boundary and nothing
+            // more. That is because Reference and ReferenceToId objects can be ID properties,
+            // and they have a full outer span tag including "itemscope" and "itemtype", which
+            // itemprop <span> tags that are just regular values do not have.
+            // The search string therefore is: '<span itemprop="..."'
+            const matchStr: string = ITEMPROP_START + actualRule.itemprop + '"';
 
-            firstTagPosition = microdata.indexOf(matchStr, firstTagPosition);
+            // Two cases: The current itemprop holds...
+            //  - a single value
+            //  - an array of values
+            // In case 1 the tag we find as a start and its corresponding end tag are all we
+            // need. If we have an array there possibly are many (but at least one) such tag. If
+            // we look for the last one the area between the first and the last are all values
+            // for this same itemprop, due to how ONE microdata is created.
+            // ID properties can be included objects like "Reference" ONE objects, which means
+            // there are <span> tags nested inside the opening and closing <span> tags. Our
+            // algorithm does not need special treatment to find either one since findEndTag()
+            // counts opening and closing tags (presuming correct ONE object microdata).
 
-            if (firstTagPosition === -1) {
+            firstTagStart = microdata.indexOf(matchStr, firstTagStart);
+
+            if (firstTagStart === -1) {
+                // ID properties are "must have" and never optional.
                 throw new Error(
                     `Did not find ID property "${actualRule.itemprop}" in ${microdata}`
                 );
             }
 
-            lastTagPosition = actualRule.list === undefined ?
-                firstTagPosition :
+            // To get the very first character of the ID property section we need to start at
+            // the beginning of the first tag.
+            // To get the very last character of the section we need the end tag for the last
+            // <span> tag for the current itemprop, which if there is only one value is the same
+            // as the first one.
+            lastTagStart = actualRule.list === undefined ?
+                firstTagStart :
                 microdata.lastIndexOf(matchStr);
 
-            // We have to advance the starting position at least 1 character, past the "<" of the
-            // current tag, how far we go (without going past the end of the current tag!) is a
-            // matter of "micro-optimization".
-            const tagEndPosition: number = findEndTag(microdata, lastTagPosition + matchStr.length);
+            // We have to advance the starting position past the "<" of the current <span ...> tag
+            // because that is what findEndTag() searches for. How far we go (without going past
+            // the end of the current tag!) is a matter of "nano-optimization", +1 is the minimum.
+            const tagEndPosition: number = findEndTag(microdata, lastTagStart + matchStr.length);
 
-            if (tagEndPosition === -1) {
-                throw new Error(
-                    `Did not find end tag for ID property "${actualRule.itemprop}" in ${microdata}`
-                );
-            }
-
-            const idTagSection: string = microdata.substring(firstTagPosition, tagEndPosition);
+            // <span itemprop="idPropertyA"...>.....</span> (one or many concatenated)
+            // substring()'s 2nd parameter is the index of the first character to EXCLUDE from
+            // the returned substring.
+            const idTagSection: string = microdata.substring(firstTagStart, tagEndPosition);
 
             // In the just identified ID property string section:
             // Make sure that any included objects are "Reference" of "ReferenceToId" and
@@ -208,7 +229,8 @@ export function extractIdObject<T: OneObjectTypes> (
 
             idMicrodata += idTagSection;
 
-            firstTagPosition = tagEndPosition;
+            // Advance to the character position immediately after the matched section
+            firstTagStart = tagEndPosition;
         }
     }
 
@@ -217,26 +239,27 @@ export function extractIdObject<T: OneObjectTypes> (
 
 /**
  * The function calculates the ID hash for a given hash. If the object is not a versioned
- * object, which means it does not have an ID hash, a `TypeError` is thrown.
+ * object `undefined` is returned.
  *
- * This function uses the microdata string and does not any object conversions. The
- * util/object.js functions work on Javascript objects, this low-level function bypasses the
- * overhead.
+ * This method performs no validity checks on the microdata. It presumes that the microdata
+ * represents a valid ONE object.
  *
- * **Note:** This method performs no validity checks on the microdata. It presumes that the
- * microdata represents a valid ONE object.
+ * However, if the header itself cannot be parsed an Error is thrown. An error is also thrown if
+ * for a detected opening <span> tag no matching closing tag can be found, and a `TypeError` is
+ * thrown if there is an `expectedType` parameter and the type found in the header is not a match.
  *
  * @param {SHA256Hash} hash
  * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
- * (`TypeError`) when attempting to parse the microdata
+ * `TypeError` when attempting to parse the microdata. Leaving this parameter undefined or
+ * setting it to '*' disables the type check.
  * @returns {Promise<undefined | SHA256Hash>} Returns undefined if the hash points to an
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
 export async function getIdHash<T: OneObjectTypes> (
     hash: SHA256Hash,
-    expectedType?: $ElementType<T, 'type'> | $ReadOnlyArray<$ElementType<T, 'type'>>
+    expectedType?: $ElementType<T, 'type'> | '*' | $ReadOnlyArray<$ElementType<T, 'type'>> = '*'
 ): Promise<Void<SHA256Hash>> {
     const microdata: string = await readUTF8TextFile(hash);
 
