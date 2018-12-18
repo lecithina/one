@@ -581,16 +581,17 @@ export function parseData<T: OneObjectTypes> (
 /**
  * @private
  * @param {string} html The full original HTML string
- * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
- * we should accept any ONE object type that we have a recipe for. For included sub-objects this
- * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
+ * @param {undefined|Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or
+ * '*' if we should accept any ONE object type that we have a recipe for. For included
+ * sub-objects this is set to the Set object of the recipe rule, for top-level objects this is
+ * set by the caller.
  * @param {number} position The position within the HTML where this function should start
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
 function parseHeaderMain (
     html: string,
-    expectedType: Set<OneObjectTypeNames | '*'>,
+    expectedType: Void<Set<OneObjectTypeNames | '*'>>,
     position: number
 ): ValueAndPosition<OneObjectTypeNames> {
     // Find the type string: between the end of startStr and "> completing the tag
@@ -605,7 +606,7 @@ function parseHeaderMain (
     // 1) For included sub-objects always using the Set from rule.referenceTo
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
-    if (!(expectedType.has(type) || expectedType.has('*'))) {
+    if (expectedType && !(expectedType.has(type) || expectedType.has('*'))) {
         throw new TypeError(
             `Expected type ${Array.from(expectedType).toString()}, got ${type};\nMicrodata: ${html}`
         );
@@ -631,7 +632,7 @@ function parseHeaderMain (
  */
 function parseInnerHeader (
     html: string,
-    expectedType: Set<OneObjectTypeNames | '*'>,
+    expectedType: Void<Set<OneObjectTypeNames | '*'>>,
     position: number,
     itemprop: string
 ): ValueAndPosition<Void<OneObjectTypeNames>> {
@@ -676,7 +677,7 @@ function parseInnerHeader (
  * to make it more flexible to accommodate `parseObject`, which also uses a `Set` that it in
  * turn receives from the recipe used to parse a *sub-*object.
  * @param {string} html The full original HTML string
- * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
+ * @param {?Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @returns {ValueAndPosition}
@@ -684,7 +685,7 @@ function parseInnerHeader (
  */
 export function parseHeader (
     html: string,
-    expectedType: Set<OneObjectTypeNames | '*'>
+    expectedType: Void<Set<OneObjectTypeNames | '*'>>
 ): ValueAndPosition<OneObjectTypeNames> {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
