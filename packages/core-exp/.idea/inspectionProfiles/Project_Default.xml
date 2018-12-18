@@ -409,7 +409,7 @@
       <scope name="One Source and Tests" level="WARNING" enabled="true" />
     </inspection_tool>
     <inspection_tool class="NestedConditionalExpressionJS" enabled="true" level="WARNING" enabled_by_default="false">
-      <scope name="One Source and Tests" level="WARNING" enabled="true" />
+      <scope name="One Source and Tests" level="WARNING" enabled="false" />
     </inspection_tool>
     <inspection_tool class="NestedFunctionCallJS" enabled="false" level="WARNING" enabled_by_default="false">
       <scope name="One Source and Tests" level="WARNING" enabled="false" />
