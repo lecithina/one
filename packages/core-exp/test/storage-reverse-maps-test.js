@@ -387,11 +387,11 @@ describe('Storage reverse map test', () => {
                     '<span itemprop="endTime">' + actualPlanEndObj.endTime + '</span>' +
                     '<span itemprop="object">' +
                         '<span itemprop="reference" itemscope itemtype="http://refin.io/Reference">' +
-                            '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
-                                expectedReferenceTestObjHash +
+                            '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
+                                expectedKeyValueMapObjHash +
                             '</a>' +
                         '</span>' +
-                        '<span itemprop="type">OneTest$ReferenceTest</span>' +
+                        '<span itemprop="type">OneTest$KeyValueMap</span>' +
                         '<span itemprop="status">new</span>' +
                     '</span>' +
                     '<span itemprop="object">' +
@@ -411,11 +411,11 @@ describe('Storage reverse map test', () => {
                     '</span>' +
                     '<span itemprop="object">' +
                         '<span itemprop="reference" itemscope itemtype="http://refin.io/Reference">' +
-                            '<a itemprop="hash" href="' + expectedKeyValueMapObjHash + '">' +
-                                expectedKeyValueMapObjHash +
+                            '<a itemprop="hash" href="' + expectedReferenceTestObjHash + '">' +
+                                expectedReferenceTestObjHash +
                             '</a>' +
                         '</span>' +
-                        '<span itemprop="type">OneTest$KeyValueMap</span>' +
+                        '<span itemprop="type">OneTest$ReferenceTest</span>' +
                         '<span itemprop="status">new</span>' +
                     '</span>' +
                     '<span itemprop="returns">' + expectedPersonObjHash + '</span>' +
