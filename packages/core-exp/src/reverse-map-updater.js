@@ -78,7 +78,7 @@ import * as PromiseUtils from './util/promise.js';
  * @param {SHA256Hash} fromHash **From** the target of a reference (hash, or an ID hash if the
  * object is a versioned object and the reference pointing to it is an ID reference)
  * @param {(SHA256Hash|SHA256Hash[])} toHash **To** the object that contains the reference
- * @param {SHA256Hash} [toIdHash] If the referencing object is versioned we get its ID hash
+ * @param {(SHA256Hash|'')} [toIdHash=''] If the referencing object is versioned we get its ID hash
  * too, and it will also be written to the reverse map. This hash represents the version map,
  * which is useful to check if this reference comes from the most current version of the object.
  * This in turn is needed for access checks, for example, where the versioned object types
@@ -89,7 +89,7 @@ const serializedAppendEntry = async function (
     mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
-    toIdHash?: SHA256Hash = ('': any)
+    toIdHash?: SHA256Hash | '' = ''
 ): Promise<ObjectCreationStatus> {
     const newEntry: string = fromHash + ',' + toIdHash + ',' + toHash + '\n';
 
