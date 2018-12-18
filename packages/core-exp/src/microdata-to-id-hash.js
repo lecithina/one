@@ -132,8 +132,7 @@ export function extractIdObject<T: OneObjectTypes> (
     // noinspection NestedConditionalExpressionJS
     const {value: type, position: openingSpanEnd}: ValueAndPosition<OneObjectTypeNames> = parseHeader(
         microdata,
-        new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
-        0
+        new Set(Array.isArray(expectedType) ? expectedType : [expectedType])
     );
 
     if (!isVersionedObjectType(type)) {
