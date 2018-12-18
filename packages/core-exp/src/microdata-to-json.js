@@ -118,31 +118,31 @@ function parseValue (
         endStr = '</span>';
     }
 
-    if (html.startsWith(startStr, position)) {
-        // Slice between the end of the opening tag and the beginning of the closing tag.
-        // Example: <span itemprop="name">My Name</span> => returns "My Name"
-        const valueStr: string = html.slice(
-            position + startStrLen,  // from
-            // Don't match the entire end-tag because this would miss errors in the HTML, just
-            // look for the next "<" character that starts the next tag!
-            html.indexOf('<', position + startStrLen)  // to
-        );
-
-        if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
-            // This function does not throw an exception if it cannot find anything at all, but
-            // if it finds the start string then it is clear there must be the appropriate end tag.
-            throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
-        }
-
+    if (!html.startsWith(startStr, position)) {
         return {
-            value: wrapStringValuesInQuotes(rule.valueType, valueStr),
-            position: position + startStrLen + valueStr.length + endStr.length
+            value: undefined,
+            position
         };
     }
 
+    // Slice between the end of the opening tag and the beginning of the closing tag.
+    // Example: <span itemprop="name">My Name</span> => returns "My Name"
+    const valueStr: string = html.slice(
+        position + startStrLen,  // from
+        // Don't match the entire end-tag because this would miss errors in the HTML, just
+        // look for the next "<" character that starts the next tag!
+        html.indexOf('<', position + startStrLen)  // to
+    );
+
+    if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
+        // This function does not throw an exception if it cannot find anything at all, but
+        // if it finds the start string then it is clear there must be the appropriate end tag.
+        throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
+    }
+
     return {
-        value: undefined,
-        position
+        value: wrapStringValuesInQuotes(rule.valueType, valueStr),
+        position: position + startStrLen + valueStr.length + endStr.length
     };
 }
 
@@ -177,7 +177,6 @@ function parseArray (
         }
     } while (value !== undefined);
 
-    // noinspection NestedConditionalExpressionJS
     return {
         // Intentional: Only when "optional===true" may a missing array value be returned as
         // "undefined", otherwise we always return an empty array.
