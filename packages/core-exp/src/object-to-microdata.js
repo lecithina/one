@@ -72,8 +72,8 @@ import type {Void} from './type-checks.js';
  * "RecipeRule".
  */
 
-import * as CoreTypes from './core-types.js';
-import * as ObjectRecipes from './object-recipes.js';
+import {ORDERED_BY} from './core-types.js';
+import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {stringify} from './util/sorted-stringify.js';
 import {isHash} from './type-checks.js';
 
@@ -186,7 +186,7 @@ const convertIncludedObject = function (
             // tag.
             return convertObject(obj, rule.itemprop);
         }),
-        rule.list !== CoreTypes.ORDERED_BY.APP
+        rule.list !== ORDERED_BY.APP
     );
 };
 
@@ -320,7 +320,7 @@ const convertBasicType = function (
                 `<a itemprop="${rule.itemprop}" href="${newVal}">${newVal}</a>` :
                 `<span itemprop="${rule.itemprop}">${newVal}</span>`;
         }),
-        rule.list !== CoreTypes.ORDERED_BY.APP
+        rule.list !== ORDERED_BY.APP
     );
 };
 
@@ -386,7 +386,7 @@ const convertValue = function (
             newVal,
             rule.itemprop,
             rule.rule,
-            rule.list !== CoreTypes.ORDERED_BY.APP
+            rule.list !== ORDERED_BY.APP
         );
     }
 
@@ -426,7 +426,7 @@ const convertNestedObjects = function (
                 // the same SHA256 hash for the same data.
                 rules.map(
                     (rule: RecipeRule): string => convertValue(
-                        ObjectRecipes.resolveRuleInheritance(rule),
+                        resolveRuleInheritance(rule),
                         obj[rule.itemprop]
                     )
                 )
@@ -500,13 +500,12 @@ const convertObject = function (
     const filterRulesIfIdObj = (rules: Array<RecipeRule>): Array<RecipeRule> =>
         makeIdObject ?
             rules.filter(
-                (rule: RecipeRule): Void<boolean> =>
-                    ObjectRecipes.resolveRuleInheritance(rule).isId
+                (rule: RecipeRule): Void<boolean> => resolveRuleInheritance(rule).isId
             ) :
             rules;
 
     const rules: Array<RecipeRule> = filterRulesIfIdObj(
-        ObjectRecipes.getRecipe(obj.type).rule
+        getRecipe(obj.type).rule
     );
 
     // This can happen if we are told to create an ID object but there are no ID rules because the
@@ -536,7 +535,7 @@ const convertObject = function (
         // of microdata strings, leading to the same SHA256 hash for the same data.
         rules.map(
             (rule: RecipeRule): string => convertValue(
-                ObjectRecipes.resolveRuleInheritance(rule),
+                resolveRuleInheritance(rule),
                 obj[rule.itemprop]
             )
         )
