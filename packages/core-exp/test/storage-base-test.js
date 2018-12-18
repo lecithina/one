@@ -148,21 +148,21 @@ describe('Storage base test', () => {
                 {
                     reference: {
                         type: 'Reference',
-                        hash: ownerObjVersionMap[0].hash
-                    },
-                    type: 'Person',
-                    status: 'new',
-                    idHash: ownerIdHash,
-                    timestamp: planEndObj.object[0].timestamp
-                },
-                {
-                    reference: {
-                        type: 'Reference',
                         hash: instanceObjVersionMap[0].hash
                     },
                     type: 'Instance',
                     status: 'new',
                     idHash: instanceIdHash,
+                    timestamp: planEndObj.object[0].timestamp
+                },
+                {
+                    reference: {
+                        type: 'Reference',
+                        hash: ownerObjVersionMap[0].hash
+                    },
+                    type: 'Person',
+                    status: 'new',
+                    idHash: ownerIdHash,
                     timestamp: planEndObj.object[1].timestamp
                 }
             ],
@@ -179,22 +179,16 @@ describe('Storage base test', () => {
         expect(
             (await StorageBase.listAllObjectHashes()).sort()
         ).to.deep.equal([
-            // PlanEnd
-            '2297dac1d6dc470646a6a14fc627f77e1ef834889eb8b3f728a8d7d55cfd5155',
-            // Plan (module "instance-updater")
-            '76c23999d5fdcfe8a24d3a61a317a7235eafb7bedb7f498647ba2d09d3830732',
-            // Person (owner)
-            'b8d6e8d8a547d99e100e6e21203ea9bdf3838e9c7e35a0f55ab3b1b5faa9cbef',
-            // Instance
-            'f92a98a23a3d2350903e9d6351939185ad8e873fbf8e2b554ca1d7a9ee446552'
+            '0d54c579b1d9deffca9bbbfa1c5be38e8036b787e35976128e0c7f61a9adaa8b',
+            '3a5cf86b9cc5903a2bd0bc0e3a9d3f3a6967ab67c197b01fcfc4a50b021f906c',
+            '79876b68e1abe68d8e7558d8f91fce0044b988c18074c040e3bc67787a9d6944',
+            '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b'
         ]);
         expect(
             (await StorageBase.listAllIdHashes()).sort()
         ).to.deep.equal([
-            // For Instance object
-            '076ae535f3e0fced088bf7838efff434a87f45b7d2a5a8a91597d71646778a0e',
-            // For Person object (owner)
-            '13268e03b3b629cf25f08505cf83bd92438631ebbc010ccaa24d90a74b5487a0'
+            'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d',
+            'd59cafc16be4cdd155544ea9cc5041a69c14421a6fcb346c64988eed771e9060'
         ]);
     });
 
