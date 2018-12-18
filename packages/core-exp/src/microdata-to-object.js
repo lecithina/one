@@ -335,62 +335,62 @@ export function parseValue (
         startStrLen = startStr.length;
     }
 
-    if (html.startsWith(startStr, position)) {
-        // Flow forces me to be very specific and not rely on "truthy" values for booleans
-        const isHashLink: boolean =
-            rule.hashLink === true ||
-            rule.idLink === true ||
-            rule.clobLink === true ||
-            rule.blobLink === true;
-
-        const valueStart: number = position + startStrLen;
-
-        // Find the end tag (</a> or </span>), but only match the "<" because we might miss
-        // errors in the HTML (an unescaped "<").
-        const valueEnd: number = html.indexOf('<', valueStart);
-
-        // Slice between the end of the opening tag and the beginning of the closing tag.
-        // Example: <span itemprop="name">My Name</span> => returns "My Name"
-        const valueStr: string = html.slice(valueStart, valueEnd);
-
-        if (isHashLink && !isHash(valueStr)) {
-            throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
-        }
-
-        if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
-            // This function does not throw an exception if it cannot find anything at all, but
-            // if it finds the start string then it is clear there must be the appropriate end tag.
-            throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
-        }
-
-        const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr, rule.parser);
-
-        // This _must_ be a string value or somebody managed to sneak an impossible recipe
-        // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
-        // can only be set for string properties, but we still check if it is a string because Flow
-        // does not understand that larger context. Plus, extra safety.
-        if (
-            rule.regexp !== undefined && isString(value) &&
-            (
-                // Skip RegExp test if the value is optional and undefined
-                (value === undefined && rule.optional === true) ||
-                !rule.regexp.test(value)
-            )
-        ) {
-            throw new TypeError(
-                `Value "${value}" does not match RegExp ${rule.regexp.toString()}`
-            );
-        }
-
+    if (!html.startsWith(startStr, position)) {
         return {
-            value,
-            position: position + startStrLen + valueStr.length + endStr.length
+            value: undefined,
+            position
         };
     }
 
+    // Flow forces me to be very specific and not rely on "truthy" values for booleans
+    const isHashLink: boolean =
+        rule.hashLink === true ||
+        rule.idLink === true ||
+        rule.clobLink === true ||
+        rule.blobLink === true;
+
+    const valueStart: number = position + startStrLen;
+
+    // Find the end tag (</a> or </span>), but only match the "<" because we might miss
+    // errors in the HTML (an unescaped "<").
+    const valueEnd: number = html.indexOf('<', valueStart);
+
+    // Slice between the end of the opening tag and the beginning of the closing tag.
+    // Example: <span itemprop="name">My Name</span> => returns "My Name"
+    const valueStr: string = html.slice(valueStart, valueEnd);
+
+    if (isHashLink && !isHash(valueStr)) {
+        throw new TypeError(`Property "${rule.itemprop}" is not a valid hash: "${valueStr}"`);
+    }
+
+    if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
+        // This function does not throw an exception if it cannot find anything at all, but
+        // if it finds the start string then it is clear there must be the appropriate end tag.
+        throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
+    }
+
+    const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr, rule.parser);
+
+    // This _must_ be a string value or somebody managed to sneak an impossible recipe
+    // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
+    // can only be set for string properties, but we still check if it is a string because Flow
+    // does not understand that larger context. Plus, extra safety.
+    if (
+        rule.regexp !== undefined && isString(value) &&
+        (
+            // Skip RegExp test if the value is optional and undefined
+            (value === undefined && rule.optional === true) ||
+            !rule.regexp.test(value)
+        )
+    ) {
+        throw new TypeError(
+            `Value "${value}" does not match RegExp ${rule.regexp.toString()}`
+        );
+    }
+
     return {
-        value: undefined,
-        position
+        value,
+        position: position + startStrLen + valueStr.length + endStr.length
     };
 }
 
