@@ -194,13 +194,13 @@ import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.
 import {isHash, isString} from './type-checks.js';
 
 /**
+ * @private
  * Strings saved inside microdata had to have some special characters replaced (see
  * {@link https://stackoverflow.com/a/7279035/544779}.
  * This is the reverse of what we did when creating microdata strings in function
  * `escapeHtml()` of module object-to-microdata.js
- * @private
- * @param {string} html
- * @returns {string}
+ * @param {string} html A string that needs to be HTML-escaped
+ * @returns {string} Returns the HTML-escaped string
  */
 function unescapeHtml (html: string): string {
     return String(html)
@@ -282,7 +282,8 @@ export function parseValue (
     position: number,
     rule: RecipeRule
 ): ValueAndPosition<mixed> {
-    // const actualRule: RecipeRule = ObjectRecipes.resolveRuleInheritance(rule);
+    // When/if needed - not yet, apparently (replaces "rule" in the code)
+    // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
     if (rule.referenceTo instanceof Set || rule.idReferenceTo instanceof Set) {
         // An included object: This is its own ONE object. Normally it is a Reference or
