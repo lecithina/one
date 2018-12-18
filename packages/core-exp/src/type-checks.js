@@ -401,6 +401,8 @@ function ensureRecipeRule (
         throw new TypeError(`Not an object but "${typeof thing}"`);
     }
 
+    // Not very flexible but since it complicates the parser, as long as this feature is not
+    // urgently needed we place this restriction.
     if (isNested && thing.isId !== undefined) {
         throw new TypeError(`Rule #${index} "isId" is set but not allowed in a nested rule`);
     }
@@ -453,6 +455,12 @@ function ensureRecipeRule (
         );
     }
 
+    if (thing.isId === true && thing.optional === true) {
+        throw new TypeError(
+            '"isId" and "optional" cannot both be true since ID properties are mandatory'
+        );
+    }
+
     // Flow forces me to be very specific and not rely on "truthy" values for booleans
     if (
         (thing.hashLink === true && objType !== 'Reference') ||
@@ -484,7 +492,9 @@ function ensureRecipeRule (
         )
     ) {
         throw new TypeError(
-            `Rule #${index}: optional "referenceTo" must be a Set of ONE object type strings or "*"`
+            `Rule #${index}: "referenceTo" must be a Set of ONE object type strings or "*",\n` +
+            'but it is currently set to ' +
+            `${String(thing.referenceTo)} (${Object.prototype.toString.call(thing.referenceTo)})`
         );
     }
 
@@ -497,7 +507,9 @@ function ensureRecipeRule (
         )
     ) {
         throw new TypeError(
-            `Rule #${index}: optional "idReferenceTo" must be a Set of ONE versioned object type strings or "*"`
+            `Rule #${index}: "idReferenceTo" must be a Set of ONE object type strings or "*",\n` +
+            'but it is currently set to ' +
+            `${String(thing.idReferenceTo)} (${Object.prototype.toString.call(thing.idReferenceTo)})`
         );
     }
 
