@@ -107,9 +107,9 @@ describe('Object helpers tests', () => {
 
         // Calculated manually using https://www.xorbin.com/tools/sha256-hash-calculator
         expect(testMicrodataHash)
-        .to.equal('ea815903fe8c0701e0b2622eac927a9ebcc02267065163ecb8a094c540355a7b');
+        .to.equal('a3fd4c124670303aa6facf9e883d2a0abfee70bc96fb4044ac72991d47511900');
         expect(personIdHash)
-        .to.equal('33adad21773bc2df75679dc34182e2c7bf7bbf17c08e9e204139dbc8ba8824d7');
+        .to.equal('b013e4f69fca15a3409ded3936eef8e6af1c4c2010b92a5d1eda21af830f9000');
     });
 
     it(

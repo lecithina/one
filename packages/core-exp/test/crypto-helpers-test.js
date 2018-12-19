@@ -43,7 +43,7 @@ describe('Crypto-helpers tests', () => {
     it('should create a correct SHA-256 hash', async () => {
         expect(
             await CryptoHelpers.createCryptoHash(s1)
-        ).to.equal('9c81b2e12b4893d382376cf06607b4f33abfbaa98ac7fd1acd666f669b8bafc3');
+        ).to.equal('ac64e252296f9d072ddc0bfa6780fe9a1aa65ac75203c0328a759f128a3b12c3');
     });
 
     it('should regex-check that string is a valid hash', () => {
