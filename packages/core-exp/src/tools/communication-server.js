@@ -19,6 +19,17 @@ const Groups: Map<string, Set<WebSocket>> = new Map();
 
 /**
  * @private
+ * @param {...*} args
+ * @returns {undefined}
+ */
+function log (...args: Array<mixed>): void {
+    if (!suppressLogs) {
+        console.log(...args);
+    }
+}
+
+/**
+ * @private
  * @param {WebSocket} ws
  * @param {*} msg
  * @returns {?string} Returns the group name or undefined
@@ -118,6 +129,58 @@ let wss = undefined;
 let suppressLogs: boolean = true;
 
 /**
+ * @private
+ * @param {WebSocket} ws
+ * @returns {undefined}
+ */
+function onConnection (ws: WebSocket): void {
+    log('A client connected.');
+
+    // This variable is also used as "isConnected?" flag
+    let groupName: Void<string>;
+
+    ws.onclose = () => {
+        if (typeof groupName === 'string') {
+            log(`Client in group "${groupName}" disconnected.`);
+
+            const currentMembers: Void<Set<WebSocket>> = Groups.get(groupName);
+
+            if (!currentMembers) {
+                throw new Error(`No member Set object for group ${groupName}`);
+            }
+
+            currentMembers.delete(ws);
+
+            // PARTNER_DISCONNECT, see src/websocket-promisifier.js
+            currentMembers.forEach((ws: WebSocket) => ws.close(4011));
+
+            if (currentMembers.size === 0) {
+                Groups.delete(groupName);
+            }
+        }
+    };
+
+    ws.onmessage = (ev: MessageEvent) => {
+        const message: mixed = ev.data;
+
+        // log(message);
+
+        if (typeof groupName === 'string') {
+            broadcastMessageToGroup(groupName, message, ws);
+        } else {
+            groupName = registerNewClient(ws, message);
+        }
+    };
+
+    ws.onerror = (ev: Event): void => {
+        console.error('Client error:', ev);
+        // Magic number used in ONE's websocket-promisifier module. No import() of the enum used
+        // there because the comm.server may not have the ONE source code always available.
+        ws.close(4000);
+    };
+}
+
+/**
  * @param {string} host
  * @param {number} port
  * @param {boolean} [silent= false]
@@ -134,65 +197,11 @@ export function start ({
 } = {}): void {
     suppressLogs = silent;
 
-    if (!suppressLogs) {
-        console.log(`Starting WebSocket server at ${host}:${port}`);
-    }
+    log(`Starting WebSocket server at ${host}:${port}`);
 
     wss = new WebSocketServer({host, port});
 
-    wss.on('connection', (ws: WebSocket): void => {
-        if (!suppressLogs) {
-            console.log('A client connected.');
-        }
-
-        // This variable is also used as "isConnected?" flag
-        let groupName: Void<string>;
-
-        ws.onclose = () => {
-            if (typeof groupName === 'string') {
-                if (!suppressLogs) {
-                    console.log(`Client in group "${groupName}" disconnected.`);
-                }
-
-                const currentMembers: Void<Set<WebSocket>> = Groups.get(groupName);
-
-                if (!currentMembers) {
-                    throw new Error(`No member Set object for group ${groupName}`);
-                }
-
-                currentMembers.delete(ws);
-
-                // PARTNER_DISCONNECT, see src/websocket-promisifier.js
-                currentMembers.forEach((ws: WebSocket) => ws.close(4011));
-
-                if (currentMembers.size === 0) {
-                    Groups.delete(groupName);
-                }
-            }
-        };
-
-        ws.onmessage = (ev: MessageEvent) => {
-            const message: mixed = ev.data;
-
-            // if (!suppressLogs) {
-            //     console.log(message);
-            // }
-
-            if (typeof groupName === 'string') {
-                broadcastMessageToGroup(groupName, message, ws);
-            } else {
-                groupName = registerNewClient(ws, message);
-            }
-        };
-
-        ws.onerror = (ev: Event): void => {
-            console.error('Client error:', ev);
-            // Magic number used in ONE's websocket-promisifier module. No import() of the enum used
-            // there because the comm.server may not have the ONE source code always available.
-            ws.close(4000);
-        };
-    });
-
+    wss.on('connection', onConnection);
 }
 
 /**
@@ -200,9 +209,7 @@ export function start ({
  * @returns {undefined}
  */
 export function stop (): void {
-    if (!suppressLogs) {
-        console.log('Closed WebSocket server');
-    }
+    log('Closed WebSocket server');
 
     if (wss !== undefined) {
         wss.close();

@@ -14,7 +14,7 @@ if (!directory) {
   process.exit(0);
 }
 
-const run = async function () {
+async function run() {
   await Instance.init({
     type: 'InstanceOptions',
     email: 'foo@bar.com',
@@ -38,6 +38,6 @@ Nr. of unfinished Plans: ${unfinished.length}
   }
 
   console.log(output);
-};
+}
 
 run().catch(console.error);
