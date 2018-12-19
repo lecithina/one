@@ -49,13 +49,16 @@ const identity = {
     versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
 };
 
-// STUB FUNCTION - in real code the module is expected to contain the code that obtains the
-// microdata in the first place - otherwise we could have made the exploder into a Plan module
-// if we wanted to allow it to be called to do nothing but explode an object. The Plan should
-// encapsulate ALL code though, including the code that lead to the object.
-const explode = function (WriteStorage, microdata/*: string*/) {
+/**
+ * STUB FUNCTION - in real code the module is expected to contain the code that obtains the
+ * microdata in the first place - otherwise we could have made the exploder into a Plan module
+ * if we wanted to allow it to be called to do nothing but explode an object. The Plan should
+ * encapsulate ALL code though, including the code that lead to the object.
+ * @returns {string}
+ */
+function explode (WriteStorage, microdata/*: string*/) {
     return MicrodataExploder.explode(WriteStorage, microdata);
-};
+}
 
 const createEmailImploded = (person1, person2, person3) =>
     /*eslint-disable indent*/ // @formatter:off

@@ -52,7 +52,7 @@ export const STORAGE_DIR = {
  * @param {...string} directories
  * @returns {Promise<undefined>)
  */
-const mkDirs = async function (...directories: Array<string>): Promise<void> {
+async function mkDirs (...directories: Array<string>): Promise<void> {
     // We don't just return the promise because this is a syntactically cheap way to return
     // the promised (no pun intended) undefined (void) for success
     await Promise.all(
@@ -72,7 +72,7 @@ const mkDirs = async function (...directories: Array<string>): Promise<void> {
             }
         })
     );
-};
+}
 
 /**
  * The react-native specific storage initialization involves creation of the given directory

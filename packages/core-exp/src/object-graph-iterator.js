@@ -121,7 +121,7 @@ import * as VersionMapQuery from './version-map-query.js';
  * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
  * true`, otherwise there may be many hashes for each ID hash.
  */
-const getHashesForIdHashes = async function (
+async function getHashesForIdHashes (
     idHashes: $ReadOnlyArray<SHA256Hash>,
     idObjectsLatestOnly?: boolean = false
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
@@ -158,7 +158,7 @@ const getHashesForIdHashes = async function (
                 })
             ))
         );
-};
+}
 
 /**
  * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
@@ -173,7 +173,7 @@ const getHashesForIdHashes = async function (
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIterator`.
  */
-const walk = async function (
+async function walk (
     hash: SHA256Hash,
     path: $ReadOnlyArray<SHA256Hash>,
     cb: (IteratorCbParam) => Void<Promise<void>>,
@@ -293,7 +293,7 @@ const walk = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Function to iterate over a ONE object graph in storage starting from a given root node. The

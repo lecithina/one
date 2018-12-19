@@ -119,7 +119,7 @@ const runningPlans: Map<string, Promise<PlanResult>> = new Map();
  * @param {PlanWritersPromises} writers
  * @returns {WritersResults}
  */
-const collectWriterResults = async function (writers: PlanWritersPromises): Promise<WritersResults> {
+async function collectWriterResults (writers: PlanWritersPromises): Promise<WritersResults> {
     const [
         objectsResults,
         objectsBulkResults,
@@ -216,7 +216,7 @@ const collectWriterResults = async function (writers: PlanWritersPromises): Prom
             []
         )
     };
-};
+}
 
 /**
  * Inner function used by createObjectsWithPlan() when it is found the same Plan has already been
@@ -241,7 +241,7 @@ const collectWriterResults = async function (writers: PlanWritersPromises): Prom
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectResult objects plus the PlanEnd object.
  */
-const createNewPlanResult = async function (
+async function createNewPlanResult (
     planOptions: PlanOptions,
     planHash: SHA256Hash,
     planStartTime: number,
@@ -419,7 +419,7 @@ const createNewPlanResult = async function (
         planEnd: planEndObj,
         results: returnedObjResults
     };
-};
+}
 
 /**
  * @private
@@ -428,7 +428,7 @@ const createNewPlanResult = async function (
  * @param {string} sArgs
  * @returns {Promise<PlanResult>}
  */
-const handleExistingPurePlan = async function (
+async function handleExistingPurePlan (
     hash: SHA256Hash,
     planOptions: PlanOptions,
     sArgs: string
@@ -478,7 +478,7 @@ const handleExistingPurePlan = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Internal Plan creation function that returns the PlanEnd object and the results of only the
@@ -494,7 +494,7 @@ const handleExistingPurePlan = async function (
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
  * VersionedObjectResult objects plus the PlanEnd object.
  */
-const createObjectsWithPlan = async function (
+async function createObjectsWithPlan (
     planOptions: PlanOptions,
     pure: boolean,
     sArgs: string,
@@ -593,7 +593,7 @@ const createObjectsWithPlan = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * @private
@@ -602,7 +602,7 @@ const createObjectsWithPlan = async function (
  * @param {*} args Arguments for the createObjects() function of the module.
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan and the PlanEnd object
  */
-const callPlan = async function (
+async function callPlan (
     planOptions: PlanOptions,
     pure: boolean,
     args: $ReadOnlyArray<any>
@@ -677,7 +677,7 @@ const callPlan = async function (
     }
 
     return planResult;
-};
+}
 
 /**
  * Plan does not exist:

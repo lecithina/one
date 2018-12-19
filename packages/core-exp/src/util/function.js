@@ -119,7 +119,7 @@ export function createArrayValueMap<K, V> (
  * @param {number} [currentDepth=0]
  * @returns {Array<*>}
  */
-const flatten = function <T, X> (
+function flatten<T, X> (
     arr: $ReadOnlyArray<Array<T> | X>,
     depth: number,
     currentDepth?: number = 0
@@ -139,7 +139,7 @@ const flatten = function <T, X> (
     }
 
     return result;
-};
+}
 
 /**
  * Flatten an array that contains values and arrays. Default behavior is to flatten a single

@@ -92,7 +92,7 @@ const handlers: Map<string, Set<MessageHandlerCB>> = new Map();
  * @param {MessageHandlerCB} fn
  * @returns {undefined}
  */
-const on = function (type: string, fn: MessageHandlerCB): void {
+function on (type: string, fn: MessageHandlerCB): void {
     let handler: Void<Set<MessageHandlerCB>> = handlers.get(type);
 
     // If no listener has been registered for "type" - which may be "source:type" or just "type"
@@ -113,7 +113,7 @@ const on = function (type: string, fn: MessageHandlerCB): void {
     // A listener function can only be inserted once - the last call to on(...) for the exact
     // same listener function wins.
     handler.add(fn);
-};
+}
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
@@ -128,14 +128,14 @@ const on = function (type: string, fn: MessageHandlerCB): void {
  * @param {MessageHandlerCB} fn
  * @returns {undefined}
  */
-const once = function once (type: string, fn: MessageHandlerCB) {
+function once (type: string, fn: MessageHandlerCB) {
     const g = (...messages: Array<mixed>): void => {
         remove(type, g);
         fn(type, ...messages);
     };
 
     on(type, g);
-};
+}
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
@@ -145,13 +145,13 @@ const once = function once (type: string, fn: MessageHandlerCB) {
  * @param {MessageHandlerCB} fn
  * @returns {undefined}
  */
-const remove = function (type: string, fn: MessageHandlerCB): void {
+function remove (type: string, fn: MessageHandlerCB): void {
     const handler: Void<Set<MessageHandlerCB>> = handlers.get(type);
 
     if (handler instanceof Set) {
         handler.delete(fn);
     }
-};
+}
 
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
@@ -165,7 +165,7 @@ const remove = function (type: string, fn: MessageHandlerCB): void {
  * @param {...*} [messages]
  * @returns {undefined}
  */
-const send = function (src: string, type: string, ...messages: $ReadOnlyArray<mixed>): void {
+function send (src: string, type: string, ...messages: $ReadOnlyArray<mixed>): void {
     const callbacks: Array<MessageHandlerCB> = [];
 
     // Notify listeners that want to be notified of this event only if it comes from the
@@ -188,7 +188,7 @@ const send = function (src: string, type: string, ...messages: $ReadOnlyArray<mi
     for (const fn of callbacks) {
         fn(src, ...messages);
     }
-};
+}
 
 /*
  * Ask for a response ONE TIME. For example, ask for the contents of an object with hash XYZ.
@@ -205,7 +205,7 @@ const send = function (src: string, type: string, ...messages: $ReadOnlyArray<mi
  * @returns {Promise<*>}
  */
 /*
- const request = function (type: string): Promise<any> {
+ function request (type: string): Promise<any> {
  // Request types should end in "-request", but I won't add code to check it. Handlers
  // registered with on(...) should return a Promise - but I don't check that either.
  if (handlers.has(type)) {
@@ -220,7 +220,7 @@ const send = function (src: string, type: string, ...messages: $ReadOnlyArray<mi
  } else {
  return Promise.reject(new Error(`No handler found to respond to request of type ${type}`));
  }
- };
+ }
  */
 
 /**

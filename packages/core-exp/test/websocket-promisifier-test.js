@@ -107,12 +107,10 @@ describe('WebSocket promisifier and Streams tests', () => {
 
     let fileCreationResult;
 
-    const getObjectThroughStream = function (
+    const getObjectThroughStream = (
         hash/*: SHA256Hash*/,
         encoding/*: Void<'base64'>*/
-    )/*: SimpleReadStream*/ {
-        return Storage.createFileReadStream(hash, encoding);
-    };
+    )/*: SimpleReadStream*/ => Storage.createFileReadStream(hash, encoding);
 
     const doMath = (n/*: number */)/*: number*/ => {
         return n * n;

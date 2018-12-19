@@ -37,7 +37,7 @@ const MessageBus: MessageBusObj = createMB('plan-rollback');
  * @returns {Array<string>} Array of names of actually or potentially existing reverse map
  * files for the given hash.
  */
-// const createAllReverseMapNamesHash = function (hash: string): Array<string> {
+// function createAllReverseMapNamesHash (hash: string): Array<string> {
 //     // TODO: this can be limited severely if object-recipes parses all recipes to see who CAN
 //     //   actually reference whom
 //     return ObjectRecipes.getKnownTypes()
@@ -88,7 +88,7 @@ const MessageBus: MessageBusObj = createMB('plan-rollback');
  * timing randomness.
  * @returns {Promise<undefined>}
  */
-// const rollbackObject = async function (
+//  async function rollbackObject (
 //     writeResult: ObjectCreationResult,
 //     versionedObjectsRollbackJobsMap: Map<SHA256Hash, Promise<void>>
 // ): Promise<void> {
@@ -133,7 +133,7 @@ const MessageBus: MessageBusObj = createMB('plan-rollback');
 //     // Remove all entries made for this object in the ReverseMaps belonging to objects
 //     // referenced by this object.
 //
-// };
+// }
 
 /**
  * This function removes all traces left by a Plan from storage:

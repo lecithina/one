@@ -18,7 +18,11 @@ const Storage = require('../lib/storage.js');
 
 const StorageTestInit = require('./_storage-helpers.js');
 
-const fn = async function (WriteStorage/*: WriteStorageApi*/) {
+/**
+ * @param WriteStorage
+ * @returns {Promise<*[]>}
+ */
+async function fn (WriteStorage/*: WriteStorageApi*/) {
     const p1 = await WriteStorage.storeVersionedObject(
         {type: 'Person', email: 'Asomeone@somewhere.org'}
     );
@@ -98,7 +102,7 @@ const fn = async function (WriteStorage/*: WriteStorageApi*/) {
     });
 
     return [p1, p2, p3, v1, v2, v3, r1, u1];
-};
+}
 
 describe('Microdata to ID-hash tests', () => {
     let testObjs;

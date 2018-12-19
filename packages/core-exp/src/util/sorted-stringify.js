@@ -61,7 +61,7 @@ const buildObjString = (
  * @param {Set<Object>} seenObjects
  * @returns {string} Returns a JSON string
  */
-const actualStringify = function (obj: any, seenObjects: Set<Object>): string {
+function actualStringify (obj: any, seenObjects: Set<Object>): string {
     let jsonStr = '';
 
     // Circle detection - Like the native stringify function we do not handle circles, but we want
@@ -151,7 +151,7 @@ const actualStringify = function (obj: any, seenObjects: Set<Object>): string {
         default:
             return JSON.stringify(obj);
     }
-};
+}
 
 /**
  * A deterministic version of `JSON.stringify` that always creates the exact same string for the

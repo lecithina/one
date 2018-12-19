@@ -152,7 +152,7 @@ const createError = (
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-const convertIncludedObject = function (
+function convertIncludedObject (
     rule: $ReadOnly<RecipeRule>,
     objects: $ReadOnlyArray<OneObjectTypes>
 ): string {
@@ -188,7 +188,7 @@ const convertIncludedObject = function (
         }),
         rule.list !== ORDERED_BY.APP
     );
-};
+}
 
 const BASE_TYPES = new Set(['string', 'number', 'boolean']);
 
@@ -200,7 +200,7 @@ const BASE_TYPES = new Set(['string', 'number', 'boolean']);
  * @param {ValueTypeStrings} [valueType='string']
  * @returns {boolean}
  */
-const isTypeCorrect = function (newVal: any, valueType?: ValueTypeStrings = 'string'): boolean {
+function isTypeCorrect (newVal: any, valueType?: ValueTypeStrings = 'string'): boolean {
     // This should work on anything
     if (valueType === 'object') {
         return true;
@@ -234,7 +234,7 @@ const isTypeCorrect = function (newVal: any, valueType?: ValueTypeStrings = 'str
     }
 
     return false;
-};
+}
 
 /**
  * Convert basic types - i.e. everything other than included ONE objects or nested objects - to
@@ -246,7 +246,7 @@ const isTypeCorrect = function (newVal: any, valueType?: ValueTypeStrings = 'str
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-const convertBasicType = function (
+function convertBasicType (
     rule: $ReadOnly<RecipeRule>,
     values: $ReadOnlyArray<any>
 ): string {
@@ -322,7 +322,7 @@ const convertBasicType = function (
         }),
         rule.list !== ORDERED_BY.APP
     );
-};
+}
 
 /**
  * @private
@@ -332,7 +332,7 @@ const convertBasicType = function (
  * @returns {string}
  * @throws {Error}
  */
-const convertValue = function (
+function convertValue (
     rule: $ReadOnly<RecipeRule>,
     val: any
 ): string {
@@ -393,7 +393,7 @@ const convertValue = function (
     // A single value of type string, number, boolean, regexp, or object. The first four
     // have a usable toString() method, objects have to be stringified.
     return convertBasicType(rule, newVal);
-};
+}
 
 /**
  * @private
@@ -407,7 +407,7 @@ const convertValue = function (
  * @returns {string}
  * @throws {(Error|TypeError)}
  */
-const convertNestedObjects = function (
+function convertNestedObjects (
     objects: $ReadOnlyArray<{[string]: mixed}>,
     itemprop: string,
     rules: $ReadOnlyArray<RecipeRule>,
@@ -435,7 +435,7 @@ const convertNestedObjects = function (
         }),
         sort
     );
-};
+}
 
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
@@ -487,7 +487,7 @@ export const ID_OBJECT_ATTR = 'data-id-object="true"';
  * @returns {string}
  * @throws {(Error|TypeError)}
  */
-const convertObject = function (
+function convertObject (
     obj: $ReadOnly<OneObjectTypes | OneVersionedIdObjectTypes>,
     itemprop: string,
     makeIdObject?: boolean = false
@@ -542,7 +542,7 @@ const convertObject = function (
         .join('') +
 
         '</span>';
-};
+}
 
 /**
  * Convert the Javascript object representation of a ONE object to microdata following the

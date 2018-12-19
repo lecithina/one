@@ -159,7 +159,7 @@ export async function getAllValues (
  * timestamp. Both the hashes as well as the ID hashes will be unique by themselves, because
  * there will be only and exactly one concrete object hash for any given ID hash.
  */
-const filterNonCurrentLinks = async function (
+async function filterNonCurrentLinks (
     values: $ReadOnlyArray<ReverseMapEntry>,
     createdAfter?: number
 ): Promise<Array<HashAndIdHashAndTimestamp>> {
@@ -227,7 +227,7 @@ const filterNonCurrentLinks = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Frontend to {@link module:reverse-map-query.getAllValues|getAllValues} which only returns

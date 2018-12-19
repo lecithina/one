@@ -179,7 +179,7 @@ const loadAndCompile = async (moduleCodeHash: SHA256Hash, moduleName: string): P
  * @param {string} moduleName
  * @returns {Promise<undefined>}
  */
-const loadScript = async function (moduleCodeHash: SHA256Hash, moduleName: string): Promise<void> {
+async function loadScript (moduleCodeHash: SHA256Hash, moduleName: string): Promise<void> {
     const cached: Void<Promise<void>> = scriptLoaderCache.get(moduleCodeHash);
 
     if (cached instanceof Promise) {
@@ -206,7 +206,7 @@ const loadScript = async function (moduleCodeHash: SHA256Hash, moduleName: strin
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 // This is the cache for function (serialized)LoadModule: A map of module-name to the crypto-hashes
 // of the concrete module and of all its dependencies. A module can exist in different versions
@@ -228,7 +228,7 @@ const loadedModulesHashes: Map<string, LoadModule> = new Map();
  * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
  * and its hash if it was a versioned ONE module.
  */
-const loadModule = async function (name: string): Promise<LoadModule> {
+async function loadModule (name: string): Promise<LoadModule> {
     const nameWithoutJsEnding = name.replace(/\.js$/, '');
 
     // Only for versioned ONE modules (name starts with "@module/")
@@ -412,7 +412,7 @@ const loadModule = async function (name: string): Promise<LoadModule> {
     loadedModulesHashes.set(nameWithoutJsEnding, result);
 
     return result;
-};
+}
 
 /**
  * This function prepares a module for synchronous import by loading and running it to collect

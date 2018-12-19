@@ -34,7 +34,7 @@ const BLOB_STORAGE_TYPE = 'objects';
  * @param {ArrayBuffer} buf
  * @returns {Promise<SHA256Hash>}
  */
-const createSHA256ofArrayBuffer = async function (buf: ArrayBuffer): Promise<SHA256Hash> {
+async function createSHA256ofArrayBuffer (buf: ArrayBuffer): Promise<SHA256Hash> {
     // See https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest
     // $FlowIssue - does not know "crypto" - https://github.com/facebook/flow/issues/5019
     const hashBuffer: ArrayBuffer = await crypto.subtle.digest('SHA-256', buf);
@@ -48,7 +48,7 @@ const createSHA256ofArrayBuffer = async function (buf: ArrayBuffer): Promise<SHA
                 ''
             ): any): SHA256Hash
     );
-};
+}
 
 /**
  * Same as browser/storage-base-js method readUTF8TextFile() but for objects saved as ArrayBuffer.
@@ -67,7 +67,7 @@ const createSHA256ofArrayBuffer = async function (buf: ArrayBuffer): Promise<SHA
  * @param {string} filename
  * @returns {Promise<string|ArrayBuffer>}
  */
-const readStringOrBuffer = function (filename: string): Promise<string | ArrayBuffer> {
+function readStringOrBuffer (filename: string): Promise<string | ArrayBuffer> {
     return new Promise((resolve, reject): void => {
         const transaction: IDBTransaction = getDbInstance().transaction(BLOB_STORAGE_TYPE);
 
@@ -99,7 +99,7 @@ const readStringOrBuffer = function (filename: string): Promise<string | ArrayBu
             }
         };
     });
-};
+}
 
 /**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
@@ -259,7 +259,7 @@ export function createFileReadStream (
  * done
  * @returns {ArrayBuffer}
  */
-const concatenateBuffersAndClearArray = function (buffers: Array<ArrayBuffer>): ArrayBuffer {
+function concatenateBuffersAndClearArray (buffers: Array<ArrayBuffer>): ArrayBuffer {
     let totalLength = 0;
 
     for (const buf of buffers) {
@@ -278,7 +278,7 @@ const concatenateBuffersAndClearArray = function (buffers: Array<ArrayBuffer>): 
     }
 
     return newBuffer.buffer;
-};
+}
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to

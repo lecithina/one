@@ -190,7 +190,7 @@ export function createRequestFunctions (
      * @param {SHA256Hash} personPasswordHash
      * @returns {Promise<boolean>}
      */
-    const sendAuthenticationRequest = async function (
+    async function sendAuthenticationRequest (
         personIdHash: SHA256Hash,
         personPasswordHash: SHA256Hash
     ): Promise<void> {
@@ -214,7 +214,7 @@ export function createRequestFunctions (
         if (response !== undefined) {
             throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
         }
-    };
+    }
 
     /**
      * Request an array of hashes of all ONE objects accessible to us on the other system.
@@ -222,7 +222,7 @@ export function createRequestFunctions (
      * @returns {Promise<undefined>} The current time on the remote instance as milliseconds since
      * 1/1/1970 timestamp.
      */
-    const sendAccessibleObjectsEventsRequest = async function (
+    async function sendAccessibleObjectsEventsRequest (
         options?: AccessibleObjectsRequestOptions
     ): Promise<void> {
         let response: mixed;
@@ -240,14 +240,14 @@ export function createRequestFunctions (
         if (response !== undefined) {
             throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
         }
-    };
+    }
 
     /**
      * Get a ONE "Recipe" object for a ONE object type that this instance does not yet know.
      * @param {string} type Name of a ONE object type not yet known to this instance
      * @returns {Promise<VersionedObjectResult>}
      */
-    const sendGetRecipeRequest = async function (
+    async function sendGetRecipeRequest (
         type: string
     ): Promise<VersionedObjectResult<RecipeObj>> {
         let microdata: mixed;
@@ -285,7 +285,7 @@ export function createRequestFunctions (
             err.stack += (new Error()).stack;
             throw err;
         }
-    };
+    }
 
     /**
      * Request a ONE object in UTF-8 microdata format by hash. The function waits until all
@@ -301,7 +301,7 @@ export function createRequestFunctions (
      * objects behind that ID hash.
      * @returns {Promise<AnyObjectCreation>}
      */
-    const sendGetObjectRequest = async function (
+    async function sendGetObjectRequest (
         hash: SHA256Hash,
         hashesForIdReferences: $ReadOnlyArray<SHA256Hash>
     ): Promise<AnyObjectCreation> {
@@ -352,7 +352,7 @@ export function createRequestFunctions (
             err.stack += (new Error()).stack;
             throw err;
         }
-    };
+    }
 
     /**
      * Request a BLOB file by hash.
@@ -360,7 +360,7 @@ export function createRequestFunctions (
      * @param {boolean} [clob=false]
      * @returns {Promise<FileCreation>}
      */
-    const sendGetBlobRequest = async function (
+    async function sendGetBlobRequest (
         hash: SHA256Hash,
         clob?: boolean = false
     ): Promise<FileCreation> {
@@ -406,16 +406,16 @@ export function createRequestFunctions (
         // Flow type cast: Force Flow to accept that we checked the type (thoroughly). We only
         // did not check if there are additional properties - they don't matter.
         return ((blobResult: any): FileCreation);
-    };
+    }
 
     /**
      * Request a CLOB (UTF-8) file by hash.
      * @param {SHA256Hash} hash
      * @returns {Promise<FileCreation>}
      */
-    const sendGetClobRequest = function (hash: SHA256Hash): Promise<FileCreation> {
+    function sendGetClobRequest (hash: SHA256Hash): Promise<FileCreation> {
         return sendGetBlobRequest(hash, true);
-    };
+    }
 
     /**
      * After they have been fully written to disk by the Chum importer use this function to
@@ -423,7 +423,7 @@ export function createRequestFunctions (
      * @param {Array<SHA256Hash>} list
      * @returns {Promise<void>}
      */
-    const sendAcknowledgement = async function (list: $ReadOnlyArray<SHA256Hash>): Promise<void> {
+    async function sendAcknowledgement (list: $ReadOnlyArray<SHA256Hash>): Promise<void> {
         let response: mixed;
 
         try {
@@ -442,7 +442,7 @@ export function createRequestFunctions (
         if (response !== undefined) {
             throw new TypeError('Expected undefined, got ' + JSON.stringify(response));
         }
-    };
+    }
 
     return {
         sendAccessibleObjectsEventsRequest,

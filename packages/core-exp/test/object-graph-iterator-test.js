@@ -86,7 +86,7 @@ const StorageTestInit = require('./_storage-helpers.js');
  *   o3112 => o311[0], o311[1]
  *   o3113-semiOrphan => o311[0]
  */
-const createTestObjects = async function (WriteStorage) {
+async function createTestObjects (WriteStorage) {
     // TEMPLATE
     const o = {
         type: 'OneTest$VersionedReferenceTest',

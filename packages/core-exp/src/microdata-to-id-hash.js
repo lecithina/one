@@ -37,7 +37,7 @@ const ITEMPROP_START = '<span itemprop="';
 //  * @param {RecipeRule} rule
 //  * @returns {Array<string>} Returns an array of `itemprop` strings
 //  */
-// const ensureReferenceTypes = function (
+// function ensureReferenceTypes (
 //     section: string,
 //     rule: RecipeRule
 // ): void {
@@ -49,8 +49,7 @@ const ITEMPROP_START = '<span itemprop="';
 //
 //         }
 //     }
-//
-// };
+// }
 
 /**
  * Find the end tag for a given opening span tag, skipping over any nested tags. It finds the
@@ -73,7 +72,7 @@ const ITEMPROP_START = '<span itemprop="';
  * @returns {number} The position of the character just after the final ">" of the closing tag
  * @throws {Error} Throws an error if no closing tag could be found
  */
-const findEndTag = function (html: string, position: number): number {
+function findEndTag (html: string, position: number): number {
     // Our policy: Keep the function parameters immutable, even if it does not matter for simple
     // value parameters. One should be able to rely on the function parameters having the same
     // value anywhere in the function.
@@ -111,7 +110,7 @@ const findEndTag = function (html: string, position: number): number {
     // The NEXT position after the matched end tag string's final ">" character.
     // We add +6 ('/span>'.length) because in the loop we already added 1 to advance past the "<".
     return newPos + 6;
-};
+}
 
 /**
  * This function takes a ONE object in microdata format, parses the type, and if it is a versioned

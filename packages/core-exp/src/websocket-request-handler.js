@@ -263,7 +263,7 @@ export function createHandler (
      * Cancels all open write-streams for the given WebSocket.
      * @returns {undefined}
      */
-    const cancelReadStreamsOnWsClose = function (): void {
+    const cancelReadStreamsOnWsClose = (): void => {
         streams
         .forEach((stream: Null<SimpleReadStream>, requestId: number) => {
             if (stream !== null) {

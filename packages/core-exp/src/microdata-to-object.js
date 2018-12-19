@@ -445,7 +445,7 @@ export function parseArrayOfValues (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-const parseNestedData = function (
+function parseNestedData (
     html: string,
     rules: $ReadOnlyArray<RecipeRule>,
     position: number,
@@ -513,7 +513,7 @@ const parseNestedData = function (
         value: obj,
         position: newPosition
     };
-};
+}
 
 /**
  * Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening span

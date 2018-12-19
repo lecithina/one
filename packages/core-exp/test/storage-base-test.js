@@ -211,11 +211,15 @@ describe('Storage base test', () => {
         ]);
     });
 
-    // STUB FUNCTION - in real code the module is expected to contain the code that obtains the
-    // microdata in the first place - otherwise we could have made the exploder into a Plan module
-    // if we wanted to allow it to be called to do nothing but explode an object. The Plan should
-    // encapsulate ALL code though, including the code that lead to the object.
-    const objectCreationModule = async function (
+    /**
+     * STUB FUNCTION - in real code the module is expected to contain the code that obtains the
+     * microdata in the first place - otherwise we could have made the exploder into a Plan module
+     * if we wanted to allow it to be called to do nothing but explode an object. The Plan should
+     * encapsulate ALL code though, including the code that lead to the object.
+     * @param WriteStorage
+     * @returns {Promise<Promise|Promise<$TupleMap<*[], typeof $await>>>}
+     */
+    async function objectCreationModule (
         WriteStorage/*: WriteStorageApi*/
     )/*: Promise<Array<AnyObjectCreation>>*/ {
         const blobStream/*: SimpleWriteStream*/ = WriteStorage.createFileWriteStream();
@@ -285,7 +289,7 @@ describe('Storage base test', () => {
         return Promise.all([
             unversionedResult, versionedResult
         ]);
-    };
+    }
 
     it('should store various objects', async () => {
         // CREATE TEST MODULE
@@ -318,15 +322,13 @@ describe('Storage base test', () => {
 
     it('should FAIL to store a versioned object unversioned', async () => {
         // CREATE TEST MODULE
-        const objectCreationFAILModule = function (
+        const objectCreationFAILModule = (
             WriteStorage/*: WriteStorageApi*/
-        )/*: Promise<AnyObjectCreation>*/ {
             // $FlowExpectedError - that's the point!
-            return WriteStorage.storeUnversionedObject({
+        )/*: Promise<AnyObjectCreation>*/ => WriteStorage.storeUnversionedObject({
                 type: 'Person',
                 email: 'winfried@mail.com'
             });
-        };
 
         const moduleCode = '"use strict;"\n' +
             'module.exports.createObjects = ' +
@@ -358,11 +360,10 @@ describe('Storage base test', () => {
 
     it('should FAIL to store an unversioned object versioned', async () => {
         // CREATE TEST MODULE
-        const objectCreationFAILModule = function (
+        const objectCreationFAILModule = (
             WriteStorage/*: WriteStorageApi*/
-        )/*: Promise<AnyObjectCreation>*/ {
             // $FlowExpectedError - that's the point!
-            return WriteStorage.storeVersionedObject({
+        )/*: Promise<AnyObjectCreation>*/ => WriteStorage.storeVersionedObject({
                 type: 'OneTest$KeyValueMap',
                 name: 'test 1 Obj',
                 keyJsType: 'number',
@@ -374,7 +375,6 @@ describe('Storage base test', () => {
                     }
                 ]
             });
-        };
 
         const moduleCode = '"use strict;"\n' +
             'module.exports.createObjects = ' +
