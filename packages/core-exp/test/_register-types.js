@@ -371,31 +371,31 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 itemprop: 'versionedRef',
                 referenceTo: new Set(['*']),
-                list: CoreTypes.ORDERED_BY.ONE,
+                list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             },
             {
                 itemprop: 'unversionedRef',
                 referenceTo: new Set(['*']),
-                list: CoreTypes.ORDERED_BY.ONE,
+                list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             },
             {
                 itemprop: 'idRef',
                 idReferenceTo: new Set(['*']),
-                list: CoreTypes.ORDERED_BY.ONE,
+                list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             },
             {
                 itemprop: 'clob',
                 clobLink: true,
-                list: CoreTypes.ORDERED_BY.ONE,
+                list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             },
             {
                 itemprop: 'blob',
                 blobLink: true,
-                list: CoreTypes.ORDERED_BY.ONE,
+                list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             }
         ]

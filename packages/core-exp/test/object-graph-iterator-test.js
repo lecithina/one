@@ -481,8 +481,8 @@ describe('Object graph iterator test', () => {
         // console.log(
         //     seqBottomUp.map(
         //         ([hash, path, hashesForIdRefs]) =>
-        //             '[[' + path.map(s => `'${String(s)}'`).join(', ') + '], []],\n'
-        //     ).join('')
+        //             '[[' + path.map(s => `'${String(s)}'`).join(', ') + '], []]'
+        //     ).join(',\n')
         // );
 
         // Parent: First object referencing it, see createTestObjects()
@@ -490,10 +490,10 @@ describe('Object graph iterator test', () => {
         expect(
             seqBottomUp.map(([hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
         ).to.deep.equal([
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o12'], []],
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11', 'o111'], []],
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11'], [getHash('o1')]],
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1'], []],
+            [['root', 'o1', 'o11', 'o111'], []],
+            [['root', 'o1', 'o11'], [getHash('o1')]],
+            [['root', 'o1', 'o12'], []],
+            [['root', 'o1'], []],
             [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], [getHash('o1')]],
             [['root', 'o2', 'o21', 'o211', 'o2111'], [getHash('o2111')]],
             [['root', 'o2', 'o21', 'o211'], []],
@@ -513,12 +513,11 @@ describe('Object graph iterator test', () => {
             [['root'], []]
         ]);
 
-
         // console.log(
         //     seqTopDown.map(
         //         ([hash, path, hashesForIdRefs]) =>
-        //             '[[' + path.map(s => `'${String(s)}'`).join(', ') + '], []],\n'
-        //     ).join('')
+        //             '[[' + path.map(s => `'${String(s)}'`).join(', ') + '], []]'
+        //     ).join(',\n')
         // );
 
         expect(seqTopDown.length).to.equal(21);
@@ -526,15 +525,15 @@ describe('Object graph iterator test', () => {
             seqTopDown.map(([hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
         ).to.deep.equal([
             [['root'], []],
+            [['root', 'o1'], []],
+            [['root', 'o1', 'o11'], [getHash('o1')]],
+            [['root', 'o1', 'o11', 'o111'], []],
+            [['root', 'o1', 'o12'], []],
             [['root', 'o2'], []],
             [['root', 'o2', 'o21'], []],
             [['root', 'o2', 'o21', 'o211'], []],
             [['root', 'o2', 'o21', 'o211', 'o2111'], [getHash('o2111')]],
             [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], [getHash('o1')]],
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1'], []],
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o12'], []],
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11'], [getHash('o1')]],
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11', 'o111'], []],
             [['root', 'o2', 'o22'], []],
             [['root', 'o2', 'o23'], [getHash('o21111')]],
             [['root', 'o2', 'o24'], [getHash('o1')]],
@@ -598,15 +597,22 @@ describe('Object graph iterator test', () => {
             // Missing from the 21 total: the first version of "0311" and "o3113-semiOrphan" only
             // linked from that version
 
+            // console.log(
+            //     seqBottomUp.map(
+            //         ([hash, path, hashesForIdRefs]) =>
+            //             // $FlowExpectedError - we know array "path" is not empty
+            //             '[getHash(\'' + path[path.length - 1] + '\'), [' +
+            //             path.map(s => `'${String(s)}'`).join(', ') +
+            //             ']]'
+            //     ).join(',\n')
+            // );
+
             expect(seqBottomUp.length).to.equal(19);
             expect(seqBottomUp).to.deep.equal([
-                [getHash('o12'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o12']],
-                [
-                    getHash('o111'),
-                    ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11', 'o111']
-                ],
-                [getHash('o11'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11']],
-                [getHash('o1'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1']],
+                [getHash('o111'), ['root', 'o1', 'o11', 'o111']],
+                [getHash('o11'), ['root', 'o1', 'o11']],
+                [getHash('o12'), ['root', 'o1', 'o12']],
+                [getHash('o1'), ['root', 'o1']],
                 [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
                 [getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
                 [getHash('o211'), ['root', 'o2', 'o21', 'o211']],
@@ -621,24 +627,31 @@ describe('Object graph iterator test', () => {
                 [getHash('o311', 1), ['root', 'o3', 'o31', 'o311']],
                 [getHash('o31'), ['root', 'o3', 'o31']],
                 [getHash('o3'), ['root', 'o3']],
-                [getHash('root'), ['root']]
+                [getHash('root'), ['root']],
             ]);
+
+            // console.log(
+            //     seqTopDown.map(
+            //         ([hash, path, hashesForIdRefs]) =>
+            //             // $FlowExpectedError - we know array "path" is not empty
+            //             '[getHash(\'' + path[path.length - 1] + '\'), [' +
+            //             path.map(s => `'${String(s)}'`).join(', ') +
+            //             ']]'
+            //     ).join(',\n')
+            // );
 
             expect(seqTopDown.length).to.equal(19);
             expect(seqTopDown).to.deep.equal([
                 [getHash('root'), ['root']],
+                [getHash('o1'), ['root', 'o1']],
+                [getHash('o11'), ['root', 'o1', 'o11']],
+                [getHash('o111'), ['root', 'o1', 'o11', 'o111']],
+                [getHash('o12'), ['root', 'o1', 'o12']],
                 [getHash('o2'), ['root', 'o2']],
                 [getHash('o21'), ['root', 'o2', 'o21']],
                 [getHash('o211'), ['root', 'o2', 'o21', 'o211']],
                 [getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
                 [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
-                [getHash('o1'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1']],
-                [getHash('o12'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o12']],
-                [getHash('o11'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11']],
-                [
-                    getHash('o111'),
-                    ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11', 'o111']
-                ],
                 [getHash('o22'), ['root', 'o2', 'o22']],
                 [getHash('o23'), ['root', 'o2', 'o23']],
                 [getHash('o24'), ['root', 'o2', 'o24']],
@@ -689,12 +702,18 @@ describe('Object graph iterator test', () => {
         // Make sure the try/catch had an error
         expect(status).to.be.undefined;
 
+        // console.log(
+        //     seqBottomUp.map(
+        //         path => '[' + path.map(s => `'${String(s)}'`).join(', ') + ']'
+        //     ).join(',\n')
+        // );
+
         expect(seqBottomUp.length).to.equal(10);
         expect(seqBottomUp).to.deep.equal([
-            ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o12'],
-            ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11', 'o111'],
-            ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11'],
-            ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1'],
+            ['root', 'o1', 'o11', 'o111'],
+            ['root', 'o1', 'o11'],
+            ['root', 'o1', 'o12'],
+            ['root', 'o1'],
             ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'],
             ['root', 'o2', 'o21', 'o211', 'o2111'],
             ['root', 'o2', 'o21', 'o211'],
@@ -742,12 +761,18 @@ describe('Object graph iterator test', () => {
 
             expect(status).to.be.false;
 
+            // console.log(
+            //     seqBottomUp.map(
+            //         path => '[' + path.map(s => `'${String(s)}'`).join(', ') + ']'
+            //     ).join(',\n')
+            // );
+
             expect(seqBottomUp.length).to.equal(10);
             expect(seqBottomUp).to.deep.equal([
-                ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o12'],
-                ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11', 'o111'],
-                ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1', 'o11'],
-                ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111', 'o1'],
+                ['root', 'o1', 'o11', 'o111'],
+                ['root', 'o1', 'o11'],
+                ['root', 'o1', 'o12'],
+                ['root', 'o1'],
                 ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'],
                 ['root', 'o2', 'o21', 'o211', 'o2111'],
                 ['root', 'o2', 'o21', 'o211'],
