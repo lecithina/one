@@ -23,7 +23,7 @@ const Groups: Map<string, Set<WebSocket>> = new Map();
  * @param {*} msg
  * @returns {?string} Returns the group name or undefined
  */
-const registerNewClient = function (ws: WebSocket, msg: mixed): Void<string> {
+function registerNewClient (ws: WebSocket, msg: mixed): Void<string> {
     // NOTE: CLOSE CODES 4001, 4002
     // These magic numbers are used in ONE's websocket-promisifier module. No import() of the enum
     // used there because the comm.server may not have the ONE source code always available.
@@ -84,7 +84,7 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): Void<string> {
     );
 
     return groupName;
-};
+}
 
 /**
  * @private
@@ -94,7 +94,7 @@ const registerNewClient = function (ws: WebSocket, msg: mixed): Void<string> {
  * message, or undefined if we ourselves are the sender
  * @returns {undefined}
  */
-const broadcastMessageToGroup = function (
+function broadcastMessageToGroup (
     groupName: string,
     message: mixed,
     msgOriginWs?: WebSocket
@@ -112,7 +112,7 @@ const broadcastMessageToGroup = function (
             memberWs.send(message);
         }
     }
-};
+}
 
 let wss = undefined;
 let suppressLogs: boolean = true;

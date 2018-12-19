@@ -157,7 +157,7 @@ export async function timeout<T> (
  * .then(..) to the returned promise is guaranteed to execute only after everything in the chain
  * has been executed.
  */
-const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>>): Promise<T> {
+function serialize<T> (...functions: Array<(...args: any) => Promise<T>>): Promise<T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
     // a promise the returned value will be turned into one below.
     // No try/catch plus "await" here even though we expect this to be an async function: This
@@ -208,7 +208,7 @@ const serialize = function <T> (...functions: Array<(...args: any) => Promise<T>
     }
 
     return lastPromise;
-};
+}
 
 /**
  * Store a promise for a given type (string). All promises of the same type are chained to the

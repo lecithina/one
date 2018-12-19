@@ -62,7 +62,7 @@ export const STORAGE_DIR = {
  * @private
  * @returns {Promise<undefined>}
  */
-const cleanTempFiles = function (): Promise<void> {
+function cleanTempFiles (): Promise<void> {
     return new Promise((resolve, reject): void => {
         readdir(STORAGE_DIR.tmp, (err: ?ErrnoError, files: Array<string>): void => {
             if (err) {
@@ -94,14 +94,14 @@ const cleanTempFiles = function (): Promise<void> {
             });
         });
     });
-};
+}
 
 /**
  * @private
  * @param {...string} directories
  * @returns {Promise<undefined>)
  */
-const mkDirs = function (...directories: Array<string>): Promise<void> {
+function mkDirs (...directories: Array<string>): Promise<void> {
     return new Promise((resolve, reject): void => {
         let count: number = directories.length;
 
@@ -121,13 +121,13 @@ const mkDirs = function (...directories: Array<string>): Promise<void> {
             });
         }
     });
-};
+}
 
 /**
  * @param {string} file The file with the full path
  * @returns {Promise<boolean>}
  */
-const fileExists = function (file: string): Promise<boolean> {
+function fileExists (file: string): Promise<boolean> {
     return new Promise((resolve, reject): void => {
         access(
             file,
@@ -144,7 +144,7 @@ const fileExists = function (file: string): Promise<boolean> {
             }
         );
     });
-};
+}
 
 /**
  * The node.js specific storage initialization involves creation of the given directory if it

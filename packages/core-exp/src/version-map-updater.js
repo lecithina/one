@@ -135,7 +135,7 @@ export function unsubscribeFromNewEntryEvents<T: OneVersionedObjectTypes> (
  * @param {VersionedObjectResult} o
  * @returns {undefined} Returns nothing
  */
-const informSubscribers = function (o: VersionedObjectResult<OneVersionedObjectTypes>): void {
+function informSubscribers (o: VersionedObjectResult<OneVersionedObjectTypes>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
     for (const [fn, hashes]: [NewVersionMapEntryCb<OneVersionedObjectTypes>, Void<SubscriptionsIdHashes>] of subscriptions.entries()) {
@@ -143,7 +143,7 @@ const informSubscribers = function (o: VersionedObjectResult<OneVersionedObjectT
             fn(o);
         }
     }
-};
+}
 
 /**
  * Non-regex version of module type-checks' "isHash" function in a misguided attempt to save a
@@ -153,7 +153,9 @@ const informSubscribers = function (o: VersionedObjectResult<OneVersionedObjectT
  * @param {*} s
  * @returns {boolean}
  */
-const looksLikeHash = (s: mixed): boolean => typeof s === 'string' && s.length === 64;
+function looksLikeHash (s: mixed): boolean {
+    return typeof s === 'string' && s.length === 64;
+}
 
 /**
  * The append and remove functions have these three parameters in common. Deliberately not a
@@ -168,7 +170,7 @@ const looksLikeHash = (s: mixed): boolean => typeof s === 'string' && s.length =
  * @returns {undefined} Returns nothing
  * @throws {TypeError} Throws a `TypeError` if a parameter is missing or wrong
  */
-const checkHashParameters = function (
+function checkHashParameters (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
@@ -179,7 +181,7 @@ const checkHashParameters = function (
             `mapHash: ${idHash}, planHash: ${planHash}, objectHash: ${objectHash}`
         );
     }
-};
+}
 
 /**
  * @private
@@ -192,7 +194,7 @@ const checkHashParameters = function (
  * @returns {Promise<number=>} Returns the timestamp for the version map entry or undefined if
  * no entry was added
  */
-const serializedAppendEntry = async function (
+async function serializedAppendEntry (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash,
@@ -315,7 +317,7 @@ const serializedAppendEntry = async function (
     });
 
     return timestampNumeric;
-};
+}
 
 /**
  * This is a method to append to internal version maps.
@@ -368,7 +370,7 @@ export function createMapOrAppendEntry (
  * @param {SHA256Hash} objectHash
  * @returns {Promise<boolean>}
  */
-const serializedRemoveEntry = async function (
+async function serializedRemoveEntry (
     idHash: SHA256Hash,
     planHash: SHA256Hash,
     objectHash: SHA256Hash
@@ -404,7 +406,7 @@ const serializedRemoveEntry = async function (
     }
 
     return false;
-};
+}
 
 /**
  * FOR PLAN ROLLBACK

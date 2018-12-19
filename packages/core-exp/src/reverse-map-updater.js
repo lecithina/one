@@ -85,7 +85,7 @@ import * as PromiseUtils from './util/promise.js';
  * Access and Group determine access, but only there most current version should be used.
  * @returns {Promise<ObjectCreationStatus>}
  */
-const serializedAppendEntry = async function (
+async function serializedAppendEntry (
     mapName: string,
     fromHash: SHA256Hash,
     toHash: SHA256Hash,
@@ -119,7 +119,7 @@ const serializedAppendEntry = async function (
     }
 
     return StorageBaseCommon.CREATION_STATUS.NEW;
-};
+}
 
 /**
  * Note: There are no duplicate entries. Every entry needs to exist only once.
@@ -175,7 +175,7 @@ export function createMapOrAppendEntry (
  * @param {SHA256Hash} toHash **To** the object that contains the reference
  * @returns {Promise<boolean>}
  */
-const serializedRemoveEntry = async function (
+async function serializedRemoveEntry (
     mapName: string,
     toHash: SHA256Hash
 ): Promise<boolean> {
@@ -210,7 +210,7 @@ const serializedRemoveEntry = async function (
     }
 
     return false;
-};
+}
 
 /**
  * FOR PLAN ROLLBACK

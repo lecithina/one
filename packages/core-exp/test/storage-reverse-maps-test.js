@@ -35,7 +35,7 @@ const identity = {
     versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
 };
 
-const fn = async function (WriteStorage) {
+async function fn (WriteStorage) {
     const unversioned = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$KeyValueMap',
         name: 'Demo Map',
@@ -88,7 +88,7 @@ const fn = async function (WriteStorage) {
     });
 
     return versioned;
-};
+}
 
 describe('Storage reverse map test', () => {
     before(() => StorageTestInit.init());

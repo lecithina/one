@@ -42,7 +42,7 @@ export const USE_BASE64 = undefined;
  * @returns {Promise<ObjectCreationStatus>} A promise resolving with the enum-type creation
  * status string (new, exists)
  */
-const moveFromTempToObjectSpace = function (
+function moveFromTempToObjectSpace (
     oldName: string,
     newName: string
 ): Promise<ObjectCreationStatus> {
@@ -104,7 +104,7 @@ const moveFromTempToObjectSpace = function (
             }
         });
     });
-};
+}
 
 /**
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB

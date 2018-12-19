@@ -74,7 +74,7 @@ const findLinksInIncludedOneObj = (
  * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {undefined}
  */
-const iterateObjectUsingRecipe = function (
+function iterateObjectUsingRecipe (
     obj: $ReadOnly<OneObjectTypes>,
     rules: $ReadOnlyArray<RecipeRule>,
     linkLists: LinkedObjectsList
@@ -126,7 +126,7 @@ const iterateObjectUsingRecipe = function (
             }
         }
     }
-};
+}
 
 /**
  * The inner function is used to hide the second (mutable in-out) parameter.
@@ -135,7 +135,7 @@ const iterateObjectUsingRecipe = function (
  * @param {LinkedObjectsList} linkLists MUTATED (IN-OUT PARAMETER) for efficiency
  * @returns {LinkedObjectsList}
  */
-const findLinks2 = function (
+function findLinks2 (
     obj: $ReadOnly<OneObjectTypes>,
     linkLists: LinkedObjectsList
 ): LinkedObjectsList {
@@ -144,7 +144,7 @@ const findLinks2 = function (
     iterateObjectUsingRecipe(obj, recipe.rule, linkLists);
 
     return linkLists;
-};
+}
 
 /**
  * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned

@@ -68,7 +68,11 @@ export function create (
         subPlans: []
     };
 
-    const storeUnversionedObject = async function <T: OneUnversionedObjectTypes> (
+    /**
+     * @param {OneUnversionedObjectTypes} obj
+     * @returns {Promise<UnversionedObjectResult>}
+     */
+    async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
         obj: T
     ): Promise<UnversionedObjectResult<T>> {
         // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
@@ -88,9 +92,13 @@ export function create (
             err.stack += (new Error()).stack;
             throw err;
         }
-    };
+    }
 
-    const storeUnversionedObjects = async function <T: OneUnversionedObjectTypes> (
+    /**
+     * @param {OneUnversionedObjectTypes} objs
+     * @returns {Promise<Array<UnversionedObjectResult>>}
+     */
+    async function storeUnversionedObjects<T: OneUnversionedObjectTypes> (
         objs: $ReadOnlyArray<T>
     ): Promise<Array<UnversionedObjectResult<T>>> {
         // Note: storeUnversionedObject() ensures the object is unversioned. Also, this
@@ -110,9 +118,13 @@ export function create (
             err.stack += (new Error()).stack;
             throw err;
         }
-    };
+    }
 
-    const storeVersionedObject = async function <T: OneVersionedObjectTypes> (
+    /**
+     * @param {OneVersionedObjectTypes} obj
+     * @returns {Promise<VersionedObjectResult>}
+     */
+    async function storeVersionedObject<T: OneVersionedObjectTypes> (
         obj: T
     ): Promise<VersionedObjectResult<T>> {
         const writerPromise: Promise<VersionedObjectResult<T>> = StorageVersionedObjects.storeVersionedObject(
@@ -131,7 +143,7 @@ export function create (
             err.stack += (new Error()).stack;
             throw err;
         }
-    };
+    }
 
     const createSingleObjectFn = (
         pure: boolean

@@ -642,7 +642,11 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  */
 type StoreObjTriple<T: OneUnversionedObjectTypes> = [T, string, SHA256Hash];
 
-const storeObjs = function <T: OneUnversionedObjectTypes> (
+/**
+ * @param data
+ * @returns {Promise<UnversionedObjectResult>}
+ */
+function storeObjs<T: OneUnversionedObjectTypes> (
     data: Array<[T, string, SHA256Hash]>
 ): Promise<Array<UnversionedObjectResult<T>>> {
     return new Promise((resolve, reject): void => {
@@ -679,7 +683,7 @@ const storeObjs = function <T: OneUnversionedObjectTypes> (
             };
         });
     });
-};
+}
 
 /**
  * **TESTING ONLY**

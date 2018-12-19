@@ -146,7 +146,7 @@ let printInstanceName: boolean = false;
  * @param {Array<*>} messages
  * @returns {undefined}
  */
-const log = function (level: LogLevels, src: string, messages: $ReadOnlyArray<mixed>): void {
+function log (level: LogLevels, src: string, messages: $ReadOnlyArray<mixed>): void {
     Log[level](
         src,
         messages
@@ -188,7 +188,7 @@ const log = function (level: LogLevels, src: string, messages: $ReadOnlyArray<mi
         })
         .join('\n')
     );
-};
+}
 
 // ------------------------------------------------------------------------------------
 // LOG ANYTHING!

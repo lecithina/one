@@ -124,7 +124,7 @@ export function unsubscribeFromNewObjectEvents<T: OneVersionedObjectTypes> (
  * @param {VersionedObjectResult} o
  * @returns {undefined} Returns nothing
  */
-const informSubscribers = function (o: VersionedObjectResult<OneVersionedObjectTypes>): void {
+function informSubscribers (o: VersionedObjectResult<OneVersionedObjectTypes>): void {
     // This implementation achieves two goals: a) each subscriber can have their own list of hashes,
     // b) the list can be updated by the subscriber at any time
     for (const [fn, types]: [NewVersionedObjectCb<OneVersionedObjectTypes>, SubscriptionsTypes] of subscriptions) {
@@ -132,7 +132,7 @@ const informSubscribers = function (o: VersionedObjectResult<OneVersionedObjectT
             fn(o);
         }
     }
-};
+}
 
 /**
  * Object writing policy:

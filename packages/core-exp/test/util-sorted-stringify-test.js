@@ -310,10 +310,10 @@ describe('Sorted-stringify tests', () => {
         );
 
         // 2) Inherited toJSON method
-        const Person = function (first, last) {
+        function Person (first, last) {
             this.first = first;
             this.last = last;
-        };
+        }
 
         Person.prototype.toJSON = function () {
             return {

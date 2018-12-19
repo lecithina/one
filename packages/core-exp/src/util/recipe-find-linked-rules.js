@@ -38,7 +38,7 @@ type NamesAndLinks = {|
  * @param {Set<RecipeRule>} [links=new Set()] All rules that inherit from another rule
  * @returns {NamesAndLinks}
  */
-const findAllNamesAndLinks = function (
+function findAllNamesAndLinks (
     rules: $ReadOnlyArray<RecipeRule>,
     names: Map<string, RecipeRule> = new Map(),
     links: Set<RecipeRule> = new Set()
@@ -72,7 +72,7 @@ const findAllNamesAndLinks = function (
         names,
         links
     };
-};
+}
 
 /**
  * For a given set of rules (of a ONE recipe object) this function creates a Map of all rules in

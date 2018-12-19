@@ -54,7 +54,7 @@ const LINE_LENGTH = 147;
  * @returns {Promise<string>} Returns the n-th entry (line) in the version map. THERE ARE NO
  * SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
-const getNthLine = async function (
+async function getNthLine (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<string> {
@@ -85,7 +85,8 @@ const getNthLine = async function (
 
     // NO CHECKS: We expect this data loaded from storage to be correct.
     return mapData.substr((LINE_LENGTH * newIndex), LINE_LENGTH);
-};
+}
+
 /**
  * @private
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
@@ -98,7 +99,7 @@ const getNthLine = async function (
  * @returns {Promise<string>} Returns the n-th entry (line) in the version map. THERE ARE NO
  * SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
-const getNthLineSerialized = function (
+function getNthLineSerialized (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<string> {
@@ -113,7 +114,7 @@ const getNthLineSerialized = function (
             }
         }
     );
-};
+}
 
 /**
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
@@ -166,7 +167,7 @@ export async function getNthEntry (
  * versioned object
  * @returns {Promise<Array<VersionMapEntry>>} Returns an array VersionMapEntry objects
  */
-const getAllEntriesFn = async function (
+async function getAllEntriesFn (
     idHash: SHA256Hash
 ): Promise<Array<VersionMapEntry>> {
     let mapData: string;
@@ -189,7 +190,7 @@ const getAllEntriesFn = async function (
         planHash: ensureHash(planHash),
         hash: ensureHash(hash)
     }));  // timestamp: number
-};
+}
 
 /**
  * Reads the version map with the given ID hash

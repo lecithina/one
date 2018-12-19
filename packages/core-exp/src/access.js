@@ -46,13 +46,13 @@ import {SET_ACCESS_MODE} from './storage-base-common.js';
  * @throws {Error} If the object has any ID object links  the function throws an error whose name
  * is set to "StopIterator"
  */
-const stopIteratorIfIdLinkFound = function ({links, obj}: IteratorCbParam): void {
+function stopIteratorIfIdLinkFound ({links, obj}: IteratorCbParam): void {
     if (links.idReferences.length > 0) {
         const err: Error = new Error();
         err.name = 'StopIterator';
         throw err;
     }
-};
+}
 
 /**
  * @private
@@ -62,7 +62,7 @@ const stopIteratorIfIdLinkFound = function ({links, obj}: IteratorCbParam): void
  * parameters
  * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
  */
-const checkParams = function (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
+function checkParams (accessRequest: SetAccessParam): PersonAndGroupIdRefs {
     if (
         accessRequest.mode !== SET_ACCESS_MODE.ADD &&
         accessRequest.mode !== SET_ACCESS_MODE.REPLACE
@@ -117,7 +117,7 @@ const checkParams = function (accessRequest: SetAccessParam): PersonAndGroupIdRe
     }
 
     return [personIdRefs, groupIdRefs];
-};
+}
 
 /**
  * Helper for non-ID references which checks if the object tree whose root is the referenced
@@ -127,7 +127,7 @@ const checkParams = function (accessRequest: SetAccessParam): PersonAndGroupIdRe
  * @param {SHA256Hash} hash Hash pointing to a concrete object
  * @returns {Promise<boolean>}
  */
-const graphHasIdLinks = async function (hash: SHA256Hash): Promise<boolean> {
+async function graphHasIdLinks (hash: SHA256Hash): Promise<boolean> {
     try {
         // The callback stops the iterator if it encounters any ID link, which causes it to
         // stop the iteration and return `false`. If there is no ID link in any object in the
@@ -147,7 +147,7 @@ const graphHasIdLinks = async function (hash: SHA256Hash): Promise<boolean> {
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * The function creates an Access object or an IdAccess object
@@ -157,7 +157,7 @@ const graphHasIdLinks = async function (hash: SHA256Hash): Promise<boolean> {
  * @returns {Promise<VersionedObjectResult>}
  * @throws {TypeError} If there are missing oir conflicting parameters a `TypeError` is thrown
  */
-const setAccessForOneObject = async function (
+async function setAccessForOneObject (
     WriteStorage: WriteStorageApi,
     accessRequest: SetAccessParam
 ): Promise<VersionedObjectResult<AccessObj | IdAccessObj>> {
@@ -206,7 +206,7 @@ const setAccessForOneObject = async function (
         err.stack += (new Error()).stack;
         throw err;
     }
-};
+}
 
 /**
  * Create one Access object for a given versioned ONE object.  Access objects have "references"

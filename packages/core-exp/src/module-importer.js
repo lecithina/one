@@ -117,7 +117,7 @@ const REQUIRE_PLATFORM_REGEXP: RegExp = new RegExp(/require\s*\(\s*["']([^"']+)[
  * @returns {Array<string>} Returns an array of strings with names of modules imported by
  * this module
  */
-const extractRequires = function (jsModuleCode: string): Array<string> {
+function extractRequires (jsModuleCode: string): Array<string> {
     const results: Array<string> = [];
 
     let match: Null<RegExp$matchResult>;
@@ -129,7 +129,7 @@ const extractRequires = function (jsModuleCode: string): Array<string> {
     }
 
     return results;
-};
+}
 
 /**
  * Take the code of exactly one module and some meta information for that module like name and

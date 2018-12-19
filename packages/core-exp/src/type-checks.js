@@ -145,7 +145,7 @@ const FILE_CREATION_STATUS_VALUES: Set<string> = new Set(['new', 'exists']);
  * @param {Object} o
  * @returns {number}
  */
-const countProperties = function (o: Object): number {
+function countProperties (o: Object): number {
     let count: number = 0;
 
     for (const prop in o) {
@@ -155,7 +155,7 @@ const countProperties = function (o: Object): number {
     }
 
     return count;
-};
+}
 
 /**
  * @param {*} thing
@@ -599,7 +599,7 @@ function ensureRecipeRule (
  * @param {Array<RecipeRule>} rules
  * @returns {undefined}
  */
-const checkItempropsForDuplicates = function (rules: $ReadOnlyArray<RecipeRule>): void {
+function checkItempropsForDuplicates (rules: $ReadOnlyArray<RecipeRule>): void {
     const seen: Set<string> = new Set();
 
     // No need to consider possible rule inheritance since this iterates over every single rule
@@ -618,7 +618,7 @@ const checkItempropsForDuplicates = function (rules: $ReadOnlyArray<RecipeRule>)
             checkItempropsForDuplicates(rule.rule);
         }
     }
-};
+}
 
 /**
  * @param {*} thing

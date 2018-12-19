@@ -213,7 +213,7 @@ const UNDEFINED_STR = '$$ONE$$UNDEFINED$$';
  * @returns {WebsocketError} Returns the error object received as input after modifying it to be
  * a `WebsocketError`
  */
-const decorateAsWebsocketError = function (
+function decorateAsWebsocketError (
     err: Error,
     code: $Values<typeof CLOSE_CODES> = CLOSE_CODES.ERROR
 ): WebsocketError {
@@ -222,7 +222,7 @@ const decorateAsWebsocketError = function (
     e.name = 'WebsocketError';
     e.code = code;
     return e;
-};
+}
 
 /**
  * Two types of messages: binary or JSON. The former always are chunks of files streamed to us
@@ -289,7 +289,7 @@ const createJsonMessageHandler = (
  * @throws {TypeError} Throws a `TypeError` if any parameter does not survive being
  * JSON.stringified and then JSON.parsed
  */
-const handleUnstringifiableValues = function (key: string, value: mixed): mixed {
+function handleUnstringifiableValues (key: string, value: mixed): mixed {
     // Support "undefined" so that optional parameters using variables with a possible value of
     // "undefined" can be used as arguments when sending requests
     if (typeof value === 'undefined') {
@@ -308,7 +308,7 @@ const handleUnstringifiableValues = function (key: string, value: mixed): mixed 
     }
 
     return value;
-};
+}
 
 /**
  * The function requires a {@link WriteStorageApi} object provided to object-creating functions
