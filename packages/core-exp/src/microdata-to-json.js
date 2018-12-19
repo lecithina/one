@@ -8,6 +8,17 @@
  * @version 0.0.1
  */
 
+/* ***********************************************************************************************
+ *
+ * THIS MODULE IS ALMOST EXACTLY THE SAME AS microdata-to-object.js
+ *
+ * Main difference: The final product is a string and not an object
+ *
+ * TODO Unlike the microdata-exploder module, which also uses the same code but is asynchronous,
+ *  this one could probably be merged with microdata-to-object.
+ *
+ * ********************************************************************************************* */
+
 import type {ValueTypeStrings, RecipeRule, OneObjectTypeNames} from './core-types.js';
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {Void} from './type-checks.js';
