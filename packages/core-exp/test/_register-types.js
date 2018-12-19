@@ -116,7 +116,7 @@ const RECIPES/*: Array<RecipeObj>*/ = [
             {
                 itemprop: 'string',
                 valueType: 'string',
-                regexp: /^\w*$/,
+                regexp: /^[\w"'\s]*$/,
                 list: CoreTypes.ORDERED_BY.APP,
                 optional: true
             },
