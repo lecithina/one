@@ -92,7 +92,7 @@ import {isHash} from './type-checks.js';
  * @param {string} html
  * @returns {string}
  */
-function escapeHtml (html: string): string {
+function escapeForHtml (html: string): string {
     return String(html)
     .replace(/&/g, '&amp;')  // This must go first! We create new "&" characters next...
     .replace(/</g, '&lt;')
@@ -312,7 +312,7 @@ const convertBasicType = function (
                 );
             }
 
-            newVal = escapeHtml(newVal);
+            newVal = escapeForHtml(newVal);
 
             // Example: property "hash" in a Reference object should become a link
             // Using an explicit check to satisfy Flow, the variable is "boolean | undefined".

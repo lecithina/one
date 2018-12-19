@@ -194,7 +194,6 @@ import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.
 import {isHash, isString} from './type-checks.js';
 
 /**
- * @private
  * Strings saved inside microdata had to have some special characters replaced (see
  * {@link https://stackoverflow.com/a/7279035/544779}.
  * This is the reverse of what we did when creating microdata strings in function
@@ -202,7 +201,7 @@ import {isHash, isString} from './type-checks.js';
  * @param {string} html A string that needs to be HTML-escaped
  * @returns {string} Returns the HTML-escaped string
  */
-function unescapeHtml (html: string): string {
+export function unescapeFromHtml (html: string): string {
     return String(html)
     .replace(/&gt;/g, '>')
     .replace(/&lt;/g, '<')
@@ -217,6 +216,12 @@ function unescapeHtml (html: string): string {
  * The function is exported to be used by other modules. For example, the map-helper module uses
  * it to convert dynamic types. Those are not set in the rule-sets but stored with the actual
  * individual object (see map object definitions in the recipes).
+ *
+ * Programmer note: The advantage of this vs. one big function with a switch/case statement is
+ * that the latter cannot be optimized by teh JS runtime (compiled) because the types it returns
+ * keep changing all the time. The type signatures of these short functions on the other hand
+ * are stable.
+ *
  * @typedef {Object} CONVERSION_FUNCTIONS
  * @property {function(string):*} string
  * @property {function(string):*} boolean
@@ -226,22 +231,22 @@ function unescapeHtml (html: string): string {
  * @property {function(string):*} function
  */
 export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: StringToValueConversionFunction} = {
-    string: (val: string): string => unescapeHtml(val),
-    boolean: (val: string): boolean => unescapeHtml(val) === 'true',
+    string: (val: string): string => unescapeFromHtml(val),
+    boolean: (val: string): boolean => unescapeFromHtml(val) === 'true',
     // We don't use parseInt or parseFloat because we got exact representations - all
     // numbers were originally Javascript numbers, integer or float, and were written
     // using their own toString() method. So reading and converting them back to a
     // number should work fine with Number(...)
-    number: (val: string): number => Number(unescapeHtml(val)),
+    number: (val: string): number => Number(unescapeFromHtml(val)),
     regexp: (val: string): RegExp => {
         // Also see https://stackoverflow.com/a/39154413/544779 for inspiration
         // RegExp as string (regexp.toString()) example: "/ab\/\n/g"
-        const flagsPosition: number = unescapeHtml(val).lastIndexOf('/');
+        const flagsPosition: number = unescapeFromHtml(val).lastIndexOf('/');
         return new RegExp(
             // Exclude the leading and trailing "/" slashes
-            unescapeHtml(val).substring(1, flagsPosition),
+            unescapeFromHtml(val).substring(1, flagsPosition),
             // Start after the trailing "/" slash
-            unescapeHtml(val).substring(flagsPosition + 1)
+            unescapeFromHtml(val).substring(flagsPosition + 1)
         );
     },
     object: (
@@ -250,8 +255,8 @@ export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: StringToValueConversionF
     ): Object => {
         // No try/catch - we *want* this to throw if the JSON is invalid! It makes the
         // entire object invalid, there should not be a ONE object with syntactically
-        // wrong data in the first place. This failure must be investigated!
-        return parser(unescapeHtml(val));
+        // wrong data in the first place.
+        return parser(unescapeFromHtml(val));
     },
     function: (val: string): (any => any) => {
         // The eval is wrapped in a comma expression so that it is created in global scope
@@ -260,7 +265,7 @@ export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: StringToValueConversionF
         // to global space. The anonymous function is put inside an array because eval does
         // not want to evaluate an anonymous function directly.
         // Also see https://stackoverflow.com/q/1271516/544779
-        return (0, eval)('[function () { return ' + unescapeHtml(val) + ';}]')[0]();
+        return (0, eval)('[function () { return ' + unescapeFromHtml(val) + ';}]')[0]();
     }
 };
 
