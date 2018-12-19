@@ -740,8 +740,12 @@ describe('Microdata to Object conversion tests', () => {
             /*eslint-enabled indent*/ // @formatter:on
         ].join(''));
 
+        // $FlowExpectedError - if the RegExp cannot be found, let there be a runtime error
+        const re = TestTypes.RECIPES.find(recipe => recipe.name === 'OneTest$TypeTest').rule[0].regexp;
+
         expect(convertFn).to.throw(
-            TypeError, `Value "${improperValue}" does not match RegExp /^\\w*$/`
+            // $FlowExpectedError -- if re is undefined, let there be a runtime error
+            TypeError, `Value "${improperValue}" does not match RegExp ` + re.toString()
         );
     });
 });
