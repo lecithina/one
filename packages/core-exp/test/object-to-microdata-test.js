@@ -97,7 +97,7 @@ describe('Object to Microdata conversion tests', () => {
     it('should convert "OneTest$TypeTest" object to microdata', () => {
         const microdata/*: string*/ = ObjectToMicrodata.convert({
             type: 'OneTest$TypeTest',
-            string: ['winfried', ''],
+            string: ['winfried \'win\'fried\' "winfried""', ''],
             boolean: [
                 true,
                 false
@@ -128,7 +128,7 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdata).to.equal([
             /*eslint-disable indent*/ // @formatter:off
             '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
-                '<span itemprop="string">winfried</span>',
+                '<span itemprop="string">winfried \'win\'fried\' "winfried""</span>',
                 '<span itemprop="string"></span>',
                 '<span itemprop="boolean">true</span>',
                 '<span itemprop="boolean">false</span>',
@@ -600,14 +600,14 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should NOT convert object with irregular RegExp-checked string value', () => {
-        const improperValue = '1$äöü&%§$&%%&';
+        const improperValue = '1$äöü&%§$&%%-&';
         const convertFn = () => ObjectToMicrodata.convert({
             type: 'OneTest$TypeTest',
             string: ['winfried', improperValue]
         });
 
         expect(convertFn).to.throw(
-            TypeError, `Property "string" value "${improperValue}" does not match RegExp /^\\w*$/`
+            TypeError, `Property "string" value "${improperValue}" does not match RegExp /^[\\w"'\\s]*$/`
         );
     });
 });

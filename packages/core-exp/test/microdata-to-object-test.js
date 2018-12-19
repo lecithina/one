@@ -654,9 +654,10 @@ describe('Microdata to Object conversion tests', () => {
             '<span itemscope itemtype="http://refin.io/OneTest$NestedKeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
                 '<span itemprop="item">',
-                    '<span itemprop="key">key1</span>',
-                    '<span itemprop="value">v1-1</span>',
-                    '<span itemprop="value">v1-2</span>',
+                    // Add a few quote characters (uneven number too)
+                    '<span itemprop="key">"key"1"</span>',
+                    '<span itemprop="value">"v\'1-1</span>',
+                    '<span itemprop="value">\'v1-2\'</span>',
                     '<span itemprop="value">v1-3</span>',
                     '<span itemprop="value">v1-4</span>',
                     '<span itemprop="value">v1-5</span>',
@@ -681,8 +682,8 @@ describe('Microdata to Object conversion tests', () => {
             name: 'Test Map',
             item: [
                 {
-                    key: 'key1',
-                    value: ['v1-1', 'v1-2', 'v1-3', 'v1-4', 'v1-5']
+                    key: '"key"1"',
+                    value: ['"v\'1-1', '\'v1-2\'', 'v1-3', 'v1-4', 'v1-5']
                 },
                 {
                     key: 'key2',
