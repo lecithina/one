@@ -487,16 +487,13 @@ const parseNestedData = function (
             // Returns array of (string|number|boolean|Object)
             parseArrayOfValues(html, newPosition, actualRule));
 
-        // Note: Right here we could check if mandatory properties like ID-properties are
-        // missing. At the moment we simply return what is in the microdata string, as long as
-        // it is well-formed.
-        if (value === undefined) {
-            if (actualRule.optional !== true) {
-                throw new Error(
-                    `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
-                );
-            }
-        } else {
+        if (value === undefined && actualRule.optional !== true) {
+            throw new Error(
+                `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
+            );
+        }
+
+        if (value !== undefined) {
             obj[actualRule.itemprop] = value;
         }
     }
@@ -564,16 +561,13 @@ export function parseData<T: OneObjectTypes> (
             // Returns array of (string|number|boolean|Object)
             parseArrayOfValues(html, newPosition, actualRule));
 
-        // Note: Right here we could check if mandatory properties like ID-properties are
-        // missing. At the moment we simply return what is in the microdata string, as long as
-        // it is well-formed.
-        if (value === undefined) {
-            if (actualRule.optional !== true) {
-                throw new Error(
-                    `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
-                );
-            }
-        } else {
+        if (value === undefined && actualRule.optional !== true) {
+            throw new Error(
+                `Value for property "${actualRule.itemprop}" is missing but "optional" flag is not set`
+            );
+        }
+
+        if (value !== undefined) {
             obj[actualRule.itemprop] = value;
         }
     }
