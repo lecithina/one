@@ -12,25 +12,8 @@ import type {ValueTypeStrings, RecipeRule, OneObjectTypeNames} from './core-type
 import type {ValueAndPosition} from './microdata-to-object.js';
 import type {Void} from './type-checks.js';
 
+import {unescapeFromHtml} from './microdata-to-object.js';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
-
-/**
- * DO NOT REPLACE WITH microdata-to-object's unescape() FUNCTION!!!
- *
- * Strings saved inside microdata had to have some special characters replaced (see
- * {@link https://stackoverflow.com/a/7279035/544779}. JSON strings don't need that - but **they
- * need to have double-quote characters escaped.**
- * @private
- * @param {string} html
- * @returns {string}
- */
-function unescapeHtml (html: string): string {
-    return String(html)
-    .replace(/&gt;/g, '>')
-    .replace(/&lt;/g, '<')
-    .replace(/&amp;/g, '&')
-    .replace(/"/g, '\\"');  // ONLY HERE: Escape quote characters for JSON
-}
 
 /**
  * To convert the strings we got from the microdata format to JSON format we need to wrap actual
@@ -41,13 +24,15 @@ function unescapeHtml (html: string): string {
  * @returns {string}
  */
 function wrapStringValuesInQuotes (type: ValueTypeStrings = 'string', value: string): string {
+    const escapedValue: string = unescapeFromHtml(value).replace(/"/g, '\\"');
+
     // See object-recipes: string, boolean, number, object, and the latter is a string too since
     // it was saved in JSON-stringified form in the microdata.
     if (type === 'string' || type === 'object') {
         // Any internal " (quote) characters are automatically escaped
-        return '"' + unescapeHtml(value) + '"';
+        return '"' + escapedValue + '"';
     } else {
-        return unescapeHtml(value);
+        return escapedValue;
     }
 }
 
