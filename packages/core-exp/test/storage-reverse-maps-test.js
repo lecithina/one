@@ -35,6 +35,10 @@ const identity = {
     versionMapPolicy: {'Person': Storage.VERSION_UPDATES.NONE}
 };
 
+/**
+ * @param WriteStorage
+ * @returns {Promise<void>}
+ */
 async function fn (WriteStorage) {
     const unversioned = await WriteStorage.storeUnversionedObject({
         type: 'OneTest$KeyValueMap',

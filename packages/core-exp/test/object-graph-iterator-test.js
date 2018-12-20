@@ -363,8 +363,7 @@ async function createTestObjects (WriteStorage) {
     }
 
     return results;
-};
-
+}
 
 describe('Object graph iterator test', () => {
     const testObjsByName/*: Map<string, Array<{hash:SHA256Hash, idHash?:SHA256Hash}>>*/ = new Map();
@@ -627,7 +626,7 @@ describe('Object graph iterator test', () => {
                 [getHash('o311', 1), ['root', 'o3', 'o31', 'o311']],
                 [getHash('o31'), ['root', 'o3', 'o31']],
                 [getHash('o3'), ['root', 'o3']],
-                [getHash('root'), ['root']],
+                [getHash('root'), ['root']]
             ]);
 
             // console.log(
