@@ -65,13 +65,13 @@ const createEmailImploded = (person1, person2, person3) =>
     '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
         '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
         '<span itemprop="from" data-hash="' + person1.hash + '" data-id-hash="' + person1.idHash + '" itemscope itemtype="http://refin.io/Person">' +
-            '<span itemprop="email">Asomeone@somewhere.org</span>' +
+            '<span itemprop="email">A_someone@somewhere.org</span>' +
         '</span>' +
         '<span itemprop="to" data-hash="' + person2.hash + '" data-id-hash="' + person2.idHash + '" itemscope itemtype="http://refin.io/Person">' +
-            '<span itemprop="email">Bsomeother@someother.com</span>' +
+            '<span itemprop="email">B_someother@someother.com</span>' +
         '</span>' +
         '<span itemprop="to" data-hash="' + person3.hash + '" data-id-hash="' + person3.idHash + '" itemscope itemtype="http://refin.io/Person">' +
-            '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
+            '<span itemprop="email">C_yetanother@somewhereelse.com</span>' +
         '</span>' +
         '<span itemprop="date">1438418318011</span>' +
         '<span itemprop="subject">' +
