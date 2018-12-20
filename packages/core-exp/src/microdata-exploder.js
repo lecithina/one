@@ -25,6 +25,9 @@
  *   called from another function and calls another function which calls that other function...
  *   in order to keep the code as similar as possible to microdata-to-object I simply pass it
  *   through rather than doing something more fancy since it requires the smallest code changes.
+ * - Parsing of the outer span tag of included objects ("inner header") needs to also parse tag
+ *   attributes data-hash="..." and the optional data-id-hash="...", which only exist on
+ *   imploded microdata.
  *
  * So, no "DRI" until somebody can figure out a better way - *that doesn't create less readable
  * code*.
