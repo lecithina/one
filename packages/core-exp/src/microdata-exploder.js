@@ -3,7 +3,7 @@
 
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
+ * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
@@ -54,7 +54,13 @@ import type {Void} from './type-checks.js';
 
 import {CONVERSION_FUNCTIONS} from './microdata-to-object.js';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
-import {isHash, isString} from './type-checks.js';
+import {ensureHash, isHash, isString} from './type-checks.js';
+
+/**
+ * @private
+ * @typedef {Array<OneObjectTypeNames|SHA256Hash>} TypeAndHashAndIdHash
+ */
+type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, Void<SHA256Hash>];
 
 /**
  * This function starts parsing the given HTML string at the given position for a span tag with
@@ -392,7 +398,7 @@ async function parseData (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-function parseHeaderMain (
+function parseHeaderType (
     html: string,
     expectedType: Void<Set<OneObjectTypeNames | '*'>>,
     position: number
@@ -421,6 +427,70 @@ function parseHeaderMain (
     };
 }
 
+// The type is the last word in the URL value of attribute "itemtype":
+// <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
+const OUTER_HEADER_TYPE_START = '<span itemscope itemtype="http://refin.io/';
+const INNER_HEADER_TYPE_START = ' itemscope itemtype="http://refin.io/';
+const DATA_HASH_START = 'data-hash="';
+const DATA_ID_HASH_START = ' data-id-hash="';
+
+/**
+ * @private
+ * @param {string} html
+ * @param {number} position
+ * @returns {ValueAndPosition}
+ */
+function parseHashAttribute (
+    html: string,
+    position: number
+): ValueAndPosition<SHA256Hash> {
+    const hashStart: number = position + DATA_HASH_START.length;
+    const hashEnd: number = hashStart + 64;
+
+    if (
+        !html.startsWith(DATA_HASH_START, position) ||
+        html.charAt(hashEnd) !== '"'
+    ) {
+        throw new Error(
+            `Expected data-hash attribute at ${position} not found;\nMicrodata: ${html}`
+        );
+    }
+
+    return {
+        value: ensureHash(html.slice(hashStart, hashEnd)),
+        position: hashEnd + 1  // '"'
+    };
+}
+
+/**
+ * @private
+ * @param {string} html
+ * @param {number} position
+ * @returns {ValueAndPosition}
+ */
+function parseIdHashAttribute (
+    html: string,
+    position: number
+): ValueAndPosition<Void<SHA256Hash>> {
+    const hashStart: number = position + DATA_ID_HASH_START.length;
+    const hashEnd: number = hashStart + 64;
+
+    if (
+        !html.startsWith(DATA_ID_HASH_START, position) ||
+        html.charAt(hashEnd) !== '"'
+    ) {
+        return {
+            value: undefined,
+            position
+        };
+    }
+
+    return {
+        value: ensureHash(html.slice(hashStart, hashEnd)),
+        position: hashEnd + 1  // '"'
+    };
+}
+
 /**
  * @private
  * @param {string} html The full original HTML string
@@ -438,14 +508,15 @@ function parseInnerHeader (
     expectedType: Void<Set<OneObjectTypeNames | '*'>>,
     position: number,
     itemprop: string
-): ValueAndPosition<Void<OneObjectTypeNames>> {
+): ValueAndPosition<Void<TypeAndHashAndIdHash>> {
     if (itemprop === undefined) {
         throw new TypeError('Parameter "itemprop" is undefined');
     }
 
-    // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemprop="..." itemscope itemtype="http://refin.io/[TYPE]">...</span>
-    const startStr: string = `<span itemprop="${itemprop}" itemscope itemtype="http://refin.io/`;
+    // Outer <span> tag structure:
+    // <span itemprop="..." data-hash="..." data-id-hash="..." itemscope
+    //   itemtype="http://refin.io/[TYPE]">...</span>
+    const startStr: string = `<span itemprop="${itemprop}" `;
 
     if (!html.startsWith(startStr, position)) {
         // ...but if we expect an included object (when "itemprop" exists in the outer
@@ -459,7 +530,41 @@ function parseInnerHeader (
         };
     }
 
-    return parseHeaderMain(html, expectedType, position + startStr.length);
+    const itempropEnd: number = position + startStr.length;
+
+    // Parse <span> tag attributes data-hash, data-id-hash only found in included objects. Those
+    // are the values from the original Reference or ReferenceToId object, respectively.
+    // However, even if there originally was a ReferenceToId object, which only has an ID hash
+    // but no hash, there will be a concrete hash for the (one) actual object inserted for the
+    // ID reference.
+    const {value: hash, position: hashEnd}: ValueAndPosition<SHA256Hash> = parseHashAttribute(
+        html,
+        itempropEnd
+    );
+
+    const {value: idHash, position: idHashEnd}: ValueAndPosition<Void<SHA256Hash>> = parseIdHashAttribute(
+        html,
+        hashEnd
+    );
+
+    if (!html.startsWith(INNER_HEADER_TYPE_START, idHashEnd)) {
+        throw new Error(
+            `Expected string "${INNER_HEADER_TYPE_START}" at ${idHashEnd} not found;\nMicrodata: ${html}`
+        );
+    }
+
+    const typeStart: number = idHashEnd + INNER_HEADER_TYPE_START.length;
+
+    const {value: type, position: endPos}: ValueAndPosition<OneObjectTypeNames> = parseHeaderType(
+        html,
+        expectedType,
+        typeStart
+    );
+
+    return {
+        value: [type, hash, idHash],
+        position: endPos
+    };
 }
 
 /**
@@ -490,16 +595,12 @@ function parseHeader (
     html: string,
     expectedType: Void<Set<OneObjectTypeNames | '*'>>
 ): ValueAndPosition<OneObjectTypeNames> {
-    // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
-    const startStr: string = '<span itemscope itemtype="http://refin.io/';  // +'">'
-
-    if (!html.startsWith(startStr, 0)) {
+    if (!html.startsWith(OUTER_HEADER_TYPE_START, 0)) {
         // This is the outermost span tag, no excuses...
         throw new TypeError('This does not look like valid ONE microdata: ' + html);
     }
 
-    return parseHeaderMain(html, expectedType, startStr.length);
+    return parseHeaderType(html, expectedType, OUTER_HEADER_TYPE_START.length);
 }
 
 /**
@@ -528,19 +629,21 @@ async function parseInnerObject (
     position: number,
     rule: RecipeRule
 ): Promise<ValueAndPosition<Void<ReferenceObj | ReferenceToIdObj>>> {
-    const {value: type, position: dataBegin}: ValueAndPosition<Void<OneObjectTypeNames>> = parseInnerHeader(
+    const {value, position: dataBegin}: ValueAndPosition<Void<TypeAndHashAndIdHash>> = parseInnerHeader(
         html, expectedType, position, rule.itemprop
     );
 
     // This happens when there is an array of included objects and the array ends, and a new
     // itemprop starts. Returning undefined and the original starting position tells the caller
     // to advance to the next item because all array items have been collected.
-    if (type === undefined) {
+    if (value === undefined) {
         return {
             value: undefined,
             position
         };
     }
+
+    const [type, hash, idHash]: TypeAndHashAndIdHash = value;
 
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
@@ -568,6 +671,13 @@ async function parseInnerObject (
     // All inner objects are stored and then replaced by a reference object pointing to their
     // representation in storage.
     const result: AnyObjectCreation = await WriteStorage.storeObject(obj);
+
+    if (result.hash !== hash || result.idHash !== idHash) {
+        throw new Error(
+            `Hash mismatch, expected hash/idHash ${hash}/${String(idHash)}, got ${result.hash}/${String(
+                result.idHash)}`
+        );
+    }
 
     let ref: ReferenceObj | ReferenceToIdObj;
 
