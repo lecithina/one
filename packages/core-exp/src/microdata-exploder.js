@@ -48,22 +48,9 @@ import type {
     OneObjectTypes,
     RecipeRule, ReferenceObj, ReferenceToIdObj
 } from './core-types.js';
+import type {ValueAndPosition} from './microdata-to-object.js';
 import type {AnyObjectCreation, WriteStorageApi} from './storage.js';
 import type {Void} from './type-checks.js';
-
-/**
- * This type is used in the ONE microdata parsing modules. It is used to return the value that a
- * particular parser sub-function successfully parsed (if any) and up to what position in the
- * microdata string it advanced.
- * @global
- * @typedef {Object} ValueAndPosition
- * @property {*} value Any value, this is the result of parsing a ONE microdata string.
- * @property {number} position The position in the microdata string up to which parsing got so far
- */
-export type ValueAndPosition<+T> = {|
-    +value: T,
-    +position: number
-|};
 
 import {CONVERSION_FUNCTIONS} from './microdata-to-object.js';
 import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.js';
@@ -83,7 +70,7 @@ import {isHash, isString} from './type-checks.js';
  * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
  */
-export async function parseValue (
+async function parseValue (
     WriteStorage: WriteStorageApi,
     html: string,
     position: number,
@@ -221,7 +208,7 @@ export async function parseValue (
  * @returns {ValueAndPosition} The type of the value depends on the value of the optional
  * rule.valueType property, which if not present is assumed to be "string".
  */
-export async function parseArrayOfValues (
+async function parseArrayOfValues (
     WriteStorage: WriteStorageApi,
     html: string,
     position: number,
@@ -348,7 +335,7 @@ async function parseNestedData (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-export async function parseData (
+async function parseData (
     WriteStorage: WriteStorageApi,
     type: OneObjectTypeNames,
     html: string,
@@ -499,7 +486,7 @@ function parseInnerHeader (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-export function parseHeader (
+function parseHeader (
     html: string,
     expectedType: Void<Set<OneObjectTypeNames | '*'>>
 ): ValueAndPosition<OneObjectTypeNames> {
@@ -534,7 +521,7 @@ export function parseHeader (
  * same restriction/expectation.
  * @returns {ValueAndPosition}
  */
-export async function parseInnerObject (
+async function parseInnerObject (
     WriteStorage: WriteStorageApi,
     html: string,
     expectedType: Set<OneObjectTypeNames | '*'>,
@@ -636,7 +623,7 @@ export async function parseInnerObject (
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-export async function parseObject (
+async function parseObject (
     WriteStorage: WriteStorageApi,
     html: string,
     expectedType: Set<OneObjectTypeNames | '*'>
