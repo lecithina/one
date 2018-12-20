@@ -748,11 +748,11 @@ function parseObjectMain<T: OneObjectTypes> (
 }
 
 /**
- * Parses an included object inside a HTML microdata ONE object. Included objects always belong
+ * Parses an included ONE object inside a HTML microdata ONE object. Included objects always belong
  * to a property of their parent object. Since values on properties can be optional, and also
  * because while parsing an array of values we always eventually and expectedly run out of more
- * values to parse, this function may return `undefined` when it does not find the expected
- * object instead of throwing an error.
+ * values (here: included ONE objects) to parse, this function may return `undefined` as value
+ * when it does not find the expected object instead of throwing an error.
  * @param {string} html The full original HTML string
  * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
