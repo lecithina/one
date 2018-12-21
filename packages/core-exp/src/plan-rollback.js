@@ -18,7 +18,7 @@ import {create as createMB} from './message-bus.js';
 // import * as ReverseMapUpdater from './reverse-map-updater.js';
 // import * as StorageBaseCommon from './storage-base-common.js';
 // import * as StorageBase from './system/storage-base.js';
-import * as StorageBaseDeleteFile from './system/storage-base-delete-file.js';
+import {deleteFile} from './system/storage-base-delete-file.js';
 // import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
 // import * as StorageVersionedObjects from './storage-versioned-objects.js';
 // import * as StorageReferencesHandler from './storage-references-handler.js';
@@ -153,6 +153,8 @@ const MessageBus: MessageBusObj = createMB('plan-rollback');
  *   Plan that first created the BLOB. If we use its status of "NEW" we may think we can safely
  *   delete it, and we don't have a reference count!
  *
+ * @private
+ * @static
  * @param {SHA256Hash} planHash
  * @param {WritersResults} writersResults
  * @returns {Promise<undefined>} Returns nothing, the rollback either succeeds of it does not.
@@ -174,8 +176,8 @@ export async function rollback (
         // At the very least remove the Plan file and the corresponding PlanEnd file if it
         // exists (aborted Plans don't have one).
         await Promise.all([
-            StorageBaseDeleteFile.deleteFile(planHash),
-            StorageBaseDeleteFile.deleteFile(planEndHash)
+            deleteFile(planHash),
+            deleteFile(planEndHash)
         ]);
     } catch (err) {
         err.stack += (new Error()).stack;

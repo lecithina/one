@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {AddHashToCollectionAndWait, HashesCollectionApi} from './chum-exporter-collector.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query.js';
@@ -44,12 +49,12 @@ type GraphIteratorFn = (HashAndIdHashAndTimestamp) => Promise<boolean>;
  */
 type ProcessAccessObjsDataFn = ($ReadOnlyArray<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
-import * as ChumExporterCollector from './chum-exporter-collector.js';
-import * as ChumExporterStorageMonitor from './chum-exporter-storage-monitor.js';
-import * as FindAccessObjects from './find-access-objects.js';
+import {create as createExporterCollector} from './chum-exporter-collector.js';
+import {init as initStorageMonitor} from './chum-exporter-storage-monitor.js';
+import {findForPerson as findAccessObjsForPerson} from './find-access-objects.js';
 import {create as createMB} from './message-bus.js';
-import * as ObjectGraphIterator from './object-graph-iterator.js';
-import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
+import {iterate, iterateAllVersionsOfIdObject} from './object-graph-iterator.js';
+import {getObjectWithType} from './storage-unversioned-objects.js';
 import {isNumber} from './type-checks.js';
 
 const MessageBus: MessageBusObj = createMB('chum-exporter-find-objects');
@@ -66,6 +71,7 @@ const MessageBus: MessageBusObj = createMB('chum-exporter-find-objects');
  * collects those hashes and when a certain number of them is reached sends a message to the
  * importer with those hashes. The importer than proceeds to process those hashes. This number
  * can be used to fine-tune the speed of iteration on the exporter side.
+ * @private
  * @type {number}
  */
 const SIMULTANEOUS_ITERATORS = 2;
@@ -175,7 +181,7 @@ const createIterateOverAccessibleGraphFn = (
     // for a ONE object to link to an Access[Mutable] object, but neither do I want to create a
     // restriction that would be unexpected. Taking the root Access[Mutable] object out even
     // before the iteration starts solves that problem.
-    const accessObj: AccessObj | IdAccessObj = await StorageUnversionedObjects.getObjectWithType(
+    const accessObj: AccessObj | IdAccessObj = await getObjectWithType(
         hash, ['Access', 'AccessMutable', 'IdAccess']
     );
 
@@ -202,8 +208,8 @@ const createIterateOverAccessibleGraphFn = (
     };
 
     return accessObj.type === 'IdAccess' ?
-        ObjectGraphIterator.iterateAllVersionsOfIdObject(accessObj.id.idHash, collector, options) :
-        ObjectGraphIterator.iterate(accessObj.object.hash, collector, options);
+        iterateAllVersionsOfIdObject(accessObj.id.idHash, collector, options) :
+        iterate(accessObj.object.hash, collector, options);
 };
 
 /**
@@ -269,7 +275,7 @@ const createProcessAccessObjDataFn = (
  *    processing in the next step
  *
  * 3. Sending of "accessible objects" events based on what the first process finds
- *
+ * @static
  * @param {WebsocketPromisifierAPI} WebsocketObj
  * @param {function(SHA256Hash):boolean} addAccessibleHashToCache The cache is used for access
  * control for incoming requests
@@ -327,7 +333,7 @@ export const createFindAccessibleObjects = (
     // the given Person ID. Nodes may be shared between the graphs. The "createdAfter" timestamp
     // is used to filter "Access" graph roots, but not "AccessMutable" roots (they may contain
     // ID hash links which may link to objects newer than the root).
-    const accessObjectData: Array<HashAndIdHashAndTimestamp> = await FindAccessObjects.findForPerson(
+    const accessObjectData: Array<HashAndIdHashAndTimestamp> = await findAccessObjsForPerson(
         personIdUsedByRemote, createdAfter
     );
 
@@ -343,7 +349,7 @@ export const createFindAccessibleObjects = (
         logError(err);
     };
 
-    const hashesCollection: HashesCollectionApi = ChumExporterCollector.create(
+    const hashesCollection: HashesCollectionApi = createExporterCollector(
         WebsocketObj.send,
         onError,
         addAccessibleHashToCache,
@@ -374,7 +380,7 @@ export const createFindAccessibleObjects = (
         idObjectsLatestOnly
     );
 
-    const unsubscribeMonitorFunctions: () => void = ChumExporterStorageMonitor.init(
+    const unsubscribeMonitorFunctions: () => void = initStorageMonitor(
         keepRunning,
         onError,
         personIdUsedByRemote,

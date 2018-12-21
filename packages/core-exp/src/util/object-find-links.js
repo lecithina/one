@@ -8,6 +8,10 @@
  * @version 0.0.1
  */
 
+/**
+ * @module
+ */
+
 import type {OneObjectTypes, RecipeObj, RecipeRule} from '../core-types.js';
 
 /**
@@ -67,7 +71,6 @@ const findLinksInIncludedOneObj = (
 
 /**
  * Belongs to export findLinkedHashesInObject()
- *
  * @private
  * @param {OneObjectTypes} obj
  * @param {Array<RecipeRule>} rules
@@ -152,6 +155,7 @@ function findLinks2 (
  * object is traversed using the order of the array of rules of the {@link RecipeObj|Recipe},
  * i.e. it is deterministic and independent of things like insertion order of the properties,
  * which is usually used when iterating over a Javascript object.
+ * @static
  * @param {OneObjectTypes} obj A ONE object
  * @returns {LinkedObjectsList} An object pointing to arrays of SHA-256 hashes for all references,
  * ID references, and all CLOB and BLOB links found in the object

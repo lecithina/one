@@ -14,7 +14,6 @@
  * coupling, which may include communication between different instances. Messages are sent on a
  * "bus" and any other module can subscribe to messages of certain types.
  * The {@link module:logger|`logger`} module is an example for a message consumer.
- *
  * @module
  */
 
@@ -37,7 +36,6 @@ export type MessageHandlerCB = (src: string, ...messages: Array<mixed>) => void;
  * import {create} from './message-bus.js';
  * const MessageBus = create('some-id-string');
  * ```
- * @global
  * @typedef {Object} MessageBusObj
  * @property {string} id The ID used on the message bus to identify messages sent through this
  * MessageBus object.
@@ -225,6 +223,7 @@ function send (src: string, type: string, ...messages: $ReadOnlyArray<mixed>): v
 
 /**
  * Creates a MessageBus object associated with the given ID string.
+ * @static
  * @param {string} moduleId A string used to identify the source of any messages sent through
  * the returned MessageBus object's methods.
  * @returns {MessageBusObj} An API object that makes several functions available.
@@ -262,6 +261,7 @@ const runningIdStore = new Map();
  * component will be of the form `${moduleId}-${number}`, for example, if `moduleId` is
  * `myModule` the actual ID associated with the {@link MessageBusObj} API object will be
  * `myModule-3` if this method is called three times with this same `moduleId`.
+ * @static
  * @param {string} moduleId A string used to identify the source of any messages sent through
  * the returned MessageBus object's methods. Internally a counter is appended.
  * @returns {MessageBusObj}

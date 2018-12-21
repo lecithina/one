@@ -37,8 +37,9 @@
  * Plan-hash,object-hash is made. Whether subsequent invocations of the same Plan (which
  * includes the function arguments) creating the same object adds another entry to the version map
  *
+ * Also see module map-query
+ * @private
  * @module
- * @see {@link module:map-query|map-query}
  */
 
 import type {
@@ -73,6 +74,7 @@ import {serializeWithType} from './util/promise.js';
 /**
  * Each callback function comes with a different Set of ID hashes to monitor. The Sets are
  * MUTABLE, the caller can change their contents at any time.
+ * @private
  * @type {Map<function(VersionedObjectResult), undefined | Set<SHA256Hash>>}
  */
 const subscriptions: Map<NewVersionMapEntryCb<any>, Void<SubscriptionsIdHashes>> = new Map();
@@ -90,6 +92,7 @@ const subscriptions: Map<NewVersionMapEntryCb<any>, Void<SubscriptionsIdHashes>>
  *
  * In the {@link VersionedObjectResult} object given to the callback function property
  * `status` can be anything. Property `timestamp` will always be a number.
+ * @static
  * @param {function(VersionedObjectResult)} onVersionMapUpdate A callback function to invoke
  * whenever one of the given version maps changes
  * @param {Set<SHA256Hash>} [idHashes] Optional set of hashes of version maps for which updates
@@ -116,6 +119,7 @@ export function subscribeToNewEntryEvents<T: OneVersionedObjectTypes> (
 
 /**
  * You must use the exact function that was used to subscribe in order to unsubscribe.
+ * @static
  * @param {function(VersionedObjectResult)} onVersionMapUpdate A callback function that was
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an error when the function is not in the map of subscribed functions
@@ -321,6 +325,7 @@ async function serializedAppendEntry (
 
 /**
  * This is a method to append to internal version maps.
+ * @static
  * @param {SHA256Hash} idHash The filename of the version map to append to, which should be an
  * ID hash
  * @param {SHA256Hash} planHash Hash of the Plan (object) that created the object
@@ -417,7 +422,7 @@ async function serializedRemoveEntry (
  * It is the "value" part of the ReverseMap, the hash back to the referencing object, that we
  * look for. The key does not matter, entries for _any_ key should be removed if they point to
  * the object that is about to be removed.
- *
+ * @static
  * @param {SHA256Hash} idHash The filename of the version map to remove the entry from, which
  * should be an ID hash.
  * @param {SHA256Hash} planHash A key already converted to a string.

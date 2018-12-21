@@ -47,6 +47,7 @@ let Instance: Null<InstanceObj> = null;
 let OwnerId: Null<PersonObj> = null;
 
 /**
+ * @static
  * @returns {string} Returns the `name` property of the {@link InstanceObj|Instance object}
  */
 export function getInstanceName () {
@@ -62,6 +63,7 @@ export function getInstanceName () {
  * - Person object (instance owner) incl. Object map and Plan (4)
  * - Instance object, incl. Object map and Plan (4)
  *
+ * @static
  * @param {InstanceOptionsObj} options An object with options properties
  * @returns {Promise<InstanceObj>} Returns the Instance object
  */
@@ -221,6 +223,7 @@ export async function init ({
  *   <span itemprop="uidEmailBlobMap">...[JSON]...</span>
  * </span>
  * ```
+ * @static
  * @param {Array<RecipeObj>} recipes Array of {@link RecipeObj|ONE "Recipe" objects} to add to the
  * currently active instance **permanently**
  * @param {WriteStorageApi} [WriteAPI] Optional storage API object with write
@@ -276,6 +279,7 @@ export async function registerRecipes (
  * If init() is to be called more than once close() must be called first. There can be only one
  * ONE instance in a runtime environment. This is used by mocha storage tests which do the same
  * storage-init followed by storage-deletion for each test file.
+ * @static
  * @returns {undefined}
  */
 export function close (): void {

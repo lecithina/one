@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {ExporterStats} from './chum-exporter.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
@@ -15,14 +20,21 @@ import type {TrackingPromiseObj} from './util/promise.js';
 import type {Void} from './type-checks.js';
 
 import {MESSAGE_TYPES} from './chum-base.js';
-import * as ChumExporterFindObjects from './chum-exporter-find-objects.js';
-import * as ChumExporterServiceFunctions from './chum-exporter-service-functions.js';
-import * as FunctionUtils from './util/function.js';
+import {createFindAccessibleObjects} from './chum-exporter-find-objects.js';
+import {
+    createAcknowledgeFn,
+    createFindAccessibleObjectsFn,
+    createSendBlobFn,
+    createSendObjectFn,
+    createSendRecipeFn
+} from './chum-exporter-service-functions.js';
+import {createAsyncErrorWrapper} from './util/function.js';
 import {create as createMB} from './message-bus.js';
 
 const MessageBus: MessageBusObj = createMB('chum-exporter');
 
 /**
+ * @static
  * @param {Object} options An object with options
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
  * @param {TrackingPromiseObj} options.exporterTracker
@@ -159,7 +171,7 @@ export const createOnAuthenticatedFn = ({
     // are invoked by the remote instance through the websocket-promisifier connection. The
     // actual caller only gets a generic error message, the place where the error must be
     // handled is here, however.
-    const serviceFnErrorWrapper: (Function) => Function = FunctionUtils.createAsyncErrorWrapper(
+    const serviceFnErrorWrapper: (Function) => Function = createAsyncErrorWrapper(
         onServiceError, true  // rethrow=true to rethrow the intercepted error
     );
 
@@ -173,7 +185,7 @@ export const createOnAuthenticatedFn = ({
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const iteratorErrorWrapper: (Function) => Function = FunctionUtils.createAsyncErrorWrapper(
+    const iteratorErrorWrapper: (Function) => Function = createAsyncErrorWrapper(
         onIteratorError, false  // rethrow=false
     );
 
@@ -181,7 +193,7 @@ export const createOnAuthenticatedFn = ({
     // runs decoupled from the actual event handler through setTimeout. Since that means the
     // service function loses control
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
-        ChumExporterFindObjects.createFindAccessibleObjects(
+        createFindAccessibleObjects(
             WebsocketObj,
             addAccessible,
             subscribeToOnAcknowledgeMsg,
@@ -195,20 +207,20 @@ export const createOnAuthenticatedFn = ({
     [
         [
             MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            ChumExporterServiceFunctions.createFindAccessibleObjectsFn(
+            createFindAccessibleObjectsFn(
                 detachedFindAccessibleObjFn,
                 localKeepRunningSetting
             )
         ],
         [
             MESSAGE_TYPES.RECIPE,
-            ChumExporterServiceFunctions.createSendRecipeFn(
+            createSendRecipeFn(
                 logSentObject
             )
         ],
         [
             MESSAGE_TYPES.GET_OBJECT,
-            ChumExporterServiceFunctions.createSendObjectFn(
+            createSendObjectFn(
                 logSentObject,
                 getAccessibleHashStatus,
                 addUnacknowledged
@@ -216,7 +228,7 @@ export const createOnAuthenticatedFn = ({
         ],
         [
             MESSAGE_TYPES.GET_BLOB,
-            ChumExporterServiceFunctions.createSendBlobFn(
+            createSendBlobFn(
                 logSentBlob,
                 getAccessibleHashStatus,
                 addUnacknowledged
@@ -224,7 +236,7 @@ export const createOnAuthenticatedFn = ({
         ],
         [
             MESSAGE_TYPES.ACKNOWLEDGE,
-            ChumExporterServiceFunctions.createAcknowledgeFn(
+            createAcknowledgeFn(
                 onAcknowledgeMsg
             )
         ]

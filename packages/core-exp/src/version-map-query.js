@@ -33,13 +33,17 @@
 
 import type {VersionMapEntry} from './storage.js';
 
-import * as PromiseUtils from './util/promise.js';
-import * as StorageBase from './system/storage-base.js';
+import {serializeWithType} from './util/promise.js';
+import {readUTF8TextFile} from './system/storage-base.js';
 import {ensureHash} from './type-checks.js';
 
-// Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters
-// and each SHA-256 hash is 64 (hexadecimal) characters long.
-// Total: 16 + 1 + 64 + 1 + 64 + 1 = 147 characters per entry
+/**
+ * Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters
+ * and each SHA-256 hash is 64 (hexadecimal) characters long.
+ * Total: 16 + 1 + 64 + 1 + 64 + 1 = 147 characters per entry
+ * @private
+ * @type {148}
+ */
 const LINE_LENGTH = 147;
 
 /**
@@ -64,7 +68,7 @@ async function getNthLine (
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(idHash, 'version-maps');
+        mapData = await readUTF8TextFile(idHash, 'version-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -103,7 +107,7 @@ function getNthLineSerialized (
     idHash: SHA256Hash,
     index?: number = -1
 ): Promise<string> {
-    return PromiseUtils.serializeWithType(
+    return serializeWithType(
         'Storage.write VersionMap ' + idHash,
         async (): Promise<string> => {
             try {
@@ -117,6 +121,7 @@ function getNthLineSerialized (
 }
 
 /**
+ * @static
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
@@ -138,6 +143,7 @@ export async function getNthHash (
 }
 
 /**
+ * @static
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] The zero-based integer index (0, 1,...) in the version map from
@@ -163,6 +169,7 @@ export async function getNthEntry (
 
 /**
  * Reads the version map with the given ID hash
+ * @private
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @returns {Promise<Array<VersionMapEntry>>} Returns an array VersionMapEntry objects
@@ -173,7 +180,7 @@ async function getAllEntriesFn (
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(idHash, 'version-maps');
+        mapData = await readUTF8TextFile(idHash, 'version-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -194,6 +201,7 @@ async function getAllEntriesFn (
 
 /**
  * Reads the version map with the given ID hash
+ * @static
  * @param {SHA256Hash} idHash The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @returns {Promise<Array<VersionMapEntry>>} Returns an array VersionMapEntry objects
@@ -201,7 +209,7 @@ async function getAllEntriesFn (
 export function getAllEntries (
     idHash: SHA256Hash
 ): Promise<Array<VersionMapEntry>> {
-    return PromiseUtils.serializeWithType(
+    return serializeWithType(
         'Storage.write VersionMap ' + idHash,
         async (): Promise<Array<VersionMapEntry>> => {
             try {

@@ -8,15 +8,20 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {OneObjectTypes} from './core-types.js';
 import type {FileCreation} from './storage.js';
 import type {Void} from './type-checks.js';
 import type {LinkedObjectsList} from './util/object-find-links.js';
 
-import * as StorageBaseCommon from './storage-base-common.js';
-import * as StorageIdHashCache from './storage-id-hash-cache.js';
-import * as ReverseMapUpdater from './reverse-map-updater.js';
-import * as ObjectFindLinks from './util/object-find-links.js';
+import {CREATION_STATUS} from './storage-base-common.js';
+import {getIdHash} from './storage-id-hash-cache.js';
+import {createMapOrAppendEntry as createReverseMapOrAppendEntry} from './reverse-map-updater.js';
+import {findLinkedHashesInObject} from './util/object-find-links.js';
 
 /**
  * Helper for `storeUnversionedObject()` and `storeVersionedObject()` that takes care of creating
@@ -30,7 +35,7 @@ import * as ObjectFindLinks from './util/object-find-links.js';
  * it we would have to look at every single object ever written and check if it references
  * the object. So to make that reverse lookup easier we maintain reverse maps for each file
  * which are updated each time it is referenced.
- *
+ * @static
  * @param {OneObjectTypes} obj The object is used to find all its references to other objects or
  * ID objects. The referenced objects each become the "from", the object becomes the "to".
  * @param {FileCreation} writeResult Hash and creation status ("new", "exists"). When the object
@@ -49,7 +54,7 @@ export async function referenceObjectsHandler (
     writeResult: FileCreation,
     objIdHash?: SHA256Hash
 ): Promise<void> {
-    if (writeResult.status === StorageBaseCommon.CREATION_STATUS.EXISTS) {
+    if (writeResult.status === CREATION_STATUS.EXISTS) {
         // There is no need to run the updater if the exact same object already exists.
         return;
     }
@@ -74,7 +79,7 @@ export async function referenceObjectsHandler (
     //   - If the reference is "Reference" to a concrete version we have to get an ID hash for
     //     the given hash from the global ID hash cache
 
-    const allLinks: LinkedObjectsList = ObjectFindLinks.findLinkedHashesInObject(obj);
+    const allLinks: LinkedObjectsList = findLinkedHashesInObject(obj);
 
     // Constant: current object `obj`
     //
@@ -85,7 +90,7 @@ export async function referenceObjectsHandler (
         allLinks.references.map(async (hash: SHA256Hash): Promise<void> => {
             // A reverse map belongs to the referenced object. Reverse maps of versioned objects
             // are for all versions and their names are therefore based on the ID hash.
-            const idHash: Void<SHA256Hash> = await StorageIdHashCache.getIdHash(hash);
+            const idHash: Void<SHA256Hash> = await getIdHash(hash);
 
             const mapName: string = idHash === undefined ?
                 hash + '.H.to.' + obj.type :
@@ -93,7 +98,7 @@ export async function referenceObjectsHandler (
 
             try {
                 // Ignore the returned ObjectCreationStatus value
-                await ReverseMapUpdater.createMapOrAppendEntry(
+                await createReverseMapOrAppendEntry(
                     // #1: Map name depends on the reference target
                     mapName,
                     // #2: (Back) from hash - target of the reference (normal or ID reference)
@@ -117,7 +122,7 @@ export async function referenceObjectsHandler (
 
             try {
                 // Ignore the returned ObjectCreationStatus value
-                await ReverseMapUpdater.createMapOrAppendEntry(
+                await createReverseMapOrAppendEntry(
                     // #1: Map name depends on the reference target
                     mapName,
                     // #2: (Back) from hash - target of the reference (normal or ID reference)

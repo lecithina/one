@@ -61,7 +61,7 @@
  * We only have one request per transaction.
  *
  * Errors can be reported on the `onerror` handler of the request (since they are "final").
- *
+ * @private
  * @module
  */
 
@@ -81,11 +81,11 @@ import type {Null} from '../type-checks.js';
  * platform-independent.
  */
 
-import * as CryptoHelpers from './crypto-helpers.js';
-import * as ObjectUtils from '../util/object.js';
-import * as ObjectToMicrodata from '../object-to-microdata.js';
-import * as StorageBaseCommon from '../storage-base-common.js';
-import * as TypeChecks from '../type-checks.js';
+import {createCryptoHash} from './crypto-helpers.js';
+import {getTypeFromMicrodata, MICRODATA_START} from '../util/object.js';
+import {convert as convertObjToMicrodata} from '../object-to-microdata.js';
+import {CREATION_STATUS, decorateAsFileNotFoundError} from '../storage-base-common.js';
+import {isHash} from '../type-checks.js';
 import {BINARY} from '../object-recipes.js';
 
 type DBObject = {|
@@ -99,6 +99,7 @@ export const db: DBObject = {
 };
 
 /**
+ * @static
  * @returns {IDBDatabase} Returns the database instance
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
@@ -111,6 +112,7 @@ export function getDbInstance (): IDBDatabase {
 }
 
 /**
+ * @static
  * @param {SHA256Hash} instanceIdHash
  * @param {boolean} [createIfMissing= false]
  * @param {string} [name='OneDB')]
@@ -123,7 +125,7 @@ export function init (
     name?: string = 'OneDB'
 ): Promise<void> {
     return new Promise((resolve, reject): void => {
-        if (!TypeChecks.isHash(instanceIdHash)) {
+        if (!isHash(instanceIdHash)) {
             throw new TypeError('The first parameter is not a hash');
         }
 
@@ -189,6 +191,7 @@ export function init (
 }
 
 /**
+ * @static
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<string>} Resolves with a string. The promise is rejected if the file does
@@ -225,7 +228,7 @@ export function readUTF8TextFile (
         request.onsuccess = (): void => {
             if (request.result === undefined) {
                 reject(
-                    StorageBaseCommon.decorateAsFileNotFoundError(new Error(), filename, type)
+                    decorateAsFileNotFoundError(new Error(), filename, type)
                 );
             } else if (typeof request.result === 'string') {
                 // For a read task we can resolve from the request's success handler, no need to
@@ -245,7 +248,7 @@ export function readUTF8TextFile (
  *
  * **This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!**
- *
+ * @static
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR[type]
  * @param {StorageDirTypes} [type='objects']
@@ -275,7 +278,7 @@ export function writeUTF8TextFile (
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => resolve(StorageBaseCommon.CREATION_STATUS.NEW);
+        transaction.oncomplete = (): void => resolve(CREATION_STATUS.NEW);
 
         transaction.onerror = (): void => reject(transaction.error);
 
@@ -295,7 +298,7 @@ export function writeUTF8TextFile (
                 // Key already exists in the object store.
                 event.preventDefault();
                 event.stopPropagation();
-                resolve(StorageBaseCommon.CREATION_STATUS.EXISTS);
+                resolve(CREATION_STATUS.EXISTS);
             } else {
                 reject(request.error);
             }
@@ -316,7 +319,7 @@ export function writeUTF8TextFile (
  *
  * **This function MUST be called from a "serialized" parent function that limits access to
  * the given filename to one function (promise) at a time!**
- *
+ * @static
  * @param {string} contents
  * @param {string} filename Plain filename relative to STORAGE_DIR[type]
  * @param {('version-maps' | 'reverse-maps')} type
@@ -351,7 +354,7 @@ export function writeUTF8SystemMapFile (
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => resolve(StorageBaseCommon.CREATION_STATUS.NEW);
+        transaction.oncomplete = (): void => resolve(CREATION_STATUS.NEW);
 
         transaction.onerror = (): void => reject(transaction.error);
 
@@ -379,6 +382,7 @@ export function writeUTF8SystemMapFile (
  * **This function is reserved for system internal version-map and reverse-map files.** All other
  * files written by ONE are static, and apart from PlanEnd object files saved under the SHA-256
  * hash of their contents.
+ * @static
  * @param {string} contents The string to append
  * @param {string} filename Plain filename
  * @param {('reverse-maps'|'version-maps')} type
@@ -416,7 +420,7 @@ export function appendUTF8SystemMapFile (
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = (): void => resolve(StorageBaseCommon.CREATION_STATUS.NEW);
+        transaction.oncomplete = (): void => resolve(CREATION_STATUS.NEW);
 
         const objectStore: IDBObjectStore = transaction.objectStore(type);
 
@@ -449,6 +453,7 @@ export function appendUTF8SystemMapFile (
  * This function supports the higher-level storage function that determines a stored files type.
  * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
+ * @static
  * @param {string} filename
  * @param {number} [position=0]
  * @param {number} [length=100]
@@ -479,6 +484,7 @@ export async function getNCharacters (
 }
 
 /**
+ * @static
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<boolean>}
@@ -509,6 +515,7 @@ export function exists (
 }
 
 /**
+ * @static
  * @returns {Promise<Array<string>>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
@@ -530,6 +537,7 @@ export function listAllObjectHashes (): Promise<SHA256Hash[]> {
 }
 
 /**
+ * @static
  * @returns {Promise<Array<string>>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
@@ -551,6 +559,7 @@ export function listAllIdHashes (): Promise<SHA256Hash[]> {
 }
 
 /**
+ * @static
  * @returns {Promise<Array<string>>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
@@ -574,6 +583,7 @@ export function listAllReverseMapNames (): Promise<Array<string>> {
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BINARY".
+ * @static
  * @param {SHA256Hash} hash Hash identifying a ONE object in storage
  * @returns {Promise<OneObjectTypeNamesAndBinary>} The type string of the given object
  * @throws {TypeError} Throw a TypeError if we detect a ONE object but the type string is not an
@@ -591,8 +601,8 @@ export async function getFileType (
         throw err;
     }
 
-    if (firstChars.startsWith(ObjectUtils.MICRODATA_START)) {
-        return ObjectUtils.getTypeFromMicrodata(firstChars);
+    if (firstChars.startsWith(MICRODATA_START)) {
+        return getTypeFromMicrodata(firstChars);
     }
 
     return BINARY;
@@ -606,6 +616,7 @@ export async function getFileType (
  * writes to files using their contents' SHA-256 as filename. That means even if, as part
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
+ * @static
  * @param {string} str A UTF-8 string
  * @returns {Promise<FileCreation>} A promise with the result of the object creation.
  */
@@ -615,7 +626,7 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
     }
 
     // The name for the microdata object is the crypto-hash over its text representation
-    const hash: SHA256Hash = await CryptoHelpers.createCryptoHash(str);
+    const hash: SHA256Hash = await createCryptoHash(str);
 
     let status: ObjectCreationStatus;
 
@@ -638,11 +649,13 @@ export async function storeUTF8Clob (str: string): Promise<FileCreation> {
  * This type is used to send data from the outer storeUnversionedObjects function which can use
  * promises to the inner one which had to be created because IndexedDB operations have to be
  * translated into a promise result.
+ * @private
  * @typedef {Array}
  */
 type StoreObjTriple<T: OneUnversionedObjectTypes> = [T, string, SHA256Hash];
 
 /**
+ * @private
  * @param data
  * @returns {Promise<UnversionedObjectResult>}
  */
@@ -667,7 +680,7 @@ function storeObjs<T: OneUnversionedObjectTypes> (
                     results[index] = {
                         obj,
                         hash,
-                        status: StorageBaseCommon.CREATION_STATUS.EXISTS
+                        status: CREATION_STATUS.EXISTS
                     };
                 } else {
                     reject(new Error(request.error));
@@ -678,7 +691,7 @@ function storeObjs<T: OneUnversionedObjectTypes> (
                 results[index] = {
                     obj,
                     hash,
-                    status: StorageBaseCommon.CREATION_STATUS.NEW
+                    status: CREATION_STATUS.NEW
                 };
             };
         });
@@ -691,6 +704,7 @@ function storeObjs<T: OneUnversionedObjectTypes> (
  * **No reverse map updates**
  *
  * Bulk-store a number of unversioned objects all at once and in one IndexedDB transaction.
+ * @static
  * @param {Array<OneUnversionedObjectTypes>} objs Unversioned ONE objects in Javascript object
  * form.
  * @returns {Promise<Array<UnversionedObjectResult>>} A promise with the result of the object
@@ -703,12 +717,12 @@ export async function storeUnversionedObjects <T: OneUnversionedObjectTypes> (
         await Promise.all(
             objs.map(
                 async (obj: T): Promise<StoreObjTriple<T>> => {
-                    const microdata: string = ObjectToMicrodata.convert(obj);
+                    const microdata: string = convertObjToMicrodata(obj);
 
                     return [
                         obj,
                         microdata,
-                        await CryptoHelpers.createCryptoHash(microdata)
+                        await createCryptoHash(microdata)
                     ];
                 }
             )

@@ -574,13 +574,13 @@ import {getAllEntries} from './version-map-query.js';
 
 /**
  * @static
- * @type {VersionUpdatesEnum}
+ * @type {VERSION_UPDATES}
  */
 export {VERSION_UPDATES} from './storage-base-common.js';
 
 /**
  * @static
- * @type {ObjectCreationStatusEnum}
+ * @type {CREATION_STATUS}
  */
 export {CREATION_STATUS} from './storage-base-common.js';
 

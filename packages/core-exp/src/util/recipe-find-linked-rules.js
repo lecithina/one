@@ -8,6 +8,10 @@
  * @version 0.0.1
  */
 
+/**
+ * @module
+ */
+
 import type {RecipeRule} from '../core-types.js';
 import type {Void} from '../type-checks.js';
 
@@ -79,6 +83,7 @@ function findAllNamesAndLinks (
  * the (possibly nested) set of rules that inherit from another rule to the rule it inherits
  * from. The map can be used to quickly get the entire linked rule, of which the source rule only
  * has the name.
+ * @static
  * @param {Array<RecipeRule>} rules
  * @returns {Map<RecipeRule, RecipeRule>} Returns a Map where the key is the rule that inherits
  * from another rule, and the value is the rule it inherits from

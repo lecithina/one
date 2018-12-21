@@ -8,10 +8,16 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import {PLATFORMS} from '../platforms.js';
 
 /**
  * Platform-specific string constant, here: platforms:PLATFORMS.LOW_JS
+ * @static
  * @type {string}
  */
 export const platform = PLATFORMS.LOW_JS;

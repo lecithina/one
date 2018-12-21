@@ -2,6 +2,12 @@
 // @flow
 'use strict';
 
+/**
+ * node.js server app through which ONE app communication is forwarded between clients that
+ * usually are not directly accessible
+ * @module
+ */
+
 /* eslint-disable no-console */
 
 import type {Void} from '../type-checks.js';
@@ -181,6 +187,8 @@ function onConnection (ws: WebSocket): void {
 }
 
 /**
+ * Start the communication server
+ * @static
  * @param {string} host
  * @param {number} port
  * @param {boolean} [silent= false]
@@ -206,6 +214,7 @@ export function start ({
 
 /**
  * Stops the comm. server
+ * @static
  * @returns {undefined}
  */
 export function stop (): void {

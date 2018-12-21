@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {AddHashToCollection} from './chum-exporter-collector.js';
 import type {AccessObj, GroupObj, IdAccessObj, OneVersionedObjectTypes} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
@@ -50,6 +55,11 @@ export type FindAccessibleObjectsFn = (
  */
 type HashesCollectorFn = (IteratorCbParam) => Promise<void>;
 
+/**
+ * @typedef {Object} HashAndTimestamp
+ * @property {SHA256Hash} hash
+ * @property {number} timestamp
+ */
 export type HashAndTimestamp = {|
     hash: SHA256Hash,
     timestamp: number
@@ -73,12 +83,18 @@ type ProcessNewObjVersionsFn = (VersionedObjectResult<OneVersionedObjectTypes>) 
  */
 type ProcessAccessObjsDataFn = (Array<HashAndIdHashAndTimestamp>) => Promise<boolean>;
 
-import * as FindAccessObjects from './find-access-objects.js';
-import * as FunctionUtils from './util/function.js';
+import {
+    isAccessObjectForPerson,
+    findForGroup as findAccessForGroup
+} from './find-access-objects.js';
+import {createAsyncErrorWrapper} from './util/function.js';
 import {create as createMB} from './message-bus.js';
-import * as ObjectGraphIterator from './object-graph-iterator.js';
-import * as StorageVersionedObjects from './storage-versioned-objects.js';
-import * as VersionMapUpdater from './version-map-updater.js';
+import {iterate} from './object-graph-iterator.js';
+import {
+    subscribeToNewObjectEvents,
+    unsubscribeFromNewObjectEvents
+} from './storage-versioned-objects.js';
+import {subscribeToNewEntryEvents, unsubscribeFromNewEntryEvents} from './version-map-updater.js';
 
 const MessageBus: MessageBusObj = createMB('chum-exporter-find-objects');
 
@@ -132,7 +148,7 @@ const createIterateOverNewObjectVersionFn = (
 
     try {
         // The "await" enables the try/catch for the promise
-        return await ObjectGraphIterator.iterate(hash, collector, options);
+        return await iterate(hash, collector, options);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -190,7 +206,7 @@ const createOnNewGroupObjectFn = (
     }
 
     try {
-        const accessObjectData: Array<HashAndIdHashAndTimestamp> = await FindAccessObjects.findForGroup(
+        const accessObjectData: Array<HashAndIdHashAndTimestamp> = await findAccessForGroup(
             newObjectData.idHash
         );
 
@@ -215,7 +231,7 @@ const createOnNewAccessObjectFn = (
     newObjectData: VersionedObjectResult<AccessObj | IdAccessObj>
 ): Promise<void> => {
     try {
-        const isForPerson: boolean = await FindAccessObjects.isAccessObjectForPerson(
+        const isForPerson: boolean = await isAccessObjectForPerson(
             personIdUsedByRemote,
             newObjectData.obj
         );
@@ -252,7 +268,7 @@ const createOnNewAccessObjectFn = (
 };
 
 /**
- * @private
+ * @static
  * @param {boolean} keepRunning
  * @param {function(Error)} onError
  * @param {SHA256Hash} personIdUsedByRemote
@@ -283,7 +299,7 @@ export const init = (
         return () => undefined;
     }
 
-    const errorWrapper = FunctionUtils.createAsyncErrorWrapper(onError);
+    const errorWrapper = createAsyncErrorWrapper(onError);
 
     // While we are connected any new objects created by this instance that are accessible to
     // the remote instance trigger a notification sent to the other instance, which can then
@@ -317,24 +333,24 @@ export const init = (
 
     // Version map updates of ID hashes of ID object links in any accessible object, each
     // new entry is a new "accessible object" which needs to be sent to the remote instance
-    VersionMapUpdater.subscribeToNewEntryEvents(onVersionMapUpdate, idLinkHashes);
+    subscribeToNewEntryEvents(onVersionMapUpdate, idLinkHashes);
 
     // Creation of new Group objects that include the Person ID used by the remote instance
-    StorageVersionedObjects.subscribeToNewObjectEvents(
+    subscribeToNewObjectEvents(
         onNewGroupObject,
         new Set(['Group'])
     );
 
     // Creation of new Access[Mutable] objects that include the Person ID used by the
     // remote instance, or a Group ID that includes that Person ID
-    StorageVersionedObjects.subscribeToNewObjectEvents(
+    subscribeToNewObjectEvents(
         onNewAccessObject,
         new Set(['Access', 'AccessMutable', 'IdAccess'])
     );
 
     return (): void => {
-        VersionMapUpdater.unsubscribeFromNewEntryEvents(onVersionMapUpdate);
-        StorageVersionedObjects.unsubscribeFromNewObjectEvents(onNewGroupObject);
-        StorageVersionedObjects.unsubscribeFromNewObjectEvents(onNewAccessObject);
+        unsubscribeFromNewEntryEvents(onVersionMapUpdate);
+        unsubscribeFromNewObjectEvents(onNewGroupObject);
+        unsubscribeFromNewObjectEvents(onNewAccessObject);
     };
 };

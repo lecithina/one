@@ -159,7 +159,6 @@
  * ```
  * Why are there so many bananas in the pool?
  * ```
- *
  * @module
  */
 
@@ -175,7 +174,6 @@ import type {Void} from './type-checks.js';
  * This type is used in the ONE microdata parsing modules. It is used to return the value that a
  * particular parser sub-function successfully parsed (if any) and up to what position in the
  * microdata string it advanced.
- * @global
  * @typedef {Object} ValueAndPosition
  * @property {*} value Any value, this is the result of parsing a ONE microdata string.
  * @property {number} position The position in the microdata string up to which parsing got so far
@@ -198,6 +196,7 @@ import {isHash, isString} from './type-checks.js';
  * {@link https://stackoverflow.com/a/7279035/544779}.
  * This is the reverse of what we did when creating microdata strings in function
  * `escapeHtml()` of module object-to-microdata.js
+ * @static
  * @param {string} html A string that needs to be HTML-escaped
  * @returns {string} Returns the HTML-escaped string
  */
@@ -206,6 +205,96 @@ export function unescapeFromHtml (html: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&lt;/g, '<')
     .replace(/&amp;/g, '&');
+}
+
+/**
+ * @typedef {Object} CONVERSION_FUNCTIONS_OBJ
+ * @property {function(string):*} string
+ * @property {function(string):*} boolean
+ * @property {function(string):*} number
+ * @property {function(string):*} regexp
+ * @property {function(string):*} object
+ * @property {function(string):*} function
+ */
+type CONVERSION_FUNCTIONS_OBJ = {[ValueTypeStrings]: StringToValueConversionFunction};
+
+/**
+ * @private
+ * @param {string} val
+ * @returns {string}
+ */
+function stringToString (val: string): string {
+    return unescapeFromHtml(val);
+}
+
+/**
+ * @private
+ * @param {string} val
+ * @returns {boolean}
+ */
+function stringToBoolean (val: string): boolean {
+    return unescapeFromHtml(val) === 'true';
+}
+
+/**
+ * We don't use parseInt or parseFloat because we got exact representations - all
+ * numbers were originally Javascript numbers, integer or float, and were written
+ * using their own toString() method. So reading and converting them back to a
+ * number should work fine with Number(...)
+ * @private
+ * @param {string} val
+ * @returns {number}
+ */
+function stringToNumber (val: string): number {
+    return Number(unescapeFromHtml(val));
+}
+
+/**
+ * I used https://stackoverflow.com/a/39154413/544779 for inspiration.
+ * RegExp as string (regexp.toString()) example: "/ab\/\n/g"
+ * @private
+ * @param {string} val
+ * @returns {RegExp}
+ */
+function stringToRegexp (val: string): RegExp {
+    const flagsPosition: number = unescapeFromHtml(val).lastIndexOf('/');
+    return new RegExp(
+        // Exclude the leading and trailing "/" slashes
+        unescapeFromHtml(val).substring(1, flagsPosition),
+    // Start after the trailing "/" slash
+    unescapeFromHtml(val).substring(flagsPosition + 1)
+    );
+}
+
+/**
+ * No try/catch - we *want* this to throw if the JSON is invalid! It makes the
+ * entire object invalid, there should not be a ONE object with syntactically
+ * wrong data in the first place.
+ * @private
+ * @param {string} val
+ * @param {function(string)} [parser] An optional parser function for JSON.parse
+ * @returns {Object}
+ */
+function stringToObject (
+    val: string,
+    parser?: (string) => mixed = (json: string): mixed => JSON.parse(json)
+): Object {
+    return parser(unescapeFromHtml(val));
+}
+
+/**
+ * The eval is wrapped in a comma expression so that it is created in global scope
+ * and not in the scope of this function - see http://stackoverflow.com/a/9107367/544779
+ * We wrap the function in an anonymous function to prevent any names from leaking
+ * to global space. The anonymous function is put inside an array because eval does
+ * not want to evaluate an anonymous function directly.
+ * Also see https://stackoverflow.com/q/1271516/544779
+ * @private
+ * @param {string} val
+ * @returns {Function}
+ */
+function stringToFunction (val: string): (any => any) {
+    return (0, eval)('[function () { return ' + unescapeFromHtml(val) + ';}]')[0]();
 }
 
 /**
@@ -221,52 +310,15 @@ export function unescapeFromHtml (html: string): string {
  * that the latter cannot be optimized by teh JS runtime (compiled) because the types it returns
  * keep changing all the time. The type signatures of these short functions on the other hand
  * are stable.
- *
- * @typedef {Object} CONVERSION_FUNCTIONS
- * @property {function(string):*} string
- * @property {function(string):*} boolean
- * @property {function(string):*} number
- * @property {function(string):*} regexp
- * @property {function(string):*} object
- * @property {function(string):*} function
+ * @type {CONVERSION_FUNCTIONS_OBJ}
  */
-export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: StringToValueConversionFunction} = {
-    string: (val: string): string => unescapeFromHtml(val),
-    boolean: (val: string): boolean => unescapeFromHtml(val) === 'true',
-    // We don't use parseInt or parseFloat because we got exact representations - all
-    // numbers were originally Javascript numbers, integer or float, and were written
-    // using their own toString() method. So reading and converting them back to a
-    // number should work fine with Number(...)
-    number: (val: string): number => Number(unescapeFromHtml(val)),
-    regexp: (val: string): RegExp => {
-        // Also see https://stackoverflow.com/a/39154413/544779 for inspiration
-        // RegExp as string (regexp.toString()) example: "/ab\/\n/g"
-        const flagsPosition: number = unescapeFromHtml(val).lastIndexOf('/');
-        return new RegExp(
-            // Exclude the leading and trailing "/" slashes
-            unescapeFromHtml(val).substring(1, flagsPosition),
-            // Start after the trailing "/" slash
-            unescapeFromHtml(val).substring(flagsPosition + 1)
-        );
-    },
-    object: (
-        val: string,
-        parser?: (string) => mixed = (json: string): mixed => JSON.parse(json)
-    ): Object => {
-        // No try/catch - we *want* this to throw if the JSON is invalid! It makes the
-        // entire object invalid, there should not be a ONE object with syntactically
-        // wrong data in the first place.
-        return parser(unescapeFromHtml(val));
-    },
-    function: (val: string): (any => any) => {
-        // The eval is wrapped in a comma expression so that it is created in global scope
-        // and not in the scope of this function - see http://stackoverflow.com/a/9107367/544779
-        // We wrap the function in an anonymous function to prevent any names from leaking
-        // to global space. The anonymous function is put inside an array because eval does
-        // not want to evaluate an anonymous function directly.
-        // Also see https://stackoverflow.com/q/1271516/544779
-        return (0, eval)('[function () { return ' + unescapeFromHtml(val) + ';}]')[0]();
-    }
+export const CONVERSION_FUNCTIONS: CONVERSION_FUNCTIONS_OBJ = {
+    string: stringToString,
+    boolean: stringToBoolean,
+    number: stringToNumber,
+    regexp: stringToRegexp,
+    object: stringToObject,
+    function: stringToFunction
 };
 
 /**
@@ -275,6 +327,7 @@ export const CONVERSION_FUNCTIONS: {[ValueTypeStrings]: StringToValueConversionF
  * value is returned, together with the position counter advanced to the character immediately
  * preceding the last character parsed (matched) by this function.
  * If this function cannot find a match it simply returns no value and the starting position.
+ * @static
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
  * @param {RecipeRule} rule A rule object from ONE object recipes
@@ -374,7 +427,7 @@ export function parseValue (
         throw new Error(`Expected end tag ${endStr} not found at ${position + startStrLen}`);
     }
 
-    const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr, rule.parser);
+    const value: mixed = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr, rule.parser);
 
     // This _must_ be a string value or somebody managed to sneak an impossible recipe
     // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
@@ -404,6 +457,7 @@ export function parseValue (
  * the given "itemprop" (name). It extracts the value and then matches the closing span tag. The
  * value is returned, together with the position counter advanced to the character immediately
  * preceding the last character parsed (matched) by this function.
+ * @static
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
  * @param {RecipeRule} rule A rule object from ONE object recipes
@@ -521,6 +575,7 @@ function parseNestedData (
  * span tags with actual data. This function continues until all rules are exhausted and the last
  * rule ended up finding no matching string (i.e. no matching data value in a span tag with the
  * expected itemprop name).
+ * @static
  * @param {OneObjectTypeNames} type The type was already found by the caller. This function
  * expects it so that it can insert it into the returned object before any data properties so
  * that in the iteration order of Javascript objects implicitly set (for non-numerical
@@ -676,6 +731,7 @@ function parseInnerHeader (
  * **Note** that while `convert` takes a single string this function expects a `Set` object
  * to make it more flexible to accommodate `parseObject`, which also uses a `Set` that it in
  * turn receives from the recipe used to parse a *sub-*object.
+ * @static
  * @param {string} html The full original HTML string
  * @param {?Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
@@ -753,6 +809,7 @@ function parseObjectMain<T: OneObjectTypes> (
  * because while parsing an array of values we always eventually and expectedly run out of more
  * values (here: included ONE objects) to parse, this function may return `undefined` as value
  * when it does not find the expected object instead of throwing an error.
+ * @static
  * @param {string} html The full original HTML string
  * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
@@ -805,6 +862,7 @@ export function parseInnerObject<T: OneObjectTypes> (
  * **Note** that while `convert` takes a single string this function expects a `Set` object
  * because it needs to be more flexible: It uses the recipe rule's `type` property which is a
  * `Set` object.
+ * @static
  * @param {string} html The full original HTML string
  * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
@@ -848,6 +906,7 @@ export function parseObject<T: OneObjectTypes> (
  * throws an exception immediately. This means the exception-free code path does not need any
  * checks, if the code continues to run we know everything is fine.
  *
+ * @static
  * @param {string} html One object in HTML (MicroData) representation
  * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} [expectedType] An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a

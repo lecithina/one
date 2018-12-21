@@ -8,13 +8,18 @@
  * @version 0.0.1
  */
 
+/**
+ * A simple doubly linked list based queue implementation for arbitrary data. This utility
+ * module can be used by anyone, there is nothing specific to ONE in it.
+ * @module
+ */
+
 import type {Null} from '../type-checks.js';
 
 /**
  * A simple general queue implementation using a doubly linked list which accepts any data, as long
  * as it is a single item. Note that none of the API functions need to be bound (they don't use
  * `this`).
- * @global
  * @typedef {Object} SimpleQueue
  * @property {function(*)} enqueue Add to the head of the queue
  * @property {function(Array<*>)} enqueueN Add n values at once
@@ -80,6 +85,7 @@ type QueueItem<T> = {|
 
 /**
  * Creates a queue instance that uses a doubly linked list
+ * @static
  * @returns {SimpleQueue} Returns an API object for a simple queue
  */
 export function create<T> (): SimpleQueue<T> {

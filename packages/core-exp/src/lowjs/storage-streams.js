@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {FileCreation, ObjectCreationStatus} from '../storage.js';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common.js';
 import type {TrackingPromiseObj} from '../util/promise.js';
@@ -107,6 +112,7 @@ function moveFromTempToObjectSpace (
 }
 
 /**
+ * @static
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {('base64'|'utf8')} [encoding] Use 'utf8' for streams of UTF-8 text files if you want
  * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
@@ -271,7 +277,7 @@ export function createFileReadStream (
  *
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
- *
+ * @static
  * @param {('base64'|'utf8')} [encoding] 'utf8' for text file streams or 'base64' for base64
  * encoded string streams, `undefined` for binary streams
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
@@ -458,6 +464,7 @@ export function createFileWriteStream (encoding?: 'base64' | 'utf8'): SimpleWrit
  * belongs here and not into low-level storage module. Direct access to (potentially large)
  * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
  * should not be imported by apps.
+ * @static
  * @param {stream$Readable} readStream
  * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */

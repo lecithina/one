@@ -8,16 +8,21 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {OneObjectTypes, OneUnversionedObjectTypes} from './core-types.js';
 import type {MessageBusObj} from './message-bus.js';
 import type {FileCreation, UnversionedObjectResult} from './storage.js';
 
 import {create as createMB} from './message-bus.js';
-import * as StorageBase from './system/storage-base.js';
-import * as StorageReferencesHandler from './storage-references-handler.js';
-import * as ObjectToMicrodata from './object-to-microdata.js';
-import * as MicrodataToObject from './microdata-to-object.js';
-import * as ObjectRecipes from './object-recipes.js';
+import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base.js';
+import {referenceObjectsHandler} from './storage-references-handler.js';
+import {convert as convertObjToMicrodata} from './object-to-microdata.js';
+import {convert as convertMicrodataToObject} from './microdata-to-object.js';
+import {hasRecipe, isVersionedObjectType} from './object-recipes.js';
 import {clone} from './util/clone-object.js';
 
 const MessageBus: MessageBusObj = createMB('storage-unversioned-objects');
@@ -25,6 +30,7 @@ const MessageBus: MessageBusObj = createMB('storage-unversioned-objects');
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()
  * @see {@link module:storage-base-common.storeUTF8Clob|storage-base-common.storeUTF8Clob}
+ * @static
  * @param {OneObjectTypes} obj An unversioned ONE object **which is cloned** to not be affected if
  * the calling code mutates the object later. This is especially important because the (cloned)
  * object (reference) is included in the result returned by this function. Cloning ensures the
@@ -35,11 +41,11 @@ const MessageBus: MessageBusObj = createMB('storage-unversioned-objects');
 export async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
     obj: T
 ): Promise<UnversionedObjectResult<T>> {
-    if (!ObjectRecipes.hasRecipe(obj.type)) {
+    if (!hasRecipe(obj.type)) {
         throw new TypeError(`Non-existing object type "${obj.type}"`);
     }
 
-    if (ObjectRecipes.isVersionedObjectType(obj.type)) {
+    if (isVersionedObjectType(obj.type)) {
         throw new TypeError(`Object type "${obj.type}" is versioned`);
     }
 
@@ -49,19 +55,19 @@ export async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
     // We have an extra variable to keep this outside the try/catch below because this
     // synchronous method already produces a full stacktrace if/when it throws, and we don't
     // want to add anything in that case.
-    const objMicrodata: string = ObjectToMicrodata.convert(clonedObj);
+    const objMicrodata: string = convertObjToMicrodata(clonedObj);
 
     let objFileWriteResult: FileCreation;
 
     try {
-        objFileWriteResult = await StorageBase.storeUTF8Clob(objMicrodata);
+        objFileWriteResult = await storeUTF8Clob(objMicrodata);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
     try {
-        await StorageReferencesHandler.referenceObjectsHandler(clonedObj, objFileWriteResult);
+        await referenceObjectsHandler(clonedObj, objFileWriteResult);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -89,6 +95,7 @@ export async function storeUnversionedObject<T: OneUnversionedObjectTypes> (
 /**
  * Reads the microdata string of a ONE object from storage and converts it to a Javascript
  * representation.
+ * @static
  * @param {SHA256Hash} hash A filename
  * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
@@ -101,13 +108,13 @@ export async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
     try {
-        microdata = await StorageBase.readUTF8TextFile(hash);
+        microdata = await readUTF8TextFile(hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    return MicrodataToObject.convert(microdata);
+    return convertMicrodataToObject(microdata);
 }
 
 /**
@@ -119,6 +126,7 @@ export async function getObject (hash: SHA256Hash): Promise<OneObjectTypes> {
  * runtime type checks, which catches errors when the code is wrong about what kind of ONE
  * object it expects from a given hash.
  * @see {@link module:storage-unversioned-objects.getObject|getObject}
+ * @static
  * @param {SHA256Hash} hash A filename
  * @param {(OneObjectTypeNames|Array<OneObjectTypeNames>)} type Any one of the type string
  * constant from ONE object recipes for any ONE object, or an array of those names.
@@ -137,7 +145,7 @@ export async function getObjectWithType<T: OneObjectTypes> (
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
     try {
-        microdata = await StorageBase.readUTF8TextFile(hash);
+        microdata = await readUTF8TextFile(hash);
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -150,5 +158,5 @@ export async function getObjectWithType<T: OneObjectTypes> (
     // instead of just having an optional "type" parameter there solely to benefit from Flow
     // type checks, and this still works, when a type is given.
 
-    return MicrodataToObject.convert(microdata, type);
+    return convertMicrodataToObject(microdata, type);
 }

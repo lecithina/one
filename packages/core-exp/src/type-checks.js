@@ -8,6 +8,12 @@
  * @version 0.0.1
  */
 
+/**
+ * A module with functions that perform runtime type checks. There are very simple checks such
+ * as `isString()`, there also are complex checks.
+ * @module
+ */
+
 import type {
     RecipeObj,
     RecipeRule,
@@ -97,6 +103,7 @@ declare function isFileCreationResult(x: mixed): boolean %checks (
  * A regular expression that can be used to verify that a given string looks like a
  * cryptographic hash string used to represent ONE objects. For SHA-256 it tests if there
  * are 64 characters and that each one of them is between 0-9 or a-f.
+ * @private
  * @type {RegExp}
  */
 const CRYPTO_HASH_RE = /^[0-9a-f]{64}$/;
@@ -104,6 +111,7 @@ const CRYPTO_HASH_RE = /^[0-9a-f]{64}$/;
 /**
  * For easier and faster access for type checks, the values of core-types module's export
  * {@see ORDERED_BY}
+ * @private
  * @type {Set<string>}
  */
 const LIST_OPTIONS_VALUES: Set<$Values<typeof ORDERED_BY>> = new Set(
@@ -158,6 +166,7 @@ function countProperties (o: Object): number {
 }
 
 /**
+ * @static
  * @param {*} thing
  * @returns {boolean}
  */
@@ -166,6 +175,7 @@ export function isObject (thing: mixed): boolean %checks {
 }
 
 /**
+ * @static
  * @param {*} thing
  * @returns {boolean}
  */
@@ -174,6 +184,7 @@ export function isString (thing: mixed): boolean %checks {
 }
 
 /**
+ * @static
  * @param {*} thing
  * @returns {boolean}
  */
@@ -182,6 +193,7 @@ export function isNumber (thing: mixed): boolean %checks {
 }
 
 /**
+ * @static
  * @param {*} thing
  * @returns {boolean}
  */
@@ -218,7 +230,7 @@ export function isFunction (thing: mixed): boolean %checks {
  * ```
  *
  * With this in place Flow accepts the function as a type refinement for "string"
- *
+ * @static
  * @param {*} thing An argument that can be of any type
  * @returns {boolean} True if the argument is a SHA-256 lowercase hexadecimal string, false if not
  */
@@ -229,6 +241,7 @@ export function isHash (thing: mixed): boolean %checks {
 /**
  * The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
  * throws a TypeError if this is not the case.
+ * @static
  * @param {*} value
  * @returns {SHA256Hash}
  * @throws {TypeError}
@@ -247,6 +260,7 @@ export function ensureHash (value: mixed): SHA256Hash {
  * properties. The actual Reference object properties are checked, however.
  * FUNCTION: This must be a function declaration or Flow will have issues with "%checks", which
  * declares this a function that does type refinement.
+ * @static
  * @param {*} thing Any value
  * @returns {boolean} True if the given value is a ONE Reference object
  */
@@ -260,6 +274,7 @@ export function isReferenceObject (thing: mixed): boolean %checks {
 /**
  * This is a refinement of the `isReferenceObject` check that also checks that the `id` property
  * but no `hash` property is present.
+ * @static
  * @param {*} thing Any value
  * @returns {boolean} True if the given value is a ONE ID Reference object
  */
@@ -273,6 +288,7 @@ export function isReferenceToIdObject (thing: mixed): boolean %checks {
 /**
  * The function returns the given value after making sure it is a ONE Reference object to a
  * concrete versioned or unversioned object. It throws a TypeError if this is not the case.
+ * @static
  * @param {*} value
  * @returns {ReferenceObj} Returns the ONE Reference object
  * @throws {TypeError}
@@ -288,6 +304,7 @@ export function ensureReferenceObject (value: mixed): ReferenceObj {
 /**
  * The function returns the given value after making sure it is a ONE ID Reference object. It
  * throws a TypeError if this is not the case.
+ * @static
  * @param {*} value
  * @returns {ReferenceToIdObj} Returns the ONE ID Reference object
  * @throws {TypeError}
@@ -301,6 +318,9 @@ export function ensureReferenceToIdObject (value: mixed): ReferenceToIdObj {
 }
 
 /**
+ * Checks if a given object is a ONE.core {@link SimpleReadStream} object by testing the
+ * properties (duck typing).
+ * @static
  * @param {*} thing
  * @returns {boolean}
  */
@@ -317,6 +337,7 @@ export function isSimpleReadStream (thing: mixed): boolean %checks {
 /**
  * Checks for {@link FileCreation} objects. They are used to return the result of saving BLOBs
  * and CLOBs to storage.
+ * @static
  * @param {*} thing
  * @returns {boolean}
  */
@@ -328,18 +349,26 @@ export function isFileCreationResult (thing: mixed): boolean %checks {
         FILE_CREATION_STATUS_VALUES.has(thing.status);
 }
 
-// When using nested objects the rule with have a "rule" array property with sub-rules for the
-// nested object (not "included object" - that's a whole ONE object). When a property contains a
-// nested object instead of a value only those other rule properties make sense:
+/**
+ * When using nested objects the rule with have a "rule" array property with sub-rules for the
+ * nested object (not "included object" - that's a whole ONE object). When a property contains a
+ * nested object instead of a value only those other rule properties make sense:
+ * @private
+ * @type {Set<string>}
+ */
 const ALLOWED_WITH_NESTED_RULES: Set<string> = new Set([
     'isId', 'name', 'itemprop', 'list', 'rule', 'optional'
 ]);
 
-// A dual-use map of all property names that can be used in a RecipeRule object.
-// 1. Existence of the key is used to determine whether a given new RecipeRule only uses
-//    valid properties
-// 2. The two cached properties are used to determine if the RecipeRule definition for a new ONE
-//    object property has all required rule properties, and that they are of the expected type
+/**
+ * A dual-use map of all property names that can be used in a RecipeRule object.
+ * 1. Existence of the key is used to determine whether a given new RecipeRule only uses
+ *    valid properties
+ * 2. The two cached properties are used to determine if the RecipeRule definition for a new ONE
+ *    object property has all required rule properties, and that they are of the expected type
+ * @private
+ * @type {Map<string,CachedRuleProperties>}
+ */
 const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     // Dynamic creation of runtime constants for the RecipeRule type-checker: Try to infer some
     // properties dynamically from the Recipe recipe instead of having to hard-code them into the
@@ -621,6 +650,8 @@ function checkItempropsForDuplicates (rules: $ReadOnlyArray<RecipeRule>): void {
 }
 
 /**
+ * A test performed internally before adding new recipes for ONE objects.
+ * @static
  * @param {*} thing
  * @returns {RecipeObj} Returns the Recipe ONE object
  * @throws {TypeError} Throws a TypeError when there is an error in the recipe that our
@@ -671,6 +702,7 @@ export function ensureRecipeObj (thing: mixed): RecipeObj {
 }
 
 /**
+ * @static
  * @param {*} thing Data e.g. from a network connection expected to be of format Array<SHA256Hash>
  * @returns {Array<SHA256Hash>} Returns the data now confirmed to be of type Array of SHA256Hash
  * @throws {TypeError} Throws a TypeError when the given data is not an array of (only) SHA-256

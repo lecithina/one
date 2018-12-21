@@ -9,7 +9,8 @@
  */
 
 /**
- * Provides Flow types for all core ONE object types
+ * Provides Flow types for all core ONE object types. Also see
+ * module {@link module:core-types|core-types}.
  *
  * Provides an API to
  *
@@ -37,25 +38,6 @@ import {ensureRecipeObj} from './type-checks.js';
 
 const MessageBus: MessageBusObj = createMB('object-recipes');
 
-// The storage for all recipes known to the runtime.
-// Key: ONE object type name strings
-// Value: The ONE Recipe object with its array of rules
-const recipes: Map<string, RecipeObj> = new Map();
-
-// This map is filled whenever new recipes are added to the runtime and is used to quickly
-// resolve rule inheritance. When a new recipe is added it is scanned for named rule links (only
-// possible within the same recipe). Any links are added to this map.
-// Key: Link-source RecipeRule object (pointer) with a "inheritFromNamedRule" property
-// Value: Link-target RecipeRule object  (pointer) of the target RecipeRule
-//
-// NOTE: Since keys are object pointers we can simply put in ALL rule objects regardless of
-// which recipe they belong to, since uniqueness is assured. That means we don't need to know
-// the recipe name (ONE object type) or the Recipe object.
-// THIS WORKS because any piece of ONE code that obtains a rule does so by querying only one
-// data structure, the "recipes" Map in this module. As long as no new object is created there
-// will be one unique RecipeRule Javascript object for every single rule.
-const namedRulesMap: Map<RecipeRule, RecipeRule> = new Map();
-
 /**
  * In addition to ONE object type names declared in recipes we have one type with the meaning of
  * "everything binary". For example, it is used during Chum synchronization to inform a
@@ -76,18 +58,54 @@ export const BINARY = 'BINARY';
  */
 export const UTF8 = 'UTF8';
 
-// Make a note of which recipes belong to the core of ONE. Those are not allowed to be removed
-// from the runtime.
+/**
+ * The storage for all recipes known to the runtime.
+ * Key: ONE object type name strings
+ * Value: The ONE Recipe object with its array of rules
+ * @private
+ * @type {Map<string,RecipeObj>}
+ */
+const recipes: Map<string, RecipeObj> = new Map();
+
+/**
+ * This map is filled whenever new recipes are added to the runtime and is used to quickly
+ * resolve rule inheritance. When a new recipe is added it is scanned for named rule links (only
+ * possible within the same recipe). Any links are added to this map.
+ * Key: Link-source RecipeRule object (pointer) with a "inheritFromNamedRule" property
+ * Value: Link-target RecipeRule object  (pointer) of the target RecipeRule
+ *
+ * NOTE: Since keys are object pointers we can simply put in ALL rule objects regardless of
+ * which recipe they belong to, since uniqueness is assured. That means we don't need to know
+ * the recipe name (ONE object type) or the Recipe object.
+ * THIS WORKS because any piece of ONE code that obtains a rule does so by querying only one
+ * data structure, the "recipes" Map in this module. As long as no new object is created there
+ * will be one unique RecipeRule Javascript object for every single rule.
+ * @private
+ * @type {Map<RecipeRule,RecipeRule>}
+ */
+const namedRulesMap: Map<RecipeRule, RecipeRule> = new Map();
+
+/**
+ * Make a note of which recipes belong to the core of ONE. Those are not allowed to be removed
+ * from the runtime.
+ * @private
+ * @type {Set<string>}
+ */
 const coreTypes: Set<string> = new Set();
 
-// This Set contains the "type" strings of all recipes that have at least one ID property, which
-// shows that it is a recipe for a versioned object.
+/**
+ * This Set contains the "type" strings of all recipes that have at least one ID property, which
+ * shows that it is a recipe for a versioned object.
+ * @private
+ * @type {Set<string>}
+ */
 const versioneObjects: Set<string> = new Set();
 
 /**
  * Check if we have a recipe *in memory* for the given type string. The recipe must have been
  * registered with the instance and loaded into memory, the function does not check for
  * {@link RecipeObj|Recipe objects} in storage.
+ * @static
  * @param {string} type Any string
  * @returns {boolean} Returns true if the given string is the name of a type that we have a
  * recipe consisting of an array of rules for.
@@ -102,6 +120,7 @@ export function hasRecipe (type: string): boolean {
  * registered with the instance and loaded into memory, the function does not check for
  * {@link RecipeObj|Recipe objects} in storage. If we have the recipe the function returns the
  * string, but now tagged as "OneObjectTypeNames" instead of as generic "string".
+ * @static
  * @param {string} type Any string
  * @returns {OneObjectTypeNames} Returns the given type string if the given string is the name of a
  * type that we have a recipe consisting of an array of rules for.
@@ -150,6 +169,7 @@ export function ensureRecipe (type: string): OneObjectTypeNames {
  *     ]
  * }
  * ```
+ * @static
  * @param {OneObjectTypeNames|string} type The name of a ONE object type for which we have a recipe
  * @returns {RecipeObj} returns a Recipe object describing the ONE object type
  * @throws {TypeError} If the given type is unknown
@@ -236,6 +256,7 @@ export function getRecipe (type: string): RecipeObj {
  *   <span itemprop="uidEmailBlobMap">...[JSON]....</span>
  * </span>
  * ```
+ * @static
  * @param {RecipeObj} uncheckedRecipe (Hopefully) a {@link RecipeObj|ONE "Recipe" object}
  * @returns {undefined} Returns nothing, but if a type with the given name already exists it
  * throws an error, also if the given recipe does not pass a few basic tests
@@ -277,6 +298,7 @@ export function temporarilyAddRecipeToRuntime (
 
 /**
  * Remove a recipe from memory. ONE core types are not removable.
+ * @static
  * @param {string} type ONE object type name of the recipe
  * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
  * recipe does not exist or if it is a core type that must not be removed.
@@ -305,7 +327,7 @@ export function removeRecipeFromWorkingMemory (type: string): boolean {
  *     console.log('"Mailbox" is a versioned type');
  * }
  * ```
- *
+ * @static
  * @param {string} type A ONE object type string (or any string really)
  * @returns {boolean} True if the given type is the type name of a versioned ONE object, false
  * otherwise.
@@ -323,6 +345,7 @@ export function isVersionedObjectType (type: string): boolean {
 /**
  * A dynamic type check which is also accepted by Flow to turn a `string` into a
  * {@link OneVersionedObjectTypeNames}.
+ * @static
  * @param {string} type A ONE object type string (or any string really)
  * @returns {OneVersionedObjectTypeNames} Returns the input string but now typed as
  * {@link OneVersionedObjectTypeNames}
@@ -340,6 +363,7 @@ export function ensureVersionedObjectTypeName (type: string): OneVersionedObject
  * Get an array with all types known to the currently running instance. This checks memory, not
  * persistent storage, so only types actually loaded are found. Since all types registered with
  * an instance are automatically loaded this should match the registered types.
+ * @static
  * @returns {Array<OneObjectTypeNames>} Returns an array of names of currently known (registered)
  * ONE object types.
  */
@@ -356,6 +380,7 @@ export function getKnownTypes (): Array<OneObjectTypeNames> {
  * in the same recipe by name. They inherit all properties of the linked rule, but any
  * properties defined in the linking rule override or add to what is inherited from the linked
  * rule.
+ * @static
  * @param {RecipeRule} source A rule that may or may not have an "`inheritFromNamedRule`"
  * property to inherit properties of the linked named rule
  * @returns {RecipeRule} Returns a new {@link RecipeRule} if the source rule links to a named

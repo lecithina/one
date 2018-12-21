@@ -8,6 +8,10 @@
  * @version 0.0.1
  */
 
+/**
+ * @module
+ */
+
 /* ***********************************************************************************************
  *
  * THIS MODULE IS ALMOST EXACTLY THE SAME AS microdata-to-object.js
@@ -60,7 +64,6 @@ import {ensureRecipe, getRecipe, resolveRuleInheritance} from './object-recipes.
 import {ensureHash, isHash, isString} from './type-checks.js';
 
 /**
- * @private
  * @typedef {Array<OneObjectTypeNames|SHA256Hash>} TypeAndHashAndIdHash
  */
 type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, Void<SHA256Hash>];
@@ -71,6 +74,7 @@ type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, Void<SHA256Hash>];
  * value is returned, together with the position counter advanced to the character immediately
  * preceding the last character parsed (matched) by this function.
  * If this function cannot find a match it simply returns no value and the starting position.
+ * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
@@ -210,6 +214,7 @@ async function parseValue (
  * the given "itemprop" (name). It extracts the value and then matches the closing span tag. The
  * value is returned, together with the position counter advanced to the character immediately
  * preceding the last character parsed (matched) by this function.
+ * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
@@ -331,6 +336,7 @@ async function parseNestedData (
  * span tags with actual data. This function continues until all rules are exhausted and the last
  * rule ended up finding no matching string (i.e. no matching data value in a span tag with the
  * expected itemprop name).
+ * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {OneObjectTypeNames} type The type was already found by the caller. This function
  * expects it so that it can insert it into the returned object before any data properties so
@@ -587,6 +593,7 @@ function parseInnerHeader (
  * **Note** that while `convert` takes a single string this function expects a `Set` object
  * to make it more flexible to accommodate `parseObject`, which also uses a `Set` that it in
  * turn receives from the recipe used to parse a *sub-*object.
+ * @private
  * @param {string} html The full original HTML string
  * @param {?Set<OneObjectTypeNames|"*">} [expectedType] Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
@@ -612,6 +619,7 @@ function parseHeader (
  * because while parsing an array of values we always eventually and expectedly run out of more
  * values (here: included ONE objects) to parse, this function may return `undefined` as value
  * when it does not find the expected object instead of throwing an error.
+ * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {string} html The full original HTML string
  * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
@@ -728,6 +736,7 @@ async function parseInnerObject (
  * **Note** that while `convert` takes a single string this function expects a `Set` object
  * because it needs to be more flexible: It uses the recipe rule's `type` property which is a
  * `Set` object.
+ * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {string} html The full original HTML string
  * @param {Set<OneObjectTypeNames|"*">} expectedType Expect certain type strings, or '*' if
@@ -808,6 +817,7 @@ async function parseObject (
  * throws an exception immediately. This means the exception-free code path does not need any
  * checks, if the code continues to run we know everything is fine.
  *
+ * @static
  * @param {WriteStorageApi} WriteStorage Since this function writes to storage it needs to be
  * called from a module that is run through a {@link module:plan|Plan}. The
  * `createObjects` function of that Plan module receives a {@link WriteStorageApi} object with

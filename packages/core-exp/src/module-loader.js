@@ -27,7 +27,6 @@ import type {Void} from './type-checks.js';
  * of their code. Required dependencies the same - they are available only for ONE modules, we
  * don't know (or care) about dependencies of system modules or core ONE library modules since
  * we won't have hashes for their code anyway and could only collect name strings.
- * @global
  * @typedef {Object} LoadModule
  * @property {string} name The loaded module's name
  * @property {SHA256Hash} [hash] The loaded module's ONE object hash
@@ -44,27 +43,34 @@ export type LoadModule = {|
 |};
 
 import {create as createMB} from './message-bus.js';
-import * as StorageBase from './system/storage-base.js';
-import * as StorageVersionedObjects from './storage-versioned-objects.js';
-import * as PromiseUtils from './util/promise.js';
-import * as SystemModuleLoader from './system/module-loader.js';
-
+import {readUTF8TextFile} from './system/storage-base.js';
+import {getObjectByIdObj} from './storage-versioned-objects.js';
+import {serializeWithType} from './util/promise.js';
+import {load as loadWithSystemLoader} from './system/module-loader.js';
 import {translateRealToVirtualPath} from './module-importer.js';
 
 const MessageBus: MessageBusObj = createMB('module-loader');
 
-// Modules registered here may or may not have been loaded and/or initialized. All we have for
-// sure is a "promise", so at least we know that if a module is in here we don't need to start
-// loading it again but can wait for promise resolution.
+/**
+ * Modules registered here may or may not have been loaded and/or initialized. All we have for
+ * sure is a "promise", so at least we know that if a module is in here we don't need to start
+ * loading it again but can wait for promise resolution.
+ * @private
+ * @type {Map<SHA256Hash,Promise<undefined>>}
+ */
 const scriptLoaderCache: Map<SHA256Hash, Promise<void>> = new Map();
 
-// A map of module-name to the exports-object of each module available after running the
-// module's code. Any module registered in this Map has already been loaded and run
-// (initialized), so it can be used immediately (synchronously).
-// This *second* cache for function "loadScript" is needed because the first one contains
-// promises - but even resolved promises are asynchronous. However, we decided the module import
-// in ONE modules (loaded from ONE storage) is going to be synchronous. Therefore the second
-// cache holding the exports is needed.
+/**
+ * A map of module-name to the exports-object of each module available after running the
+ * module's code. Any module registered in this Map has already been loaded and run
+ * (initialized), so it can be used immediately (synchronously).
+ * This *second* cache for function "loadScript" is needed because the first one contains
+ * promises - but even resolved promises are asynchronous. However, we decided the module import
+ * in ONE modules (loaded from ONE storage) is going to be synchronous. Therefore the second
+ * cache holding the exports is needed.
+ * @private
+ * @type {Map<string,(Object|Function)>}
+ */
 const loadedModulesExports: Map<string, Object | Function> = new Map();
 
 /**
@@ -92,7 +98,10 @@ const loadedModulesExports: Map<string, Object | Function> = new Map();
  * The function is declared private because we don't want it in the official API documentation,
  * it is for internal use. We won't go through the trouble of completely hiding it, the entire
  * module-loader is itself not something an application would want to use.
- * @param {string} name
+ *
+ * @static
+ * @param {string} name The name of the module to be loaded including the path, just as in
+ * CommonJs require() statements
  * @returns {(Object|*)} The export(s) of the module
  */
 export function requireModule (name: string): Object {
@@ -122,7 +131,7 @@ export function requireModule (name: string): Object {
  * @returns {Promise<undefined>}
  */
 const loadAndCompile = async (moduleCodeHash: SHA256Hash, moduleName: string): Promise<void> => {
-    const code: string = await StorageBase.readUTF8TextFile(moduleCodeHash);
+    const code: string = await readUTF8TextFile(moduleCodeHash);
 
     const moduleObj = {
         id: moduleName,
@@ -268,7 +277,7 @@ async function loadModule (name: string): Promise<LoadModule> {
             let moduleExports;
 
             try {
-                moduleExports = await SystemModuleLoader.load(
+                moduleExports = await loadWithSystemLoader(
                     // The leading './' is needed to prevent single words like "identity", which on
                     // node.js at least would not find './identity.js'.
                     './' +
@@ -300,7 +309,7 @@ async function loadModule (name: string): Promise<LoadModule> {
             try {
                 (
                     {obj: moduleObj, hash: moduleHash} =
-                        await StorageVersionedObjects.getObjectByIdObj({
+                        await getObjectByIdObj({
                             type: 'Module',
                             name: nameWithoutJsEnding
                         })
@@ -398,7 +407,7 @@ async function loadModule (name: string): Promise<LoadModule> {
             try {
                 // "await" because on SOME platforms this is asynchronous, and it works with
                 // synchronous results too
-                moduleExports = await SystemModuleLoader.load(moduleName);
+                moduleExports = await loadWithSystemLoader(moduleName);
             } catch (err) {
                 err.stack += (new Error()).stack;
                 throw err;
@@ -420,6 +429,7 @@ async function loadModule (name: string): Promise<LoadModule> {
  * internally in a module cache. To actually *use* a module "require" it. This function is
  * called asynchronously *before* a module is actually being used. The actual import through
  * "require" will be a synchronous step.
+ * @static
  * @param {string} name The name of the module run through the Plan
  * @returns {Promise<LoadModule>} The function resolves with the names of non-ONE-object
  * modules and hashes of the ONE Module objects that were loaded lead by the main module itself,
@@ -432,7 +442,7 @@ export async function load (name: string): Promise<LoadModule> {
 
     try {
         // The "await" enables the try/catch for this promise.
-        return await PromiseUtils.serializeWithType(
+        return await serializeWithType(
             'module-loader.load',
             (): Promise<LoadModule> => loadModule(name)
         );

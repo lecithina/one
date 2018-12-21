@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
@@ -24,11 +29,11 @@ import type {
 } from './storage.js';
 import type {Void} from './type-checks.js';
 
-import * as ObjectRecipes from './object-recipes.js';
+import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes.js';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common.js';
-import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
-import * as StorageVersionedObjects from './storage-versioned-objects.js';
-import * as VersionMapUpdater from './version-map-updater.js';
+import {getObject} from './storage-unversioned-objects.js';
+import {getVersionedObjectByHash} from './storage-versioned-objects.js';
+import {createMapOrAppendEntry as createVersionMapMapOrAppendEntry} from './version-map-updater.js';
 
 /**
  * From the previous results of a Plan stored in the PlanEnd object this function recreates the
@@ -50,7 +55,7 @@ const createPreviousUnversionedObjectResult = async (
         // we got the hash from the list of unversioned results in the PlanEnd object
         obj = (
             ((
-                await StorageUnversionedObjects.getObject(previousResult.reference.hash)
+                await getObject(previousResult.reference.hash)
             ): any): OneUnversionedObjectTypes
         );
     } catch (err) {
@@ -107,20 +112,20 @@ const createPreviousVersionedObjectCreation = async (
         // we got the hash from the list of unversioned results in the PlanEnd object
         obj = (
             ((
-                await StorageVersionedObjects.getVersionedObjectByHash(previousResult.reference.hash)
+                await getVersionedObjectByHash(previousResult.reference.hash)
             ): any): OneVersionedObjectTypes
         );
 
         // Returning previous Plan results should still update the version map - depending on
         // the given version map policy (default is to always update it).
-        const newTimestamp: Void<number> = await VersionMapUpdater.createMapOrAppendEntry(
+        const newTimestamp: Void<number> = await createVersionMapMapOrAppendEntry(
             prevIdHash,
             planEndObj.plan,
             previousResult.reference.hash,
             obj,   // for version map update subscribers
             CREATION_STATUS.EXISTS,
             (
-                versionMapPolicy[ObjectRecipes.ensureVersionedObjectTypeName(previousResult.type)] ||
+                versionMapPolicy[ensureVersionedObjectTypeName(previousResult.type)] ||
                 versionMapPolicy['*'] ||
                 VERSION_UPDATES.ALWAYS
             )
@@ -157,7 +162,7 @@ const createPreviousVersionedObjectCreation = async (
  *
  * The ONE object creation results returned to the caller by the previous Plan are stored in a
  * different format and have to be transformed back into object creation result objects.
- * @private
+ * @static
  * @param {PlanOptions} planOptions
  * @param {PlanEndObj} previousPlanEndObj
  * @returns {Promise<PlanResult>} Resolves with the results of the Plan as an array of
@@ -184,7 +189,7 @@ export async function getPreviousResult (
 
                     if (previousResult) {
                         // Transform stored previous result into the appropriate format
-                        return ObjectRecipes.isVersionedObjectType(previousResult.type) ?
+                        return isVersionedObjectType(previousResult.type) ?
                             // The 2nd and 3rd parameter are used to also update the version map
                             // if the policy says that it should be updated.
                             createPreviousVersionedObjectCreation(

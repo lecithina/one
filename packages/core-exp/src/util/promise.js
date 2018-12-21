@@ -8,6 +8,10 @@
  * @version 0.0.1
  */
 
+/**
+ * @module
+ */
+
 import type {MessageBusObj} from '../message-bus.js';
 import type {Void} from '../type-checks.js';
 
@@ -35,6 +39,7 @@ const MessageBus: MessageBusObj = createMB('util/promise');
  * case: In an IMAP message retrieval application we use this function to create a delay between
  * retries after disconnects from the IMAP server to avoid triggering an alert on the server for
  * too many and too frequent connections.
+ * @static
  * @param {number} delay Delay in milliseconds before the returned promise resolves
  * @param {*} [passThroughArg] Pass-through argument to resolve with, can be used to insert "wait()"
  * in a chain to pass through a value to the next promise function.
@@ -59,6 +64,7 @@ export function wait<T> (delay: number, passThroughArg: T): Promise<T> {
  * **IMPORTANT:** A timeout does not cancel the function that created the promise! It merely
  * returns the rejection from the timeout instead of waiting for the result of the original promise.
  *
+ * @static
  * @param {number} [delay=0] Timeout in milliseconds. If the promise from the function has not
  * resolved by then we return a rejected promise. If the value is undefined or 0 the given
  * promise will be returned right away and no timeout will be run to race against the promise.
@@ -186,10 +192,6 @@ function serialize<T> (...functions: Array<(...args: any) => Promise<T>>): Promi
     // actually created and used, which is why we insert the catch() only here, internally. The
     // promises returned by the serializer remain uncaught!
     // NOTE: However, this may lead to the system not reporting an uncaught promise
-    // Flow issue: https://github.com/facebook/flow/issues/3928
-    // If I add a type and write (err: Error) Flow thinks the Error object can be returned to
-    // the caller simply because temporarily the variable "p" has such a value. But the code
-    // ensures this never happens.
     p = p.catch((err: Error) => {
         err.stack += (new Error()).stack;
         return err;
@@ -228,6 +230,7 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  * *Note:* If any promise in the chain is rejected (directly or by throwing an error)
  * *subsequent functions are not impacted and will still be run*! The serializer's function
  * merely is to ensure that none of the given functions are ever being executed at the same time.
+ * @static
  * @param {string} type The given promise-producing functions are serialized together with any
  * other ones we may already have serialized previously under the given `type` string.
  * @param {...Function} functions Functions that return promises or values, in the latter case
@@ -273,6 +276,7 @@ export async function serializeWithType<T> (
  * promise, always an array of values. What those values are depends on what the individual
  * promises it received resolved with. The function waits until all promises it was given have
  * resolved or rejected.
+ * @static
  * @param {Promise[]} promises An array of Promise objects
  * @returns {Promise<Array<(*|Error)>>} **This promise always resolves** no matter the results
  * of the given promises. It returns resolved as well as rejected promise values as plain values.
@@ -304,6 +308,7 @@ export function settleParallel<T> (
 /**
  * The function returning a promise is executed again when the promise rejects until it either
  * resolves or the maximum number of retries is reached.
+ * @static
  * @param {Function} fn A function returning a promise
  * @param {number} [delay=600] Delay between retries in milliseconds
  * @param {number} [retries=3] How many times to retry
@@ -415,6 +420,7 @@ export async function retry<T> (
  * callback function to. That code, instead of emitting an event or calling your callback
  * function, now calls the resolve or the reject callback of the promise.
  *
+ * @static
  * @returns {TrackingPromiseObj} Returns an object with the tracking promise and its `resolve`
  * and `reject` methods
  */

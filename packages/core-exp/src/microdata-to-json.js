@@ -8,6 +8,16 @@
  * @version 0.0.1
  */
 
+/**
+ * This module provides the same functionality as module microdata-to-object, but the result is
+ * not a Javascript object but a JSON encoded string representation. The purpose of this module
+ * is to serve as a shortcut, instead of converting a ONE object in microdata form to a
+ * Javascript object and then JSON-stringify it this provides a more efficient path. Since no
+ * objects have to be created, both input and output are strings, this probably also conserves
+ * memory.
+ * @module
+ */
+
 /* ***********************************************************************************************
  *
  * THIS MODULE IS ALMOST EXACTLY THE SAME AS microdata-to-object.js
@@ -53,6 +63,7 @@ function wrapStringValuesInQuotes (type: ValueTypeStrings = 'string', value: str
  * value is returned, together with the position counter advanced to the character immediately
  * preceding the last character parsed (matched) by this function.
  * If this function cannot find a match it simply returns no value and the starting position.
+ * @private
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
  * @param {RecipeRule} rule A rule object from ONE object recipes
@@ -270,6 +281,7 @@ function parseNestedData (
  * tags with actual data. This function continues until all rules are exhausted and the last
  * rule ended up finding no matching string (i.e. no matching data value in a span tag with the
  * expected itemprop name).
+ * @private
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
  * @param {RecipeRule[]} rules An array of rules corresponding to all rules for a given ONE
@@ -336,6 +348,7 @@ function parseData (
  *   there either is no more HTML left or the remaining HTML does not fit the rule it is
  *   working on.
  *
+ * @private
  * @param {string} html The full original HTML string
  * @param {number} position The position within the HTML where this function should start
  * @param {string} [itemprop] This property is set for included objects assigned to a property
@@ -421,6 +434,7 @@ function parseObject (
  * console.log(json);
  * // {"type":"Person","data":{"email":"winfried@mail.com"}}
  * @see {@link module:microdata-to-object.convert|microdata-to-object.convert}
+ * @static
  * @param {string} html One object in HTML (MicroData) representation
  * @returns {string} Returns the JSON string version of the parsed microdata
  * @throws {(Error|TypeError)}

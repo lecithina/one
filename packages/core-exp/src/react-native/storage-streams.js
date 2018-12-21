@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {FileCreation} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import type {TrackingPromiseObj} from '../util/promise';
@@ -35,6 +40,7 @@ export const USE_BASE64 = true;
  * **Note:** react-native-fetch-blob streams don't have any flow control: Once started, a new
  * chunk of the given buffer size is read every given number of milliseconds. It only stops if
  * there is an error or when the file is completely read.
+ * @static
  * @param {SHA256Hash} hash Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {('base64'|'utf8')} [encoding] Use 'utf8' for streams of UTF-8 text files if you want
  * them streamed as UTF-8 (otherwise they are just treated as binary streams). Everything else is
@@ -49,7 +55,7 @@ export const USE_BASE64 = true;
  *
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
- *
+ * @static
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  * @throws {TypeError} Throws a synchronous `TypeError` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
@@ -179,7 +185,7 @@ export function createFileReadStream (
  *
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
- *
+ * @static
  * @param {('base64'|'utf8')} encoding 'base64' for binary (buffer as input), 'utf8'
  * for UTF-8 string streams. If undefined on this particular platform "ascii" is used, which is
  * an extremely inefficient type Array<number> that has to be constructed byte by byte. This is
@@ -323,12 +329,13 @@ export function createFileWriteStream (
 }
 
 /**
- * **This method is available on node.js**
+ * **This method is available on node.js only**
  *
  * This method stores streams in binary format. While this is a very low-level function it still
  * belongs here and not into low-level storage module. Direct access to (potentially large)
  * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
  * should not be imported by apps.
+ * @static
  * @param {stream$Readable} readStream
  * @returns {Promise<FileCreation>} A promise with the result of the object creation
  */

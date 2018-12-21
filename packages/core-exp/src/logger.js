@@ -19,21 +19,24 @@
  * level keywords. Development may prefer logs to the console while production COLOR would log via
  * XHR calls to a server.
  *
- * @example
+ * Example
+ *
+ * ```
  * const logger from 'one/lib/logger.js');
  * logger.start();
  *
  * // Or more simply
  * require('one/lib/logger.js').start();
- *
+ * ```
+ * @private
  * @module
  */
 
 /* eslint-disable no-console */
 
-import * as Instance from './instance.js';
 import type {MessageBusObj} from './message-bus.js';
 
+import {getInstanceName} from './instance.js';
 import {create as createMB} from './message-bus.js';
 
 const MessageBus: MessageBusObj = createMB('logger');
@@ -101,7 +104,6 @@ const LEVEL_COLOR = isBrowser ? {
 type LogLevels = 'debug' | 'info' | 'alert' | 'error';
 
 /**
- * @private
  * @typedef {Object} Logger
  * @property {Function} debug This function is used to write "debug" messages to the console.
  * @property {Function} info This function is used to write "info" messages to the console.
@@ -110,7 +112,6 @@ type LogLevels = 'debug' | 'info' | 'alert' | 'error';
  */
 
 /**
- * @private
  * @type {Logger}
  */
 const Log: {[LogLevels]: (id: string, txt: string) => void} = {};
@@ -122,7 +123,7 @@ let printInstanceName: boolean = false;
 ['debug', 'info', 'alert', 'error']
 .forEach((level: LogLevels): void => {
     Log[level] = (id: string, ...messages: Array<string>): void => {
-        const name = printInstanceName ? '[' + Instance.getInstanceName() + '] ' : '';
+        const name = printInstanceName ? '[' + getInstanceName() + '] ' : '';
 
         isBrowser ?
 
@@ -198,6 +199,7 @@ function log (level: LogLevels, src: string, messages: $ReadOnlyArray<mixed>): v
 /**
  * This function attaches the log functions for message bus message types "debug", "log",
  * "alert" and "error" to the message bus. The function take an option object parameter.
+ * @static
  * @param {{includeInstanceName:boolean}} [includeInstanceName={includeInstanceName:false}]
  * @returns {undefined} Returns nothing
  */

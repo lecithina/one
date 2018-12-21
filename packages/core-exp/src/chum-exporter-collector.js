@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {ThrottledFunction} from './util/function.js';
 import type {IteratorCbParam} from './object-graph-iterator.js';
 import type {Void} from './type-checks.js';
@@ -51,8 +56,8 @@ export type HashesCollectionApi = {|
     stop: () => void
 |};
 
-import * as FunctionUtils from './util/function.js';
-import * as PromiseUtils from './util/promise.js';
+import {throttleWithFixedDelay} from './util/function.js';
+import {createTrackingPromise} from './util/promise.js';
 import {BINARY, UTF8} from './object-recipes.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 
@@ -168,7 +173,7 @@ const createWaitForRemoteToCatchUpFn = (
             return Promise.resolve();
         }
 
-        const p = PromiseUtils.createTrackingPromise();
+        const p = createTrackingPromise();
         waitPromises.push(p);
         return p.promise;
     };
@@ -181,7 +186,7 @@ const createWaitForRemoteToCatchUpFn = (
  * remote instance remains connected that it should have access to, or that it gains access to
  * because new rights are created. Hashes are removed from the collection when they are sent to
  * the remote instance.
- * @private
+ * @static
  * @param {function(number,*):Promise<*>} wsSend Websocket promisifier API send function created
  * by {@link module:websocket-promisifier|websocket-promisifier}
  * @param {function(Error)} onSendError
@@ -240,7 +245,7 @@ export function create (
     const {
         cancel: cancelThrottled,
         throttled: sendThrottled
-    }: ThrottledFunction = FunctionUtils.throttleWithFixedDelay(
+    }: ThrottledFunction = throttleWithFixedDelay(
         sendNow,
         maxNotificationDelay,
         onSendError

@@ -12,20 +12,8 @@
  * This module contains the functions to convert ONE objects in their Javascript representation
  * to a UTF-8 microdata string, the format ONE objects are stored in and - very important! - from
  * which the SHA-256 representing the ONE object is calculated.
- * @module
- */
-
-import type {
-    ValueTypeStrings,
-    OneObjectTypes,
-    RecipeRule,
-    OneVersionedIdObjectTypes, OneObjectTypeNames
-} from './core-types.js';
-import type {Void} from './type-checks.js';
-
-/*
- * ABOUT ONE MICRODATA
- * =====================
+ *
+ * ## ABOUT ONE MICRODATA
  *
  * "Recipes" are a collection of rules used to construct microdata strings. ONE microdata
  * *must* be much more finical about syntax than HTML: After all, a crypto-hash of the
@@ -69,13 +57,48 @@ import type {Void} from './type-checks.js';
  * mandatory.
  *
  * RULE MEANINGS: See object-recipes.js, in particular the definition of the JSDoc type
- * "RecipeRule".
+ * {@link RecipeRule}.
+ *
+ * @module
  */
+
+import type {
+    ValueTypeStrings,
+    OneObjectTypes,
+    RecipeRule,
+    OneVersionedIdObjectTypes, OneObjectTypeNames
+} from './core-types.js';
+import type {Void} from './type-checks.js';
 
 import {ORDERED_BY} from './core-types.js';
 import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {stringify} from './util/sorted-stringify.js';
 import {isHash} from './type-checks.js';
+
+/**
+ * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
+ * the beginning of the outer span tag to make ONE ID object microdata from mere ONE object
+ * data. The purpose of the (never written, purely virtual!) attribute is to make ID objects
+ * and ID hashes different from the hash of an ordinary ONE object that happens to have only
+ * the properties that also are ID properties, so that no (concrete) ONE object's SHA-256 is
+ * the same as its ID hash.
+ *
+ * Normal object:
+ *
+ *   `<span itemScope itemType="http://refin.io/MyType">...</span>`
+ *
+ * ID object (purely virtual):
+ *
+ *   `<span data-id-object="true" itemScope itemType="http://refin.io/MyType">...</span>`
+ *
+ * @static
+ * @type {'data-id-object="true"'}
+ */
+export const ID_OBJECT_ATTR = 'data-id-object="true"';
+
+const REFERENCE = 'Reference';
+const REFERENCE_TO_ID = 'ReferenceToId';
+const BASE_TYPES = new Set(['string', 'number', 'boolean']);
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
@@ -100,11 +123,11 @@ function escapeForHtml (html: string): string {
 }
 
 /**
- * Wrapper around Array.prototype.sort that only sorts when the sequence does not matter, which
- * means arrays [1, 3, 2] and [2, 1, 3] are the same because they represent a "bag of values"
+ * A tiny wrapper around Array.prototype.sort that only sorts when the sequence does not matter,
+ * which means arrays [1, 3, 2] and [2, 1, 3] are the same because they represent a "bag of values"
  * rather than an actual sequence. In this case we have to impose an order ourselves so that the
  * same microdata string is created no matter in which (random) order we get the array.
- * @private
+ * @static
  * @param {Array<string>} array MUTATED The string array to be sorted (or not), sorted in place
  * instead of creating a new array for efficiency
  * @param {boolean} [sort=false] Treat the array as an array and not as an unsorted "bag" of
@@ -120,9 +143,6 @@ export function maybeSortAndCreateString (
         array.sort().join('') :
         array.join('');
 }
-
-const REFERENCE = 'Reference';
-const REFERENCE_TO_ID = 'ReferenceToId';
 
 /**
  * @private
@@ -189,8 +209,6 @@ function convertIncludedObject (
         rule.list !== ORDERED_BY.APP
     );
 }
-
-const BASE_TYPES = new Set(['string', 'number', 'boolean']);
 
 /**
  * Checks that the value of an object property fits the ONE object's recipe's `valueType` property,
@@ -438,26 +456,6 @@ function convertNestedObjects (
 }
 
 /**
- * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
- * the beginning of the outer span tag to make ONE ID object microdata from mere ONE object
- * data. The purpose of the (never written, purely virtual!) attribute is to make ID objects
- * and ID hashes different from the hash of an ordinary ONE object that happens to have only
- * the properties that also are ID properties, so that no (concrete) ONE object's SHA-256 is
- * the same as its ID hash.
- *
- * Normal object:
- *
- *   `<span itemScope itemType="http://refin.io/MyType">...</span>`
- *
- * ID object (purely virtual):
- *
- *   `<span data-id-object="true" itemScope itemType="http://refin.io/MyType">...</span>`
- *
- * @type {string}
- */
-export const ID_OBJECT_ATTR = 'data-id-object="true"';
-
-/**
  * Converts the data for one given ONE object type to microdata by iterating over all rules of
  * the object-type's rule-set for the given type. Note: This means that properties not mentioned
  * in the rule set are simply ignored.
@@ -550,6 +548,7 @@ function convertObject (
  * **Note** Any property not found in a rule is ignored - we iterate over the rules and
  * then check for a property on the object. Also, any rule for which there is no data is ignored
  * unless it is an ID rule, since properties identifying the object cannot be missing.
+ * @static
  * @param {OneObjectTypes} obj A Javascript object describing a ONE object
  * @param {boolean} [makeIdObject=false] If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash. This also adds an

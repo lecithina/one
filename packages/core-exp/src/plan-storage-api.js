@@ -8,6 +8,12 @@
  * @version 0.0.1
  */
 
+/**
+ * This module creates the storage API object for Plans, whenever a new Plan is created.
+ * @private
+ * @module
+ */
+
 import type {
     OneObjectTypes,
     OneUnversionedObjectTypes,
@@ -37,15 +43,19 @@ export type PlanStorageApiAndWriters = {|
     writers: PlanWritersPromises
 |};
 
-import * as ObjectRecipes from './object-recipes.js';
-import * as StorageBase from './system/storage-base.js';
-import * as StorageStreams from './system/storage-streams.js';
-import * as StorageUnversionedObjects from './storage-unversioned-objects.js';
-import * as StorageVersionedObjects from './storage-versioned-objects.js';
+import {isVersionedObjectType} from './object-recipes.js';
+import {
+    storeUnversionedObjects as internalStoreUnversionedObjectsFn,
+    storeUTF8Clob
+} from './system/storage-base.js';
+import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams.js';
+import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects.js';
+import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects.js';
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a
  * per-Plan write-storage API object for ONE object creating modules to use.
+ * @static
  * @param {PlanOptions} planOptions
  * @param {SHA256Hash} planHash The hash of the Plan creating the objects
  * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} callPlan
@@ -80,8 +90,9 @@ export function create (
         // is a feature reserved for writing certain internal ONE objects like system maps
         // or PlanEnd objects that are stored under a fixed hash different from the one of
         // their actual content.
-        const writerPromise: Promise<UnversionedObjectResult<T>> =
-            StorageUnversionedObjects.storeUnversionedObject(obj);
+        const writerPromise: Promise<UnversionedObjectResult<T>> = internalStoreUnversionedObjectFn(
+            obj
+        );
 
         writers.objects.push(((writerPromise: any): Promise<AnyObjectCreation>));
 
@@ -107,7 +118,7 @@ export function create (
         // or PlanEnd objects that are stored under a fixed hash different from the one of
         // their actual content.
         const writerPromise: Promise<Array<UnversionedObjectResult<T>>> =
-            StorageBase.storeUnversionedObjects(objs);
+            internalStoreUnversionedObjectsFn(objs);
 
         writers.objectsBulk.push(((writerPromise: any): Promise<Array<AnyObjectCreation>>));
 
@@ -127,7 +138,7 @@ export function create (
     async function storeVersionedObject<T: OneVersionedObjectTypes> (
         obj: T
     ): Promise<VersionedObjectResult<T>> {
-        const writerPromise: Promise<VersionedObjectResult<T>> = StorageVersionedObjects.storeVersionedObject(
+        const writerPromise: Promise<VersionedObjectResult<T>> = internalStoreVersionedObjectFn(
             obj,
             planHash,
             // If undefined defaults to always updating the version map
@@ -197,14 +208,9 @@ export function create (
         return planResult.results;
     };
 
-    // To satisfy Flow which does not accept type refinement checks for an object property in the
-    // outer scope because it does not/cannot check if the object is mutated between property
-    // check and property use
-    const storeNodeJSReadStream = StorageStreams.storeNodeJSReadStream;
-
     const api: WriteStorageApi = {
         storeUTF8Clob: async function (str: string): Promise<FileCreation> {
-            const writerPromise: Promise<FileCreation> = StorageBase.storeUTF8Clob(str);
+            const writerPromise: Promise<FileCreation> = storeUTF8Clob(str);
 
             writers.clobs.push(writerPromise);
 
@@ -217,7 +223,7 @@ export function create (
             }
         },
         createFileWriteStream: function (encoding?: 'base64' | 'utf8'): SimpleWriteStream {
-            const stream: SimpleWriteStream = StorageStreams.createFileWriteStream(encoding);
+            const stream: SimpleWriteStream = createFileWriteStream(encoding);
 
             writers.blobs.push(stream.promise);
 
@@ -238,7 +244,7 @@ export function create (
         storeUnversionedObjects,
         storeVersionedObject,
         storeObject: function <T: OneObjectTypes> (obj: T): Promise<AnyObjectCreation> {
-            return ObjectRecipes.isVersionedObjectType(obj.type) ?
+            return isVersionedObjectType(obj.type) ?
                 storeVersionedObject((obj: any)) :
                 storeUnversionedObject((obj: any));
         },

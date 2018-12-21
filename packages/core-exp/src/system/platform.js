@@ -9,6 +9,10 @@
  */
 
 /**
+ * @module
+ */
+
+/**
  * Platform-specific string constant, one of 'rn' (React Native), 'browser', 'node' (node.js)
  * The value of this constant will be one of
  * {@link module:storage-base-common:PLATFORMS|storage-base-common:PLATFORMS}. Import that enum

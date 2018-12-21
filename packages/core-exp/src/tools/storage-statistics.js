@@ -5,11 +5,13 @@
 /* eslint-disable no-console */
 
 /**
- * @file Find hashes of unfinished Plans
+ * Find hashes of unfinished Plans
  *
  * Usage:
  *
  *   flow-node ./tools/storage-statistics.js
+ *
+ * @module
  */
 
 import type {OneObjectTypeNames} from '../core-types.js';
@@ -29,6 +31,7 @@ if (!directory) {
 }
 
 /**
+ * @static
  * @returns {Promise<void>}
  */
 async function run () {

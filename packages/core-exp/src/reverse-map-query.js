@@ -57,8 +57,6 @@
  * targetObjHash,referencingObjIdHash,referencingObjHash
  * targetObjHash,referencingObjIdHash,referencingObjHash
  * ...
- * ```
- *
  * @module
  */
 
@@ -82,8 +80,8 @@ export type HashAndIdHashAndTimestamp = {|
 |};
 
 import {createArrayValueMap} from './util/function.js';
-import * as StorageBase from './system/storage-base.js';
-import * as VersionMapQuery from './version-map-query.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import {getNthEntry as getNthVersionMapEntry} from './version-map-query.js';
 import {ensureHash} from './type-checks.js';
 
 /**
@@ -99,7 +97,7 @@ import {ensureHash} from './type-checks.js';
  * The given reverse map filename is checked against the expected pattern for these files, which is
  *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
  * and a `TypeError` is thrown if the pattern does not fit.
- *
+ * @static
  * @param {string} mapName The filename of the reverse map
  * @returns {Promise<Array<Array<SHA256Hash>>>} Returns an array of pairs of hashes and ID
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
@@ -115,7 +113,7 @@ export async function getAllValues (
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
+        mapData = await readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             return [];
@@ -199,7 +197,7 @@ async function filterNonCurrentLinks (
         const rawResults: Array<Void<HashAndIdHashAndTimestamp>> = await Promise.all(
             [...idHashesMap.keys()]
             .map(async (idHash: SHA256Hash): Promise<Void<HashAndIdHashAndTimestamp>> => {
-                const {timestamp, hash}: VersionMapEntry = await VersionMapQuery.getNthEntry(
+                const {timestamp, hash}: VersionMapEntry = await getNthVersionMapEntry(
                     idHash
                 );
 
@@ -248,7 +246,7 @@ async function filterNonCurrentLinks (
  * grant access through the latest version. If a {@link PersonObj|Person} once was member of a
  * group but is not a member in the latest version of the group they should not get access.
  * Similar for Access objects which revoke a previously granted right.
- *
+ * @static
  * @param {string} mapName The filename of the reverse map
  * @param {number} [createdAfter] Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
@@ -285,7 +283,7 @@ export async function getAllValuesLinkingMostCurrent (
  * The given reverse map filename is checked against the expected pattern for these files, which is
  *   Hash-of-object-the-map-is-for.[H|I].to.ReferencingOneObjectTypeName
  * and a `TypeError` is thrown if the pattern does not fit.
- *
+ * @static
  * @param {string} mapName The filename of the reverse map to be loaded
  * @returns {Promise<Map<SHA256Hash, Array<Array<SHA256Hash>>>>} Returns a Map object where the
  * keys are object hashes of all object versions the given map is for (exactly one for the reverse
@@ -302,7 +300,7 @@ export async function getAllEntries (
     let mapData: string;
 
     try {
-        mapData = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
+        mapData = await readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             return new Map();

@@ -45,8 +45,9 @@
  * the from-hash can be any hash of an object that is a version of the ID object identified by
  * the ID hash.
  *
+ * Also see module map-query.
+ * @private
  * @module
- * @see {@link module:map-query|map-query}
  */
 
 import type {ObjectCreationStatus} from './storage.js';
@@ -68,9 +69,13 @@ export type ReverseMapEntry = {|
     toIdHash?: SHA256Hash
 |};
 
-import * as StorageBase from './system/storage-base.js';
-import * as StorageBaseCommon from './storage-base-common.js';
-import * as PromiseUtils from './util/promise.js';
+import {
+    appendUTF8SystemMapFile,
+    readUTF8TextFile,
+    writeUTF8SystemMapFile
+} from './system/storage-base.js';
+import {CREATION_STATUS} from './storage-base-common.js';
+import {serializeWithType} from './util/promise.js';
 
 /**
  * @private
@@ -96,7 +101,7 @@ async function serializedAppendEntry (
     let mapContents: string = '';
 
     try {
-        mapContents = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
+        mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             err.stack += (new Error()).stack;
@@ -106,23 +111,24 @@ async function serializedAppendEntry (
 
     // DUPLICATES ARE UNNECESSARY
     if (mapContents.includes(newEntry)) {
-        return StorageBaseCommon.CREATION_STATUS.EXISTS;
+        return CREATION_STATUS.EXISTS;
     }
 
     // We can ignore the result of the write operation: The status returned will always be
     // "NEW" and the name is fixed anyway.
     try {
-        await StorageBase.appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
+        await appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
     }
 
-    return StorageBaseCommon.CREATION_STATUS.NEW;
+    return CREATION_STATUS.NEW;
 }
 
 /**
  * Note: There are no duplicate entries. Every entry needs to exist only once.
+ * @static
  * @param {string} mapName The filename of the reverse map to append to. It is based on an ID
  * hash if the map is for a versioned object, the concrete hash if it is for an unversioned object.
  * @param {SHA256Hash} fromHash **From** the target of a reference (a hash, or an ID hash if the
@@ -149,7 +155,7 @@ export function createMapOrAppendEntry (
         );
     }
 
-    return PromiseUtils.serializeWithType(
+    return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
         // there were two createMapOrAppendEntry() calls one might load the file, then the
@@ -182,7 +188,7 @@ async function serializedRemoveEntry (
     let mapContents: string;
 
     try {
-        mapContents = await StorageBase.readUTF8TextFile(mapName, 'reverse-maps');
+        mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
     } catch (err) {
         err.stack += (new Error()).stack;
         throw err;
@@ -200,7 +206,7 @@ async function serializedRemoveEntry (
 
     if (mapContents.length !== newMapContents.length) {
         try {
-            await StorageBase.writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
+            await writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
         } catch (err) {
             err.stack += (new Error()).stack;
             throw err;
@@ -221,7 +227,7 @@ async function serializedRemoveEntry (
  * It is the "value" part of the ReverseMap, the hash back to the referencing object, that we
  * look for. The key does not matter, entries for _any_ key should be removed if they point to
  * the object that is about to be removed.
- *
+ * @static
  * @param {string} mapName The filename of the (system) map to append to
  * @param {SHA256Hash} toHash
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
@@ -234,7 +240,7 @@ export function removeEntry (mapName: string, toHash: SHA256Hash): Promise<boole
         );
     }
 
-    return PromiseUtils.serializeWithType(
+    return serializeWithType(
         // It is sufficient to serialize only this operation, interference with versioned-object
         // creation or retrieval does not matter. So we only guard against "lost writes": If
         // there were two createMapOrAppendEntry() calls one might load the file, then the other,

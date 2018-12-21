@@ -9,7 +9,7 @@
  */
 
 /**
- * This is a module that is used with a Plan creation function.
+ * **This is a module that is used with a Plan creation function.**
  * @module
  */
 
@@ -33,6 +33,7 @@ import {ensureRecipeObj} from './type-checks.js';
  * this function does not do since you could create or update an inactive instance.
  * Note that recipes are *not* added to the runtime, since you might be updating an inactive
  * Instance object.
+ * @static
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {string} instanceName A name given to the instance by the user
  * @param {PersonObj} ownerId The ID Person object of the instance owner

@@ -265,6 +265,8 @@ async function setAccessForOneObject (
  *         }
  *     ]
  * );
+ *
+ * @static
  * @param {WriteStorageApi} WriteStorage Storage API object with write functions
  * @param {Array<SetAccessParam>} accessRequests An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.

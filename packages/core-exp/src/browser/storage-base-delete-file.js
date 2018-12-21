@@ -8,6 +8,11 @@
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {StorageDirTypes} from '../storage-base-common.js';
 
 import {getDbInstance} from './storage-base.js';
@@ -17,7 +22,7 @@ import {getDbInstance} from './storage-base.js';
  * happens, no error is thrown.
  *
  * **Note:** There will be no error if the file to be deleted does not exist to begin with.
- *
+ * @static
  * @param {string} filename The key to be deleted from the database
  * @param {StorageDirTypes} [type='objects')]
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.

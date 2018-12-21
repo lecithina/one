@@ -8,6 +8,14 @@
  * @version 0.0.1
  */
 
+/**
+ * An implementation of a clone function for Javascript objects.
+ * This utility module can be used by anyone, there is nothing specific to ONE in it apart from
+ * putting in support for the kinds of objects we may need (which is quite exhaustive though,
+ * albeit incomplete).
+ * @module
+ */
+
 import {isObject} from '../type-checks.js';
 
 /**
@@ -47,6 +55,7 @@ import {isObject} from '../type-checks.js';
  * -
  * {@link https://stackoverflow.com/q/728360/544779|SO: How do I correctly clone a JavaScript object?}
  *
+ * @static
  * @param {Object} objectToBeCloned The object to be cloned is not changed by this function
  * @returns {Object} Returns a new object which is a clone of the given object's enumerable
  * properties

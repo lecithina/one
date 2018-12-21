@@ -9,6 +9,11 @@
  */
 
 /**
+ * @private
+ * @module
+ */
+
+/**
  * These constants are used in `[system]/storage-base.js` to provide easy runtime platform
  * detection without code. Import `platform` from `system/storage-base.js`, it will be one of
  * these constants. The actual strings may change, but if you use this enum they keys will

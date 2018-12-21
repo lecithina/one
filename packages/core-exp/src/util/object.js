@@ -8,6 +8,12 @@
  * @version 0.0.1
  */
 
+/**
+ * Helper functions for (ONE) objects. Most of them are only useful for ONE objects, except for
+ * `createReadonlyTrackingObj()` which works for any Javascript object.
+ * @module
+ */
+
 import type {
     OneObjectTypeNames,
     OneObjectTypes,
@@ -19,15 +25,21 @@ import * as CryptoHelpers from '../system/crypto-helpers.js';
 import * as ObjectRecipes from '../object-recipes.js';
 import * as ObjectToMicrodata from '../object-to-microdata.js';
 
+/**
+ * A string constant.
+ * @typedef {'<span itemscope itemtype="http://refin.io/'} MICRODATA_START
+ */
 export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
  * format and then calculates and returns the crypto-hash over that string.
- * @param {OneObjectTypes} obj
+ * @static
+ * @param {OneObjectTypes} obj A ONE object in Javascript object format (if it was microdata
+ * format one could caclulate the hash directly)
  * @param {boolean} [makeIdObject] If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash.
- * @returns {Promise<SHA256Hash>}
+ * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
  */
 export function calculateHashOfObj (
     obj: $ReadOnly<OneObjectTypes>,
@@ -43,6 +55,7 @@ export function calculateHashOfObj (
  * ID object (i.e. it only has fields defined as "ID fields in object-recipes.js for the given
  * type of ONE object), converts that into a microdata string, and then calculates the
  * crypto-hash of that string.
+ * @static
  * @param {OneVersionedObjectTypes} obj A versioned ONE object
  * @returns {Promise<SHA256Hash>} ID hash of the given versioned ONE object
  */
@@ -55,6 +68,7 @@ export function calculateIdHashOfObj (
 /**
  * This function extracts the ONE object type name string from the "itemtype" attribute of the
  * span tag surrounding ONE object data in its microdata HTML string representation.
+ * @static
  * @param {string} microdata
  * @returns {OneObjectTypeNames} The type string of the given object
  */
@@ -75,11 +89,12 @@ export function getTypeFromMicrodata (microdata: string): OneObjectTypeNames {
 }
 
 /**
+ * A Set object containing the strings 'boolean', 'number', 'string', 'symbol'.
+ *
  * These are pure value types, i.e. unlike a reference value pointing to an object guarding just
  * those values is sufficient to protect them from being mutated.
- * @private
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures}
- * @type {Set<string>}
+ * @typedef {Set<string>} BASIC_TYPES
  */
 const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
 
@@ -89,6 +104,7 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * not possible, but we can create an object with no setters and with getters that deliver the
  * values of the respective property of the original object, as a real-time and read-only copy
  * of the object.
+ * @static
  * @param {Object} obj An object whose top-level enumerable properties will be made available
  * through a new read-only object
  * @param {boolean} [includeMutableReferences=false] Only the basic types `number`, `boolean` and
