@@ -30,13 +30,17 @@
 'use strict';
 
 /**
- * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
+/**
+ * @module
+ */
+
+import type {MessageBusObj} from './message-bus.js';
 import type {MessageRequestHandler} from './websocket-request-handler.js';
 import type {BinaryMessageHandler, MessageResponseHandler} from './websocket-response-handler.js';
 import type {WriteStorageApi} from './storage.js';
@@ -47,7 +51,6 @@ import type {Null, Void} from './type-checks.js';
  * The numbers are without network overhead. The number of sent requests always includes the
  * connect request, so after communication finished both parties will have sent one more request
  * than they themselves received, since the connect request is to the communication server!
- * @global
  * @typedef {Object} WebsocketStatistics
  * @property {number} sent Total number of application bytes sent thus far
  * @property {number} received Total number of application bytes received thus far
@@ -77,10 +80,9 @@ export type WebsocketStatistics = {|
  * promise with an Error object with code and reason in the Error's `message` string property.
  *
  * The possible close codes and reasons are described at
- * {@link module:websocket-promisifier~CLOSE_EVENT|websocket-promisifier~CLOSE_EVENT}
+ * {@link module:websocket-promisifier~CLOSE_CODES|websocket-promisifier~CLOSE_CODES}
  *
  * Note that none of the API functions need to be bound (they don't use `this`).
- * @global
  * @typedef {Object} WebsocketPromisifierAPI
  * @property {Promise&lt;{code:number,reason:string}>} promise Promise tracking the websocket state
  * @property {function(string,string,number=):Promise&lt;undefined>} connect Params: URL, group name
@@ -104,7 +106,6 @@ export type WebsocketPromisifierAPI = {|
 |};
 
 /**
- * @global
  * @typedef {Object} MsgResponseObject
  * @property {number} responseId Request-response property (same ID as in the request) which
  * resolves the promise created on the sender side when the request was sent
@@ -136,7 +137,6 @@ export type MsgResponseObject = {|
 |};
 
 /**
- * @global
  * @typedef {Object} MsgRequestObject
  * @property {number} requestId Request property The ID is increased by 1 for each new request
  * @property {number} type Request property The type is used to select the service function on
@@ -160,30 +160,31 @@ export type MsgRequestObject = {|
 |};
 
 /**
- * @extends Error
- * @property {'ConnectError'} name
- * @property {number} code
+ * A `WebsocketError` is a type of `Error` with a fixed name property string value and an
+ * additional numeric `code` WebsocketError. The code makes it easier to write code reacting to
+ * different error variants. They are constructed by taking any Javascript `Error` object, usually
+ * `Error` itself, and changing it by setting the `name` property and adding the additional
+ * property "`code`" (if there already was such a property on the given object it is replaced).
+ * @typedef {Object} WebsocketError
+ * @augments {Error}
+ * @property {'WebsocketError'} name Fixed string 'WebsocketError'
+ * @property {number} code A numeric error code
  */
-class WebsocketError extends Error {
-    code: number;
+export type WebsocketError = Error &amp; {
+    ...Error,
+    name: 'WebsocketError',
+    code: $Values&lt;typeof CLOSE_CODES>
+};
 
-    constructor (msg: string, code?: number = CLOSE_EVENT.ERROR) {
-        super(msg);
-        this.name = 'WebsocketError';
-        this.code = code;
-    }
-}
+import {create as createMB} from './message-bus.js';
+import {createTrackingPromise} from './util/promise.js';
+import {createReadonlyTrackingObj} from './util/object.js';
+import {isObject, isNumber} from './type-checks.js';
+import {create as createWebsocket} from './system/websocket.js';
+import {createHandler as createWSRequestHandler} from './websocket-request-handler.js';
+import {createHandler as createWSResponseHandler} from './websocket-response-handler.js';
 
-const MessageBus = require('./message-bus.js').create('websocket-promisifier');
-const PromiseUtils = require('./util/promise.js');
-const ObjectUtils = require('./util/object.js');
-const TypeChecks = require('./type-checks.js');
-const WSFactory = require('./system/websocket.js');
-const WSRequestHandler = require('./websocket-request-handler.js');
-const WSResponseHandler = require('./websocket-response-handler.js');
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isObject = TypeChecks.isObject;
+const MessageBus: MessageBusObj = createMB('websocket-promisifier');
 
 /**
  * WebSocket CloseEvent codes used by
@@ -212,7 +213,7 @@ const isObject = TypeChecks.isObject;
  *   CONNECT_TIMEOUT: 4012
  * }}
  */
-const CLOSE_EVENT = {
+export const CLOSE_CODES = {
     NORMAL: 1000,
     NO_STATUS: 1005,  // Result of calling ws.close() - without code
 
@@ -227,12 +228,36 @@ const CLOSE_EVENT = {
     CONNECT_TIMEOUT: 4012
 };
 
-module.exports.CLOSE_EVENT = CLOSE_EVENT;
-
-// When sending requests to the remote client undefined values in JSON-stringified arguments
-// that are undefined are represented by this string constant. JSON.stringify would turn
-// undefined into null.
+/**
+ * When sending requests to the remote client undefined values in JSON-stringified arguments
+ * that are undefined are represented by this string constant. JSON.stringify would turn
+ * undefined into null.
+ * @private
+ * @type {'$$ONE$$UNDEFINED$$'}
+ */
 const UNDEFINED_STR = '$$ONE$$UNDEFINED$$';
+
+/**
+ * IMPURE FUNCTION
+ * Receives an `Error` object, sets its `name` property to a fixed string, adds a numeric `code`
+ * property and then returns the same now modified `Error` object as type `WebsocketError`.
+ * @private
+ * @param {Error} err MUTATED An `Error` object to be modified
+ * @param {number} code A numeric code added to the `Error` object to be used by code to check
+ * for different variants of errors
+ * @returns {WebsocketError} Returns the error object received as input after modifying it to be
+ * a `WebsocketError`
+ */
+function decorateAsWebsocketError (
+    err: Error,
+    code: $Values&lt;typeof CLOSE_CODES> = CLOSE_CODES.ERROR
+): WebsocketError {
+    // For Flow: A new pointer to the Error object
+    const e: WebsocketError = (err: any);
+    e.name = 'WebsocketError';
+    e.code = code;
+    return e;
+}
 
 /**
  * Two types of messages: binary or JSON. The former always are chunks of files streamed to us
@@ -293,13 +318,14 @@ const createJsonMessageHandler = (
 // TODO Reuse of connection for different purposes: add channels, create only one connection
 
 /**
+ * @private
  * @param {string} key Ignored/unused
  * @param {*} value
  * @returns {undefined} Returns nothing
  * @throws {TypeError} Throws a `TypeError` if any parameter does not survive being
  * JSON.stringified and then JSON.parsed
  */
-const handleUnstringifiableValues = function (key: string, value: mixed): mixed {
+function handleUnstringifiableValues (key: string, value: mixed): mixed {
     // Support "undefined" so that optional parameters using variables with a possible value of
     // "undefined" can be used as arguments when sending requests
     if (typeof value === 'undefined') {
@@ -318,17 +344,17 @@ const handleUnstringifiableValues = function (key: string, value: mixed): mixed 
     }
 
     return value;
-};
+}
 
 /**
  * The function requires a {@link WriteStorageApi} object provided to object-creating functions
  * run through a Plan creation storage method. Write access is only possible through a Plan.
- *
+ * @static
  * @param {WriteStorageApiObj} WriteStorage Storage API object with write functions
  * made available to modules called through a Plan.
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object
  */
-module.exports.create = function (
+export function create (
     WriteStorage: WriteStorageApi
 ): WebsocketPromisifierAPI {
     // Writing to storage is only allowed if we got a WriteStorageApiObj storage write
@@ -365,14 +391,14 @@ module.exports.create = function (
         requestsReceivedTotal: 0
     };
 
-    const pubStats: $ReadOnly&lt;WebsocketStatistics> = ObjectUtils.createReadonlyTrackingObj(
+    const pubStats: $ReadOnly&lt;WebsocketStatistics> = createReadonlyTrackingObj(
         statistics
     );
 
     // TWO DIFFERENT PROMISES: The one for the function we are in is for the connect-request
     // only. The one created here is for the entire websocket connection. The creation of
     // passive "tracking promises" is explained at PromiseUtils.createTrackingPromise
-    const wsTracker: TrackingPromiseObj&lt;WebsocketStatistics> = PromiseUtils.createTrackingPromise();
+    const wsTracker: TrackingPromiseObj&lt;WebsocketStatistics> = createTrackingPromise();
 
     // Prevent "Unhandled promise rejection" errors if the "promise" API property is not used
     wsTracker.promise.catch(ignore => undefined);
@@ -390,11 +416,21 @@ module.exports.create = function (
     const sendFn = (type: number, ...args: $ReadOnlyArray&lt;mixed>): Promise&lt;mixed> => {
         return new Promise((resolve, reject): void => {
             if (ws === undefined) {
-                return reject(new WebsocketError('Not connected'));
+                return reject(
+                    decorateAsWebsocketError(new Error('Not connected'))
+                );
             }
 
             if (ws.readyState !== ws.OPEN) {
-                return reject(new WebsocketError('Connection is not open'));
+                return reject(
+                    decorateAsWebsocketError(new Error('Connection is not open'))
+                );
+            }
+
+            if (!isNumber(type) || type &lt;= 0) {
+                return reject(
+                    new TypeError(`"type" must be a number > 0 but is ${type} (${typeof type})`)
+                );
             }
 
             const requestId: number = statistics.requestsSentTotal;
@@ -424,10 +460,10 @@ module.exports.create = function (
 
     const closeFn = (): void => {
         if (ws === undefined) {
-            throw new WebsocketError('Not connected');
+            throw decorateAsWebsocketError(new Error('Not connected'));
         }
 
-        ws.close(CLOSE_EVENT.NORMAL, 'Application called close()');
+        ws.close(CLOSE_CODES.NORMAL, 'Application called close()');
     };
 
     /**
@@ -444,9 +480,12 @@ module.exports.create = function (
         timeout?: number = 120000
     ): Promise&lt;void> => {
         return new Promise((resolve, reject): void => {
-            MessageBus.send('log', 'Connect to ' + commServerUrl + ', group: ' + commServerGroupName);
+            MessageBus.send(
+                'log',
+                'Connect to ' + commServerUrl + ', group: ' + commServerGroupName
+            );
 
-            ws = new WSFactory.create(commServerUrl);
+            ws = createWebsocket(commServerUrl);
 
             const sendOrig = ws.send.bind(ws);
 
@@ -456,9 +495,13 @@ module.exports.create = function (
 
             const timeoutId: TimeoutID = setTimeout(
                 () => {
-                    ws.close(CLOSE_EVENT.CONNECT_TIMEOUT, 'Connection timeout');
-                    reject(
-                        new WebsocketError('Connection timeout', CLOSE_EVENT.CONNECT_TIMEOUT)
+                    ws.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
+
+                    return reject(
+                        decorateAsWebsocketError(
+                            new Error('Connection timeout'),
+                            CLOSE_CODES.CONNECT_TIMEOUT
+                        )
                     );
                 },
                 timeout
@@ -505,7 +548,7 @@ module.exports.create = function (
                 ws.send(
                     JSON.stringify({
                         requestId: connectRequestId,
-                        type: 'REGISTER',
+                        type: 0,  // Reserved type number for the initial registration request
                         args: commServerGroupName
                     })
                 );
@@ -516,12 +559,15 @@ module.exports.create = function (
             // The error leads to the closing of the connection, so the wsTracker promise will be
             // rejected
             ws.onerror = (ev: Event): void => {
-                wrappedReject(new WebsocketError('Unspecified Error'));
+                wrappedReject(
+                    decorateAsWebsocketError(new Error('Unspecified error'))
+                );
+
                 // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
                 // pointless NOOP after the "onopen" event, of course. This is meaningful only for
                 // errors occurring before the "onopen" event fires.
                 // NOTE: onerror has no text (https://stackoverflow.com/a/18804298/544779)
-                ws.close(CLOSE_EVENT.ERROR, 'WebSocket Error');
+                ws.close(CLOSE_CODES.ERROR, 'WebSocket Error');
             };
 
             // Create response handler functions for messages we receive in response to our
@@ -537,14 +583,14 @@ module.exports.create = function (
                 binaryResponseMsgHandler: BinaryMessageHandler,
                 jsonResponseMsgHandler: MessageResponseHandler,
                 cancelWriteStreamsOnWsClose: () => void
-            } = WSResponseHandler.createHandlers(
+            } = createWSResponseHandler(
                 WriteStorage, requests, ws
             );
 
             const {
                 requestMsgHandler,
                 cancelReadStreamsOnWsClose
-            } = WSRequestHandler.createHandler(getService, ws);
+            } = createWSRequestHandler(getService, ws);
 
             // The message handler function creation has to happen outside the "onmessage" event
             // handler using them. We don't want to create a new handler function each time an
@@ -558,9 +604,9 @@ module.exports.create = function (
             // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
             // Not usually set: ev.code (number), ev.reason (string)
             ws.onclose = (ev: CloseEvent): void => {
-                const error = new WebsocketError(
-                    ev.reason || 'Unknown reason',
-                    ev.code || CLOSE_EVENT.ERROR
+                const error = decorateAsWebsocketError(
+                    new Error(ev.reason || 'Unknown reason'),
+                    ev.code
                 );
 
                 // This always is a rejected promise regardless of websocket close code since we
@@ -574,8 +620,8 @@ module.exports.create = function (
                 // of the connection by the communication server; or there is a timeout because
                 // the other party never shows up
                 if (
-                    ev.code === CLOSE_EVENT.COMM_SERVER_REGISTRATION_FAILED ||
-                    ev.code === CLOSE_EVENT.CONNECT_TIMEOUT
+                    ev.code === CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED ||
+                    ev.code === CLOSE_CODES.CONNECT_TIMEOUT
                 ) {
                     // The initial connect request should not be the cause of a "Request pending
                     // upon close" error message (added below).
@@ -591,7 +637,7 @@ module.exports.create = function (
                     error.message += '; Requests pending upon close: ' + requests.size.toString();
                 }
 
-                if (ev.code === CLOSE_EVENT.NORMAL || ev.code === CLOSE_EVENT.PARTNER_DISCONNECT) {
+                if (ev.code === CLOSE_CODES.NORMAL || ev.code === CLOSE_CODES.PARTNER_DISCONNECT) {
                     wsTracker.resolve(statistics);
                 } else {
                     wsTracker.reject(error);
@@ -622,7 +668,7 @@ module.exports.create = function (
                     err.stack += (new Error()).stack;
                     MessageBus.send('error', err);
                     // No details are sent across the wire
-                    ws.close(CLOSE_EVENT.ERROR, 'Internal error handling received message');
+                    ws.close(CLOSE_CODES.ERROR, 'Internal error handling received message');
                 }
             };
         });
@@ -684,7 +730,7 @@ module.exports.create = function (
             }
         }: Object)
     );
-};
+}
 </code></pre>
         </article>
     </section>
@@ -695,7 +741,7 @@ module.exports.create = function (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

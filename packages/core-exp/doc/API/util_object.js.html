@@ -30,11 +30,16 @@
 'use strict';
 
 /**
- * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
+ */
+
+/**
+ * Helper functions for (ONE) objects. Most of them are only useful for ONE objects, except for
+ * `createReadonlyTrackingObj()` which works for any Javascript object.
+ * @module
  */
 
 import type {
@@ -44,56 +49,60 @@ import type {
     OneVersionedObjectTypes
 } from '../core-types.js';
 
-const CryptoHelpers = require('../system/crypto-helpers.js');
-const ObjectRecipes = require('../object-recipes.js');
-const ObjectToMicrodata = require('../object-to-microdata.js');
+import * as CryptoHelpers from '../system/crypto-helpers.js';
+import * as ObjectRecipes from '../object-recipes.js';
+import * as ObjectToMicrodata from '../object-to-microdata.js';
 
-const MICRODATA_START = '&lt;span itemscope itemtype="http://gecko.io/';
-
-module.exports.MICRODATA_START = MICRODATA_START;
+/**
+ * A string constant.
+ * @typedef {'&lt;span itemscope itemtype="http://refin.io/'} MICRODATA_START
+ */
+export const MICRODATA_START = '&lt;span itemscope itemtype="http://refin.io/';
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
  * format and then calculates and returns the crypto-hash over that string.
- * @param {OneObjectTypes} obj
+ * @static
+ * @param {OneObjectTypes} obj A ONE object in Javascript object format (if it was microdata
+ * format one could caclulate the hash directly)
  * @param {boolean} [makeIdObject] If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash.
- * @returns {Promise&lt;SHA256Hash>}
+ * @returns {Promise&lt;SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
  */
-module.exports.calculateHashOfObj = function (
-    obj: OneObjectTypes,
+export function calculateHashOfObj (
+    obj: $ReadOnly&lt;OneObjectTypes>,
     makeIdObject: boolean = false
 ): Promise&lt;SHA256Hash> {
     // This function will do the TypeError throwing for us if the object is not a valid ONE object
     const microdata: string = ObjectToMicrodata.convert(obj, makeIdObject);
     return CryptoHelpers.createCryptoHash(microdata);
-};
-
-const calculateHashOfObj = module.exports.calculateHashOfObj;
+}
 
 /**
  * This function takes a ONE object in Javascript object representation, converts it into an
  * ID object (i.e. it only has fields defined as "ID fields in object-recipes.js for the given
  * type of ONE object), converts that into a microdata string, and then calculates the
  * crypto-hash of that string.
+ * @static
  * @param {OneVersionedObjectTypes} obj A versioned ONE object
  * @returns {Promise&lt;SHA256Hash>} ID hash of the given versioned ONE object
  */
-module.exports.calculateIdHashOfObj = function (
-    obj: OneVersionedObjectTypes | OneVersionedIdObjectTypes
+export function calculateIdHashOfObj (
+    obj: $ReadOnly&lt;OneVersionedObjectTypes | OneVersionedIdObjectTypes>
 ): Promise&lt;SHA256Hash> {
     return calculateHashOfObj(obj, true);
-};
+}
 
 /**
  * This function extracts the ONE object type name string from the "itemtype" attribute of the
  * span tag surrounding ONE object data in its microdata HTML string representation.
+ * @static
  * @param {string} microdata
  * @returns {OneObjectTypeNames} The type string of the given object
  */
-module.exports.getTypeFromMicrodata = function (microdata: string): OneObjectTypeNames {
+export function getTypeFromMicrodata (microdata: string): OneObjectTypeNames {
     // Extracts the TYPE string from the opening span tag:
-    // &lt;span itemscope itemtype="http://gecko.io/TYPE">
+    // &lt;span itemscope itemtype="http://refin.io/TYPE">
     const type: string = microdata.slice(
         MICRODATA_START.length,  // from
         microdata.indexOf('">', MICRODATA_START.length)  // to
@@ -105,14 +114,15 @@ module.exports.getTypeFromMicrodata = function (microdata: string): OneObjectTyp
     }
 
     throw new TypeError(`Detected type "${type}" is not in recipes`);
-};
+}
 
 /**
+ * A Set object containing the strings 'boolean', 'number', 'string', 'symbol'.
+ *
  * These are pure value types, i.e. unlike a reference value pointing to an object guarding just
  * those values is sufficient to protect them from being mutated.
- * @private
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures}
- * @type {Set&lt;string>}
+ * @typedef {Set&lt;string>} BASIC_TYPES
  */
 const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
 
@@ -122,6 +132,7 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * not possible, but we can create an object with no setters and with getters that deliver the
  * values of the respective property of the original object, as a real-time and read-only copy
  * of the object.
+ * @static
  * @param {Object} obj An object whose top-level enumerable properties will be made available
  * through a new read-only object
  * @param {boolean} [includeMutableReferences=false] Only the basic types `number`, `boolean` and
@@ -130,8 +141,8 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * @returns {Object} A read-only object whose top-level properties track the values of the
  * top-level properties of the given object
  */
-module.exports.createReadonlyTrackingObj = function &lt;T: Object> (
-    obj: T,
+export function createReadonlyTrackingObj&lt;T: Object> (
+    obj: $ReadOnly&lt;T>,
     includeMutableReferences?: boolean = false
 ): $ReadOnly&lt;T> {
     return Object.create(
@@ -155,7 +166,7 @@ module.exports.createReadonlyTrackingObj = function &lt;T: Object> (
             return conf;
         }, {}): Object)
     );
-};
+}
 </code></pre>
         </article>
     </section>
@@ -166,7 +177,7 @@ module.exports.createReadonlyTrackingObj = function &lt;T: Object> (
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">

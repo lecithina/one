@@ -30,14 +30,19 @@
 'use strict';
 
 /**
- * @module
  * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
 
+/**
+ * @private
+ * @module
+ */
+
 import type {RecipeObj} from './core-types.js';
+import type {MessageBusObj} from './message-bus.js';
 import type {WriteStorageApi} from './storage.js';
 import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base.js';
 import type {Void} from './type-checks.js';
@@ -45,25 +50,17 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 
-const ChumImporterRequestFunctions = require('./chum-importer-request-functions.js');
-const Instance = require('./instance.js');
-const FunctionUtils = require('./util/function.js');
-const MessageBus = require('./message-bus.js').create('chum-importer');
-const PromiseUtils = require('./util/promise.js');
-const ObjectRecipes = require('./object-recipes.js');
-const StorageBase = require('./system/storage-base.js');
-const TypeChecks = require('./type-checks.js');
+import {createRequestFunctions} from './chum-importer-request-functions.js';
+import {registerRecipes} from './instance.js';
+import {createAsyncErrorWrapper} from './util/function.js';
+import {create as createMB} from './message-bus.js';
+import {createTrackingPromise, serializeWithType} from './util/promise.js';
+import {hasRecipe, BINARY, UTF8} from './object-recipes.js';
+import {exists} from './system/storage-base.js';
+import {ensureArrayOfSHA256Hash, isHash, isObject, isNumber, isString} from './type-checks.js';
+import {MESSAGE_TYPES} from './chum-base.js';
 
-const MESSAGE_TYPES = require('./chum-base.js').MESSAGE_TYPES;
-
-// Without this assignment Flow does not recognize that isHash() delivers a type refinement.
-const isHash = TypeChecks.isHash;
-const isObject = TypeChecks.isObject;
-const isNumber = TypeChecks.isNumber;
-const isString = TypeChecks.isString;
-
-const BINARY = ObjectRecipes.BINARY;
-const UTF8 = ObjectRecipes.UTF8;
+const MessageBus: MessageBusObj = createMB('chum-importer');
 
 /**
  * @private
@@ -85,7 +82,7 @@ const ensureAccessibleObjectsEventData = (data: mixed): AccessibleObjectsEventDa
             (
                 (item[1] === BINARY &amp;&amp; item[2] === null) ||
                 (item[1] === UTF8 &amp;&amp; item[2] === null) ||
-                Array.isArray(TypeChecks.ensureArrayOfSHA256Hash(item[2]))
+                Array.isArray(ensureArrayOfSHA256Hash(item[2]))
             )
         )
     ) {
@@ -127,7 +124,7 @@ const createProcessHashesFn = (
     await Promise.all(
         list.map(
             async ([objHash, type, idRefDependencies]: AccessibleObjectsList): Promise&lt;mixed> => {
-                if (await StorageBase.exists(objHash)) {
+                if (await exists(objHash)) {
                     return;
                 }
 
@@ -143,7 +140,7 @@ const createProcessHashesFn = (
                     return;
                 }
 
-                if (!ObjectRecipes.hasRecipe(type)) {
+                if (!hasRecipe(type)) {
                     const {obj, hash} = await RequestFunctions.getRecipe(type);
                     onObjectSaved(hash);
                     onNewRecipe(obj);
@@ -183,6 +180,7 @@ const createProcessHashesFn = (
  * 2. A full synchronization means there is nothing left to do - if keepRunning === false
  * 3. Any error ends the importer (incl. errors in detached functions)
  *
+ * @static
  * @param {Object} options An object with options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
@@ -198,7 +196,7 @@ const createProcessHashesFn = (
  * @returns {Promise&lt;number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
-module.exports.create = async function ({
+export async function create ({
     WriteStorage,
     WebsocketObj,
     logSavedObject,
@@ -230,7 +228,7 @@ module.exports.create = async function ({
     //   #1: Loss of connection ends the importer (connection error state does not matter)
     //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
     //   #3: Any (importer) error ends the importer
-    const importerTracker: TrackingPromiseObj&lt;void> = PromiseUtils.createTrackingPromise();
+    const importerTracker: TrackingPromiseObj&lt;void> = createTrackingPromise();
 
     // The remote instance sends a timestamp when it is sure to have sent all hashes created
     // before that time, and when keepRunning is enabled it may send more over time. Here we
@@ -255,7 +253,7 @@ module.exports.create = async function ({
         importerTracker.reject(err);
     };
 
-    const RequestFunctions: ImporterRequestFunctions = ChumImporterRequestFunctions.createRequestFunctions(
+    const RequestFunctions: ImporterRequestFunctions = createRequestFunctions(
         WriteStorage, WebsocketObj.send
     );
 
@@ -291,7 +289,7 @@ module.exports.create = async function ({
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const detachedFnErrorWrapper: (Function) => Function = FunctionUtils.createAsyncErrorWrapper(
+    const detachedFnErrorWrapper: (Function) => Function = createAsyncErrorWrapper(
         onDecoupledProcessingError, false  // rethrow=false
     );
 
@@ -319,7 +317,7 @@ module.exports.create = async function ({
             // creates a response websocket message to the event-sending remote instance,
             // resolving its event promise. Our processing should be decoupled from the event.
             setTimeout(
-                PromiseUtils.serializeWithType,
+                serializeWithType,
                 0,
                 // Using a fixed string serializes across all connections, if there is more
                 // than one. That's probably desirable depending on the impact of system and
@@ -374,7 +372,7 @@ module.exports.create = async function ({
     }
 
     try {
-        await Instance.registerRecipes(newRecipes, WriteStorage);
+        await registerRecipes(newRecipes, WriteStorage);
     } catch (err) {
         err.stack += (new Error()).stack;
 
@@ -395,7 +393,7 @@ module.exports.create = async function ({
     MessageBus.send('log', 'END OF IMPORTER, timestamp: ' + remoteTimestamp);
 
     return remoteTimestamp;
-};
+}
 </code></pre>
         </article>
     </section>
@@ -406,7 +404,7 @@ module.exports.create = async function ({
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-browser_crypto-helpers.html">browser/crypto-helpers</a></li><li><a href="module-browser_module-loader.html">browser/module-loader</a></li><li><a href="module-browser_platform.html">browser/platform</a></li><li><a href="module-browser_storage-base.html">browser/storage-base</a></li><li><a href="module-browser_storage-base-delete-file.html">browser/storage-base-delete-file</a></li><li><a href="module-browser_storage-streams.html">browser/storage-streams</a></li><li><a href="module-browser_websocket.html">browser/websocket</a></li><li><a href="module-chum-base.html">chum-base</a></li><li><a href="module-chum-exporter.html">chum-exporter</a></li><li><a href="module-chum-exporter-collector.html">chum-exporter-collector</a></li><li><a href="module-chum-exporter-find-objects.html">chum-exporter-find-objects</a></li><li><a href="module-chum-exporter-service-functions.html">chum-exporter-service-functions</a></li><li><a href="module-chum-exporter-storage-monitor.html">chum-exporter-storage-monitor</a></li><li><a href="module-chum-importer.html">chum-importer</a></li><li><a href="module-chum-importer-request-functions.html">chum-importer-request-functions</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-find-access-objects.html">find-access-objects</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-logger.html">logger</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-nodejs_crypto-helpers.html">nodejs/crypto-helpers</a></li><li><a href="module-nodejs_json-server.html">nodejs/json-server</a></li><li><a href="module-nodejs_module-importer.html">nodejs/module-importer</a></li><li><a href="module-nodejs_module-loader.html">nodejs/module-loader</a></li><li><a href="module-nodejs_platform.html">nodejs/platform</a></li><li><a href="module-nodejs_storage-base.html">nodejs/storage-base</a></li><li><a href="module-nodejs_storage-base-delete-file.html">nodejs/storage-base-delete-file</a></li><li><a href="module-nodejs_storage-browser-http.html">nodejs/storage-browser-http</a></li><li><a href="module-nodejs_storage-streams.html">nodejs/storage-streams</a></li><li><a href="module-nodejs_websocket.html">nodejs/websocket</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-plan.html">plan</a></li><li><a href="module-plan-existing-results.html">plan-existing-results</a></li><li><a href="module-plan-PlanEnd-hash.html">plan-PlanEnd-hash</a></li><li><a href="module-plan-rollback.html">plan-rollback</a></li><li><a href="module-plan-storage-api.html">plan-storage-api</a></li><li><a href="module-platforms.html">platforms</a></li><li><a href="module-react-native_crypto-helpers.html">react-native/crypto-helpers</a></li><li><a href="module-react-native_module-loader.html">react-native/module-loader</a></li><li><a href="module-react-native_platform.html">react-native/platform</a></li><li><a href="module-react-native_storage-base.html">react-native/storage-base</a></li><li><a href="module-react-native_storage-base-delete-file.html">react-native/storage-base-delete-file</a></li><li><a href="module-react-native_storage-streams.html">react-native/storage-streams</a></li><li><a href="module-react-native_websocket.html">react-native/websocket</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-reverse-map-updater.html">reverse-map-updater</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-id-hash-cache.html">storage-id-hash-cache</a></li><li><a href="module-storage-references-handler.html">storage-references-handler</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-storage-unversioned-objects.html">storage-unversioned-objects</a></li><li><a href="module-storage-versioned-objects.html">storage-versioned-objects</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-version-map-updater.html">version-map-updater</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li><li><a href="module-websocket-request-handler.html">websocket-request-handler</a></li><li><a href="module-websocket-response-handler.html">websocket-response-handler</a></li></ul><h3>Classes</h3><ul><li><a href="module-object-graph-iterator-StopIterator.html">StopIterator</a></li><li><a href="module-storage-base-common-FileNotFoundError.html">FileNotFoundError</a></li><li><a href="module-websocket-promisifier-WebsocketError.html">WebsocketError</a></li></ul><h3><a href="global.html">Global</a></h3>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-access.html">access</a></li><li><a href="module-chum-sync.html">chum-sync</a></li><li><a href="module-core-types.html">core-types</a></li><li><a href="module-identity.html">identity</a></li><li><a href="module-instance.html">instance</a></li><li><a href="module-instance-updater.html">instance-updater</a></li><li><a href="module-message-bus.html">message-bus</a></li><li><a href="module-microdata-exploder.html">microdata-exploder</a></li><li><a href="module-microdata-imploder.html">microdata-imploder</a></li><li><a href="module-microdata-to-id-hash.html">microdata-to-id-hash</a></li><li><a href="module-microdata-to-json.html">microdata-to-json</a></li><li><a href="module-microdata-to-object.html">microdata-to-object</a></li><li><a href="module-module-importer.html">module-importer</a></li><li><a href="module-module-loader.html">module-loader</a></li><li><a href="module-object-graph-iterator.html">object-graph-iterator</a></li><li><a href="module-object-recipes.html">object-recipes</a></li><li><a href="module-object-to-microdata.html">object-to-microdata</a></li><li><a href="module-reverse-map-query.html">reverse-map-query</a></li><li><a href="module-storage.html">storage</a></li><li><a href="module-storage-base-common.html">storage-base-common</a></li><li><a href="module-storage-statistics.html">storage-statistics</a></li><li><a href="module-system_crypto-helpers.html">system/crypto-helpers</a></li><li><a href="module-system_module-loader.html">system/module-loader</a></li><li><a href="module-system_platform.html">system/platform</a></li><li><a href="module-system_storage-base.html">system/storage-base</a></li><li><a href="module-system_storage-base-delete-file.html">system/storage-base-delete-file</a></li><li><a href="module-system_storage-streams.html">system/storage-streams</a></li><li><a href="module-system_websocket.html">system/websocket</a></li><li><a href="module-tools_communication-server.html">tools/communication-server</a></li><li><a href="module-tools_storage-statistics.html">tools/storage-statistics</a></li><li><a href="module-type-checks.html">type-checks</a></li><li><a href="module-util_clone-object.html">util/clone-object</a></li><li><a href="module-util_function.html">util/function</a></li><li><a href="module-util_lru-map.html">util/lru-map</a></li><li><a href="module-util_object.html">util/object</a></li><li><a href="module-util_object-find-links.html">util/object-find-links</a></li><li><a href="module-util_promise.html">util/promise</a></li><li><a href="module-util_queue.html">util/queue</a></li><li><a href="module-util_recipe-find-linked-rules.html">util/recipe-find-linked-rules</a></li><li><a href="module-util_sorted-stringify.html">util/sorted-stringify</a></li><li><a href="module-version-map-query.html">version-map-query</a></li><li><a href="module-websocket-promisifier.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
