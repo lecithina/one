@@ -103,7 +103,7 @@ const CRYPTO_HASH_RE = /^[0-9a-f]{64}$/;
 
 /**
  * For easier and faster access for type checks, the values of core-types module's export
- * {@link ORDERED_BY}
+ * {@see ORDERED_BY}
  * @type {Set<string>}
  */
 const LIST_OPTIONS_VALUES: Set<$Values<typeof ORDERED_BY>> = new Set(
